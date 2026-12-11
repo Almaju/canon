@@ -1052,6 +1052,13 @@ impl Expander {
                 let s = name.span;
                 Some(self.call_results[&(s.file, s.start, s.end)].clone())
             }
+            Expr::Constructor { name, args, .. } if name.name == "List" && !args.is_empty() => {
+                let first = match &args[0] {
+                    Expr::ProductValue { fields, .. } => fields.first()?,
+                    one => one,
+                };
+                Some(named("List", vec![self.static_type(first)?]))
+            }
             Expr::Constructor { name, .. } if crate::ast::is_type_name(&name.name) => {
                 Some(self.structured(&named(&name.name, Vec::new())))
             }
@@ -1065,6 +1072,24 @@ impl Expander {
                     .is_some_and(|h| self.messages.contains(h)) =>
                 {
                     self.static_type(receiver)
+                }
+                name if matches!(
+                    crate::ast::builtin_method_alias(name),
+                    Some("get" | "first")
+                ) =>
+                {
+                    let mut list = self.static_type(receiver)?;
+                    for _ in 0..20 {
+                        match &list {
+                            TypeExpr::Named { name, generics, .. }
+                                if name == "List" && generics.len() == 1 =>
+                            {
+                                return Some(named("Option", generics.clone()));
+                            }
+                            _ => list = self.unalias(&list)?,
+                        }
+                    }
+                    None
                 }
                 name if crate::ast::is_type_name(name) => {
                     Some(self.structured(&named(name, Vec::new())))
