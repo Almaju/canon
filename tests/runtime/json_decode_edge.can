@@ -38,4 +38,5 @@ Unit => Program {
     DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
     DecodedShown("\"bad\\qesc\"")
     DecodedShown("42")
+    Ok()
 }

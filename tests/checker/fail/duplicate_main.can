@@ -1,7 +1,9 @@
 Unit => Program {
     "first".print()
+    Ok()
 }
 
 Unit => Program {
     "second".print()
+    Ok()
 }

@@ -1,0 +1,7 @@
+Unit => Program {
+    List("1" * "2")
+        -> Mapped((String) => Int { String -> Int? })
+        -> Length
+        -> Print
+    Ok()
+}

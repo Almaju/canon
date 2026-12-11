@@ -6,4 +6,5 @@ Doubled = (Int) -> Doubled {
 
 Unit => Program {
     3 -> Doubled -> String -> Print
+    Ok()
 }

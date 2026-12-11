@@ -18,5 +18,6 @@ nothing is sent to a server. Then change the message and run it again.
 ```canon,run
 Unit => Program {
     "hello, world" -> Print
+    Ok()
 }
 ```

@@ -31,7 +31,8 @@ Unit => Program {
         -> Length
         -> Print
     Lines("first\nsecond\n") -> At(2) -> (
-        * None { "none" -> Print }
-        * Some<String> { String -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
     )
+    Ok()
 }

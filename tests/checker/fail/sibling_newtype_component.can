@@ -12,4 +12,5 @@ Unit => Program {
     Wrapped("class")
         -> Wrapped("inner" * Tag("div"))
         -> Print
+    Ok()
 }

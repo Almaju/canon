@@ -12,4 +12,5 @@ Unit => Program {
     Box(1)
         -> String
         -> Print
+    Ok()
 }

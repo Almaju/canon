@@ -10,4 +10,5 @@ Int => Doubled {
 
 Unit => Program {
     2 -> Doubled -> Print
+    Ok()
 }

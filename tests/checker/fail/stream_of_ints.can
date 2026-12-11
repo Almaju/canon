@@ -3,4 +3,5 @@ Unit => Program {
         -> Stream
         -> String
         -> Print
+    Ok()
 }

@@ -25,6 +25,7 @@ Unit => Program {
     "hello" -> Print
     42 -> Print
     True() -> Print
+    Ok()
 }
 ```
 
@@ -58,6 +59,7 @@ Unit => Program {
     2.5
         -> Sum(0.25)
         -> Print
+    Ok()
 }
 ```
 
@@ -83,6 +85,7 @@ Unit => Program {
     "abc"
         -> Length
         -> Print
+    Ok()
 }
 ```
 
@@ -120,9 +123,10 @@ the body sees only its parameters, each referenced by its type name.
 ```canon
 Unit => Program {
     List(3 * 1 * 2) -> Reversed -> Mapped((Int) => Int { Int -> Product(10) }) -> At(1) -> (
-        * None { "empty" -> Print }
-        * Some<Int> { Int -> Print }
+        * None => Unit { "empty" -> Print }
+        * Some<Int> => Unit { Int -> Print }
     )
+    Ok()
 }
 ```
 
@@ -140,6 +144,7 @@ Unit => Program {
     List(1 * 2 * 3 * 4)
         -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
         -> Print
+    Ok()
 }
 ```
 
@@ -160,9 +165,12 @@ Unit => Players {
     List(Name("ada") -> Player(Score(3)) * Name("bob") -> Player(Score(5)))
 }
 
-Unit => Result<Program, Unit> {
-    Players() -> Filtered((Player) => Bool { Player.Score -> Gt(4) }) -> First?.Name -> Print
-    Unit() -> Ok
+Unit => Program {
+    Players() -> Filtered((Player) => Bool { Player.Score -> Gt(4) }) -> First -> (
+        * None => Unit { "nobody" -> Print }
+        * Some<Player> => Unit { Player.Name -> Print }
+    )
+    Ok()
 }
 ```
 

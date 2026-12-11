@@ -41,4 +41,5 @@ Unit => Program {
         -> Size
         -> String
         -> Print
+    Ok()
 }

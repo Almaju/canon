@@ -14,7 +14,7 @@ Value = Int
 
 Unit => DispatchSelectsLeafArm {
     Leaf() -> (
-        * Branch { Fail() }
-        * Leaf { Pass() }
+        * Branch { Err() }
+        * Leaf { Ok() }
     )
 }

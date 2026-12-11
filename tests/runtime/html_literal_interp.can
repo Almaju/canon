@@ -17,4 +17,5 @@ Unit => Program {
         -> Tagged
         -> Print
     <p>5 &lt; 6 &amp; 7</p> -> Print
+    Ok()
 }

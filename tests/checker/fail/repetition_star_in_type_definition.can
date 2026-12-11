@@ -9,4 +9,5 @@ BytesSlot = Option<Bytes>
 Unit => Program {
     None() -> BytesSlot
     "kleene star type defined" -> Print
+    Ok()
 }

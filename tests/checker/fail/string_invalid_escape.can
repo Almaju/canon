@@ -1,3 +1,4 @@
 Unit => Program {
     "bad escape \q".print()
+    Ok()
 }

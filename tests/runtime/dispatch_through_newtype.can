@@ -18,4 +18,5 @@ Unit => Program {
     None()
         -> MessageContent
         -> Dispatched
+    Ok()
 }

@@ -148,7 +148,7 @@ fn conflicting_entries_are_an_error() {
     for name in ["first.can", "second.can"] {
         std::fs::write(
             src.join(name),
-            "Unit => Program {\n    \"hi\" -> Print\n}\n",
+            "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n",
         )
         .unwrap();
     }

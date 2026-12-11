@@ -2,4 +2,5 @@ Unit => Program {
     Map<Key, String>()
         -> Length
         -> Print
+    Ok()
 }

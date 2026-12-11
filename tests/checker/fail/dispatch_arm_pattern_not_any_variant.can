@@ -1,5 +1,6 @@
 Unit => Program {
     True() -> (
-        * Int { "wrong" -> Print }
+        * Int => Unit { "wrong" -> Print }
     )
+    Ok()
 }

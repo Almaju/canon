@@ -2,7 +2,7 @@ HexDecodesLowercase = TestResult
 
 Unit => HexDecodesLowercase {
     Hex("666f6f626172") -> HexDecoded -> (
-        * Err<MalformedHex> { MalformedHex -> Fail }
+        * Err<MalformedHex> { MalformedHex -> String -> Err }
         * Ok<HexDecoded> { HexDecoded -> Eq("foobar") -> TestResult }
     )
 }
@@ -11,7 +11,7 @@ HexDecodesUppercase = TestResult
 
 Unit => HexDecodesUppercase {
     Hex("6A6B") -> HexDecoded -> (
-        * Err<MalformedHex> { MalformedHex -> Fail }
+        * Err<MalformedHex> { MalformedHex -> String -> Err }
         * Ok<HexDecoded> { HexDecoded -> Eq("jk") -> TestResult }
     )
 }
@@ -36,8 +36,8 @@ HexRejectsInvalidDigit = TestResult
 
 Unit => HexRejectsInvalidDigit {
     Hex("6g") -> HexDecoded -> (
-        * Err<MalformedHex> { Pass() }
-        * Ok<HexDecoded> { Fail("accepted invalid digit") }
+        * Err<MalformedHex> { Ok() }
+        * Ok<HexDecoded> { Err("accepted invalid digit") }
     )
 }
 
@@ -45,8 +45,8 @@ HexRejectsOddLength = TestResult
 
 Unit => HexRejectsOddLength {
     Hex("abc") -> HexDecoded -> (
-        * Err<MalformedHex> { Pass() }
-        * Ok<HexDecoded> { Fail("accepted odd length") }
+        * Err<MalformedHex> { Ok() }
+        * Ok<HexDecoded> { Err("accepted odd length") }
     )
 }
 
@@ -54,7 +54,7 @@ HexRoundTripsText = TestResult
 
 Unit => HexRoundTripsText {
     HexEncoded("Canon!") -> HexDecoded -> (
-        * Err<MalformedHex> { MalformedHex -> Fail }
+        * Err<MalformedHex> { MalformedHex -> String -> Err }
         * Ok<HexDecoded> { HexDecoded -> Eq("Canon!") -> TestResult }
     )
 }

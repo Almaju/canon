@@ -1,19 +1,19 @@
 RandomByteFitsOneByte = TestResult
 
 Unit => RandomByteFitsOneByte {
-    GetRandomBytes(1)
-        -> At(1)?
-        -> Lt(256)
-        -> TestResult
+    GetRandomBytes(1) -> At(1) -> (
+        * None { Err("no byte") }
+        * Some<Int> { Int -> Lt(256) -> TestResult }
+    )
 }
 
 RandomByteIsNonNegative = TestResult
 
 Unit => RandomByteIsNonNegative {
-    GetRandomBytes(1)
-        -> At(1)?
-        -> Ge(0)
-        -> TestResult
+    GetRandomBytes(1) -> At(1) -> (
+        * None { Err("no byte") }
+        * Some<Int> { Int -> Ge(0) -> TestResult }
+    )
 }
 
 RandomBytesHasRequestedLength = TestResult

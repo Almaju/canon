@@ -7,4 +7,5 @@ Username = String
 Unit => Program {
     Birthday("1990") -> User(Username("alice")).Username -> Print
     Birthday("1990") -> User(Username("alice")).Birthday -> Print
+    Ok()
 }

@@ -11,4 +11,5 @@ Fruit = Cherry
 Unit => Program {
     "a" -> Apple
     "ok" -> Print
+    Ok()
 }

@@ -1,0 +1,1 @@
+error[tests/checker/fail/try_undecided.can:5:29]: `?` cannot tell which variant continues: `Result<Counted, String>` can receive every variant of `Result<Counted, String>`, and what follows doesn't single one out — dispatch on the value instead

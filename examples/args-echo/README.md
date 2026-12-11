@@ -13,6 +13,7 @@ Unit => Program {
     Args()
         -> Json
         -> Print
+    Ok()
 }
 ```
 

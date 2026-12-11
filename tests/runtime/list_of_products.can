@@ -31,7 +31,8 @@ Unit => Program {
         -> Length
         -> Print
     Users() -> Appended(Age(3) -> User(Name("cy"))) -> At(3) -> (
-        * None { "none" -> Print }
-        * Some<User> { User.Name -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<User> => Unit { User.Name -> Print }
     )
+    Ok()
 }

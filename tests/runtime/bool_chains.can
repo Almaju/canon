@@ -22,4 +22,5 @@ Unit => Program {
         -> Or(1 -> Eq(1))
         -> Not
         -> Print
+    Ok()
 }

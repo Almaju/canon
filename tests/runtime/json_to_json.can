@@ -9,4 +9,5 @@ Unit => Program {
         -> Encoded
         -> Print
     Encoded("with \"quotes\" and \nnewline") -> Print
+    Ok()
 }

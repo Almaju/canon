@@ -49,7 +49,8 @@ fn print_of_an_int_keeps_the_string_renderer() {
     // `Print` renders through the `String` family without naming it, so
     // a purely syntactic reachability walk drops the renderer and
     // codegen panics looking it up. Generating is the assertion.
-    let module = pruned("Unit => Program {\n    5\n        -> Sum(1)\n        -> Print\n}\n");
+    let module =
+        pruned("Unit => Program {\n    5\n        -> Sum(1)\n        -> Print\n    Ok()\n}\n");
     assert!(
         !codegen::generate(&module).is_empty(),
         "pruned module should still generate a component"

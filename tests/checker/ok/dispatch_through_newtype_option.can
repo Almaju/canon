@@ -16,4 +16,5 @@ Unit => Program {
         -> MessageContent
         -> Described
         -> Print
+    Ok()
 }

@@ -80,6 +80,7 @@ Greeting = String
 
 Unit => Program {
     Greeting("hi").String -> Print
+    Ok()
 }
 ```
 
@@ -170,6 +171,7 @@ Unit => Program {
         -> String
         -> Print
     Same("echo") -> Print
+    Ok()
 }
 ```
 
@@ -282,6 +284,7 @@ Unit => Program {
     List("1" * "2")
         -> Json
         -> Print
+    Ok()
 }
 ```
 

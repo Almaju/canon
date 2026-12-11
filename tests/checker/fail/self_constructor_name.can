@@ -6,4 +6,5 @@ Self = (Loud) => Loud {
 
 Unit => Program {
     "hello" -> Loud -> Print
+    Ok()
 }

@@ -6,4 +6,5 @@ Second = String
 
 Unit => Program {
     Head("hello") -> Pair(Second("world")).Head -> Print
+    Ok()
 }

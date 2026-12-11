@@ -6,7 +6,8 @@ Unit => Program {
         -> Length
         -> Print
     List(1 * 2) -> Mapped((Int) => Row { List(Int * Int * Int) }) -> At(2) -> (
-        * None { "none" -> Print }
-        * Some<Row> { Row -> Length -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<Row> => Unit { Row -> Length -> Print }
     )
+    Ok()
 }

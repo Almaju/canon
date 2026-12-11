@@ -1,4 +1,5 @@
 Unit => Program {
     "hello, world" -> Print
     "[FAIL] the message" -> Print
+    Ok()
 }

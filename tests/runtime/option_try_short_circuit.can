@@ -19,7 +19,8 @@ Unit => Program {
         * Some<String> => Unit { String -> Print }
     )
     Second(0) -> (
-        * None { "none" -> Print }
-        * Some<String> { String -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
     )
+    Ok()
 }

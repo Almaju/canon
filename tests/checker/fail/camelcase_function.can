@@ -4,4 +4,5 @@ double = (Int) => Int {
 
 Unit => Program {
     2.double() -> String -> Print
+    Ok()
 }

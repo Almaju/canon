@@ -25,7 +25,8 @@ Unit => Program {
         * Some<Area> => Unit { Area -> Print }
     )
     Shapes() -> At(1) -> (
-        * None { "none" -> Print }
-        * Some<Shape> { Shape -> Area -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<Shape> => Unit { Shape -> Area -> Print }
     )
+    Ok()
 }

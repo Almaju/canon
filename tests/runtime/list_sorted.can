@@ -19,7 +19,8 @@ Unit => Program {
         -> Length
         -> Print
     List(5 * 4 * 3 * 2 * 1) -> Sorted -> At(1) -> (
-        * None { "none" -> Print }
-        * Some<Int> { Int -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<Int> => Unit { Int -> Print }
     )
+    Ok()
 }

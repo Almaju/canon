@@ -2,16 +2,26 @@ Age = Int
 
 Name = String
 
+Shown = String
+
 User = Age * Name
 
 Users = List<User>
+
+Unit => Option<Shown> {
+    Users() -> At(1)?.Name -> Print
+    Users() -> First?.Age -> Print
+    Some("done")
+}
 
 Unit => Users {
     List(Age(4) -> User(Name("dee")))
 }
 
-Unit => Result<Program, Unit> {
-    Users() -> At(1)?.Name -> Print
-    Users() -> First?.Age -> Print
-    Unit() -> Ok
+Unit => Program {
+    Shown() -> (
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
+    )
+    Ok()
 }

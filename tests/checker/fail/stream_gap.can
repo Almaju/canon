@@ -6,4 +6,5 @@ Description = String
 
 Unit => Program {
     Description("x") -> Print
+    Ok()
 }

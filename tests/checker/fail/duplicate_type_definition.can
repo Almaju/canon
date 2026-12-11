@@ -5,4 +5,5 @@ Foo = Int
 Unit => Program {
     "ok" -> Foo
     "ok" -> Print
+    Ok()
 }

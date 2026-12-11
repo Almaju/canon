@@ -12,4 +12,5 @@ Unit => Program {
     User("alice")
         -> Compared(OtherUser("bob"))
         -> Print
+    Ok()
 }

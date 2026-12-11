@@ -25,8 +25,8 @@ fn canon_test_exit_codes() {
 
 Unit => BrokenMath {
     1 -> Sum(2) -> Eq(7) -> (
-        * False { Fail("math is broken") }
-        * True { Pass() }
+        * False { Err("math is broken") }
+        * True { Ok() }
     )
 }
 
@@ -88,6 +88,7 @@ fn exit_code_propagates() {
         r#"Unit => Program {
     "terminating with 3" -> Print
     Exited(3)
+    Ok()
 }
 "#,
     )
@@ -129,6 +130,7 @@ fn args_reach_argv() {
     Args()
         -> Length
         -> Print
+    Ok()
 }
 "#,
     )
@@ -179,7 +181,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        "Unit => Result<Program, MalformedInt> {\n    Int(\"nope\")? -> Print\n    Unit() -> Ok\n}\n",
+        "Unit => Program {\n    Int(\"nope\")? -> Print\n    Ok()\n}\n",
     )
     .unwrap();
     let out = Command::new(&canon_bin)
@@ -197,7 +199,7 @@ fn a_result_entry_fails_on_err() {
     let final_err = workdir.join("final_err.can");
     std::fs::write(
         &final_err,
-        "Unit => Result<Program, MalformedInt> {\n    \"start\" -> Print\n    MalformedInt(\"ended badly\") -> Err\n}\n",
+        "Unit => Program {\n    \"start\" -> Print\n    Err(\"ended badly\")\n}\n",
     )
     .unwrap();
     let out = Command::new(&canon_bin)

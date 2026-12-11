@@ -11,4 +11,5 @@ String => Result<Url, InvalidUrl> {
 Unit => Program {
     Url("https://example.com")
     "validated ctor declared" -> Print
+    Ok()
 }

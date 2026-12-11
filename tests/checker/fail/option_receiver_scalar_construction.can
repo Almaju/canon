@@ -5,4 +5,5 @@ Unit => Program {
         -> At(1)
         -> Slug
         -> Print
+    Ok()
 }

@@ -1,0 +1,1 @@
+error[tests/checker/fail/try_in_lambda.can:3:37]: `?` cannot leave a lambda: dispatch on the value instead

@@ -3,4 +3,5 @@ Foo = NeverDeclared
 Unit => Program {
     "ok" -> Foo
     "ok" -> Print
+    Ok()
 }

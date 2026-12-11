@@ -4,7 +4,8 @@ Unit => Program {
         -> Json
         -> Print
     List("xx" * "yyy" * "z") -> Mapped((String) => Int { String -> Length }) -> At(2) -> (
-        * None { "none" -> Print }
-        * Some<Int> { Int -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<Int> => Unit { Int -> Print }
     )
+    Ok()
 }

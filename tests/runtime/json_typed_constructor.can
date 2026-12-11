@@ -12,10 +12,10 @@ Json => Result<ChatCompletionRequest, MalformedJson> {
         -> Ok
 }
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Doc("{\"model\":\"gpt-4\"}")
         -> Json?
         -> ChatCompletionRequest?
         -> Print
-    Unit() -> Ok
+    Ok()
 }

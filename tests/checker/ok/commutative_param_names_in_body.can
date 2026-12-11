@@ -11,4 +11,5 @@ Greeting * Name => Greeted {
 Unit => Program {
     Greeting("hello") -> Greeted(Name("world"))
     "ok" -> Print
+    Ok()
 }

@@ -1,3 +1,4 @@
 Unit => Program {
     Mystery("hi").print()
+    Ok()
 }

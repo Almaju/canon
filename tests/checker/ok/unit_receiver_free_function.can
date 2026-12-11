@@ -6,4 +6,5 @@ Unit => AssistantMessage {
 
 Unit => Program {
     AssistantMessage() -> Print
+    Ok()
 }

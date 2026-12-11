@@ -16,4 +16,5 @@ Unit => Program {
     Age(7)
         -> Wrapped
         -> Print
+    Ok()
 }

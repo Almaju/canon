@@ -317,7 +317,7 @@ every dispatch arm binds one, and the name is its type:
 ```canon
 Unit => Program {
     3 -> Sum(4) -> (
-        * Int {
+        * Int => Unit {
             Int
                 -> String
                 -> Print
@@ -327,6 +327,7 @@ Unit => Program {
                 -> Print
         }
     )
+    Ok()
 }
 ```
 
@@ -343,29 +344,45 @@ Unit => Program {
 
 ## The `?` Operator
 
-Postfix `?` propagates failure and absence:
+Postfix `?` is a dispatch the types write for you. `x?` dispatches on
+the union `x` carries; one variant continues down the chain with its
+payload, and every other variant leaves the enclosing declaration as its
+return value. Which is which is read off the types, never off names —
+`Result` and `Option` are unions like any other:
 
-- On `Result<T, E>`: if `Err`, the enclosing function returns the error
-  immediately; if `Ok`, the expression evaluates to the unwrapped `T`.
-- On `Option<T>`: if `None`, the enclosing function returns `None`;
-  otherwise unwraps to `T`.
+- **A variant leaves when the return type can receive it**: the return
+  type's union has a variant of the same name whose payload the leaving
+  payload reaches along its alias chain (`Err<IoError>` leaves into
+  `Err<String>`, since `IoError = String`), or names among an inline
+  union's members (`Err<IoError>` leaves into `Err<IoError +
+  MalformedJson>`: error unions widen without ceremony).
+- **Exactly one variant continues.** When the return type can receive
+  all but one, that one continues. When it can receive every variant,
+  the next step decides: the one variant whose payload it takes
+  continues (at the end of a body, the body's type is the next step; a
+  statement's dropped value takes only `Unit`).
+- Anything else — two variants left over, or nothing to decide between
+  them — is a checker error: dispatch on the value instead.
 
-The enclosing function's return type must be able to carry the
-short-circuited value (a `Result` whose error slot includes `E`, or an
-`Option`). Inline error unions compose at the signature:
-`Result<Unit, HttpError + InvalidUrl>` accepts short-circuits from both
-`Url(...)?` and `-> Fetched?`.
+```canon
+Unit => Program {
+    Path("notes.txt")
+        -> File
+        -> Read?
+        -> String
+        -> Print
+    Ok()
+}
+```
 
-**Error union widening.** Inline error unions widen along
-`?`-propagation: a `Result<T, IoError>` propagates out of a function
-declared `Result<U, IoError + ParseError>` without ceremony. `?` lifts
-the error into the wider union whenever the callee's error variants are
-a subset of the caller's. Alphabetical enforcement makes the subset
-test purely syntactic: every union has exactly one canonical spelling,
-so `IoError + NotFound` *is* the same type everywhere it appears.
+Inside `Unit => Program` (`Program = Result<Unit, String>`), `Read?`
+on a `Result<Read, IoError>` lets `Err<IoError>` leave — `Program` has
+`Err<String>` — and `Ok<Read>` continue down the chain: `Program` has no
+`Ok<Read>` to receive it. The same `?` in a declaration returning
+`Option<T>` is an error: neither variant has a place to go.
 
 `Option<T>` and `Result<T, E>` are deliberately distinct: `None` means
-*absent*, `Err` means *failed*.
+*absent*, `Err` means *failed*. A `?` cannot leave a lambda.
 
 ## Literals With Holes
 
@@ -511,7 +528,7 @@ literals power the [web target](../reference/web-target.md)'s `view`.
 | `<T>` | generic parameter |
 | `.` | field access — reads a component (dot-*calls* survive only for camelCase FFI bindings) |
 | `-> ( )` | dispatch: pipe the scrutinee into an arm group |
-| `?` | propagate `Result` / `Option` failure |
+| `?` | dispatch where the types decide: one variant continues, the rest return |
 | `"..."` | string literal |
 | `` `...{expr}...` `` | format string (interpolating) |
 | `{"k":v}` / `[v]` | JSON literal |

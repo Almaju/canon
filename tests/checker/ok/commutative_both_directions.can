@@ -12,4 +12,5 @@ Unit => Program {
     Greeting("hello") -> Greeted(Name("world"))
     Name("world") -> Greeted(Greeting("hello"))
     "ok" -> Print
+    Ok()
 }

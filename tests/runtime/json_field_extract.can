@@ -1,10 +1,10 @@
 Doc = String
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Doc("{\"model\":\"gpt-4\",\"stream\":true}")
         -> Json?
         -> Field("model")?
         -> Decoded?
         -> Print
-    Unit() -> Ok
+    Ok()
 }

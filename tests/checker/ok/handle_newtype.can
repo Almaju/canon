@@ -10,4 +10,5 @@ Unit => Program {
     None() -> CounterSlot
     None() -> GaugeSlot
     "ok" -> Print
+    Ok()
 }

@@ -9,4 +9,5 @@ Unit => Program {
         -> Pair("b")
         -> Left
         -> Print
+    Ok()
 }

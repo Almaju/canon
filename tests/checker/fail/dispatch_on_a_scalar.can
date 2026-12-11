@@ -13,4 +13,5 @@ Unit => Program {
     Label("x")
         -> Shown
         -> Print
+    Ok()
 }

@@ -34,4 +34,5 @@ Unit => Program {
         -> Longer(List(1))
         -> String
         -> Print
+    Ok()
 }

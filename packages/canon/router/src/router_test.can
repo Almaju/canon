@@ -10,15 +10,15 @@ SegmentsKeepOrder = TestResult
 
 Unit => ParamFindsLaterKey {
     Query("/s?a=1&b=2") -> Param(Key("b")) -> (
-        * None { Fail("b missing") }
+        * None { Err("b missing") }
         * Some<Param> { Param -> Eq("2") -> TestResult }
     )
 }
 
 Unit => ParamIgnoresPrefixMatch {
     Query("/s?ab=1") -> Param(Key("a")) -> (
-        * None { Pass() }
-        * Some<Param> { Fail("matched the key ab") }
+        * None { Ok() }
+        * Some<Param> { Err("matched the key ab") }
     )
 }
 
@@ -37,7 +37,7 @@ Unit => SegmentsDropQueryAndEmpties {
 
 Unit => SegmentsKeepOrder {
     Segments("/notes/12") -> At(2) -> (
-        * None { Fail("no second segment") }
+        * None { Err("no second segment") }
         * Some<String> { String -> Eq("12") -> TestResult }
     )
 }

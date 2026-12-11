@@ -5,4 +5,5 @@ Unit => Program {
         -> Unfolded((Counter) => Option<Counter> { Counter -> Sum(1) -> Counter -> Some })
         -> String
         -> Print
+    Ok()
 }

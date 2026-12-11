@@ -11,4 +11,5 @@ Unit => Program {
         -> Config(3000)
         -> Serial
         -> Print
+    Ok()
 }

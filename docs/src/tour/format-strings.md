@@ -16,5 +16,6 @@ construction all the way down.
 Unit => Program {
     `two plus three is {2 -> Sum(3)}` -> Print
     `{Uppercased("ada")} says {{hello}}` -> Print
+    Ok()
 }
 ```

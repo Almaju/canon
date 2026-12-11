@@ -282,6 +282,7 @@
   var HELLO =
     'Unit => Program {\n' +
     '    "hello, world" -> Print\n' +
+    '    Ok()\n' +
     '}\n';
 
   // A shared link carries the source in a query parameter, not the

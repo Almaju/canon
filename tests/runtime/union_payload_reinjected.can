@@ -17,7 +17,8 @@ Index * Outcome => Passed {
 
 Unit => Program {
     Broken("nope") -> Outcome -> Passed(Index(1)) -> (
-        * Broken { Broken -> Print }
-        * Made { Made -> String -> Print }
+        * Broken => Unit { Broken -> Print }
+        * Made => Unit { Made -> String -> Print }
     )
+    Ok()
 }

@@ -1466,7 +1466,7 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
 /// ```
 ///
 /// We load the module via the regular loader (referencing `TestResult`
-/// pulls in `Fail`, `Pass`, and the `TestResult` constructor), collect
+/// pulls in the `TestResult` constructor), collect
 /// every entry-file newtype `X = TestResult` that has a nullary `Unit => X`
 /// constructor, then synthesise a `main` that dispatches each test result
 /// to a pass/fail line. The synthesised `main` is parsed from a generated
@@ -1674,10 +1674,10 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
 fn synthesise_test_main(tests: &[String]) -> String {
     // ASCII markers keep the generated source clean of multi-byte escapes.
     //
-    // Each test's result is dispatched on: the `Fail` arm prints a
+    // Each test's result is dispatched on: the `Err` arm prints a
     // `[FAIL] testName: message` line (the assertion message is the
-    // `String` payload of `Fail = String`) and yields 1; the `Pass` arm
-    // prints `[ ok ] testName` and yields 0. The per-test values are
+    // `String` payload of `TestResult = Result<Unit, String>`) and
+    // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
     // summed with `.add` and the total failure count drives
     // `exit-with-code`: any failure exits 1, all-pass exits 0.
     let mut src = String::from("main = () => Unit {\n    ");
@@ -1687,11 +1687,11 @@ fn synthesise_test_main(tests: &[String]) -> String {
         }
         src.push_str(&format!("{}() -> (\n", name));
         src.push_str(&format!(
-            "        * Fail => Int {{ \"[FAIL] {}: \".concat(Fail.String).print() 1 }}\n",
+            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print() 1 }}\n",
             name
         ));
         src.push_str(&format!(
-            "        * Pass => Int {{ \"[ ok ] {}\".print() 0 }}\n",
+            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print() 0 }}\n",
             name
         ));
         src.push_str("    )");

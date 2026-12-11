@@ -26,5 +26,6 @@ Unit => Program {
         -> Read?
         -> String
         -> Print
+    Ok()
 }
 ```

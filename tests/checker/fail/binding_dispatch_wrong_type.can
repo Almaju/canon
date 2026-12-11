@@ -1,5 +1,6 @@
 Unit => Program {
     3 -> Sum(4) -> (
-        * String { "x" -> Print }
+        * String => Unit { "x" -> Print }
     )
+    Ok()
 }

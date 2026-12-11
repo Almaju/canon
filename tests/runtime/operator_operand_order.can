@@ -47,4 +47,5 @@ Unit => Program {
         -> Or(True())
         -> String
         -> Print
+    Ok()
 }

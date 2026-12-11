@@ -1,4 +1,6 @@
-Unit => Result<Program, IoError> {
+Listed = String
+
+Unit => Option<Listed> {
     List("aa" * "bb")
         -> At(2)?
         -> Print
@@ -12,5 +14,13 @@ Unit => Result<Program, IoError> {
     List(11 * 22)
         -> At(2)?
         -> Print
-    Unit() -> Ok
+    Some("done")
+}
+
+Unit => Program {
+    Listed() -> (
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
+    )
+    Ok()
 }

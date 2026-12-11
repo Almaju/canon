@@ -10,4 +10,5 @@ String => Routed {
 
 Unit => Program {
     "/a" -> Routed -> Print
+    Ok()
 }

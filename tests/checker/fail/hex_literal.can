@@ -1,3 +1,4 @@
 Unit => Program {
     0xFF -> Print
+    Ok()
 }

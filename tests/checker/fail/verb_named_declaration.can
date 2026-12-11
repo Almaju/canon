@@ -7,4 +7,5 @@ Unit => Program {
         -> Frobnicated
         -> String
         -> Print
+    Ok()
 }

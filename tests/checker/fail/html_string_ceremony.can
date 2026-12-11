@@ -6,4 +6,5 @@ Unit => Banner {
 
 Unit => Program {
     Banner() -> String -> Print
+    Ok()
 }

@@ -38,4 +38,5 @@ Unit => Program {
         -> Link("b" -> Link(Stop()))
         -> LastLabel
         -> Print
+    Ok()
 }
