@@ -1,7 +1,8 @@
 Unit => Program {
     True() -> (
-        * False { "no" -> Print }
-        * True { "yes" -> Print }
-        * True { "again" -> Print }
+        * False => Unit { "no" -> Print }
+        * True => Unit { "yes" -> Print }
+        * True => Unit { "again" -> Print }
     )
+    Ok()
 }

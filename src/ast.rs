@@ -202,6 +202,11 @@ pub enum Expr {
     },
     Try {
         inner: Box<Expr>,
+        /// The variants of `inner`'s union that leave the enclosing
+        /// declaration, as `checker::try_plan` decided them from the
+        /// types (the one variant not listed continues). Empty until
+        /// that pass runs.
+        exits: Vec<String>,
         span: Span,
     },
     Lambda {
@@ -339,18 +344,15 @@ pub enum EntryWorld {
 ///
 /// | Return type                                        | World |
 /// |----------------------------------------------------|-------|
-/// | `Program`, `Unit` (and `Result<…, _>` of either)   | Cli   |
+/// | `Program`, `Unit`                                  | Cli   |
 /// | `Response` (and `Result<Response, _>`)             | Http  |
 ///
-/// `Program` (`= Unit`, from `canon`) is the CLI world type — the
-/// one entry is `Unit => Program`, matching the ABI: `wasi:cli/run.run`
-/// takes nothing (argv is fetched with the stdlib's `Args()`) and
-/// reports only success/failure (an exact code is `Exited(n)`). `Unit`
-/// stays accepted so the `canon test`-synthesized entry still
+/// `Program` (`= Result<Unit, String>`, from `canon`) is the CLI world
+/// type — the one entry is `Unit => Program`, matching the ABI:
+/// `wasi:cli/run.run` takes nothing (argv is fetched with the stdlib's
+/// `Args()`) and returns a `result` (an exact code is `Exited(n)`).
+/// `Unit` stays accepted so the `canon test`-synthesized entry still
 /// classifies.
-///
-/// The unwrapping recurses through `Result` so wrapped and unwrapped
-/// shapes both classify.
 pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
     match ty {
         TypeExpr::Named { name, generics, .. } if generics.is_empty() => match name.as_str() {
@@ -359,7 +361,7 @@ pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
             _ => None,
         },
         TypeExpr::Named { name, generics, .. } if name == "Result" && !generics.is_empty() => {
-            entry_world_of(&generics[0])
+            (entry_world_of(&generics[0]) == Some(EntryWorld::Http)).then_some(EntryWorld::Http)
         }
         _ => None,
     }

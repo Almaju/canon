@@ -13,4 +13,5 @@ Unit => Program {
         -> Remove("k")
         -> Length
         -> Print
+    Ok()
 }

@@ -1,6 +1,6 @@
 Doc = String
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Doc("[1, 2, 3]")
         -> Json?
         -> Print
@@ -10,5 +10,5 @@ Unit => Result<Program, MalformedJson> {
     Json("\"a plain string\"")? -> Print
     Json("42")? -> Print
     Json("null")? -> Print
-    Unit() -> Ok
+    Ok()
 }

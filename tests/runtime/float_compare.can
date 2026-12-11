@@ -24,4 +24,5 @@ Unit => Program {
         -> Difference(7.5)
         -> Remainder(2.0)
         -> Print
+    Ok()
 }

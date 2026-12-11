@@ -41,4 +41,5 @@ Unit => Program {
         -> Counted
         -> String
         -> Print
+    Ok()
 }

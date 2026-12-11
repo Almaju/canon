@@ -6,9 +6,10 @@ the behaviour it asserts, give it a nullary constructor, and
 `canon test` finds it by shape. The name is the test's identity *and*
 its failure label: `[ ok ] DoublingWorks`.
 
-`TestResult = Fail + Pass`, so piping a `Bool` into it is the
-assertion. When a diagnostic genuinely helps, construct `Fail("why")`
-in a dispatch arm instead.
+`TestResult = Result<Unit, String>`, so piping a `Bool` into it is the
+assertion. When a diagnostic genuinely helps, construct `Err("why")`
+in a dispatch arm instead — and a `?` lets any error out as the
+failure message.
 
 Because `TestResult` is an ordinary union, the program below is the
 dispatch `canon test` synthesizes — one arm pair per discovered test.
@@ -26,8 +27,9 @@ Unit => DoublingWorks {
 
 Unit => Program {
     DoublingWorks() -> (
-        * Fail { "[FAIL] DoublingWorks" -> Print }
-        * Pass { "[ ok ] DoublingWorks" -> Print }
+        * Err<String> => Unit { "[FAIL] DoublingWorks" -> Print }
+        * Ok<Unit> => Unit { "[ ok ] DoublingWorks" -> Print }
     )
+    Ok()
 }
 ```

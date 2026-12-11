@@ -38,6 +38,7 @@ Unit => Program {
     Name("grace")
         -> Line(Greeting("hello "))
         -> Print
+    Ok()
 }
 ```
 

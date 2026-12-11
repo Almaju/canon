@@ -20,8 +20,9 @@ Unit => Program {
         * Less => Unit { "less" -> Print }
     )
     Less() -> (
-        * Equal { "equal" -> Print }
-        * Greater { "greater" -> Print }
-        * Less { "less" -> Print }
+        * Equal => Unit { "equal" -> Print }
+        * Greater => Unit { "greater" -> Print }
+        * Less => Unit { "less" -> Print }
     )
+    Ok()
 }

@@ -32,7 +32,7 @@ fn project(name: &str, body: &str) -> PathBuf {
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(
         dir.join("src/main.can"),
-        format!("Unit => Program {{\n{body}}}\n"),
+        format!("Unit => Program {{\n{body}    Ok()\n}}\n"),
     )
     .expect("write entry");
     dir
@@ -123,7 +123,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Unit => Program {\n    Shouted(\"hello\") -> Print\n}\n",
+        "Unit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 

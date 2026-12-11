@@ -25,4 +25,5 @@ Unit => Program {
         -> Branch(Leaf() -> Left * Leaf() -> Right)
         -> Described
         -> Print
+    Ok()
 }

@@ -4,4 +4,5 @@ Holder = Box
 
 Unit => Program {
     "hi" -> Print
+    Ok()
 }

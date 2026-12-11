@@ -66,7 +66,7 @@ fn option_scalar_return_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "Unit => Program {\n    MaybeValue() -> (\n        * None { \"none\" -> Print }\n        * Some<Int> { Int -> Print }\n    )\n}\n",
+        "Unit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -80,7 +80,7 @@ fn option_scalar_try_extraction_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "Unit => Program {\n    MaybeValue()? -> Print\n}\n",
+        "Shown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -95,7 +95,7 @@ fn list_wide_scalar_return_builds() {
         &root,
         // Not named `values` — the stdlib map's `Values` would collide.
         "package demo:vals@0.1.0;\n\ninterface vals {\n    host-values: func() -> list<s64>;\n}\n",
-        "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n}\n",
+        "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -109,7 +109,7 @@ fn list_narrow_scalar_return_builds() {
     let root = tmpdir("list_narrow_scalar");
     fs::write(
         root.join("main.can"),
-        "Unit => Program {\n    GetRandomBytes(4)\n        -> Length\n        -> Print\n}\n",
+        "Unit => Program {\n    GetRandomBytes(4)\n        -> Length\n        -> Print\n    Ok()\n}\n",
     )
     .expect("write main");
     assert_builds(&root);
@@ -127,7 +127,7 @@ fn bare_result_return_builds() {
     write_project(
         &root,
         "package demo:sync@0.1.0;\n\ninterface sync {\n    sync-all: func() -> result;\n}\n",
-        "Unit => Program {\n    SyncAll() -> (\n        * Err { \"failed\" -> Print }\n        * Ok { \"synced\" -> Print }\n    )\n}\n",
+        "Unit => Program {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }

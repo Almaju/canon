@@ -5,4 +5,5 @@ Ord = EqualBeyondAnyShadowOfADoubtWhatsoever
 Unit => Program {
     EqualBeyondAnyShadowOfADoubtWhatsoever()
     "multi-line union defined" -> Print
+    Ok()
 }

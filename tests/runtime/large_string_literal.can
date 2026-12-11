@@ -3,4 +3,5 @@ Unit => Program {
         -> Length
         -> String
         -> Print
+    Ok()
 }

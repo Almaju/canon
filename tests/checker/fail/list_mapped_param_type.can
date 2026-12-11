@@ -1,6 +1,7 @@
 Unit => Program {
     List("a" * "b") -> Mapped((Int) => Int { Int -> Sum(1) }) -> At(1) -> (
-        * None { "none" -> Print }
-        * Some<Int> { Int -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<Int> => Unit { Int -> Print }
     )
+    Ok()
 }

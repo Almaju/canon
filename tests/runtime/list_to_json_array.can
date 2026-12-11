@@ -8,4 +8,5 @@ Unit => Program {
     List("\"only\"")
         -> Json
         -> Print
+    Ok()
 }

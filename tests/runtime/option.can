@@ -1,8 +1,8 @@
-Unit => Result<Program, Unit> {
-    Ok(42)? -> Print
+Unit => Program {
+    Int("42")? -> Print
     Some(7) -> (
         * None => Unit { "absent" -> Print }
         * Some<Int> => Unit { "present" -> Print }
     )
-    Unit() -> Ok
+    Ok()
 }

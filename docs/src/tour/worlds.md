@@ -28,5 +28,6 @@ from any body that wants it. Next:
 ```canon,run
 Unit => Program {
     "one language, three worlds" -> Print
+    Ok()
 }
 ```

@@ -28,6 +28,7 @@ Unit => Program {
         -> Styled(Yellow())
         -> Styled(Bold())
         -> Print
+    Ok()
 }
 ```
 
@@ -43,13 +44,13 @@ canon add canon/encoding
 ```
 
 ```canon
-Unit => Result<Program, MalformedBase64> {
+Unit => Program {
     Base64Encoded("Canon") -> Print
     Base64("Q2Fub24=")
         -> Base64Decoded?
         -> Print
     HexEncoded("Canon") -> Print
-    Unit() -> Ok
+    Ok()
 }
 ```
 
@@ -74,6 +75,7 @@ Unit => Program {
         -> Below(Bound(6))
         -> Sum(1)
         -> Print
+    Ok()
 }
 ```
 
@@ -143,6 +145,7 @@ String => Card {
 
 Unit => Program {
     Card("a <b>user</b> wrote this") -> Print
+    Ok()
 }
 ```
 

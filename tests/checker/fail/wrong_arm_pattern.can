@@ -1,6 +1,7 @@
 Unit => Program {
     Some(7) -> (
-        * None { "none".print() }
-        * Ok<Int> { "wrong".print() }
+        * None => Unit { "none".print() }
+        * Ok<Int> => Unit { "wrong".print() }
     )
+    Ok()
 }

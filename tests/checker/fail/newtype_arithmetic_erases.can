@@ -16,4 +16,5 @@ Unit => Program {
         -> Sum(1)
         -> Item(List("a" * "b"))
         -> Print
+    Ok()
 }

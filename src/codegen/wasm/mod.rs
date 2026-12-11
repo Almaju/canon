@@ -302,16 +302,12 @@ struct WasmGen<'m> {
     /// slot. Slot 0 is `Done`, so the table and `$stream_next` always
     /// exist.
     stream_stages: Vec<stream::Stage>,
-    /// `Some("Result")` / `Some("Option")` while compiling the body
-    /// of a function whose declared return type is that shape (one
-    /// i32 pointer at the core level). Gates `?`'s early return: an
-    /// `Err`/`None` propagates unchanged when the inner and enclosing
-    /// kinds match (both tag 0 at offset 0); in any other context
-    /// (e.g. `main`), `?` extracts unconditionally as before.
-    cur_fn_early_return: Option<&'static str>,
-    /// Compiling the CLI entry's body, and it returns `Result` / `Option`:
-    /// `?` delivers the error result instead of returning a value.
-    entry_fails: bool,
+    /// The union the function being compiled returns, by name: where a
+    /// `?` exit lands (see `compile_try`).
+    cur_fn_return_union: Option<String>,
+    /// Compiling the CLI entry's body, inlined into `run`: a `?` exit
+    /// finishes the run (`finish_entry`) instead of returning.
+    in_entry: bool,
     /// HTTP encoder mode: the module is self-contained (own memory,
     /// own bump global, exported `cabi_realloc`), imports follow
     /// `wit-component` naming conventions, and the entry export is
@@ -364,8 +360,8 @@ impl<'m> WasmGen<'m> {
             fn_user_start: base_defined + 7,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],
-            cur_fn_early_return: None,
-            entry_fails: false,
+            cur_fn_return_union: None,
+            in_entry: false,
             http_mode: false,
         }
     }
@@ -399,6 +395,24 @@ impl<'m> WasmGen<'m> {
                 }
                 self.union_variants.insert(name.clone(), names);
             }
+        }
+        // A variant two unions share (`Missing` in `Shape = Area +
+        // Missing` and `Report = Missing + Shown`) has no one parent: its
+        // value is the variant's own, injected into a union where the
+        // pipe names it (`inject_union_variant`).
+        let mut parents: HashMap<&String, usize> = HashMap::new();
+        for names in self.union_variants.values() {
+            for n in names {
+                *parents.entry(n).or_default() += 1;
+            }
+        }
+        let shared: Vec<String> = parents
+            .into_iter()
+            .filter(|(_, count)| *count > 1)
+            .map(|(n, _)| n.clone())
+            .collect();
+        for n in shared {
+            self.variant_parent.remove(&n);
         }
 
         // Built-in: Bool = False + True

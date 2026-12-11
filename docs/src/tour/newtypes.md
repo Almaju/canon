@@ -32,5 +32,6 @@ Unit => Program {
         -> User(Username("ada"))
         -> Line
         -> Print
+    Ok()
 }
 ```

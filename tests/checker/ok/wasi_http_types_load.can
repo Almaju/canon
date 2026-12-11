@@ -1,3 +1,4 @@
 Unit => Program {
     Status(200) -> Print
+    Ok()
 }

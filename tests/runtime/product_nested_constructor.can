@@ -12,4 +12,5 @@ Unit => Program {
     City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Label -> Print
     City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.City -> Print
     City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.Zip -> Print
+    Ok()
 }

@@ -20,4 +20,5 @@ Unit => Program {
     Tag(1)
         -> Shown(Depth(0) * Base(9) -> Scratch)
         -> Print
+    Ok()
 }

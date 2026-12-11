@@ -14,6 +14,7 @@ Unit => Program {
         -> Remainder(6)
         -> Sum(1)
         -> Print
+    Ok()
 }
 ```
 

@@ -14,7 +14,8 @@ Unit => Found {
 
 Unit => Program {
     Found() -> (
-        * None { "none" -> Print }
-        * Some<User> { User.Name -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<User> => Unit { User.Name -> Print }
     )
+    Ok()
 }

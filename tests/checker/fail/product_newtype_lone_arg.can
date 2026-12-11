@@ -8,4 +8,5 @@ User = Age * Name
 
 Unit => Program {
     Parsed("not a user").User.Age -> Print
+    Ok()
 }

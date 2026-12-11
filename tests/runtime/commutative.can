@@ -36,4 +36,5 @@ Unit => Program {
         -> Scanned(Cursor(1))
         -> String
         -> Print
+    Ok()
 }

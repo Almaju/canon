@@ -7,4 +7,5 @@ Int => Labeled {
 Unit => Program {
     Labeled(42) -> Print
     {"ok":True()} -> Print
+    Ok()
 }

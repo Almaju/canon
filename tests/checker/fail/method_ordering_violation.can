@@ -15,4 +15,5 @@ Greeting => Murmur {
 Unit => Program {
     "hi" -> Greeting -> Murmur -> Print
     "hi" -> Greeting -> Shout -> Print
+    Ok()
 }

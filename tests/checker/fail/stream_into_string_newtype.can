@@ -9,4 +9,5 @@ Unit => Program {
         -> Stream
         -> Compiled
         -> Print
+    Ok()
 }

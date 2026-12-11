@@ -25,4 +25,5 @@ Unit => Program {
     "hi"
         -> Length
         -> Print
+    Ok()
 }

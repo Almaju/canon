@@ -1,4 +1,4 @@
-Unit => Result<Program, Unit> {
+Unit => Program {
     Ok("model") -> (
         * Err<Unit> => Unit { "err" -> Print }
         * Ok<String> => Unit {
@@ -7,5 +7,5 @@ Unit => Result<Program, Unit> {
             `echo: {String}:{String}` -> Print
         }
     )
-    Unit() -> Ok
+    Ok()
 }

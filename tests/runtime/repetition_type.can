@@ -17,4 +17,5 @@ Unit => Program {
         -> Brightness
         -> Print
     1 -> Rgb(2 * 3).3 -> Print
+    Ok()
 }

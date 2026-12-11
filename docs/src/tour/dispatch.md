@@ -32,5 +32,6 @@ Unit => Program {
     Warn()
         -> Line
         -> Print
+    Ok()
 }
 ```

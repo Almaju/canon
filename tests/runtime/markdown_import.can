@@ -2,4 +2,5 @@ Unit => Program {
     SampleDoc()
         -> Html
         -> Print
+    Ok()
 }

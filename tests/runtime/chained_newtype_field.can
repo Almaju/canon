@@ -16,7 +16,8 @@ Tokens = Cons + Nil
 
 Unit => Program {
     Nil() -> Tokens -> Cons(Text("hi") -> Number -> Token -> Head) -> Tokens -> (
-        * Cons { Cons.Head.Number.Text -> Print }
-        * Nil { "none" -> Print }
+        * Cons => Unit { Cons.Head.Number.Text -> Print }
+        * Nil => Unit { "none" -> Print }
     )
+    Ok()
 }

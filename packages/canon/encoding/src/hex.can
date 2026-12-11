@@ -19,15 +19,20 @@ Nibble = Int
 Int * Hex => Result<DecodedPairs, MalformedHex> {
     Int -> Gt(Hex -> Length) -> (
         * False {
-            Hex
-                -> ByteAt(Int)
-                -> Nibble?
-                -> Product(16)
-                -> Sum(Hex -> ByteAt(Int -> Sum(1)) -> Nibble?)
-                -> Byte
-                -> String
-                -> Joined(Int -> Sum(2) -> DecodedPairs(Hex)?)
-                -> Ok
+            Int -> Sum(2) -> DecodedPairs(Hex) -> (
+                * Err<MalformedHex> { MalformedHex -> Err }
+                * Ok<DecodedPairs> {
+                    Hex
+                        -> ByteAt(Int)
+                        -> Nibble?
+                        -> Product(16)
+                        -> Sum(Hex -> ByteAt(Int -> Sum(1)) -> Nibble?)
+                        -> Byte
+                        -> String
+                        -> Joined(DecodedPairs)
+                        -> Ok
+                }
+            )
         }
         * True { Ok("") }
     )

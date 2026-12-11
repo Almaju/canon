@@ -18,4 +18,5 @@ Unit => Program {
     "users-db"
         -> Db
         -> Mid
+    Ok()
 }

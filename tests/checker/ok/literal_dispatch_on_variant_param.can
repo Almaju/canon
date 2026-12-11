@@ -17,7 +17,8 @@ Name => Opcode {
 
 Unit => Program {
     Text("Sum") -> Name -> Token -> (
-        * Name { Name -> Opcode -> Print }
-        * Number { Number -> Print }
+        * Name => Unit { Name -> Opcode -> Print }
+        * Number => Unit { Number -> Print }
     )
+    Ok()
 }

@@ -2,4 +2,5 @@ Unit => Program {
     Seed()
         -> Product(0)
         -> Print
+    Ok()
 }

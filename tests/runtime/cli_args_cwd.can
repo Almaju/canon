@@ -6,7 +6,8 @@ Unit => Program {
         -> Json
         -> Print
     Cwd() -> (
-        * None { "no cwd" -> Print }
-        * Some<String> { `cwd: {String}` -> Print }
+        * None => Unit { "no cwd" -> Print }
+        * Some<String> => Unit { `cwd: {String}` -> Print }
     )
+    Ok()
 }

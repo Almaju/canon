@@ -31,8 +31,9 @@ Unit => Program {
         * Ok<Url> => Unit { Url -> String -> Print }
     )
     Url("") -> (
-        * Err<InvalidUrl> { "rejected" -> Print }
-        * Ok<Url> { Url -> String -> Print }
+        * Err<InvalidUrl> => Unit { "rejected" -> Print }
+        * Ok<Url> => Unit { Url -> String -> Print }
     )
+    Ok()
 }
 ```

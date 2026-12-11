@@ -10,4 +10,5 @@ Unit => Program {
     Answer()
         -> String
         -> Print
+    Ok()
 }

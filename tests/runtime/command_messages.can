@@ -60,4 +60,5 @@ Unit => Program {
         -> List
         -> Json
         -> Print
+    Ok()
 }

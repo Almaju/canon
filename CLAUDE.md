@@ -224,10 +224,11 @@ Unit => SumAddsOperands {
 }
 ```
 
-- `TestResult = Fail + Pass`; `Fail = String` carries an optional message. The
-  `Bool => TestResult` constructor maps `True`→`Pass()`, `False`→`Fail("")`. A
-  bare `-> TestResult` ends a boolean chain (the test's name is the label). For a
-  real diagnostic, construct `Fail("why")` in a dispatch arm.
+- `TestResult = Result<Unit, String>`; the `Err` carries an optional message.
+  The `Bool => TestResult` constructor maps `True`→`Ok()`, `False`→`Err("")`.
+  A bare `-> TestResult` ends a boolean chain (the test's name is the label).
+  For a real diagnostic, construct `Err("why")` in a dispatch arm, or let a
+  `?` out.
 - The synthesised `main` dispatches each test, prints `[ ok ] Name` / `[FAIL]
   Name: msg`, and any failure drives `exit-with-code` → exit 1 (pinned by
   `tests/exit_code_test.rs`). It's exempt from alphabetical ordering.
@@ -360,7 +361,8 @@ treatment in `docs/src/spec/types-only.md`.
   name of "no input". A lone `Unit` param normalizes to zero params; call sites
   stay `X()`. `()` is not a declaration form.
 - **Entries are anonymous, selected by world-shaped return.** CLI entry is
-  `Unit => Program` (`Program = Unit` from `canon`); HTTP handler is
+  `Unit => Program` (`Program = Result<Unit, String>` from `canon`, so the
+  body ends `Ok()`); HTTP handler is
   `Request => Response`. `resolve_new_syntax` renames a Cli-world-returning entry
   back to `main` (so ordering exemption + `$start` inlining key on it); a literal
   `main` name is a checker error. All `Unit`-rooted types are interchangeable in
@@ -368,7 +370,9 @@ treatment in `docs/src/spec/types-only.md`.
   `Unit => Init`, `Model * Msg => Model` (`Init` is a marker newtype; update is the
   model's command for the stdlib `Msg`).
 - **Value-level pipe.** `value -> B` == `B(value)` == `value.B()` (a `MethodCall`
-  with `piped: true`); `-> B?` is the pipe plus postfix `?`.
+  with `piped: true`); `-> B?` is the pipe plus postfix `?` — a dispatch whose
+  leaving variants `checker::try_plan` reads off the return type (recorded on
+  `Expr::Try::exits`, so checker and codegen share one answer).
 - **Structural type merge.** Two files declaring the same name with the same
   canonical body (`ast::type_expr_canonical`) are one type (`Length = Int` in both
   map.can and set.can); differing bodies hard-error.

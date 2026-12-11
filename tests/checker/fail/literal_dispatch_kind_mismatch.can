@@ -9,4 +9,5 @@ Int => Described {
 
 Unit => Program {
     0 -> Described -> Print
+    Ok()
 }

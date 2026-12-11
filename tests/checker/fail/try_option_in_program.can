@@ -1,0 +1,6 @@
+Unit => Program {
+    List("a")
+        -> First?
+        -> Print
+    Ok()
+}

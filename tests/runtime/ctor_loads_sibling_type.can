@@ -4,4 +4,5 @@ Unit => Shout {
 
 Unit => Program {
     Shout() -> Print
+    Ok()
 }

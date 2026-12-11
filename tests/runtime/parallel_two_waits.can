@@ -3,4 +3,5 @@ Unit => Program {
         -> Parallel(Slept(2))
         -> Length
         -> Print
+    Ok()
 }

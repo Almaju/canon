@@ -1,3 +1,4 @@
 Unit => Program {
     canon.Padded(3) -> Print
+    Ok()
 }

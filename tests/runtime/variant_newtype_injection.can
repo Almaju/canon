@@ -31,4 +31,5 @@ Unit => Program {
         -> Token
         -> Picked
         -> Print
+    Ok()
 }

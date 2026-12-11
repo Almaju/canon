@@ -3,4 +3,5 @@ Unit => Program {
         * False => Unit { "no" -> Print }
         * True => Unit { "yes" -> Print }
     )
+    Ok()
 }

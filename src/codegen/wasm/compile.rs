@@ -779,71 +779,156 @@ impl<'m> WasmGen<'m> {
                 .as_ref()
                 .map_or(0, |func| max_arm_depth(&func.body)),
         ));
-        // A `Result` / `Option` entry fails when its value is `Err` /
-        // `None`: `?` inside it delivers the error result straight away
-        // (`entry_fails`), and the value it ends on is checked the same
-        // way. Either prints a string payload and exits 1.
-        self.entry_fails = main_func
-            .as_ref()
-            .map(|func| self.resolve_return_ty(func))
-            .is_some_and(|ret| matches!(ret.canon_name(), Some("Result" | "Option")));
+        // `Program` is a `Result`: an `Err` the body ends on — or a `?`
+        // leaves with — prints its message and exits 1 (`finish_entry`).
+        self.in_entry = true;
         let result_ty = main_func
             .as_ref()
             .map(|func| self.compile_block_return(&func.body, &scope, &mut f));
-        let entry_fails = std::mem::take(&mut self.entry_fails);
-        // The error type the entry declares (`Result<Program, IoError>`),
-        // for printing the payload it ends on.
-        let declared_err = main_func
-            .as_ref()
-            .and_then(|func| match &func.return_ty {
-                TypeExpr::Named { generics, .. } => generics.get(1).and_then(named_type_name),
-                _ => None,
-            })
-            .unwrap_or_else(|| "Unit".to_string());
+        self.in_entry = false;
         match result_ty {
-            Some(Ty::NamedPtrOf(_, _, _) | Ty::NamedPtr(_)) if entry_fails => {
+            Some(ty @ (Ty::NamedPtrOf(..) | Ty::NamedPtr(_))) if is_result(&ty) => {
                 f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
-                self.emit_entry_failure(&declared_err, &scope, &mut f);
+                self.finish_entry(&scope, &mut f);
             }
-            Some(ty) => self.drop_value(ty, &mut f),
-            None => {}
+            other => {
+                if let Some(ty) = other {
+                    self.drop_value(ty, &mut f);
+                }
+                f.instruction(&Instruction::I32Const(0));
+                f.instruction(&Instruction::Call(self.fn_task_return));
+            }
         }
-        // Deliver the run `result` discriminant to the component-level
-        // caller via `task.return` (0 = ok). This must precede `End` and
-        // is how the async-stackful lift signals completion. Reaching
-        // the end of the body is success — an exact exit code goes
-        // through the hard `Exited(n)` (`exit-with-code`) escape hatch.
-        f.instruction(&Instruction::I32Const(0));
-        f.instruction(&Instruction::Call(self.fn_task_return));
         f.instruction(&Instruction::End);
         f
     }
 
-    /// With the container in `alloc_ptr`: when its tag is `Err` / `None`,
-    /// print a string payload (typed `err_name`) and leave the entry with
-    /// the error result. Falls through on `Ok` / `Some`.
-    pub(super) fn emit_entry_failure(
-        &mut self,
-        err_name: &str,
-        scope: &LocalScope,
-        f: &mut Function,
-    ) {
+    /// Deliver the run `result` for the `Program` in `alloc_ptr` via
+    /// `task.return` — the async-stackful lift's completion signal: an
+    /// `Err` prints its message and reports failure (exit 1), an `Ok`
+    /// success. An exact exit code goes through the hard `Exited(n)`
+    /// (`exit-with-code`) escape hatch instead.
+    pub(super) fn finish_entry(&mut self, scope: &LocalScope, f: &mut Function) {
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
         f.instruction(&Instruction::I32Eqz);
         f.instruction(&Instruction::If(BlockType::Empty));
-        let payload = match err_name {
-            "String" => Ty::Str,
-            n => self.resolve_repr(n),
-        };
-        if payload.is_str_like() {
-            self.load_payload_at(scope.alloc_ptr(), 4, &payload, f);
-            self.emit_print(payload, scope, f);
-        }
+        self.load_payload_at(scope.alloc_ptr(), 4, &Ty::Str, f);
+        self.emit_print(Ty::Str, scope, f);
         f.instruction(&Instruction::I32Const(1));
         f.instruction(&Instruction::Call(self.fn_task_return));
-        f.instruction(&Instruction::Return);
+        f.instruction(&Instruction::Else);
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::Call(self.fn_task_return));
         f.instruction(&Instruction::End);
+    }
+
+    /// `x?`: dispatch on the union `x` carries. The variants
+    /// `try_plan` listed in `exits` leave — returned as the same-named
+    /// variant of the enclosing return type, or, in the entry, finishing
+    /// the run — and the one left continues with its payload.
+    pub(super) fn compile_try(
+        &mut self,
+        inner: &Expr,
+        exits: &[String],
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let inner_ty = self.compile_expr(inner, scope, f);
+        let Some(union) = inner_ty.canon_name().map(str::to_string) else {
+            return inner_ty;
+        };
+        let ptr = scope.alloc_ptr();
+        f.instruction(&Instruction::LocalSet(ptr));
+        let variants = self.union_variants.get(&union).cloned().unwrap_or_default();
+        let tag_of = |vs: &[String], name: &str| vs.iter().position(|v| v == name);
+        let continuing = variants
+            .iter()
+            .find(|v| !exits.contains(v))
+            .cloned()
+            .unwrap_or_default();
+        if !exits.is_empty() {
+            let load_tag = |f: &mut Function| {
+                f.instruction(&Instruction::LocalGet(ptr));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
+            };
+            load_tag(f);
+            f.instruction(&Instruction::I32Const(
+                tag_of(&variants, &continuing).unwrap_or(0) as i32,
+            ));
+            f.instruction(&Instruction::I32Ne);
+            f.instruction(&Instruction::If(BlockType::Empty));
+            if self.in_entry {
+                self.finish_entry(scope, f);
+                f.instruction(&Instruction::Return);
+            } else {
+                let returning = self
+                    .cur_fn_return_union
+                    .as_ref()
+                    .and_then(|n| self.union_variants.get(n))
+                    .cloned()
+                    .unwrap_or_default();
+                let moves: Vec<(usize, usize)> = exits
+                    .iter()
+                    .filter_map(|e| Some((tag_of(&variants, e)?, tag_of(&returning, e)?)))
+                    .collect();
+                if moves.iter().all(|(from, to)| from == to) {
+                    f.instruction(&Instruction::LocalGet(ptr));
+                    f.instruction(&Instruction::Return);
+                } else {
+                    // The variant sits at another tag in the return type:
+                    // a fresh cell with that tag and the same payload.
+                    for (from, to) in moves {
+                        load_tag(f);
+                        f.instruction(&Instruction::I32Const(from as i32));
+                        f.instruction(&Instruction::I32Eq);
+                        f.instruction(&Instruction::If(BlockType::Empty));
+                        f.instruction(&Instruction::I32Const(12));
+                        f.instruction(&Instruction::Call(self.fn_alloc));
+                        f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+                        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+                        f.instruction(&Instruction::I32Const(to as i32));
+                        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
+                        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+                        f.instruction(&Instruction::LocalGet(ptr));
+                        f.instruction(&Instruction::I64Load(mem_arg(4, 2)));
+                        f.instruction(&Instruction::I64Store(mem_arg(4, 2)));
+                        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+                        f.instruction(&Instruction::Return);
+                        f.instruction(&Instruction::End);
+                    }
+                    f.instruction(&Instruction::Unreachable);
+                }
+            }
+            f.instruction(&Instruction::End);
+        }
+        // The payload keeps its Canon-level type so the next step
+        // dispatches on it (`.Read` on `File` after `-> File?`), read
+        // back in the shape that type stores at +4.
+        let payload_ty = match &inner_ty {
+            Ty::NamedPtrOf(_, ok, err) => {
+                let name = if matches!(continuing.as_str(), "Ok" | "Some") {
+                    ok
+                } else {
+                    err
+                };
+                match name.as_str() {
+                    "String" => Ty::Str,
+                    n => self.resolve_repr(n),
+                }
+            }
+            Ty::NamedPtr(n) if n == "Result" || n == "Option" => Ty::I64,
+            _ => {
+                self.arm_payload_binding(&TypeExpr::Named {
+                    name: continuing,
+                    generics: Vec::new(),
+                    span: crate::error::Span::default(),
+                })
+                .1
+            }
+        };
+        self.load_payload_at(ptr, 4, &payload_ty, f);
+        payload_ty
     }
 
     pub(super) fn build_user_function(&mut self, func: &FunctionDef) -> Function {
@@ -851,18 +936,14 @@ impl<'m> WasmGen<'m> {
         let _ = params; // params are implicit in the function type
         let mut f = Function::new(extra_locals_decl(max_arm_depth(&func.body)));
         let body = func.body.clone();
-        // `?` may early-return the whole Result/Option value, but only
-        // when the enclosing function itself returns the same shape
-        // (one i32 pointer at the core level). Record which kind for
-        // the duration of this body.
-        let ret = self.resolve_return_ty(func);
-        self.cur_fn_early_return = match &ret {
-            Ty::NamedPtrOf(n, _, _) | Ty::NamedPtr(n) if n == "Result" => Some("Result"),
-            Ty::NamedPtrOf(n, _, _) | Ty::NamedPtr(n) if n == "Option" => Some("Option"),
-            _ => None,
-        };
+        // The union a `?` exit is returned as, for the duration of this
+        // body.
+        self.cur_fn_return_union = self
+            .resolve_return_ty(func)
+            .canon_name()
+            .map(str::to_string);
         let result = self.compile_block_return(&body, &scope, &mut f);
-        self.cur_fn_early_return = None;
+        self.cur_fn_return_union = None;
         // The function's WASM type already declares the result type;
         // the value should already be on the stack.
         let _ = result;
@@ -1163,69 +1244,7 @@ impl<'m> WasmGen<'m> {
             } => self.compile_match(scrutinee, arms, scope, f),
 
             // ── Try operator `?` ───────────────────────────────────────────────
-            Expr::Try { inner, .. } => {
-                let inner_ty = self.compile_expr(inner, scope, f);
-                // `?` extracts the Ok/Some payload; when the enclosing
-                // function itself returns a Result (same core shape:
-                // one i32 pointer), an Err short-circuits by returning
-                // the whole Result value unchanged. In non-Result
-                // contexts (e.g. `main`) extraction is unconditional,
-                // as before. Payload width by inner type:
-                //   - `Ty::NamedPtrOf(_, ok, _)` → whatever `ok`'s repr stores at
-                //     offset 4: an `i64` / `f64`, one `i32` pointer, or a
-                //     `(ptr, len)` pair at offsets 4 and 8.
-                //   - `Ty::NamedPtr("Result"|"Option")` → `i64` at offset 4 (legacy).
-                match &inner_ty {
-                    Ty::NamedPtrOf(container, ok_name, err_name) => {
-                        let container = container.clone();
-                        let ok_name = ok_name.clone();
-                        let err_name = err_name.clone();
-                        f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
-                        if self.entry_fails {
-                            self.emit_entry_failure(&err_name, scope, f);
-                        } else if self.cur_fn_early_return == Some(container.as_str()) {
-                            // tag == 0 (Err) → return the Result as-is.
-                            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                            f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                            f.instruction(&Instruction::I32Eqz);
-                            f.instruction(&Instruction::If(BlockType::Empty));
-                            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                            f.instruction(&Instruction::Return);
-                            f.instruction(&Instruction::End);
-                        }
-                        // The payload keeps its Canon-level type so
-                        // subsequent method calls dispatch correctly
-                        // (e.g. `.read()` on `File` after
-                        // `Path(…).File()?`, `Todo.Title` after
-                        // `Todos -> At(1)?`), and is read back in the
-                        // shape that type stores at +4.
-                        let payload_ty = match ok_name.as_str() {
-                            "String" => Ty::Str,
-                            n => self.resolve_repr(n),
-                        };
-                        self.load_payload_at(scope.alloc_ptr(), 4, &payload_ty, f);
-                        payload_ty
-                    }
-                    Ty::NamedPtr(n) if n == "Result" || n == "Option" => {
-                        f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
-                        if self.entry_fails {
-                            self.emit_entry_failure("Unit", scope, f);
-                        } else if self.cur_fn_early_return == Some(n.as_str()) {
-                            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                            f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                            f.instruction(&Instruction::I32Eqz);
-                            f.instruction(&Instruction::If(BlockType::Empty));
-                            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                            f.instruction(&Instruction::Return);
-                            f.instruction(&Instruction::End);
-                        }
-                        f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                        f.instruction(&Instruction::I64Load(mem_arg(4, 3)));
-                        Ty::I64
-                    }
-                    other => other.clone(),
-                }
-            }
+            Expr::Try { inner, exits, .. } => self.compile_try(inner, exits, scope, f),
 
             // ── Lambda ────────────────────────────────────────────────────────
             Expr::Lambda { .. } => {
@@ -1468,7 +1487,17 @@ impl<'m> WasmGen<'m> {
         // payload without tagging it, and the method path resolves
         // nothing for a payload receiver and drops it. Both were silent —
         // dispatch then read whatever memory happened to hold.
-        if args.is_empty() && matches!(receiver, Expr::Ident(_) | Expr::FieldAccess { .. }) {
+        // A variant two unions share builds as its own value (see
+        // `build_variant_info`), so its construction injects too.
+        let bare = match receiver {
+            Expr::Ident(_) | Expr::FieldAccess { .. } => true,
+            Expr::Constructor { name, .. } => {
+                self.type_defs.contains_key(&name.name)
+                    && !self.variant_parent.contains_key(&name.name)
+            }
+            _ => false,
+        };
+        if args.is_empty() && bare {
             // A newtype of the union (`MakeFail = TestResult`) injects the
             // same way, unless a member of its family takes the payload.
             if let Some(variant) = syntactic_type_name(receiver) {
@@ -1477,7 +1506,11 @@ impl<'m> WasmGen<'m> {
                     .dispatch_candidates(variant)
                     .into_iter()
                     .any(|c| self.func_table.contains_key(&(Some(c), method.to_string())));
-                if !owned && self.variant_parent.get(variant) == Some(&union) {
+                let member = self
+                    .union_variants
+                    .get(&union)
+                    .is_some_and(|vs| vs.iter().any(|v| v == variant));
+                if !owned && member {
                     let variant = variant.to_string();
                     return self.inject_union_variant(&union, &variant, receiver, scope, f);
                 }
@@ -2756,4 +2789,8 @@ pub(super) fn syntactic_type_name(e: &Expr) -> Option<&str> {
         } => Some(&method.name),
         _ => None,
     }
+}
+
+fn is_result(ty: &Ty) -> bool {
+    ty.canon_name() == Some("Result")
 }

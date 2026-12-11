@@ -4,4 +4,5 @@ Unit => Program {
         -> Length
         -> Print
     "done" -> Print
+    Ok()
 }

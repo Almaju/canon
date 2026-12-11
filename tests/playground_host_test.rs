@@ -113,7 +113,7 @@ fn program_module(component: &[u8]) -> &[u8] {
 
 #[test]
 fn the_program_module_is_self_contained() {
-    let component = compile("Unit => Program {\n    \"hi\" -> Print\n}\n");
+    let component = compile("Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n");
     let program = program_module(&component);
     let exported = exports(program);
     assert!(exported.contains(&"cabi_realloc".to_string()));
@@ -133,9 +133,9 @@ fn program_imports_stay_within_the_browser_host() {
     // (`Exited`). The third encodes a float, the one thing JSON still
     // needs a host for.
     let sources = [
-        "Unit => Program {\n    \"hi\" -> Print\n}\n",
-        "Unit => Program {\n    Args() -> Length -> Print\n    Exited(0)\n}\n",
-        "Unit => Program {\n    1.5 -> Encoded -> String -> Print\n}\n",
+        "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n",
+        "Unit => Program {\n    Args() -> Length -> Print\n    Exited(0)\n    Ok()\n}\n",
+        "Unit => Program {\n    1.5 -> Encoded -> String -> Print\n    Ok()\n}\n",
     ];
     for source in sources {
         let component = compile(source);

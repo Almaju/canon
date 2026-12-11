@@ -40,7 +40,7 @@ fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
 }
 
 const MAIN: &str =
-    "Unit => Program {\n    Greeting(\"hi\")\n        -> Loud\n        -> Print\n}\n";
+    "Unit => Program {\n    Greeting(\"hi\")\n        -> Loud\n        -> Print\n    Ok()\n}\n";
 const GREETING: &str = "Greeting = String\n";
 const LOUD: &str =
     "Loud = String\n\nGreeting => Loud {\n    Greeting\n        -> Uppercased\n        -> Loud\n}\n";
@@ -100,7 +100,7 @@ fn a_file_reached_through_one_of_its_names_is_not_reported_for_the_others() {
         &[
             (
                 "main.can",
-                "Unit => Program {\n    Resume(\"cv\")\n        -> WantedRole\n        -> Print\n}\n",
+                "Unit => Program {\n    Resume(\"cv\")\n        -> WantedRole\n        -> Print\n    Ok()\n}\n",
             ),
             (
                 "resume.can",
@@ -121,7 +121,7 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
         &[
             (
                 "main.can",
-                "Unit => Program {\n    List(\"a\" * \"b\") -> First -> (\n        * None { \"none\" -> Print }\n        * Some { \"some\" -> Print }\n    )\n}\n",
+                "Unit => Program {\n    List(\"a\" * \"b\") -> First -> (\n        * None => Unit { \"none\" -> Print }\n        * Some => Unit { \"some\" -> Print }\n    )\n    Ok()\n}\n",
             ),
             ("first_holder.can", "First = String\n"),
         ],

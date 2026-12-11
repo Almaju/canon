@@ -301,10 +301,7 @@ impl<'m> WasmGen<'m> {
                     _ => Ty::Str,
                 };
                 let inner = self.lambda_elem_scope(param, &elem_repr, &scope);
-                let saved = (self.cur_fn_early_return.take(), self.entry_fails);
-                self.entry_fails = false;
                 let out_ty = self.compile_block_return(body, &inner, &mut f);
-                (self.cur_fn_early_return, self.entry_fails) = saved;
                 if !out_ty.is_str_like() {
                     // Checker-rejected shape: keep the frame valid.
                     self.drop_value(out_ty, &mut f);
@@ -321,10 +318,7 @@ impl<'m> WasmGen<'m> {
                 self.load_payload_at(0, OFF_SEED, &seed_repr, &mut f);
                 self.bind_elem(&seed_repr, &scope, &mut f);
                 let inner = self.lambda_elem_scope(param, &seed_repr, &scope);
-                let saved = (self.cur_fn_early_return.take(), self.entry_fails);
-                self.entry_fails = false;
                 let out_ty = self.compile_block_return(body, &inner, &mut f);
-                (self.cur_fn_early_return, self.entry_fails) = saved;
                 if !matches!(out_ty, Ty::NamedPtr(_) | Ty::NamedPtrOf(..)) {
                     // Checker-rejected shape: keep the frame valid.
                     self.drop_value(out_ty, &mut f);

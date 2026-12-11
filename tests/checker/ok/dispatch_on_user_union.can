@@ -22,4 +22,5 @@ Unit => Program {
     Equal()
         -> Described
         -> Print
+    Ok()
 }

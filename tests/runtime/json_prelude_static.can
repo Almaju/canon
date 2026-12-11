@@ -4,4 +4,5 @@ Unit => Program {
     {"tag":"x"}
         -> Length
         -> Print
+    Ok()
 }

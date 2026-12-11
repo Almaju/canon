@@ -23,4 +23,5 @@ Unit => Program {
         -> B
         -> A
         -> Reported
+    Ok()
 }

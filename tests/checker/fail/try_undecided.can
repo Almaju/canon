@@ -1,0 +1,16 @@
+Counted = String
+
+Int => Result<Counted, String> {
+    Int -> Eq(0) -> (
+        * False { Counted(`{Int -> Difference(1) -> Counted?}x`) -> Ok }
+        * True { Ok("") }
+    )
+}
+
+Unit => Program {
+    Counted(3) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<String> => Unit { String -> Print }
+    )
+    Ok()
+}

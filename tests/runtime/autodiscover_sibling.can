@@ -1,3 +1,4 @@
 Unit => Program {
     Greeting("hello autodiscovery") -> Print
+    Ok()
 }

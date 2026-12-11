@@ -3,6 +3,7 @@ use crate::error::{CanonError, Span};
 use std::collections::{HashMap, HashSet};
 
 pub mod auto_await;
+pub mod try_plan;
 
 const BUILTIN_TYPES: &[&str] = &[
     "Bool", "False", "Float",
@@ -123,6 +124,9 @@ pub struct MethodSig {
     /// payload — e.g. `path.File()?` is typed as `File` rather than
     /// `<unknown>` so subsequent method dispatch on the payload works.
     pub result_ok_ty: Option<String>,
+    /// The declared return type in full, one `Future<…>` peeled — what
+    /// `try_plan` reads a `?`'s union (and its payloads) from.
+    pub returns: TypeExpr,
 }
 
 impl SymbolTable {
@@ -291,8 +295,8 @@ pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonE
                         errors.push(CanonError::CheckError {
                             message: "`Args => Exit` is no longer an entry: write \
                                       `Unit => Program` and fetch the argument vector with \
-                                      `Args()`. An exact exit code is `Exited(n)`; a fallible \
-                                      entry returns `Result<Program, _>`."
+                                      `Args()`. An exact exit code is `Exited(n)`; a failure \
+                                      is the `Err` the body returns."
                                 .to_string(),
                             span: func.span,
                         });
@@ -1452,6 +1456,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     MethodSig {
                         arity: 1,
                         return_ty,
+                        returns: peel_future(&func.return_ty),
                         result_ok_ty,
                     },
                 );
@@ -1464,6 +1469,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 let primary_sig = MethodSig {
                     arity,
                     return_ty: return_ty.clone(),
+                    returns: peel_future(&func.return_ty),
                     result_ok_ty: result_ok_ty.clone(),
                 };
                 // Constructor families: several `Self` members share the
@@ -1526,6 +1532,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                         .or_insert(MethodSig {
                             arity,
                             return_ty: return_ty.clone(),
+                            returns: peel_future(&func.return_ty),
                             result_ok_ty: result_ok_ty.clone(),
                         });
                     if func.name.name == "Self" {
@@ -1535,6 +1542,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                             .or_insert(MethodSig {
                                 arity: ctor_arity,
                                 return_ty: return_ty.clone(),
+                                returns: peel_future(&func.return_ty),
                                 result_ok_ty: result_ok_ty.clone(),
                             });
                     }
@@ -1690,6 +1698,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 MethodSig {
                     arity: func.params.len(),
                     return_ty,
+                    returns: peel_future(&func.return_ty),
                     result_ok_ty,
                 },
             );
@@ -2690,10 +2699,9 @@ fn check_block(
         false
     };
     // `Unit` is zero-width and single-valued, so every type rooted at it
-    // (`Program`, `Exited`, …) holds the same one value — they are freely
-    // interchangeable in a return position. A `Unit => Program` entry
-    // whose body ends in `Exited` (`= Unit`) is fine; so is any effect
-    // marker flowing into another. (Data-carrying newtypes — `String`- or
+    // (`Exited`, `Printed`, …) holds the same one value — they are freely
+    // interchangeable in a return position: any effect marker may flow
+    // into another. (Data-carrying newtypes — `String`- or
     // `Int`-rooted — stay strict: only a reachable alias chain compatible.)
     let both_unit_rooted =
         alias_compatible(&last_ty, "Unit") && alias_compatible(&return_ty_name, "Unit");
@@ -2705,8 +2713,14 @@ fn check_block(
     {
         errors.push(CanonError::CheckError {
             message: format!(
-                "function returns `{}` but last expression has type `{}`",
-                return_ty_name, last_ty
+                "function returns `{}` but last expression has type `{}`{}",
+                return_ty_name,
+                last_ty,
+                if return_ty_name == "Program" && alias_compatible(&last_ty, "Unit") {
+                    ": a program ends `Ok()`"
+                } else {
+                    ""
+                }
             ),
             span: last.span(),
         });
@@ -4532,6 +4546,15 @@ fn effective_call_arity(args: &[Expr]) -> usize {
 /// `Stream<T>` is **not** peeled. A function returning `Stream<T>` is
 /// producing a stream value that downstream combinators (`map`, `take`,
 /// `concat`, …) operate on directly.
+fn peel_future(ty: &TypeExpr) -> TypeExpr {
+    match ty {
+        TypeExpr::Named { name, generics, .. } if name == "Future" && generics.len() == 1 => {
+            generics[0].clone()
+        }
+        other => other.clone(),
+    }
+}
+
 fn method_return_summary(ty: &TypeExpr) -> (String, Option<String>) {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
@@ -5139,7 +5162,22 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 _ => "<unknown>".to_string(),
             })
             .unwrap_or_else(|| "<unknown>".to_string()),
-        Expr::Try { inner, .. } => {
+        Expr::Try { inner, exits, .. } => {
+            // On a user union, the one variant `try_plan` left to
+            // continue is the value's type.
+            if !exits.is_empty() {
+                let union = expr_type_name_in_scope(inner, symbols);
+                let union = symbols.resolve_alias(&union);
+                let mut continuing = symbols
+                    .variant_of
+                    .iter()
+                    .filter(|(v, u)| u.as_str() == union && !exits.contains(v))
+                    .map(|(v, _)| v.clone())
+                    .filter(|v| symbols.standalone_types.contains(v));
+                if let (Some(v), None) = (continuing.next(), continuing.next()) {
+                    return v;
+                }
+            }
             // The payload a named `Option<T>` / `Result<T, _>` alias
             // carries (`MaybeValue = Option<Int>`), reached along the
             // inner expression's alias chain — the fallback every

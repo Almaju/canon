@@ -10,4 +10,5 @@ Unit => Program {
     Greeting("hi")
         -> Show
         -> Print
+    Ok()
 }

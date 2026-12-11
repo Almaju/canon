@@ -21,4 +21,5 @@ Unit => Program {
         -> Total
         -> String
         -> Print
+    Ok()
 }

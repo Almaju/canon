@@ -1,4 +1,5 @@
 Unit => Program {
     Slept(1)
     "slept" -> Print
+    Ok()
 }

@@ -19,6 +19,7 @@ Unit => Program {
         -> Read?
         -> String
         -> Print
+    Ok()
 }
 ```
 
@@ -103,6 +104,7 @@ Unit => Program {
     Url("https://example.com")?
         -> Fetched?
         -> Print
+    Ok()
 }
 ```
 
@@ -127,11 +129,11 @@ each host read returns — a chunk is not a line, and may end inside a
 multi-byte character — and a list yields its elements.
 
 ```canon
-Unit => Result<Program, IoError> {
+Unit => Program {
     Stdin()?
         -> Mapped((String) => Uppercased { String -> Uppercased })
         -> Printed?
-    Unit() -> Ok
+    Ok()
 }
 ```
 
@@ -155,6 +157,7 @@ Unit => Program {
         -> Taken(3)
         -> String
         -> Print
+    Ok()
 }
 ```
 

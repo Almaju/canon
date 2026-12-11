@@ -7,4 +7,5 @@ ByteSlot = Option<Byte>
 Unit => Program {
     None() -> ByteSlot
     "byte type defined" -> Print
+    Ok()
 }

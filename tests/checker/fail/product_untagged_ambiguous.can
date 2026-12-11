@@ -6,4 +6,5 @@ Value = String
 
 Unit => Program {
     "a" -> Pair("b").Key -> Print
+    Ok()
 }

@@ -16,4 +16,5 @@ Unit => Program {
             * Gamma("gggggggggggggggggggggggggggggggg")
         )
         -> Program
+    Ok()
 }

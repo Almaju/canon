@@ -19,4 +19,5 @@ Unit => Program {
     Model("groceries")
         -> View
         -> Print
+    Ok()
 }

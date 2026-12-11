@@ -29,6 +29,7 @@ Unit => Program {
     Random() -> Print
     Now() -> Print
     Slept(1000000)
+    Ok()
 }
 ```
 
@@ -61,6 +62,7 @@ Unit => Program {
     Unix()
         -> Hour
         -> Print
+    Ok()
 }
 ```
 
@@ -74,13 +76,13 @@ everything else here.
 ## Standard input: `Stdin`
 
 ```canon
-Unit => Result<Program, IoError> {
+Unit => Program {
     Stdin()?
         -> String
         -> Lines
         -> Length
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ```
 
@@ -104,6 +106,7 @@ Unit => Program {
         -> Read?
         -> String
         -> Print
+    Ok()
 }
 ```
 
@@ -154,6 +157,7 @@ Unit => Program {
         -> Add("b")
         -> Length
         -> Print
+    Ok()
 }
 ```
 
@@ -192,6 +196,7 @@ Unit => Program {
     "canonical"
         -> Substring(From(1) * To(5))
         -> Print
+    Ok()
 }
 ```
 
@@ -208,9 +213,10 @@ Unit => Program {
         -> Length
         -> Print
     Lines("first\nsecond") -> Reversed -> First -> (
-        * None { "none" -> Print }
-        * Some<String> { String -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
     )
+    Ok()
 }
 ```
 
@@ -235,6 +241,7 @@ Unit => Program {
             * Url("https://example.com/search")?
         )?
         -> Print
+    Ok()
 }
 ```
 
@@ -296,14 +303,14 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
 }
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Doc("[1, 2, 3]")
         -> Json?
         -> Print
     Encoded(42) -> Print
     {"a":1,"b":[true,false,null]} -> Print
     Labeled(42) -> Print
-    Unit() -> Ok
+    Ok()
 }
 ```
 
