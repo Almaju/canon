@@ -1629,7 +1629,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             return None;
         }
     };
-    canon::loader::apply_bindings(&mut exit_items, Some("wasi:cli/exit@0.3.0-rc-2026-03-15"));
+    canon::loader::apply_bindings(&mut exit_items, Some("wasi:cli/exit@0.3.3"));
     for item in exit_items.into_iter().rev() {
         loaded.module.items.insert(0, item);
         loaded.entry_items_start += 1;

@@ -48,7 +48,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
 // Drives a Canon web app: instantiates the wasm module, holds the
 // current model as an opaque value, re-renders on every update.
 (function () {
-  const STDOUT = "wasi:cli/stdout@0.3.0-rc-2026-03-15";
+  const STDOUT = "wasi:cli/stdout@0.3.3";
 
   // `persistKey` (optional): when a non-empty string, the host records
   // every message in `localStorage[persistKey]` and replays the log on

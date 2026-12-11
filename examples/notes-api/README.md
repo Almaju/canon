@@ -51,6 +51,6 @@ location: /notes
 
 `canon build examples/notes-api` produces a component that imports
 only `wasi:*` interfaces and exports
-`wasi:http/handler@0.3.0-rc-2026-03-15#handle` — the same contract any
+`wasi:http/handler@0.3.3#handle` — the same contract any
 compliant WASI HTTP host instantiates. `canon run` hosts it on the
 embedded wasmtime.

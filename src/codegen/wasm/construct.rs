@@ -1,5 +1,6 @@
 //! Constructor compilation: products, unions, options and results, list literals, and routing a call's inputs to the components they bind by type.
 use super::compile::*;
+use super::mem_arg;
 use super::*;
 
 impl<'m> WasmGen<'m> {
@@ -33,11 +34,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalTee(scope.alloc_ptr()));
         f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-        f.instruction(&Instruction::I32Store8(MemArg {
-            offset: 0,
-            align: 0,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(1));
         Ty::Str
@@ -607,11 +604,7 @@ impl<'m> WasmGen<'m> {
         // store tag=1
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
         // store payload at offset 4
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         self.load_from_scratch(&payload_ty, scope, f);
@@ -637,11 +630,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(1)); // Ok = tag 1
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         self.load_from_scratch(&payload_ty, scope, f);
         self.store_payload_at_offset(4, &payload_ty, scope, f);
@@ -661,11 +650,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(0)); // Err = tag 0
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         self.load_from_scratch(&payload_ty, scope, f);
         self.store_payload_at_offset(4, &payload_ty, scope, f);
@@ -701,18 +686,10 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(tag as i32));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 4,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(4, 2)));
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         Ty::NamedPtr(union_name.to_string())
     }
@@ -771,18 +748,10 @@ impl<'m> WasmGen<'m> {
             f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
             f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
             f.instruction(&Instruction::I32Const(tag as i32));
-            f.instruction(&Instruction::I32Store(MemArg {
-                offset: 0,
-                align: 2,
-                memory_index: 0,
-            }));
+            f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
             f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
             f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-            f.instruction(&Instruction::I32Store(MemArg {
-                offset: payload_start as u64,
-                align: 2,
-                memory_index: 0,
-            }));
+            f.instruction(&Instruction::I32Store(mem_arg(payload_start as u64, 2)));
             f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
             return Ty::NamedPtr(union_name.to_string());
         }
@@ -906,11 +875,7 @@ impl<'m> WasmGen<'m> {
         // ── Step 3: Store the tag ─────────────────────────────────────────────────
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Const(tag as i32));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
 
         // ── Step 4: Store field values from scratch locals ───────────────────────
         if !saved.is_empty() {
@@ -959,29 +924,17 @@ impl<'m> WasmGen<'m> {
                     SavedField::Ptr0 => {
                         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                         f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                        f.instruction(&Instruction::I32Store(MemArg {
-                            offset: payload_start as u64,
-                            align: 2,
-                            memory_index: 0,
-                        }));
+                        f.instruction(&Instruction::I32Store(mem_arg(payload_start as u64, 2)));
                     }
                     SavedField::I64_0 => {
                         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                         f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
-                        f.instruction(&Instruction::I64Store(MemArg {
-                            offset: payload_start as u64,
-                            align: 3,
-                            memory_index: 0,
-                        }));
+                        f.instruction(&Instruction::I64Store(mem_arg(payload_start as u64, 3)));
                     }
                     SavedField::F64_0 => {
                         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                         f.instruction(&Instruction::LocalGet(scope.tmp_f64()));
-                        f.instruction(&Instruction::F64Store(MemArg {
-                            offset: payload_start as u64,
-                            align: 3,
-                            memory_index: 0,
-                        }));
+                        f.instruction(&Instruction::F64Store(mem_arg(payload_start as u64, 3)));
                     }
                     SavedField::Str0 => {
                         // Store ptr at offset 4 (payload_start) and len at
@@ -989,18 +942,13 @@ impl<'m> WasmGen<'m> {
                         // what `compile_arm_body` and `?` expect.
                         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                         f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                        f.instruction(&Instruction::I32Store(MemArg {
-                            offset: payload_start as u64,
-                            align: 2,
-                            memory_index: 0,
-                        }));
+                        f.instruction(&Instruction::I32Store(mem_arg(payload_start as u64, 2)));
                         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                         f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                        f.instruction(&Instruction::I32Store(MemArg {
-                            offset: (payload_start + 4) as u64,
-                            align: 2,
-                            memory_index: 0,
-                        }));
+                        f.instruction(&Instruction::I32Store(mem_arg(
+                            (payload_start + 4) as u64,
+                            2,
+                        )));
                     }
                     _ => {}
                 }
@@ -1307,27 +1255,15 @@ impl<'m> WasmGen<'m> {
             layout.iter().find(|(n, _, _)| n == field_name).cloned()?;
         match &field_repr {
             Ty::I64 => {
-                f.instruction(&Instruction::I64Load(MemArg {
-                    offset: field_offset as u64,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I64Load(mem_arg(field_offset as u64, 3)));
                 Some(field_repr)
             }
             Ty::F64 => {
-                f.instruction(&Instruction::F64Load(MemArg {
-                    offset: field_offset as u64,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::F64Load(mem_arg(field_offset as u64, 3)));
                 Some(field_repr)
             }
             Ty::I32 | Ty::Ptr | Ty::NamedPtr(_) | Ty::NamedPtrOf(_, _, _) => {
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: field_offset as u64,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(field_offset as u64, 2)));
                 Some(field_repr)
             }
             Ty::Str | Ty::NamedStr(_) => {
@@ -1335,17 +1271,9 @@ impl<'m> WasmGen<'m> {
                 // emit the (ptr, len) pair as two i32 loads.
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: field_offset as u64,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(field_offset as u64, 2)));
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: (field_offset + 4) as u64,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg((field_offset + 4) as u64, 2)));
                 Some(field_repr)
             }
             Ty::List => {
@@ -1411,11 +1339,7 @@ impl<'m> WasmGen<'m> {
 
         for (i, ty) in tys.iter().enumerate().rev() {
             let slot_offset = (i as u64) * 8;
-            let mem64 = MemArg {
-                offset: slot_offset,
-                align: 3,
-                memory_index: 0,
-            };
+            let mem64 = mem_arg(slot_offset, 3);
             match ty {
                 Ty::I64 => {
                     f.instruction(&Instruction::LocalSet(scope.tmp_i64()));
@@ -1457,18 +1381,10 @@ impl<'m> WasmGen<'m> {
                     f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // ptr
                     f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                     f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                    f.instruction(&Instruction::I32Store(MemArg {
-                        offset: slot_offset,
-                        align: 2,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I32Store(mem_arg(slot_offset, 2)));
                     f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                     f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                    f.instruction(&Instruction::I32Store(MemArg {
-                        offset: slot_offset + 4,
-                        align: 2,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I32Store(mem_arg(slot_offset + 4, 2)));
                 }
                 Ty::Unit => {
                     // Zero the slot so a later read doesn't see

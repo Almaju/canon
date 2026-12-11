@@ -48,7 +48,7 @@ pub struct FunctionDef {
 
 #[derive(Debug, Clone)]
 pub struct ExternWasm {
-    /// WASI import path, e.g. `"wasi:filesystem/types@0.3.0-rc-2026-03-15#read-via-stream"`
+    /// WASI import path, e.g. `"wasi:filesystem/types@0.3.3#read-via-stream"`
     pub path: String,
     pub is_async: bool,
 }

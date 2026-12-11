@@ -29,7 +29,7 @@ fn monotonic_clock_roundtrip() {
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(
-        f.relative_path, "wasi/clocks@0.3.0-rc-2026-03-15/monotonic_clock.can",
+        f.relative_path, "wasi/clocks@0.3.3/monotonic_clock.can",
         "output lands in the vendored-package layout: the directory carries the pin"
     );
     assert!(f.skipped.is_empty(), "no items should be skipped");
@@ -51,7 +51,7 @@ fn monotonic_clock_roundtrip() {
         !f.content.contains("extern Wasm"),
         "bindgen should not emit per-function `extern Wasm` anymore",
     );
-    assert_eq!(f.urn, "wasi:clocks/monotonic-clock@0.3.0-rc-2026-03-15");
+    assert_eq!(f.urn, "wasi:clocks/monotonic-clock@0.3.3");
     // Each function is a string-anchored anonymous constructor keyed by a
     // minted result newtype (`now -> instant` mints `Now = Instant`),
     // whose body names the WIT fragment verbatim.

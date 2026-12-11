@@ -36,30 +36,22 @@ strip = true
 
 [dependencies]
 # WASM encoding and Component Model (Bytecode Alliance — pin to same minor
-# version). 0.250 matches the wasmparser that wasmtime 45 bundles internally
-# and adds `ComponentFuncTypeEncoder::async_()`, which is required to emit
-# the WIT-level `async func` type that pairs with `CanonicalOption::Async`
-# on the canon.lower for `extern Wasm.async` declarations.
-wasm-encoder  = "0.250"
-wit-parser    = "0.250"
-wit-component = "0.250"
-wasmparser    = "0.250"
+# version). 0.263 matches the wasmparser that wasmtime 51 bundles internally;
+# `wasmparser` on wasm-encoder is for `reencode` (the `mvp` pass).
+wasm-encoder  = { version = "0.263", features = ["wasmparser"] }
+wit-parser    = "0.263"
+wit-component = "0.263"
+wasmparser    = "0.263"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# Embedded runtime. We target WASI Preview 3 + the async Component Model.
-# `component-model-async` enables the async canonical ABI; `p3` exposes the
-# experimental WASI 0.3 implementation in wasmtime-wasi.
-wasmtime      = { version = "45", features = ["component-model", "component-model-async", "async"] }
-wasmtime-wasi = { version = "45", features = ["p3"] }
+# Embedded runtime: WASI 0.3 (`p3`) on wasmtime's default features.
+wasmtime      = "51"
+wasmtime-wasi = { version = "51", features = ["p3"] }
 tokio         = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
 
 # WASI HTTP P3 — drives `wasi:http/handler.handle` exports through hyper.
-# We disable `default-features` to drop `default-send-request` (which pulls
-# in rustls + webpki); `canon run --addr` only needs the *server* side today.
-# The outbound request path can be re-enabled when we wire `wasi:http/client`
-# imports for the Canon HTTP client (which is currently the
-# `canon:builtins/http` bridge).
-wasmtime-wasi-http = { version = "45", default-features = false, features = ["p3", "default-send-request"] }
+# `default-send-request` carries the outbound `wasi:http/client` calls.
+wasmtime-wasi-http = { version = "51", default-features = false, features = ["p3", "default-send-request"] }
 
 # hyper-side HTTP. `hyper` provides the wire protocol, `hyper-util` the
 # tokio glue (`TokioIo`, server-side conn auto-detect). `http-body-util`

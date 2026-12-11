@@ -134,6 +134,12 @@ FieldValue = List<Int>
 
 Fields = Handle
 
+FilterAction = FilterActionForward + FilterActionRespond
+
+FilterActionForward = Request
+
+FilterActionRespond = Response
+
 HeaderError = HeaderErrorForbidden
   + HeaderErrorImmutable
   + HeaderErrorInvalidSyntax

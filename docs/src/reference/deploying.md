@@ -20,12 +20,12 @@ the component imports and exports.
 
 | Your entry | World | Exports |
 |---|---|---|
-| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run@0.3.0-rc-2026-03-15` |
-| `Request => Response` | `wasi:http/service` | `wasi:http/handler@0.3.0-rc-2026-03-15#handle` |
+| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
+| `Request => Response` | `wasi:http/service` | `wasi:http/handler@0.3.3#handle` |
 
 ## Running on the embedded host
 
-`canon run` embeds wasmtime 45 with the standard WASI 0.3 linkers:
+`canon run` embeds wasmtime with the standard WASI 0.3 linkers:
 
 ```sh
 canon run my-app                      # CLI world: runs to completion
@@ -39,17 +39,14 @@ safe to wire into CI and shell scripts.
 
 ## Running on other hosts
 
-The component targets the `0.3.0-rc-2026-03-15` WASI Preview 3
-release candidate, the same rc `wasmtime-wasi` 45 implements. Any
-host with matching p3 support can instantiate it:
+The component targets WASI `0.3.3` and uses only the component
+model's default async ABI, so a stock host runs it as is — wasmtime
+51 or later, default flags:
 
-- **HTTP components** need a host that serves `wasi:http/handler`,
-  the contract `wasmtime serve` implements for its supported preview
-  versions. Until stock CLI hosts ship this rc, `canon run --addr` is
-  the reference host; the component itself contains nothing
-  Canon-specific.
-- **CLI components** need `wasi:cli/run` plus the standard cli /
-  clocks / random interfaces.
+```sh
+wasmtime run --dir . my-app/build/my-app.wasm   # CLI world
+wasmtime serve my-app/build/my-app.wasm         # HTTP world
+```
 
 Every import is a standard `wasi:*` interface — cli, clocks, random,
 files, the HTTP client and the HTTP handler surface — so a component
@@ -83,7 +80,7 @@ with the toolchain, `canon add <ns>/<name>` is that copy.
 
 ## Version pinning
 
-The WASI rc version is embedded in every interface name, so a
+The WASI version is embedded in every interface name, so a
 component either matches its host exactly or fails loudly at
 instantiation. No silent skew. When the vendored WIT is bumped
 (`packages/canon/wit/wasi/`), rebuild and redeploy.

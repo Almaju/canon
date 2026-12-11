@@ -2,7 +2,7 @@
 //!
 //! A Canon program whose entry is a free `(Request) => Response`
 //! function compiles to a standard WebAssembly component exporting
-//! `wasi:http/handler@0.3.0-rc-2026-03-15#handle` — the same export
+//! `wasi:http/handler@0.3.3#handle` — the same export
 //! `wasmtime serve` and any compliant WASI HTTP host instantiate. This
 //! test drives the whole pipeline: compile the program, serve it via
 //! `canon run --addr`, send a real HTTP request over TCP, and assert

@@ -57,7 +57,7 @@ impl WebApp {
         let engine = Engine::default();
         let module = Module::new(&engine, wasm).expect("web core module must load");
         let mut linker: Linker<()> = Linker::new(&engine);
-        const STDOUT: &str = "wasi:cli/stdout@0.3.0-rc-2026-03-15";
+        const STDOUT: &str = "wasi:cli/stdout@0.3.3";
         linker
             .func_wrap(STDOUT, "write-via-stream", |_: i32| -> i32 { 1 })
             .unwrap();

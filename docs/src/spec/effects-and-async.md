@@ -89,8 +89,8 @@ A function is **suspending** if any of the following holds:
 
 The compiler computes this set bottom-up over the call graph and lifts
 affected functions as `async func(...)` in the emitted component world.
-The entry point is lifted **async-stackful**, so suspension anywhere
-beneath it yields to the host instead of trapping.
+The entry point is lifted **async** and blocks where it waits, so
+suspension anywhere beneath it yields to the host instead of trapping.
 
 ## Auto-Await
 

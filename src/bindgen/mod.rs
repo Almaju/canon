@@ -135,7 +135,7 @@ fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
         let contents = fs::read_to_string(path)
             .map_err(|e| BindgenError(format!("could not read `{}`: {e}", path.display())))?;
         let group = UnresolvedPackageGroup::parse(path, &contents)
-            .map_err(|e| BindgenError(format!("failed to parse `{}`: {e}", path.display())))?;
+            .map_err(|(_, e)| BindgenError(format!("failed to parse `{}`: {e}", path.display())))?;
         groups.push(group);
     }
 

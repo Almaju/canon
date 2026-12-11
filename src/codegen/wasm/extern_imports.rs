@@ -992,7 +992,7 @@ pub(super) struct ExternImport {
     /// messages and debugging.
     pub(super) full_path: String,
     /// Component-level import name, e.g.
-    /// `"wasi:random/random@0.3.0-rc-2026-03-15"`.
+    /// `"wasi:random/random@0.3.3"`.
     /// Multiple functions can share the same `component_namespace` — they end
     /// up as members of the same imported instance.
     pub(super) component_namespace: String,

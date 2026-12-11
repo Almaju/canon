@@ -27,20 +27,20 @@ const HOSTED: &[&str] = &[
     "$root.[waitable-set-drop]",
     "$root.[waitable-set-new]",
     "$root.[waitable-set-wait]",
-    "[export]wasi:cli/run@0.3.0-rc-2026-03-15.[task-return]run",
-    "wasi:cli/environment@0.3.0-rc-2026-03-15.get-arguments",
-    "wasi:cli/environment@0.3.0-rc-2026-03-15.get-initial-cwd",
-    "wasi:cli/exit@0.3.0-rc-2026-03-15.exit-with-code",
-    "wasi:cli/stdin@0.3.0-rc-2026-03-15.[future-drop-readable-1]read-via-stream",
-    "wasi:cli/stdin@0.3.0-rc-2026-03-15.[stream-drop-readable-0]read-via-stream",
-    "wasi:cli/stdin@0.3.0-rc-2026-03-15.[stream-read-0]read-via-stream",
-    "wasi:cli/stdin@0.3.0-rc-2026-03-15.read-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.[future-drop-readable-1]write-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.[future-read-1]write-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.[stream-drop-writable-0]write-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.[stream-new-0]write-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.[stream-write-0]write-via-stream",
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15.write-via-stream",
+    "[export]wasi:cli/run@0.3.3.[task-return]run",
+    "wasi:cli/environment@0.3.3.get-arguments",
+    "wasi:cli/environment@0.3.3.get-initial-cwd",
+    "wasi:cli/exit@0.3.3.exit-with-code",
+    "wasi:cli/stdin@0.3.3.[future-drop-readable-1]read-via-stream",
+    "wasi:cli/stdin@0.3.3.[stream-drop-readable-0]read-via-stream",
+    "wasi:cli/stdin@0.3.3.[async-lower][stream-read-0]read-via-stream",
+    "wasi:cli/stdin@0.3.3.read-via-stream",
+    "wasi:cli/stdout@0.3.3.[future-drop-readable-1]write-via-stream",
+    "wasi:cli/stdout@0.3.3.[async-lower][future-read-1]write-via-stream",
+    "wasi:cli/stdout@0.3.3.[stream-drop-writable-0]write-via-stream",
+    "wasi:cli/stdout@0.3.3.[stream-new-0]write-via-stream",
+    "wasi:cli/stdout@0.3.3.[async-lower][stream-write-0]write-via-stream",
+    "wasi:cli/stdout@0.3.3.write-via-stream",
 ];
 
 /// Format then compile — the playground's own path, so these sources
@@ -65,7 +65,7 @@ fn core_modules(component: &[u8]) -> Vec<&[u8]> {
             unchecked_range, ..
         } = payload.expect("malformed component")
         {
-            mods.push(&component[unchecked_range]);
+            mods.push(&component[unchecked_range.start as usize..unchecked_range.end as usize]);
         }
     }
     mods
@@ -103,7 +103,7 @@ fn exports(module: &[u8]) -> Vec<String> {
 
 /// The program is the one core module that owns memory (wit-component
 /// adds import shims beside it); it is self-contained — its own memory
-/// and allocator — and exports the async-stackful `run`.
+/// and allocator — and exports the async-lifted `run`.
 fn program_module(component: &[u8]) -> &[u8] {
     core_modules(component)
         .into_iter()
@@ -117,9 +117,7 @@ fn the_program_module_is_self_contained() {
     let program = program_module(&component);
     let exported = exports(program);
     assert!(exported.contains(&"cabi_realloc".to_string()));
-    assert!(
-        exported.contains(&"[async-lift-stackful]wasi:cli/run@0.3.0-rc-2026-03-15#run".to_string())
-    );
+    assert!(exported.contains(&"[async-lift]wasi:cli/run@0.3.3#run".to_string()));
     assert!(
         !imports(program).iter().any(|(m, _)| m == "env"),
         "the program imports no memory"

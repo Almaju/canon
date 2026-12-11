@@ -1,5 +1,6 @@
 //! Dispatch: a union, `Bool`, literal, or binding dispatch, and binding an arm's payload.
 use super::compile::*;
+use super::mem_arg;
 use super::*;
 
 impl<'m> WasmGen<'m> {
@@ -37,17 +38,9 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::BrIf(1));
         // if load8(p1) != load8(p2): result=0, break
         f.instruction(&Instruction::LocalGet(scope.rptr()));
-        f.instruction(&Instruction::I32Load8U(MemArg {
-            offset: 0,
-            align: 0,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
         f.instruction(&Instruction::LocalGet(scope.rbool()));
-        f.instruction(&Instruction::I32Load8U(MemArg {
-            offset: 0,
-            align: 0,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
         f.instruction(&Instruction::I32Ne);
         f.instruction(&Instruction::If(BlockType::Empty));
         f.instruction(&Instruction::I32Const(0));
@@ -135,11 +128,7 @@ impl<'m> WasmGen<'m> {
             // alongside `Pass = Unit` in `TestResult = Fail + Pass`).
             f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
             f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-            f.instruction(&Instruction::I32Load(MemArg {
-                offset: 0,
-                align: 2,
-                memory_index: 0,
-            }));
+            f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
             return self.emit_union_dispatch(&union_name, arms, &arm_result_ty, scope, f);
         }
 
@@ -614,19 +603,11 @@ impl<'m> WasmGen<'m> {
             Ty::Str | Ty::NamedStr(_) => {
                 // Load ptr at +4 into arm_payload_ptr
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_ptr()));
                 // Load len at +8 into arm_payload_ptr + 1
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 8,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(8, 2)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_ptr() + 1));
                 scope
                     .vars
@@ -639,11 +620,7 @@ impl<'m> WasmGen<'m> {
                 // 8-byte slot at offset 4 of the union struct — see
                 // `build_union_value` and `store_value_at_offset`.
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::I64Load(MemArg {
-                    offset: 4,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I64Load(mem_arg(4, 3)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_i64()));
                 scope
                     .vars
@@ -653,11 +630,7 @@ impl<'m> WasmGen<'m> {
                 // Same slot as I64, through the f64-typed local — wasm
                 // locals are monomorphic.
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::F64Load(MemArg {
-                    offset: 4,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::F64Load(mem_arg(4, 3)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_f64()));
                 scope
                     .vars
@@ -667,11 +640,7 @@ impl<'m> WasmGen<'m> {
                 // Bool / discriminant-style payload at +4, in the
                 // pointer pair's first slot.
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_ptr()));
                 scope
                     .vars
@@ -687,11 +656,7 @@ impl<'m> WasmGen<'m> {
                 // access on the bound name (`Link.Label`) reads through
                 // `product_field_layout` as usual.
                 f.instruction(&Instruction::LocalGet(base_scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 f.instruction(&Instruction::LocalSet(base_scope.arm_payload_ptr()));
                 scope
                     .vars
