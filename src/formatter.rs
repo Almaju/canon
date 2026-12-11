@@ -133,6 +133,7 @@ fn canonicalize_module(m: &Module) -> Module {
             })
             .collect(),
         span: m.span,
+        wit: m.wit.clone(),
     }
 }
 

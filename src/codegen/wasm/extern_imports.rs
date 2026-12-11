@@ -1,7 +1,7 @@
 //! `extern Wasm` import collection and canonical-ABI lowering.
 //!
 //! Walks the module for extern declarations, parses their paths, derives
-//! core WASM signatures (WIT-informed where the vendored WIT is known),
+//! core WASM signatures from the program's WIT,
 //! and classifies indirect-return shapes. The resolved [`ExternImport`]
 //! list feeds both codegen and the program's world.
 use super::*;
@@ -20,6 +20,7 @@ pub(super) fn parse_extern_path(path: &str) -> Option<(String, String)> {
 
 pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
     let type_defs = build_type_defs_map(ast);
+    let resolve = component::program_resolve(ast);
     let mut raw: Vec<ExternImport> = Vec::new();
     for item in ast.items.iter() {
         let Item::Function(func) = item else { continue };
@@ -33,101 +34,85 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
         // OR string) return. Anything more exotic (lists, records, Result,
         // futures) is silently skipped — those externs won't appear in the
         // method table, so call sites fall through to built-in dispatch.
-        let Some(component_params) = build_extern_component_params(func, &component_ns, &type_defs)
-        else {
+        let Some(component_params) = build_extern_component_params(func, &type_defs) else {
             continue;
         };
         let mut params = func_wasm_params_for(func, &type_defs);
         let mut results = func_wasm_results_for(func, &type_defs);
-        let mut component_params = component_params;
-        let mut component_result: Option<wasm_encoder::PrimitiveValType> = None;
         let mut narrow_params: Vec<bool> = Vec::new();
         let mut narrow_result_signed: Option<bool> = None;
 
-        // WIT-informed lowering: for `wasi:*` imports the vendored WIT
-        // is the source of truth for integer widths and signedness —
-        // Canon's single `Int` erases both. Narrow widths (u8..u32,
-        // s8..s32) lower to core i32; `emit_func_table_call` inserts
-        // the i64↔i32 conversions at call sites.
-        if component_ns.starts_with("wasi:") {
-            if let Some((wit_params, wit_result)) = component::vendored_extern_prim_sig(&ext.path) {
-                let mut flat = 0usize;
-                for (i, kind) in component_params.iter_mut().enumerate() {
-                    let slots = match kind {
-                        ParamKind::Scalar(_) => 1,
-                        ParamKind::String => 2,
-                    };
-                    let mut converts = false;
-                    if let (ParamKind::Scalar(_), Some(Some(prim))) = (&*kind, wit_params.get(i)) {
-                        *kind = ParamKind::Scalar(*prim);
-                        if is_narrow_prim(*prim)
-                            && flat < params.len()
-                            && params[flat] == ValType::I64
-                        {
-                            params[flat] = ValType::I32;
-                            converts = true;
-                        }
+        // WIT-informed lowering: the WIT is the source of truth for
+        // integer widths and signedness — Canon's single `Int` erases
+        // both. Narrow widths (u8..u32, s8..s32) lower to core i32;
+        // `emit_func_table_call` inserts the i64↔i32 conversions at
+        // call sites.
+        if let Some((wit_params, wit_result)) = component::extern_prim_sig(resolve, &ext.path) {
+            let mut flat = 0usize;
+            for (i, kind) in component_params.iter().enumerate() {
+                let slots = match kind {
+                    ParamKind::Scalar => 1,
+                    ParamKind::String => 2,
+                };
+                let mut converts = false;
+                if let (ParamKind::Scalar, Some(Some(prim))) = (kind, wit_params.get(i)) {
+                    if is_narrow_prim(*prim) && flat < params.len() && params[flat] == ValType::I64
+                    {
+                        params[flat] = ValType::I32;
+                        converts = true;
                     }
-                    narrow_params.push(converts);
-                    flat += slots;
                 }
-                if let Some(Some(prim)) = wit_result {
-                    if results.len() == 1 {
-                        component_result = Some(prim);
-                        if is_narrow_prim(prim) && results[0] == ValType::I64 {
-                            results[0] = ValType::I32;
-                            use wasm_encoder::PrimitiveValType as P;
-                            narrow_result_signed = Some(matches!(prim, P::S8 | P::S16 | P::S32));
-                        }
-                    }
+                narrow_params.push(converts);
+                flat += slots;
+            }
+            if let Some(Some(prim)) = wit_result {
+                if results.len() == 1 && is_narrow_prim(prim) && results[0] == ValType::I64 {
+                    results[0] = ValType::I32;
+                    use wasm_encoder::PrimitiveValType as P;
+                    narrow_result_signed = Some(matches!(prim, P::S8 | P::S16 | P::S32));
                 }
             }
         }
 
-        // Record-of-scalars returns (e.g. `instant`): the vendored WIT
-        // tells us the exact canonical layout; the decode rebuilds the
-        // Canon product. Takes precedence over `classify_return`, which
+        // Record-of-scalars returns (e.g. `instant`): the WIT tells us
+        // the exact canonical layout; the decode rebuilds the Canon
+        // product. Takes precedence over `classify_return`, which
         // would otherwise misread the product's flat i32 pointer repr
         // as a scalar.
         let mut record_shape: Option<IndirectReturnShape> = None;
-        if component_ns.starts_with("wasi:") {
-            if let (Some((wit_name, wit_fields)), Some(product)) = (
-                component::vendored_extern_record_return(&ext.path),
-                // A string-anchored binding returns its mint
-                // (`SystemClockNow = Instant`); the record's field
-                // names and layout key on the product the mint
-                // aliases, so resolve the chain to the product itself.
-                named_type_name(&func.return_ty)
-                    .map(|n| resolve_alias_terminal_name(&n, &type_defs)),
-            ) {
-                let mut off = 0u32;
-                let mut max_align = 1u32;
-                let mut fields = Vec::new();
-                for (fname, prim) in &wit_fields {
-                    let (fsize, falign) = prim_size_align(*prim);
-                    off = off.div_ceil(falign) * falign;
-                    max_align = max_align.max(falign);
-                    fields.push(RecordField {
-                        wit_name: fname.clone(),
-                        canon_name: format!(
-                            "{}{}",
-                            product,
-                            crate::bindgen::naming::kebab_to_pascal(fname)
-                        ),
-                        prim: *prim,
-                        offset: off,
-                    });
-                    off += fsize;
-                }
-                let size = off.div_ceil(max_align) * max_align;
-                record_shape = Some(IndirectReturnShape::ScalarRecord {
-                    wit_name,
-                    product,
-                    fields,
-                    size,
+        if let (Some(wit_fields), Some(product)) = (
+            component::extern_record_return(resolve, &ext.path),
+            // A string-anchored binding returns its mint
+            // (`SystemClockNow = Instant`); the record's field
+            // names and layout key on the product the mint
+            // aliases, so resolve the chain to the product itself.
+            named_type_name(&func.return_ty).map(|n| resolve_alias_terminal_name(&n, &type_defs)),
+        ) {
+            let mut off = 0u32;
+            let mut max_align = 1u32;
+            let mut fields = Vec::new();
+            for (fname, prim) in &wit_fields {
+                let (fsize, falign) = prim_size_align(*prim);
+                off = off.div_ceil(falign) * falign;
+                max_align = max_align.max(falign);
+                fields.push(RecordField {
+                    canon_name: format!(
+                        "{}{}",
+                        product,
+                        crate::bindgen::naming::kebab_to_pascal(fname)
+                    ),
+                    prim: *prim,
+                    offset: off,
                 });
-                results = vec![ValType::I32];
+                off += fsize;
             }
+            let size = off.div_ceil(max_align) * max_align;
+            record_shape = Some(IndirectReturnShape::ScalarRecord {
+                product,
+                fields,
+                size,
+            });
+            results = vec![ValType::I32];
         }
 
         // Determine the result shape. We support: nothing, a single flat
@@ -138,51 +123,48 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
             record_shape.or_else(|| classify_return(&func.return_ty, &results, &type_defs));
         // WIT-informed refinement for scalar option/list payloads: Canon's
         // `Int` erases width and signedness, so the classification above
-        // defaults to `s64`. For `wasi:*` imports the vendored WIT knows
-        // the true element type (`get-random-bytes` returns `list<u8>`,
+        // defaults to `s64`. The WIT knows the true element type (`get-random-bytes` returns `list<u8>`,
         // not `list<s64>`) — both the component-level import type and the
         // decode stride must match it.
-        if component_ns.starts_with("wasi:") {
-            // A byte stream hides behind a fallible value: the Canon
-            // signature says `Result<Stdin, IoError>` with `Stdin =
-            // Stream<String>`, the vendored WIT says `tuple<stream<u8>,
-            // future<result<_, error-code>>>`; the fused round trips
-            // spell their result as strings.
-            if let Some((ok_name, err_name)) = fallible_return_names(&func.return_ty, &type_defs) {
-                // The fused round trips first: their WIT also carries a
-                // stream, which the byte-stream probe would claim.
-                indirect_return = if ext.path == component::WASI_HTTP_CLIENT_SEND {
-                    Some(IndirectReturnShape::HttpSend { ok_name, err_name })
-                } else if ext.path == component::WASI_FS_READ {
-                    Some(IndirectReturnShape::FileRead { ok_name, err_name })
-                } else if ext.path == component::WASI_FS_WRITE {
-                    Some(IndirectReturnShape::FileWrite { ok_name, err_name })
-                } else if ext.path == component::WASI_CLI_STDOUT_WRITE
-                    && func
-                        .params
-                        .first()
-                        .is_some_and(|p| resolves_to_stream(&p.ty, &type_defs))
-                {
-                    Some(IndirectReturnShape::StreamWrite { ok_name, err_name })
-                } else if component::vendored_extern_returns_byte_stream(&ext.path) {
-                    Some(IndirectReturnShape::ByteStream { ok_name, err_name })
-                } else {
-                    indirect_return
-                };
-            }
-            match &mut indirect_return {
-                Some(IndirectReturnShape::OptionScalar { prim }) => {
-                    if let Some(p) = component::vendored_extern_option_payload(&ext.path) {
-                        *prim = p;
-                    }
+        // A byte stream hides behind a fallible value: the Canon
+        // signature says `Result<Stdin, IoError>` with `Stdin =
+        // Stream<String>`, the WIT says `tuple<stream<u8>,
+        // future<result<_, error-code>>>`; the fused round trips
+        // spell their result as strings.
+        if let Some((ok_name, err_name)) = fallible_return_names(&func.return_ty, &type_defs) {
+            // The fused round trips first: their WIT also carries a
+            // stream, which the byte-stream probe would claim.
+            indirect_return = if ext.path == component::WASI_HTTP_CLIENT_SEND {
+                Some(IndirectReturnShape::HttpSend { ok_name, err_name })
+            } else if ext.path == component::WASI_FS_READ {
+                Some(IndirectReturnShape::FileRead { ok_name, err_name })
+            } else if ext.path == component::WASI_FS_WRITE {
+                Some(IndirectReturnShape::FileWrite { ok_name, err_name })
+            } else if ext.path == component::WASI_CLI_STDOUT_WRITE
+                && func
+                    .params
+                    .first()
+                    .is_some_and(|p| resolves_to_stream(&p.ty, &type_defs))
+            {
+                Some(IndirectReturnShape::StreamWrite { ok_name, err_name })
+            } else if component::extern_returns_byte_stream(resolve, &ext.path) {
+                Some(IndirectReturnShape::ByteStream { ok_name, err_name })
+            } else {
+                indirect_return
+            };
+        }
+        match &mut indirect_return {
+            Some(IndirectReturnShape::OptionScalar { prim }) => {
+                if let Some(p) = component::extern_option_payload(resolve, &ext.path) {
+                    *prim = p;
                 }
-                Some(IndirectReturnShape::ListScalar { prim }) => {
-                    if let Some(p) = component::vendored_extern_list_elem(&ext.path) {
-                        *prim = p;
-                    }
-                }
-                _ => {}
             }
+            Some(IndirectReturnShape::ListScalar { prim }) => {
+                if let Some(p) = component::extern_list_elem(resolve, &ext.path) {
+                    *prim = p;
+                }
+            }
+            _ => {}
         }
         // Bare `result` (no ok/err payloads): a *direct* return — the
         // canonical ABI flattens it to a single i32 discriminant, so the
@@ -265,8 +247,6 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
             fn_name,
             params,
             results,
-            component_params,
-            component_result,
             narrow_params,
             narrow_result_signed,
             indirect_return,
@@ -773,10 +753,8 @@ fn resolves_to_unit(ty: &TypeExpr, type_defs: &HashMap<String, TypeExpr>) -> boo
 /// futures, …).
 pub(super) fn build_extern_component_params(
     func: &FunctionDef,
-    component_namespace: &str,
     type_defs: &HashMap<String, TypeExpr>,
 ) -> Option<Vec<ParamKind>> {
-    let signed = !component_namespace.starts_with("wasi:");
     let mut out = Vec::new();
     // Self-renamed constructors carry their target type as `receiver`, but
     // it isn't a runtime parameter — the call `Name(…)` doesn't push the
@@ -784,7 +762,7 @@ pub(super) fn build_extern_component_params(
     if let Some(recv) = &func.receiver {
         if !is_self_ctor(func) {
             let vts = resolve_name_val_types(&recv.name, type_defs);
-            push_param_kind(&mut out, recv.name.as_str(), &vts, signed)?;
+            push_param_kind(&mut out, recv.name.as_str(), &vts)?;
         }
     }
     for p in &func.params {
@@ -793,7 +771,7 @@ pub(super) fn build_extern_component_params(
             TypeExpr::Named { name, .. } => name.as_str(),
             _ => "",
         };
-        push_param_kind(&mut out, display, &vts, signed)?;
+        push_param_kind(&mut out, display, &vts)?;
     }
     Some(out)
 }
@@ -802,15 +780,12 @@ pub(super) fn push_param_kind(
     out: &mut Vec<ParamKind>,
     _type_name: &str,
     vts: &[ValType],
-    signed: bool,
 ) -> Option<()> {
     match vts.len() {
         // Capability marker / unit: no component-level parameter.
         0 => Some(()),
         1 => {
-            out.push(ParamKind::Scalar(scalar_val_type_to_primitive(
-                vts[0], signed,
-            )));
+            out.push(ParamKind::Scalar);
             Some(())
         }
         // Any `(i32, i32)` pair lowered through `resolve_name_val_types` /
@@ -828,8 +803,8 @@ pub(super) fn push_param_kind(
 /// Component-model parameter kind for an `extern Wasm` argument.
 #[derive(Clone, Debug)]
 pub(super) enum ParamKind {
-    /// A flat scalar: maps to a `PrimitiveValType` (s32/u32/s64/u64/f32/f64).
-    Scalar(wasm_encoder::PrimitiveValType),
+    /// A flat scalar.
+    Scalar,
     /// A `string` parameter. Lowers to `(i32 ptr, i32 len)` at the core ABI.
     String,
 }
@@ -934,9 +909,6 @@ pub(super) enum IndirectReturnShape {
     /// ProductFieldB` with `Int`-newtype fields), widening narrow
     /// ints to i64 on the way.
     ScalarRecord {
-        /// WIT type name in kebab (`"instant"`) — the component-level
-        /// record type is exported under this name.
-        wit_name: String,
         /// Canon product type name (`"Instant"`).
         product: String,
         /// Per-field decode info, in WIT declaration order.
@@ -949,8 +921,6 @@ pub(super) enum IndirectReturnShape {
 /// One field of a `ScalarRecord` indirect return.
 #[derive(Clone, Debug)]
 pub(super) struct RecordField {
-    /// WIT field name in kebab (`"nanoseconds"`).
-    pub(super) wit_name: String,
     /// Canon product field name (`"InstantNanoseconds"`).
     pub(super) canon_name: String,
     pub(super) prim: wasm_encoder::PrimitiveValType,
@@ -1003,14 +973,6 @@ pub(super) struct ExternImport {
     /// and clears `results`.
     pub(super) params: Vec<ValType>,
     pub(super) results: Vec<ValType>,
-    /// Logical component-level parameters, one entry per Canon argument
-    /// (receiver-first if present), with their `ParamKind`. The component
-    /// wrapper uses this list to build the imported instance's function type.
-    pub(super) component_params: Vec<ParamKind>,
-    /// The WIT-declared primitive result type, when the vendored WIT
-    /// knows better than the Canon-derived guess (narrow ints, exact
-    /// signedness). `extern_result_to_component` prefers this.
-    pub(super) component_result: Option<wasm_encoder::PrimitiveValType>,
     /// Per-component-parameter: true when the WIT-informed override
     /// changed the core slot from Canon's i64 `Int` to a narrow i32 —
     /// call sites must `i32.wrap_i64` that argument. Bool params are

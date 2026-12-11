@@ -23,12 +23,10 @@ producing products, and `Some<Todo>` dispatch arms all build and run. What
 does not lower is the canonical-ABI side: a WIT `list<record>` or
 `option<variant>` lays its payload out inline, and the binding decoder only
 reads back scalar and `String` payloads (64-bit scalars share Canon's
-8-byte stride; narrower scalars from `wasi:` bindings, `list<u8>` from
-`wasi:random` for example, are read per-width using the vendored WIT). So a
-binding whose signature carries a compound `List` / `Option` payload —
-directly or behind its minted result newtype — is rejected. Outside the
-`wasi:` namespace, narrow element widths are unknowable at codegen time, so
-`canon install` also skips those bindings.
+8-byte stride; narrower scalars, `list<u8>` from `wasi:random` for
+example, are read per-width using the WIT). So a binding whose signature
+carries a compound `List` / `Option` payload — directly or behind its
+minted result newtype — is rejected.
 
 ## extern imports in the `wasi:http/service` world
 
@@ -106,6 +104,5 @@ reason is a gap in the WIT→Canon emitter:
   ordinary Canon `Result`.
 - **sub-u64 integer inside a compound shape** — a `u8`/`u16`/`u32`/`s8`/
   `s16`/`s32` nested inside a `variant` or record parameter. Top-level
-  scalar returns, record-of-scalars returns, and (for `wasi:*` imports,
-  where the vendored WIT supplies the width) scalar `list` / `option`
-  payloads are handled.
+  scalar returns, record-of-scalars returns, and scalar `list` /
+  `option` payloads are handled.

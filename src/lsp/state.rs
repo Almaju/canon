@@ -109,6 +109,7 @@ fn check_source(source: &str, file_path: &str) -> Vec<CanonError> {
     let combined = crate::ast::Module {
         items: combined_items,
         span: current.span,
+        wit: None,
     };
 
     let mut errors = checker::check_with_entry(&combined, entry_items_start);

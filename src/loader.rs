@@ -642,6 +642,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     let mut module = Module {
         items: ctx.items,
         span: Span::default(),
+        wit: None,
     };
     qualify_shadowed(&mut module.items, &ctx.origins)?;
     unnamed_decl_error(&module, &ctx.unnamed_decls)?;
@@ -706,6 +707,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     let mut module = Module {
         items: ctx.items,
         span,
+        wit: project_wit(ctx.project_root.as_deref())?,
     };
     qualify_shadowed(&mut module.items, &ctx.origins)?;
     // Generic instantiation, then auto-await: insert implicit
@@ -722,6 +724,35 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         local_sources: ctx.local_sources,
         expand_errors,
     })
+}
+
+/// The WIT a project's bindings import: each source directly under its
+/// `wit/`, parsed as `canon install` parses it and merged over the
+/// vendored WASI. `None` when the project declares none.
+fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::Resolve>>> {
+    let Some(dir) = root.map(|r| r.join("wit")).filter(|d| d.is_dir()) else {
+        return Ok(None);
+    };
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .map(|it| it.filter_map(|e| e.ok().map(|e| e.path())).collect())
+        .unwrap_or_default();
+    entries.retain(|p| {
+        !p.file_name()
+            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+    });
+    entries.sort();
+    let mut resolve = crate::codegen::vendored_resolve().clone();
+    for entry in &entries {
+        let wit_error = |err: String| CanonError::CheckError {
+            message: format!("`{}`: {err}", entry.display()),
+            span: Span::default(),
+        };
+        let source = bindgen::parse_input(entry).map_err(|e| wit_error(e.to_string()))?;
+        resolve
+            .merge(source)
+            .map_err(|e| wit_error(format!("{e:#}")))?;
+    }
+    Ok(Some(std::sync::Arc::new(resolve)))
 }
 
 /// Same as `load_source`, but returns the index in `ctx.items` where the
