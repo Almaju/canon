@@ -1,4 +1,5 @@
 //! List vocabulary lowered inline: `Mapped`, `Folded`, `Filtered` over a list, with the lambda compiled in the loop.
+use super::mem_arg;
 use super::*;
 
 impl<'m> WasmGen<'m> {
@@ -41,36 +42,20 @@ impl<'m> WasmGen<'m> {
         match elem_repr {
             Ty::I64 => {
                 f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::I64Load(MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I64Load(mem_arg(0, 3)));
                 f.instruction(&Instruction::LocalSet(scope.map_elem_i64()));
             }
             Ty::F64 => {
                 f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::F64Load(MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::F64Load(mem_arg(0, 3)));
                 f.instruction(&Instruction::LocalSet(scope.map_elem_f64()));
             }
             _ => {
                 f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalSet(scope.map_elem_ptr()));
                 f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 f.instruction(&Instruction::LocalSet(scope.map_elem_ptr() + 1));
             }
         }
@@ -146,21 +131,9 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         let trio = self.list_loop_trio_ty();
-        let mem64 = MemArg {
-            offset: 0,
-            align: 3,
-            memory_index: 0,
-        };
-        let mem32 = MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem32_4 = MemArg {
-            offset: 4,
-            align: 2,
-            memory_index: 0,
-        };
+        let mem64 = mem_arg(0, 3);
+        let mem32 = mem_arg(0, 2);
+        let mem32_4 = mem_arg(4, 2);
 
         // ── Setup. Stack: [src, len] ─────────────────────────────────
         f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // len
@@ -444,11 +417,7 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         let trio = self.list_loop_trio_ty();
-        let mem64 = MemArg {
-            offset: 0,
-            align: 3,
-            memory_index: 0,
-        };
+        let mem64 = mem_arg(0, 3);
 
         // ── Setup. Stack: [src, len] ─────────────────────────────────
         f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // len

@@ -82,8 +82,8 @@ pub fn split_interface_id(id: &str) -> Option<(String, String, String, Option<St
 
 /// Build the on-disk relative path for an interface's generated file.
 ///
-/// `wasi:clocks/monotonic-clock@0.3.0-rc-2026-03-15`
-///   → `wasi/clocks@0.3.0-rc-2026-03-15/monotonic_clock.can`
+/// `wasi:clocks/monotonic-clock@0.3.3`
+///   → `wasi/clocks@0.3.3/monotonic_clock.can`
 ///
 /// This is the vendored-package layout the loader expects: the
 /// directory name carries the package identity and version (the pin),
@@ -161,11 +161,11 @@ mod tests {
     #[test]
     fn split_iface() {
         let (ns, pkg, iface, ver) =
-            split_interface_id("wasi:clocks/monotonic-clock@0.3.0-rc-2026-03-15").unwrap();
+            split_interface_id("wasi:clocks/monotonic-clock@0.3.3").unwrap();
         assert_eq!(ns, "wasi");
         assert_eq!(pkg, "clocks");
         assert_eq!(iface, "monotonic-clock");
-        assert_eq!(ver.as_deref(), Some("0.3.0-rc-2026-03-15"));
+        assert_eq!(ver.as_deref(), Some("0.3.3"));
 
         let (ns, pkg, iface, ver) = split_interface_id("acme:foo/bar").unwrap();
         assert_eq!(ns, "acme");

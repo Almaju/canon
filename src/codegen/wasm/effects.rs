@@ -1,4 +1,5 @@
 //! Effects: file and HTTP I/O, stream drains and writes, async subtasks, and the `Parallel` / `Race` combinators.
+use super::mem_arg;
 use super::*;
 
 impl<'m> WasmGen<'m> {
@@ -81,16 +82,8 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) {
         let imp = |i: FileImport| base + 1 + i as u32;
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         // Absolute: the wanted preopen name is `/` and the path loses
         // its first byte; relative: `.`.
         f.instruction(&Instruction::LocalGet(path));
@@ -220,16 +213,8 @@ impl<'m> WasmGen<'m> {
     /// and its message — ptr in `addr_scratch`, len in `rlen`. Uses
     /// `rbool`, `rptr`, `tmp_i32_b`.
     pub(super) fn emit_file_error(&mut self, scope: &LocalScope, f: &mut Function) {
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
         f.instruction(&Instruction::I32Load8U(mem8(4)));
         f.instruction(&Instruction::LocalSet(scope.rbool()));
@@ -305,11 +290,7 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
         f.instruction(&Instruction::I32Const(12));
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
@@ -338,16 +319,8 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         let imp = |i: FileImport| read_fn + 1 + i as u32;
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         let path = scope.arm_payload_ptr();
         f.instruction(&Instruction::LocalSet(path + 1));
         f.instruction(&Instruction::LocalSet(path));
@@ -414,16 +387,8 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         let (stage, reader, writer, future) = (
             scope.par_subtask_a(),
             scope.par_retarea_a(),
@@ -532,11 +497,7 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         let imp = |i: FileWriteImport| write_fn + 1 + i as u32;
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         let path = scope.arm_payload_ptr();
         let contents = scope.fold_acc_ptr();
         // The path as written, for the `Ok` arm: opening trims it.
@@ -663,11 +624,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(self.fn_waitable_set_wait));
         f.instruction(&Instruction::Drop);
         f.instruction(&Instruction::LocalGet(scope.rptr()));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: 4,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
         f.instruction(&Instruction::I32Const(2));
         f.instruction(&Instruction::I32Ne);
         f.instruction(&Instruction::BrIf(0));
@@ -719,16 +676,8 @@ impl<'m> WasmGen<'m> {
     ) -> Ty {
         const CHUNK: i32 = 65536;
         let imp = |i: HttpSendImport| send_fn + 1 + i as u32;
-        let mem32 = |offset: u64| MemArg {
-            offset,
-            align: 2,
-            memory_index: 0,
-        };
-        let mem8 = |offset: u64| MemArg {
-            offset,
-            align: 0,
-            memory_index: 0,
-        };
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
         // The inputs, top of stack first.
         let scheme = scope.str_scratch_ptr();
         let headers = scope.lit_scrut_ptr();
@@ -959,11 +908,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalTee(scope.par_seen_a()));
         f.instruction(&Instruction::I64Const(0));
-        f.instruction(&Instruction::I64Store(MemArg {
-            offset: 0,
-            align: 3,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I64Store(mem_arg(0, 3)));
         f.instruction(&Instruction::LocalGet(scope.rptr()));
         f.instruction(&Instruction::LocalGet(scope.par_seen_a()));
         f.instruction(&Instruction::Call(imp(HttpSendImport::TrailersWrite)));
@@ -1138,11 +1083,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalTee(scope.par_set()));
         f.instruction(&Instruction::I64Const(0));
-        f.instruction(&Instruction::I64Store(MemArg {
-            offset: 0,
-            align: 3,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I64Store(mem_arg(0, 3)));
         f.instruction(&Instruction::LocalGet(scope.par_seen_b()));
         f.instruction(&Instruction::LocalGet(scope.par_set()));
         f.instruction(&Instruction::Call(imp(HttpSendImport::ResFutureWrite)));
@@ -1233,45 +1174,25 @@ impl<'m> WasmGen<'m> {
             Ty::Str | Ty::NamedStr(_) => {
                 // String result: (ptr i32 at +0, len i32 at +4).
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 info.result_ty.clone()
             }
             Ty::I64 | Ty::F64 => {
                 // 8-byte scalar at +0.
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                 if matches!(info.result_ty, Ty::I64) {
-                    f.instruction(&Instruction::I64Load(MemArg {
-                        offset: 0,
-                        align: 3,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I64Load(mem_arg(0, 3)));
                 } else {
-                    f.instruction(&Instruction::F64Load(MemArg {
-                        offset: 0,
-                        align: 3,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::F64Load(mem_arg(0, 3)));
                 }
                 info.result_ty.clone()
             }
             Ty::I32 | Ty::Ptr | Ty::NamedPtr(_) => {
                 // 4-byte scalar / handle at +0.
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 info.result_ty.clone()
             }
             // List / NamedPtrOf / Unit fall here. The current codegen
@@ -1498,20 +1419,12 @@ impl<'m> WasmGen<'m> {
         // state beside it must be `RETURNED` (2) — a subtask reports
         // `STARTED` first, and that event is not a result.
         f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: 4,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
         f.instruction(&Instruction::I32Const(2));
         f.instruction(&Instruction::I32Ne);
         f.instruction(&Instruction::BrIf(0));
         f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
 
         // if event_handle == subtask_a: seen_a = 1
@@ -1579,16 +1492,8 @@ impl<'m> WasmGen<'m> {
                 {
                     f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                     f.instruction(&Instruction::LocalGet(retarea));
-                    f.instruction(&Instruction::I64Load(MemArg {
-                        offset: 0,
-                        align: 3,
-                        memory_index: 0,
-                    }));
-                    f.instruction(&Instruction::I64Store(MemArg {
-                        offset: slot_off,
-                        align: 3,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I64Load(mem_arg(0, 3)));
+                    f.instruction(&Instruction::I64Store(mem_arg(slot_off, 3)));
                 }
             }
             _ => {
@@ -1663,11 +1568,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(self.fn_waitable_set_wait));
         f.instruction(&Instruction::Drop);
         f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: 4,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
         f.instruction(&Instruction::I32Const(2));
         f.instruction(&Instruction::I32Ne);
         f.instruction(&Instruction::BrIf(0));
@@ -1675,34 +1576,21 @@ impl<'m> WasmGen<'m> {
 
         // Read event handle into tmp_i32, set seen_a = (handle == subtask_a).
         f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
         f.instruction(&Instruction::LocalTee(scope.tmp_i32()));
         f.instruction(&Instruction::LocalGet(scope.par_subtask_a()));
         f.instruction(&Instruction::I32Eq);
         f.instruction(&Instruction::LocalSet(scope.par_seen_a()));
 
-        // Cancel the loser. `subtask.cancel` takes a subtask handle and
-        // returns a state code (which we drop). The runtime guarantees
-        // teardown of any transitive subtasks.
-        //
-        // The cancel call returns an i32 status code, even when issued
-        // with async semantics. We drop it; the caller only cares that
-        // the loser is no longer producing observable side effects.
+        // Cancel the loser; the runtime tears down its transitive
+        // subtasks.
         f.instruction(&Instruction::LocalGet(scope.par_seen_a()));
         f.instruction(&Instruction::If(BlockType::Empty));
         // a won → cancel b
-        f.instruction(&Instruction::LocalGet(scope.par_subtask_b()));
-        f.instruction(&Instruction::Call(self.fn_subtask_cancel));
-        f.instruction(&Instruction::Drop);
+        self.emit_race_cancel(f, scope.par_subtask_b());
         f.instruction(&Instruction::Else);
         // b won → cancel a
-        f.instruction(&Instruction::LocalGet(scope.par_subtask_a()));
-        f.instruction(&Instruction::Call(self.fn_subtask_cancel));
-        f.instruction(&Instruction::Drop);
+        self.emit_race_cancel(f, scope.par_subtask_a());
         f.instruction(&Instruction::End);
 
         // Drop both subtasks before the set.
@@ -1728,17 +1616,9 @@ impl<'m> WasmGen<'m> {
 
                 // Push ptr, then len.
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
                 elem_ty
             }
             Ty::Unit => elem_ty,
@@ -1747,6 +1627,18 @@ impl<'m> WasmGen<'m> {
                 elem_ty
             }
         }
+    }
+
+    /// Cancels a `Race` loser: it leaves the waitable set first, since a
+    /// waitable still in a set cannot be cancelled synchronously. The
+    /// returned state is dropped.
+    fn emit_race_cancel(&self, f: &mut Function, subtask: u32) {
+        f.instruction(&Instruction::LocalGet(subtask));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::Call(self.fn_waitable_join));
+        f.instruction(&Instruction::LocalGet(subtask));
+        f.instruction(&Instruction::Call(self.fn_subtask_cancel));
+        f.instruction(&Instruction::Drop);
     }
 
     /// Copy a `(ptr i32, len i32)` pair from `src_local + src_off` to
@@ -1763,28 +1655,12 @@ impl<'m> WasmGen<'m> {
         // ptr
         f.instruction(&Instruction::LocalGet(dst_local));
         f.instruction(&Instruction::LocalGet(src_local));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: src_off,
-            align: 2,
-            memory_index: 0,
-        }));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: dst_off,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(src_off, 2)));
+        f.instruction(&Instruction::I32Store(mem_arg(dst_off, 2)));
         // len
         f.instruction(&Instruction::LocalGet(dst_local));
         f.instruction(&Instruction::LocalGet(src_local));
-        f.instruction(&Instruction::I32Load(MemArg {
-            offset: src_off + 4,
-            align: 2,
-            memory_index: 0,
-        }));
-        f.instruction(&Instruction::I32Store(MemArg {
-            offset: dst_off + 4,
-            align: 2,
-            memory_index: 0,
-        }));
+        f.instruction(&Instruction::I32Load(mem_arg(src_off + 4, 2)));
+        f.instruction(&Instruction::I32Store(mem_arg(dst_off + 4, 2)));
     }
 }

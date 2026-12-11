@@ -63,10 +63,10 @@ fn vendored_package_loads_checks_and_runs() {
 
 #[test]
 fn path_derived_bindings_load_and_run() {
-    // `deps/wasi/random@0.3.0-rc-2026-03-15/random.can` holds a
+    // `deps/wasi/random@0.3.3/random.can` holds a
     // string-anchored constructor and nothing else — no `bindings`
     // directive. The loader derives the
-    // `wasi:random/random@0.3.0-rc-2026-03-15` URN from the path alone
+    // `wasi:random/random@0.3.3` URN from the path alone
     // and reads the `get-random-u64` fragment from the constructor's
     // string body.
     //
@@ -91,7 +91,7 @@ fn path_derived_bindings_load_and_run() {
         })
         .expect("`Seed` should load as an extern binding");
     assert_eq!(
-        seed.path, "wasi:random/random@0.3.0-rc-2026-03-15#get-random-u64",
+        seed.path, "wasi:random/random@0.3.3#get-random-u64",
         "the binding URN must be derived from the vendored path"
     );
 

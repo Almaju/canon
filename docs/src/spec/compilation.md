@@ -35,8 +35,8 @@ world:
 | `Request => Response` | `wasi:http/service` | `wasi:http/handler.handle` |
 | `Model => Html` triple (+ `Unit => Init`, `Model * Msg => Model`) | browser ([web target](../reference/web-target.md)) | core module + JS host |
 
-The CLI and HTTP entries are lifted async-stackful, letting nested
-suspending calls yield through the canonical ABI. The web target emits a
+The CLI and HTTP entries are lifted async and block where they wait,
+letting nested suspending calls yield through the canonical ABI. The web target emits a
 plain core module, not a component (browsers instantiate core wasm
 directly).
 
@@ -64,7 +64,7 @@ peak memory during a run, not correctness.
 
 All interop happens at the Component Model boundary, declared in
 **binding files**: `.can` files sitting directly in a versioned package
-directory (`wasi/cli@0.3.0-rc-2026-03-15/environment.can`) whose path
+directory (`wasi/cli@0.3.3/environment.can`) whose path
 spells the WIT interface -- no directive, no header. A binding is a
 **string-anchored anonymous constructor**: an ordinary arrow whose body
 is a single string literal naming the WIT fragment verbatim, minting a

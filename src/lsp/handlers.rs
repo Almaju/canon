@@ -1012,7 +1012,7 @@ mod tests {
         fs::copy(&wit_src, wit_dir.join("monotonic-clock.wit")).unwrap();
         crate::install::install(&root).expect("install");
 
-        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.0-rc-2026-03-15/monotonic_clock.can");
+        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
         assert!(bindgen_file.is_file());
         let bindgen_str = bindgen_file.to_string_lossy().to_string();
 
@@ -1040,7 +1040,7 @@ mod tests {
         fs::copy(&wit_src, wit_dir.join("monotonic-clock.wit")).unwrap();
         crate::install::install(&root).expect("install");
 
-        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.0-rc-2026-03-15/monotonic_clock.can");
+        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
         let (_, line, _) =
             resolve_to_wit_declaration(&bindgen_file.to_string_lossy(), "getResolution")
                 .expect("camel name should resolve via kebab conversion");

@@ -167,7 +167,7 @@
   // genuinely blocks is reaching for a WASI interface the browser has
   // none of — and that lands on the stub below with its name in the
   // message.
-  var VERSION = "@0.3.0-rc-2026-03-15";
+  var VERSION = "@0.3.3";
 
   function hostImports(program, sink, state) {
     var dec = new TextDecoder();
@@ -177,7 +177,7 @@
     imports["wasi:cli/stdout" + VERSION] = {
       "write-via-stream": function () { return 1; },
       "[stream-new-0]write-via-stream": function () { return (2n << 32n) | 1n; },
-      "[stream-write-0]write-via-stream": function (writer, ptr, len) {
+      "[async-lower][stream-write-0]write-via-stream": function (writer, ptr, len) {
         sink(dec.decode(new Uint8Array(memory().buffer, Number(ptr), Number(len))), false);
         return 0;
       },
@@ -185,7 +185,7 @@
       "[future-drop-readable-1]write-via-stream": function () { return 0; },
       // A stream written through `Printed` completes at once, with
       // nothing to report (`DROPPED`, no value): the write succeeded.
-      "[future-read-1]write-via-stream": function () { return 1; },
+      "[async-lower][future-read-1]write-via-stream": function () { return 1; },
     };
     // The browser has no stdin: a read ends the stream at once
     // (`DROPPED`, no bytes), so `Stdin()` is the empty string.
@@ -195,7 +195,7 @@
         view.setInt32(retptr, 1, true);
         view.setInt32(retptr + 4, 1, true);
       },
-      "[stream-read-0]read-via-stream": function () { return 1; },
+      "[async-lower][stream-read-0]read-via-stream": function () { return 1; },
       "[stream-drop-readable-0]read-via-stream": function () { return 0; },
       "[future-drop-readable-1]read-via-stream": function () { return 0; },
     };
@@ -249,7 +249,7 @@
         };
       });
       program.instance = new WebAssembly.Instance(module, imports);
-      program.instance.exports["[async-lift-stackful]wasi:cli/run" + VERSION + "#run"]();
+      program.instance.exports["[async-lift]wasi:cli/run" + VERSION + "#run"]();
       return state;
     });
   }

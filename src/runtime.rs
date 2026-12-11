@@ -16,10 +16,9 @@ use http_body_util::combinators::UnsyncBoxBody;
 use wasmtime::component::{Component, Linker, ResourceTable};
 use wasmtime::{Config, Engine, Store};
 
-use wasmtime_wasi::{DirPerms, FilePerms, WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
+use wasmtime_wasi::{FsPerms, WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 use wasmtime_wasi_http::p3::bindings::http::types::ErrorCode;
-use wasmtime_wasi_http::p3::{WasiHttpCtxView, WasiHttpHooks, WasiHttpView};
-use wasmtime_wasi_http::WasiHttpCtx;
+use wasmtime_wasi_http::{WasiHttpCtx, WasiHttpCtxView, WasiHttpHooks, WasiHttpView};
 
 /// Per-store state — owns the WASI context and the component resource
 /// table, plus the WASI HTTP context for `wasi:http/handler` exports.
@@ -78,9 +77,8 @@ impl State {
 /// `bytes` must be a valid component produced by `codegen::generate`. It must
 /// export `wasi:cli/run.run`. `args` are forwarded as the program's arguments.
 pub fn run_component(bytes: &[u8], args: &[&str]) {
-    // The async component-model + tokio combo is required to run a `wasi:cli`
-    // command on wasmtime 45 — `Command::instantiate_async` only exists in the
-    // async API.
+    // An async-lifted `wasi:cli/run` is only callable through wasmtime's
+    // async API, hence tokio.
     let runtime = build_tokio_runtime();
 
     let code = runtime.block_on(async move {
@@ -153,8 +151,8 @@ pub fn run_components(components: &[(String, Vec<u8>)]) -> usize {
     })
 }
 
-/// The multi-thread tokio runtime both run paths need — async-stackful
-/// component instantiation is only available on the async API.
+/// The multi-thread tokio runtime both run paths need — async-lifted
+/// exports are only callable through the async API.
 fn build_tokio_runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -194,8 +192,8 @@ async fn run_cli_component(
 
     let instance = linker.instantiate_async(&mut store, &component).await?;
 
-    // Look up `wasi:cli/run.run` and call it as an async-stackful
-    // function returning `result<_, _>`.
+    // Look up `wasi:cli/run.run` and call it as an async function
+    // returning `result<_, _>`.
     let run_iface_idx = instance
         .get_export_index(&mut store, None, WASI_CLI_RUN)
         .ok_or_else(|| wasmtime::Error::msg(format!("missing {WASI_CLI_RUN} export")))?;
@@ -226,23 +224,13 @@ async fn run_cli_component(
 
 /// The component-export path for `wasi:cli/run`. Must match what codegen
 /// exports (`component::WASI_CLI_RUN`).
-const WASI_CLI_RUN: &str = "wasi:cli/run@0.3.0-rc-2026-03-15";
+const WASI_CLI_RUN: &str = "wasi:cli/run@0.3.3";
 
-/// Builds the shared `wasmtime::Engine` for both `run` and `serve` paths.
-///
-/// All three feature flags are required:
-///   * `wasm_component_model_async` — the async canonical ABI itself.
-///   * `wasm_component_model_more_async_builtins` — unguarded `stream.write`
-///     / `future.read` etc., used by `print_str` and the upcoming
-///     `wasi:http` body streams.
-///   * `wasm_component_model_async_stackful` — lets `wasi:cli/run.run` be
-///     lifted as async-stackful (no callback), which is also what
-///     `wasi:http/handler.handle` needs.
+/// Builds the shared `wasmtime::Engine` for both `run` and `serve` paths,
+/// on wasmtime's default features — the ones every WASI 0.3 host runs, so
+/// what passes here runs under stock `wasmtime run`/`wasmtime serve`.
 fn build_engine() -> wasmtime::Result<Engine> {
     let mut config = Config::new();
-    config.wasm_component_model_async(true);
-    config.wasm_component_model_more_async_builtins(true);
-    config.wasm_component_model_async_stackful(true);
     // Canon has no loops, so walking a long input is walking a deep
     // recursion — a tokenizer descends once per token and builds its
     // result on the way back. wasmtime's default stack runs out a few
@@ -267,15 +255,8 @@ fn build_linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {
     let mut linker: Linker<State> = Linker::new(engine);
 
     // Wire up all WASI P3 imports (cli, clocks, filesystem, sockets,
-    // random). Opt into `wasi:cli/exit#exit-with-code` so guest code can
-    // request a non-zero exit status — the default linker only registers
-    // the `exit(result)` form (0 or 1), which isn't expressive enough
-    // for a real CLI. The flag is upstream-gated as "unstable"; we
-    // treat it as stable because the alternative is shipping a stdlib
-    // with no exit codes.
-    let mut p3_options = wasmtime_wasi::p3::bindings::LinkOptions::default();
-    p3_options.cli_exit_with_code(true);
-    wasmtime_wasi::p3::add_to_linker_with_options(&mut linker, &p3_options)?;
+    // random), `wasi:cli/exit#exit-with-code` among them.
+    wasmtime_wasi::p3::add_to_linker(&mut linker)?;
 
     // WASI HTTP P3 — imported `types` and `client` interfaces. The matching
     // export (`handler`) is consumed via `Service::instantiate_async` in
@@ -310,9 +291,9 @@ fn build_state(args: &[&str]) -> State {
     // developer's tool: `/` for absolute paths, the working directory
     // as `.` for relative ones (codegen picks the preopen by name).
     builder
-        .preopened_dir("/", "/", DirPerms::all(), FilePerms::all())
+        .preopened_dir("/", "/", FsPerms::ReadWrite)
         .expect("the root directory opens")
-        .preopened_dir(".", ".", DirPerms::all(), FilePerms::all())
+        .preopened_dir(".", ".", FsPerms::ReadWrite)
         .expect("the working directory opens");
     if !args.is_empty() {
         builder.args(args);
@@ -482,7 +463,7 @@ async fn dispatch_request(
         body.map_err(|e| ErrorCode::InternalError(Some(format!("hyper body: {e}"))))
             .boxed_unsync()
     });
-    let (wasi_req, io_fut) = Request::from_http(req);
+    let (wasi_req, io_fut) = Request::from_http(wasmtime_wasi_http::default_hooks(), req);
 
     // The whole request lifecycle — calling the guest, converting the
     // returned response resource, and consuming its body — must happen

@@ -2,6 +2,7 @@
 //! Emits a self-contained core module (own memory, bump global,
 //! `cabi_realloc`) whose entry lifts as `wasi:http/handler#handle`.
 //! See docs/src/reference/web-target.md for the sibling web path.
+use super::mem_arg;
 use super::*;
 
 /// Builds the self-contained HTTP core module for
@@ -104,11 +105,7 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let mem = MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        };
+        let mem = mem_arg(0, 2);
         // Normalise `Response(a * b * c)` (one `ProductValue`) to the
         // component list.
         let exprs: Vec<Expr> = match args {
@@ -296,11 +293,7 @@ impl<'m> WasmGen<'m> {
     /// Step 4/5 state comes from the fixed memory slots
     /// `build_http_response` filled. No handles leak.
     pub(super) fn build_http_handle_wrapper(&self, user_fn_idx: u32) -> Function {
-        let mem = MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        };
+        let mem = mem_arg(0, 2);
         let mut f = Function::new([(4, ValType::I32)]); // locals 1..4: response, stage, chunk ptr, chunk len
         f.instruction(&Instruction::I32Const(MEM_HTTP_BODY_CONSUMED as i32));
         f.instruction(&Instruction::I32Const(0));
@@ -648,7 +641,7 @@ impl<'m> WasmGen<'m> {
         // slots i32,i64,i32,i32,i32,i32). The ok arm only uses the
         // first two; the rest are padding zeros.
         imports.import(
-            "[export]wasi:http/handler@0.3.0-rc-2026-03-15",
+            "[export]wasi:http/handler@0.3.3",
             "[task-return]handle",
             EntityType::Function(ty_task_return_handle),
         );

@@ -23,6 +23,7 @@
 //! frame with the chunk or seed bound to its parameter); the other kinds
 //! are one function per module, or per extern for `Host`, deduplicated
 //! by `Stage::same`.
+use super::mem_arg;
 use std::borrow::Cow;
 
 use wasm_encoder::{ElementSection, Elements, RefType, TableSection, TableType};
@@ -106,11 +107,7 @@ impl Stage {
 }
 
 fn mem32(offset: u64) -> MemArg {
-    MemArg {
-        offset,
-        align: 2,
-        memory_index: 0,
-    }
+    mem_arg(offset, 2)
 }
 
 /// `(0, 0, 0)` — the end — and return.

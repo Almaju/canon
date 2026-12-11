@@ -2270,7 +2270,7 @@ fn valid_pkg_seg(seg: &str) -> bool {
 }
 
 /// True for a non-empty semver-ish version string (`1.2.3`,
-/// `0.3.0-rc-2026-03-15`, …).
+/// `0.3.3`, …).
 fn valid_pkg_version(version: &str) -> bool {
     !version.is_empty()
         && version

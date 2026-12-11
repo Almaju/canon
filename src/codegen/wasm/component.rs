@@ -38,12 +38,12 @@ use super::{collect_extern_imports, ExternImport, IndirectReturnShape, ParamKind
 use crate::ast::Module as OModule;
 
 /// WASI Preview 3 cli/run interface name.
-pub(super) const WASI_CLI_RUN: &str = "wasi:cli/run@0.3.0-rc-2026-03-15";
+pub(super) const WASI_CLI_RUN: &str = "wasi:cli/run@0.3.3";
 
 /// WASI Preview 3 http/handler interface name. Emitted as the
 /// component-level export for programs whose entry has a
 /// `(Request) -> Response` signature. See the HTTP handler docs (docs/src/tour/http.md).
-pub(super) const WASI_HTTP_HANDLER: &str = "wasi:http/handler@0.3.0-rc-2026-03-15";
+pub(super) const WASI_HTTP_HANDLER: &str = "wasi:http/handler@0.3.3";
 
 /// The vendored WASI Preview 3 WIT sources needed to resolve the
 /// `wasi:http/service` world. `http.wit` pulls in `wasi:clocks` via a
@@ -61,20 +61,19 @@ const WIT_WASI_HTTP: &str = include_str!("../../../packages/canon/wit/wasi/http.
 
 /// The `wasi:http/client` function codegen fuses into one round trip
 /// (`IndirectReturnShape::HttpSend`).
-pub(super) const WASI_HTTP_CLIENT_SEND: &str = "wasi:http/client@0.3.0-rc-2026-03-15#send";
+pub(super) const WASI_HTTP_CLIENT_SEND: &str = "wasi:http/client@0.3.3#send";
 /// `wasi:cli/stdout`'s `write-via-stream`, the one binding taking a
 /// stream: codegen pumps a `Stream<String>` through the stdout
 /// builtins it already imports (`emit_stream_write`).
-pub(super) const WASI_CLI_STDOUT_WRITE: &str =
-    "wasi:cli/stdout@0.3.0-rc-2026-03-15#write-via-stream";
+pub(super) const WASI_CLI_STDOUT_WRITE: &str = "wasi:cli/stdout@0.3.3#write-via-stream";
 /// The `wasi:filesystem` stream functions codegen fuses with opening
 /// the file (`IndirectReturnShape::FileRead` / `FileWrite`).
 pub(super) const WASI_FS_READ: &str =
-    "wasi:filesystem/types@0.3.0-rc-2026-03-15#[method]descriptor.read-via-stream";
+    "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream";
 pub(super) const WASI_FS_WRITE: &str =
-    "wasi:filesystem/types@0.3.0-rc-2026-03-15#[method]descriptor.write-via-stream";
-pub(super) const WASI_FS_TYPES_MODULE: &str = "wasi:filesystem/types@0.3.0-rc-2026-03-15";
-pub(super) const WASI_FS_PREOPENS_MODULE: &str = "wasi:filesystem/preopens@0.3.0-rc-2026-03-15";
+    "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream";
+pub(super) const WASI_FS_TYPES_MODULE: &str = "wasi:filesystem/types@0.3.3";
+pub(super) const WASI_FS_PREOPENS_MODULE: &str = "wasi:filesystem/preopens@0.3.3";
 
 /// Is `urn` a binding codegen fuses into a whole sequence — one whose
 /// WIT carries streams the checker would otherwise reject?
@@ -94,7 +93,7 @@ pub fn extern_takes_stream(urn: &str) -> bool {
 /// The core-module import namespace for `wasi:http/types` functions and
 /// intrinsics. This is the `<iface>@<ver>` name `wit-component` matches
 /// import clauses against when componentising.
-pub(super) const WASI_HTTP_TYPES_MODULE: &str = "wasi:http/types@0.3.0-rc-2026-03-15";
+pub(super) const WASI_HTTP_TYPES_MODULE: &str = "wasi:http/types@0.3.3";
 
 /// The vendored WASI WIT packages, parsed once. Shared between the
 /// HTTP world emission and the WIT-informed extern lowering (which
@@ -370,12 +369,13 @@ pub(super) fn wrap_http_service(module: &OModule) -> Vec<u8> {
         .select_world(&[http_pkg], Some("service"))
         .expect("wasi:http declares a `service` world");
 
-    let mut core = super::generate_http_core_module(module);
+    let mut core = super::mvp::lower(&super::generate_http_core_module(module));
     wit_component::embed_component_metadata(
         &mut core,
         resolve,
         world,
         wit_component::StringEncoding::UTF8,
+        false,
     )
     .expect("embed wasi:http/service metadata");
 
@@ -419,7 +419,7 @@ fn program_world_wit(module: &OModule) -> String {
 }
 
 /// The `wasi:cli/stdout` interface every CLI program imports.
-const STDOUT_INTERFACE: &str = "wasi:cli/stdout@0.3.0-rc-2026-03-15";
+const STDOUT_INTERFACE: &str = "wasi:cli/stdout@0.3.3";
 
 /// The WIT keyword for a primitive.
 fn prim_wit(prim: PrimitiveValType) -> &'static str {
@@ -602,16 +602,17 @@ fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId)
 /// `WasmGen::compile` emits (own memory, own `cabi_realloc`,
 /// `wit-component` import naming, the entry exported as
 /// `[async-lift-stackful]wasi:cli/run@…#run`) gets the program's world
-/// embedded as component-type metadata, and `wit-component` emits every
-/// lift and lower — the same path `wrap_http_service` takes.
+/// lowered by `mvp::lower`, embedded as component-type metadata, and
+/// `wit-component` emits every lift and lower — the same path `wrap_http_service` takes.
 pub(super) fn wrap_cli(module: &OModule, core: &[u8]) -> Vec<u8> {
     let (resolve, world) = program_world(module);
-    let mut core = core.to_vec();
+    let mut core = super::mvp::lower(core);
     wit_component::embed_component_metadata(
         &mut core,
         &resolve,
         world,
         wit_component::StringEncoding::UTF8,
+        false,
     )
     .expect("embed the program world");
     wit_component::ComponentEncoder::default()

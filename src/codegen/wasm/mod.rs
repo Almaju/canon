@@ -14,7 +14,8 @@
 ///     reads the completion (`emit_stream_write`).
 ///   - Exports the entry as `[async-lift-stackful]wasi:cli/run@…#run`; the
 ///     `result<_, _>` discriminant (0 = Ok, 1 = Err) travels through
-///     `task.return`.
+///     `task.return`. `mvp::lower` then rewrites the module onto the
+///     default async ABI before it becomes a component.
 ///
 /// Memory layout (shared with the host via the lowered import):
 ///   [0  .. 16]  reserved (was fd_write scratch in the WASI P1 era; kept for
@@ -45,6 +46,7 @@ mod extern_imports;
 mod http;
 mod lists;
 mod literals;
+mod mvp;
 mod stream;
 mod strings;
 mod ty;
@@ -62,6 +64,16 @@ use web::generate_web_core_module;
 // ── Memory constants ──────────────────────────────────────────────────────────
 const MEM_NEWLINE: u32 = 32; // the shared '\n' byte `.print` appends
 const MEM_STR_START: u32 = 64;
+
+/// A load or store immediate into the module's one linear memory.
+pub(super) fn mem_arg(offset: u64, align: u32) -> MemArg {
+    MemArg {
+        offset,
+        align,
+        target: wasm_encoder::MemArgTarget::Memory(0),
+        ordering: None,
+    }
+}
 
 /// Given the number of bytes packed into the static string pool, returns the
 /// page-aligned address where the bump heap begins (just past the packed
@@ -90,7 +102,7 @@ pub(super) fn heap_layout(data_len: usize) -> (u32, u32) {
 // `print_str` stitches these five into the canonical-ABI sequence for
 // writing a byte buffer to stdout (see `build_print_str`).
 /// The core import module the stdout builtins live under.
-const STDOUT_MODULE: &str = "wasi:cli/stdout@0.3.0-rc-2026-03-15";
+const STDOUT_MODULE: &str = "wasi:cli/stdout@0.3.3";
 const FN_STDOUT_WRITE_VIA_STREAM: u32 = 0; // (i32) -> i32
 const FN_STDOUT_STREAM_NEW: u32 = 1; // () -> i64
 const FN_STDOUT_STREAM_WRITE: u32 = 2; // (i32, i32, i32) -> i32
@@ -888,7 +900,7 @@ fn has_http_entry(module: &OModule) -> bool {
 /// Builds the final Component Model component (`.wasm` bytes).
 ///
 /// The output is a WASI Preview 3 component that exports
-/// `wasi:cli/run@0.3.0-rc-2026-03-15`, imports `wasi:cli/stdout@0.3.0-rc-2026-03-15`,
+/// `wasi:cli/run@0.3.3`, imports `wasi:cli/stdout@0.3.3`,
 /// and additionally imports every interface referenced by an `extern Wasm`
 /// declaration in the user program.
 /// It is validated with `wasmparser` before being returned.

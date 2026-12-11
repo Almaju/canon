@@ -74,7 +74,7 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
     out
 }
 
-/// `wasi:clocks/monotonic-clock@0.3.0-rc-2026-03-15`, or `None` if the
+/// `wasi:clocks/monotonic-clock@0.3.3`, or `None` if the
 /// interface is anonymous (inline `world` decls) — we don't emit those.
 fn qualified_interface_id(resolve: &Resolve, iface: &Interface) -> Option<String> {
     let name = iface.name.as_deref()?;
@@ -493,6 +493,12 @@ fn emit_function(
         | FunctionKind::AsyncStatic(_) => {
             return Err("resource method (codegen lowering pending, see CLAUDE.md)".into());
         }
+        FunctionKind::Getter
+        | FunctionKind::Setter
+        | FunctionKind::MethodGetter(_)
+        | FunctionKind::MethodSetter(_)
+        | FunctionKind::StaticGetter(_)
+        | FunctionKind::StaticSetter(_) => return Err("accessor".into()),
     }
 
     // A free-standing function that takes or returns a `Handle`/`own<T>`/

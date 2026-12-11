@@ -1,6 +1,7 @@
 //! Web-target codegen: the Elm-style `init`/`update`/`view` triple lowered
 //! to a plain core module (the JS host `canon-web.js` is the wrapper).
 //! See docs/src/reference/web-target.md.
+use super::mem_arg;
 use super::*;
 
 /// Flat core shape of a web app's model value (what the user's `init`
@@ -232,7 +233,7 @@ impl<'m> WasmGen<'m> {
         m.section(&types);
 
         // ── Import section: the five stdout print intrinsics only ────
-        const STDOUT_MODULE: &str = "wasi:cli/stdout@0.3.0-rc-2026-03-15";
+        const STDOUT_MODULE: &str = "wasi:cli/stdout@0.3.3";
         let mut imports = ImportSection::new();
         imports.import(
             STDOUT_MODULE,
@@ -335,11 +336,7 @@ impl<'m> WasmGen<'m> {
     /// handed to the JS host. `base` is the index of three scratch i32
     /// locals the caller declared (used only for the `Str` boxing).
     pub(super) fn emit_web_model_wrap(&self, f: &mut Function, shape: WebModelShape, base: u32) {
-        let mem = MemArg {
-            offset: 0,
-            align: 2,
-            memory_index: 0,
-        };
+        let mem = mem_arg(0, 2);
         match shape {
             WebModelShape::I64 => {}
             WebModelShape::Ptr => {
@@ -359,11 +356,7 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::I32Store(mem));
                 f.instruction(&Instruction::LocalGet(base + 2));
                 f.instruction(&Instruction::LocalGet(base + 1));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Store(mem_arg(4, 2)));
                 f.instruction(&Instruction::LocalGet(base + 2));
                 f.instruction(&Instruction::I64ExtendI32U);
             }
@@ -396,17 +389,9 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::I32WrapI64);
                 f.instruction(&Instruction::LocalSet(base + 2));
                 f.instruction(&Instruction::LocalGet(base + 2));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalGet(base + 2));
-                f.instruction(&Instruction::I32Load(MemArg {
-                    offset: 4,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
             }
         }
     }

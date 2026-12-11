@@ -211,9 +211,9 @@ Rules the compiler enforces:
   exactly one world.
 - Zero matches: the module is a library, usable by reference from
   other modules, not runnable.
-- The entry is lifted **async-stackful** at the Component Model
-  boundary, so suspending calls anywhere beneath it can yield without
-  trapping ([Effects and the Async Model](./effects-and-async.md)).
+- The entry is lifted **async** at the Component Model boundary and
+  blocks where it waits, so suspending calls anywhere beneath it yield
+  without trapping ([Effects and the Async Model](./effects-and-async.md)).
 
 The same shape-driven selection powers testing: every result newtype
 `X = TestResult` with a nullary `Unit => X` constructor in a file is a

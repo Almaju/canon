@@ -1,5 +1,6 @@
 //! The builtin pipe vocabulary (`compile_builtin_method`): string, number, list, and host-introspection operations on a receiver.
 use super::compile::*;
+use super::mem_arg;
 use super::*;
 
 impl<'m> WasmGen<'m> {
@@ -273,11 +274,7 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::Drop); // drop len
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
                 f.instruction(&Instruction::I32Add); // ptr + index
-                f.instruction(&Instruction::I32Load8U(MemArg {
-                    offset: 0,
-                    align: 0,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
                 f.instruction(&Instruction::I64ExtendI32U);
                 Ty::I64
             }
@@ -504,16 +501,8 @@ impl<'m> WasmGen<'m> {
                     .list_elem_name(receiver)
                     .map(|n| self.resolve_repr(&n))
                     .unwrap_or(Ty::I64);
-                let mem64 = MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                };
-                let mem32 = |offset: u64| MemArg {
-                    offset,
-                    align: 2,
-                    memory_index: 0,
-                };
+                let mem64 = mem_arg(0, 3);
+                let mem32 = |offset: u64| mem_arg(offset, 2);
                 // dst + j*8 - back*8
                 let slot_j = |f: &mut Function, back: i32| {
                     f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
@@ -643,11 +632,7 @@ impl<'m> WasmGen<'m> {
                 // front. No user code runs, so the scratch locals are
                 // safe: `tmp_i32` = len, `tmp_i32_b` = src,
                 // `addr_scratch` = dst, `rbool` = i. Stack: [ptr, len].
-                let mem64 = MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                };
+                let mem64 = mem_arg(0, 3);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
                 // dst = alloc(len*8 + 8) — the +8 keeps a zero-length
@@ -741,11 +726,7 @@ impl<'m> WasmGen<'m> {
                 // Some: tag=1, payload = i64 at ptr + idx*8.
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                 f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
@@ -753,25 +734,13 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::I32Const(8));
                 f.instruction(&Instruction::I32Mul);
                 f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::I64Load(MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                }));
-                f.instruction(&Instruction::I64Store(MemArg {
-                    offset: 4,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I64Load(mem_arg(0, 3)));
+                f.instruction(&Instruction::I64Store(mem_arg(4, 3)));
                 f.instruction(&Instruction::Else);
                 // None: tag=0.
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::I32Const(0));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
                 f.instruction(&Instruction::End);
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 self.option_ty_for_list(receiver)
@@ -851,32 +820,16 @@ impl<'m> WasmGen<'m> {
                 // Some: tag=1, payload = first i64 element at [list_ptr+0]
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I64Load(MemArg {
-                    offset: 0,
-                    align: 3,
-                    memory_index: 0,
-                }));
-                f.instruction(&Instruction::I64Store(MemArg {
-                    offset: 4,
-                    align: 3,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I64Load(mem_arg(0, 3)));
+                f.instruction(&Instruction::I64Store(mem_arg(4, 3)));
                 f.instruction(&Instruction::Else);
                 // None: tag=0 (already zeroed by alloc initialization? No, heap may be dirty.)
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::I32Const(0));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
                 f.instruction(&Instruction::End);
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 self.option_ty_for_list(receiver)
@@ -897,29 +850,13 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalSet(scope.rbool()));
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 f.instruction(&Instruction::I32Const(MEM_HTTP_RET as i32));
-                f.instruction(&Instruction::I32Load8U(MemArg {
-                    offset: 0,
-                    align: 0,
-                    memory_index: 0,
-                }));
-                f.instruction(&Instruction::I32Store(MemArg {
-                    offset: 0,
-                    align: 2,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
+                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
                 for off in [4u64, 8] {
                     f.instruction(&Instruction::LocalGet(scope.rbool()));
                     f.instruction(&Instruction::I32Const(MEM_HTTP_RET as i32));
-                    f.instruction(&Instruction::I32Load(MemArg {
-                        offset: off,
-                        align: 2,
-                        memory_index: 0,
-                    }));
-                    f.instruction(&Instruction::I32Store(MemArg {
-                        offset: off,
-                        align: 2,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I32Load(mem_arg(off, 2)));
+                    f.instruction(&Instruction::I32Store(mem_arg(off, 2)));
                 }
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 Ty::NamedPtr("Option".to_string())
@@ -931,11 +868,7 @@ impl<'m> WasmGen<'m> {
             // the `Some` payload; no value is `None`. Same `Option`
             // struct as `path`.
             ("header", Ty::NamedPtr(ref n)) if n == "Request" && self.http_mode => {
-                let mem32 = |offset: u64| MemArg {
-                    offset,
-                    align: 2,
-                    memory_index: 0,
-                };
+                let mem32 = |offset: u64| mem_arg(offset, 2);
                 // Stack: [request]. The name is arbitrary user code —
                 // compile it before touching any scratch local.
                 let ty = args
@@ -1002,11 +935,7 @@ impl<'m> WasmGen<'m> {
                 // drop — and hands back the body stream and the
                 // trailers future; the `res` future it takes is
                 // resolved to `ok` when the stream ends.
-                let mem32 = |offset: u64| MemArg {
-                    offset,
-                    align: 2,
-                    memory_index: 0,
-                };
+                let mem32 = |offset: u64| mem_arg(offset, 2);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
                 f.instruction(&Instruction::I32Const(MEM_HTTP_BODY_CONSUMED as i32));
                 f.instruction(&Instruction::I32Const(1));
@@ -1059,21 +988,13 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalTee(scope.rbool()));
                 f.instruction(&Instruction::Call(FN_HTTP_GET_METHOD));
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::I32Load8U(MemArg {
-                    offset: 0,
-                    align: 0,
-                    memory_index: 0,
-                }));
+                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
                 // Defaults to the `other` payload (valid when disc = 9,
                 // overwritten below for every static discriminant).
                 for (off, local) in [(4u64, scope.map_elem_ptr()), (8, scope.addr_scratch())] {
                     f.instruction(&Instruction::LocalGet(scope.rbool()));
-                    f.instruction(&Instruction::I32Load(MemArg {
-                        offset: off,
-                        align: 2,
-                        memory_index: 0,
-                    }));
+                    f.instruction(&Instruction::I32Load(mem_arg(off, 2)));
                     f.instruction(&Instruction::LocalSet(local));
                 }
                 // WIT declaration order (packages/canon/wit/wasi/http.wit).
