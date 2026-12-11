@@ -1,0 +1,29 @@
+Doc = Json
+
+Framed = String
+
+Shown = String
+
+Unit => Doc {
+    {"id":1}
+}
+
+Html => Framed {
+    `[{Html}]`
+}
+
+Json => Shown {
+    `{Json}!`
+}
+
+Unit => Program {
+    {"id":1}
+        -> Shown
+        -> Print
+    Doc()
+        -> Shown
+        -> Print
+    <b>hi</b>
+        -> Framed
+        -> Print
+}

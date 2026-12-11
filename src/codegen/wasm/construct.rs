@@ -562,10 +562,9 @@ impl<'m> WasmGen<'m> {
     /// `None` when the static shape isn't obvious without full type checking.
     pub(super) fn infer_static_type_name(&self, expr: &Expr) -> Option<String> {
         match expr {
-            Expr::StringLit { .. }
-            | Expr::JsonLit { .. }
-            | Expr::HtmlLit { .. }
-            | Expr::FormatLit { .. } => Some("String".to_string()),
+            Expr::StringLit { .. } | Expr::FormatLit { .. } => Some("String".to_string()),
+            Expr::JsonLit { .. } => Some("Json".to_string()),
+            Expr::HtmlLit { .. } => Some("Html".to_string()),
             Expr::IntLit { .. } => Some("Int".to_string()),
             Expr::FloatLit { .. } => Some("Float".to_string()),
             Expr::Constructor { name, .. } => {
