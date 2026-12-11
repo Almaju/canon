@@ -86,7 +86,7 @@ fn reference_answer(name: &str, source: &str) -> Result<String, String> {
     let path = scratch(name);
     fs::write(
         &path,
-        format!("{source}\nUnit => Program {{\n    Answer() -> Print\n}}\n"),
+        format!("{source}\nUnit => Program {{\n    Answer() -> Print\n    Ok()\n}}\n"),
     )
     .expect("write source");
     let out = canon()

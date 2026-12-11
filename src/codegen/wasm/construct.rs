@@ -673,7 +673,14 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let tag = self.variant_tag[variant];
+        // The variant's tag in *this* union: a variant two unions share
+        // (`Missing` in `Shape` and `Report`) sits at its own position in
+        // each, which the one global `variant_tag` entry can't say.
+        let tag = self
+            .union_variants
+            .get(union_name)
+            .and_then(|vs| vs.iter().position(|v| v == variant))
+            .map_or(self.variant_tag[variant], |t| t as u32);
         let total = self.union_total_size(union_name);
         if self.product_field_layout(variant).len() < 2 {
             let args = std::slice::from_ref(payload);

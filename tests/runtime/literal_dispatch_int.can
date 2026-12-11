@@ -12,4 +12,5 @@ Unit => Program {
     Described(0)
     Described(1)
     Described(42)
+    Ok()
 }

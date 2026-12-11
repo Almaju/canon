@@ -17,4 +17,5 @@ Unit => Program {
         -> User(Username("alice"))
         -> Equality(Birthday("1991") -> User(Username("bob")) -> OtherUser)
     "compared" -> Print
+    Ok()
 }

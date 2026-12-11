@@ -4,4 +4,5 @@ Request => Response {
 
 Unit => Program {
     "ok" -> Print
+    Ok()
 }

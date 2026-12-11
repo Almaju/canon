@@ -9,4 +9,5 @@ Unit => Program {
         -> String
         -> Print
     Same("echo") -> Print
+    Ok()
 }

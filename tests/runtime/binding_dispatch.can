@@ -11,11 +11,12 @@ Unit => Program {
         * Int => Unit { Int -> Product(Int) -> String -> Print }
     )
     Blue() -> (
-        * Color {
+        * Color => Unit {
             Color -> (
                 * Blue { "blue" -> Print }
                 * Red { "red" -> Print }
             )
         }
     )
+    Ok()
 }

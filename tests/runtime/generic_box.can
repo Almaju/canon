@@ -5,4 +5,5 @@ Unit => Program {
         -> String
         -> Print
     Box("generic") -> Print
+    Ok()
 }

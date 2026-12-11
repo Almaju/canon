@@ -31,4 +31,5 @@ Unit => Program {
         -> Pair(Value(7))
         -> Shown
         -> Print
+    Ok()
 }

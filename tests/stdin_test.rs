@@ -44,7 +44,7 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
     String::from_utf8(out.stdout).expect("utf-8 stdout")
 }
 
-const LINES: &str = "Unit => Result<Program, IoError> {
+const LINES: &str = "Unit => Program {
     Stdin()? -> String -> Lines -> Sorted -> First -> (
         * None => Unit { \"empty\" -> Print }
         * Some<String> => Unit { String -> Print }
@@ -54,16 +54,16 @@ const LINES: &str = "Unit => Result<Program, IoError> {
         -> Lines
         -> Length
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ";
 
-const LENGTH: &str = "Unit => Result<Program, IoError> {
+const LENGTH: &str = "Unit => Program {
     Stdin()?
         -> String
         -> Length
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ";
 
@@ -88,31 +88,31 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = "Unit => Result<Program, IoError> {
+const UPPER: &str = "Unit => Program {
     Stdin()?
         -> Mapped((String) => Uppercased { String -> Uppercased })
         -> String
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ";
 
-const FIRST_CHUNK: &str = "Unit => Result<Program, IoError> {
+const FIRST_CHUNK: &str = "Unit => Program {
     Stdin()? -> Taken(1) -> First -> (
         * None => Unit { \"none\" -> Print }
         * Some<String> => Unit { String -> Print }
     )
-    Unit() -> Ok
+    Ok()
 }
 ";
 
 const TOTAL: &str = "Total = Int
 
-Unit => Result<Program, IoError> {
+Unit => Program {
     Stdin()?
         -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ";
 
@@ -136,19 +136,19 @@ fn stdin_folds_over_every_chunk() {
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
 }
 
-const PIPE: &str = "Unit => Result<Program, IoError> {
+const PIPE: &str = "Unit => Program {
     Stdin()? -> Printed?
-    Unit() -> Ok
+    Ok()
 }
 ";
 
 const LOUD_PIPE: &str = "Loud = String
 
-Unit => Result<Program, IoError> {
+Unit => Program {
     Stdin()?
         -> Mapped((String) => Loud { Loud(`{String}!`) })
         -> Printed?
-    Unit() -> Ok
+    Ok()
 }
 ";
 

@@ -8,4 +8,5 @@ Usage = CompletionTokens * PromptTokens * TotalTokens
 
 Unit => Program {
     CompletionTokens(0) -> Usage(PromptTokens(0) * TotalTokens(0)).CompletionTokens -> Print
+    Ok()
 }

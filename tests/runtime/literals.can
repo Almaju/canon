@@ -1,3 +1,4 @@
 Unit => Program {
     42 -> Print
+    Ok()
 }

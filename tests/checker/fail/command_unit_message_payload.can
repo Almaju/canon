@@ -11,4 +11,5 @@ Unit => Program {
         -> Reset(2)
         -> String
         -> Print
+    Ok()
 }

@@ -2,4 +2,5 @@ Greeting = String
 
 Unit => Program {
     `{Greeting("hello")} world` -> Print
+    Ok()
 }

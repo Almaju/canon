@@ -27,7 +27,8 @@ Unit => Program {
         * Some<Int> => Unit { Int -> Print }
     )
     List("x" * "y") -> Reversed -> At(1) -> (
-        * None { "none" -> Print }
-        * Some<String> { String -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { String -> Print }
     )
+    Ok()
 }

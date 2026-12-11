@@ -28,4 +28,5 @@ Unit => Program {
         -> Tokens
         -> Shown(Code("start"))
         -> Print
+    Ok()
 }

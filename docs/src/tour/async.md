@@ -22,5 +22,6 @@ Unit => Program {
     Url("https://example.com")?
         -> Fetched?
         -> Print
+    Ok()
 }
 ```

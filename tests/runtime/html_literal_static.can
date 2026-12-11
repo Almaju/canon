@@ -5,4 +5,5 @@ Unit => Program {
         <li>one</li>
         <li>two</li>
     </ul> -> Print
+    Ok()
 }

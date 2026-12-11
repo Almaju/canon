@@ -9,4 +9,5 @@ Unit => Program {
         -> Doubled(5)
         -> String
         -> Print
+    Ok()
 }

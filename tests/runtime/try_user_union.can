@@ -1,0 +1,36 @@
+Area = Int
+
+Missing = String
+
+Report = Missing + Shown
+
+Shape = Area + Missing
+
+Shown = String
+
+Shape => Report {
+    Shape?
+        -> Product(2)
+        -> String
+        -> Shown
+        -> Report
+}
+
+Int => Shape {
+    Int -> Gt(0) -> (
+        * False { Missing("no area") -> Shape }
+        * True { Int -> Area -> Shape }
+    )
+}
+
+Unit => Program {
+    Shape(21) -> Report -> (
+        * Missing => Unit { Missing -> Print }
+        * Shown => Unit { Shown -> Print }
+    )
+    Shape(0) -> Report -> (
+        * Missing => Unit { Missing -> Print }
+        * Shown => Unit { Shown -> Print }
+    )
+    Ok()
+}

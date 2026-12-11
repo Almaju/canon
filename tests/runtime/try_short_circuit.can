@@ -19,7 +19,8 @@ Unit => Program {
         * Ok<String> => Unit { String -> Print }
     )
     Described(0) -> (
-        * Err<String> { String -> Print }
-        * Ok<String> { String -> Print }
+        * Err<String> => Unit { String -> Print }
+        * Ok<String> => Unit { String -> Print }
     )
+    Ok()
 }

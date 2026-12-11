@@ -73,7 +73,7 @@ fn option_scalar_return_builds() {
         &root,
         "bindgen/demo/opt@0.1.0/opt.can",
         "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
-        "Unit => Program {\n    MaybeValue() -> (\n        * None { \"none\" -> Print }\n        * Some<Int> { Int -> Print }\n    )\n}\n",
+        "Unit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -88,7 +88,7 @@ fn option_scalar_try_extraction_builds() {
         &root,
         "bindgen/demo/opt@0.1.0/opt.can",
         "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
-        "Unit => Program {\n    MaybeValue()? -> Print\n}\n",
+        "Shown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -104,7 +104,7 @@ fn list_wide_scalar_return_builds() {
         "bindgen/demo/vals@0.1.0/vals.can",
         // Not named `Values` — the stdlib map's `Values` would collide.
         "HostValues = List<Int>\n\nUnit => HostValues {\n    \"values\"\n}\n",
-        "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n}\n",
+        "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -118,7 +118,7 @@ fn list_narrow_scalar_return_builds() {
     let root = tmpdir("list_narrow_scalar");
     fs::write(
         root.join("main.can"),
-        "Unit => Program {\n    GetRandomBytes(4)\n        -> Length\n        -> Print\n}\n",
+        "Unit => Program {\n    GetRandomBytes(4)\n        -> Length\n        -> Print\n    Ok()\n}\n",
     )
     .expect("write main");
     assert_builds(&root);
@@ -137,7 +137,7 @@ fn bare_result_return_builds() {
         &root,
         "bindgen/demo/sync@0.1.0/sync.can",
         "Synced = Unit\n\nUnit => Result<Synced, Unit> {\n    \"sync-all\"\n}\n",
-        "Unit => Program {\n    Synced() -> (\n        * Err { \"failed\" -> Print }\n        * Ok { \"synced\" -> Print }\n    )\n}\n",
+        "Unit => Program {\n    Synced() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }

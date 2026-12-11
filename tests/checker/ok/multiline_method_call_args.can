@@ -1,3 +1,4 @@
 Unit => Program {
     "helloworld" -> Print
+    Ok()
 }

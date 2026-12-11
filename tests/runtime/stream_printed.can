@@ -1,4 +1,4 @@
-Unit => Result<Program, IoError> {
+Unit => Program {
     List("ab" * "c" * "\n")
         -> Stream
         -> Printed?
@@ -6,5 +6,5 @@ Unit => Result<Program, IoError> {
         -> Stream
         -> Printed?
     "after" -> Print
-    Unit() -> Ok
+    Ok()
 }

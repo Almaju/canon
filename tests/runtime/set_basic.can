@@ -32,4 +32,5 @@ Unit => Program {
         -> Remove("missing")
         -> Length
         -> Print
+    Ok()
 }

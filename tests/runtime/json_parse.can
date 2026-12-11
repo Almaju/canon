@@ -1,8 +1,8 @@
 Doc = String
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Doc("{\"hello\":\"world\",\"answer\":42}")
         -> Json?
         -> Print
-    Unit() -> Ok
+    Ok()
 }

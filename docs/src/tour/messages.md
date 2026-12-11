@@ -30,6 +30,7 @@ Unit => Program {
         -> Keys
         -> Json
         -> Print
+    Ok()
 }
 ```
 

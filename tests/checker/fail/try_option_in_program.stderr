@@ -1,0 +1,1 @@
+error[tests/checker/fail/try_option_in_program.can:2:5]: `?` on `Option<String>` lets exactly one variant continue, but `Program` can receive none of `None`, `Some` — dispatch on the value instead

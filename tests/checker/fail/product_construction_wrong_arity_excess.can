@@ -9,4 +9,5 @@ Unit => Program {
         -> User("a" * "extra")
         -> Username
         -> Print
+    Ok()
 }

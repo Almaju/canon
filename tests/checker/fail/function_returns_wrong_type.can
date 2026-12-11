@@ -7,4 +7,5 @@ Unit => Message {
 Unit => Program {
     Message()
     "ok" -> Print
+    Ok()
 }

@@ -13,4 +13,5 @@ Int => Line {
 Unit => Program {
     Greeting("world") -> Print
     Line(41) -> Print
+    Ok()
 }

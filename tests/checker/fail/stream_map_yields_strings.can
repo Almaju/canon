@@ -4,4 +4,5 @@ Unit => Program {
         -> Mapped((String) => Int { String -> Length })
         -> String
         -> Print
+    Ok()
 }

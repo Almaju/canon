@@ -33,5 +33,6 @@ Unit => Program {
     Whisper("keep it down")
         -> Loud
         -> Print
+    Ok()
 }
 ```

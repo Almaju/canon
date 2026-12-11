@@ -10,6 +10,7 @@ Box * Lid => Box {
 
 Unit => Program {
     Lid(1) -> Box(Wall(2)) -> Lid(3) -> (
-        * Box { Box.Lid -> String -> Print }
+        * Box => Unit { Box.Lid -> String -> Print }
     )
+    Ok()
 }

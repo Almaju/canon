@@ -6,4 +6,5 @@ Unit => Program {
     Acc("")
         -> String
         -> Print
+    Ok()
 }

@@ -10,4 +10,5 @@ Pair = (Left, Right) => Pair {
 
 Unit => Program {
     Pair(1 -> Left * 2 -> Right) -> Left -> String -> Print
+    Ok()
 }

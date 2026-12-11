@@ -4,4 +4,5 @@ Unit => Program {
         -> Mapped((Int) => Int { Int -> Product(2) })
         -> Length
         -> Print
+    Ok()
 }

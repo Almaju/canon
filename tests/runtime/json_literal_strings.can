@@ -8,4 +8,5 @@ Unit => Program {
     Greeting("world") -> Print
     {"escaped":"a \"b\" c"} -> Print
     {"control":"tab:\there"} -> Print
+    Ok()
 }

@@ -6,4 +6,5 @@ Unit => Program {
     "a" -> Apple
     "z" -> Zebra
     "ok" -> Print
+    Ok()
 }

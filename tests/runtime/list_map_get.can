@@ -19,4 +19,5 @@ Unit => Program {
         -> Mapped((Int) => Int { Int -> Sum(5) })
         -> Length
         -> Print
+    Ok()
 }

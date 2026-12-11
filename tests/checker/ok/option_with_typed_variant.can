@@ -1,6 +1,7 @@
 Unit => Program {
     Some("hello") -> (
-        * None { "none" -> Print }
-        * Some<String> { "some" -> Print }
+        * None => Unit { "none" -> Print }
+        * Some<String> => Unit { "some" -> Print }
     )
+    Ok()
 }

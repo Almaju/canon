@@ -25,4 +25,5 @@ Unit => Program {
         -> Mapped((Head) => Line { Line(`[{Head}]`) })
         -> String
         -> Print
+    Ok()
 }

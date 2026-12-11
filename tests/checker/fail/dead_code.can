@@ -2,4 +2,5 @@ Unused = String
 
 Unit => Program {
     "hi" -> Print
+    Ok()
 }

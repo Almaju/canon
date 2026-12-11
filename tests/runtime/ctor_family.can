@@ -22,4 +22,5 @@ Unit => Program {
         -> Greeting
         -> Print
     Greeting(7) -> Print
+    Ok()
 }

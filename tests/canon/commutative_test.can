@@ -13,19 +13,19 @@ ProductCallableBothWays = TestResult
 Unit => ProductCallableBothWays {
     Greeting("hello") -> Greeted(Name("world"))
     Name("world") -> Greeted(Greeting("hello"))
-    Pass()
+    Ok()
 }
 
 ProductCanonicalDirection = TestResult
 
 Unit => ProductCanonicalDirection {
     Greeting("hello") -> Greeted(Name("world"))
-    Pass()
+    Ok()
 }
 
 ProductNonCanonicalDirection = TestResult
 
 Unit => ProductNonCanonicalDirection {
     Name("world") -> Greeted(Greeting("hello"))
-    Pass()
+    Ok()
 }

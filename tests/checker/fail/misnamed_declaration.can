@@ -7,7 +7,8 @@ SumIsThree = () => TestResult {
 
 Unit => Program {
     SumIsThree() -> (
-        * Fail { "fail" -> Print }
-        * Pass { "pass" -> Print }
+        * Err<String> => Unit { "fail" -> Print }
+        * Ok<Unit> => Unit { "pass" -> Print }
     )
+    Ok()
 }

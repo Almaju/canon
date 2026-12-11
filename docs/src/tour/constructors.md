@@ -20,5 +20,6 @@ Unit => Program {
     Byte(65)
         -> String
         -> Print
+    Ok()
 }
 ```

@@ -22,7 +22,8 @@ Unit => Program {
         * Pass => Unit { "got pass" -> Print }
     )
     MakePass() -> (
-        * Fail { Fail -> Print }
-        * Pass { "got pass" -> Print }
+        * Fail => Unit { Fail -> Print }
+        * Pass => Unit { "got pass" -> Print }
     )
+    Ok()
 }

@@ -26,4 +26,5 @@ Unit => Program {
         -> JsonObject
         -> Described
     "ok" -> Print
+    Ok()
 }

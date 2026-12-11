@@ -4,7 +4,7 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
 }
 
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Labeled(42) -> Print
     {"label":"life"} -> Print
     [1,2,3] -> Print
@@ -12,5 +12,5 @@ Unit => Result<Program, MalformedJson> {
     {"who":"team","members":["alice","bob","carol"]}
         -> Json?
         -> Print
-    Unit() -> Ok
+    Ok()
 }

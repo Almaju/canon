@@ -17,5 +17,5 @@ ShownResolvesByInputType = TestResult
 Unit => ShownResolvesByInputType {
     Greeting("hi") -> Shown
     Name("Alice") -> Shown
-    Pass()
+    Ok()
 }

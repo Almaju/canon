@@ -29,5 +29,6 @@ Unit => Program {
     Route("/nope")
         -> Body
         -> Print
+    Ok()
 }
 ```

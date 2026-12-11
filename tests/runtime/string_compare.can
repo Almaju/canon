@@ -23,4 +23,5 @@ Unit => Program {
     "apple"
         -> Ne("apple")
         -> Print
+    Ok()
 }

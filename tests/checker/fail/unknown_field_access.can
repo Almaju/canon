@@ -6,4 +6,5 @@ Username = String
 
 Unit => Program {
     User(Birthday("1990") * Username("alice")).Mystery.print()
+    Ok()
 }

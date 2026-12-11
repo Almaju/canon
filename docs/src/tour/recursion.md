@@ -41,5 +41,6 @@ Unit => Program {
         -> Link
         -> Len
         -> Print
+    Ok()
 }
 ```

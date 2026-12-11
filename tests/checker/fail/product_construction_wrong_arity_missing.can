@@ -9,4 +9,5 @@ Unit => Program {
         -> User
         -> Username
         -> Print
+    Ok()
 }

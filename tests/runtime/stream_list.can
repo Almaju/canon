@@ -27,4 +27,5 @@ Unit => Program {
         -> String
         -> Length
         -> Print
+    Ok()
 }

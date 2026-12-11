@@ -1,4 +1,4 @@
-Unit => Result<Program, MalformedJson> {
+Unit => Program {
     Json("{\"a\":1}")? -> Print
-    Unit() -> Ok
+    Ok()
 }

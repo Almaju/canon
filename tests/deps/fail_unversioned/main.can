@@ -2,4 +2,5 @@ Unit => Program {
     "hello"
         -> Shouted
         -> Print
+    Ok()
 }

@@ -19,6 +19,7 @@ Unit => Program {
     Markdown("# Canon Docs\nRendered by Canon itself.\n\n## Why\nThe docs compile through the same pipeline as programs.")
         -> Html
         -> Print
+    Ok()
 }
 ```
 
@@ -32,7 +33,7 @@ Because a file's `Read` stream drains to a `String` (see [Using WASI
 Interfaces](./wasi.md)), a whole file renders at runtime in one pipe:
 
 ```canon
-Unit => Result<Program, IoError> {
+Unit => Program {
     Path("notes.md")
         -> File
         -> Read?
@@ -40,7 +41,7 @@ Unit => Result<Program, IoError> {
         -> Markdown
         -> Html
         -> Print
-    Unit() -> Ok
+    Ok()
 }
 ```
 

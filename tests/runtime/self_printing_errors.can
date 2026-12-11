@@ -34,7 +34,8 @@ Unit => Program {
         * Ok<Reason> => Unit { Reason -> Printed }
     )
     False() -> Lookup -> (
-        * Err<Missing> { Missing -> Printed }
-        * Ok<Reason> { Reason -> Printed }
+        * Err<Missing> => Unit { Missing -> Printed }
+        * Ok<Reason> => Unit { Reason -> Printed }
     )
+    Ok()
 }

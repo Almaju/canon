@@ -13,4 +13,5 @@ Unit => Apple {
 Unit => Program {
     Apple() -> Print
     Zebra() -> Print
+    Ok()
 }

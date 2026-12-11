@@ -3,4 +3,5 @@ Unit => Program {
     Lowercased("GoodBye") -> Print
     Uppercased("MiXeD 123 !?") -> Print
     Lowercased("MiXeD 123 !?") -> Print
+    Ok()
 }

@@ -12,4 +12,5 @@ Unit => Program {
     Routed("/notes") -> Print
     Routed("/notes/1") -> Print
     Routed("/oops") -> Print
+    Ok()
 }

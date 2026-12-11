@@ -9,4 +9,5 @@ Unit => Program {
     String(9)
         -> Joined(String(10))
         -> Print
+    Ok()
 }

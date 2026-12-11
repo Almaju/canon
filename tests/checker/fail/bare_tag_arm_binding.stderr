@@ -1,1 +1,1 @@
-error[tests/checker/fail/bare_tag_arm_binding.can:4:18]: `True` carries no payload, so its arm binds nothing: build the value as `True()`
+error[tests/checker/fail/bare_tag_arm_binding.can:4:26]: `True` carries no payload, so its arm binds nothing: build the value as `True()`

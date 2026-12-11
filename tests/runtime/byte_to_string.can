@@ -9,4 +9,5 @@ Unit => Program {
     Byte(33)
         -> String
         -> Print
+    Ok()
 }

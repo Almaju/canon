@@ -7,4 +7,5 @@ Mystery => Described {
 Unit => Program {
     "x" -> Described
     "ok" -> Print
+    Ok()
 }

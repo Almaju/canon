@@ -16,4 +16,5 @@ Unit => Program {
     10
         -> Routed("Nope")
         -> Print
+    Ok()
 }

@@ -12,4 +12,5 @@ Unit => Program {
         -> Json
         -> Print
     canon.Key("b") -> Print
+    Ok()
 }

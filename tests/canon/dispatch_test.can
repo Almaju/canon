@@ -8,8 +8,8 @@ Light = Unit
 
 Unit => DispatchSelectsDarkArm {
     Dark() -> (
-        * Dark { Pass() }
-        * Light { Fail() }
+        * Dark { Ok() }
+        * Light { Err() }
     )
 }
 
@@ -17,7 +17,7 @@ Mode = Dark + Light
 
 Unit => DispatchSelectsLightArm {
     Light() -> (
-        * Dark { Fail() }
-        * Light { Pass() }
+        * Dark { Err() }
+        * Light { Ok() }
     )
 }

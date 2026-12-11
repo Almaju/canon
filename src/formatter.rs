@@ -356,8 +356,9 @@ fn canon_expr(e: &Expr) -> Expr {
             span: *span,
         },
 
-        Expr::Try { inner, span } => Expr::Try {
+        Expr::Try { inner, exits, span } => Expr::Try {
             inner: Box::new(canon_expr(inner)),
+            exits: exits.clone(),
             span: *span,
         },
 
@@ -1747,7 +1748,7 @@ mod tests {
     fn test_narrow_product_argument_stays_inline() {
         // Wrapping is width-driven only: a product that fits keeps its
         // single line, so short constructions do not sprout five lines.
-        let src = "Alpha = String\n\nBeta = String\n\nPair = Alpha * Beta\n\nUnit => Program {\n    Alpha(\"a\")\n        -> Pair(Beta(\"b\"))\n        -> Program\n}\n";
+        let src = "Alpha = String\n\nBeta = String\n\nPair = Alpha * Beta\n\nUnit => Program {\n    Alpha(\"a\")\n        -> Pair(Beta(\"b\"))\n        -> Program\n    Ok()\n}\n";
         assert_idempotent(src);
     }
 

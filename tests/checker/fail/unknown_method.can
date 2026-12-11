@@ -2,4 +2,5 @@ Unit => Program {
     5
         .bogus()
         .print()
+    Ok()
 }

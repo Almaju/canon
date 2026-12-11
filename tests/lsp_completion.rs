@@ -56,7 +56,7 @@ fn arrow_completion_survives_a_partially_typed_name() {
 
 #[test]
 fn arrow_after_int_offers_int_builtins_not_string_ones() {
-    let src = "Unit => Program {\n    1 -> \n}\n";
+    let src = "Unit => Program {\n    1 -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 1, 9);
     let labels = labels(&items);
     assert!(labels.contains(&"Sum"), "{labels:?}");
@@ -67,7 +67,7 @@ fn arrow_after_int_offers_int_builtins_not_string_ones() {
 #[test]
 fn arrow_types_the_whole_chain_left_of_the_cursor() {
     // `1 -> Sum(2)` is an Int, so the second arrow offers Int builtins.
-    let src = "Unit => Program {\n    1 -> Sum(2) -> \n}\n";
+    let src = "Unit => Program {\n    1 -> Sum(2) -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 1, 19);
     let labels = labels(&items);
     assert!(labels.contains(&"Sum"), "{labels:?}");
@@ -78,7 +78,7 @@ fn arrow_types_the_whole_chain_left_of_the_cursor() {
 fn continuation_line_resolves_the_chain_from_the_previous_line() {
     // Canon chains wrap with the operator opening the next line; the
     // provider walks back to type the value.
-    let src = "Unit => Program {\n    \"hi\"\n        -> \n}\n";
+    let src = "Unit => Program {\n    \"hi\"\n        -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 2, 11);
     let labels = labels(&items);
     assert!(labels.contains(&"Print"), "{labels:?}");
@@ -120,7 +120,7 @@ fn dot_after_newtype_offers_the_unwrap_component() {
 
 #[test]
 fn unresolvable_arrow_degrades_to_the_full_declaration_list() {
-    let src = "Unit => Program {\n    mystery -> \n}\n";
+    let src = "Unit => Program {\n    mystery -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 1, 15);
     assert!(!items.is_empty());
     // The full list still surfaces stdlib declarations and builtins.
@@ -130,13 +130,13 @@ fn unresolvable_arrow_degrades_to_the_full_declaration_list() {
 
 #[test]
 fn unresolvable_dot_returns_empty() {
-    let src = "Unit => Program {\n    mystery.\n}\n";
+    let src = "Unit => Program {\n    mystery.\n    Ok()\n}\n";
     assert!(completion_items(src, BUFFER, 1, 12).is_empty());
 }
 
 #[test]
 fn position_without_trigger_returns_empty() {
-    let src = "Unit => Program {\n    \"hi\" -> Print\n}\n";
+    let src = "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n";
     assert!(completion_items(src, BUFFER, 0, 5).is_empty());
     // Out-of-range positions degrade to empty, never panic.
     assert!(completion_items(src, BUFFER, 99, 0).is_empty());

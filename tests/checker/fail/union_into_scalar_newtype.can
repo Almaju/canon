@@ -21,4 +21,5 @@ Unit => Program {
         -> Sack
         -> Twice
     "done" -> Print
+    Ok()
 }

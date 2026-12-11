@@ -1,6 +1,7 @@
 Unit => Program {
     True() -> (
-        * False { "f".print() }
-        * None { "wrong".print() }
+        * False => Unit { "f".print() }
+        * None => Unit { "wrong".print() }
     )
+    Ok()
 }

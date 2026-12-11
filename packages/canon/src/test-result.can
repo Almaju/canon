@@ -1,12 +1,8 @@
-Fail = String
-
-Pass = Unit
-
-TestResult = Fail + Pass
+TestResult = Result<Unit, String>
 
 Bool => TestResult {
     Bool -> (
-        * False { Fail("") }
-        * True { Pass() }
+        * False { Err("") }
+        * True { Ok() }
     )
 }

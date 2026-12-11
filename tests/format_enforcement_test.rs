@@ -15,12 +15,12 @@ use std::process::Command;
 /// `Print("hello")` is the prefix-call spelling; canonical form pipes
 /// the first input (`"hello" -> Print`), so line 2 diverges at the
 /// first non-indent character (column 5).
-const UNFORMATTED: &str = "Unit => Program {\n    Print(\"hello\")\n}\n";
+const UNFORMATTED: &str = "Unit => Program {\n    Print(\"hello\")\n    Ok()\n}\n";
 
 /// Dispatch arms out of canonical order (`True` before `False`) — a
 /// checker error on its own, and mechanically fixable: the formatter
 /// sorts arms, so `--fix` repairs it before the checker runs.
-const UNSORTED_ARMS: &str = "Unit => Program {\n    True() -> (\n        * True {\n            \"yes\" -> Print\n        }\n        * False {\n            \"no\" -> Print\n        }\n    )\n}\n";
+const UNSORTED_ARMS: &str = "Unit => Program {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> Print\n        }\n        * False => Unit {\n            \"no\" -> Print\n        }\n    )\n    Ok()\n}\n";
 
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
@@ -182,7 +182,7 @@ fn fix_covers_a_package_s_test_files() {
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Unit => Program {\n    \"hi\" -> Print\n}\n",
+        "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n",
     )
     .unwrap();
     let test_file = src.join("sum_test.can");

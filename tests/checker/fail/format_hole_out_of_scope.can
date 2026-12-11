@@ -2,4 +2,5 @@ Total = Int
 
 Unit => Program {
     `{Total}!` -> Print
+    Ok()
 }

@@ -176,19 +176,19 @@ A module becomes a runnable program when **exactly one** anonymous
 arrow returns a type matching a known WASI world's primary export.
 Entries have no name -- selection is by signature only, and giving the
 entry a name (a literal `main =` is the classic mistake) is a checker
-error. The CLI entry is `Unit => Program { ... }` (`Program = Unit`,
-from `canon`) -- no arguments in, no explicit exit out, mirroring
-the HTTP entry's `Request => Response { ... }` in anonymity:
+error. The CLI entry is `Unit => Program { ... }` (`Program =
+Result<Unit, String>`, from `canon`) -- no arguments in, mirroring the
+HTTP entry's `Request => Response { ... }` in anonymity:
 
 | Signature | World | Export |
 |---|---|---|
-| `Unit => Program`, `Unit => Result<Program, _>` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request => Response`, `Request => Result<Response, _>` | `wasi:http/service` | `wasi:http/handler.handle` |
 
 The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
-and reports only success/failure. A `Result` / `Option` entry that ends
-on `Err` / `None`, or whose `?` meets one, reports failure: a string
-payload is printed and the process exits 1. The argument vector is
+and returns a `result`, which `Program` spells. A body ends `Ok()`; an
+`Err` it ends on -- or that a `?` lets out -- prints its message and
+the process exits 1. The argument vector is
 fetched, not passed -- `Args()` (`= List<String>`, from `canon`, bound from
 `wasi:cli/environment#get-arguments`) reads `argv` from any body -- and
 an exact exit code is the hard `Exited(n)`

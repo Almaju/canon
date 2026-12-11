@@ -23,4 +23,5 @@ Unit => Program {
     Leaf()
         -> Described
         -> Print
+    Ok()
 }

@@ -10,4 +10,5 @@ Label = (Int) => Label {
 
 Unit => Program {
     Label(1).print()
+    Ok()
 }

@@ -1,7 +1,7 @@
-Unit => Result<Program, Unit> {
+Unit => Program {
     Ok(42) -> (
         * Err<Unit> => Unit { "err" -> Print }
         * Ok<Int> => Unit { "ok" -> Print }
     )
-    Unit() -> Ok
+    Ok()
 }

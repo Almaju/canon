@@ -702,6 +702,7 @@ impl Parser {
                 let start_span = expr.span();
                 expr = Expr::Try {
                     inner: Box::new(expr),
+                    exits: Vec::new(),
                     span: span_join(start_span, q.span),
                 };
             } else if self.check(TokenKind::Arrow) {

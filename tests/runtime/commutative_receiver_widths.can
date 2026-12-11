@@ -19,4 +19,5 @@ Unit => Program {
         -> Digits(Source("abc"))
         -> String
         -> Print
+    Ok()
 }

@@ -2,4 +2,5 @@ Unit => Program {
     "hello\tworld\n" -> Print
     "quote: \"hi\"" -> Print
     "backslash: \\" -> Print
+    Ok()
 }

@@ -8,4 +8,5 @@ Unit => Program {
     Value("v") -> Node("bare" * Key("k")).Key -> Print
     Value("v") -> Node("bare" * Key("k")).String -> Print
     Value("v") -> Node("bare" * Key("k")).Value -> Print
+    Ok()
 }
