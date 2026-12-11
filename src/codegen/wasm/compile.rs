@@ -1487,7 +1487,17 @@ impl<'m> WasmGen<'m> {
         // payload without tagging it, and the method path resolves
         // nothing for a payload receiver and drops it. Both were silent —
         // dispatch then read whatever memory happened to hold.
-        if args.is_empty() && matches!(receiver, Expr::Ident(_) | Expr::FieldAccess { .. }) {
+        // A variant two unions share builds as its own value (see
+        // `build_variant_info`), so its construction injects too.
+        let bare = match receiver {
+            Expr::Ident(_) | Expr::FieldAccess { .. } => true,
+            Expr::Constructor { name, .. } => {
+                self.type_defs.contains_key(&name.name)
+                    && !self.variant_parent.contains_key(&name.name)
+            }
+            _ => false,
+        };
+        if args.is_empty() && bare {
             // A newtype of the union (`MakeFail = TestResult`) injects the
             // same way, unless a member of its family takes the payload.
             if let Some(variant) = syntactic_type_name(receiver) {
@@ -1496,7 +1506,11 @@ impl<'m> WasmGen<'m> {
                     .dispatch_candidates(variant)
                     .into_iter()
                     .any(|c| self.func_table.contains_key(&(Some(c), method.to_string())));
-                if !owned && self.variant_parent.get(variant) == Some(&union) {
+                let member = self
+                    .union_variants
+                    .get(&union)
+                    .is_some_and(|vs| vs.iter().any(|v| v == variant));
+                if !owned && member {
                     let variant = variant.to_string();
                     return self.inject_union_variant(&union, &variant, receiver, scope, f);
                 }

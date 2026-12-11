@@ -396,6 +396,24 @@ impl<'m> WasmGen<'m> {
                 self.union_variants.insert(name.clone(), names);
             }
         }
+        // A variant two unions share (`Missing` in `Shape = Area +
+        // Missing` and `Report = Missing + Shown`) has no one parent: its
+        // value is the variant's own, injected into a union where the
+        // pipe names it (`inject_union_variant`).
+        let mut parents: HashMap<&String, usize> = HashMap::new();
+        for names in self.union_variants.values() {
+            for n in names {
+                *parents.entry(n).or_default() += 1;
+            }
+        }
+        let shared: Vec<String> = parents
+            .into_iter()
+            .filter(|(_, count)| *count > 1)
+            .map(|(n, _)| n.clone())
+            .collect();
+        for n in shared {
+            self.variant_parent.remove(&n);
+        }
 
         // Built-in: Bool = False + True
         self.union_variants.insert(

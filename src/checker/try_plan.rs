@@ -337,6 +337,12 @@ impl Planner<'_> {
                 if let Some(t) = walk(&recv, &method.name) {
                     return Some(t);
                 }
+                // A pipe into a type the value shares a root with is a
+                // relabel; only otherwise is the family's own member
+                // what runs.
+                if symbols.resolve_alias(&recv) == symbols.resolve_alias(&method.name) {
+                    return Some(named(&method.name, Vec::new()));
+                }
                 if let Some(sig) = symbols.methods.get(&(method.name.clone(), "Self".into())) {
                     return Some(sig.returns.clone());
                 }

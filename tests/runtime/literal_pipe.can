@@ -26,4 +26,5 @@ Unit => Program {
     <b>hi</b>
         -> Framed
         -> Print
+    Ok()
 }
