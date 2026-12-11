@@ -17,8 +17,8 @@ mod common;
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// Distinct from the ports in `http_handler_test.rs` so the test
@@ -32,6 +32,7 @@ const ROUTER_TEST_PORT: u16 = 38434;
 const BODY_TEST_PORT: u16 = 38435;
 const REQUEST_HEADER_TEST_PORT: u16 = 38436;
 const STREAMED_BODY_TEST_PORT: u16 = 38437;
+const NOTES_API_TEST_PORT: u16 = 38438;
 
 #[test]
 fn wasi_http_service_smoke() {
@@ -47,43 +48,8 @@ fn wasi_http_service_smoke() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    // Poll the port until it accepts connections. Cap at ~10s (the
-    // first request also pays component compilation inside wasmtime).
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| {
-                format!(
-                    "stdout:\n{}\nstderr:\n{}",
-                    String::from_utf8_lossy(&o.stdout),
-                    String::from_utf8_lossy(&o.stderr)
-                )
-            })
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     // Two sequential requests on separate connections: the second one
     // guards against per-request state corruption. The 201 pins the
@@ -130,41 +96,8 @@ fn wasi_http_service_response_headers() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{HEADERS_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| {
-                format!(
-                    "stdout:\n{}\nstderr:\n{}",
-                    String::from_utf8_lossy(&o.stdout),
-                    String::from_utf8_lossy(&o.stderr)
-                )
-            })
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     let response = send_request(&addr).unwrap_or_else(|e| {
         let _ = child.kill();
@@ -215,31 +148,8 @@ fn wasi_http_service_method_dispatch() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{METHOD_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        panic!("server never bound {addr}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     for (verb, expected_status, expected_body) in [
         ("GET", "200", "got GET"),
@@ -293,41 +203,8 @@ fn wasi_http_service_router_package() {
     .unwrap();
     canon::add::add(&workdir, "canon/router").expect("vendor canon/router");
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{ROUTER_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| {
-                format!(
-                    "stdout:\n{}\nstderr:\n{}",
-                    String::from_utf8_lossy(&o.stdout),
-                    String::from_utf8_lossy(&o.stderr)
-                )
-            })
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     let found = send_path(&addr, "/notes/42?x=1").unwrap_or_else(|e| {
         let _ = child.kill();
@@ -375,31 +252,8 @@ fn wasi_http_service_request_body() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{BODY_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        panic!("server never bound {addr}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     let long = "x".repeat(200_000);
     for body in ["hello world", "", long.as_str(), "again"] {
@@ -449,35 +303,8 @@ fn wasi_http_service_request_header() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{REQUEST_HEADER_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| String::from_utf8_lossy(&o.stderr).into_owned())
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     let carried = send_header(&addr, "Authorization: Bearer abc");
     let absent = send_verb(&addr, "GET");
@@ -514,35 +341,8 @@ fn wasi_http_service_streamed_body() {
     )
     .unwrap();
 
-    let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let addr = format!("127.0.0.1:{STREAMED_BODY_TEST_PORT}");
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&src_path)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| String::from_utf8_lossy(&o.stderr).into_owned())
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let mut child = serve(&src_path, &addr);
 
     let sent = "abc".repeat(100_000);
     let response = send_body(&addr, &sent);
@@ -560,6 +360,66 @@ fn wasi_http_service_streamed_body() {
         response.ends_with(&sent.to_uppercase()),
         "expected the 300 KB body uppercased, got {} bytes",
         response.len()
+    );
+}
+
+/// `examples/notes-api`, served as the package it is: every route
+/// answers. `/notes/1` ends in an arm piping a JSON literal into
+/// `JsonResponse`, which once relabeled the literal instead of
+/// constructing the response, and the handler trapped.
+#[test]
+fn wasi_http_service_notes_api_example() {
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/notes-api");
+    let addr = format!("127.0.0.1:{NOTES_API_TEST_PORT}");
+    let mut child = serve(&package, &addr);
+    let [root, notes, one, missing] =
+        ["/", "/notes", "/notes/1", "/notes/9"].map(|path| send_path(&addr, path));
+    let _ = child.kill();
+    let _ = child.wait();
+
+    let root = root.expect("GET /");
+    assert!(root.starts_with("HTTP/1.1 303"), "got:\n{root}");
+    let notes = notes.expect("GET /notes");
+    assert!(notes.starts_with("HTTP/1.1 200"), "got:\n{notes}");
+    assert!(
+        notes.ends_with(r#"{"id":2,"title":"write the docs"}]"#),
+        "got:\n{notes}"
+    );
+    let one = one.expect("GET /notes/1");
+    assert!(one.starts_with("HTTP/1.1 200"), "got:\n{one}");
+    assert!(
+        one.ends_with(r#"{"id":1,"title":"ship canon v1"}"#),
+        "got:\n{one}"
+    );
+    let missing = missing.expect("GET /notes/9");
+    assert!(missing.starts_with("HTTP/1.1 404"), "got:\n{missing}");
+}
+
+/// `canon run --addr` on `target` (a file or a package directory);
+/// returns once the port accepts connections (the first request also
+/// pays component compilation, hence the generous cap).
+fn serve(target: &Path, addr: &str) -> Child {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(target)
+        .arg("--addr")
+        .arg(addr)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to spawn `canon run --addr`");
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(10) {
+        if TcpStream::connect(addr).is_ok() {
+            return child;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let out = child.wait_with_output().expect("server output");
+    panic!(
+        "server never bound {addr}\nstderr:\n{}",
+        String::from_utf8_lossy(&out.stderr)
     );
 }
 

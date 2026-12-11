@@ -1,15 +1,17 @@
 //! Compile guard for every Canon code block in the documentation.
 //!
-//! The docs runner (`docs/runner/build.mjs`) compiles only the seven
-//! ` ```canon,run=… ` snippets; everything else was unchecked prose, and
-//! it drifted — six of the fifteen commits before this test were
-//! "docs: fix non-compiling example". This test closes that class: every
-//! ` ```canon ` block in `docs/src/**/*.md` must pass `canon check`.
+//! Unchecked prose drifts — six of the fifteen commits before this test
+//! were "docs: fix non-compiling example". This test closes that class:
+//! every ` ```canon ` block in `docs/src/**/*.md` must pass `canon
+//! check`, and a block with an entry must also `canon build` — the
+//! checker accepting a program the code generator then cannot build is
+//! the bug, not the snippet.
 //!
 //! A block that is a fragment (declarations without an entry point) is
 //! fine: the one error `canon check` is allowed to report is the missing
 //! entry. Anything else — parse error, unknown type, non-canonical
-//! format — fails the build with the page and block line number.
+//! format, a failed build — fails the test with the page and block line
+//! number.
 //!
 //! A block quoted verbatim from a `.can` file under `examples/` or
 //! `packages/` is exempt from the standalone check: it belongs to a
@@ -99,8 +101,9 @@ fn extract_canon_blocks(page: &str, text: &str) -> Vec<Snippet> {
     snippets
 }
 
-/// A snippet passes when `canon check` accepts it outright, or when the
-/// only complaint is the missing entry point (the snippet is a fragment).
+/// A snippet passes when `canon check` accepts it and `canon build`
+/// builds it, or when the only complaint is the missing entry point (the
+/// snippet is a fragment).
 fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Option<String> {
     let file = dir.join(format!("snippet_{n}.can"));
     fs::write(&file, &snippet.body).expect("write snippet");
@@ -110,7 +113,21 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
         .output()
         .expect("run canon check");
     if out.status.success() {
-        return None;
+        let build = Command::new(canon)
+            .arg("build")
+            .arg(&file)
+            .current_dir(dir)
+            .output()
+            .expect("run canon build");
+        if build.status.success() {
+            return None;
+        }
+        let stderr = String::from_utf8_lossy(&build.stderr);
+        let first = stderr.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+        return Some(format!(
+            "{}:{} — checks, but `canon build` fails:\n    {first}",
+            snippet.page, snippet.line
+        ));
     }
     let stderr = String::from_utf8_lossy(&out.stderr);
     let real: Vec<&str> = stderr
@@ -175,7 +192,7 @@ fn every_docs_canon_block_checks() {
         .collect();
     assert!(
         failures.is_empty(),
-        "{} documentation code block(s) do not check:\n\n{}\n\n\
+        "{} documentation code block(s) do not check or build:\n\n{}\n\n\
          Fix the Canon, or retag a deliberate non-program as ```text.",
         failures.len(),
         failures.join("\n\n")

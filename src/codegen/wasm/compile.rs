@@ -1353,11 +1353,13 @@ impl<'m> WasmGen<'m> {
                     let (ptr, len) = self.strings.intern(&merged);
                     f.instruction(&Instruction::I32Const(ptr as i32));
                     f.instruction(&Instruction::I32Const(len as i32));
-                    Ty::Str
                 } else {
                     let chain = literals::json_lit_to_concat_chain(parts, *span);
-                    self.compile_expr(&chain, scope, f)
+                    let _ = self.compile_expr(&chain, scope, f);
                 }
+                // A literal is a `Json`, so a pipe out of it reaches the
+                // `Json` members of a constructor family.
+                Ty::NamedStr("Json".to_string())
             }
 
             // ── HTML literal ──────────────────────────────────
@@ -1383,11 +1385,11 @@ impl<'m> WasmGen<'m> {
                     let (ptr, len) = self.strings.intern(&merged);
                     f.instruction(&Instruction::I32Const(ptr as i32));
                     f.instruction(&Instruction::I32Const(len as i32));
-                    Ty::Str
                 } else {
                     let chain = literals::html_lit_to_concat_chain(parts, *span);
-                    self.compile_expr(&chain, scope, f)
+                    let _ = self.compile_expr(&chain, scope, f);
                 }
+                Ty::NamedStr("Html".to_string())
             }
 
             // ── Backtick format string ────────────────────────
