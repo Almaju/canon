@@ -99,7 +99,8 @@ entirely by its layout:
 | `build/` | compiler output (gitignored) |
 
 The nearest ancestor directory carrying one of these markers is the
-project root; `wit/`, `bindgen/`, and `deps/` are resolved there.
+project root; `wit/`, `bindgen/`, and `deps/` are resolved there. A
+vendored dependency keeps its own `wit/` and `bindgen/` at its root.
 
 ## External Imports (`wit/`)
 
@@ -111,7 +112,11 @@ materializes every source into `bindgen/` as binding files
 as `bindgen/<ns>/<pkg>@<version>/<iface>/main.can` — one module per
 interface, so two interfaces may declare the same name; versions come
 from the WIT sources themselves. A `.wasm` component under `wit/` is recorded
-as deferred until build-time composition lands.
+as deferred until build-time composition lands. Each vendored dependency's
+`wit/` is installed the same way into its own `bindgen/`, a module tree of
+its package, so its sources import its bindings by the path they use in its
+own repository; the program imports the WIT of every package it is built
+from.
 
 ## Dependencies (`deps/`)
 
@@ -122,7 +127,8 @@ the version pin is the directory name. There is no `canon.lock`.
 `canon add` does the copy. `canon add <ns>/<name>` vendors a package
 that ships with the toolchain (`canon add` alone lists them) at the
 toolchain's version; `canon add <git-url>@<tag>` clones a git tag and
-vendors the repository's `src/` (`https://github.com/acme/greet@v1.2.0`
+vendors the repository's `src/`, and its `wit/` beside it
+(`https://github.com/acme/greet@v1.2.0`
 lands under `deps/acme/greet@1.2.0/`), so publishing a package is
 pushing a tag. A copy at another version is replaced — the loader
 accepts one version of a package — and removing a dependency is
