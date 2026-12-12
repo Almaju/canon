@@ -40,6 +40,7 @@ mod builtins;
 mod compile;
 pub(crate) mod component;
 mod construct;
+pub(crate) mod decode;
 mod dispatch;
 mod effects;
 mod extern_imports;
@@ -53,8 +54,8 @@ mod ty;
 mod web;
 
 use extern_imports::{
-    collect_extern_imports, func_input_types, fused_imports, is_self_ctor, ExternImport,
-    FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
+    collect_extern_imports, func_input_types, fused_imports, in_wit_order, is_self_ctor,
+    ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
 };
 use http::generate_http_core_module;
 use strings::{extra_locals_decl, max_arm_depth, FuncInfo, LocalScope, StringTable};
@@ -244,6 +245,9 @@ struct WasmGen<'m> {
     /// emitted core module's import section (sorted by `core_namespace`, then
     /// `fn_name`, so the order is deterministic).
     extern_imports: Vec<ExternImport>,
+    /// The decoders the externs' indirect results go through — see
+    /// `decode`.
+    decoders: decode::Decoders,
 
     // Dynamic function indices in the core module's index space. These are
     // computed in `new()` once the extern import slots are known. After
@@ -294,8 +298,10 @@ struct WasmGen<'m> {
     /// with the second list's slots after the first's.
     fn_list_concat: u32,
     fn_user_start: u32,
-    /// `$stream_next`, defined after the user functions (and
-    /// `cabi_realloc` where there is one); the stage functions follow
+    /// The first decoder, defined after the user functions (and
+    /// `cabi_realloc` where there is one), one per `decoders` entry.
+    fn_decoders: u32,
+    /// `$stream_next`, defined after the decoders; the stage functions follow
     /// it in slot order — see `stream`.
     fn_stream_next: u32,
     /// The stream stages the compiled bodies pull through, by table
@@ -318,7 +324,7 @@ struct WasmGen<'m> {
 
 impl<'m> WasmGen<'m> {
     fn new(ast: &'m OModule) -> Self {
-        let extern_imports = collect_extern_imports(ast);
+        let (extern_imports, decoders) = collect_extern_imports(ast);
         let n_externs: u32 = extern_imports.iter().map(ExternImport::import_slots).sum();
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
         // indices 0..5 and the N extern Wasm import slots at 6..6+N, the
@@ -343,6 +349,7 @@ impl<'m> WasmGen<'m> {
             user_type_map: HashMap::new(),
 
             extern_imports,
+            decoders,
             fn_waitable_set_new: base_waitable,
             fn_waitable_join: base_waitable + 1,
             fn_waitable_set_wait: base_waitable + 2,
@@ -358,6 +365,7 @@ impl<'m> WasmGen<'m> {
             fn_list_append: base_defined + 5,
             fn_list_concat: base_defined + 6,
             fn_user_start: base_defined + 7,
+            fn_decoders: 0,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],
             cur_fn_return_union: None,
@@ -623,32 +631,9 @@ impl<'m> WasmGen<'m> {
             // dispatch arms can extract the string payload with the right
             // Canon-level type on either branch.
             let surface_result_ty = match &ext.indirect_return {
-                Some(IndirectReturnShape::String) => {
-                    // Preserve any String-alias name (e.g. `HttpServer`,
-                    // `Now`, `Url`) so subsequent method dispatch finds
-                    // the right key. `resolve_return_ty` already wraps
-                    // String-aliased types as `Ty::NamedStr(name)`.
-                    match &result_ty {
-                        Ty::NamedStr(_) => result_ty.clone(),
-                        _ => Ty::Str,
-                    }
+                Some(IndirectReturnShape::Decoded { .. }) => {
+                    self.decoded_surface_ty(&func.return_ty, result_ty)
                 }
-                Some(IndirectReturnShape::ResultStringString { ok_name, err_name }) => {
-                    Ty::NamedPtrOf("Result".to_string(), ok_name.clone(), err_name.clone())
-                }
-                Some(IndirectReturnShape::OptionString) => Ty::NamedPtrOf(
-                    "Option".to_string(),
-                    "String".to_string(),
-                    "String".to_string(),
-                ),
-                // The decode rebuilds a plain Canon `Option` struct (i32
-                // tag at +0, scalar payload at +4), so dispatch and `?`
-                // treat it exactly like a user-constructed `Option`.
-                Some(IndirectReturnShape::OptionScalar { .. }) => {
-                    Ty::NamedPtr("Option".to_string())
-                }
-                Some(IndirectReturnShape::ListString) => Ty::List,
-                Some(IndirectReturnShape::ListScalar { .. }) => Ty::List,
                 Some(
                     IndirectReturnShape::ByteStream { ok_name, err_name }
                     | IndirectReturnShape::HttpSend { ok_name, err_name }
@@ -656,16 +641,17 @@ impl<'m> WasmGen<'m> {
                     | IndirectReturnShape::FileWrite { ok_name, err_name }
                     | IndirectReturnShape::StreamWrite { ok_name, err_name },
                 ) => Ty::NamedPtrOf("Result".to_string(), ok_name.clone(), err_name.clone()),
-                Some(IndirectReturnShape::ScalarRecord { product, .. }) => {
-                    Ty::NamedPtr(product.clone())
-                }
                 None => result_ty,
             };
             let info = FuncInfo {
                 func_idx: ext.func_idx,
                 type_idx,
                 result_ty: surface_result_ty,
-                input_types: func_input_types(func),
+                input_types: func_input_types(&in_wit_order(
+                    func,
+                    component::program_resolve(self.ast),
+                    &self.type_defs,
+                )),
                 narrow_params: ext.narrow_params.clone(),
                 narrow_result_signed: ext.narrow_result_signed,
                 indirect_return: ext.indirect_return.clone(),
@@ -909,6 +895,16 @@ fn has_http_entry(module: &OModule) -> bool {
         }
         _ => false,
     })
+}
+
+/// The bindings codegen lowers, by WIT path: every extern whose inputs
+/// it can pass and whose result it can read back.
+pub fn lowered_externs(module: &OModule) -> Vec<String> {
+    collect_extern_imports(module)
+        .0
+        .into_iter()
+        .map(|ext| ext.full_path)
+        .collect()
 }
 
 /// Builds the final Component Model component (`.wasm` bytes).

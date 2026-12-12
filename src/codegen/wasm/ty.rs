@@ -220,7 +220,7 @@ pub(super) fn resolve_name_val_types(
             "Unit" | "Never" => vec![],
             // Prelude String-aliases (see `resolve_repr_depth`): known
             // without the stdlib module being loaded.
-            "String" | "Html" | "Json" => vec![ValType::I32, ValType::I32],
+            "String" | "Html" | "Json" | "List" => vec![ValType::I32, ValType::I32],
             // Capabilities are type-level markers — they don't occupy any
             // runtime slot. Mirrors `WasmGen::resolve_repr` which maps them to
             // `Ty::Unit`. This is what makes `(Random) -> Int` extern decls

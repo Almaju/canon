@@ -154,10 +154,9 @@ fn discover_package(package_path: &Path, name: String) -> Option<DiscoveredPacka
     // the generated file at the same `rel_path` under
     // `bindgen/`. This is how the stdlib supersedes a machine
     // surface it needs to hand-maintain for now — e.g.
-    // `wasi/http@<ver>/types/main.can`, whose resource-method
-    // bindings the bindgen can't emit until resource lowering
-    // lands. `src/` files were collected first, so keeping the
-    // first occurrence keeps the hand-written one.
+    // `wasi/http@<ver>/types/main.can`, whose calls the HTTP world
+    // emits inline. `src/` files were collected first, so keeping
+    // the first occurrence keeps the hand-written one.
     let mut seen_rel: std::collections::HashSet<String> = std::collections::HashSet::new();
     files.retain(|f| seen_rel.insert(f.rel_path.clone()));
     files.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));

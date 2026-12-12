@@ -76,12 +76,17 @@ outside any project.
 | `result<O, E>` | `Result<O, E>` |
 | `record` | a product of per-field newtypes |
 | `enum` / `variant` | a union |
-| `resource` | a `Handle` newtype (opaque) |
+| `resource` | a `Handle` newtype (opaque); its constructor, statics and methods bind under their bare names, a method taking the handle as an input |
 
-Functions whose shape the compiler can't lower yet are **skipped with
-a reason** at install time rather than emitted broken, notably
-resource *methods* and streams. The skip list is printed by
-`canon install`.
+A result comes back whatever it nests: the compiler reads it from the
+WIT into Canon's own layout. Async functions and shapes Canon can't
+spell (streams and futures outside the fused bindings) are **skipped
+with a reason** at install time, and so are a function taking a
+parameter the compiler can't pass (a record, option or variant, a list
+of narrow elements) and a function whose binding would construct a name
+another one already does (`[method]a.close` and `[method]b.close`). The
+skip list is printed by `canon install`; see
+[Known codegen gaps](codegen-gaps.md).
 
 ## What the compiled component imports
 

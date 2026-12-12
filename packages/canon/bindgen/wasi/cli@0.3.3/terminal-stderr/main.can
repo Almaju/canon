@@ -1,0 +1,5 @@
+GetTerminalStderr = Option<TerminalOutput>
+
+Unit => GetTerminalStderr {
+    "get-terminal-stderr"
+}

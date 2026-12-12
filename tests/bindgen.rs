@@ -71,72 +71,35 @@ fn monotonic_clock_roundtrip() {
 }
 
 #[test]
-fn resources_emit_handle_newtypes() {
-    // The fixture declares two resources (`counter`, `gauge`) and two free
-    // functions — `consume` (takes `own<gauge>`) and `tick` (no handles).
-    // We expect:
-    //   * `Counter = Handle` and `Gauge = Handle` in the output.
-    //   * Every resource method/constructor/static skipped with a reason
-    //     mentioning codegen.
-    //   * The free function `consume`, whose signature mentions a handle,
-    //     skipped with the same kind of reason.
-    //   * The plain free function `tick` still emitted.
-    //   * The generated source lexes and parses cleanly (i.e. `Handle` is
-    //     accepted by the checker as a builtin).
+fn resources_bind_with_the_handle_as_an_input() {
+    // A resource is a `Handle` newtype; its constructor constructs it,
+    // a static binds like a free function, a method takes the handle
+    // as one more input, all under their bare names.
     let path = Path::new("tests/fixtures/wit/resources.wit");
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(f.relative_path, "demo/resources@1.0.0/handles/main.can");
-
-    assert!(
-        f.content.contains("Counter = Handle"),
-        "missing `Counter = Handle` in output:\n{}",
-        f.content
-    );
-    assert!(
-        f.content.contains("Gauge = Handle"),
-        "missing `Gauge = Handle` in output:\n{}",
-        f.content
-    );
-
-    // Plain free function still emitted, as a string-anchored constructor
-    // over its minted result newtype.
-    assert!(
-        f.content.contains("Tick = Int") && f.content.contains("Unit => Tick {\n    \"tick\"\n}"),
-        "plain free fn `tick` should still be emitted:\n{}",
-        f.content
-    );
-
-    // Resource methods/constructors/statics are skipped with the new
-    // "codegen lowering pending" reason (never the old "v1 skips
-    // resources" string).
-    let codegen_pending: Vec<&String> = f
-        .skipped
-        .iter()
-        .filter(|s| s.contains("codegen lowering pending"))
-        .collect();
-    assert!(
-        codegen_pending.len() >= 4,
-        "expected at least 4 skipped items mentioning codegen (3 counter methods + `consume`), got: {:?}",
-        f.skipped
-    );
-    assert!(
-        !f.skipped.iter().any(|s| s.contains("v1 skips resources")),
-        "resources should no longer be skipped under the old `v1 skips resources` reason:\n{:?}",
-        f.skipped
-    );
-
-    // The free function `consume`, which takes `own<gauge>`, must be
-    // among the codegen-pending skips (proves the handle-in-signature
-    // filter catches free fns too, not just methods).
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("fn consume") && s.contains("handle in signature")),
-        "`consume` should be skipped with a `handle in signature` reason; got: {:?}",
-        f.skipped
-    );
+    assert!(f.skipped.is_empty(), "nothing is skipped: {:?}", f.skipped);
+    for binding in [
+        "Counter = Handle",
+        "Gauge = Handle",
+        "Unit => Counter {\n    \"[constructor]counter\"\n}",
+        "Current = Int",
+        "Counter => Current {\n    \"[method]counter.current\"\n}",
+        "Increment = Unit",
+        "Counter => Increment {\n    \"[method]counter.increment\"\n}",
+        "Zero = Counter",
+        "Unit => Zero {\n    \"[static]counter.zero\"\n}",
+        "Gauge => Consume {\n    \"consume\"\n}",
+        "Unit => Tick {\n    \"tick\"\n}",
+    ] {
+        assert!(
+            f.content.contains(binding),
+            "missing `{binding}`:\n{}",
+            f.content
+        );
+    }
 
     parse_canon(&f.content);
 }
@@ -148,7 +111,15 @@ fn kitchen_sink_roundtrip() {
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(f.relative_path, "demo/sink@1.0.0/kitchen-sink/main.can");
-    assert!(f.skipped.is_empty(), "no items should be skipped");
+    // A list of enums or a variant has no Canon value the lowering
+    // passes as it.
+    for skipped in ["fn paint (parameter `palette`", "fn centre (parameter `of`"] {
+        assert!(
+            f.skipped.iter().any(|s| s.contains(skipped)),
+            "`{skipped}` expected among {:?}",
+            f.skipped
+        );
+    }
 
     // Records emit prefixed field newtypes so the resulting product is
     // composed of distinct types (Canon's "alphabetical-distinct" rule).
@@ -189,18 +160,7 @@ fn kitchen_sink_roundtrip() {
         f.content
     );
 
-    // Function signatures. A `result` return takes the new string-anchored
-    // constructor form (the `ok` payload is minted, so `?` still sees a
-    // `Result`): `paint -> result<style, string>` mints `Paint = Style`.
-    assert!(f.content.contains("Paint = Style"));
-    assert!(f
-        .content
-        .contains("(ColorList * Shape) => Result<Paint, String> {\n    \"paint\"\n}"));
-    // `option` and no-result functions take the string-anchored form
-    // like every other shape: the mint aliases the whole rendered type
-    // (`Centre = Option<Float>`) or `Unit` for a pure effect.
-    assert!(f.content.contains("Centre = Option<Float>"));
-    assert!(f.content.contains("Shape => Centre {\n    \"centre\"\n}"));
+    // A function with no parameters binds as a pure effect.
     assert!(f.content.contains("Reset = Unit"));
     assert!(f.content.contains("Unit => Reset {\n    \"reset\"\n}"));
 
@@ -209,9 +169,8 @@ fn kitchen_sink_roundtrip() {
 
 #[test]
 fn wasi_scalar_payload_returns_are_emitted() {
-    // In the `wasi:` namespace codegen reads exact widths from the
-    // vendored WIT, so both wide and narrow scalar list/option returns
-    // are emitted; compound payloads stay skipped.
+    // Codegen reads a result back from the WIT, so list and option
+    // returns are emitted whatever their payload.
     let path = Path::new("tests/fixtures/wit/payloads.wit");
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
@@ -228,36 +187,15 @@ fn wasi_scalar_payload_returns_are_emitted() {
     assert!(f.content.contains("PeekValue = Option<Int>"));
     assert!(f.content.contains("PeekFlag = Option<Int>"));
 
-    // Compound payloads are skipped with a reason naming the gap.
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("readPairs") && s.contains("compound payload")),
-        "list<record> return should be skipped: {:?}",
-        f.skipped
-    );
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("peekPair") && s.contains("compound payload")),
-        "option<record> return should be skipped: {:?}",
-        f.skipped
-    );
+    assert!(f.content.contains("ReadPairs = List<Pair>"));
+    assert!(f.content.contains("PeekPair = Option<Pair>"));
 
     // Bare `result` returns are emitted (the mint aliases the absent ok
-    // payload as `Unit`, so the constructor still returns a `Result`);
-    // bare `result` parameters stay skipped.
+    // payload as `Unit`, so the constructor still returns a `Result`).
     assert!(f.content.contains("SyncAll = Unit"));
     assert!(f
         .content
         .contains("Unit => Result<SyncAll, Unit> {\n    \"sync-all\"\n}"));
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("abortWith") && s.contains("bare `result` parameter")),
-        "bare-result parameter should be skipped: {:?}",
-        f.skipped
-    );
 
     parse_canon(&f.content);
 }

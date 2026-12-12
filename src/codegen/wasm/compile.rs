@@ -1953,196 +1953,9 @@ impl<'m> WasmGen<'m> {
             | IndirectReturnShape::FileRead { .. }
             | IndirectReturnShape::FileWrite { .. }
             | IndirectReturnShape::StreamWrite { .. } => unreachable!("fused above"),
-            IndirectReturnShape::String => {
-                // (i32 ptr at +0, i32 len at +4) — push both as a string
-                // pair. Use `info.result_ty` so the alias name is
-                // preserved (set up by `assign_func_indices`).
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
+            IndirectReturnShape::Decoded { decoder, .. } => {
+                self.emit_decode(decoder, scope.alloc_ptr(), f);
                 info.result_ty.clone()
-            }
-            IndirectReturnShape::OptionString => {
-                // Re-shape the canonical `option<string>` ret area
-                // (disc byte at +0, ptr/len at +4/+8) into a fresh
-                // Canon Option struct (i32 tag at +0, payload at
-                // +4/+8). `$alloc` doesn't touch the `alloc_ptr`
-                // *local*, which still points at the ret area.
-                f.instruction(&Instruction::I32Const(12));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                for off in [4u64, 8] {
-                    f.instruction(&Instruction::LocalGet(scope.rbool()));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(off, 2)));
-                    f.instruction(&Instruction::I32Store(mem_arg(off, 2)));
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr("Option".to_string())
-            }
-            IndirectReturnShape::OptionScalar { prim } => {
-                // Re-shape the canonical `option<T>` ret area (disc byte
-                // at +0, scalar payload at +align(T)) into a fresh Canon
-                // Option struct (i32 tag at +0, 8-byte payload at +4),
-                // widening the payload to Canon's i64/f64 value repr so
-                // `(None, Some<Int>)` dispatch and `?` read it like any
-                // user-constructed Option.
-                use wasm_encoder::PrimitiveValType as P;
-                let payload_off = prim_size_align(prim).1 as u64;
-                f.instruction(&Instruction::I32Const(12));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                // Tag: the WIT discriminant (0=none, 1=some) already
-                // matches Canon's alphabetical (None=0, Some=1)
-                // convention; store the byte as a full i32 so the
-                // host's padding bytes become zero.
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                // Payload. On `none` this copies undefined ret-area
-                // bytes — harmless: the area is sized for the payload
-                // and a tag-0 Option's payload slot is never read.
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                emit_prim_load_widen(f, prim, payload_off);
-                match prim {
-                    P::F32 | P::F64 => {
-                        f.instruction(&Instruction::F64Store(mem_arg(4, 3)));
-                    }
-                    _ => {
-                        f.instruction(&Instruction::I64Store(mem_arg(4, 3)));
-                    }
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr("Option".to_string())
-            }
-            IndirectReturnShape::ListString => {
-                // (i32 list ptr at +0, i32 count at +4). The canonical
-                // element layout matches Canon's `List<String>` exactly
-                // — push the pair as-is.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                Ty::List
-            }
-            IndirectReturnShape::ListScalar { prim } => {
-                use wasm_encoder::PrimitiveValType as P;
-                let (elem_size, _) = prim_size_align(prim);
-                if elem_size == 8 {
-                    // u64 / s64 / f64: the canonical 8-byte element
-                    // stride is byte-identical to Canon's list layout —
-                    // push the (ptr, count) pair as-is, like ListString.
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                    return Ty::List;
-                }
-                // Narrow elements: re-pack the byte-packed canonical
-                // buffer into a fresh 8-byte-stride Canon list, widening
-                // each element per the WIT signedness. No user code
-                // compiles inside this sequence, so the ordinary scratch
-                // locals are safe to use.
-                // src elem ptr → rptr, count → rlen
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalSet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                f.instruction(&Instruction::LocalSet(scope.rlen()));
-                // dst = $alloc(count * 8) → rbool
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                // i = 0
-                f.instruction(&Instruction::I32Const(0));
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-                f.instruction(&Instruction::Block(BlockType::Empty));
-                f.instruction(&Instruction::Loop(BlockType::Empty));
-                // if i >= count: break
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                f.instruction(&Instruction::I32GeS);
-                f.instruction(&Instruction::BrIf(1));
-                // dst + i*8
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                // src + i*elem_size
-                f.instruction(&Instruction::LocalGet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(elem_size as i32));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                // dst[i] = widen(src[i])
-                emit_prim_load_widen(f, prim, 0);
-                match prim {
-                    P::F32 => {
-                        f.instruction(&Instruction::F64Store(mem_arg(0, 3)));
-                    }
-                    _ => {
-                        f.instruction(&Instruction::I64Store(mem_arg(0, 3)));
-                    }
-                }
-                // i++
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-                f.instruction(&Instruction::Br(0));
-                f.instruction(&Instruction::End); // end loop
-                f.instruction(&Instruction::End); // end block
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                Ty::List
-            }
-            IndirectReturnShape::ScalarRecord {
-                product, fields, ..
-            } => {
-                // Copy each canonical field into a fresh Canon product
-                // struct, widening narrow ints to i64. The ret area is
-                // still in the `alloc_ptr` local ($alloc the function
-                // doesn't touch codegen locals).
-                let layout = self.product_field_layout(&product);
-                let total: u32 = layout
-                    .iter()
-                    .map(|(n, _, _)| self.field_byte_size(n))
-                    .sum::<u32>()
-                    .max(4);
-                f.instruction(&Instruction::I32Const(total as i32));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                for field in &fields {
-                    let Some((_, repr, canon_off)) =
-                        layout.iter().find(|(n, _, _)| n == &field.canon_name)
-                    else {
-                        continue;
-                    };
-                    f.instruction(&Instruction::LocalGet(scope.rbool()));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    emit_prim_load_widen(f, field.prim, field.offset as u64);
-                    match repr {
-                        Ty::F64 => {
-                            f.instruction(&Instruction::F64Store(mem_arg(*canon_off as u64, 3)));
-                        }
-                        _ => {
-                            f.instruction(&Instruction::I64Store(mem_arg(*canon_off as u64, 3)));
-                        }
-                    }
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr(product)
             }
             IndirectReturnShape::ByteStream {
                 ok_name, err_name, ..
@@ -2173,21 +1986,6 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
                 self.emit_host_stream(stage, scope.tmp_i32(), scope.tmp_i32_b(), None, scope, f);
                 self.build_result_ok(Ty::NamedPtr("Stream".to_string()), scope, f);
-                Ty::NamedPtrOf("Result".to_string(), ok_name, err_name)
-            }
-            IndirectReturnShape::ResultStringString { ok_name, err_name } => {
-                // Flip the WIT discriminant (byte 0) into Canon's tag
-                // convention by XOR-ing with 1, and store back as a full
-                // i32 so bytes 1–3 (which were undefined padding from the
-                // host) become zero.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Xor);
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                // Push area pointer as the Result handle.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                 Ty::NamedPtrOf("Result".to_string(), ok_name, err_name)
             }
         }
@@ -2483,7 +2281,9 @@ impl<'m> WasmGen<'m> {
         // user functions and `cabi_realloc`. Both are needed by the
         // bodies, which compile next.
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
-        self.fn_stream_next = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_stream_next = self.fn_decoders + self.decoders.list.len() as u32;
+        let decoder_tys = self.decoder_types();
 
         // ── Code section ─────────────────────────────────────────────────────────────
         // Built before the module's sections are written: a body
@@ -2509,6 +2309,9 @@ impl<'m> WasmGen<'m> {
             codes.function(&compiled);
         }
         codes.function(&self.build_cabi_realloc());
+        for decoder in self.build_decoders() {
+            codes.function(&decoder);
+        }
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
@@ -2700,6 +2503,9 @@ impl<'m> WasmGen<'m> {
             funcs.function(*type_idx);
         }
         funcs.function(ty_cabi_realloc); // cabi_realloc
+        for ty in &decoder_tys {
+            funcs.function(*ty);
+        }
         funcs.function(stage_ty); // $stream_next, then the stages
         for _ in &self.stream_stages {
             funcs.function(stage_ty);
