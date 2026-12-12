@@ -1,9 +1,9 @@
 //! Modules: a module is a folder, and two modules may declare the same
-//! name. A name resolves in its own module first, then the rest of its
-//! package, where no module takes precedence — so a name two other
-//! modules declare is reached by its qualified spelling, the shortest
-//! run of folders that tells it apart (`user.Id`), and by no other.
-//! `tests/runtime/modules_share_a_name.can` runs the accepted case.
+//! name. A file names its own folder's declarations and the prelude's
+//! as they are; every other name comes through an import, one line per
+//! name at the top of the file (`Id <- user`), which `canon check
+//! --fix` writes. `tests/runtime/modules_share_a_name.can` runs the
+//! accepted case.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -12,21 +12,25 @@ fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
 }
 
-/// Writes `files` into a fresh package `src/` and runs `canon check` on
-/// it, returning (exit code, stderr).
-fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
-    let src = std::env::temp_dir()
-        .join(format!("canon_modules_{}_{}", name, std::process::id()))
-        .join("src");
-    let _ = std::fs::remove_dir_all(src.parent().unwrap());
+/// Writes `files` into a fresh package `src/`, returning its root.
+fn package(name: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("canon_modules_{}_{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     for (file, body) in files {
-        let path = src.join(file);
+        let path = root.join("src").join(file);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, body).unwrap();
     }
+    root
+}
+
+/// Runs `canon check` (plus `extra` flags) on the package at `root`,
+/// returning (exit code, stderr).
+fn check(root: &PathBuf, extra: &[&str]) -> (Option<i32>, String) {
     let out = Command::new(canon_bin())
         .arg("check")
-        .arg(src.parent().unwrap())
+        .arg(root)
+        .args(extra)
         .output()
         .expect("canon check spawns");
     (
@@ -41,62 +45,56 @@ const TWO_IDS: [(&str, &str); 2] = [
 ];
 
 #[test]
-fn a_name_two_modules_declare_is_ambiguous_unqualified() {
+fn a_name_two_modules_declare_needs_an_import() {
     let main = "Unit => Program {\n    Id(42) -> Print\n    Ok()\n}\n";
-    let (code, stderr) = check_package("ambiguous", &[TWO_IDS[0], TWO_IDS[1], ("main.can", main)]);
+    let root = package("ambiguous", &[TWO_IDS[0], TWO_IDS[1], ("main.can", main)]);
+    let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
     assert!(
         stderr.contains(
-            "`Id` is ambiguous: more than one module declares it — write `billing.Id` or `user.Id`"
+            "`Id` is ambiguous: more than one module declares it — import the one meant \
+             (`Id <- billing` or `Id <- user`)"
         ),
         "stderr:\n{stderr}"
     );
 }
 
 #[test]
-fn a_module_reaches_its_own_declaration_unqualified() {
-    let main = "Unit => Program {\n    user.Id(\"ada\")\n        -> Mention\n        -> Print\n    Ok()\n}\n";
-    let mention = "Mention = String\n\nId => Mention {\n    `@{Id}`\n}\n";
-    let (code, stderr) = check_package(
-        "own_module",
-        &[
-            TWO_IDS[0],
-            TWO_IDS[1],
-            ("user/mention.can", mention),
-            ("main.can", main),
-        ],
-    );
-    assert_eq!(code, Some(0), "stderr:\n{stderr}");
-}
-
-#[test]
-fn qualifying_an_uncontested_name_is_an_error() {
-    let main = "Unit => Program {\n    user.Id(\"ada\") -> Print\n    Ok()\n}\n";
-    let (code, stderr) = check_package("uncontested", &[TWO_IDS[1], ("main.can", main)]);
-    assert_eq!(code, Some(1), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains(
-            "`user.Id`: nothing shadows `Id`, so the plain name is its one spelling — write `Id`"
-        ),
-        "stderr:\n{stderr}"
-    );
-}
-
-#[test]
-fn the_qualifier_is_the_shortest_run_of_folders_that_tells_them_apart() {
+fn an_import_names_a_folder_from_the_package_root() {
     let files = [
         ("north/user/id.can", "Id = String\n"),
         ("south/user/id.can", "Id = Int\n"),
     ];
-    let main = "Unit => Program {\n    north.user.Id(\"ada\") -> Print\n    Ok()\n}\n";
-    let (code, stderr) = check_package("shortest", &[files[0], files[1], ("main.can", main)]);
-    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let main = "Id <- north.user\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let root = package("from_root", &[files[0], files[1], ("main.can", main)]);
+    assert_eq!(check(&root, &[]).0, Some(0));
 
-    let main = "Unit => Program {\n    user.Id(\"ada\") -> Print\n    Ok()\n}\n";
-    let (code, stderr) = check_package("too_short", &[files[0], files[1], ("main.can", main)]);
+    let main = "Id <- user\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let root = package("not_a_suffix", &[files[0], files[1], ("main.can", main)]);
+    let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("`user.Id` is ambiguous: more than one module declares it — write `north.user.Id` or `south.user.Id`"),
+        stderr.contains("`Id <- user`: no module `user` declares `Id`"),
         "stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
+    let main = "Key <- canon\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let root = package("fix", &[TWO_IDS[1], ("main.can", main)]);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("imports: add `Id <- user`, remove `Key <- canon`"),
+        "stderr:\n{stderr}"
+    );
+
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
+    assert!(
+        fixed.starts_with("Id <- user\n\nUnit => Program {"),
+        "{fixed}"
     );
 }

@@ -108,10 +108,10 @@ Bindings are produced mechanically:
 
 - `canon bindgen <wit-or-wasm>` emits one binding file per WIT
   interface (deterministic, alphabetical, `canon check --fix`-clean).
-  Each interface is its own [module](./modules.md#qualified-names), so
+  Each interface is its own [module](./modules.md#imports), so
   names keep their WIT spelling: the two `now` functions of
-  `wasi:clocks` both mint `Now`, reached as `monotonic-clock.Now` and
-  `system-clock.Now`.
+  `wasi:clocks` both mint `Now`, imported as
+  `Now <- wasi.clocks.monotonic-clock` or `Now <- wasi.clocks.system-clock`.
 - `canon install` reads the WIT sources under the project's `wit/`
   directory and
   materializes bindings into `bindgen/` in the same versioned layout.

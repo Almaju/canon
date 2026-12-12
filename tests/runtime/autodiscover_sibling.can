@@ -1,3 +1,5 @@
+Greeting <- imports
+
 Unit => Program {
     Greeting("hello autodiscovery") -> Print
     Ok()

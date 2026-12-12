@@ -1,13 +1,13 @@
 use crate::ast::{
     extract_receiver_from_params, resolve_new_syntax, Block, Expr, ExternWasm, FormatLitPart,
-    FunctionDef, HtmlLitPart, Ident, Item, JsonLitPart, MatchArm, Module, Param, TypeExpr,
+    FunctionDef, HtmlLitPart, Ident, Import, Item, JsonLitPart, MatchArm, Module, Param, TypeExpr,
 };
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span};
 
 use crate::lexer::Scanner;
 use crate::parser::Parser;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -442,6 +442,12 @@ pub struct LoadResult {
 pub struct LoadedSource {
     pub path: PathBuf,
     pub source: String,
+    /// The file's import lines as written (`Name <- path`).
+    pub written_imports: Vec<String>,
+    /// The import lines the file needs: one per name it takes from
+    /// outside its own folder and the prelude, sorted. The format phase
+    /// reports a difference from `written_imports`; `--fix` writes these.
+    pub imports: Vec<String>,
 }
 
 struct LoadCtx {
@@ -453,6 +459,12 @@ struct LoadCtx {
     items: Vec<Item>,
     /// Where each entry of `items` was declared, index for index.
     homes: Vec<Home>,
+    /// The file each entry of `items` came from, index for index.
+    files: Vec<u32>,
+    /// Per file: the homes each imported name resolved to.
+    file_imports: HashMap<u32, HashMap<String, Vec<Home>>>,
+    /// Per file: the import lines it needs (see `LoadedSource::imports`).
+    required: HashMap<u32, BTreeSet<String>>,
     /// Every top-level name (type or function) defined by an item loaded
     /// so far — plus the names of the file currently being processed,
     /// which are registered *before* its references are resolved so that
@@ -483,10 +495,6 @@ struct LoadCtx {
     /// The local package's name, which spells its root module in a
     /// qualified name: the project directory's name.
     local_name: String,
-    /// Lazily-built recursive file-stem indexes for local project trees,
-    /// keyed by the directory the scan was rooted at. See
-    /// `local_stem_index`.
-    local_stems: HashMap<PathBuf, HashMap<String, Vec<PathBuf>>>,
     /// Lazily-built declaration index over `<project_root>/bindgen/`:
     /// declared name → declaring files.
     bindgen_decls: Option<HashMap<String, Vec<PathBuf>>>,
@@ -631,11 +639,13 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         seen_bundled: HashSet::new(),
         items: Vec::new(),
         homes: Vec::new(),
+        files: Vec::new(),
+        file_imports: HashMap::new(),
+        required: HashMap::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
         module_types: HashSet::new(),
-        local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
         unnamed_decls: Vec::new(),
@@ -643,6 +653,8 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         local_sources: vec![LoadedSource {
             path: path.to_path_buf(),
             source: source.to_string(),
+            written_imports: Vec::new(),
+            imports: Vec::new(),
         }],
         project_root: None,
         deps_dir: None,
@@ -653,8 +665,10 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
     let mut items = std::mem::take(&mut ctx.items);
-    qualify_names(&mut items, &mut ctx)?;
+    qualify_names(&mut items, &mut ctx);
+    ctx.finish_imports();
     let mut module = Module {
+        imports: Vec::new(),
         items,
         span: Span::default(),
     };
@@ -693,11 +707,13 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         seen_bundled: HashSet::new(),
         items: Vec::new(),
         homes: Vec::new(),
+        files: Vec::new(),
+        file_imports: HashMap::new(),
+        required: HashMap::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
         module_types: HashSet::new(),
-        local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
         unnamed_decls: Vec::new(),
@@ -717,11 +733,15 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     ctx.local_sources.push(LoadedSource {
         path: canonical.to_path_buf(),
         source: source.clone(),
+        written_imports: Vec::new(),
+        imports: Vec::new(),
     });
     let mut entry_items_start = load_entry_source(&source, dir, &mut ctx, file_id_of(&canonical))?;
     let mut items = std::mem::take(&mut ctx.items);
-    qualify_names(&mut items, &mut ctx)?;
+    qualify_names(&mut items, &mut ctx);
+    ctx.finish_imports();
     let mut module = Module {
+        imports: Vec::new(),
         items,
         span: Span::default(),
     };
@@ -754,6 +774,7 @@ fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> 
     // The entry file is never a binding file (binding files live in
     // vendored package directories), so no bindings rewrite applies.
     resolve_new_syntax(&mut module);
+    ctx.note_written(file, &module.imports);
 
     let other_items = module.items;
     let home = Home::local_root();
@@ -762,9 +783,9 @@ fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> 
     inject_html_prelude(&other_items, ctx)?;
     inject_int_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&other_items, dir, &home, ctx)?;
+    discover_references(&module.imports, &other_items, dir, &home, file, ctx)?;
     let start = ctx.items.len();
-    ctx.extend_items(other_items, home);
+    ctx.extend_items(other_items, home, file);
     Ok(start)
 }
 
@@ -1341,12 +1362,6 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
             }
         }
         Expr::FieldAccess { receiver, .. } => collect_expr_refs(receiver, skip, out),
-        // A bare identifier is a parameter, already named by the
-        // signature — unless it is qualified, which names a
-        // declaration in another module.
-        Expr::Ident(id) if crate::ast::qualified_name(&id.name).is_some() => {
-            add_ref(&id.name, id.span, skip, out);
-        }
         Expr::JsonLit { parts, .. } => {
             for p in parts {
                 if let JsonLitPart::Interp(e) = p {
@@ -1388,103 +1403,153 @@ impl Found {
 }
 
 /// Resolve every name `items` references but the module doesn't define.
-/// `dir` is the referencing file's directory — the root of the local
-/// search. Loading a discovered file recursively discovers *its*
-/// references, so a single type reference pulls in the whole closure.
-fn discover_references(items: &[Item], dir: &Path, home: &Home, ctx: &mut LoadCtx) -> Result<()> {
+/// `dir` is the referencing file's directory — its own folder. A name
+/// resolves through the file's import for it, else its own folder, else
+/// the prelude; one declared anywhere else must be imported, and the
+/// line it needs is recorded for the format phase
+/// (`LoadedSource::imports`). Loading a discovered file recursively
+/// discovers *its* references, so a single type reference pulls in the
+/// whole closure.
+fn discover_references(
+    imports: &[Import],
+    items: &[Item],
+    dir: &Path,
+    home: &Home,
+    file: u32,
+    ctx: &mut LoadCtx,
+) -> Result<()> {
+    let written = written_imports(imports)?;
     let mut refs = Refs::new();
     for item in items {
         collect_item_refs(item, &mut refs);
     }
     for (name, span) in refs {
-        if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
-            resolve_qualified(qualifier, plain, span, ctx)?;
+        if is_undiscoverable(&name) {
             continue;
         }
-        if is_undiscoverable(&name) || ctx.declares(home, &name) {
+        if let Some(import) = written.get(name.as_str()) {
+            let targets = resolve_import(import, home, file, ctx)?;
+            let implicit = implicit_candidates(&name, dir);
+            if !same_files(&targets, &implicit) {
+                ctx.require(file, &name, &import.path);
+            }
             continue;
         }
-        resolve_reference(&name, span, dir, home, ctx)?;
+        if ctx.declares(home, &name) {
+            continue;
+        }
+        resolve_reference(&name, span, dir, home, file, ctx)?;
     }
     Ok(())
 }
 
-/// Load what `qualifier.name` names: the declarations of `name` in
-/// the modules the qualifier spells — a package (the prelude, a
-/// vendored dependency by the name segment of its
-/// `deps/<ns>/<name>@<version>/` directory, or the local package by
-/// its directory's name), a run of module folders, or both.
-fn resolve_qualified(qualifier: &str, name: &str, span: Span, ctx: &mut LoadCtx) -> Result<()> {
-    let wanted: Vec<&str> = qualifier.split('.').collect();
-    let mut matched: Vec<(Found, Home)> = Vec::new();
-    for found in ctx.declarers(name) {
-        let home = ctx.home_of(&found);
-        if ctx.spells(&home, &wanted) {
-            matched.push((found, home));
+/// A file's imports by name; a name imported twice is an error.
+fn written_imports(imports: &[Import]) -> Result<HashMap<&str, &Import>> {
+    let mut written: HashMap<&str, &Import> = HashMap::new();
+    for import in imports {
+        if written.insert(&import.name.name, import).is_some() {
+            return Err(CanonError::CheckError {
+                message: format!(
+                    "`{}` is imported twice: a file names one declaration per name",
+                    import.name.name
+                ),
+                span: import.name.span,
+            });
         }
     }
-    // The prelude's wrappers shadow its binding substrate here too.
-    if matched.iter().any(|(_, h)| !h.binding) {
-        matched.retain(|(_, h)| !h.binding);
-    }
-    if matched.is_empty() && qualifier == PRELUDE {
+    Ok(written)
+}
+
+/// Load what `Name <- path` names: the declarations of the name in the
+/// module the path spells.
+fn resolve_import(
+    import: &Import,
+    home: &Home,
+    file: u32,
+    ctx: &mut LoadCtx,
+) -> Result<Vec<Found>> {
+    let name = &import.name.name;
+    let targets = ctx.module_declarers(name, &import.path, home)?;
+    if targets.is_empty() {
         return Err(CanonError::CheckError {
-            message: format!("the standard library declares no `{name}` (in `{qualifier}.{name}`)"),
-            span,
+            message: format!(
+                "`{name} <- {}`: no module `{}` declares `{name}` — a path names a folder from \
+                 its package's root, behind the package's name when it is another package",
+                import.path, import.path
+            ),
+            span: import.name.span,
         });
     }
-    let pkg = qualifier;
-    let deps_dir = ctx.deps_dir.clone();
-    if matched.is_empty() && wanted.len() == 1 {
-        let vendored = deps_dir.as_deref().is_some_and(|root| {
-            fs::read_dir(root)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .any(|ns| {
-                    fs::read_dir(ns.path())
-                        .into_iter()
-                        .flatten()
-                        .flatten()
-                        .any(|dir| {
-                            dir.file_name()
-                                .to_string_lossy()
-                                .split_once('@')
-                                .is_some_and(|(n, _)| n == pkg)
-                        })
-                })
-        });
-        return Err(CanonError::CheckError {
-            message: if vendored {
-                format!("package `{pkg}` declares no `{name}` (in `{pkg}.{name}`)")
-            } else {
-                format!(
-                    "`{pkg}.{name}`: nothing declares `{name}` in a module or package called \
-                     `{pkg}` — neither a folder, the standard library (`canon`), nor a \
-                     `deps/<ns>/{pkg}@<version>/`"
-                )
-            },
-            span,
+    let homes = targets.iter().map(|f| ctx.home_of(f)).collect();
+    ctx.file_imports
+        .entry(file)
+        .or_default()
+        .insert(name.clone(), homes);
+    for f in &targets {
+        load_found(f, ctx)?;
+    }
+    Ok(targets)
+}
+
+/// Whether two candidate sets are the same files.
+fn same_files(a: &[Found], b: &[Found]) -> bool {
+    let labels = |fs: &[Found]| fs.iter().map(Found::label).collect::<BTreeSet<_>>();
+    labels(a) == labels(b)
+}
+
+/// Where `name` resolves without an import: the file's own folder
+/// (`dir`, by the name → file rule), then the prelude. A type the own
+/// folder declares shadows the prelude's.
+fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
+    let mut found: Vec<Found> = Vec::new();
+    for path in LoadCtx::local_stem_matches(dir, &kebab_case(name)) {
+        found.push(match bundled_twin(&path) {
+            Some((pkg, file)) => Found::Bundled(pkg, file),
+            None => Found::Local(path),
         });
     }
-    if matched.is_empty() {
-        return Err(CanonError::CheckError {
-            message: format!("`{qualifier}.{name}`: no module `{qualifier}` declares `{name}`"),
-            span,
-        });
+    // The prelude's wrappers (`src/`) shadow its binding substrate —
+    // an internal layering detail of the package, not an ambiguity.
+    for (pkg, file) in bundled_decl_matches(name, false) {
+        found.push(Found::Bundled(pkg, file));
     }
-    for (found, _) in matched {
-        match found {
-            Found::Local(path) => load_into(&path, ctx)?,
-            Found::Bundled(pkg, file) => {
-                let key = format!("{}/{}", pkg.name, file.path);
-                if ctx.seen_bundled.insert(key) {
-                    load_bundled_source(pkg, file, ctx)?;
-                }
+    let mut unique: Vec<Found> = Vec::new();
+    for f in found {
+        if !unique.iter().any(|g| g.label() == f.label()) {
+            unique.push(f);
+        }
+    }
+    let defines_type = |f: &Found| profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty());
+    if unique
+        .iter()
+        .any(|f| matches!(f, Found::Local(_)) && defines_type(f))
+    {
+        unique.retain(|f| matches!(f, Found::Local(_)));
+    }
+    unique
+}
+
+/// How a candidate declares `name`.
+fn profile_of(found: &Found, name: &str) -> Option<NameDeclProfile> {
+    match found {
+        Found::Local(p) => fs::read_to_string(p)
+            .ok()
+            .and_then(|src| name_decl_profile(&src, name)),
+        Found::Bundled(_, file) => name_decl_profile(file.source, name),
+    }
+}
+
+fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
+    match found {
+        Found::Local(p) => load_into(p, ctx),
+        Found::Bundled(pkg, file) => {
+            let key = format!("{}/{}", pkg.name, file.path);
+            if ctx.seen_bundled.insert(key) {
+                load_bundled_source(pkg, file, ctx)?;
             }
+            Ok(())
         }
     }
-    Ok(())
 }
 
 fn resolve_reference(
@@ -1492,260 +1557,94 @@ fn resolve_reference(
     span: Span,
     dir: &Path,
     home: &Home,
+    file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
-    let mut found: Vec<Found> = Vec::new();
-
-    // 1. Local tree — name → file convention.
-    let stem = kebab_case(name);
-    for path in ctx.local_stem_matches(dir, &stem) {
-        found.push(Found::Local(path));
+    let found = implicit_candidates(name, dir);
+    if found.is_empty() {
+        return resolve_elsewhere(name, span, home, file, ctx);
     }
-
-    // 2. Project `bindgen/` — where `canon install` materializes the
-    //    bindings generated from the project's `wit/` sources.
-    for path in ctx.bindgen_decl_matches(name) {
-        found.push(Found::Local(path));
-    }
-
-    // 3. Vendored dependencies under `deps/`.
-    for path in ctx.deps_decl_matches(name) {
-        found.push(Found::Local(path));
-    }
-
-    // 4. The prelude. Wrapper (`src/`) declarations shadow the
-    //    package's own bindgen substrate — that split is an internal
-    //    layering detail of the package, not a user-visible ambiguity.
-    for (pkg, file) in bundled_decl_matches(name, false) {
-        found.push(Found::Bundled(pkg, file));
-    }
-
-    // De-duplicate: a path can be reachable through more than one root
-    // (e.g. a deps file is also inside the referencing file's tree when
-    // the referencing file itself lives under `deps/`), and a local
-    // file that is a bundled file's own source is that bundled file.
-    let found: Vec<Found> = found
-        .into_iter()
-        .map(|f| match f {
-            Found::Local(p) => match bundled_twin(&p) {
-                Some((pkg, file)) => Found::Bundled(pkg, file),
-                None => Found::Local(p),
-            },
-            bundled => bundled,
-        })
-        .collect();
-    let mut unique: Vec<Found> = Vec::new();
-    let mut seen_labels: HashSet<String> = HashSet::new();
-    for f in found {
-        let key = match &f {
-            Found::Local(p) => p
-                .canonicalize()
-                .unwrap_or_else(|_| p.clone())
-                .display()
-                .to_string(),
-            Found::Bundled(pkg, file) => format!("{}/{}", pkg.name, file.path),
-        };
-        if seen_labels.insert(key) {
-            unique.push(f);
-        }
-    }
-    // The prelude's wrappers shadow its binding substrate, however the
-    // candidate was reached.
-    let binding = |f: &Found| matches!(f, Found::Bundled(_, file) if urn_base_for_bundled_path(file.path).is_some());
-    if unique
-        .iter()
-        .any(|f| matches!(f, Found::Bundled(..)) && !binding(f))
-    {
-        unique.retain(|f| !binding(f));
-    }
-
-    // How each candidate declares the name: a type definition, or only
-    // constructor-family members for a type declared elsewhere.
-    let mut profiles: Vec<Option<NameDeclProfile>> = Vec::new();
-    if unique.len() > 1 {
-        profiles = unique
-            .iter()
-            .map(|f| match f {
-                Found::Local(p) => fs::read_to_string(p)
-                    .ok()
-                    .and_then(|src| name_decl_profile(&src, name)),
-                Found::Bundled(_, file) => name_decl_profile(file.source, name),
-            })
-            .collect();
-        // The type resolves within the referencing package first: its
-        // own definition shadows every other package's. Across packages
-        // there is no precedence — a type two foreign packages define
-        // is reached only by its qualified spelling. Family members
-        // load from every package: they construct whichever type wins.
-        let packages: Vec<Origin> = unique.iter().map(|f| ctx.package_of(f)).collect();
-        let defines_type = |i: usize| {
-            profiles[i]
-                .as_ref()
-                .is_some_and(|p| !p.type_bodies.is_empty())
-        };
-        if (0..unique.len()).any(|i| packages[i] == home.origin && defines_type(i)) {
-            let mut own = Vec::new();
-            let mut own_profiles = Vec::new();
-            for (i, (f, p)) in unique.into_iter().zip(profiles).enumerate() {
-                if packages[i] == home.origin {
-                    own.push(f);
-                    own_profiles.push(p);
-                }
-            }
-            unique = own;
-            profiles = own_profiles;
-        } else {
-            let mut definers: Vec<&Origin> = Vec::new();
-            for (i, p) in packages.iter().enumerate() {
-                if defines_type(i) && !definers.contains(&p) {
-                    definers.push(p);
-                }
-            }
-            if definers.len() > 1 {
-                let spellings: Vec<String> = definers
-                    .iter()
-                    .map(|p| format!("{}.{name}", ctx.package_name(p)))
-                    .collect();
-                return Err(CanonError::CheckError {
-                    message: format!(
-                        "`{name}` is ambiguous: more than one package declares it — write \
-                         the package-qualified name (`{}`)",
-                        spellings.join("` or `")
-                    ),
-                    span,
-                });
-            }
-        }
-    }
-
-    // Within a package, a module's own declaration shadows its other
-    // modules'; between those there is no precedence.
-    if unique.len() > 1 {
-        let homes: Vec<Home> = unique.iter().map(|f| ctx.home_of(f)).collect();
-        let own_module = |i: usize| {
-            homes[i] == *home
-                && profiles[i]
-                    .as_ref()
-                    .is_some_and(|p| !p.type_bodies.is_empty())
-        };
-        if distinct_bodies(&profiles) > 1 && (0..unique.len()).any(own_module) {
-            let mut own = Vec::new();
-            let mut own_profiles = Vec::new();
-            for (i, (f, p)) in unique.into_iter().zip(profiles).enumerate() {
-                if homes[i] == *home {
-                    own.push(f);
-                    own_profiles.push(p);
-                }
-            }
-            unique = own;
-            profiles = own_profiles;
-        }
-    }
-
-    // Every candidate already loaded means this reference was resolved
-    // by files currently mid-load (mutual references) — the name lands
-    // in the module either way, so there's nothing to do. A *partially*
-    // loaded candidate set still resolves: a constructor-family member
-    // loaded early (a prelude injection, an earlier reference) must not
-    // hide its siblings, and each load below is seen-guarded, so only
-    // the missing files actually load.
-    let all_loaded = unique.iter().all(|f| match f {
-        Found::Local(p) => {
-            let canonical = p.canonicalize().unwrap_or_else(|_| p.clone());
-            ctx.seen.contains(&canonical)
-        }
-        Found::Bundled(pkg, file) => ctx
-            .seen_bundled
-            .contains(&format!("{}/{}", pkg.name, file.path)),
-    });
-    // Vacuously true for an empty candidate set, which is not "already
-    // loaded" but "nothing named this" — that case belongs to the match
-    // below, which reports a file the naming rule hid.
-    if !unique.is_empty() && all_loaded {
+    if found.iter().all(|f| ctx.loaded(f)) {
         return Ok(());
     }
-
-    match unique.len() {
-        0 => {
-            // Nothing named this. If a local file *declares* it, the
-            // file-naming rule is why it was never read — note it for
-            // `load_module` to confirm against the finished module.
-            if let Some(path) = ctx.local_decl_matches(name).into_iter().next() {
-                ctx.unnamed_decls.push((name.to_string(), span, path));
-            }
-            Ok(())
-        }
-        1 => match unique.remove(0) {
-            Found::Local(p) => load_into(&p, ctx),
-            Found::Bundled(pkg, file) => {
-                let key = format!("{}/{}", pkg.name, file.path);
-                if ctx.seen_bundled.insert(key) {
-                    load_bundled_source(pkg, file, ctx)?;
-                }
-                Ok(())
-            }
-        },
-        _ => {
-            // Constructor/shape families (the language spec,
-            // § Types-Only Canon,
-            // name-resolution rule 4): several files may declare the same
-            // *function* name — one implementation per receiver type, like
-            // `Length` on `Map` in map.can and on `Set` in set.can. A
-            // reference to such a name loads every declaring file; call
-            // sites select by receiver, and the checker's coherence guard
-            // (duplicate (receiver, name, first-input) definitions) reports
-            // real conflicts. Type names never multi-resolve: two type
-            // definitions sharing a name stay a hard ambiguity error.
-            let compatible = profiles.iter().all(|p| p.is_some()) && {
-                // Type declarations under the name must all share one
-                // canonical spelling (`Length = Int` in two files is one
-                // type, not a clash); pure function declarations are
-                // always family-eligible.
-                let mut bodies: Vec<&String> = Vec::new();
-                for p in profiles.iter().flatten() {
-                    bodies.extend(p.type_bodies.iter());
-                }
-                bodies.windows(2).all(|w| w[0] == w[1])
-            };
-            if compatible {
-                for f in unique {
-                    match f {
-                        Found::Local(p) => load_into(&p, ctx)?,
-                        Found::Bundled(pkg, file) => {
-                            let key = format!("{}/{}", pkg.name, file.path);
-                            if ctx.seen_bundled.insert(key) {
-                                load_bundled_source(pkg, file, ctx)?;
-                            }
-                        }
-                    }
-                }
-                return Ok(());
-            }
-            let mut spellings: Vec<String> = Vec::new();
-            for (f, p) in unique.iter().zip(&profiles) {
-                let found_home = ctx.home_of(f);
-                for body in p.iter().flat_map(|p| &p.type_bodies) {
-                    let spelling = ctx.spelling(&found_home, name, body, false);
-                    if !spellings.contains(&spelling) {
-                        spellings.push(spelling);
-                    }
-                }
-            }
-            if spellings.len() < 2 {
-                let labels: Vec<String> = unique.iter().map(Found::label).collect();
-                return Err(CanonError::CheckError {
-                    message: format!(
-                        "`{}` is declared differently by `{}` (names are unique within a \
-                         module — rename one side)",
-                        name,
-                        labels.join("`, `"),
-                    ),
-                    span,
-                });
-            }
-            Err(module_ambiguity(name, &spellings, span))
+    // Constructor/shape families (the language spec, § Types-Only
+    // Canon, name-resolution rule 4): several files may declare the
+    // same *function* name — one implementation per receiver type, like
+    // `Length` on `Map` in map.can and on `Set` in set.can. A reference
+    // to such a name loads every declaring file; call sites select by
+    // receiver, and the checker's coherence guard reports real
+    // conflicts. Type declarations under the name must all share one
+    // canonical spelling (`Length = Int` in two files is one type).
+    // Each load is seen-guarded, so a family member loaded early (a
+    // prelude injection, an earlier reference) doesn't hide its
+    // siblings.
+    if found.len() > 1 {
+        let profiles: Vec<Option<NameDeclProfile>> =
+            found.iter().map(|f| profile_of(f, name)).collect();
+        if !compatible(&profiles) {
+            let paths: Vec<String> = found
+                .iter()
+                .map(|f| ctx.import_path(home, &ctx.home_of(f)))
+                .collect();
+            return Err(module_ambiguity(name, &paths, span));
         }
     }
+    for f in &found {
+        load_found(f, ctx)?;
+    }
+    Ok(())
+}
+
+/// Whether the candidates' declarations of a name can all load: every
+/// one declares it, and their type bodies agree.
+fn compatible(profiles: &[Option<NameDeclProfile>]) -> bool {
+    profiles.iter().all(Option::is_some) && distinct_bodies(profiles) < 2
+}
+
+/// A name neither the file's own folder nor the prelude declares: find
+/// the one other module that does, load it, and record the import the
+/// file needs. Failing that, a declaration in the own folder, in a file
+/// not named after it, is noted for `unnamed_decl_error`.
+fn resolve_elsewhere(
+    name: &str,
+    span: Span,
+    home: &Home,
+    file: u32,
+    ctx: &mut LoadCtx,
+) -> Result<()> {
+    let mut modules: BTreeMap<String, Vec<Found>> = BTreeMap::new();
+    let mut unnamed: Option<PathBuf> = None;
+    for f in ctx.declarers(name)? {
+        let h = ctx.home_of(&f);
+        match f {
+            Found::Local(path) if h == *home => unnamed = Some(path),
+            f => modules
+                .entry(ctx.import_path(home, &h))
+                .or_default()
+                .push(f),
+        }
+    }
+    if let (true, Some(path)) = (modules.is_empty(), unnamed) {
+        ctx.unnamed_decls.push((name.to_string(), span, path));
+        return Ok(());
+    }
+    if modules.len() > 1 {
+        let paths: Vec<String> = modules.into_keys().collect();
+        return Err(module_ambiguity(name, &paths, span));
+    }
+    let Some((path, found)) = modules.into_iter().next() else {
+        return Ok(());
+    };
+    let homes = found.iter().map(|f| ctx.home_of(f)).collect();
+    ctx.file_imports
+        .entry(file)
+        .or_default()
+        .insert(name.to_string(), homes);
+    ctx.require(file, name, &path);
+    for f in &found {
+        load_found(f, ctx)?;
+    }
+    Ok(())
 }
 
 /// How `source` declares `name`: function bodies are always
@@ -1776,17 +1675,17 @@ fn name_decl_profile(source: &str, name: &str) -> Option<NameDeclProfile> {
 }
 
 impl LoadCtx {
-    /// Files in the tree rooted at `dir` whose stem is `stem` (or
-    /// `<stem>/main.can`). The scan is recursive, skips `deps/`,
-    /// `bindgen/`, `target/`, and hidden directories, and is cached per
-    /// root.
-    fn local_stem_matches(&mut self, dir: &Path, stem: &str) -> Vec<PathBuf> {
-        let root = dir.to_path_buf();
-        let index = self
-            .local_stems
-            .entry(root.clone())
-            .or_insert_with(|| build_stem_index(&root));
-        index.get(stem).cloned().unwrap_or_default()
+    /// The file `stem` names in the folder `dir`: `<stem>.can`, or a
+    /// Markdown document `<stem>.md` — referencing the PascalCase name
+    /// it kebab-cases to (`Notes` → `notes.md`) loads its contents as a
+    /// `Markdown` value, so markdown lives in `.md`, not in string
+    /// literals (`load_into` synthesizes the Canon module).
+    fn local_stem_matches(dir: &Path, stem: &str) -> Vec<PathBuf> {
+        ["can", "md"]
+            .iter()
+            .map(|ext| dir.join(format!("{stem}.{ext}")))
+            .filter(|p| p.is_file())
+            .collect()
     }
 
     fn bindgen_decl_matches(&mut self, name: &str) -> Vec<PathBuf> {
@@ -1827,11 +1726,6 @@ impl LoadCtx {
             || (self.defined.contains(name)
                 && !self.defined_bundled.contains(name)
                 && !crate::ast::is_type_name(name))
-    }
-
-    /// The package a resolved candidate belongs to.
-    fn package_of(&self, found: &Found) -> Origin {
-        self.home_of(found).origin
     }
 
     /// Where a resolved candidate lives.
@@ -1877,8 +1771,9 @@ impl LoadCtx {
         }
     }
 
-    fn extend_items(&mut self, items: Vec<Item>, home: Home) {
+    fn extend_items(&mut self, items: Vec<Item>, home: Home, file: u32) {
         self.homes.extend(std::iter::repeat_n(home, items.len()));
+        self.files.extend(std::iter::repeat_n(file, items.len()));
         self.items.extend(items);
     }
 
@@ -1894,52 +1789,6 @@ impl LoadCtx {
 }
 
 const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "deps", "target"];
-
-/// Recursive file-stem index over a local tree: `foo.can` registers
-/// under `foo`; `foo/main.can` additionally registers under `foo`
-/// (the module-directory form). Entries are visited in sorted order so
-/// candidate lists are deterministic.
-fn build_stem_index(root: &Path) -> HashMap<String, Vec<PathBuf>> {
-    let mut map: HashMap<String, Vec<PathBuf>> = HashMap::new();
-    let mut stack = vec![root.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = fs::read_dir(&d) else { continue };
-        let mut entries: Vec<_> = rd.flatten().collect();
-        entries.sort_by_key(|e| e.file_name());
-        for e in entries {
-            let path = e.path();
-            let file_name = e.file_name().to_string_lossy().to_string();
-            if path.is_dir() {
-                if file_name.starts_with('.') || SKIPPED_DIR_NAMES.contains(&file_name.as_str()) {
-                    continue;
-                }
-                stack.push(path);
-            } else if let Some(stem) = file_name.strip_suffix(".can") {
-                if stem == "main" {
-                    if let Some(parent) = path
-                        .parent()
-                        .filter(|p| *p != root)
-                        .and_then(|p| p.file_name())
-                    {
-                        map.entry(parent.to_string_lossy().to_string())
-                            .or_default()
-                            .push(path.clone());
-                    }
-                }
-                map.entry(stem.to_string()).or_default().push(path);
-            } else if let Some(stem) = file_name.strip_suffix(".md") {
-                // A `.md` file is a Markdown asset: referencing the
-                // PascalCase name it kebab-cases to (`Notes` → `notes.md`)
-                // loads its contents as a `Markdown` value — the same
-                // name → file rule that governs `.can`, extended to
-                // documents so markdown lives in `.md`, not in string
-                // literals. `load_into` synthesizes the Canon module.
-                map.entry(stem.to_string()).or_default().push(path);
-            }
-        }
-    }
-    map
-}
 
 /// Declaration index over an on-disk tree: every top-level name each
 /// `.can` file declares, mapped to the declaring files. Files that fail
@@ -1969,6 +1818,16 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
                 for name in declared_names_of_source(&src) {
                     map.entry(name).or_default().push(path.clone());
                 }
+            } else if let Some(stem) = path
+                .extension()
+                .filter(|x| *x == "md")
+                .and(path.file_stem())
+                .and_then(|s| s.to_str())
+            {
+                // A Markdown asset declares the name it kebab-cases to.
+                map.entry(crate::bindgen::naming::kebab_to_pascal(stem))
+                    .or_default()
+                    .push(path.clone());
             }
         }
     }
@@ -1991,6 +1850,60 @@ fn declared_names_of_source(source: &str) -> Vec<String> {
         .map(|item| match item {
             Item::TypeDef(td) => td.name.name.clone(),
             Item::Function(f) => f.name.name.clone(),
+        })
+        .collect()
+}
+
+/// The import lines each of a set of binding files needs, file for
+/// file: one per type name it references that exactly one other file of
+/// the set declares. `files` pairs each file's path
+/// (`<ns>/<pkg>@<ver>/<iface>/main.can`, the module its folders spell)
+/// with its source.
+pub fn binding_imports(files: &[(&str, &str)]) -> Vec<Vec<String>> {
+    let parsed: Vec<Vec<Item>> = files
+        .iter()
+        .map(|(_, src)| {
+            Scanner::new(src)
+                .scan_tokens()
+                .ok()
+                .and_then(|tokens| Parser::new(tokens).parse().ok())
+                .map(|m| m.items)
+                .unwrap_or_default()
+        })
+        .collect();
+    let mut declarers: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, items) in parsed.iter().enumerate() {
+        for item in items {
+            let name = match item {
+                Item::TypeDef(td) => &td.name.name,
+                Item::Function(f) => &f.name.name,
+            };
+            let entry = declarers.entry(name.clone()).or_default();
+            if !entry.contains(&i) {
+                entry.push(i);
+            }
+        }
+    }
+    let module = |i: usize| {
+        let folders = Path::new(files[i].0)
+            .parent()
+            .unwrap_or_else(|| Path::new(""));
+        module_segments(folders.iter().filter_map(|c| c.to_str())).join(".")
+    };
+    parsed
+        .iter()
+        .enumerate()
+        .map(|(i, items)| {
+            let mut refs = Refs::new();
+            for item in items {
+                collect_item_refs(item, &mut refs);
+            }
+            refs.keys()
+                .filter_map(|name| match declarers.get(name).map(Vec::as_slice) {
+                    Some([j]) if *j != i => Some(format!("{name} <- {}", module(*j))),
+                    _ => None,
+                })
+                .collect()
         })
         .collect()
 }
@@ -2060,7 +1973,8 @@ fn bundled_decl_matches(
 /// Tooling entry point (the LSP): resolution errors are swallowed
 /// because a half-typed buffer shouldn't lose every diagnostic to one
 /// ambiguous name.
-pub fn load_import_closure(items: &[Item], dir: &Path) -> Vec<Item> {
+pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
+    let items = &module.items;
     let project_root = find_project_root(dir);
     let deps_dir = project_root
         .as_deref()
@@ -2077,11 +1991,13 @@ pub fn load_import_closure(items: &[Item], dir: &Path) -> Vec<Item> {
         seen_bundled: HashSet::new(),
         items: Vec::new(),
         homes: Vec::new(),
+        files: Vec::new(),
+        file_imports: HashMap::new(),
+        required: HashMap::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
         module_types: HashSet::new(),
-        local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
         unnamed_decls: Vec::new(),
@@ -2097,7 +2013,14 @@ pub fn load_import_closure(items: &[Item], dir: &Path) -> Vec<Item> {
     let _ = inject_json_prelude(items, &mut ctx);
     let _ = inject_html_prelude(items, &mut ctx);
     let _ = inject_string_prelude(items, &mut ctx);
-    let _ = discover_references(items, dir, &Home::local_root(), &mut ctx);
+    let _ = discover_references(
+        &module.imports,
+        items,
+        dir,
+        &Home::local_root(),
+        0,
+        &mut ctx,
+    );
     ctx.items
 }
 
@@ -2117,7 +2040,7 @@ pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
                 if urn_base_for_bundled_path(file.path).is_some() {
                     continue;
                 }
-                if let Ok(parsed) = parsed_bundled_items(file) {
+                if let Ok((_, parsed)) = parsed_bundled_items(file) {
                     items.extend(parsed);
                 }
             }
@@ -2138,12 +2061,15 @@ pub fn bundled_files_declaring(name: &str) -> Vec<&'static BundledFile> {
 /// Discovery for a file inside a bundled package: no filesystem, so the
 /// only root is the bundled registry itself, tiered by the referrer.
 fn discover_bundled_references(
+    imports: &[Import],
     items: &[Item],
     current: &'static BundledFile,
     home: &Home,
+    file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let referrer_is_bindgen = urn_base_for_bundled_path(current.path).is_some();
+    let written = written_imports(imports)?;
     let mut refs = Refs::new();
     for item in items {
         collect_item_refs(item, &mut refs);
@@ -2166,8 +2092,8 @@ fn discover_bundled_references(
         if own.contains(name.as_str()) || is_undiscoverable(&name) {
             continue;
         }
-        if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
-            resolve_qualified(qualifier, plain, span, ctx)?;
+        if let Some(import) = written.get(name.as_str()) {
+            resolve_import(import, home, file, ctx)?;
             continue;
         }
         let mut candidates = bundled_decl_matches(&name, referrer_is_bindgen);
@@ -2221,14 +2147,7 @@ fn discover_bundled_references(
                     let mut k = keep.iter();
                     profiles.retain(|_| *k.next().unwrap());
                 }
-                let compatible = profiles.iter().all(|p| p.is_some()) && {
-                    let mut bodies: Vec<&String> = Vec::new();
-                    for p in profiles.iter().flatten() {
-                        bodies.extend(p.type_bodies.iter());
-                    }
-                    bodies.windows(2).all(|w| w[0] == w[1])
-                };
-                if compatible {
+                if compatible(&profiles) {
                     for (pkg, file) in &candidates {
                         let key = format!("{}/{}", pkg.name, file.path);
                         if ctx.seen_bundled.insert(key) {
@@ -2237,17 +2156,11 @@ fn discover_bundled_references(
                     }
                     continue;
                 }
-                let mut spellings: Vec<String> = Vec::new();
-                for ((pkg, file), p) in candidates.iter().zip(&profiles) {
-                    let found_home = bundled_home(pkg, file);
-                    for body in p.iter().flat_map(|p| &p.type_bodies) {
-                        let spelling = ctx.spelling(&found_home, &name, body, false);
-                        if !spellings.contains(&spelling) {
-                            spellings.push(spelling);
-                        }
-                    }
-                }
-                return Err(module_ambiguity(&name, &spellings, span));
+                let paths: Vec<String> = candidates
+                    .iter()
+                    .map(|(pkg, file)| ctx.import_path(home, &bundled_home(pkg, file)))
+                    .collect();
+                return Err(module_ambiguity(&name, &paths, span));
             }
         }
     }
@@ -2322,6 +2235,8 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     ctx.local_sources.push(LoadedSource {
         path: canonical.clone(),
         source: source.clone(),
+        written_imports: Vec::new(),
+        imports: Vec::new(),
     });
     let deps_pkg = deps_pkg_for_file(path, ctx)?;
     let origin = match deps_pkg.as_ref().and_then(|p| p.qualifier.clone()) {
@@ -2506,6 +2421,7 @@ fn load_source(
     let seed_urn = deps_pkg.and_then(|p| p.urn_base.as_deref());
     apply_bindings(&mut module.items, seed_urn);
     resolve_new_syntax(&mut module);
+    ctx.note_written(file, &module.imports);
 
     let other_items = module.items;
     let home = ctx.home_in(dir, origin);
@@ -2513,8 +2429,8 @@ fn load_source(
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&other_items, dir, &home, ctx)?;
-    ctx.extend_items(other_items, home);
+    discover_references(&module.imports, &other_items, dir, &home, file, ctx)?;
+    ctx.extend_items(other_items, home, file);
     Ok(())
 }
 
@@ -2526,16 +2442,17 @@ fn load_bundled_source(
     current: &'static BundledFile,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
-    let other_items = parsed_bundled_items(current)?;
+    let (imports, other_items) = parsed_bundled_items(current)?;
     let home = bundled_home(pkg, current);
+    let file = bundled_file_id(current);
     register_defined_names(&other_items, ctx, &home);
     // Stdlib files render through `-> String` too (`web/html.can`'s
     // escaping, `time/now.can`'s padding) — the same prelude rule
     // applies to them. `seen_bundled` already holds `string.can`'s own
     // key by the time its items get here, so this terminates.
     inject_string_prelude(&other_items, ctx)?;
-    discover_bundled_references(&other_items, current, &home, ctx)?;
-    ctx.extend_items(other_items, home);
+    discover_bundled_references(&imports, &other_items, current, &home, file, ctx)?;
+    ctx.extend_items(other_items, home, file);
     Ok(())
 }
 
@@ -2551,20 +2468,17 @@ fn load_bundled_source(
 /// to clone (it's a plain AST), and the cache key pairs the path with
 /// the source pointer so a path collision can never return the wrong
 /// bytes.
-fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
+fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, Vec<Item>)> {
     // Key: (path, source pointer) — see the doc comment above.
-    type Cache = HashMap<(&'static str, usize), Vec<Item>>;
+    type Cache = HashMap<(&'static str, usize), (Vec<Import>, Vec<Item>)>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
     let key = (current.path, current.source.as_ptr() as usize);
-    if let Some(items) = cache.lock().unwrap().get(&key) {
-        return Ok(items.clone());
+    if let Some(parsed) = cache.lock().unwrap().get(&key) {
+        return Ok(parsed.clone());
     }
 
-    let mut scanner = Scanner::in_file(
-        current.source,
-        crate::error::file_id(&format!("canon/{}", current.path)),
-    );
+    let mut scanner = Scanner::in_file(current.source, bundled_file_id(current));
     let tokens = scanner.scan_tokens()?;
     let mut parser = Parser::new(tokens);
     let mut module = parser.parse()?;
@@ -2575,9 +2489,14 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     apply_bindings(&mut module.items, seed_urn.as_deref());
     resolve_new_syntax(&mut module);
 
-    let items = module.items;
-    cache.lock().unwrap().insert(key, items.clone());
-    Ok(items)
+    let parsed = (module.imports, module.items);
+    cache.lock().unwrap().insert(key, parsed.clone());
+    Ok(parsed)
+}
+
+/// The id spans lexed from a bundled file carry.
+fn bundled_file_id(file: &BundledFile) -> u32 {
+    crate::error::file_id(&format!("canon/{}", file.path))
 }
 
 // ---------------------------------------------------------------------------
@@ -2628,11 +2547,6 @@ impl Home {
             module: Vec::new(),
         }
     }
-
-    /// Whether `other` is in the same package and tier.
-    fn same_group(&self, other: &Home) -> bool {
-        self.origin == other.origin && self.binding == other.binding
-    }
 }
 
 /// Folder names as a qualifier spells them: `clocks@0.3.3` is `clocks`.
@@ -2663,21 +2577,18 @@ fn distinct_bodies(profiles: &[Option<NameDeclProfile>]) -> usize {
     bodies.len()
 }
 
-fn module_ambiguity(name: &str, spellings: &[String], span: Span) -> CanonError {
-    let mut spellings = spellings.to_vec();
-    spellings.sort();
+fn module_ambiguity(name: &str, paths: &[String], span: Span) -> CanonError {
+    let mut lines: Vec<String> = paths.iter().map(|p| format!("{name} <- {p}")).collect();
+    lines.sort();
+    lines.dedup();
     CanonError::CheckError {
         message: format!(
-            "`{name}` is ambiguous: more than one module declares it — write `{}`",
-            spellings.join("` or `")
+            "`{name}` is ambiguous: more than one module declares it — import the one meant (`{}`)",
+            lines.join("` or `")
         ),
         span,
     }
 }
-
-/// The declarations of a name in one package and tier: each body once
-/// per module that declares it.
-type Census = Vec<(String, Vec<String>)>;
 
 impl LoadCtx {
     /// A package's spelling in a qualified name.
@@ -2691,11 +2602,16 @@ impl LoadCtx {
 
     /// Every file that declares `name`, loaded or not: the local
     /// package, the project's bindings, vendored packages, the prelude.
-    fn declarers(&mut self, name: &str) -> Vec<Found> {
+    /// A vendored directory that isn't `<ns>/<name>@<version>/` is an
+    /// error here, before its files are taken for the local package's.
+    fn declarers(&mut self, name: &str) -> Result<Vec<Found>> {
         let mut found: Vec<Found> = Vec::new();
         let local = self.local_decl_matches(name);
         let bindgen = self.bindgen_decl_matches(name);
         let deps = self.deps_decl_matches(name);
+        for path in &deps {
+            deps_pkg_for_file(path, self)?;
+        }
         for path in local.into_iter().chain(bindgen).chain(deps) {
             let f = match bundled_twin(&path) {
                 Some((pkg, file)) => Found::Bundled(pkg, file),
@@ -2714,261 +2630,183 @@ impl LoadCtx {
                 found.push(f);
             }
         }
-        found
+        Ok(found)
     }
 
-    /// Whether the qualifier `wanted` reaches a declaration at `home`:
-    /// it ends with the declaration's own folders, or names its package
-    /// and then ends with them.
-    fn spells(&self, home: &Home, wanted: &[&str]) -> bool {
-        let package = self.package_name(&home.origin);
-        let ends = |path: &[String], tail: &[&str]| {
-            path.len() >= tail.len()
-                && path[path.len() - tail.len()..]
-                    .iter()
-                    .zip(tail)
-                    .all(|(a, b)| a == b)
-        };
-        let full: Vec<String> = std::iter::once(package.clone())
-            .chain(home.module.iter().cloned())
-            .collect();
-        ends(&full, wanted)
-            || (wanted.first() == Some(&package.as_str()) && ends(&home.module, &wanted[1..]))
-    }
-
-    /// The declarations of `name` in `home`'s package and tier.
-    fn census(&mut self, home: &Home, name: &str) -> Census {
-        let files: Vec<(Found, Home)> = self
-            .declarers(name)
-            .into_iter()
-            .map(|f| {
-                let h = self.home_of(&f);
-                (f, h)
-            })
-            .filter(|(_, h)| h.same_group(home))
-            .collect();
-        let mut census: Census = Vec::new();
-        if files.len() < 2 {
-            return census;
-        }
-        for (f, h) in files {
-            let profile = match &f {
-                Found::Local(p) => fs::read_to_string(p)
-                    .ok()
-                    .and_then(|src| name_decl_profile(&src, name)),
-                Found::Bundled(_, file) => name_decl_profile(file.source, name),
-            };
-            for body in profile.into_iter().flat_map(|p| p.type_bodies) {
-                if !census.iter().any(|(b, m)| *b == body && *m == h.module) {
-                    census.push((body, h.module.clone()));
-                }
+    /// The files declaring `name` in the module `path` spells, seen
+    /// from `from`: a folder of its own package from the root (the
+    /// root itself by the package's name), or another package's name
+    /// and then its folders.
+    fn module_declarers(&mut self, name: &str, path: &str, from: &Home) -> Result<Vec<Found>> {
+        let segs: Vec<String> = path.split('.').map(str::to_string).collect();
+        let own_package = self.package_name(&from.origin);
+        let mut own = Vec::new();
+        let mut foreign = Vec::new();
+        for f in self.declarers(name)? {
+            let h = self.home_of(&f);
+            if h.origin == from.origin
+                && (h.module == segs || (h.module.is_empty() && segs == [own_package.clone()]))
+            {
+                own.push(f);
+            } else if segs.first() == Some(&self.package_name(&h.origin)) && h.module == segs[1..] {
+                foreign.push(f);
             }
         }
-        census
+        Ok(if own.is_empty() { foreign } else { own })
     }
 
-    /// The declarations in `census` that tell `body` at `home` apart:
-    /// another body, in another module. Two bodies in one module are a
-    /// clash the loader reports, never a reason to qualify.
-    fn rivals(home: &Home, body: &str, census: &Census) -> Vec<Vec<String>> {
-        census
-            .iter()
-            .filter(|(b, m)| b != body && *m != home.module)
-            .map(|(_, m)| m.clone())
-            .collect()
+    /// The path a file at `from` imports a declaration at `to` by.
+    fn import_path(&self, from: &Home, to: &Home) -> String {
+        let mut segs: Vec<String> = Vec::new();
+        if from.origin != to.origin || to.module.is_empty() {
+            segs.push(self.package_name(&to.origin));
+        }
+        segs.extend(to.module.iter().cloned());
+        segs.join(".")
     }
 
-    /// How the declaration of `name` with `body` at `home` is spelled:
-    /// the shortest run of folders ending at its own that no other
-    /// declaration in `census` ends with, behind its package's name
-    /// when `cross` (another package declares the name too).
-    fn spelling_in(
-        &self,
-        home: &Home,
-        name: &str,
-        body: &str,
-        census: &Census,
-        cross: bool,
-    ) -> String {
-        let package = self.package_name(&home.origin);
-        let full = |module: &[String]| -> Vec<String> {
-            std::iter::once(package.clone())
-                .chain(module.iter().cloned())
-                .collect()
-        };
-        let mut segments: Vec<String> = Vec::new();
-        let rivals = LoadCtx::rivals(home, body, census);
-        if !rivals.is_empty() {
-            let mine = full(&home.module);
-            let others: Vec<Vec<String>> = rivals.iter().map(|m| full(m)).collect();
-            segments = (1..=mine.len())
-                .map(|k| mine[mine.len() - k..].to_vec())
-                .find(|tail| !others.iter().any(|o| o.ends_with(tail)))
-                .unwrap_or(mine);
-        }
-        if cross && segments.first() != Some(&package) {
-            segments.insert(0, package);
-        }
-        if segments.is_empty() {
-            name.to_string()
-        } else {
-            format!("{}.{name}", segments.join("."))
+    /// Keep a local file's import lines as written, for the format phase.
+    fn note_written(&mut self, file: u32, imports: &[Import]) {
+        if let Some(src) = self
+            .local_sources
+            .iter_mut()
+            .rev()
+            .find(|s| file_id_of(&s.path) == file)
+        {
+            src.written_imports = imports
+                .iter()
+                .map(|i| format!("{} <- {}", i.name.name, i.path))
+                .collect();
         }
     }
 
-    fn spelling(&mut self, home: &Home, name: &str, body: &str, cross: bool) -> String {
-        let census = self.census(home, name);
-        self.spelling_in(home, name, body, &census, cross)
+    /// Hand each local file the import lines it needs.
+    fn finish_imports(&mut self) {
+        for src in &mut self.local_sources {
+            src.imports = self
+                .required
+                .remove(&file_id_of(&src.path))
+                .map(|lines| lines.into_iter().collect())
+                .unwrap_or_default();
+        }
+    }
+
+    /// Record that `file` needs `name <- path`.
+    fn require(&mut self, file: u32, name: &str, path: &str) {
+        self.required
+            .entry(file)
+            .or_default()
+            .insert(format!("{name} <- {path}"));
+    }
+
+    /// Whether a candidate is already loaded.
+    fn loaded(&self, found: &Found) -> bool {
+        match found {
+            Found::Local(p) => {
+                let canonical = p.canonicalize().unwrap_or_else(|_| p.clone());
+                self.seen.contains(&canonical)
+            }
+            Found::Bundled(pkg, file) => self
+                .seen_bundled
+                .contains(&format!("{}/{}", pkg.name, file.path)),
+        }
     }
 }
 
-/// Give every loaded declaration its internal spelling, and every
-/// reference the spelling of the declaration it resolves to.
-fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> Result<()> {
+/// Give every declaration under a contested name — one that more than
+/// one loaded declaration holds — its internal spelling, its package
+/// and module ahead of the name (`canon.wasi.clocks.monotonic-clock.Now`),
+/// and every reference the spelling of the declaration it resolves to:
+/// the file's import for the name, else its own folder's, else the
+/// prelude's.
+fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) {
     let homes = std::mem::take(&mut ctx.homes);
-    // Each name's loaded declarations, one per package, tier and body.
-    let mut declared: HashMap<String, Vec<(Home, String)>> = HashMap::new();
+    let files = std::mem::take(&mut ctx.files);
+    // Each name's loaded declarations, one per package and body — the
+    // same body in two modules of a package is one type — with every
+    // module that declares it.
+    let mut declared: HashMap<String, Vec<(Vec<Home>, String)>> = HashMap::new();
     for (item, home) in items.iter().zip(&homes) {
         if let Item::TypeDef(td) = item {
             let body = crate::ast::type_def_canonical(td);
             let entry = declared.entry(td.name.name.clone()).or_default();
-            if !entry.iter().any(|(h, b)| h.same_group(home) && *b == body) {
-                entry.push((home.clone(), body));
-            }
-        }
-    }
-    // Each declaration's spelling.
-    let mut spelled: HashMap<(String, usize), String> = HashMap::new();
-    let mut names: Vec<&String> = declared.keys().collect();
-    names.sort();
-    for name in names {
-        let decls = &declared[name];
-        for (i, (home, body)) in decls.iter().enumerate() {
-            let census = ctx.census(home, name);
-            let cross =
-                home.origin != Origin::Local && decls.iter().any(|(h, _)| h.origin != home.origin);
-            let spelling = ctx.spelling_in(home, name, body, &census, cross);
-            spelled.insert((name.clone(), i), spelling);
-        }
-    }
-    let spelling_of = |name: &str, i: usize| spelled[&(name.to_string(), i)].clone();
-
-    // The declaration a plain `name` written at `from` resolves to.
-    let resolve = |from: &Home, name: &str, span: Span| -> Result<Option<String>> {
-        let Some(decls) = declared.get(name) else {
-            return Ok(None);
-        };
-        let pick = |group: Vec<usize>| -> Result<Option<String>> {
-            if let Some(&i) = group.iter().find(|&&i| decls[i].0.module == from.module) {
-                return Ok(Some(spelling_of(name, i)));
-            }
-            match group.as_slice() {
-                [i] => Ok(Some(spelling_of(name, *i))),
-                [] => Ok(None),
-                _ => Err(module_ambiguity(
-                    name,
-                    &group
-                        .iter()
-                        .map(|&i| spelling_of(name, i))
-                        .collect::<Vec<_>>(),
-                    span,
-                )),
-            }
-        };
-        let own: Vec<usize> = (0..decls.len())
-            .filter(|&i| decls[i].0.same_group(from))
-            .collect();
-        if !own.is_empty() {
-            return pick(own);
-        }
-        let tier: Vec<usize> = (0..decls.len())
-            .filter(|&i| decls[i].0.origin == from.origin)
-            .collect();
-        if !tier.is_empty() {
-            return pick(tier);
-        }
-        let mut foreign: Vec<usize> = (0..decls.len()).collect();
-        if foreign.iter().any(|&i| !decls[i].0.binding) {
-            foreign.retain(|&i| !decls[i].0.binding);
-        }
-        Ok(match foreign.as_slice() {
-            [i] => Some(spelling_of(name, *i)),
-            _ => None,
-        })
-    };
-
-    // One rename map per module: a name means the same declaration
-    // throughout it, field names included.
-    let mut maps: HashMap<&Home, HashMap<String, String>> = HashMap::new();
-    for (item, home) in items.iter().zip(&homes) {
-        let map = maps.entry(home).or_default();
-        let mut names: Refs = Refs::new();
-        collect_item_refs(item, &mut names);
-        if let Item::TypeDef(td) = item {
-            let body = crate::ast::type_def_canonical(td);
-            let name = &td.name.name;
-            if let Some(i) = declared[name]
-                .iter()
-                .position(|(h, b)| h.same_group(home) && *b == body)
+            match entry
+                .iter_mut()
+                .find(|(hs, b)| hs[0].origin == home.origin && *b == body)
             {
-                map.insert(name.clone(), spelling_of(name, i));
+                Some((hs, _)) if hs.contains(home) => {}
+                Some((hs, _)) => hs.push(home.clone()),
+                None => entry.push((vec![home.clone()], body)),
             }
         }
-        for (name, span) in names {
-            if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
-                let Some(decls) = declared.get(plain) else {
-                    continue;
-                };
-                if (0..decls.len()).any(|i| spelling_of(plain, i) == name) {
-                    continue;
+    }
+    // The spelling of each declaration under a contested name: the
+    // local package's own keeps the plain name when it is the only one
+    // there, so diagnostics about the user's types read as written.
+    let mut spelled: HashMap<String, Vec<String>> = HashMap::new();
+    for (name, ids) in &declared {
+        let locals = ids
+            .iter()
+            .filter(|(hs, _)| hs[0].origin == Origin::Local)
+            .count();
+        let spellings: Vec<String> = ids
+            .iter()
+            .map(|(hs, _)| {
+                let home = hs.iter().min_by_key(|h| &h.module).unwrap();
+                if home.origin == Origin::Local && locals == 1 {
+                    return name.clone();
                 }
-                let wanted: Vec<&str> = qualifier.split('.').collect();
-                let reached: Vec<usize> = (0..decls.len())
-                    .filter(|&i| ctx.spells(&decls[i].0, &wanted))
-                    .collect();
-                let one = match reached.as_slice() {
-                    [] => {
-                        return Err(CanonError::CheckError {
-                            message: format!("`{qualifier}` declares no `{plain}` (in `{name}`)"),
-                            span,
-                        })
-                    }
-                    [i] => spelling_of(plain, *i),
-                    _ => {
-                        let spellings: Vec<String> =
-                            reached.iter().map(|&i| spelling_of(plain, i)).collect();
-                        return Err(module_ambiguity(&name, &spellings, span));
-                    }
-                };
-                return Err(CanonError::CheckError {
-                    message: if one == plain {
-                        format!(
-                            "`{name}`: nothing shadows `{plain}`, so the plain name is its \
-                             one spelling — write `{plain}`"
-                        )
-                    } else {
-                        format!("`{name}` is spelled `{one}`: the shortest qualifier is its one spelling")
-                    },
-                    span,
-                });
-            }
-            if map.contains_key(&name) {
-                continue;
-            }
-            if let Some(spelling) = resolve(home, &name, span)? {
-                map.insert(name, spelling);
-            }
+                let mut segs = vec![ctx.package_name(&home.origin)];
+                segs.extend(home.module.iter().cloned());
+                format!("{}.{name}", segs.join("."))
+            })
+            .collect();
+        if spellings.iter().any(|s| *s != spellings[0]) {
+            spelled.insert(name.clone(), spellings);
         }
     }
-    for map in maps.values_mut() {
-        map.retain(|from, to| from != to);
+    if spelled.is_empty() {
+        return;
     }
-    for (item, home) in items.iter_mut().zip(&homes) {
-        if let Some(map) = maps.get(home).filter(|m| !m.is_empty()) {
-            rename_item(item, map);
+    let spelling = |name: &str, i: usize| spelled[name][i].clone();
+    let target = |file: u32, home: &Home, name: &str| -> Option<usize> {
+        let ids = &declared[name];
+        let imported = ctx.file_imports.get(&file).and_then(|m| m.get(name));
+        if let Some(hs) = imported {
+            if let Some(i) = ids
+                .iter()
+                .position(|(ih, _)| ih.iter().any(|h| hs.contains(h)))
+            {
+                return Some(i);
+            }
         }
+        if let Some(i) = ids.iter().position(|(ih, _)| ih.contains(home)) {
+            return Some(i);
+        }
+        let prelude = |binding: bool| {
+            ids.iter().position(|(ih, _)| {
+                ih.iter()
+                    .any(|h| h.origin == Origin::Bundled(PRELUDE) && h.binding == binding)
+            })
+        };
+        prelude(home.binding).or_else(|| prelude(!home.binding))
+    };
+    let mut names: Vec<&String> = spelled.keys().collect();
+    names.sort();
+    let mut maps: HashMap<u32, HashMap<String, String>> = HashMap::new();
+    for (home, &file) in homes.iter().zip(&files) {
+        maps.entry(file).or_insert_with(|| {
+            names
+                .iter()
+                .filter_map(|name| {
+                    Some(((*name).clone(), spelling(name, target(file, home, name)?)))
+                })
+                .collect()
+        });
     }
-    Ok(())
+    for (item, file) in items.iter_mut().zip(&files) {
+        rename_item(item, &maps[file]);
+    }
 }
 
 fn rename_item(item: &mut Item, map: &HashMap<String, String>) {

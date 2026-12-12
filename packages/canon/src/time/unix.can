@@ -1,5 +1,7 @@
+Now <- wasi.clocks.system-clock
+
 Unix = Int
 
 Unit => Unix {
-    SystemClock -> system-clock.Now.Instant.InstantSeconds -> Unix
+    SystemClock -> Now.Instant.InstantSeconds -> Unix
 }

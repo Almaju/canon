@@ -29,8 +29,8 @@ concept.* Apply that to the code, the docs, and this file.
 
 Canon is a programming language whose reference compiler (written in Rust)
 emits **WebAssembly components** directly. Small surface area — no `let`, no
-`if`/`else`, no comments, no local variables, no import statement (references
-resolve to files automatically). Branching is dispatch on a union; effects are
+`if`/`else`, no comments, no local variables; imports are one derived line per
+name (`Id <- user`) that `canon check --fix` writes. Branching is dispatch on a union; effects are
 passed as capabilities. Guiding rule: **wherever ordering is discretionary, the
 compiler enforces alphabetical order.**
 
@@ -391,19 +391,21 @@ treatment in `docs/src/spec/types-only.md`.
   dispatch (String/Int) requires a trailing catch-all. Dead code (declarations
   unreachable from the entry) is a hard error, and `tests/format_corpus.rs` fails
   if any checked-in `.can` drifts from canonical format.
-- **No `use` keyword — imports are automatic.** A reference resolves name → file:
-  the file's own directory tree (`kebab(Name).can` or `kebab(name)/main.can`,
-  recursive, skipping `deps/`/`bindgen/`), then the project `bindgen/`, `deps/`,
-  and bundled packages by declared name. A **module is a folder**: a name
-  resolves in the file's own module, then the rest of its package, then other
-  packages; two declarations (with differing bodies) in one circle are an
-  ambiguity error. A contested one is reached by its **qualified name** — the
-  shortest run of folders ending at its own that tells it apart, behind its
-  package's name when another package declares it too (`user.Id`,
-  `monotonic-clock.Now`, `canon.Key`; one lexer token) — the only spelling of a
-  contested name (any other qualifier is an error). The loader gives each
-  declaration that spelling internally (`qualify_names`), so the checker never
-  sees two types under one name. Machinery: `src/loader.rs`.
+- **Imports: `Name <- path`, derived.** A **module is a folder**. A file names
+  its own folder's declarations by the name → file rule (`kebab(Name).can` or
+  `.md` beside it, non-recursive) and the prelude's (`canon`) bare; every other
+  name — another folder, `deps/`, the project `bindgen/` — needs one import line
+  at the top of the file, sorted by name. The path is the folder from its
+  package's root, `@version`s dropped (`user`, `wasi.clocks.monotonic-clock`),
+  behind the package's name for another package (`greet`, `canon.time`). The
+  loader finds what each file needs (`LoadedSource::imports`); the format phase
+  reports a difference from what is written (`import_error` in
+  `src/checker/mod.rs`) and `--fix` writes it (`formatter::format_with_imports`).
+  An unimported name two modules declare is an ambiguity error. Same-named
+  declarations from different modules get internal spellings
+  (`canon.time.Now`, `qualify_names`), each reference the one its file
+  imports, so the checker never sees two types under one name. Machinery:
+  `src/loader.rs`.
 - **Indexing is 1-based** everywhere (`ByteAt(1)`, `-> At(1)`, `.1`);
   `substring(a, b)` is inclusive both ends. Deliberate — don't "fix" to 0-based.
 - **Pipeline:** source → lexer → parser → checker (format phase + semantics) →
@@ -431,8 +433,9 @@ treatment in `docs/src/spec/types-only.md`.
   `extern_wasm.path = "<urn>#<string>"`, unwraps `Future<T>` for async, and mints
   a `Self`-constructor. Each binding is discovered by the type it constructs, so
   `canon install` mints a result newtype per function (`Now = Instant`), named as
-  WIT names it — the interface's folder is its module, so two `now`s are
-  `monotonic-clock.Now`/`system-clock.Now`; a no-result function mints a `Unit`
+  WIT names it — the interface's folder is its module, so two `now`s are both
+  `Now`, imported from `wasi.clocks.monotonic-clock` or `…system-clock`
+  (bindgen writes a file's imports of sibling interfaces); a no-result function mints a `Unit`
   newtype. The camelCase alias form survives only
   in hand-written binding files for the one shape the string form can't cover
   yet: resource methods (`wasi/http`'s `types/main.can`), whose first input is a
@@ -505,9 +508,9 @@ Model => Html {                                # HTML literal ({…} interpolate
 ```
 
 - No local variables, no `let`, no `if`/`else`, no comments in the language.
-- No imports: referencing `Foo` loads `foo.can` from the file's directory tree,
-  then `bindgen/`, `deps/`, and the bundled stdlib by declared name. Ambiguity is
-  a hard error.
+- Imports: `Foo` from the file's own folder (`foo.can`) or the stdlib needs
+  none; any other gets `Foo <- folder.path` at the top, written by
+  `canon check --fix`.
 - See the language spec under `docs/src/spec/` for the complete specification.
 </content>
 </invoke>

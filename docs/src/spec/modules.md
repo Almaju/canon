@@ -18,97 +18,61 @@
 
 ## Imports
 
-There is **no import statement**. A reference *is* the import:
-mentioning `User` in a file that doesn't define it loads `user.can`.
-Wherever choice is discretionary, Canon removes the concept -- and an
-import line is pure ceremony once files are named after what they
-declare.
+A file names three kinds of declaration. Its **own folder's** it
+reaches by the name -> file convention: mentioning `User` loads the
+`user.can` beside it. The **prelude's** (`canon`) are global. Every
+other one -- from another folder of its package, a dependency, or the
+project's bindings -- it **imports**, one line per name at the top of
+the file:
 
-For a reference to a name `Z` the current file does not define, the
-loader searches:
-
-| Location | Rule |
-|---|---|
-| the file's own directory tree | name -> file convention: `z.can` or `z/main.can` (kebab-case of `Z`), recursively, skipping `deps/` and `bindgen/` |
-| the project's `bindgen/` tree | by declared name -- binding files declare functions whose names don't kebab back to their file (`getRandomU64` lives in `random.can`) |
-| the project's `deps/` tree | vendored packages, by declared name |
-| the bundled packages (`canon`) | by declared name; the stdlib's hand-written wrappers shadow its internal bindgen substrate |
-
-**A name resolves in three circles: the file's own module, the rest
-of its package, then every other package.** The first circle that
-declares the name wins; two declarations in one circle are ambiguous,
-and the error names the spellings that reach each one. So a module's
-own declaration shadows its sibling modules', and a package's shadows
-every other package's -- a project is free to name its types without
-consulting the standard library's list -- but no module of a package
-outranks another, and no package outranks another: a type two *other*
-packages declare (the prelude and a dependency, or two dependencies) is
-ambiguous. Two declarations with the same body are one type wherever
-they sit (`Length = Int` in two files), so only differing ones contest
-a name. Constructor families are exempt: a file's `Model =>
-Html` constructs whichever `Html` its package resolves to, and members
-load from every package that declares one. A name that resolves
-nowhere is left for the checker, which reports the undefined name with
-full type context -- unless a file in the tree *declares* that name
-without being reachable under it, which the loader reports directly:
-the fix is the file's name, not the call site the checker would point at.
-
-## Qualified Names
-
-A shadowed or ambiguous declaration is reached by its **qualified
-name**: module names as written -- folders in kebab-case, without
-their `@version` -- each followed by a dot, then the type. The
-qualifier is the shortest run of folders, ending at the declaration's
-own, that no other declaration of the name in its package ends with;
-it starts with the package's name when another package declares the
-name too -- `canon` for the standard library, the `<name>` of
-`deps/<ns>/<name>@<version>/` for a dependency, the project
-directory's name for the local package. A declaration at a package's
-root is spelled by the package's name alone.
-
-```canon
-Key = Int
+```text
+Id <- user
+Shouted <- greet
 
 Unit => Program {
-    Key(7) -> Print
-    Map<String, String>()
-        -> Insert(canon.Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> Print
+    Id("ada") -> Print
+    Shouted("hello") -> Print
     Ok()
 }
 ```
 
-Within one package, two modules each declaring `Id` -- `user/id.can`
-and `billing/id.can` -- are `user.Id` and `billing.Id` from anywhere
-but their own folders, where the plain `Id` is the folder's own. Were
-there `north/user/id.can` and `south/user/id.can`, the run would grow
-to `north.user.Id`. The prelude's two clocks are `monotonic-clock.Now`
-and `system-clock.Now`, its five WASI error codes `cli.types.ErrorCode`,
-`filesystem.types.ErrorCode`, `http.types.ErrorCode`,
-`sockets.types.ErrorCode` and `ip-name-lookup.ErrorCode`.
+`Name <- path` reads "`Name` comes from `path`". The path names a
+folder from its package's root: folder names as written, in
+kebab-case and without their `@version`, joined by dots (`north.user`,
+`wasi.clocks.monotonic-clock`), and the root itself by the package's
+name. In another package the path starts with that package's name --
+`canon` for the standard library, the `<name>` of
+`deps/<ns>/<name>@<version>/` for a dependency (`greet`,
+`greet.loud`); the local package's name is its directory's. An import
+loads the files of that folder that declare the name, binding files
+and dependencies included.
 
-The qualified spelling is one token, usable wherever a type name is:
-in a signature, a product, a dispatch pattern, a pipe target, or a
-constructor call. It reaches a declaration and never makes one --
-`canon.Key = Int` is a parse error -- and it is the *only* spelling
-of a contested name: `canon.Padded` when nothing shadows `Padded` is an
-error, because the plain name is the one form, and so is a qualifier
-longer or shorter than the shortest run that tells the declarations
-apart. Alphabetical order places a qualified name where its plain name
-would go.
+The lines are derived, not chosen: a file imports exactly the names
+it takes from outside its folder and the prelude, sorted by name, and
+`canon check --fix` writes them. A missing line, a line nothing uses,
+and a line that restates what resolves without it are each an error
+the fix repairs. A name two modules declare that the file doesn't
+import is ambiguous -- only the author can pick, so the error lists
+the imports that would. After its import a name is written bare
+throughout the file, so a file names one declaration per name: to use
+two `Id`s, split the file.
 
-A resolved reference brings the type **with its constructor and
-methods** (no wildcards, no aliasing -- there is nothing to write).
-This is why the naming convention has teeth: files are
-`kebab-case.can` of the PascalCase type they declare, so "which file
-defines `HttpServer`?" has exactly one mechanical answer, and the
-compiler applies it so you never write it down.
+A type the file's own folder declares shadows the prelude's: a project
+is free to name its types without consulting the standard library's
+list. Two declarations with the same body in one package are one type
+wherever they sit (`Length = Int` in two files). Constructor families
+span files: a file's `Model => Html` constructs whichever `Html` the
+file names, and an import brings the name with its constructors and,
+for a union, its variants -- no wildcards, no aliasing. A name that
+resolves nowhere is left for the checker, which reports the undefined
+name with full type context -- unless a file in the folder *declares*
+that name without being named after it, which the loader reports
+directly: the fix is the file's name, not the call site the checker
+would point at.
 
 Version pins live in the filesystem, never in source: a vendored
 package occupies `deps/<ns>/<name>@<version>/`, the directory name is
-the pin, and a reference to `Decoder` carries no `@version`.
+the pin, and an import of `Decoder` carries no `@version`.
 
 ## Visibility
 
@@ -120,8 +84,7 @@ functions in the type's own file can touch the raw representation.
 
 ## No Manifest
 
-There is **no package manifest**. `canon.toml` left the language the
-same way the import statement did: wherever a config file would
+There is **no package manifest**: wherever a config file would
 restate what the file structure already says, Canon keeps the file
 structure and removes the file (the toolchain keeps its `use` registry
 outside the project for the same reason). A project is defined

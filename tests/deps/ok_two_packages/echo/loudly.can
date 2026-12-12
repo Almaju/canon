@@ -1,0 +1,7 @@
+Shouted <- loud
+
+Loudly = String
+
+Unit => Loudly {
+    Shouted("hello") -> String
+}

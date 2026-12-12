@@ -69,6 +69,18 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
             out.push(emitted);
         }
     }
+    // A type another interface declares is imported, like any name from
+    // another folder.
+    let sources: Vec<(&str, &str)> = out
+        .iter()
+        .map(|f| (f.relative_path.as_str(), f.content.as_str()))
+        .collect();
+    let imports = crate::loader::binding_imports(&sources);
+    for (file, lines) in out.iter_mut().zip(imports) {
+        if !lines.is_empty() {
+            file.content = format!("{}\n\n{}", lines.join("\n"), file.content);
+        }
+    }
     out
 }
 

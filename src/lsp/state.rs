@@ -99,7 +99,7 @@ fn check_source(source: &str, file_path: &str) -> Vec<CanonError> {
         .parent()
         .map(|p| p.to_path_buf())
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let mut combined_items = crate::loader::load_import_closure(&current.items, &dir);
+    let mut combined_items = crate::loader::load_import_closure(&current, &dir);
 
     // 3. Build a combined module: imported items first, then the current
     //    file's items. `entry_items_start` tells the checker which items
@@ -107,6 +107,7 @@ fn check_source(source: &str, file_path: &str) -> Vec<CanonError> {
     let entry_items_start = combined_items.len();
     combined_items.extend(current.items);
     let combined = crate::ast::Module {
+        imports: Vec::new(),
         items: combined_items,
         span: current.span,
     };

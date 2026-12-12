@@ -27,12 +27,12 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// A fresh project holding one CLI entry with the given body.
-fn project(name: &str, body: &str) -> PathBuf {
+fn project(name: &str, imports: &str, body: &str) -> PathBuf {
     let dir = scratch(name);
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(
         dir.join("src/main.can"),
-        format!("Unit => Program {{\n{body}    Ok()\n}}\n"),
+        format!("{imports}Unit => Program {{\n{body}    Ok()\n}}\n"),
     )
     .expect("write entry");
     dir
@@ -80,6 +80,7 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
+        "Styled <- ansi\n\n",
         "    \"ok\"\n        -> Styled(Green())\n        -> Print\n",
     );
 
@@ -123,7 +124,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Unit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -154,7 +155,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
 
 #[test]
 fn adding_replaces_another_vendored_version() {
-    let dir = project("replace", "    Unit()\n");
+    let dir = project("replace", "", "    Unit()\n");
     let stale = dir.join("deps/canon/ansi@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
     fs::write(stale.join("styled.can"), "Styled = String\n").expect("write stale copy");
@@ -179,7 +180,7 @@ fn adding_replaces_another_vendored_version() {
 
 #[test]
 fn unknown_names_missing_tags_and_the_prelude_are_refused() {
-    let dir = project("refused", "    Unit()\n");
+    let dir = project("refused", "", "    Unit()\n");
     let unknown = canon(&["add", "canon/nope"], &dir);
     assert!(!unknown.status.success());
     let stderr = String::from_utf8_lossy(&unknown.stderr);

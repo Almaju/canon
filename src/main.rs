@@ -1949,7 +1949,7 @@ fn auto_install(file_path: &str) -> bool {
 /// drifted from canonical form back into it — the write-side mirror of
 /// the compiler's format phase (`checker::check_loaded`), repairing
 /// exactly the errors that phase reports (formatting, including
-/// sort-order violations). Returns whether anything was written, so
+/// sort-order violations, and the import lines the file needs). Returns whether anything was written, so
 /// the caller knows to re-load. Same skips as the phase: `.md` assets
 /// (synthesized Canon the author never edits), bundled packages, and
 /// files that don't parse (the checker owns that diagnostic).
@@ -1959,7 +1959,7 @@ fn apply_fixes(loaded: &LoadResult) -> bool {
         if src.path.extension().and_then(|e| e.to_str()) == Some("md") {
             continue;
         }
-        let Ok(canonical) = formatter::format(&src.source) else {
+        let Ok(canonical) = formatter::format_with_imports(&src.source, &src.imports) else {
             continue;
         };
         if canonical == src.source {
