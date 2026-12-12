@@ -27,16 +27,16 @@ leading underscores with special meaning.
 ## Keywords
 
 There are none. Every word in a Canon program is an identifier; the
-grammar is carried entirely by punctuation (`=`, `=>`, `->`, `.`, `?`,
-`+`, `*`, `^`, and the bracket pairs). One name is reserved without
+grammar is carried entirely by punctuation (`=`, `=>`, `->`, `<-`, `.`,
+`?`, `+`, `*`, `^`, and the bracket pairs). One name is reserved without
 being a keyword: no declaration may be named `Self` (the compiler uses
 it internally to normalize constructors), exactly as an entry may not
 be named `main`.
 
 There is no `let`, `if`, `else`, `match`, `while`, `for`, `return`,
-`async`, `await`, `pub`, `mod`, or `use` (imports are automatic --
-[Modules and Packages](./modules.md)). There is also no `extern` and no
-`bindings` keyword: the grammar has zero packaging or FFI vocabulary,
+`async`, `await`, `pub`, `mod`, or `use` (an import is `Name <- path`
+at the top of a file -- [Modules and Packages](./modules.md#imports)).
+There is also no `extern` and no `bindings` keyword: the grammar has zero packaging or FFI vocabulary,
 and a [binding file](./compilation.md) is recognized by its shape and
 path alone. The absences are deliberate; [The Philosophy](../philosophy.md)
 lists what replaces each.

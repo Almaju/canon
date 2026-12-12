@@ -1,3 +1,5 @@
+Instant <- wasi.clocks.system-clock
+
 Advice = AdviceDontNeed
   + AdviceNoReuse
   + AdviceNormal

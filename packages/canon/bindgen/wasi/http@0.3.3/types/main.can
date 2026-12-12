@@ -1,3 +1,5 @@
+Duration <- wasi.clocks.types
+
 Clone = Fields
 
 DNSErrorPayload = DNSErrorPayloadInfoCode * DNSErrorPayloadRcode

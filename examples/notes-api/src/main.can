@@ -1,3 +1,10 @@
+JsonResponse <- router
+Location <- router
+NotFound <- router
+Redirect <- router
+RoutePath <- router
+Segments <- router
+
 Notes = Json
 
 Routed = Response

@@ -917,6 +917,7 @@ pub fn lowered_externs(module: &OModule) -> Vec<String> {
 pub fn generate(module: &OModule) -> Vec<u8> {
     // A generic function is a schema: only its instantiations are code.
     let module = &OModule {
+        imports: Vec::new(),
         items: module
             .items
             .iter()

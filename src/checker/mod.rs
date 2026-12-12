@@ -1,6 +1,6 @@
 use crate::ast::*;
 use crate::error::{CanonError, Span};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub mod auto_await;
 pub mod try_plan;
@@ -213,12 +213,45 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
         .iter()
         .filter(|src| src.path.extension().and_then(|e| e.to_str()) != Some("md"))
         .filter_map(|src| {
-            crate::formatter::format_error(&src.source, crate::loader::file_id_of(&src.path))
+            let file = crate::loader::file_id_of(&src.path);
+            import_error(src, file).or_else(|| crate::formatter::format_error(&src.source, file))
         })
         .collect();
     errors.extend(loaded.expand_errors.iter().cloned());
     errors.extend(check_with_entry(&loaded.module, loaded.entry_items_start));
     errors
+}
+
+/// A file whose import lines differ from the ones it needs: one per
+/// name it takes from outside its own folder and the prelude.
+fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonError> {
+    let written: BTreeSet<&String> = src.written_imports.iter().collect();
+    let needed: BTreeSet<&String> = src.imports.iter().collect();
+    if written == needed {
+        return None;
+    }
+    let mut fixes: Vec<String> = needed
+        .difference(&written)
+        .map(|line| format!("add `{line}`"))
+        .collect();
+    fixes.extend(
+        written
+            .difference(&needed)
+            .map(|line| format!("remove `{line}`")),
+    );
+    Some(CanonError::FormatError {
+        message: format!(
+            "imports: {} — a file imports each name it takes from outside its folder and the \
+             prelude, and nothing else; run `canon check --fix`",
+            fixes.join(", ")
+        ),
+        span: Span {
+            line: 1,
+            column: 1,
+            file,
+            ..Span::default()
+        },
+    })
 }
 
 /// Variant of `check` that limits per-file ordering rules (free-function
@@ -1135,6 +1168,7 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
         .map(|(_, item)| item.clone())
         .collect();
     Module {
+        imports: Vec::new(),
         items,
         span: module.span,
         wit: module.wit.clone(),

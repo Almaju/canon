@@ -3,11 +3,20 @@ use std::collections::HashSet;
 
 #[derive(Debug, Clone)]
 pub struct Module {
+    pub imports: Vec<Import>,
     pub items: Vec<Item>,
     pub span: Span,
     /// The WIT the program's bindings import: the project's `wit/` over
     /// the vendored WASI. `None` is the vendored WASI alone.
     pub wit: Option<std::sync::Arc<wit_parser::Resolve>>,
+}
+
+/// `Name <- path`: the file names `Name`, declared in the module at
+/// `path` — another folder of its package, or another package.
+#[derive(Debug, Clone)]
+pub struct Import {
+    pub name: Ident,
+    pub path: String,
 }
 
 #[derive(Debug, Clone)]
@@ -924,9 +933,10 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
     }
 }
 
-/// Whether `name` is a type name: PascalCase, or a qualified
-/// PascalCase name (`canon.Key`, `monotonic-clock.Now`) — module names
-/// as written, each with a dot, then the type. A name that is neither is a camelCase FFI alias.
+/// Whether `name` is a type name: PascalCase, or the internal spelling
+/// the loader gives a contested declaration (`canon.time.Now` — its
+/// package and module, each with a dot, then the type). A name that is
+/// neither is a camelCase FFI alias.
 pub fn is_type_name(name: &str) -> bool {
     name.rsplit('.')
         .next()
@@ -934,16 +944,10 @@ pub fn is_type_name(name: &str) -> bool {
         .is_some_and(char::is_uppercase)
 }
 
-/// The `(qualifier, name)` halves of a qualified name — the module
-/// path (`canon`, `monotonic-clock`, `http.types`) and the type —
-/// `None` for a plain one.
-pub fn qualified_name(name: &str) -> Option<(&str, &str)> {
-    name.rsplit_once('.')
-}
-
-/// `text` with a leading qualifier removed: the key everything
-/// alphabetical sorts by, so `canon.Key` takes `Key`'s place. Accepts
-/// a rendered expression as well as a name (`canon.Key("a")`).
+/// `text` with the loader's leading qualifier removed: the key
+/// everything alphabetical sorts by, so `canon.Key` takes `Key`'s
+/// place. Accepts a rendered expression as well as a name
+/// (`canon.Key("a")`).
 pub fn plain_name(text: &str) -> &str {
     let mut rest = text;
     while let Some((segment, tail)) = rest.split_once('.') {

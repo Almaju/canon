@@ -1,3 +1,5 @@
+TerminalInput <- wasi.cli.terminal-input
+
 GetTerminalStdin = Option<TerminalInput>
 
 Unit => GetTerminalStdin {

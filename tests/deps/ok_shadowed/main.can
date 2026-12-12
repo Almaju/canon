@@ -1,5 +1,8 @@
+Echoed <- echo
+Shouted <- acme.greet
+
 Unit => Program {
     Shouted("hello") -> Print
-    greet.Shouted("hello") -> Print
+    Echoed() -> Print
     Ok()
 }
