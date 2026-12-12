@@ -113,7 +113,7 @@ same PR; never open standalone docs-sync PRs.
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/ansi/` → `canon/ansi`). |
 | `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
 | `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/`. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
-| `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>.can`), from `just regen-bindings`. Derived — never hand-edit. A same-`rel_path` file under `src/` shadows its `bindgen/` twin. |
+| `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface), from `just regen-bindings`. Derived — never hand-edit. A same-`rel_path` file under `src/` shadows its `bindgen/` twin. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
 | `canonc/` | The self-hosted compiler, written in Canon. `src/main.can` is the entry and the only host boundary — it reads the path named on the command line and prints what `src/compiled.can` gives back. `src/compiled.can` is the compiler proper, one self-contained file with no imports, which is what `canonc` reads when it reads itself (`tests/canonc_self_hosts.rs`). It tokenizes the source into a cons-list (`Name` / `Number` / `Punct` / `Quoted`, the scanner carrying a mode so a backtick literal's text is text until a `{` and a hole's contents are scanned by the ordinary rules, with `=>` its own punctuation so a declaration head can be told from the type declarations that precede it), parses a brace body as an operand followed by a chain of steps — `-> Op(operand)` for the arithmetic and comparison operators, `-> Name` or `-> Name(operand)` for a call to another declaration (resolved through a table of every declared name built before any body is parsed, so calls may point forward, and recursion and mutual recursion both compile), or `-> ( * False { … } * True { … } )` for a dispatch, which is wasm's `if` — where an operand is a literal, a parameter, `Name()` for a `Unit` declaration or a payload-less variant, a prefix construction `Name(operand)`, or a parenthesised body, and an argument list takes as many components as the callee has, separated by `*`; a type is read through its aliases to the declaration that gives it a shape — or a string literal, which lowers to the reference compiler's `(ptr, len)` pair into a data segment, so the module carries a memory it exports — the value in hand carries the name of its type through the chain, so the operations in reach are the ones that type has (`ByteAt`, `Eq`, `Joined`, `Length` and `Substring` on a string, a pipe into a declared type is a call when the name has a body that takes the value's type (a number literal takes any `Int`- or `Bool`-rooted input, a string literal any `String`-rooted one) and a relabel otherwise, whichever side of the chain the value came from, and a prefix `Name(x)` in operand position follows the same rule, a product is a pointer to its fields laid out in declaration order (four bytes a scalar, eight a string), `.` reads one back and a pipe into the type builds one, each value landing in the field whose type it carries; a union is a pointer to a tag and a payload as wide as its widest variant needs, a pipe into it tags the value — unless the value already roots at that union, which is a relabel — and a dispatch on one tests that tag arm by arm and binds the payload under the arm's name; a dispatch on a literal tests each arm — the equality helper for a string, `i32.eq` for a number — and takes the catch-all last; a body is expressions, and every one but the last is dropped, and a backtick literal folds into a `Joined` chain over its text chunks and holes; every allocation goes through a helper that bumps a global starting past the data segment and grows memory to fit — nothing is freed, matching the spec's arena — and `Eq`, `Int -> String` and that allocator are prepended at indices 0, 1 and 2 so a call's target is knowable before the file's declarations are counted), and a declaration returning one has two results — since one parse step reads every body and takes its terminator (`}` or `)`) as an input, and emits a WebAssembly core module exporting each declared type, lowercased, as a function evaluating it — taking one `i32` per name the head puts before `=>`, or two for a name whose type declaration roots at `String`; anything the grammar doesn't accept is a diagnostic naming the token it wanted, prefixed with the declaration it came from. A call's arguments are routed by type, not position: each is parked in a scratch local at the offset its type names among the callee's inputs and read back in declaration order, so the piped receiver lands wherever its own type sits in the head. Scratch is a window per nesting depth — the dispatch scrutinee, the product cell being filled, the parked arguments — and an argument list pushes a depth so a call inside one cannot tread on the call it sits in. Emits hex, since Canon cannot write binary yet; `tests/canonc_emits_wasm.rs` decodes it, runs it on wasmtime and checks the result. **It self-hosts** (`tests/canonc_self_hosts.rs`): the module `canonc` emits for `src/compiled.can`, handed that same source, emits the same bytes. The Rust compiler is the bootstrap host, no longer a dependency. Not yet in its subset: constructor families (it exports one body per type) and `T^N` heads. |
 | `examples/` | Example `.can` programs |
@@ -394,14 +394,16 @@ treatment in `docs/src/spec/types-only.md`.
 - **No `use` keyword — imports are automatic.** A reference resolves name → file:
   the file's own directory tree (`kebab(Name).can` or `kebab(name)/main.can`,
   recursive, skipping `deps/`/`bindgen/`), then the project `bindgen/`, `deps/`,
-  and bundled packages by declared name. A type the referencing package declares
-  shadows every other package's; a type two *other* packages declare is an
-  ambiguity error. The shadowed one is reached by its **package-qualified name**
-  (`canon.Key`, `greet.Shouted` — the package's name as written, a dot, the type;
-  one lexer token), the only spelling of a shadowed name (qualifying an
-  unshadowed name is an error). The loader gives such a declaration that
-  spelling internally (`qualify_shadowed`), so the checker never sees two
-  types under one name. Nowhere is left to the checker. Machinery: `src/loader.rs`.
+  and bundled packages by declared name. A **module is a folder**: a name
+  resolves in the file's own module, then the rest of its package, then other
+  packages; two declarations (with differing bodies) in one circle are an
+  ambiguity error. A contested one is reached by its **qualified name** — the
+  shortest run of folders ending at its own that tells it apart, behind its
+  package's name when another package declares it too (`user.Id`,
+  `monotonic-clock.Now`, `canon.Key`; one lexer token) — the only spelling of a
+  contested name (any other qualifier is an error). The loader gives each
+  declaration that spelling internally (`qualify_names`), so the checker never
+  sees two types under one name. Machinery: `src/loader.rs`.
 - **Indexing is 1-based** everywhere (`ByteAt(1)`, `-> At(1)`, `.1`);
   `substring(a, b)` is inclusive both ends. Deliberate — don't "fix" to 0-based.
 - **Pipeline:** source → lexer → parser → checker (format phase + semantics) →
@@ -415,24 +417,25 @@ treatment in `docs/src/spec/types-only.md`.
   is an ecosystem package under `packages/canon/<name>/`, reached only through
   `canon add`. Keep the prelude to what every program needs.
   It declares WIT deps by vendoring under `wit/`; `canon install` materializes
-  bindings into `bindgen/<ns>/<pkg>@<ver>/<iface>.can`. Hand-written wrappers under
+  bindings into `bindgen/<ns>/<pkg>@<ver>/<iface>/main.can`. Hand-written wrappers under
   `src/` pipe into binding constructors by the type each constructs
   (`GetRandomU64() -> Random`). String-processing idioms (`Url` validation, JSON
   escaping, RFC-3339 `Now`, case mapping) are pure Canon. The runtime fulfils WASI
   through `wasmtime_wasi::p3`. Regenerate with `just regen-bindings`; never
   hand-edit `bindgen/`.
 - **Binding files are recognized by shape and path**, never a header (the grammar
-  has no packaging keyword). A file directly under a versioned package dir has its
-  bindings lifted into externs by `apply_bindings` in `src/loader.rs`. Preferred
+  has no packaging keyword). An interface module's `main.can` under a versioned
+  package dir has its bindings lifted into externs by `apply_bindings` in `src/loader.rs`. Preferred
   form: a string-anchored anonymous constructor — `Float => Number { "from-float" }`
   — whose single string body is the WIT fragment verbatim; `apply_bindings` sets
   `extern_wasm.path = "<urn>#<string>"`, unwraps `Future<T>` for async, and mints
   a `Self`-constructor. Each binding is discovered by the type it constructs, so
-  `canon install` mints a result newtype per function (`Now = Instant`), interface-
-  qualified on WIT leaf-name collisions (`MonotonicClockNow`/`SystemClockNow`); a
-  no-result function mints a `Unit` newtype. The camelCase alias form survives only
+  `canon install` mints a result newtype per function (`Now = Instant`), named as
+  WIT names it — the interface's folder is its module, so two `now`s are
+  `monotonic-clock.Now`/`system-clock.Now`; a no-result function mints a `Unit`
+  newtype. The camelCase alias form survives only
   in hand-written binding files for the one shape the string form can't cover
-  yet: resource methods (`wasi/http`'s `types.can`), whose first input is a
+  yet: resource methods (`wasi/http`'s `types/main.can`), whose first input is a
   resource declared in the same file. Any other camelCase alias is a checker
   error. Scalar-newtype receivers are declared as bare `Int`.
 - **No package manifest, no reserved filenames** — file structure is the whole

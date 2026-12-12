@@ -52,14 +52,12 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
             ifaces.insert(qid, (id, iface));
         }
     }
-    // Batch-level collision census. Imports are resolved by bare name
-    // (there is no `use`), so a Canon module's namespace is flat: two
-    // interfaces both exporting `now` can never coexist as free
-    // functions. A function whose camelCase name appears in more than
-    // one interface of this install set is emitted as a method on its
-    // interface's capability marker (`MonotonicClock.now()`), so
-    // discovery resolves on the unique marker type — see
-    // `emit_function`.
+    // Batch-level collision census. Each interface is its own module,
+    // so two interfaces may both mint `Now`; what they cannot share is
+    // a constructor input. A function whose name appears in more than
+    // one interface of this install set takes its interface's
+    // capability marker as input (`MonotonicClock => Now`), so the two
+    // constructors never meet on `Unit` — see `emit_function`.
     let mut fn_name_uses: BTreeMap<String, u32> = BTreeMap::new();
     for (_, iface) in ifaces.values() {
         for name in iface.functions.keys() {
@@ -174,12 +172,10 @@ fn emit_interface(
         }
     }
 
-    // A colliding function is emitted as a method on an interface
-    // capability marker (see `emit_function`); declare that marker type
-    // here. It is a zero-data `Unit` capability, so the codegen drops
-    // the receiver — the WIT function stays zero-arg — and the marker's
-    // unique PascalCase name is what reference discovery resolves on
-    // (`MonotonicClock.now()` finds this file), never the bare `now`.
+    // A colliding function takes an interface capability marker as
+    // input (see `emit_function`); declare that marker type here. It is
+    // a zero-data `Unit` capability, so the codegen drops the receiver
+    // and the WIT function stays zero-arg.
     if needs_capability {
         let cap = kebab_to_pascal(&iface_name);
         type_decls.insert(cap.clone(), format!("{cap} = Unit\n"));
@@ -564,13 +560,12 @@ fn emit_function(
     params.sort();
 
     // A name that collides across the install set (two interfaces both
-    // exporting `now`) can't be discovered by its bare leaf name in the
-    // flat, `use`-free namespace, so it takes the interface's zero-data
-    // capability marker as the *first* input (`MonotonicClock => …`);
-    // reference discovery then resolves on the unique constructed type
-    // while the codegen drops the Unit marker so the WIT call keeps its
-    // real arity. The string body carries the WIT fragment verbatim — no
-    // camelCase-to-kebab derivation.
+    // exporting `get-resolution`) takes the interface's zero-data
+    // capability marker as the *first* input (`MonotonicClock => …`), so
+    // two same-bodied mints form one constructor family selected by the
+    // marker; the codegen drops the Unit marker so the WIT call keeps
+    // its real arity. The string body carries the WIT fragment verbatim
+    // — no camelCase-to-kebab derivation.
     let collides = ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
 
     // The binding's return type and its minted result newtype. Every
@@ -579,17 +574,10 @@ fn emit_function(
     // WIT type name — that keeps a binding's constructed name from ever
     // colliding with a hand-written wrapper's type (the monotonic
     // `Mark = Int` wrapper vs the system-clock `instant` record). The
-    // mint is interface-qualified when the WIT leaf name collides, so the
-    // two `now`s become `MonotonicClockNow` / `SystemClockNow`.
-    let mint_name = if collides {
-        format!(
-            "{}{}",
-            kebab_to_pascal(ctx.iface_name),
-            kebab_to_pascal(name)
-        )
-    } else {
-        kebab_to_pascal(name)
-    };
+    // mint is the WIT name, never prefixed: the interface's folder is
+    // its module, so the two `now`s are `monotonic-clock.Now` and
+    // `system-clock.Now`.
+    let mint_name = kebab_to_pascal(name);
     let (ctor_return, mint) =
         binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?;
     let used_capability = collides;

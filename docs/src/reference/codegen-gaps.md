@@ -98,7 +98,7 @@ reason is a gap in the WIT→Canon emitter:
   constructors, and statics, and any function whose signature transitively
   mentions an `own<T>` / `borrow<T>` handle. Bindgen still emits the
   resource *types* as `Foo = Handle` newtypes, and hand-written wrappers
-  over them (as in `wasi:http`'s `types.can`) do compile.
+  over them (as in `wasi:http`'s `types/main.can`) do compile.
 - **bare `result` parameter** — a payloadless `result` as a *parameter*
   (see `wasi:cli/exit#exit`). A bare-`result` *return* decodes into an
   ordinary Canon `Result`.

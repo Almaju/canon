@@ -16,7 +16,7 @@ use std::sync::{Mutex, OnceLock};
 /// `Item::Function`s with `extern_wasm` populated, when the file is a
 /// binding file — recognized by *shape and path*, never by a header.
 /// `seed_urn` is the WIT interface URN the
-/// file's vendored path spells (`deps/<ns>/<name>@<ver>/<iface>.can`),
+/// file's vendored path spells (`deps/<ns>/<name>@<ver>/<iface>/main.can`),
 /// and `None` means the file is ordinary source and nothing is
 /// rewritten.
 ///
@@ -290,7 +290,7 @@ pub struct BundledPackage {
 /// One file inside a bundled package.
 #[derive(Debug, Clone, Copy)]
 pub struct BundledFile {
-    /// Path relative to the package root, e.g. `"clocks/monotonic_clock.can"`.
+    /// Path relative to the package root, e.g. `"wasi/clocks@0.3.3/monotonic-clock/main.can"`.
     /// Always uses `/` separators.
     pub path: &'static str,
     /// The file's source, embedded at build time via `include_str!`.
@@ -405,7 +405,7 @@ pub fn resolve_bundled_use(
         kebab_case(last)
     } else {
         // Already a snake_case or kebab-case path segment — use directly.
-        // This covers `use canon/wasi/clocks/monotonic_clock`.
+        // This covers `use canon/wasi/clocks/monotonic-clock`.
         (*last).to_string()
     };
     rel.push_str(&stem);
@@ -451,8 +451,8 @@ struct LoadCtx {
     /// bundled file path (`pkg.name + "/" + file.path`).
     seen_bundled: HashSet<String>,
     items: Vec<Item>,
-    /// The package each entry of `items` came from, index for index.
-    origins: Vec<Origin>,
+    /// Where each entry of `items` was declared, index for index.
+    homes: Vec<Home>,
     /// Every top-level name (type or function) defined by an item loaded
     /// so far — plus the names of the file currently being processed,
     /// which are registered *before* its references are resolved so that
@@ -474,10 +474,15 @@ struct LoadCtx {
     /// redefine the prelude type). Keeping the type view separate avoids a
     /// constructor of `Html` suppressing the `html.can` auto-load.
     defined_types: HashSet<String>,
-    /// `defined_types` for each vendored package, by its name: a
-    /// dependency's own type declarations, which its files resolve to
-    /// before anything outside the package.
-    dep_types: HashMap<String, HashSet<String>>,
+    /// Type declarations by the module that declares them: a file
+    /// resolves a name its own module declares before anything else.
+    module_types: HashSet<(Home, String)>,
+    /// The local package's root — the entry file's directory — from
+    /// which local modules are named.
+    local_root: PathBuf,
+    /// The local package's name, which spells its root module in a
+    /// qualified name: the project directory's name.
+    local_name: String,
     /// Lazily-built recursive file-stem indexes for local project trees,
     /// keyed by the directory the scan was rooted at. See
     /// `local_stem_index`.
@@ -494,9 +499,8 @@ struct LoadCtx {
     /// declared alongside others in an already-loaded file resolves
     /// fine, and only the finished module can tell the two apart.
     unnamed_decls: Vec<(String, Span, PathBuf)>,
-    /// Lazily-built declaration index over the local tree, rooted at the
-    /// project root (or the entry's directory). Only built when a
-    /// reference resolves nowhere.
+    /// Lazily-built declaration index over the local package, rooted at
+    /// `local_root`.
     local_decls: Option<HashMap<String, Vec<PathBuf>>>,
     /// User-authored sources accumulated during load (entry + transitive
     /// local imports). Mirrors `seen` but keeps each file's full
@@ -543,6 +547,13 @@ struct LoadCtx {
 /// beneath the project root.
 fn find_project_root(start: &Path) -> Option<PathBuf> {
     crate::install::find_project_root(start)
+}
+
+/// The local package's name: its directory's, as a qualifier spells it.
+fn local_package_name(root: &Path) -> String {
+    root.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// Loads a single-file program held in memory rather than on disk —
@@ -619,11 +630,11 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
-        origins: Vec::new(),
+        homes: Vec::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
-        dep_types: HashMap::new(),
+        module_types: HashSet::new(),
         local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
@@ -636,15 +647,18 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         project_root: None,
         deps_dir: None,
         bindgen_dir: None,
+        local_root: path.parent().unwrap_or_else(|| Path::new("")).to_path_buf(),
+        local_name: local_package_name(path.parent().unwrap_or_else(|| Path::new(""))),
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
+    let mut items = std::mem::take(&mut ctx.items);
+    qualify_names(&mut items, &mut ctx)?;
     let mut module = Module {
-        items: ctx.items,
+        items,
         span: Span::default(),
         wit: None,
     };
-    qualify_shadowed(&mut module.items, &ctx.origins)?;
     unnamed_decl_error(&module, &ctx.unnamed_decls)?;
     let (mut expand_errors, minted) = crate::monomorph::expand(&mut module);
     entry_items_start += minted;
@@ -679,17 +693,19 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
-        origins: Vec::new(),
+        homes: Vec::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
-        dep_types: HashMap::new(),
+        module_types: HashSet::new(),
         local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
         unnamed_decls: Vec::new(),
         local_decls: None,
         local_sources: Vec::new(),
+        local_root: dir.to_path_buf(),
+        local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
         project_root,
         deps_dir,
         bindgen_dir,
@@ -704,13 +720,13 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         source: source.clone(),
     });
     let mut entry_items_start = load_entry_source(&source, dir, &mut ctx, file_id_of(&canonical))?;
-    let span = Span::default();
+    let mut items = std::mem::take(&mut ctx.items);
+    qualify_names(&mut items, &mut ctx)?;
     let mut module = Module {
-        items: ctx.items,
-        span,
+        items,
+        span: Span::default(),
         wit: project_wit(ctx.project_root.as_deref())?,
     };
-    qualify_shadowed(&mut module.items, &ctx.origins)?;
     // Generic instantiation, then auto-await: insert implicit
     // `Expr::Await` nodes wherever a `Future<T>` value is used in a
     // position that expects `T`. Both run before the checker so type
@@ -771,14 +787,15 @@ fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> 
     resolve_new_syntax(&mut module);
 
     let other_items = module.items;
-    register_defined_names(&other_items, ctx, &Origin::Local);
+    let home = Home::local_root();
+    register_defined_names(&other_items, ctx, &home);
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
     inject_int_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&other_items, dir, &Origin::Local, ctx)?;
+    discover_references(&other_items, dir, &home, ctx)?;
     let start = ctx.items.len();
-    ctx.extend_items(other_items, Origin::Local);
+    ctx.extend_items(other_items, home);
     Ok(start)
 }
 
@@ -1174,30 +1191,21 @@ fn is_undiscoverable(name: &str) -> bool {
 /// Register every top-level name `items` defines into `ctx.defined`.
 /// Called *before* the same items' references are resolved so that
 /// self-references and mutually-referencing files terminate.
-fn register_defined_names(items: &[Item], ctx: &mut LoadCtx, origin: &Origin) {
+fn register_defined_names(items: &[Item], ctx: &mut LoadCtx, home: &Home) {
     for item in items {
         let name = match item {
             Item::TypeDef(td) => &td.name.name,
             Item::Function(f) => &f.name.name,
         };
         ctx.defined.insert(name.clone());
-        match origin {
-            Origin::Bundled(_) => {
-                ctx.defined_bundled.insert(name.clone());
+        if let Origin::Bundled(_) = home.origin {
+            ctx.defined_bundled.insert(name.clone());
+        }
+        if let Item::TypeDef(_) = item {
+            if home.origin == Origin::Local {
+                ctx.defined_types.insert(name.clone());
             }
-            Origin::Local => {
-                if let Item::TypeDef(_) = item {
-                    ctx.defined_types.insert(name.clone());
-                }
-            }
-            Origin::Dep(pkg) => {
-                if let Item::TypeDef(_) = item {
-                    ctx.dep_types
-                        .entry(pkg.clone())
-                        .or_default()
-                        .insert(name.clone());
-                }
-            }
+            ctx.module_types.insert((home.clone(), name.clone()));
         }
     }
 }
@@ -1365,8 +1373,8 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
         }
         Expr::FieldAccess { receiver, .. } => collect_expr_refs(receiver, skip, out),
         // A bare identifier is a parameter, already named by the
-        // signature — unless it is package-qualified, which names a
-        // declaration in another package.
+        // signature — unless it is qualified, which names a
+        // declaration in another module.
         Expr::Ident(id) if crate::ast::qualified_name(&id.name).is_some() => {
             add_ref(&id.name, id.span, skip, out);
         }
@@ -1414,62 +1422,51 @@ impl Found {
 /// `dir` is the referencing file's directory — the root of the local
 /// search. Loading a discovered file recursively discovers *its*
 /// references, so a single type reference pulls in the whole closure.
-fn discover_references(
-    items: &[Item],
-    dir: &Path,
-    origin: &Origin,
-    ctx: &mut LoadCtx,
-) -> Result<()> {
+fn discover_references(items: &[Item], dir: &Path, home: &Home, ctx: &mut LoadCtx) -> Result<()> {
     let mut refs = Refs::new();
     for item in items {
         collect_item_refs(item, &mut refs);
     }
     for (name, span) in refs {
-        if let Some((pkg, plain)) = crate::ast::qualified_name(&name) {
-            resolve_qualified(pkg, plain, span, ctx)?;
+        if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
+            resolve_qualified(qualifier, plain, span, ctx)?;
             continue;
         }
-        if is_undiscoverable(&name) || ctx.declares(origin, &name) {
+        if is_undiscoverable(&name) || ctx.declares(home, &name) {
             continue;
         }
-        resolve_reference(&name, span, dir, origin, ctx)?;
+        resolve_reference(&name, span, dir, home, ctx)?;
     }
     Ok(())
 }
 
-/// Load what `pkg.name` names: the declaration of `name` inside the
-/// package called `pkg` — the prelude, or a vendored dependency by
-/// the name segment of its `deps/<ns>/<name>@<version>/` directory.
-fn resolve_qualified(pkg: &str, name: &str, span: Span, ctx: &mut LoadCtx) -> Result<()> {
-    if pkg == PRELUDE {
-        let candidates = bundled_decl_matches(name, false);
-        if candidates.is_empty() {
-            return Err(CanonError::CheckError {
-                message: format!("the standard library declares no `{name}` (in `{pkg}.{name}`)"),
-                span,
-            });
+/// Load what `qualifier.name` names: the declarations of `name` in
+/// the modules the qualifier spells — a package (the prelude, a
+/// vendored dependency by the name segment of its
+/// `deps/<ns>/<name>@<version>/` directory, or the local package by
+/// its directory's name), a run of module folders, or both.
+fn resolve_qualified(qualifier: &str, name: &str, span: Span, ctx: &mut LoadCtx) -> Result<()> {
+    let wanted: Vec<&str> = qualifier.split('.').collect();
+    let mut matched: Vec<(Found, Home)> = Vec::new();
+    for found in ctx.declarers(name) {
+        let home = ctx.home_of(&found);
+        if ctx.spells(&home, &wanted) {
+            matched.push((found, home));
         }
-        for (bundled, file) in candidates {
-            let key = format!("{}/{}", bundled.name, file.path);
-            if ctx.seen_bundled.insert(key) {
-                load_bundled_source(bundled, file, ctx)?;
-            }
-        }
-        return Ok(());
     }
+    // The prelude's wrappers shadow its binding substrate here too.
+    if matched.iter().any(|(_, h)| !h.binding) {
+        matched.retain(|(_, h)| !h.binding);
+    }
+    if matched.is_empty() && qualifier == PRELUDE {
+        return Err(CanonError::CheckError {
+            message: format!("the standard library declares no `{name}` (in `{qualifier}.{name}`)"),
+            span,
+        });
+    }
+    let pkg = qualifier;
     let deps_dir = ctx.deps_dir.clone();
-    let paths: Vec<PathBuf> = ctx
-        .deps_decl_matches(name)
-        .into_iter()
-        .filter(|path| {
-            deps_dir
-                .as_deref()
-                .and_then(|root| vendored_pkg_for_file(path, root).ok().flatten())
-                .and_then(|p| p.qualifier)
-                .is_some_and(|q| q == pkg)
-        })
-        .collect();
-    if paths.is_empty() {
+    if matched.is_empty() && wanted.len() == 1 {
         let vendored = deps_dir.as_deref().is_some_and(|root| {
             fs::read_dir(root)
                 .into_iter()
@@ -1493,15 +1490,30 @@ fn resolve_qualified(pkg: &str, name: &str, span: Span, ctx: &mut LoadCtx) -> Re
                 format!("package `{pkg}` declares no `{name}` (in `{pkg}.{name}`)")
             } else {
                 format!(
-                    "`{pkg}.{name}` names a package that is not vendored: `{pkg}` is neither \
-                     the standard library (`canon`) nor a `deps/<ns>/{pkg}@<version>/`"
+                    "`{pkg}.{name}`: nothing declares `{name}` in a module or package called \
+                     `{pkg}` — neither a folder, the standard library (`canon`), nor a \
+                     `deps/<ns>/{pkg}@<version>/`"
                 )
             },
             span,
         });
     }
-    for path in paths {
-        load_into(&path, ctx)?;
+    if matched.is_empty() {
+        return Err(CanonError::CheckError {
+            message: format!("`{qualifier}.{name}`: no module `{qualifier}` declares `{name}`"),
+            span,
+        });
+    }
+    for (found, _) in matched {
+        match found {
+            Found::Local(path) => load_into(&path, ctx)?,
+            Found::Bundled(pkg, file) => {
+                let key = format!("{}/{}", pkg.name, file.path);
+                if ctx.seen_bundled.insert(key) {
+                    load_bundled_source(pkg, file, ctx)?;
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -1510,7 +1522,7 @@ fn resolve_reference(
     name: &str,
     span: Span,
     dir: &Path,
-    origin: &Origin,
+    home: &Home,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let mut found: Vec<Found> = Vec::new();
@@ -1568,6 +1580,15 @@ fn resolve_reference(
             unique.push(f);
         }
     }
+    // The prelude's wrappers shadow its binding substrate, however the
+    // candidate was reached.
+    let binding = |f: &Found| matches!(f, Found::Bundled(_, file) if urn_base_for_bundled_path(file.path).is_some());
+    if unique
+        .iter()
+        .any(|f| matches!(f, Found::Bundled(..)) && !binding(f))
+    {
+        unique.retain(|f| !binding(f));
+    }
 
     // How each candidate declares the name: a type definition, or only
     // constructor-family members for a type declared elsewhere.
@@ -1593,11 +1614,11 @@ fn resolve_reference(
                 .as_ref()
                 .is_some_and(|p| !p.type_bodies.is_empty())
         };
-        if (0..unique.len()).any(|i| packages[i] == *origin && defines_type(i)) {
+        if (0..unique.len()).any(|i| packages[i] == home.origin && defines_type(i)) {
             let mut own = Vec::new();
             let mut own_profiles = Vec::new();
             for (i, (f, p)) in unique.into_iter().zip(profiles).enumerate() {
-                if packages[i] == *origin {
+                if packages[i] == home.origin {
                     own.push(f);
                     own_profiles.push(p);
                 }
@@ -1614,7 +1635,7 @@ fn resolve_reference(
             if definers.len() > 1 {
                 let spellings: Vec<String> = definers
                     .iter()
-                    .map(|p| format!("{}.{name}", p.qualifier()))
+                    .map(|p| format!("{}.{name}", ctx.package_name(p)))
                     .collect();
                 return Err(CanonError::CheckError {
                     message: format!(
@@ -1625,6 +1646,30 @@ fn resolve_reference(
                     span,
                 });
             }
+        }
+    }
+
+    // Within a package, a module's own declaration shadows its other
+    // modules'; between those there is no precedence.
+    if unique.len() > 1 {
+        let homes: Vec<Home> = unique.iter().map(|f| ctx.home_of(f)).collect();
+        let own_module = |i: usize| {
+            homes[i] == *home
+                && profiles[i]
+                    .as_ref()
+                    .is_some_and(|p| !p.type_bodies.is_empty())
+        };
+        if distinct_bodies(&profiles) > 1 && (0..unique.len()).any(own_module) {
+            let mut own = Vec::new();
+            let mut own_profiles = Vec::new();
+            for (i, (f, p)) in unique.into_iter().zip(profiles).enumerate() {
+                if homes[i] == *home {
+                    own.push(f);
+                    own_profiles.push(p);
+                }
+            }
+            unique = own;
+            profiles = own_profiles;
         }
     }
 
@@ -1656,7 +1701,7 @@ fn resolve_reference(
             // Nothing named this. If a local file *declares* it, the
             // file-naming rule is why it was never read — note it for
             // `load_module` to confirm against the finished module.
-            if let Some(path) = ctx.local_decl_match(name, dir) {
+            if let Some(path) = ctx.local_decl_matches(name).into_iter().next() {
                 ctx.unnamed_decls.push((name.to_string(), span, path));
             }
             Ok(())
@@ -1707,16 +1752,29 @@ fn resolve_reference(
                 }
                 return Ok(());
             }
-            let labels: Vec<String> = unique.iter().map(Found::label).collect();
-            Err(CanonError::CheckError {
-                message: format!(
-                    "`{}` is declared differently by `{}` (names are unique within a \
-                     package — rename one side)",
-                    name,
-                    labels.join("`, `"),
-                ),
-                span,
-            })
+            let mut spellings: Vec<String> = Vec::new();
+            for (f, p) in unique.iter().zip(&profiles) {
+                let found_home = ctx.home_of(f);
+                for body in p.iter().flat_map(|p| &p.type_bodies) {
+                    let spelling = ctx.spelling(&found_home, name, body, false);
+                    if !spellings.contains(&spelling) {
+                        spellings.push(spelling);
+                    }
+                }
+            }
+            if spellings.len() < 2 {
+                let labels: Vec<String> = unique.iter().map(Found::label).collect();
+                return Err(CanonError::CheckError {
+                    message: format!(
+                        "`{}` is declared differently by `{}` (names are unique within a \
+                         module — rename one side)",
+                        name,
+                        labels.join("`, `"),
+                    ),
+                    span,
+                });
+            }
+            Err(module_ambiguity(name, &spellings, span))
         }
     }
 }
@@ -1772,33 +1830,30 @@ impl LoadCtx {
         index.get(name).cloned().unwrap_or_default()
     }
 
-    /// A local `.can` that declares `name`, for a reference that
-    /// resolved nowhere. Searches the same tree `local_stem_matches`
-    /// does — by declaration rather than by file stem, which is the
-    /// difference that made the file invisible in the first place.
-    fn local_decl_match(&mut self, name: &str, dir: &Path) -> Option<PathBuf> {
-        let root = dir.to_path_buf();
+    /// Every local `.can` that declares `name`, anywhere under the local
+    /// package's root — by declaration rather than by file stem, which
+    /// is what finds a file no reference can name.
+    fn local_decl_matches(&mut self, name: &str) -> Vec<PathBuf> {
+        let root = self.local_root.clone();
         let index = self
             .local_decls
             .get_or_insert_with(|| build_decl_index(&root, true));
-        index.get(name).and_then(|paths| paths.first()).cloned()
+        index.get(name).cloned().unwrap_or_default()
     }
 
-    /// Whether a reference to `name` from a file of `origin` needs no
-    /// discovery: a type the same package already declared, or a
-    /// method (a camelCase binding). A constructor declares nothing but
-    /// its bodies — `Model => Html` in the entry still needs the file
-    /// that declares `Html`, the prelude's or a sibling's — so a
-    /// function's PascalCase name never counts. A prelude declaration
-    /// never counts either: a constructor family spans files, and a
-    /// member loaded early must not hide its siblings (see
-    /// `defined_bundled`).
-    fn declares(&self, origin: &Origin, name: &str) -> bool {
-        let own_type = match origin {
-            Origin::Local => self.defined_types.contains(name),
-            Origin::Dep(pkg) => self.dep_types.get(pkg).is_some_and(|t| t.contains(name)),
-            Origin::Bundled(_) => false,
-        };
+    /// Whether a reference to `name` from a file at `home` needs no
+    /// discovery: a type its own module already declared, or a method
+    /// (a camelCase binding). A constructor declares nothing but its
+    /// bodies — `Model => Html` in the entry still needs the file that
+    /// declares `Html`, the prelude's or a sibling's — so a function's
+    /// PascalCase name never counts. A prelude declaration never counts
+    /// either: a constructor family spans files, and a member loaded
+    /// early must not hide its siblings (see `defined_bundled`).
+    fn declares(&self, home: &Home, name: &str) -> bool {
+        let own_type = !matches!(home.origin, Origin::Bundled(_))
+            && self
+                .module_types
+                .contains(&(home.clone(), name.to_string()));
         own_type
             || (self.defined.contains(name)
                 && !self.defined_bundled.contains(name)
@@ -1807,20 +1862,54 @@ impl LoadCtx {
 
     /// The package a resolved candidate belongs to.
     fn package_of(&self, found: &Found) -> Origin {
+        self.home_of(found).origin
+    }
+
+    /// Where a resolved candidate lives.
+    fn home_of(&self, found: &Found) -> Home {
         match found {
-            Found::Bundled(pkg, _) => Origin::Bundled(pkg.name),
-            Found::Local(path) => self
-                .deps_dir
-                .as_deref()
-                .and_then(|root| vendored_pkg_for_file(path, root).ok().flatten())
-                .and_then(|p| p.qualifier)
-                .map_or(Origin::Local, Origin::Dep),
+            Found::Bundled(pkg, file) => bundled_home(pkg, file),
+            Found::Local(path) => {
+                let canonical = path.canonicalize().unwrap_or_else(|_| path.clone());
+                let origin = self
+                    .deps_dir
+                    .as_deref()
+                    .and_then(|root| vendored_pkg_for_file(path, root).ok().flatten())
+                    .and_then(|p| p.qualifier)
+                    .map_or(Origin::Local, Origin::Dep);
+                self.home_in(canonical.parent().unwrap_or_else(|| Path::new("")), origin)
+            }
         }
     }
 
-    fn extend_items(&mut self, items: Vec<Item>, origin: Origin) {
-        self.origins
-            .extend(std::iter::repeat_n(origin, items.len()));
+    /// The home of a file of `origin` in directory `dir`: its module is
+    /// the folders between its package's root and `dir`.
+    fn home_in(&self, dir: &Path, origin: Origin) -> Home {
+        let deps_pkg_dir = self
+            .deps_dir
+            .as_deref()
+            .and_then(|root| dir.strip_prefix(root).ok())
+            .map(|rel| rel.components().skip(2).collect::<PathBuf>());
+        let rel = deps_pkg_dir
+            .or_else(|| {
+                let root = self.bindgen_dir.as_deref()?;
+                dir.strip_prefix(root).ok().map(Path::to_path_buf)
+            })
+            .or_else(|| {
+                dir.strip_prefix(&self.local_root)
+                    .ok()
+                    .map(Path::to_path_buf)
+            })
+            .unwrap_or_default();
+        Home {
+            origin,
+            binding: false,
+            module: module_segments(rel.iter().filter_map(|c| c.to_str())),
+        }
+    }
+
+    fn extend_items(&mut self, items: Vec<Item>, home: Home) {
+        self.homes.extend(std::iter::repeat_n(home, items.len()));
         self.items.extend(items);
     }
 
@@ -1969,7 +2058,7 @@ fn bundled_decl_index() -> &'static HashMap<String, Vec<(usize, usize)>> {
 /// Bundled files declaring `name`. A bundled package is two trees
 /// flattened into one namespace: hand-written wrappers (`src/`, no
 /// versioned package path) and generated bindings (`bindgen/`, a
-/// versioned `<ns>/<name>@<ver>/<iface>.can` path). When a name is
+/// versioned `<ns>/<name>@<ver>/<iface>/main.can` path). When a name is
 /// declared in both, the referrer's own tier wins: user code and
 /// wrappers see the wrapper (`Request` means the stdlib `Request`, not
 /// the raw resource newtype), while a bindings file referencing a
@@ -2018,26 +2107,28 @@ pub fn load_import_closure(items: &[Item], dir: &Path) -> Vec<Item> {
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
-        origins: Vec::new(),
+        homes: Vec::new(),
         defined: HashSet::new(),
         defined_bundled: HashSet::new(),
         defined_types: HashSet::new(),
-        dep_types: HashMap::new(),
+        module_types: HashSet::new(),
         local_stems: HashMap::new(),
         bindgen_decls: None,
         deps_decls: None,
         unnamed_decls: Vec::new(),
         local_decls: None,
         local_sources: Vec::new(),
+        local_root: dir.to_path_buf(),
+        local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
         project_root,
         deps_dir,
         bindgen_dir,
     };
-    register_defined_names(items, &mut ctx, &Origin::Local);
+    register_defined_names(items, &mut ctx, &Home::local_root());
     let _ = inject_json_prelude(items, &mut ctx);
     let _ = inject_html_prelude(items, &mut ctx);
     let _ = inject_string_prelude(items, &mut ctx);
-    let _ = discover_references(items, dir, &Origin::Local, &mut ctx);
+    let _ = discover_references(items, dir, &Home::local_root(), &mut ctx);
     ctx.items
 }
 
@@ -2080,6 +2171,7 @@ pub fn bundled_files_declaring(name: &str) -> Vec<&'static BundledFile> {
 fn discover_bundled_references(
     items: &[Item],
     current: &'static BundledFile,
+    home: &Home,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let referrer_is_bindgen = urn_base_for_bundled_path(current.path).is_some();
@@ -2105,7 +2197,11 @@ fn discover_bundled_references(
         if own.contains(name.as_str()) || is_undiscoverable(&name) {
             continue;
         }
-        let candidates = bundled_decl_matches(&name, referrer_is_bindgen);
+        if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
+            resolve_qualified(qualifier, plain, span, ctx)?;
+            continue;
+        }
+        let mut candidates = bundled_decl_matches(&name, referrer_is_bindgen);
         // All loaded → nothing to do; partially loaded → the missing
         // family members still load (each load below is seen-guarded).
         // See the mirror comment in `resolve_reference`.
@@ -2135,10 +2231,27 @@ fn discover_bundled_references(
                 // pipe, not a clash. Load every candidate when they're
                 // compatible; only genuinely divergent declarations
                 // error.
-                let profiles: Vec<Option<NameDeclProfile>> = candidates
+                let mut profiles: Vec<Option<NameDeclProfile>> = candidates
                     .iter()
                     .map(|(_, file)| name_decl_profile(file.source, &name))
                     .collect();
+                // A module's own declaration shadows its siblings'.
+                let own_module = |i: usize| {
+                    bundled_home(candidates[i].0, candidates[i].1) == *home
+                        && profiles[i]
+                            .as_ref()
+                            .is_some_and(|p| !p.type_bodies.is_empty())
+                };
+                if distinct_bodies(&profiles) > 1 && (0..candidates.len()).any(own_module) {
+                    let keep: Vec<bool> = candidates
+                        .iter()
+                        .map(|(pkg, file)| bundled_home(pkg, file) == *home)
+                        .collect();
+                    let mut k = keep.iter();
+                    candidates.retain(|_| *k.next().unwrap());
+                    let mut k = keep.iter();
+                    profiles.retain(|_| *k.next().unwrap());
+                }
                 let compatible = profiles.iter().all(|p| p.is_some()) && {
                     let mut bodies: Vec<&String> = Vec::new();
                     for p in profiles.iter().flatten() {
@@ -2155,18 +2268,17 @@ fn discover_bundled_references(
                     }
                     continue;
                 }
-                let labels: Vec<String> = candidates
-                    .iter()
-                    .map(|(pkg, file)| format!("{}/{}", pkg.name, file.path))
-                    .collect();
-                return Err(CanonError::CheckError {
-                    message: format!(
-                        "`{}` is ambiguous inside the bundled packages: it resolves to `{}`",
-                        name,
-                        labels.join("`, `"),
-                    ),
-                    span,
-                });
+                let mut spellings: Vec<String> = Vec::new();
+                for ((pkg, file), p) in candidates.iter().zip(&profiles) {
+                    let found_home = bundled_home(pkg, file);
+                    for body in p.iter().flat_map(|p| &p.type_bodies) {
+                        let spelling = ctx.spelling(&found_home, &name, body, false);
+                        if !spellings.contains(&spelling) {
+                            spellings.push(spelling);
+                        }
+                    }
+                }
+                return Err(module_ambiguity(&name, &spellings, span));
             }
         }
     }
@@ -2282,10 +2394,9 @@ pub fn file_id_of(path: &Path) -> u32 {
 /// project's `bindgen/`).
 struct DepsPkg {
     /// The path-derived WIT interface URN,
-    /// `"<ns>:<name>/<iface>@<version>"`, for a file sitting *directly*
-    /// in the package directory. WIT interfaces are flat within a
-    /// package, so only top-level files are binding files; files in
-    /// nested directories are ordinary vendored source and get `None`.
+    /// `"<ns>:<name>/<iface>@<version>"`, for an interface module's
+    /// `<iface>/main.can`; any other file is ordinary vendored source
+    /// and gets `None`.
     urn_base: Option<String>,
     /// The package's name segment — its qualifier in `name.Type` —
     /// for a file under `deps/`; the project's own `bindgen/` is not a
@@ -2373,10 +2484,7 @@ fn vendored_pkg_for_file(path: &Path, root: &Path) -> Result<Option<DepsPkg>> {
             span: Span::default(),
         });
     }
-    let urn_base = (components.len() == 3).then(|| {
-        let stem = components[2].trim_end_matches(".can").replace('_', "-");
-        format!("{ns}:{name}/{stem}@{version}")
-    });
+    let urn_base = interface_of(&components).map(|iface| format!("{ns}:{name}/{iface}@{version}"));
     Ok(Some(DepsPkg {
         urn_base,
         qualifier: Some(name.to_string()),
@@ -2385,22 +2493,28 @@ fn vendored_pkg_for_file(path: &Path, root: &Path) -> Result<Option<DepsPkg>> {
 
 /// Derive the binding-base URN a *bundled* file's package-relative path
 /// spells, when it has the versioned shape
-/// `<ns>/<name>@<version>/<iface>.can`. Lenient counterpart of
+/// `<ns>/<name>@<version>/<iface>/main.can`. Lenient counterpart of
 /// [`vendored_pkg_for_file`]: the bundled tree ships with the compiler,
 /// so a non-versioned path is simply an ordinary source file, never an
 /// error.
 pub(crate) fn urn_base_for_bundled_path(rel: &str) -> Option<String> {
     let components: Vec<&str> = rel.split('/').collect();
-    if components.len() != 3 {
-        return None;
-    }
-    let (ns, dir, file) = (components[0], components[1], components[2]);
+    let iface = interface_of(&components)?;
+    let (ns, dir) = (components[0], components[1]);
     let (name, version) = dir.split_once('@')?;
     if !valid_pkg_seg(ns) || !valid_pkg_seg(name) || !valid_pkg_version(version) {
         return None;
     }
-    let stem = file.strip_suffix(".can")?.replace('_', "-");
-    Some(format!("{ns}:{name}/{stem}@{version}"))
+    Some(format!("{ns}:{name}/{iface}@{version}"))
+}
+
+/// The WIT interface a versioned package path's file binds: each
+/// interface is a module, `<ns>/<name>@<version>/<iface>/main.can`.
+fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
+    match components {
+        [_, _, iface, "main.can"] if valid_pkg_seg(iface) => Some(iface),
+        _ => None,
+    }
 }
 
 fn load_source(
@@ -2425,12 +2539,13 @@ fn load_source(
     resolve_new_syntax(&mut module);
 
     let other_items = module.items;
-    register_defined_names(&other_items, ctx, &origin);
+    let home = ctx.home_in(dir, origin);
+    register_defined_names(&other_items, ctx, &home);
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&other_items, dir, &origin, ctx)?;
-    ctx.extend_items(other_items, origin);
+    discover_references(&other_items, dir, &home, ctx)?;
+    ctx.extend_items(other_items, home);
     Ok(())
 }
 
@@ -2443,14 +2558,15 @@ fn load_bundled_source(
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let other_items = parsed_bundled_items(current)?;
-    register_defined_names(&other_items, ctx, &Origin::Bundled(pkg.name));
+    let home = bundled_home(pkg, current);
+    register_defined_names(&other_items, ctx, &home);
     // Stdlib files render through `-> String` too (`web/html.can`'s
     // escaping, `time/now.can`'s padding) — the same prelude rule
     // applies to them. `seen_bundled` already holds `string.can`'s own
     // key by the time its items get here, so this terminates.
     inject_string_prelude(&other_items, ctx)?;
-    discover_bundled_references(&other_items, current, ctx)?;
-    ctx.extend_items(other_items, Origin::Bundled(pkg.name));
+    discover_bundled_references(&other_items, current, &home, ctx)?;
+    ctx.extend_items(other_items, home);
     Ok(())
 }
 
@@ -2496,19 +2612,24 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
 }
 
 // ---------------------------------------------------------------------------
-// Package-qualified names
+// Modules and qualified names
 // ---------------------------------------------------------------------------
 //
-// A name resolves within its own package before anything outside it,
-// so a project's `Key` shadows the prelude's. The loaded module is one
+// A module is a folder, and a package is the root folder of a tree of
+// them. Two modules may declare the same name; two declarations with
+// the same body are one type wherever they sit (`Length = Int` in
+// map.can and set.can). A name resolves within its own module first,
+// then the rest of its package, where no module takes precedence, then
+// other packages, which are all equal too. The loaded module is one
 // flat item list, though, and the checker keys everything by name — so
-// once every file is in, each declaration the module holds under a
-// contested name is given one internal spelling: the project's keeps
-// the plain name, and a foreign package's becomes its qualified name,
-// `canon.Key`, exactly as a reference spells it. References follow:
-// inside the package that declares it and from any other foreign
-// package that reaches it. A qualified spelling written for a name
-// nothing shadows is an error — the plain name is the one form.
+// once every file is in, each declaration under a contested name is
+// given one internal spelling, exactly as a reference spells it: the
+// shortest run of folders, ending at its own, that tells it from the
+// other declarations of the name in its package (`monotonic-clock.Now`),
+// behind its package's name when another package declares the name
+// too (`canon.Key`). References follow. A qualified spelling other
+// than that one is an error — the plain name, when nothing contests
+// it, is the one form.
 
 /// Where an item came from: the project itself (its `src/` and
 /// `bindgen/`), a bundled package, or a vendored dependency by name.
@@ -2519,100 +2640,362 @@ enum Origin {
     Dep(String),
 }
 
-impl Origin {
-    /// The package's spelling in a qualified name.
-    fn qualifier(&self) -> &str {
-        match self {
-            Origin::Local => "",
-            Origin::Bundled(name) => name.rsplit('/').next().unwrap_or(name),
-            Origin::Dep(name) => name,
+/// Where an item was declared: its package; whether it sits in the
+/// prelude's binding tier, which its wrappers shadow; and its module,
+/// the folders from the package's root to its file, versions dropped.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct Home {
+    origin: Origin,
+    binding: bool,
+    module: Vec<String>,
+}
+
+impl Home {
+    /// The local package's root module — where the entry file sits.
+    fn local_root() -> Home {
+        Home {
+            origin: Origin::Local,
+            binding: false,
+            module: Vec::new(),
         }
+    }
+
+    /// Whether `other` is in the same package and tier.
+    fn same_group(&self, other: &Home) -> bool {
+        self.origin == other.origin && self.binding == other.binding
     }
 }
 
-fn qualify_shadowed(items: &mut [Item], origins: &[Origin]) -> Result<()> {
-    let mut declared: HashMap<&Origin, HashSet<&str>> = HashMap::new();
-    for (item, origin) in items.iter().zip(origins) {
-        if let Item::TypeDef(td) = item {
-            declared
-                .entry(origin)
-                .or_default()
-                .insert(td.name.name.as_str());
+/// Folder names as a qualifier spells them: `clocks@0.3.3` is `clocks`.
+fn module_segments<'a>(folders: impl Iterator<Item = &'a str>) -> Vec<String> {
+    folders
+        .map(|f| f.split('@').next().unwrap_or(f).to_string())
+        .collect()
+}
+
+fn bundled_home(pkg: &'static BundledPackage, file: &'static BundledFile) -> Home {
+    let folders = file.path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    Home {
+        origin: Origin::Bundled(pkg.name),
+        binding: urn_base_for_bundled_path(file.path).is_some(),
+        module: module_segments(folders.split('/').filter(|f| !f.is_empty())),
+    }
+}
+
+/// How many different type bodies the candidates declare.
+fn distinct_bodies(profiles: &[Option<NameDeclProfile>]) -> usize {
+    let mut bodies: Vec<&String> = profiles
+        .iter()
+        .flatten()
+        .flat_map(|p| &p.type_bodies)
+        .collect();
+    bodies.sort();
+    bodies.dedup();
+    bodies.len()
+}
+
+fn module_ambiguity(name: &str, spellings: &[String], span: Span) -> CanonError {
+    let mut spellings = spellings.to_vec();
+    spellings.sort();
+    CanonError::CheckError {
+        message: format!(
+            "`{name}` is ambiguous: more than one module declares it — write `{}`",
+            spellings.join("` or `")
+        ),
+        span,
+    }
+}
+
+/// The declarations of a name in one package and tier: each body once
+/// per module that declares it.
+type Census = Vec<(String, Vec<String>)>;
+
+impl LoadCtx {
+    /// A package's spelling in a qualified name.
+    fn package_name(&self, origin: &Origin) -> String {
+        match origin {
+            Origin::Local => self.local_name.clone(),
+            Origin::Bundled(name) => name.rsplit('/').next().unwrap_or(name).to_string(),
+            Origin::Dep(name) => name.clone(),
         }
     }
-    let declarers = |name: &str| -> Vec<&Origin> {
-        let mut out: Vec<&Origin> = declared
-            .iter()
-            .filter(|(_, names)| names.contains(name))
-            .map(|(origin, _)| *origin)
+
+    /// Every file that declares `name`, loaded or not: the local
+    /// package, the project's bindings, vendored packages, the prelude.
+    fn declarers(&mut self, name: &str) -> Vec<Found> {
+        let mut found: Vec<Found> = Vec::new();
+        let local = self.local_decl_matches(name);
+        let bindgen = self.bindgen_decl_matches(name);
+        let deps = self.deps_decl_matches(name);
+        for path in local.into_iter().chain(bindgen).chain(deps) {
+            let f = match bundled_twin(&path) {
+                Some((pkg, file)) => Found::Bundled(pkg, file),
+                None => Found::Local(path),
+            };
+            if !found.iter().any(|g| g.label() == f.label()) {
+                found.push(f);
+            }
+        }
+        for (pkg, file) in bundled_decl_matches(name, true)
+            .into_iter()
+            .chain(bundled_decl_matches(name, false))
+        {
+            let f = Found::Bundled(pkg, file);
+            if !found.iter().any(|g| g.label() == f.label()) {
+                found.push(f);
+            }
+        }
+        found
+    }
+
+    /// Whether the qualifier `wanted` reaches a declaration at `home`:
+    /// it ends with the declaration's own folders, or names its package
+    /// and then ends with them.
+    fn spells(&self, home: &Home, wanted: &[&str]) -> bool {
+        let package = self.package_name(&home.origin);
+        let ends = |path: &[String], tail: &[&str]| {
+            path.len() >= tail.len()
+                && path[path.len() - tail.len()..]
+                    .iter()
+                    .zip(tail)
+                    .all(|(a, b)| a == b)
+        };
+        let full: Vec<String> = std::iter::once(package.clone())
+            .chain(home.module.iter().cloned())
             .collect();
-        out.sort_by_key(|o| o.qualifier().to_string());
-        out
-    };
-    // The internal spelling of `name` as `origin` declares it.
-    let internal = |origin: &Origin, name: &str| -> String {
-        if *origin == Origin::Local || declarers(name).len() < 2 {
+        ends(&full, wanted)
+            || (wanted.first() == Some(&package.as_str()) && ends(&home.module, &wanted[1..]))
+    }
+
+    /// The declarations of `name` in `home`'s package and tier.
+    fn census(&mut self, home: &Home, name: &str) -> Census {
+        let files: Vec<(Found, Home)> = self
+            .declarers(name)
+            .into_iter()
+            .map(|f| {
+                let h = self.home_of(&f);
+                (f, h)
+            })
+            .filter(|(_, h)| h.same_group(home))
+            .collect();
+        let mut census: Census = Vec::new();
+        if files.len() < 2 {
+            return census;
+        }
+        for (f, h) in files {
+            let profile = match &f {
+                Found::Local(p) => fs::read_to_string(p)
+                    .ok()
+                    .and_then(|src| name_decl_profile(&src, name)),
+                Found::Bundled(_, file) => name_decl_profile(file.source, name),
+            };
+            for body in profile.into_iter().flat_map(|p| p.type_bodies) {
+                if !census.iter().any(|(b, m)| *b == body && *m == h.module) {
+                    census.push((body, h.module.clone()));
+                }
+            }
+        }
+        census
+    }
+
+    /// The declarations in `census` that tell `body` at `home` apart:
+    /// another body, in another module. Two bodies in one module are a
+    /// clash the loader reports, never a reason to qualify.
+    fn rivals(home: &Home, body: &str, census: &Census) -> Vec<Vec<String>> {
+        census
+            .iter()
+            .filter(|(b, m)| b != body && *m != home.module)
+            .map(|(_, m)| m.clone())
+            .collect()
+    }
+
+    /// How the declaration of `name` with `body` at `home` is spelled:
+    /// the shortest run of folders ending at its own that no other
+    /// declaration in `census` ends with, behind its package's name
+    /// when `cross` (another package declares the name too).
+    fn spelling_in(
+        &self,
+        home: &Home,
+        name: &str,
+        body: &str,
+        census: &Census,
+        cross: bool,
+    ) -> String {
+        let package = self.package_name(&home.origin);
+        let full = |module: &[String]| -> Vec<String> {
+            std::iter::once(package.clone())
+                .chain(module.iter().cloned())
+                .collect()
+        };
+        let mut segments: Vec<String> = Vec::new();
+        let rivals = LoadCtx::rivals(home, body, census);
+        if !rivals.is_empty() {
+            let mine = full(&home.module);
+            let others: Vec<Vec<String>> = rivals.iter().map(|m| full(m)).collect();
+            segments = (1..=mine.len())
+                .map(|k| mine[mine.len() - k..].to_vec())
+                .find(|tail| !others.iter().any(|o| o.ends_with(tail)))
+                .unwrap_or(mine);
+        }
+        if cross && segments.first() != Some(&package) {
+            segments.insert(0, package);
+        }
+        if segments.is_empty() {
             name.to_string()
         } else {
-            format!("{}.{name}", origin.qualifier())
+            format!("{}.{name}", segments.join("."))
         }
+    }
+
+    fn spelling(&mut self, home: &Home, name: &str, body: &str, cross: bool) -> String {
+        let census = self.census(home, name);
+        self.spelling_in(home, name, body, &census, cross)
+    }
+}
+
+/// Give every loaded declaration its internal spelling, and every
+/// reference the spelling of the declaration it resolves to.
+fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> Result<()> {
+    let homes = std::mem::take(&mut ctx.homes);
+    // Each name's loaded declarations, one per package, tier and body.
+    let mut declared: HashMap<String, Vec<(Home, String)>> = HashMap::new();
+    for (item, home) in items.iter().zip(&homes) {
+        if let Item::TypeDef(td) = item {
+            let body = crate::ast::type_def_canonical(td);
+            let entry = declared.entry(td.name.name.clone()).or_default();
+            if !entry.iter().any(|(h, b)| h.same_group(home) && *b == body) {
+                entry.push((home.clone(), body));
+            }
+        }
+    }
+    // Each declaration's spelling.
+    let mut spelled: HashMap<(String, usize), String> = HashMap::new();
+    let mut names: Vec<&String> = declared.keys().collect();
+    names.sort();
+    for name in names {
+        let decls = &declared[name];
+        for (i, (home, body)) in decls.iter().enumerate() {
+            let census = ctx.census(home, name);
+            let cross =
+                home.origin != Origin::Local && decls.iter().any(|(h, _)| h.origin != home.origin);
+            let spelling = ctx.spelling_in(home, name, body, &census, cross);
+            spelled.insert((name.clone(), i), spelling);
+        }
+    }
+    let spelling_of = |name: &str, i: usize| spelled[&(name.to_string(), i)].clone();
+
+    // The declaration a plain `name` written at `from` resolves to.
+    let resolve = |from: &Home, name: &str, span: Span| -> Result<Option<String>> {
+        let Some(decls) = declared.get(name) else {
+            return Ok(None);
+        };
+        let pick = |group: Vec<usize>| -> Result<Option<String>> {
+            if let Some(&i) = group.iter().find(|&&i| decls[i].0.module == from.module) {
+                return Ok(Some(spelling_of(name, i)));
+            }
+            match group.as_slice() {
+                [i] => Ok(Some(spelling_of(name, *i))),
+                [] => Ok(None),
+                _ => Err(module_ambiguity(
+                    name,
+                    &group
+                        .iter()
+                        .map(|&i| spelling_of(name, i))
+                        .collect::<Vec<_>>(),
+                    span,
+                )),
+            }
+        };
+        let own: Vec<usize> = (0..decls.len())
+            .filter(|&i| decls[i].0.same_group(from))
+            .collect();
+        if !own.is_empty() {
+            return pick(own);
+        }
+        let tier: Vec<usize> = (0..decls.len())
+            .filter(|&i| decls[i].0.origin == from.origin)
+            .collect();
+        if !tier.is_empty() {
+            return pick(tier);
+        }
+        let mut foreign: Vec<usize> = (0..decls.len()).collect();
+        if foreign.iter().any(|&i| !decls[i].0.binding) {
+            foreign.retain(|&i| !decls[i].0.binding);
+        }
+        Ok(match foreign.as_slice() {
+            [i] => Some(spelling_of(name, *i)),
+            _ => None,
+        })
     };
-    let mut renames: HashMap<&Origin, HashMap<String, String>> = HashMap::new();
-    for (item, origin) in items.iter().zip(origins) {
+
+    // One rename map per module: a name means the same declaration
+    // throughout it, field names included.
+    let mut maps: HashMap<&Home, HashMap<String, String>> = HashMap::new();
+    for (item, home) in items.iter().zip(&homes) {
+        let map = maps.entry(home).or_default();
         let mut names: Refs = Refs::new();
         collect_item_refs(item, &mut names);
         if let Item::TypeDef(td) = item {
-            names.insert(td.name.name.clone(), td.name.span);
+            let body = crate::ast::type_def_canonical(td);
+            let name = &td.name.name;
+            if let Some(i) = declared[name]
+                .iter()
+                .position(|(h, b)| h.same_group(home) && *b == body)
+            {
+                map.insert(name.clone(), spelling_of(name, i));
+            }
         }
         for (name, span) in names {
-            if let Some((pkg, plain)) = crate::ast::qualified_name(&name) {
-                let Some(target) = declarers(plain)
-                    .into_iter()
-                    .find(|o| o.qualifier() == pkg)
-                    .cloned()
-                else {
-                    return Err(CanonError::CheckError {
-                        message: format!("`{pkg}` declares no `{plain}` (in `{name}`)"),
-                        span,
-                    });
+            if let Some((qualifier, plain)) = crate::ast::qualified_name(&name) {
+                let Some(decls) = declared.get(plain) else {
+                    continue;
                 };
-                if internal(&target, plain) != name {
-                    return Err(CanonError::CheckError {
-                        message: format!(
+                if (0..decls.len()).any(|i| spelling_of(plain, i) == name) {
+                    continue;
+                }
+                let wanted: Vec<&str> = qualifier.split('.').collect();
+                let reached: Vec<usize> = (0..decls.len())
+                    .filter(|&i| ctx.spells(&decls[i].0, &wanted))
+                    .collect();
+                let one = match reached.as_slice() {
+                    [] => {
+                        return Err(CanonError::CheckError {
+                            message: format!("`{qualifier}` declares no `{plain}` (in `{name}`)"),
+                            span,
+                        })
+                    }
+                    [i] => spelling_of(plain, *i),
+                    _ => {
+                        let spellings: Vec<String> =
+                            reached.iter().map(|&i| spelling_of(plain, i)).collect();
+                        return Err(module_ambiguity(&name, &spellings, span));
+                    }
+                };
+                return Err(CanonError::CheckError {
+                    message: if one == plain {
+                        format!(
                             "`{name}`: nothing shadows `{plain}`, so the plain name is its \
                              one spelling — write `{plain}`"
-                        ),
-                        span,
-                    });
-                }
+                        )
+                    } else {
+                        format!("`{name}` is spelled `{one}`: the shortest qualifier is its one spelling")
+                    },
+                    span,
+                });
+            }
+            if map.contains_key(&name) {
                 continue;
             }
-            if *origin == Origin::Local {
-                continue;
-            }
-            let own = declared
-                .get(origin)
-                .is_some_and(|d| d.contains(name.as_str()));
-            let target = if own {
-                origin.clone()
-            } else {
-                let foreign: Vec<&Origin> = declarers(&name)
-                    .into_iter()
-                    .filter(|o| **o != Origin::Local && *o != origin)
-                    .collect();
-                match foreign.as_slice() {
-                    [one] => (*one).clone(),
-                    _ => continue,
-                }
-            };
-            let spelling = internal(&target, &name);
-            if spelling != name {
-                renames.entry(origin).or_default().insert(name, spelling);
+            if let Some(spelling) = resolve(home, &name, span)? {
+                map.insert(name, spelling);
             }
         }
     }
-    for (item, origin) in items.iter_mut().zip(origins) {
-        if let Some(map) = renames.get(origin) {
+    for map in maps.values_mut() {
+        map.retain(|from, to| from != to);
+    }
+    for (item, home) in items.iter_mut().zip(&homes) {
+        if let Some(map) = maps.get(home).filter(|m| !m.is_empty()) {
             rename_item(item, map);
         }
     }
