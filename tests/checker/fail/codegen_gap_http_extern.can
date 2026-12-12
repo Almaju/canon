@@ -1,4 +1,4 @@
 Request => Response {
-    Now()
+    Stdin()
     Status(200) -> Response(Body("x") * Headers())
 }
