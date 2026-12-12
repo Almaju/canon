@@ -765,20 +765,19 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
 }
 
 /// The WIT a project's bindings import: each source directly under its
-/// `wit/`, parsed as `canon install` parses it and merged over the
-/// vendored WASI. `None` when the project declares none.
+/// `wit/` and its dependencies', parsed as `canon install` parses it and
+/// merged over the vendored WASI. `None` when the project declares none.
 fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::Resolve>>> {
-    let Some(dir) = root.map(|r| r.join("wit")).filter(|d| d.is_dir()) else {
+    let Some(root) = root else {
         return Ok(None);
     };
-    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
-        .map(|it| it.filter_map(|e| e.ok().map(|e| e.path())).collect())
-        .unwrap_or_default();
-    entries.retain(|p| {
-        !p.file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
-    });
-    entries.sort();
+    let entries = crate::install::import_paths(root).map_err(|e| CanonError::CheckError {
+        message: e.0,
+        span: Span::default(),
+    })?;
+    if entries.is_empty() {
+        return Ok(None);
+    }
     let mut resolve = crate::codegen::vendored_resolve().clone();
     for entry in &entries {
         let wit_error = |err: String| CanonError::CheckError {
@@ -1794,7 +1793,14 @@ impl LoadCtx {
             .deps_dir
             .as_deref()
             .and_then(|root| dir.strip_prefix(root).ok())
-            .map(|rel| rel.components().skip(2).collect::<PathBuf>());
+            .map(|rel| {
+                // A dependency's `bindgen/` is its package root, as a
+                // project's is.
+                let inner: PathBuf = rel.components().skip(2).collect();
+                inner
+                    .strip_prefix("bindgen")
+                    .map_or(inner.clone(), Path::to_path_buf)
+            });
         let rel = deps_pkg_dir
             .or_else(|| {
                 let root = self.bindgen_dir.as_deref()?;
@@ -2410,7 +2416,12 @@ fn vendored_pkg_for_file(path: &Path, root: &Path) -> Result<Option<DepsPkg>> {
             span: Span::default(),
         });
     }
-    let urn_base = interface_of(&components).map(|iface| format!("{ns}:{name}/{iface}@{version}"));
+    // A dependency's own bindings sit under its `bindgen/`, laid out as
+    // a project's are.
+    let urn_base = match &components[2..] {
+        ["bindgen", binding @ ..] => urn_base_for_bundled_path(&binding.join("/")),
+        _ => interface_of(&components).map(|iface| format!("{ns}:{name}/{iface}@{version}")),
+    };
     Ok(Some(DepsPkg {
         urn_base,
         qualifier: Some(name.to_string()),

@@ -1928,10 +1928,7 @@ fn auto_install(file_path: &str) -> bool {
         Ok(canon::install::EnsureOutcome::UpToDate) => true,
         Ok(canon::install::EnsureOutcome::Installed(outcome)) => {
             if !outcome.written.is_empty() {
-                eprintln!(
-                    "installed {} binding file(s) into bindgen/",
-                    outcome.written.len()
-                );
+                eprintln!("installed {} binding file(s)", outcome.written.len());
             }
             for note in &outcome.skipped {
                 eprintln!("skipped: {}", note);

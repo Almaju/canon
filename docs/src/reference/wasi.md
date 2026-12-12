@@ -38,11 +38,17 @@ my-app/
 Then materialize the bindings:
 
 ```sh
-canon install          # writes bindgen/wasi/<pkg>@<version>/<interface>.can
+canon install          # writes bindgen/wasi/<pkg>@<version>/<interface>/main.can
 ```
 
 (`canon build`, `run`, `check`, and `test` do this automatically when
 the bindings are missing or stale.)
+
+A dependency carries the WIT its own bindings import: `canon add`
+vendors its `wit/` beside its sources, and `canon install` writes those
+bindings into the dependency's own `bindgen/`, so its sources import
+them by the path they use in its repository, and a program built on it
+imports the dependency's interfaces.
 
 Each generated file is pure source, no header. The versioned directory
 name carries the interface's package and version, and the loader

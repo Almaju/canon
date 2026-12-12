@@ -294,3 +294,47 @@ fn resources_records_and_variants_round_trip() {
         "no such database\n[select=a,b,n=-7,flag=True,nothing=null]\n"
     );
 }
+
+/// A dependency carries the WIT its bindings import: vendored with its
+/// `wit/` (`deps/<ns>/<name>@<version>/wit/`), it gets its own
+/// `bindgen/`, imported in its sources as in its own repository, and
+/// the program built from it imports the dependency's interface.
+#[test]
+fn a_dependency_brings_its_own_wit() {
+    let root = tmpdir("dep-wit");
+    let dep = root.join("deps").join("acme").join("greet@1.0.0");
+    fs::create_dir_all(dep.join("wit")).expect("create dep wit dir");
+    fs::write(
+        dep.join("wit").join("greet.wit"),
+        "package acme:greet@0.1.0;\n\ninterface greet {\n    hello: func(name: string) -> string;\n}\n",
+    )
+    .expect("write dep wit");
+    fs::write(
+        dep.join("greeting.can"),
+        "Hello <- acme.greet.greet\n\nGreeting = Hello\n\nString => Greeting {\n    String -> Hello\n}\n",
+    )
+    .expect("write dep source");
+    fs::write(
+        root.join("main.can"),
+        "Greeting <- greet\n\nUnit => Program {\n    Greeting(\"Ada\") -> Print\n    Ok()\n}\n",
+    )
+    .expect("write main");
+    assert_builds(&root);
+    assert!(
+        dep.join("bindgen/acme/greet@0.1.0/greet/main.can")
+            .is_file(),
+        "the dependency's bindings are installed into its own `bindgen/`"
+    );
+    let printed = run_on_host(&root, |linker| {
+        linker
+            .instance("acme:greet/greet@0.1.0")?
+            .func_new("hello", |_, _, params, results| {
+                let Val::String(name) = &params[0] else {
+                    unreachable!()
+                };
+                results[0] = Val::String(format!("hello, {name}"));
+                Ok(())
+            })
+    });
+    assert_eq!(printed, "hello, Ada\n");
+}

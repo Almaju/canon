@@ -69,6 +69,12 @@ fn upstream(dir: &Path) -> PathBuf {
         "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
     )
     .unwrap();
+    fs::create_dir_all(upstream.join("wit")).unwrap();
+    fs::write(
+        upstream.join("wit").join("echo.wit"),
+        "package acme:echo@0.1.0;\n\ninterface echo {\n    echo: func(s: string) -> string;\n}\n",
+    )
+    .unwrap();
     git(&upstream, &["init", "--quiet", "--initial-branch=main"]);
     git(&upstream, &["add", "."]);
     git(&upstream, &["commit", "--quiet", "-m", "greet"]);
@@ -137,6 +143,10 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     assert!(
         project.join("deps/acme/greet@1.2.0/shouted.can").is_file(),
         "the tag's `src/` is vendored under the URL's last two segments"
+    );
+    assert!(
+        project.join("deps/acme/greet@1.2.0/wit/echo.wit").is_file(),
+        "the tag's `wit/` is vendored beside its sources"
     );
     assert!(
         String::from_utf8_lossy(&add.stdout).starts_with("added acme/greet@1.2.0 -> "),
