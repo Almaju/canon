@@ -354,11 +354,9 @@ pub(super) struct FuncInfo {
     /// pass its pointer as an extra last arg, and decode the result
     /// according to `shape` after the call.
     pub(super) indirect_return: Option<IndirectReturnShape>,
-    /// Per-component-parameter conversion flags for extern functions
-    /// (empty for user body functions): true where the WIT-informed
-    /// lowering narrowed Canon's i64 `Int` slot to core i32, so the
-    /// call site must `i32.wrap_i64` that argument.
-    pub(super) narrow_params: Vec<bool>,
+    /// Per-component-parameter lowering for extern functions (empty
+    /// for user body functions); see `ParamLowering`.
+    pub(super) param_lowering: Vec<ParamLowering>,
     /// `Some(signed)` when the extern's result narrowed from i64 to
     /// i32 — the call site extends back to Canon's i64.
     pub(super) narrow_result_signed: Option<bool>,

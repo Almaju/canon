@@ -55,7 +55,7 @@ mod web;
 
 use extern_imports::{
     collect_extern_imports, func_input_types, fused_imports, in_wit_order, is_self_ctor,
-    ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
+    ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape, ParamLowering,
 };
 use http::generate_http_core_module;
 use strings::{extra_locals_decl, max_arm_depth, FuncInfo, LocalScope, StringTable};
@@ -652,7 +652,7 @@ impl<'m> WasmGen<'m> {
                     component::program_resolve(self.ast),
                     &self.type_defs,
                 )),
-                narrow_params: ext.narrow_params.clone(),
+                param_lowering: ext.param_lowering.clone(),
                 narrow_result_signed: ext.narrow_result_signed,
                 indirect_return: ext.indirect_return.clone(),
                 bare_result: ext.bare_result,
@@ -741,7 +741,7 @@ impl<'m> WasmGen<'m> {
                     type_idx,
                     result_ty,
                     input_types: func_input_types(func),
-                    narrow_params: Vec::new(),
+                    param_lowering: Vec::new(),
                     narrow_result_signed: None,
                     indirect_return: None,
                     bare_result: false,

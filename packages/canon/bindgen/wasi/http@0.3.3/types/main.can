@@ -1,5 +1,7 @@
 Duration <- wasi.clocks.types
 
+Append = Unit
+
 Clone = Fields
 
 DNSErrorPayload = DNSErrorPayloadInfoCode * DNSErrorPayloadRcode
@@ -217,6 +219,10 @@ MethodTrace = Unit
 
 Request = Handle
 
+FieldName * FieldValue * Fields => Result<Append, HeaderError> {
+    "[method]fields.append"
+}
+
 RequestOptions = Handle
 
 Fields => Clone {
@@ -285,31 +291,31 @@ Request => GetMethod {
     "[method]request.get-method"
 }
 
-SetStatusCode = Unit
+Set = Unit
 
 Request => GetOptions {
     "[method]request.get-options"
 }
 
-StatusCode = Int
+SetStatusCode = Unit
 
 Request => GetPathWithQuery {
     "[method]request.get-path-with-query"
 }
 
-TLSAlertReceivedPayload = TLSAlertReceivedPayloadAlertId * TLSAlertReceivedPayloadAlertMessage
+StatusCode = Int
 
 Request => GetScheme {
     "[method]request.get-scheme"
 }
 
-TLSAlertReceivedPayloadAlertId = Option<Int>
+TLSAlertReceivedPayload = TLSAlertReceivedPayloadAlertId * TLSAlertReceivedPayloadAlertMessage
 
 Response => GetStatusCode {
     "[method]response.get-status-code"
 }
 
-TLSAlertReceivedPayloadAlertMessage = Option<String>
+TLSAlertReceivedPayloadAlertId = Option<Int>
 
 FieldName * Fields => Has {
     "[method]fields.has"
@@ -317,6 +323,12 @@ FieldName * Fields => Has {
 
 Unit => RequestOptions {
     "[constructor]request-options"
+}
+
+TLSAlertReceivedPayloadAlertMessage = Option<String>
+
+FieldName * Fields * List<FieldValue> => Result<Set, HeaderError> {
+    "[method]fields.set"
 }
 
 Trailers = Fields

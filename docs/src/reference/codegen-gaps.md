@@ -20,11 +20,11 @@ A binding's result is read back from its WIT, whatever it nests:
 scalars of every width, strings, resource handles, lists, options,
 results, records, variants and enums land in Canon's own layout, so
 `Result<List<Row>, Error>` from a database interface dispatches like any
-Canon value. Its parameters pass as written: a scalar, a string, a
-handle, or a list whose elements already sit in Canon's 8-byte slots
-(`List<String>`, `List<Int>` for `s64`/`u64`, `List<Float>` for `f64`).
-A binding past either — a record, option or variant parameter, a
-`list<u8>` parameter, a tuple, flags or `char` anywhere — is rejected.
+Canon value. Its parameters are a scalar, a string, a handle, or a list
+of any value a result can be, written out in the WIT's layout (a
+statement's `list<value>` of a variant, a `list<u8>`). A binding past
+either — a record, option or variant parameter outside a list, a tuple,
+flags or `char` anywhere — is rejected.
 
 ## extern imports in the `wasi:http/service` world
 

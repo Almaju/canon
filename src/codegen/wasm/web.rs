@@ -117,7 +117,7 @@ impl<'m> WasmGen<'m> {
             self.get_or_add_wasm_type(&[ValType::I64], &[ValType::I32, ValType::I32]);
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
         self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32;
-        self.fn_stream_next = self.fn_decoders + self.decoders.list.len() as u32;
+        self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
         let decoder_tys = self.decoder_types();
 
         // The entry triple's compiled indices and the model's flat

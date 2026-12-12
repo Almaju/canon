@@ -111,9 +111,9 @@ fn kitchen_sink_roundtrip() {
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(f.relative_path, "demo/sink@1.0.0/kitchen-sink/main.can");
-    // A list of enums or a variant has no Canon value the lowering
-    // passes as it.
-    for skipped in ["fn paint (parameter `palette`", "fn centre (parameter `of`"] {
+    // A variant outside a list has no Canon value the lowering passes
+    // as it (a list of enums does).
+    for skipped in ["fn paint (parameter `target`", "fn centre (parameter `of`"] {
         assert!(
             f.skipped.iter().any(|s| s.contains(skipped)),
             "`{skipped}` expected among {:?}",

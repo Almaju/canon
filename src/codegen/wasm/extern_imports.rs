@@ -36,7 +36,10 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
         // Each input must pass as its WIT parameter is laid out; one
         // that doesn't leaves the binding unlowered (a checker error).
         // A fused binding's inputs are its own.
+        // A list whose elements don't sit in Canon's slots is written
+        // out by an encoder.
         let wit = component::wit_func(resolve, &ext.path);
+        let mut encoders: Vec<Option<u32>> = Vec::new();
         if let Some(wit) = wit.filter(|_| !component::extern_is_fused(&ext.path)) {
             let inputs: Vec<_> = func
                 .params
@@ -50,6 +53,11 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             if !passes {
                 continue;
             }
+            encoders = inputs
+                .iter()
+                .zip(&wit.params)
+                .map(|(p, w)| decoders.param(resolve, &sizes, &type_defs, &w.ty, &p.ty))
+                .collect();
         }
         // Validate the signature: flat-scalar or string params + (flat-scalar
         // OR string) return. Anything more exotic (lists, records, Result,
@@ -60,7 +68,7 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
         };
         let mut params = func_wasm_params_for(func, &type_defs);
         let mut results = func_wasm_results_for(func, &type_defs);
-        let mut narrow_params: Vec<bool> = Vec::new();
+        let mut param_lowering: Vec<ParamLowering> = Vec::new();
         let mut narrow_result_signed: Option<bool> = None;
 
         // WIT-informed lowering: the WIT is the source of truth for
@@ -75,15 +83,18 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
                     ParamKind::Scalar => 1,
                     ParamKind::String => 2,
                 };
-                let mut converts = false;
+                let mut lowering = match encoders.get(i) {
+                    Some(Some(n)) => ParamLowering::Encoded(*n),
+                    _ => ParamLowering::AsWritten,
+                };
                 if let (ParamKind::Scalar, Some(Some(prim))) = (kind, wit_params.get(i)) {
                     if is_narrow_prim(*prim) && flat < params.len() && params[flat] == ValType::I64
                     {
                         params[flat] = ValType::I32;
-                        converts = true;
+                        lowering = ParamLowering::Narrowed;
                     }
                 }
-                narrow_params.push(converts);
+                param_lowering.push(lowering);
                 flat += slots;
             }
             if let Some(Some(prim)) = wit_result {
@@ -226,7 +237,7 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             fn_name,
             params,
             results,
-            narrow_params,
+            param_lowering,
             narrow_result_signed,
             indirect_return,
             bare_result,
@@ -843,6 +854,19 @@ impl IndirectReturnShape {
 
 /// A user `extern Wasm` declaration, resolved to the bits we need at codegen
 /// and component-wrapping time.
+/// How a call site turns an argument's Canon value into its WIT
+/// parameter.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum ParamLowering {
+    AsWritten,
+    /// The WIT-informed override changed the core slot from Canon's
+    /// i64 `Int` to a narrow i32: `i32.wrap_i64` it. Bool params are
+    /// i32 on both sides and never narrow.
+    Narrowed,
+    /// A list written out by encoder `n`.
+    Encoded(u32),
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct ExternImport {
     /// The full path string from the source program, kept verbatim for error
@@ -860,11 +884,8 @@ pub(super) struct ExternImport {
     /// and clears `results`.
     pub(super) params: Vec<ValType>,
     pub(super) results: Vec<ValType>,
-    /// Per-component-parameter: true when the WIT-informed override
-    /// changed the core slot from Canon's i64 `Int` to a narrow i32 —
-    /// call sites must `i32.wrap_i64` that argument. Bool params are
-    /// i32 on both sides and never set this.
-    pub(super) narrow_params: Vec<bool>,
+    /// Per-component-parameter: how the call site lowers it.
+    pub(super) param_lowering: Vec<ParamLowering>,
     /// `Some(signed)` when the result slot narrowed from i64 to i32 —
     /// call sites extend back (sign- or zero-extending).
     pub(super) narrow_result_signed: Option<bool>,
