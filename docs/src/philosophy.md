@@ -126,10 +126,11 @@ winner and cancels the loser.
 Configuration files restate what a project's shape already says, so
 Canon has none:
 
-- **No import statement.** Files are named after the type they declare
-  (`http-server.can` ⇄ `HttpServer`), so a reference *is* an import:
-  mentioning a name loads its file, and the same rule reaches the
-  standard library. Ambiguity is a hard error, not a shadowing rule.
+- **Imports the compiler writes.** Files are named after the type they
+  declare (`http-server.can` ⇄ `HttpServer`), so a name from another
+  folder needs only where it comes from — `Id <- user`, one line per
+  name — and `canon check --fix` writes exactly those lines. A reader
+  sees where every name comes from; no author chooses what to import.
 - **No manifest.** A directory with `.can` files under `src/` is a
   package (its entry file found by shape, like the entry itself); a
   directory of packages is a workspace; a WIT file under `wit/` is an

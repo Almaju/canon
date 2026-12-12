@@ -187,7 +187,11 @@ fn wasi_http_service_router_package() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
+        r#"HtmlResponse <- router
+NotFound <- router
+Segments <- router
+
+Request => Response {
     Request.path() -> (
         * None { NotFound() }
         * Some<String> {

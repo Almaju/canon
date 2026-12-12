@@ -180,10 +180,11 @@ fn a_binding_hiding_a_wit_stream_is_rejected() {
 }
 
 #[test]
-fn a_local_type_shadows_a_vendored_one() {
-    // A local file and a vendored dep both declare `Shouted`. The
-    // project's declaration wins unqualified; the dep's is reached as
-    // `greet.Shouted` — the package's name, a dot, the type.
+fn a_local_type_and_a_vendored_one_share_a_name() {
+    // A local folder and a vendored dep both declare `Shouted`. Each
+    // file names the one it means: the entry imports the local one
+    // (`Shouted <- acme.greet`), `echo/echoed.can` the dep's
+    // (`Shouted <- greet`).
     let out = run_canon_subcommand("run", &entry("ok_shadowed"), &[]);
     assert_eq!(
         out.exit_code,
@@ -196,18 +197,18 @@ fn a_local_type_shadows_a_vendored_one() {
 }
 
 #[test]
-fn two_vendored_packages_declaring_a_type_need_qualification() {
-    // Two dependencies declare `Shouted` and the project declares none:
-    // there is no precedence between packages, so the plain name is
-    // ambiguous and the error names both qualified spellings…
+fn two_vendored_packages_declaring_a_type_need_an_import() {
+    // Two dependencies declare `Shouted`: there is no precedence
+    // between packages, so the unimported name is ambiguous and the
+    // error names both imports…
     let msg = load_error("fail_two_packages");
     assert!(
         msg.contains("`Shouted` is ambiguous")
-            && msg.contains("`greet.Shouted`")
-            && msg.contains("`loud.Shouted`"),
-        "expected the two qualified spellings, got: {msg}"
+            && msg.contains("`Shouted <- greet`")
+            && msg.contains("`Shouted <- loud`"),
+        "expected the two imports, got: {msg}"
     );
-    // …and each qualified spelling reaches its own package.
+    // …and each file's import reaches its own package.
     let out = run_canon_subcommand("run", &entry("ok_two_packages"), &[]);
     assert_eq!(
         out.exit_code,

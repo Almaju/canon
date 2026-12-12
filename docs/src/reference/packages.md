@@ -20,6 +20,8 @@ canon add canon/ansi
 ```
 
 ```canon
+Styled <- ansi
+
 Unit => Program {
     "ok"
         -> Styled(Green())
@@ -44,6 +46,11 @@ canon add canon/encoding
 ```
 
 ```canon
+Base64 <- encoding
+Base64Decoded <- encoding
+Base64Encoded <- encoding
+HexEncoded <- encoding
+
 Unit => Program {
     Base64Encoded("Canon") -> Print
     Base64("Q2Fub24=")
@@ -69,6 +76,11 @@ canon add canon/prng
 ```
 
 ```canon
+Below <- prng
+Bound <- prng
+Next <- prng
+Seed <- prng
+
 Unit => Program {
     Seed("any text")
         -> Next
@@ -96,6 +108,12 @@ canon add canon/router
 ```
 
 ```canon
+JsonResponse <- router
+Location <- router
+NotFound <- router
+Redirect <- router
+Segments <- router
+
 Request => Response {
     Request.path() -> (
         * None { NotFound() }
@@ -133,6 +151,13 @@ canon add canon/ui
 ```
 
 ```canon
+A <- ui
+Class <- ui
+Div <- ui
+H2 <- ui
+Href <- ui
+P <- ui
+
 Card = Html
 
 String => Card {

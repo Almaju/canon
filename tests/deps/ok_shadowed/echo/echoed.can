@@ -1,0 +1,7 @@
+Shouted <- greet
+
+Echoed = String
+
+Unit => Echoed {
+    Shouted("hello") -> String
+}

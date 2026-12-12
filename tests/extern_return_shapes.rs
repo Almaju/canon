@@ -72,7 +72,7 @@ fn option_scalar_return_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "Unit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
+        "MaybeValue <- demo.opt.opt\n\nUnit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -86,7 +86,7 @@ fn option_scalar_try_extraction_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "Shown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
+        "MaybeValue <- demo.opt.opt\n\nShown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -101,7 +101,7 @@ fn list_wide_scalar_return_builds() {
         &root,
         // Not named `values` — the stdlib map's `Values` would collide.
         "package demo:vals@0.1.0;\n\ninterface vals {\n    host-values: func() -> list<s64>;\n}\n",
-        "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
+        "HostValues <- demo.vals.vals\n\nUnit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -133,7 +133,7 @@ fn bare_result_return_builds() {
     write_project(
         &root,
         "package demo:sync@0.1.0;\n\ninterface sync {\n    sync-all: func() -> result;\n}\n",
-        "Unit => Program {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
+        "SyncAll <- demo.sync.sync\n\nUnit => Program {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -213,7 +213,7 @@ fn resources_records_and_variants_round_trip() {
     write_project(
         &root,
         "package demo:db@0.1.0;\n\ninterface db {\n    resource error {\n        trace: func() -> string;\n    }\n    resource connection {\n        open: static func(name: string) -> result<connection, error>;\n    }\n    variant value {\n        boolean(bool),\n        int32(s32),\n        null,\n        str(string),\n    }\n    record row {\n        field-name: string,\n        value: value,\n    }\n    type params = list<string>;\n    query: func(c: borrow<connection>, q: string, params: params) -> result<list<row>, error>;\n}\n",
-        "Shown = String\n\nRow => Shown {\n    Row.RowValue -> (\n        * ValueBoolean { `{Row.RowFieldName}={ValueBoolean -> String}` }\n        * ValueInt32 { `{Row.RowFieldName}={ValueInt32}` }\n        * ValueNull { `{Row.RowFieldName}=null` }\n        * ValueStr { `{Row.RowFieldName}={ValueStr}` }\n    )\n}\n\nUnit => Program {\n    Open(\"missing\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit { \"opened\" -> Print }\n    )\n    Open(\"demo\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit {\n            Open -> Query(List(\"a\" * \"b\") -> Params * \"select\") -> (\n                * Err<Error> { Error -> Trace -> Print }\n                * Ok<Query> { Query -> Mapped((Row) => Shown { Row -> Shown }) -> Json -> Print }\n            )\n        }\n    )\n    Ok()\n}\n",
+        "Error <- demo.db.db\nOpen <- demo.db.db\nParams <- demo.db.db\nQuery <- demo.db.db\nRow <- demo.db.db\nTrace <- demo.db.db\nValueBoolean <- demo.db.db\nValueInt32 <- demo.db.db\nValueNull <- demo.db.db\nValueStr <- demo.db.db\n\nShown = String\n\nRow => Shown {\n    Row.RowValue -> (\n        * ValueBoolean { `{Row.RowFieldName}={ValueBoolean -> String}` }\n        * ValueInt32 { `{Row.RowFieldName}={ValueInt32}` }\n        * ValueNull { `{Row.RowFieldName}=null` }\n        * ValueStr { `{Row.RowFieldName}={ValueStr}` }\n    )\n}\n\nUnit => Program {\n    Open(\"missing\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit { \"opened\" -> Print }\n    )\n    Open(\"demo\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit {\n            Open -> Query(List(\"a\" * \"b\") -> Params * \"select\") -> (\n                * Err<Error> { Error -> Trace -> Print }\n                * Ok<Query> { Query -> Mapped((Row) => Shown { Row -> Shown }) -> Json -> Print }\n            )\n        }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
     let printed = run_on_host(&root, |linker| {

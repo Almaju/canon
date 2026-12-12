@@ -8,8 +8,8 @@ Nothing here is called `main`. The compiler reads the signature —
 returns. `"hello, world"` is sugar for `String("hello, world")`, and
 `->` pipes it into `Print`.
 
-There is no import statement either: `Print` and `Program` resolve to
-the standard library by name, on their own.
+There is no import line either: `Print` and `Program` belong to the
+standard library, whose names are in scope everywhere.
 
 Press **run**. The Canon compiler is a WebAssembly module inside this
 tab, so your program is compiled to a component and executed here —

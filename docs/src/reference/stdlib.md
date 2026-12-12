@@ -11,9 +11,9 @@ standard [WASI](https://github.com/WebAssembly/WASI) interfaces — see
 [Using WASI Interfaces](./wasi.md) for the layering. Idiomatic code
 only ever reaches the wrappers below.
 
-Every type name `canon` declares is in scope without an import. Your
-own declaration of the same name shadows it, and the prelude's is then
-reached as `canon.Name` ([qualified names](../spec/modules.md#qualified-names)).
+Every type name `canon` declares is in scope without an import. A
+declaration of the same name in a file's own folder shadows it there
+([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the
 [generated API reference](api/canon/index.html), which `canon doc`
 derives from the stdlib source itself and therefore cannot drift from

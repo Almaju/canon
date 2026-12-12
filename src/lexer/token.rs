@@ -23,6 +23,9 @@ pub enum TokenKind {
     Eq,
     FatArrow,
     Arrow,
+    /// `<- path` — where an imported name comes from; the lexeme is the
+    /// module path (`user`, `canon.wasi.clocks.monotonic-clock`).
+    From,
     LParen,
     RParen,
     LBrace,
@@ -58,6 +61,7 @@ impl std::fmt::Display for TokenKind {
             TokenKind::Eq => "`=`",
             TokenKind::FatArrow => "`=>`",
             TokenKind::Arrow => "`->`",
+            TokenKind::From => "`<-` and a module path",
             TokenKind::LParen => "`(`",
             TokenKind::RParen => "`)`",
             TokenKind::LBrace => "`{`",

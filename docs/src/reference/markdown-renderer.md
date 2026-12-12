@@ -15,6 +15,8 @@ canon add canon/markdown
 `Markdown` is a `String` newtype. Piping it to `Html` runs the renderer:
 
 ```canon
+Markdown <- markdown
+
 Unit => Program {
     Markdown("# Canon Docs\nRendered by Canon itself.\n\n## Why\nThe docs compile through the same pipeline as programs.")
         -> Html
@@ -33,6 +35,8 @@ Because a file's `Read` stream drains to a `String` (see [Using WASI
 Interfaces](./wasi.md)), a whole file renders at runtime in one pipe:
 
 ```canon
+Markdown <- markdown
+
 Unit => Program {
     Path("notes.md")
         -> File
@@ -47,14 +51,16 @@ Unit => Program {
 
 ## Importing markdown files
 
-Writing markdown inside `.can` string literals is awkward. Canon has no
-`import` keyword -- a reference resolves to a file by name -- and that rule
+Writing markdown inside `.can` string literals is awkward. A name
+resolves to a file -- `User` to the `user.can` beside it, or in the
+folder its [import](../spec/modules.md#imports) names -- and that rule
 extends from `.can` to `.md`: **referencing the PascalCase name a
 markdown file kebab-cases to loads the document as a `Markdown` value**,
 baked in at compile time.
 
 Given `intro.md` and `guide.md` beside your source, `Intro` and `Guide`
-name them — here in `examples/markdown-web`'s page picker:
+name them — here in `examples/markdown-web`'s page picker (a page in
+another folder is imported like any name, `Hello <- tour`):
 
 ```canon
 Page => Content {

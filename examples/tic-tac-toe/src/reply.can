@@ -1,3 +1,6 @@
+Below <- prng
+Next <- prng
+
 Reply = Unit
 
 Board * Reply => Board {
