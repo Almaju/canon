@@ -11,9 +11,9 @@
 //! `deps/<ns>/<name>@<version>/`, the directory name is the pin, and
 //! the files are pure source — no `package` directive exists (the
 //! keyword left the language with slice 7). Binding files are
-//! recognized by shape: string-anchored constructors in a file
-//! directly under the package directory bind to the WIT interface the
-//! path spells (`ok_bindings` pins that end-to-end).
+//! recognized by shape: string-anchored constructors in an interface
+//! module's `<iface>/main.can` bind to the WIT interface the path
+//! spells (`ok_bindings` pins that end-to-end).
 //!
 //! Each project is nothing but files — a `deps/` tree next to the
 //! entry is the whole declaration, which is exactly the layout modules

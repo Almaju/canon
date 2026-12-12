@@ -54,7 +54,7 @@ mod web;
 
 use extern_imports::{
     collect_extern_imports, func_input_types, fused_imports, is_self_ctor, ExternImport,
-    FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape, ParamKind,
+    FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
 };
 use http::generate_http_core_module;
 use strings::{extra_locals_decl, max_arm_depth, FuncInfo, LocalScope, StringTable};
@@ -928,6 +928,7 @@ pub fn generate(module: &OModule) -> Vec<u8> {
             .cloned()
             .collect(),
         span: module.span,
+        wit: module.wit.clone(),
     };
     // Branch on the entry-point's world (see the entry-point rule,
     // docs/src/spec/functions.md): a CLI entry implements the world

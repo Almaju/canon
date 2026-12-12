@@ -1,0 +1,19 @@
+GetResolution = Duration
+
+Instant = InstantNanoseconds * InstantSeconds
+
+InstantNanoseconds = Int
+
+InstantSeconds = Int
+
+Now = Instant
+
+SystemClock => GetResolution {
+    "get-resolution"
+}
+
+SystemClock = Unit
+
+SystemClock => Now {
+    "now"
+}

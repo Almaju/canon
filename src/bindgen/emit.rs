@@ -52,14 +52,12 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
             ifaces.insert(qid, (id, iface));
         }
     }
-    // Batch-level collision census. Imports are resolved by bare name
-    // (there is no `use`), so a Canon module's namespace is flat: two
-    // interfaces both exporting `now` can never coexist as free
-    // functions. A function whose camelCase name appears in more than
-    // one interface of this install set is emitted as a method on its
-    // interface's capability marker (`MonotonicClock.now()`), so
-    // discovery resolves on the unique marker type — see
-    // `emit_function`.
+    // Batch-level collision census. Each interface is its own module,
+    // so two interfaces may both mint `Now`; what they cannot share is
+    // a constructor input. A function whose name appears in more than
+    // one interface of this install set takes its interface's
+    // capability marker as input (`MonotonicClock => Now`), so the two
+    // constructors never meet on `Unit` — see `emit_function`.
     let mut fn_name_uses: BTreeMap<String, u32> = BTreeMap::new();
     for (_, iface) in ifaces.values() {
         for name in iface.functions.keys() {
@@ -147,7 +145,6 @@ fn emit_interface(
     let fn_ctx = FnEmitCtx {
         iface_name: &iface_name,
         fn_name_uses,
-        wit_informed: ns == "wasi",
     };
     let mut fn_decls: BTreeMap<(String, String), String> = BTreeMap::new();
     let mut needs_capability = false;
@@ -175,12 +172,10 @@ fn emit_interface(
         }
     }
 
-    // A colliding function is emitted as a method on an interface
-    // capability marker (see `emit_function`); declare that marker type
-    // here. It is a zero-data `Unit` capability, so the codegen drops
-    // the receiver — the WIT function stays zero-arg — and the marker's
-    // unique PascalCase name is what reference discovery resolves on
-    // (`MonotonicClock.now()` finds this file), never the bare `now`.
+    // A colliding function takes an interface capability marker as
+    // input (see `emit_function`); declare that marker type here. It is
+    // a zero-data `Unit` capability, so the codegen drops the receiver
+    // and the WIT function stays zero-arg.
     if needs_capability {
         let cap = kebab_to_pascal(&iface_name);
         type_decls.insert(cap.clone(), format!("{cap} = Unit\n"));
@@ -459,13 +454,6 @@ fn emit_type_decl(
 struct FnEmitCtx<'a> {
     iface_name: &'a str,
     fn_name_uses: &'a BTreeMap<String, u32>,
-    /// True when the interface lives in the `wasi` namespace — the one
-    /// namespace whose WIT the compiler carries vendored, so codegen's
-    /// WIT-informed lowering can recover exact integer widths that
-    /// Canon's single `Int` erases. Narrow widths inside `list`/`option`
-    /// returns are only emittable when this is set; elsewhere the
-    /// decode stride would be unknowable at codegen time.
-    wit_informed: bool,
 }
 
 fn emit_function(
@@ -517,10 +505,10 @@ fn emit_function(
     // `list<T>` / `option<T>` returns: string payloads and 8-byte scalars
     // (u64/s64/f64) decode directly; narrower scalars (u8..u32, s8..s32,
     // f32, bool) need the per-width read-back whose true width codegen
-    // reads from the vendored WIT — available only for `wasi:*` imports.
+    // reads from the WIT.
     // Compound payloads (records, variants, nested lists) aren't lowered
     // yet and stay skipped.
-    check_payload_return(resolve, &func.result, ctx.wit_informed)?;
+    check_payload_return(resolve, &func.result)?;
 
     // Codegen gap: a bare `result` (no `<ok, err>` payloads) as a
     // *parameter* has no Canon-value lowering yet (see
@@ -572,13 +560,12 @@ fn emit_function(
     params.sort();
 
     // A name that collides across the install set (two interfaces both
-    // exporting `now`) can't be discovered by its bare leaf name in the
-    // flat, `use`-free namespace, so it takes the interface's zero-data
-    // capability marker as the *first* input (`MonotonicClock => …`);
-    // reference discovery then resolves on the unique constructed type
-    // while the codegen drops the Unit marker so the WIT call keeps its
-    // real arity. The string body carries the WIT fragment verbatim — no
-    // camelCase-to-kebab derivation.
+    // exporting `get-resolution`) takes the interface's zero-data
+    // capability marker as the *first* input (`MonotonicClock => …`), so
+    // two same-bodied mints form one constructor family selected by the
+    // marker; the codegen drops the Unit marker so the WIT call keeps
+    // its real arity. The string body carries the WIT fragment verbatim
+    // — no camelCase-to-kebab derivation.
     let collides = ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
 
     // The binding's return type and its minted result newtype. Every
@@ -587,17 +574,10 @@ fn emit_function(
     // WIT type name — that keeps a binding's constructed name from ever
     // colliding with a hand-written wrapper's type (the monotonic
     // `Mark = Int` wrapper vs the system-clock `instant` record). The
-    // mint is interface-qualified when the WIT leaf name collides, so the
-    // two `now`s become `MonotonicClockNow` / `SystemClockNow`.
-    let mint_name = if collides {
-        format!(
-            "{}{}",
-            kebab_to_pascal(ctx.iface_name),
-            kebab_to_pascal(name)
-        )
-    } else {
-        kebab_to_pascal(name)
-    };
+    // mint is the WIT name, never prefixed: the interface's folder is
+    // its module, so the two `now`s are `monotonic-clock.Now` and
+    // `system-clock.Now`.
+    let mint_name = kebab_to_pascal(name);
     let (ctor_return, mint) =
         binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?;
     let used_capability = collides;
@@ -723,15 +703,10 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
 ///   - `u64` / `s64` / `f64` — 8-byte scalars share Canon's value layout,
 ///     so the decode needs no width information.
 ///   - narrow scalars (`u8`..`u32`, `s8`..`s32`, `f32`, `bool`) — decoded
-///     by per-width read-back, but only when the vendored WIT can tell
-///     codegen the true width (`wit_informed`, i.e. `wasi:*`).
+///     by per-width read-back at the width the WIT gives.
 ///
 /// Everything else (records, variants, nested lists, `char`) is skipped.
-fn check_payload_return(
-    resolve: &Resolve,
-    result: &Option<Type>,
-    wit_informed: bool,
-) -> Result<(), String> {
+fn check_payload_return(resolve: &Resolve, result: &Option<Type>) -> Result<(), String> {
     let Some(t) = result else { return Ok(()) };
     let Some((ctor, payload)) = list_or_option_payload_raw(resolve, t) else {
         return Ok(());
@@ -739,51 +714,27 @@ fn check_payload_return(
     if matches!(payload, Type::String) {
         return Ok(());
     }
-    let Some(prim) = wit_scalar_prim(resolve, &payload) else {
-        return Err(format!(
+    match wit_scalar_prim(resolve, &payload) {
+        None => Err(format!(
             "{ctor}<T> return with compound payload (codegen gap, see docs/src/reference/codegen-gaps.md)"
-        ));
-    };
-    match prim {
-        ScalarPrim::Wide => Ok(()),
-        ScalarPrim::Narrow if wit_informed => Ok(()),
-        ScalarPrim::Narrow => Err(format!(
-            "narrow {ctor} payload outside `wasi:` (payload width unknowable at codegen)"
         )),
-        ScalarPrim::Char => Err(format!("{ctor}<char> return (no Canon value shape)")),
+        // `char` renders as `String` in Canon, which would misclassify
+        // the decode as string-shaped; no value shape yet.
+        Some(Type::Char) => Err(format!("{ctor}<char> return (no Canon value shape)")),
+        Some(_) => Ok(()),
     }
 }
 
-/// Width class of a scalar WIT payload, for the skip rule above.
-enum ScalarPrim {
-    /// `u64` / `s64` / `f64` — matches Canon's 8-byte value slots as-is.
-    Wide,
-    /// Every sub-8-byte scalar — decodable only with WIT width info.
-    Narrow,
-    /// `char` — renders as `String` in Canon, which would misclassify
-    /// the decode as string-shaped; no value shape yet.
-    Char,
-}
-
-/// Resolves a WIT type (walking `type x = y` aliases) to its scalar
-/// width class. `None` for strings and compound shapes.
-fn wit_scalar_prim(resolve: &Resolve, t: &Type) -> Option<ScalarPrim> {
+/// Resolves a WIT type (walking `type x = y` aliases) to the scalar it
+/// names. `None` for strings and compound shapes.
+fn wit_scalar_prim(resolve: &Resolve, t: &Type) -> Option<Type> {
     match t {
-        Type::U64 | Type::S64 | Type::F64 => Some(ScalarPrim::Wide),
-        Type::Bool
-        | Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::S8
-        | Type::S16
-        | Type::S32
-        | Type::F32 => Some(ScalarPrim::Narrow),
-        Type::Char => Some(ScalarPrim::Char),
         Type::Id(id) => match &resolve.types[*id].kind {
             TypeDefKind::Type(inner) => wit_scalar_prim(resolve, inner),
             _ => None,
         },
-        _ => None,
+        Type::String | Type::ErrorContext => None,
+        scalar => Some(*scalar),
     }
 }
 

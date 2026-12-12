@@ -29,7 +29,7 @@ fn monotonic_clock_roundtrip() {
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(
-        f.relative_path, "wasi/clocks@0.3.3/monotonic_clock.can",
+        f.relative_path, "wasi/clocks@0.3.3/monotonic-clock/main.can",
         "output lands in the vendored-package layout: the directory carries the pin"
     );
     assert!(f.skipped.is_empty(), "no items should be skipped");
@@ -87,7 +87,7 @@ fn resources_emit_handle_newtypes() {
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
     let f = &files[0];
-    assert_eq!(f.relative_path, "demo/resources@1.0.0/handles.can");
+    assert_eq!(f.relative_path, "demo/resources@1.0.0/handles/main.can");
 
     assert!(
         f.content.contains("Counter = Handle"),
@@ -147,7 +147,7 @@ fn kitchen_sink_roundtrip() {
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
     let f = &files[0];
-    assert_eq!(f.relative_path, "demo/sink@1.0.0/kitchen_sink.can");
+    assert_eq!(f.relative_path, "demo/sink@1.0.0/kitchen-sink/main.can");
     assert!(f.skipped.is_empty(), "no items should be skipped");
 
     // Records emit prefixed field newtypes so the resulting product is
@@ -256,37 +256,6 @@ fn wasi_scalar_payload_returns_are_emitted() {
             .iter()
             .any(|s| s.contains("abortWith") && s.contains("bare `result` parameter")),
         "bare-result parameter should be skipped: {:?}",
-        f.skipped
-    );
-
-    parse_canon(&f.content);
-}
-
-#[test]
-fn narrow_payloads_outside_wasi_are_skipped() {
-    // Outside `wasi:` there is no vendored WIT to read narrow widths
-    // from — the decode stride would be a guess — so narrow scalar
-    // payloads are skipped while wide ones are emitted.
-    let path = Path::new("tests/fixtures/wit/narrow-payloads.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
-    assert_eq!(files.len(), 1);
-    let f = &files[0];
-
-    assert!(f.content.contains("ReadWords = List<Int>"));
-    assert!(f.content.contains("PeekValue = Option<Int>"));
-
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("readBytes") && s.contains("width unknowable")),
-        "narrow list element outside wasi should be skipped: {:?}",
-        f.skipped
-    );
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("peekFlag") && s.contains("width unknowable")),
-        "narrow option payload outside wasi should be skipped: {:?}",
         f.skipped
     );
 

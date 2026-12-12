@@ -1,0 +1,5 @@
+Mention = String
+
+Id => Mention {
+    `@{Id}`
+}

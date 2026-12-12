@@ -8,7 +8,8 @@
   declares `HttpServer`. The kebab-case name is the mechanical
   conversion of the PascalCase type name.
 - A **module is a folder**. There is no `mod` declaration; directory
-  structure is the module structure.
+  structure is the module structure, and a package is the root folder
+  of its tree of modules. Two modules may declare the same name.
 - A package's entry point is found by **shape, not filename**: the
   `src/` file that declares a world-shaped entry
   ([Functions](./functions.md)) is the entry file, whatever it is
@@ -33,13 +34,18 @@ loader searches:
 | the project's `deps/` tree | vendored packages, by declared name |
 | the bundled packages (`canon`) | by declared name; the stdlib's hand-written wrappers shadow its internal bindgen substrate |
 
-**A package's own declaration comes first; between packages there is
-no precedence.** A type the referencing package declares shadows the
-same name in every other package, so a project is free to name its
-types without consulting the standard library's list. A type two
-*other* packages declare (the prelude and a dependency, or two
-dependencies) is ambiguous, and the error names the spellings that
-reach each one. Constructor families are exempt: a file's `Model =>
+**A name resolves in three circles: the file's own module, the rest
+of its package, then every other package.** The first circle that
+declares the name wins; two declarations in one circle are ambiguous,
+and the error names the spellings that reach each one. So a module's
+own declaration shadows its sibling modules', and a package's shadows
+every other package's -- a project is free to name its types without
+consulting the standard library's list -- but no module of a package
+outranks another, and no package outranks another: a type two *other*
+packages declare (the prelude and a dependency, or two dependencies) is
+ambiguous. Two declarations with the same body are one type wherever
+they sit (`Length = Int` in two files), so only differing ones contest
+a name. Constructor families are exempt: a file's `Model =>
 Html` constructs whichever `Html` its package resolves to, and members
 load from every package that declares one. A name that resolves
 nowhere is left for the checker, which reports the undefined name with
@@ -49,10 +55,16 @@ the fix is the file's name, not the call site the checker would point at.
 
 ## Qualified Names
 
-A shadowed or ambiguous declaration is reached by its
-**package-qualified name**: the package's name as written -- `canon`
-for the standard library, the `<name>` of `deps/<ns>/<name>@<version>/`
-for a dependency -- a dot, and the type:
+A shadowed or ambiguous declaration is reached by its **qualified
+name**: module names as written -- folders in kebab-case, without
+their `@version` -- each followed by a dot, then the type. The
+qualifier is the shortest run of folders, ending at the declaration's
+own, that no other declaration of the name in its package ends with;
+it starts with the package's name when another package declares the
+name too -- `canon` for the standard library, the `<name>` of
+`deps/<ns>/<name>@<version>/` for a dependency, the project
+directory's name for the local package. A declaration at a package's
+root is spelled by the package's name alone.
 
 ```canon
 Key = Int
@@ -68,13 +80,24 @@ Unit => Program {
 }
 ```
 
+Within one package, two modules each declaring `Id` -- `user/id.can`
+and `billing/id.can` -- are `user.Id` and `billing.Id` from anywhere
+but their own folders, where the plain `Id` is the folder's own. Were
+there `north/user/id.can` and `south/user/id.can`, the run would grow
+to `north.user.Id`. The prelude's two clocks are `monotonic-clock.Now`
+and `system-clock.Now`, its five WASI error codes `cli.types.ErrorCode`,
+`filesystem.types.ErrorCode`, `http.types.ErrorCode`,
+`sockets.types.ErrorCode` and `ip-name-lookup.ErrorCode`.
+
 The qualified spelling is one token, usable wherever a type name is:
 in a signature, a product, a dispatch pattern, a pipe target, or a
 constructor call. It reaches a declaration and never makes one --
 `canon.Key = Int` is a parse error -- and it is the *only* spelling
-of a shadowed name: `canon.Padded` when nothing shadows `Padded` is an
-error, because the plain name is the one form. Alphabetical order
-places a qualified name where its plain name would go.
+of a contested name: `canon.Padded` when nothing shadows `Padded` is an
+error, because the plain name is the one form, and so is a qualifier
+longer or shorter than the shortest run that tells the declarations
+apart. Alphabetical order places a qualified name where its plain name
+would go.
 
 A resolved reference brings the type **with its constructor and
 methods** (no wildcards, no aliasing -- there is nothing to write).
@@ -122,8 +145,9 @@ Dropping a WIT source under `wit/` *is* the import declaration.
 `canon build`/`run`/`check`/`test` when the bindings are stale)
 materializes every source into `bindgen/` as binding files
 ([Compilation and the ABI](./compilation.md#binding-files)), laid out
-as `bindgen/<ns>/<pkg>@<version>/<iface>.can` — versions come from the
-WIT sources themselves. A `.wasm` component under `wit/` is recorded
+as `bindgen/<ns>/<pkg>@<version>/<iface>/main.can` — one module per
+interface, so two interfaces may declare the same name; versions come
+from the WIT sources themselves. A `.wasm` component under `wit/` is recorded
 as deferred until build-time composition lands.
 
 ## Dependencies (`deps/`)

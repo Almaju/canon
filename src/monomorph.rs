@@ -1478,7 +1478,7 @@ fn substitute(ty: &TypeExpr, binding: &HashMap<String, TypeExpr>) -> TypeExpr {
 }
 
 fn sort_canonical(ty: &mut TypeExpr) {
-    // A package-qualified name sorts as its plain name would.
+    // A qualified name sorts as its plain name would.
     let key = |t: &TypeExpr| crate::ast::plain_name(&type_expr_canonical(t)).to_string();
     match ty {
         TypeExpr::Union { variants, .. } => variants.sort_by_cached_key(key),

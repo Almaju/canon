@@ -1,0 +1,9 @@
+Unit => Program {
+    billing.Id(42)
+        -> String
+        -> Print
+    user.Id("ada")
+        -> Mention
+        -> Print
+    Ok()
+}

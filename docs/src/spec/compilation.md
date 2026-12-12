@@ -63,9 +63,9 @@ peak memory during a run, not correctness.
 ## Binding Files
 
 All interop happens at the Component Model boundary, declared in
-**binding files**: `.can` files sitting directly in a versioned package
-directory (`wasi/cli@0.3.3/environment.can`) whose path
-spells the WIT interface -- no directive, no header. A binding is a
+**binding files**: the `main.can` of an interface's module in a
+versioned package directory (`wasi/cli@0.3.3/environment/main.can`),
+whose path spells the WIT interface -- no directive, no header. A binding is a
 **string-anchored anonymous constructor**: an ordinary arrow whose body
 is a single string literal naming the WIT fragment verbatim, minting a
 result newtype per function so reference discovery resolves on the type
@@ -108,6 +108,10 @@ Bindings are produced mechanically:
 
 - `canon bindgen <wit-or-wasm>` emits one binding file per WIT
   interface (deterministic, alphabetical, `canon check --fix`-clean).
+  Each interface is its own [module](./modules.md#qualified-names), so
+  names keep their WIT spelling: the two `now` functions of
+  `wasi:clocks` both mint `Now`, reached as `monotonic-clock.Now` and
+  `system-clock.Now`.
 - `canon install` reads the WIT sources under the project's `wit/`
   directory and
   materializes bindings into `bindgen/` in the same versioned layout.

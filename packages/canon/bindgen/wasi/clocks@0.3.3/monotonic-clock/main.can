@@ -1,0 +1,15 @@
+GetResolution = Duration
+
+Mark = Int
+
+MonotonicClock = Unit
+
+MonotonicClock => GetResolution {
+    "get-resolution"
+}
+
+Now = Mark
+
+MonotonicClock => Now {
+    "now"
+}

@@ -5,9 +5,11 @@ becomes a program.
 
 A **reference is an import**: mentioning a name the file doesn't define
 loads the file that does — the project tree first, then bindings,
-dependencies, and the bundled standard library. Your own declaration
-shadows a package's, which `canon.Name` still reaches; two packages
-declaring the same type is a hard error until you qualify it. A
+dependencies, and the bundled standard library. A **folder is a
+module**: your module's own declaration shadows the rest of your
+package's, and your package's shadows other packages', which
+`canon.Name` still reaches; two modules or two packages declaring the
+same type is a hard error until you qualify it (`user.Id`). A
 **directory is a package**, `wit/` its external imports, `deps/` its
 dependencies. There is no manifest and no reserved filename.
 

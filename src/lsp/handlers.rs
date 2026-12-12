@@ -628,7 +628,7 @@ fn resolve_to_wit_declaration(current_file: &str, word: &str) -> Option<(PathBuf
 /// hint regardless of context.
 /// Determine the WIT interface URN that backs the given source file,
 /// if it's a binding file. The URN is derived from the file's vendored
-/// path (`<ns>/<name>@<version>/<iface>.can` — see docs/src/spec/modules.md), for
+/// path (`<ns>/<name>@<version>/<iface>/main.can` — see docs/src/spec/modules.md), for
 /// both bundled package files and files under a project's `bindgen/`
 /// or `deps/` root.
 fn urn_for_bindgen_file(current_file: &str) -> Option<String> {
@@ -1001,7 +1001,7 @@ mod tests {
     fn end_to_end_resolves_function_in_bindgen_file_to_wit() {
         // Full slice-5 contract:
         //   1. tmp project with a WIT source under `wit/`
-        //   2. run install — produces `bindgen/wasi/.../monotonic_clock.can` + index
+        //   2. run install — produces `bindgen/wasi/.../monotonic-clock/main.can` + index
         //   3. resolve_to_wit_declaration(<that file>, "now")
         //      should land us on the `now: func…` line in the WIT
         let root = tmpdir("e2e_resolve");
@@ -1012,7 +1012,7 @@ mod tests {
         fs::copy(&wit_src, wit_dir.join("monotonic-clock.wit")).unwrap();
         crate::install::install(&root).expect("install");
 
-        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
+        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
         assert!(bindgen_file.is_file());
         let bindgen_str = bindgen_file.to_string_lossy().to_string();
 
@@ -1040,7 +1040,7 @@ mod tests {
         fs::copy(&wit_src, wit_dir.join("monotonic-clock.wit")).unwrap();
         crate::install::install(&root).expect("install");
 
-        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
+        let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
         let (_, line, _) =
             resolve_to_wit_declaration(&bindgen_file.to_string_lossy(), "getResolution")
                 .expect("camel name should resolve via kebab conversion");
