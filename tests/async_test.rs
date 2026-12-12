@@ -22,6 +22,14 @@ fn parse(source: &str) -> Module {
     // the rewrite runs before `resolve_new_syntax`.
     canon::loader::apply_bindings(&mut module.items, Some("canon:builtins/x@0.1.0"));
     resolve_new_syntax(&mut module);
+    // The WIT those bindings import, as a project's `wit/` would give it.
+    let mut wit = canon::codegen::vendored_resolve().clone();
+    wit.push_str(
+        "x.wit",
+        "package canon:builtins@0.1.0;\n\ninterface x {\n    future-string: async func() -> string;\n    ticked: func(s: stream<s64>) -> string;\n}\n",
+    )
+    .expect("the test WIT parses");
+    module.wit = Some(std::sync::Arc::new(wit));
     module
 }
 

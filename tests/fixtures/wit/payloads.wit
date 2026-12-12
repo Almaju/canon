@@ -1,24 +1,23 @@
 package wasi:payloads@0.1.0;
 
-/// Exercises the scalar list/option return rules in a `wasi:`
-/// namespace, where codegen's WIT-informed lowering can read back
-/// narrow widths from the vendored WIT.
+/// Exercises the scalar list/option return rules: codegen reads narrow
+/// widths back from the WIT.
 interface shapes {
     record pair {
         left: u64,
         right: u64,
     }
 
-    /// Narrow scalar element — emitted (wasi is WIT-informed).
+    /// Narrow scalar element — emitted.
     read-bytes: func(max: u64) -> list<u8>;
 
-    /// Wide scalar element — emitted everywhere.
+    /// Wide scalar element — emitted.
     read-words: func() -> list<u64>;
 
     /// Scalar option payload — emitted.
     peek-value: func() -> option<u64>;
 
-    /// Narrow scalar option payload — emitted (wasi is WIT-informed).
+    /// Narrow scalar option payload — emitted.
     peek-flag: func() -> option<u8>;
 
     /// Compound list element — skipped (codegen gap).

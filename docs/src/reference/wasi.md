@@ -90,3 +90,8 @@ world your component implements. Imports of the standard WASI 0.3
 interfaces are fulfilled by any WASI 0.3 host; `canon run` fulfils
 them with the embedded wasmtime. Anything else the component imports
 (an installed package like `wasi:config`) is the composing host's job.
+
+Every import is the interface exactly as the WIT under `wit/` declares
+it, so the component links against any component exporting that
+interface. A binding naming a function no WIT declares is a checker
+error.

@@ -6,6 +6,9 @@ pub struct Module {
     pub imports: Vec<Import>,
     pub items: Vec<Item>,
     pub span: Span,
+    /// The WIT the program's bindings import: the project's `wit/` over
+    /// the vendored WASI. `None` is the vendored WASI alone.
+    pub wit: Option<std::sync::Arc<wit_parser::Resolve>>,
 }
 
 /// `Name <- path`: the file names `Name`, declared in the module at

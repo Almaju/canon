@@ -393,8 +393,46 @@ pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonE
         _ => None,
     };
     errors.extend(codegen_gap_errors(module, entry_items_start, http_entry));
+    errors.extend(unknown_extern_errors(module, entry_items_start));
 
     errors
+}
+
+/// The WIT a module's bindings resolve against: its project's, else the
+/// vendored WASI.
+fn wit(module: &Module) -> &wit_parser::Resolve {
+    module
+        .wit
+        .as_deref()
+        .unwrap_or_else(|| crate::codegen::vendored_resolve())
+}
+
+/// A reachable binding imports a function some WIT declares — the
+/// project's `wit/` or the vendored WASI — unless codegen lowers it
+/// itself.
+fn unknown_extern_errors(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
+    let reachable = reachable_decl_names(module, entry_items_start);
+    module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Function(func) if reachable.contains(&decl_key(func)) => {
+                Some((func, func.extern_wasm.as_ref()?))
+            }
+            _ => None,
+        })
+        .filter(|(_, ext)| {
+            !crate::codegen::extern_is_fused(&ext.path)
+                && crate::codegen::wit_func(wit(module), &ext.path).is_none()
+        })
+        .map(|(func, ext)| CanonError::CheckError {
+            message: format!(
+                "`{}` is not a function of any WIT the project declares (`wit/`)",
+                ext.path
+            ),
+            span: func.name.span,
+        })
+        .collect()
 }
 
 /// The retired arg-reading entry shape `Args => Exit`: a lone `Args`
@@ -917,8 +955,8 @@ pub fn codegen_gap_errors(
                     func.name.span,
                 ));
             }
-            if crate::codegen::vendored_extern_uses_async_value(&ext.path)
-                && !crate::codegen::vendored_extern_returns_byte_stream(&ext.path)
+            if crate::codegen::extern_uses_async_value(wit(module), &ext.path)
+                && !crate::codegen::extern_returns_byte_stream(wit(module), &ext.path)
                 && !crate::codegen::extern_is_fused(&ext.path)
             {
                 errors.push(gap_error(
@@ -1207,6 +1245,7 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
         imports: Vec::new(),
         items,
         span: module.span,
+        wit: module.wit.clone(),
     }
 }
 
@@ -2444,9 +2483,7 @@ impl ExprScope {
 
 fn push_param_names(ty: &TypeExpr, names: &mut Vec<String>) {
     match ty {
-        TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
-            names.push(name.clone());
-        }
+        TypeExpr::Named { name, .. } => names.push(name.clone()),
         TypeExpr::Product { fields, .. } => {
             for f in fields {
                 push_param_names(f, names);
@@ -2610,11 +2647,7 @@ fn params_arity(params: &[Param]) -> usize {
 /// copies of its element — one name per call-site value.
 fn push_component_names(ty: &TypeExpr, components: &mut Vec<String>) {
     match ty {
-        TypeExpr::Named { .. } => {
-            if let Some(n) = ty.simple_name() {
-                components.push(n.to_string());
-            }
-        }
+        TypeExpr::Named { name, .. } => components.push(name.clone()),
         TypeExpr::Product { fields, .. } => {
             for field in fields {
                 push_component_names(field, components);

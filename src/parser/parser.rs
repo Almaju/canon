@@ -107,6 +107,7 @@ impl Parser {
             imports,
             items,
             span: span_join(start, end),
+            wit: None,
         };
         (module, std::mem::take(&mut self.errors))
     }
