@@ -1,0 +1,18 @@
+RequiredPassesSomeThrough = TestResult
+
+Unit => RequiredPassesSomeThrough {
+    List(7)
+        -> At(1)
+        -> Required("empty")?
+        -> Eq(7)
+        -> TestResult
+}
+
+RequiredTurnsNoneIntoErr = TestResult
+
+Unit => RequiredTurnsNoneIntoErr {
+    List(7) -> At(2) -> Required("out of range") -> (
+        * Err<String> { String -> Eq("out of range") -> TestResult }
+        * Ok<Required<Int>> { Err("got a value") }
+    )
+}

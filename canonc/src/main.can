@@ -1,15 +1,12 @@
 Unit => Program {
-    Args() -> At(1) -> (
-        * None { Err("usage: canonc <file.can>") }
-        * Some<String> {
-            String
-                -> Path
-                -> File
-                -> Read?
-                -> String
-                -> Compiled
-                -> Print
-            Ok()
-        }
-    )
+    Args()
+        -> At(1)
+        -> Required("usage: canonc <file.can>")?
+        -> Path
+        -> File
+        -> Read?
+        -> String
+        -> Compiled
+        -> Print
+    Ok()
 }

@@ -2449,9 +2449,7 @@ impl ExprScope {
 
 fn push_param_names(ty: &TypeExpr, names: &mut Vec<String>) {
     match ty {
-        TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
-            names.push(name.clone());
-        }
+        TypeExpr::Named { name, .. } => names.push(name.clone()),
         TypeExpr::Product { fields, .. } => {
             for f in fields {
                 push_param_names(f, names);
@@ -2615,11 +2613,7 @@ fn params_arity(params: &[Param]) -> usize {
 /// copies of its element — one name per call-site value.
 fn push_component_names(ty: &TypeExpr, components: &mut Vec<String>) {
     match ty {
-        TypeExpr::Named { .. } => {
-            if let Some(n) = ty.simple_name() {
-                components.push(n.to_string());
-            }
-        }
+        TypeExpr::Named { name, .. } => components.push(name.clone()),
         TypeExpr::Product { fields, .. } => {
             for field in fields {
                 push_component_names(field, components);

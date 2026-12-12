@@ -27,3 +27,22 @@ Unit => Program {
     Ok()
 }
 ```
+
+Absence becomes failure where the program says what was missing.
+`Required("why")` turns an `Option<T>` into a `Result<Required<T>,
+String>`: `None` is `Err("why")`, `Some` is `Ok`. A `?` behind it
+then lets the message out of a `Program` or a test:
+
+```canon,run
+Unit => Program {
+    List(7)
+        -> At(1)
+        -> Required("empty list")?
+        -> Print
+    List(7)
+        -> At(2)
+        -> Required("no second element")?
+        -> Print
+    Ok()
+}
+```
