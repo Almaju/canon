@@ -338,3 +338,61 @@ fn a_dependency_brings_its_own_wit() {
     });
     assert_eq!(printed, "hello, Ada\n");
 }
+
+/// A list parameter of compound values is written out in the WIT's
+/// layout: the shape of `spin:sqlite` — a statement's parameters, a
+/// variant of an integer, a float, text, bytes or nothing — echoed back
+/// by the host as one row of a one-field record.
+#[test]
+fn list_of_variants_passes_as_a_parameter() {
+    let root = tmpdir("sqlite");
+    write_project(
+        &root,
+        "package demo:sqlite@0.1.0;\n\ninterface sqlite {\n    resource connection {\n        open: static func(database: string) -> result<connection, string>;\n        execute: func(statement: string, parameters: list<value>) -> result<query-result, string>;\n    }\n    record query-result {\n        columns: list<string>,\n        rows: list<row-result>,\n    }\n    record row-result {\n        values: list<value>,\n    }\n    variant value {\n        integer(s64),\n        real(f64),\n        text(string),\n        blob(list<u8>),\n        null,\n    }\n}\n",
+        "Execute <- demo.sqlite.sqlite\nOpen <- demo.sqlite.sqlite\nRowResult <- demo.sqlite.sqlite\nValue <- demo.sqlite.sqlite\nValueBlob <- demo.sqlite.sqlite\nValueInteger <- demo.sqlite.sqlite\nValueNull <- demo.sqlite.sqlite\nValueReal <- demo.sqlite.sqlite\nValueText <- demo.sqlite.sqlite\n\nLine = String\n\nShown = String\n\nValue => Shown {\n    Value -> (\n        * ValueBlob { `blob {ValueBlob -> Length}` }\n        * ValueInteger { `int {ValueInteger}` }\n        * ValueNull { \"null\" }\n        * ValueReal { `real {ValueReal}` }\n        * ValueText { `text {ValueText}` }\n    )\n}\n\nUnit => Program {\n    Open(\"default\") -> (\n        * Err<String> => Unit { String -> Print }\n        * Ok<Open> => Unit {\n            Open\n                -> Execute(\n                    List(ValueInteger(7) -> Value * ValueText(\"seven\") -> Value * ValueReal(1.5) -> Value * List(1 * 2 * 255) -> ValueBlob -> Value * ValueNull() -> Value)\n                    * \"echo\"\n                ) -> (\n                * Err<String> { String -> Print }\n                * Ok<Execute> {\n                    Execute.QueryResult.QueryResultRows\n                        -> Folded(\n                            Line(\"\")\n                            * (Line * RowResult) => Line { RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Shown};` }) }\n                        )\n                        -> Print\n                }\n            )\n        }\n    )\n    Ok()\n}\n",
+    );
+    assert_builds(&root);
+    let printed = run_on_host(&root, |linker| {
+        let mut db = linker.instance("demo:sqlite/sqlite@0.1.0")?;
+        db.resource("connection", ResourceType::host::<Connection>(), |_, _| {
+            Ok(())
+        })?;
+        db.func_new("[static]connection.open", |mut store, _, _, results| {
+            let connection =
+                Resource::<Connection>::new_own(1).try_into_resource_any(&mut store)?;
+            results[0] = Val::Result(Ok(Some(Box::new(Val::Resource(connection)))));
+            Ok(())
+        })?;
+        db.func_new(
+            "[method]connection.execute",
+            |mut store, _, params, results| {
+                let Val::Resource(connection) = &params[0] else {
+                    unreachable!()
+                };
+                Resource::<Connection>::try_from_resource_any(*connection, &mut store)?;
+                let Val::List(values) = &params[2] else {
+                    panic!("execute takes its inputs in the WIT's order: {params:?}");
+                };
+                assert_eq!(
+                    values[3],
+                    Val::Variant(
+                        "blob".into(),
+                        Some(Box::new(Val::List(vec![
+                            Val::U8(1),
+                            Val::U8(2),
+                            Val::U8(255)
+                        ])))
+                    )
+                );
+                let row = Val::Record(vec![("values".into(), Val::List(values.clone()))]);
+                results[0] = Val::Result(Ok(Some(Box::new(Val::Record(vec![
+                    ("columns".into(), Val::List(vec![Val::String("v".into())])),
+                    ("rows".into(), Val::List(vec![row])),
+                ])))));
+                Ok(())
+            },
+        )?;
+        Ok(())
+    });
+    assert_eq!(printed, "int 7;text seven;real 1.5;blob 3;null;\n");
+}

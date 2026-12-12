@@ -1,12 +1,16 @@
-//! Canonical-ABI decode of an extern's indirect result.
+//! Canonical-ABI decode of an extern's indirect result, and encode of
+//! its list parameters.
 //!
 //! An import whose result doesn't flatten to one core value writes it
 //! into a return area; a decoder reads it back into Canon's own layout.
+//! A list parameter whose elements don't already sit in Canon's slots
+//! goes the other way: an encoder writes it out in the WIT's layout.
 //! The WIT says where each value sits, the Canon type says where it
 //! goes: the two walk in step (`register`), the pair keyed once, and
-//! each compound becomes one core function `(src) -> value` placed
-//! before `$stream_next` (`WasmGen::fn_decoders`). Scalars and handles
-//! read inline.
+//! each compound becomes two core functions placed before
+//! `$stream_next` (`WasmGen::fn_decoders`): its decoder `(src) ->
+//! value`, then, past every decoder, its encoder. Scalars and handles
+//! read and write inline.
 use super::compile::emit_prim_load_widen;
 use super::*;
 use wit_parser::{Int, Resolve, SizeAlign, Type, TypeDefKind};
@@ -36,7 +40,8 @@ pub(super) enum Decoder {
     /// Canon's 8-byte slots (`string`, `s64`/`u64`, `f64`): the
     /// `(ptr, len)` pair as written.
     Pair,
-    /// `list<T>` re-packed element by element into 8-byte slots.
+    /// `list<T>` re-packed element by element into 8-byte slots, and
+    /// back by its encoder.
     List { elem: Value, stride: u32 },
     /// `option`, `result`, `variant`, `enum`: a Canon union struct, tag
     /// at +0 and payload at +4. `cases[d]` is the WIT discriminant
@@ -62,6 +67,34 @@ pub(super) struct Decoders {
 }
 
 impl Decoders {
+    /// The core functions they take: a decoder and an encoder each.
+    pub(super) fn funcs(&self) -> u32 {
+        2 * self.list.len() as u32
+    }
+
+    /// The encoder writing a list parameter out in the WIT's layout,
+    /// for a `list` whose elements don't already sit in Canon's slots;
+    /// `None` for any other parameter, which passes as written.
+    pub(super) fn param(
+        &mut self,
+        resolve: &Resolve,
+        sizes: &SizeAlign,
+        type_defs: &HashMap<String, TypeExpr>,
+        wit: &Type,
+        canon: &TypeExpr,
+    ) -> Option<u32> {
+        let mut t = wit;
+        while let Type::Id(id) = t {
+            match &resolve.types[*id].kind {
+                TypeDefKind::Type(inner) => t = inner,
+                TypeDefKind::List(_) => break,
+                _ => return None,
+            }
+        }
+        let n = self.root(resolve, sizes, type_defs, t, canon)?;
+        matches!(self.list[n as usize], Decoder::List { .. }).then_some(n)
+    }
+
     /// The decoder reading `wit` into `canon`, registered with every
     /// decoder it calls. `None` when the two don't line up or the WIT
     /// holds a shape Canon has no value for.
@@ -86,18 +119,25 @@ impl Decoders {
     }
 }
 
-/// Whether a WIT parameter has a Canon value that passes as written:
-/// a scalar (not `char`, and not `f32`: Canon's `Float` is `f64`), a
-/// string, a handle, or a list whose canonical elements already sit in
-/// Canon's 8-byte slots.
+/// Whether a WIT parameter has a Canon value that passes: a scalar
+/// (not `char`, and not `f32`: Canon's `Float` is `f64`), a string, a
+/// handle, or a list of values a decoder reads, which an encoder writes.
 pub fn wit_param_passes(resolve: &Resolve, wit: &Type) -> bool {
-    fn slot_shaped(resolve: &Resolve, t: &Type) -> bool {
-        match t {
-            Type::String | Type::U64 | Type::S64 | Type::F64 => true,
-            Type::Id(id) => match &resolve.types[*id].kind {
-                TypeDefKind::Type(inner) | TypeDefKind::List(inner) => slot_shaped(resolve, inner),
-                _ => false,
-            },
+    fn element(resolve: &Resolve, t: &Type) -> bool {
+        let id = match t {
+            Type::Char | Type::F32 | Type::ErrorContext => return false,
+            Type::Id(id) => *id,
+            _ => return true,
+        };
+        let each = |t: Option<&Type>| t.is_none_or(|t| element(resolve, t));
+        match &resolve.types[id].kind {
+            TypeDefKind::Type(t) | TypeDefKind::List(t) | TypeDefKind::Option(t) => {
+                element(resolve, t)
+            }
+            TypeDefKind::Result(r) => each(r.ok.as_ref()) && each(r.err.as_ref()),
+            TypeDefKind::Variant(v) => v.cases.iter().all(|c| each(c.ty.as_ref())),
+            TypeDefKind::Record(r) => r.fields.iter().all(|f| element(resolve, &f.ty)),
+            TypeDefKind::Enum(_) => true,
             _ => false,
         }
     }
@@ -106,7 +146,7 @@ pub fn wit_param_passes(resolve: &Resolve, wit: &Type) -> bool {
         Type::Id(id) => match &resolve.types[*id].kind {
             TypeDefKind::Type(inner) => wit_param_passes(resolve, inner),
             TypeDefKind::Handle(_) => true,
-            TypeDefKind::List(elem) => slot_shaped(resolve, elem),
+            TypeDefKind::List(elem) => element(resolve, elem),
             _ => false,
         },
         _ => true,
@@ -179,6 +219,17 @@ impl Walk<'_> {
         let decoder = match kind {
             None => resolves_to_string(canon, self.type_defs).then_some(Decoder::Pair)?,
             Some(TypeDefKind::Type(inner)) => return self.value(inner, canon),
+            // A one-field record is its field, which bindgen names in
+            // its place (`RowResult = RowResultValues`).
+            Some(TypeDefKind::Record(r))
+                if r.fields.len() == 1
+                    && !matches!(
+                        resolve_alias_structural(canon, self.type_defs),
+                        TypeExpr::Product { .. }
+                    ) =>
+            {
+                return self.value(&r.fields[0].ty, canon);
+            }
             Some(TypeDefKind::Handle(_)) => {
                 let handle = resolve_alias_terminal_name(&named_type_name(canon)?, self.type_defs);
                 return (handle == "Handle").then_some(Value::Handle);
@@ -407,15 +458,26 @@ impl WasmGen<'_> {
         }
     }
 
-    /// The core type index of each decoder, in function order;
-    /// registered before the type section is written.
+    /// The core type index of each decoder, then of each encoder, in
+    /// function order; registered before the type section is written.
+    /// An encoder takes a list's `(ptr, len)` and returns its encoded
+    /// pair, or takes a Canon struct and the address it writes to.
     pub(super) fn decoder_types(&mut self) -> Vec<u32> {
-        (0..self.decoders.list.len() as u32)
+        let n = self.decoders.list.len() as u32;
+        let decoders: Vec<u32> = (0..n)
             .map(|n| {
                 let results = self.decoder_results(n);
                 self.get_or_add_wasm_type(&[ValType::I32], results)
             })
-            .collect()
+            .collect();
+        let encoders: Vec<u32> = (0..n)
+            .map(|n| {
+                let pair = self.decoder_results(n).len() == 2;
+                let results: &[ValType] = if pair { &[ValType::I32; 2] } else { &[] };
+                self.get_or_add_wasm_type(&[ValType::I32; 2], results)
+            })
+            .collect();
+        decoders.into_iter().chain(encoders).collect()
     }
 
     /// Calls decoder `n` on the return area in `src`, leaving the Canon
@@ -423,6 +485,12 @@ impl WasmGen<'_> {
     pub(super) fn emit_decode(&self, n: u32, src: u32, f: &mut Function) {
         f.instruction(&Instruction::LocalGet(src));
         f.instruction(&Instruction::Call(self.fn_decoders + n));
+    }
+
+    /// The encoder of list `n`: from the Canon `(ptr, len)` on the
+    /// stack to the list in the WIT's layout.
+    pub(super) fn encoder(&self, n: u32) -> u32 {
+        self.fn_decoders + self.decoders.list.len() as u32 + n
     }
 
     /// Pushes the value at `addr + offset`, in Canon's repr.
@@ -490,13 +558,153 @@ impl WasmGen<'_> {
         f.instruction(&Instruction::LocalSet(DST));
     }
 
-    /// One body per decoder, in function order.
+    /// One body per decoder, then one per encoder, in function order.
     pub(super) fn build_decoders(&self) -> Vec<Function> {
-        self.decoders
-            .list
-            .iter()
-            .map(|d| self.build_decoder(d))
-            .collect()
+        let decoders = self.decoders.list.iter().map(|d| self.build_decoder(d));
+        let encoders = self.decoders.list.iter().map(|d| self.build_encoder(d));
+        decoders.chain(encoders).collect()
+    }
+
+    /// Stores the Canon value at `src + from` into the WIT layout at
+    /// `dst + to`. A list slot (`slot`) holds an i32 zero-extended,
+    /// which its low four bytes read back.
+    fn emit_store(&self, value: &Value, src: u32, from: u32, dst: u32, to: u32, f: &mut Function) {
+        use wasm_encoder::PrimitiveValType as P;
+        let (from, to) = (from as u64, to as u64);
+        let load_i32 = |f: &mut Function, off: u64| {
+            f.instruction(&Instruction::LocalGet(src));
+            f.instruction(&Instruction::I32Load(mem_arg(off, 2)));
+        };
+        match value {
+            Value::Decoder(n) if self.repr(value) == Repr::Pair => {
+                load_i32(f, from);
+                load_i32(f, from + 4);
+                if matches!(self.decoders.list[*n as usize], Decoder::List { .. }) {
+                    f.instruction(&Instruction::Call(self.encoder(*n)));
+                }
+                f.instruction(&Instruction::LocalSet(B));
+                f.instruction(&Instruction::LocalSet(A));
+                for (local, off) in [(A, to), (B, to + 4)] {
+                    f.instruction(&Instruction::LocalGet(dst));
+                    f.instruction(&Instruction::LocalGet(local));
+                    f.instruction(&Instruction::I32Store(mem_arg(off, 2)));
+                }
+            }
+            Value::Decoder(n) => {
+                load_i32(f, from);
+                f.instruction(&Instruction::LocalGet(dst));
+                f.instruction(&Instruction::I32Const(to as i32));
+                f.instruction(&Instruction::I32Add);
+                f.instruction(&Instruction::Call(self.encoder(*n)));
+            }
+            Value::Handle | Value::Prim(P::Bool) => {
+                f.instruction(&Instruction::LocalGet(dst));
+                load_i32(f, from);
+                f.instruction(&match value {
+                    Value::Handle => Instruction::I32Store(mem_arg(to, 2)),
+                    _ => Instruction::I32Store8(mem_arg(to, 0)),
+                });
+            }
+            Value::Prim(p) => {
+                f.instruction(&Instruction::LocalGet(dst));
+                f.instruction(&Instruction::LocalGet(src));
+                if matches!(p, P::F32 | P::F64) {
+                    f.instruction(&Instruction::F64Load(mem_arg(from, 3)));
+                } else {
+                    f.instruction(&Instruction::I64Load(mem_arg(from, 3)));
+                }
+                if *p == P::F32 {
+                    f.instruction(&Instruction::F32DemoteF64);
+                }
+                f.instruction(&match p {
+                    P::F32 => Instruction::F32Store(mem_arg(to, 2)),
+                    P::F64 => Instruction::F64Store(mem_arg(to, 3)),
+                    P::U8 | P::S8 => Instruction::I64Store8(mem_arg(to, 0)),
+                    P::U16 | P::S16 => Instruction::I64Store16(mem_arg(to, 1)),
+                    P::U32 | P::S32 => Instruction::I64Store32(mem_arg(to, 2)),
+                    _ => Instruction::I64Store(mem_arg(to, 3)),
+                });
+            }
+        }
+    }
+
+    /// The encoder of a decoder's shape: the same pairing, written the
+    /// other way.
+    fn build_encoder(&self, decoder: &Decoder) -> Function {
+        let mut f = Function::new([(6, ValType::I32)]);
+        let f_ = &mut f;
+        match decoder {
+            Decoder::Pair => {
+                f_.instruction(&Instruction::LocalGet(0));
+                f_.instruction(&Instruction::LocalGet(1));
+            }
+            Decoder::List { elem, stride } => {
+                f_.instruction(&Instruction::LocalGet(0));
+                f_.instruction(&Instruction::LocalSet(ELEM_SRC));
+                f_.instruction(&Instruction::LocalGet(1));
+                f_.instruction(&Instruction::LocalTee(N));
+                f_.instruction(&Instruction::I32Const(*stride as i32));
+                f_.instruction(&Instruction::I32Mul);
+                f_.instruction(&Instruction::Call(self.fn_alloc));
+                f_.instruction(&Instruction::LocalTee(DST));
+                f_.instruction(&Instruction::LocalSet(ELEM_DST));
+                f_.instruction(&Instruction::Block(BlockType::Empty));
+                f_.instruction(&Instruction::Loop(BlockType::Empty));
+                f_.instruction(&Instruction::LocalGet(I));
+                f_.instruction(&Instruction::LocalGet(N));
+                f_.instruction(&Instruction::I32GeU);
+                f_.instruction(&Instruction::BrIf(1));
+                self.emit_store(elem, ELEM_SRC, 0, ELEM_DST, 0, f_);
+                for (local, step) in [(ELEM_SRC, 8), (ELEM_DST, *stride as i32), (I, 1)] {
+                    f_.instruction(&Instruction::LocalGet(local));
+                    f_.instruction(&Instruction::I32Const(step));
+                    f_.instruction(&Instruction::I32Add);
+                    f_.instruction(&Instruction::LocalSet(local));
+                }
+                f_.instruction(&Instruction::Br(0));
+                f_.instruction(&Instruction::End);
+                f_.instruction(&Instruction::End);
+                f_.instruction(&Instruction::LocalGet(DST));
+                f_.instruction(&Instruction::LocalGet(N));
+            }
+            Decoder::Union {
+                disc,
+                payload,
+                cases,
+            } => {
+                f_.instruction(&Instruction::LocalGet(SRC));
+                f_.instruction(&Instruction::I32Load(mem_arg(0, 2)));
+                f_.instruction(&Instruction::LocalSet(I));
+                for (d, (tag, value)) in cases.iter().enumerate() {
+                    f_.instruction(&Instruction::LocalGet(I));
+                    f_.instruction(&Instruction::I32Const(*tag as i32));
+                    f_.instruction(&Instruction::I32Eq);
+                    f_.instruction(&Instruction::If(BlockType::Empty));
+                    f_.instruction(&Instruction::LocalGet(DST));
+                    f_.instruction(&Instruction::I32Const(d as i32));
+                    f_.instruction(&match disc {
+                        Int::U8 => Instruction::I32Store8(mem_arg(0, 0)),
+                        Int::U16 => Instruction::I32Store16(mem_arg(0, 1)),
+                        _ => Instruction::I32Store(mem_arg(0, 2)),
+                    });
+                    if let Some(value) = value {
+                        self.emit_store(value, SRC, 4, DST, *payload, f_);
+                    }
+                    f_.instruction(&Instruction::End);
+                }
+            }
+            Decoder::Record { product, fields } => {
+                let layout = self.product_field_layout(product);
+                for (name, field) in fields {
+                    let Some((_, _, from)) = layout.iter().find(|(n, _, _)| n == name) else {
+                        continue;
+                    };
+                    self.emit_store(&field.value, SRC, *from, DST, field.offset, f_);
+                }
+            }
+        }
+        f.instruction(&Instruction::End);
+        f
     }
 
     fn build_decoder(&self, decoder: &Decoder) -> Function {

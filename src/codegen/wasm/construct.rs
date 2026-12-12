@@ -860,7 +860,7 @@ impl<'m> WasmGen<'m> {
                         f.instruction(&Instruction::LocalSet(scope.tmp_f64()));
                         saved.push(SavedField::F64_0);
                     }
-                    Ty::Str | Ty::NamedStr(_) => {
+                    Ty::Str | Ty::NamedStr(_) | Ty::List => {
                         // Stack: [ptr, len]. Pop len first (top), then ptr.
                         f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
                         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));

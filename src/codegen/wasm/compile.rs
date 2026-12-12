@@ -1871,16 +1871,23 @@ impl<'m> WasmGen<'m> {
         // receiver (when present) is already on the stack — component
         // param 0 with everything else still unpushed, so its wrap must
         // happen before the args compile.
-        let recv_count = info.narrow_params.len().saturating_sub(args.len());
-        let narrow_at = |i: usize| info.narrow_params.get(i).copied().unwrap_or(false);
-        if recv_count == 1 && narrow_at(0) {
-            f.instruction(&Instruction::I32WrapI64);
+        let recv_count = info.param_lowering.len().saturating_sub(args.len());
+        let encoders = self.encoder(0);
+        let lower = |i: usize, f: &mut Function| match info.param_lowering.get(i) {
+            Some(ParamLowering::Narrowed) => {
+                f.instruction(&Instruction::I32WrapI64);
+            }
+            Some(ParamLowering::Encoded(n)) => {
+                f.instruction(&Instruction::Call(encoders + n));
+            }
+            _ => {}
+        };
+        if recv_count == 1 {
+            lower(0, f);
         }
         for (i, a) in args.iter().enumerate() {
             let _ = self.compile_expr(a, scope, f);
-            if narrow_at(recv_count + i) {
-                f.instruction(&Instruction::I32WrapI64);
-            }
+            lower(recv_count + i, f);
         }
         match &info.indirect_return {
             Some(IndirectReturnShape::HttpSend { ok_name, err_name }) => {
@@ -2282,7 +2289,7 @@ impl<'m> WasmGen<'m> {
         // bodies, which compile next.
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
         self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
-        self.fn_stream_next = self.fn_decoders + self.decoders.list.len() as u32;
+        self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
         let decoder_tys = self.decoder_types();
 
         // ── Code section ─────────────────────────────────────────────────────────────

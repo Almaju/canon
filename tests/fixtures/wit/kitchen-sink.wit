@@ -35,8 +35,8 @@ interface kitchen-sink {
     /// the Canon side rather than `Float * Float * Float`.
     type triple = tuple<f64, f64, f64>;
 
-    /// Takes a list of enums and a variant — skipped: neither passes
-    /// as written.
+    /// Takes a list of enums, which passes, and a variant, which
+    /// doesn't — skipped.
     paint: func(palette: color-list, target: shape) -> result<style, string>;
 
     /// Takes a variant — skipped like `paint`.
