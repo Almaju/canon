@@ -53,7 +53,7 @@ fn install_emits_one_file_per_interface() {
     // The fixture defines a single `monotonic-clock` interface within
     // the `wasi:clocks` package. Expect one binding file at the
     // snake-cased path plus the install index sidecar.
-    let expected_binding = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
+    let expected_binding = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
     let expected_index = root.join("bindgen/_install.toml");
     assert!(
         expected_binding.exists(),
@@ -92,7 +92,7 @@ fn install_emits_one_file_per_interface() {
 
     // The index sidecar should map this file to the correct URN.
     let index_content = fs::read_to_string(&expected_index).expect("read index");
-    assert!(index_content.contains("\"wasi/clocks@0.3.3/monotonic_clock.can\""));
+    assert!(index_content.contains("\"wasi/clocks@0.3.3/monotonic-clock/main.can\""));
     assert!(index_content.contains("wasi:clocks/monotonic-clock@"));
 }
 
@@ -105,7 +105,7 @@ fn install_accepts_directory_source() {
     vendor_wit(&root, "monotonic-clock.wit", "clocks/monotonic-clock.wit");
 
     let outcome = install::install(&root).expect("directory source should install");
-    let expected = root.join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can");
+    let expected = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
     assert!(
         expected.exists(),
         "expected `{}` to be written; got {:?}",
@@ -343,7 +343,7 @@ fn ensure_installed_installs_when_bindgen_missing() {
         "should have written something"
     );
     assert!(root
-        .join("bindgen/wasi/clocks@0.3.3/monotonic_clock.can")
+        .join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can")
         .is_file());
 }
 

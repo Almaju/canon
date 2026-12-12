@@ -1,5 +1,5 @@
 Mark = Int
 
 Unit => Mark {
-    MonotonicClock -> MonotonicClockNow
+    MonotonicClock -> monotonic-clock.Now
 }

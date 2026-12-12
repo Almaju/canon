@@ -33,10 +33,8 @@ pub fn kebab_to_pascal(s: &str) -> String {
     }
 }
 
-/// `monotonic-clock` → `monotonic_clock`. Used for the file stem so the
-/// resulting `wasi/clocks/monotonic_clock.can` is a legal Canon module
-/// path (kebab is fine in filenames but `-` is not legal in identifiers,
-/// and the loader translates between the two in only one direction).
+/// `monotonic-clock` → `monotonic_clock`. Used for the namespace and
+/// package directory names of a binding path.
 pub fn kebab_to_snake(s: &str) -> String {
     s.replace('-', "_")
 }
@@ -83,25 +81,24 @@ pub fn split_interface_id(id: &str) -> Option<(String, String, String, Option<St
 /// Build the on-disk relative path for an interface's generated file.
 ///
 /// `wasi:clocks/monotonic-clock@0.3.3`
-///   → `wasi/clocks@0.3.3/monotonic_clock.can`
+///   → `wasi/clocks@0.3.3/monotonic-clock/main.can`
 ///
 /// This is the vendored-package layout the loader expects: the
 /// directory name carries the package identity and version (the pin),
-/// the file stem names the interface, and the loader derives each
-/// binding's URN back from exactly this shape — no directive in the
-/// file. Kebab-case WIT names become snake_case path segments (use
-/// paths can't carry `-`); the derivation maps them back. A version-
-/// less WIT package produces an unversioned directory, which the
-/// loader rejects at `use` time with a message naming the fix (version
-/// the WIT package).
+/// and each interface is a module — a folder named as WIT names it — so
+/// two interfaces may declare the same name (`monotonic-clock.Now`,
+/// `system-clock.Now`). The loader derives each binding's URN back from
+/// exactly this shape — no directive in the file. A version-less WIT
+/// package produces an unversioned directory, which the loader rejects
+/// with a message naming the fix (version the WIT package).
 pub fn interface_file_path(ns: &str, pkg: &str, iface: &str, version: Option<&str>) -> String {
     let at_ver = version.map(|v| format!("@{v}")).unwrap_or_default();
     format!(
-        "{}/{}{}/{}.can",
+        "{}/{}{}/{}/main.can",
         kebab_to_snake(ns),
         kebab_to_snake(pkg),
         at_ver,
-        kebab_to_snake(iface),
+        iface,
     )
 }
 
@@ -178,11 +175,11 @@ mod tests {
     fn file_path() {
         assert_eq!(
             interface_file_path("wasi", "clocks", "monotonic-clock", Some("0.3.0")),
-            "wasi/clocks@0.3.0/monotonic_clock.can"
+            "wasi/clocks@0.3.0/monotonic-clock/main.can"
         );
         assert_eq!(
             interface_file_path("wasi", "clocks", "monotonic-clock", None),
-            "wasi/clocks/monotonic_clock.can"
+            "wasi/clocks/monotonic-clock/main.can"
         );
     }
 }

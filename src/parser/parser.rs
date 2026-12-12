@@ -131,13 +131,13 @@ impl Parser {
             name: first.lexeme.clone(),
             span: first.span,
         };
-        // `canon.Key = …` would declare into another package: a
+        // `canon.Key = …` would declare into another module: a
         // qualified name only ever *reaches* a declaration.
         if first.lexeme.contains('.') && self.check(TokenKind::Eq) {
             return Err(CanonError::ParseError {
                 message: format!(
-                    "`{}` is package-qualified: a declaration takes a plain name — \
-                     the qualified spelling reaches a package's declaration, never makes one",
+                    "`{}` is qualified: a declaration takes a plain name — \
+                     the qualified spelling reaches a declaration, never makes one",
                     first.lexeme
                 ),
                 span: first.span,

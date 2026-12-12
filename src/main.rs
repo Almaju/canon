@@ -746,7 +746,7 @@ fn cmd_bindgen(args: &[String]) {
                 println!("  -o <dir>        Output root (default: current directory).");
                 println!();
                 println!("Bindings are written as `<dir>/<namespace>/<package>/<interface>.can`,");
-                println!("e.g. `wasi/clocks/monotonic_clock.can`.");
+                println!("e.g. `wasi/clocks@0.3.3/monotonic-clock/main.can`.");
                 return;
             }
             other if other.starts_with('-') => {
@@ -806,7 +806,7 @@ fn cmd_install(args: &[String]) {
                 println!();
                 println!("For every WIT source under `<target>/wit/` (a `.wit` file or a");
                 println!("directory of them), materializes the corresponding Canon bindings");
-                println!("into `<target>/bindgen/` under `<ns>/<pkg>@<ver>/<iface>.can`.");
+                println!("into `<target>/bindgen/` under `<ns>/<pkg>@<ver>/<iface>/main.can`.");
                 println!("Wasm-component sources (`*.wasm`) are recorded as deferred.");
                 return;
             }

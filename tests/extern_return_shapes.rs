@@ -71,7 +71,7 @@ fn option_scalar_return_builds() {
     let root = tmpdir("option_scalar");
     write_project(
         &root,
-        "bindgen/demo/opt@0.1.0/opt.can",
+        "bindgen/demo/opt@0.1.0/opt/main.can",
         "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
         "Unit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
@@ -86,7 +86,7 @@ fn option_scalar_try_extraction_builds() {
     let root = tmpdir("option_scalar_try");
     write_project(
         &root,
-        "bindgen/demo/opt@0.1.0/opt.can",
+        "bindgen/demo/opt@0.1.0/opt/main.can",
         "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
         "Shown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
@@ -101,7 +101,7 @@ fn list_wide_scalar_return_builds() {
     let root = tmpdir("list_wide_scalar");
     write_project(
         &root,
-        "bindgen/demo/vals@0.1.0/vals.can",
+        "bindgen/demo/vals@0.1.0/vals/main.can",
         // Not named `Values` — the stdlib map's `Values` would collide.
         "HostValues = List<Int>\n\nUnit => HostValues {\n    \"values\"\n}\n",
         "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
@@ -135,7 +135,7 @@ fn bare_result_return_builds() {
     let root = tmpdir("bare_result");
     write_project(
         &root,
-        "bindgen/demo/sync@0.1.0/sync.can",
+        "bindgen/demo/sync@0.1.0/sync/main.can",
         "Synced = Unit\n\nUnit => Result<Synced, Unit> {\n    \"sync-all\"\n}\n",
         "Unit => Program {\n    Synced() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );

@@ -594,7 +594,7 @@ fn flush_sorted_segment<'a>(segment: &mut Vec<&'a Item>, out: &mut Vec<&'a Item>
         Item::TypeDef(td) => td.name.name.clone(),
         _ => String::new(),
     });
-    // A package-qualified name sorts as its plain name would.
+    // A qualified name sorts as its plain name would.
     let plain = |name: &str| crate::ast::plain_name(name).to_string();
     let mut funcs: Vec<&'a Item> = segment
         .iter()
