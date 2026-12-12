@@ -32,18 +32,12 @@ fn tmpdir(name: &str) -> PathBuf {
     p
 }
 
-/// Stand up a minimal project: a manifest (which marks the project
-/// root so the loader consults `bindgen/`), one hand-written binding
-/// file in the versioned-package layout, and a `main.can`.
-fn write_project(root: &Path, binding_rel: &str, binding_src: &str, main_src: &str) {
-    fs::write(
-        root.join("canon.toml"),
-        "name = \"shape-test\"\nversion = \"0.1.0\"\n",
-    )
-    .expect("write manifest");
-    let binding = root.join(binding_rel);
-    fs::create_dir_all(binding.parent().unwrap()).expect("create binding dir");
-    fs::write(binding, binding_src).expect("write binding");
+/// Stand up a minimal project: one WIT interface under `wit/` (the
+/// import declaration `canon build` installs bindings from) and a
+/// `main.can`.
+fn write_project(root: &Path, wit: &str, main_src: &str) {
+    fs::create_dir_all(root.join("wit")).expect("create wit dir");
+    fs::write(root.join("wit").join("demo.wit"), wit).expect("write wit");
     fs::write(root.join("main.can"), main_src).expect("write main");
 }
 
@@ -71,8 +65,7 @@ fn option_scalar_return_builds() {
     let root = tmpdir("option_scalar");
     write_project(
         &root,
-        "bindgen/demo/opt@0.1.0/opt/main.can",
-        "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
+        "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
         "Unit => Program {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
@@ -86,8 +79,7 @@ fn option_scalar_try_extraction_builds() {
     let root = tmpdir("option_scalar_try");
     write_project(
         &root,
-        "bindgen/demo/opt@0.1.0/opt/main.can",
-        "MaybeValue = Option<Int>\n\nUnit => MaybeValue {\n    \"maybe-value\"\n}\n",
+        "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
         "Shown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Program {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
@@ -101,9 +93,8 @@ fn list_wide_scalar_return_builds() {
     let root = tmpdir("list_wide_scalar");
     write_project(
         &root,
-        "bindgen/demo/vals@0.1.0/vals/main.can",
-        // Not named `Values` — the stdlib map's `Values` would collide.
-        "HostValues = List<Int>\n\nUnit => HostValues {\n    \"values\"\n}\n",
+        // Not named `values` — the stdlib map's `Values` would collide.
+        "package demo:vals@0.1.0;\n\ninterface vals {\n    host-values: func() -> list<s64>;\n}\n",
         "Unit => Program {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
     );
     assert_builds(&root);
@@ -135,9 +126,8 @@ fn bare_result_return_builds() {
     let root = tmpdir("bare_result");
     write_project(
         &root,
-        "bindgen/demo/sync@0.1.0/sync/main.can",
-        "Synced = Unit\n\nUnit => Result<Synced, Unit> {\n    \"sync-all\"\n}\n",
-        "Unit => Program {\n    Synced() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
+        "package demo:sync@0.1.0;\n\ninterface sync {\n    sync-all: func() -> result;\n}\n",
+        "Unit => Program {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }

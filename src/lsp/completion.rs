@@ -241,6 +241,7 @@ fn declaration_universe(source: &str, file_path: &str) -> (Vec<Item>, SymbolTabl
     let module = Module {
         items,
         span: crate::error::Span::new(0, 0, 1, 1),
+        wit: None,
     };
     let symbols = checker::symbols_for_tooling(&module);
     (module.items, symbols)

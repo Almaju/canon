@@ -181,22 +181,6 @@ pub(super) fn prim_size_align(p: wasm_encoder::PrimitiveValType) -> (u32, u32) {
     }
 }
 
-pub(super) fn scalar_val_type_to_primitive(
-    vt: ValType,
-    signed: bool,
-) -> wasm_encoder::PrimitiveValType {
-    use wasm_encoder::PrimitiveValType;
-    match vt {
-        ValType::I32 if signed => PrimitiveValType::S32,
-        ValType::I32 => PrimitiveValType::U32,
-        ValType::I64 if signed => PrimitiveValType::S64,
-        ValType::I64 => PrimitiveValType::U64,
-        ValType::F32 => PrimitiveValType::F32,
-        ValType::F64 => PrimitiveValType::F64,
-        _ => PrimitiveValType::U32,
-    }
-}
-
 /// Coarse mapping from a Canon type expression to its WASM stack types.
 /// Mirrors the `Ty::val_types` logic for the cases that show up in extern
 /// declarations (scalars, strings, Unit, products of those).

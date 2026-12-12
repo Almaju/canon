@@ -8,7 +8,6 @@
 "wasi/cli@0.3.3/types/main.can" = "wasi:cli/types@0.3.3"
 "wasi/clocks@0.3.3/monotonic-clock/main.can" = "wasi:clocks/monotonic-clock@0.3.3"
 "wasi/clocks@0.3.3/system-clock/main.can" = "wasi:clocks/system-clock@0.3.3"
-"wasi/clocks@0.3.3/timezone/main.can" = "wasi:clocks/timezone@0.3.3"
 "wasi/clocks@0.3.3/types/main.can" = "wasi:clocks/types@0.3.3"
 "wasi/filesystem@0.3.3/types/main.can" = "wasi:filesystem/types@0.3.3"
 "wasi/http@0.3.3/types/main.can" = "wasi:http/types@0.3.3"

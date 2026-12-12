@@ -34,7 +34,7 @@
 
 use wasm_encoder::PrimitiveValType;
 
-use super::{collect_extern_imports, ExternImport, IndirectReturnShape, ParamKind};
+use super::collect_extern_imports;
 use crate::ast::Module as OModule;
 
 /// WASI Preview 3 cli/run interface name.
@@ -75,10 +75,12 @@ pub(super) const WASI_FS_WRITE: &str =
 pub(super) const WASI_FS_TYPES_MODULE: &str = "wasi:filesystem/types@0.3.3";
 pub(super) const WASI_FS_PREOPENS_MODULE: &str = "wasi:filesystem/preopens@0.3.3";
 
-/// Is `urn` a binding codegen fuses into a whole sequence — one whose
-/// WIT carries streams the checker would otherwise reject?
+/// Is `urn` a binding codegen lowers itself — a whole fused sequence,
+/// or a `wasi:http/types` call the HTTP world emits inline — rather
+/// than a call of the WIT function it names?
 pub fn extern_is_fused(urn: &str) -> bool {
-    urn == WASI_HTTP_CLIENT_SEND
+    urn.starts_with(WASI_HTTP_TYPES_MODULE)
+        || urn == WASI_HTTP_CLIENT_SEND
         || urn == WASI_FS_READ
         || urn == WASI_FS_WRITE
         || urn == WASI_CLI_STDOUT_WRITE
@@ -97,19 +99,11 @@ pub(super) const WASI_HTTP_TYPES_MODULE: &str = "wasi:http/types@0.3.3";
 
 /// The vendored WASI WIT packages, parsed once. Shared between the
 /// HTTP world emission and the WIT-informed extern lowering (which
-/// consults the true WIT signature of every `wasi:*` extern import to
-/// honour narrow integer widths).
-pub(super) fn vendored_resolve() -> &'static wit_parser::Resolve {
+/// starts from it — see `program_resolve`).
+pub fn vendored_resolve() -> &'static wit_parser::Resolve {
     static RESOLVE: std::sync::OnceLock<wit_parser::Resolve> = std::sync::OnceLock::new();
     RESOLVE.get_or_init(|| {
         let mut resolve = wit_parser::Resolve::default();
-        // `exit-with-code` is `@unstable(feature = cli-exit-with-code)`
-        // in the vendored WIT; the runtime opts into it too (see
-        // `LinkOptions::cli_exit_with_code` in `src/runtime.rs`). Keep
-        // this a targeted opt-in — `all_features` would also pull the
-        // unstable `wasi:clocks/timezone` import into the embedded
-        // `wasi:http/service` world, which hosts don't provide.
-        resolve.features.insert("cli-exit-with-code".to_string());
         for (name, source) in [
             ("clocks.wit", WIT_WASI_CLOCKS),
             ("filesystem.wit", WIT_WASI_FILESYSTEM),
@@ -124,6 +118,12 @@ pub(super) fn vendored_resolve() -> &'static wit_parser::Resolve {
         }
         resolve
     })
+}
+
+/// The WIT a program's externs resolve against: its project's, else
+/// the vendored WASI.
+pub(super) fn program_resolve(module: &OModule) -> &wit_parser::Resolve {
+    module.wit.as_deref().unwrap_or_else(|| vendored_resolve())
 }
 
 /// Resolves a WIT type to its primitive value type, following `type
@@ -153,10 +153,10 @@ fn wit_prim(resolve: &wit_parser::Resolve, t: &wit_parser::Type) -> Option<Primi
 /// Does `urn` (`iface@ver#fn`) return `tuple<stream<u8>, future<result<_,
 /// E>>>` — the byte-stream shape codegen drains at the boundary — with
 /// no async value among its parameters? Chases aliases on the way.
-pub fn vendored_extern_returns_byte_stream(urn: &str) -> bool {
-    fn shape(urn: &str) -> Option<()> {
+pub fn extern_returns_byte_stream(resolve: &wit_parser::Resolve, urn: &str) -> bool {
+    fn shape(resolve: &wit_parser::Resolve, urn: &str) -> Option<()> {
         use wit_parser::TypeDefKind as K;
-        let (resolve, func) = vendored_func(urn)?;
+        let func = wit_func(resolve, urn)?;
         if func
             .params
             .iter()
@@ -193,7 +193,7 @@ pub fn vendored_extern_returns_byte_stream(urn: &str) -> bool {
         };
         (result.ok.is_none() && result.err.is_some()).then_some(())
     }
-    shape(urn).is_some()
+    shape(resolve, urn).is_some()
 }
 
 pub(super) type ExternPrimSig = (
@@ -201,19 +201,19 @@ pub(super) type ExternPrimSig = (
     Option<Option<PrimitiveValType>>,
 );
 
-/// Whether a `wasi:*` extern's vendored WIT signature mentions a
+/// Whether an extern's WIT signature mentions a
 /// `stream` or `future` anywhere.
 ///
 /// Canon's own signature cannot say so: a binding spells
 /// `wasi:cli/stdin`'s `func() -> tuple<stream<u8>, future<result<_,
 /// error-code>>>` as `Unit => Result<Stdin, IoError>`, because Canon has
-/// no surface for either type. The vendored WIT is the only place the
+/// no surface for either type. The WIT is the only place the
 /// real shape is visible, and without this the extern is typed from the
 /// Canon signature — the component then imports `read-via-stream` with a
 /// `result` return where the host has a `tuple`, and instantiation fails
 /// on a program that passed `check` and `build`.
-pub fn vendored_extern_uses_async_value(urn: &str) -> bool {
-    let Some((resolve, func)) = vendored_func(urn) else {
+pub fn extern_uses_async_value(resolve: &wit_parser::Resolve, urn: &str) -> bool {
+    let Some(func) = wit_func(resolve, urn) else {
         return false;
     };
     func.params
@@ -223,7 +223,7 @@ pub fn vendored_extern_uses_async_value(urn: &str) -> bool {
         .any(|t| wit_mentions_async_value(resolve, t))
 }
 
-/// Recursive walk for `vendored_extern_uses_async_value`. Descends
+/// Recursive walk for `extern_uses_async_value`. Descends
 /// through the shapes a binding can legitimately name (aliases, tuples,
 /// options, results, lists) looking for a `stream` or `future` in any
 /// position.
@@ -252,8 +252,8 @@ fn wit_mentions_async_value(resolve: &wit_parser::Resolve, t: &wit_parser::Type)
     }
 }
 
-pub(super) fn vendored_extern_prim_sig(urn: &str) -> Option<ExternPrimSig> {
-    let (resolve, func) = vendored_func(urn)?;
+pub(super) fn extern_prim_sig(resolve: &wit_parser::Resolve, urn: &str) -> Option<ExternPrimSig> {
+    let func = wit_func(resolve, urn)?;
     let params = func
         .params
         .iter()
@@ -263,39 +263,50 @@ pub(super) fn vendored_extern_prim_sig(urn: &str) -> Option<ExternPrimSig> {
     Some((params, result))
 }
 
-/// Navigates a `wasi:*` extern URN to its function in the vendored WIT.
-fn vendored_func(
+/// Navigates an extern URN (`ns:pkg/iface@ver#fn`, the function a
+/// resource's `[method]res.fn`) to its function in the program's WIT.
+pub fn wit_func<'r>(
+    resolve: &'r wit_parser::Resolve,
     urn: &str,
-) -> Option<(&'static wit_parser::Resolve, &'static wit_parser::Function)> {
-    let resolve = vendored_resolve();
+) -> Option<&'r wit_parser::Function> {
     let (iface_ver, fn_name) = urn.split_once('#')?;
-    let iface_full = iface_ver.split_once('@').map_or(iface_ver, |(i, _)| i);
+    let (iface_full, version) = match iface_ver.split_once('@') {
+        Some((iface, version)) => (iface, Some(version)),
+        None => (iface_ver, None),
+    };
     let (ns_pkg, iface_name) = iface_full.split_once('/')?;
     let (ns, pkg) = ns_pkg.split_once(':')?;
-    let pkg_id = resolve
-        .package_names
-        .iter()
-        .find_map(|(name, id)| (name.namespace == ns && name.name == pkg).then_some(*id))?;
+    let pkg_id = resolve.package_names.iter().find_map(|(name, id)| {
+        (name.namespace == ns
+            && name.name == pkg
+            && name.version.as_ref().map(|v| v.to_string()).as_deref() == version)
+            .then_some(*id)
+    })?;
     let iface_id = *resolve.packages[pkg_id].interfaces.get(iface_name)?;
-    let func = resolve.interfaces[iface_id].functions.get(fn_name)?;
-    Some((resolve, func))
+    resolve.interfaces[iface_id].functions.get(fn_name)
 }
 
-/// The scalar payload of a `wasi:*` extern's `option<T>` return, from
-/// the vendored WIT. `None` when the URN doesn't resolve or the result
+/// The scalar payload of an extern's `option<T>` return, from its
+/// WIT. `None` when the URN doesn't resolve or the result
 /// isn't an option of a scalar primitive.
-pub(super) fn vendored_extern_option_payload(urn: &str) -> Option<PrimitiveValType> {
-    vendored_extern_payload(urn, |kind| match kind {
+pub(super) fn extern_option_payload(
+    resolve: &wit_parser::Resolve,
+    urn: &str,
+) -> Option<PrimitiveValType> {
+    extern_payload(resolve, urn, |kind| match kind {
         wit_parser::TypeDefKind::Option(t) => Some(*t),
         _ => None,
     })
 }
 
-/// The scalar element of a `wasi:*` extern's `list<T>` return, from the
-/// vendored WIT. `None` when the URN doesn't resolve or the result
+/// The scalar element of an extern's `list<T>` return, from its
+/// WIT. `None` when the URN doesn't resolve or the result
 /// isn't a list of a scalar primitive.
-pub(super) fn vendored_extern_list_elem(urn: &str) -> Option<PrimitiveValType> {
-    vendored_extern_payload(urn, |kind| match kind {
+pub(super) fn extern_list_elem(
+    resolve: &wit_parser::Resolve,
+    urn: &str,
+) -> Option<PrimitiveValType> {
+    extern_payload(resolve, urn, |kind| match kind {
         wit_parser::TypeDefKind::List(t) => Some(*t),
         _ => None,
     })
@@ -304,11 +315,12 @@ pub(super) fn vendored_extern_list_elem(urn: &str) -> Option<PrimitiveValType> {
 /// Shared walk for the two helpers above: chase `type x = y` aliases
 /// from the extern's WIT result to its structural kind, pick the inner
 /// type out of it, and resolve that to a primitive.
-fn vendored_extern_payload(
+fn extern_payload(
+    resolve: &wit_parser::Resolve,
     urn: &str,
     pick: impl Fn(&wit_parser::TypeDefKind) -> Option<wit_parser::Type>,
 ) -> Option<PrimitiveValType> {
-    let (resolve, func) = vendored_func(urn)?;
+    let func = wit_func(resolve, urn)?;
     let mut t = *func.result.as_ref()?;
     for _ in 0..20 {
         let wit_parser::Type::Id(id) = t else {
@@ -322,14 +334,14 @@ fn vendored_extern_payload(
     None
 }
 
-/// WIT record-of-scalars return info for a `wasi:*` extern: the WIT
-/// type name (kebab) plus each field's kebab name and primitive type
-/// in declaration order. `None` unless the function returns a named
+/// WIT record-of-scalars return info for an extern: each field's kebab
+/// name and primitive type in declaration order. `None` unless the function returns a named
 /// record whose fields are all primitives.
-pub(super) fn vendored_extern_record_return(
+pub(super) fn extern_record_return(
+    resolve: &wit_parser::Resolve,
     urn: &str,
-) -> Option<(String, Vec<(String, PrimitiveValType)>)> {
-    let (resolve, func) = vendored_func(urn)?;
+) -> Option<Vec<(String, PrimitiveValType)>> {
+    let func = wit_func(resolve, urn)?;
     let wit_parser::Type::Id(id) = func.result.as_ref()? else {
         return None;
     };
@@ -337,12 +349,11 @@ pub(super) fn vendored_extern_record_return(
     let wit_parser::TypeDefKind::Record(rec) = &td.kind else {
         return None;
     };
-    let name = td.name.clone()?;
     let mut fields = Vec::new();
     for field in &rec.fields {
         fields.push((field.name.clone(), wit_prim(resolve, &field.ty)?));
     }
-    Some((name, fields))
+    Some(fields)
 }
 
 /// HTTP-entry programs route here. Unlike the CLI path (which
@@ -421,177 +432,12 @@ fn program_world_wit(module: &OModule) -> String {
 /// The `wasi:cli/stdout` interface every CLI program imports.
 const STDOUT_INTERFACE: &str = "wasi:cli/stdout@0.3.3";
 
-/// The WIT keyword for a primitive.
-fn prim_wit(prim: PrimitiveValType) -> &'static str {
-    match prim {
-        PrimitiveValType::Bool => "bool",
-        PrimitiveValType::S8 => "s8",
-        PrimitiveValType::U8 => "u8",
-        PrimitiveValType::S16 => "s16",
-        PrimitiveValType::U16 => "u16",
-        PrimitiveValType::S32 => "s32",
-        PrimitiveValType::U32 => "u32",
-        PrimitiveValType::S64 => "s64",
-        PrimitiveValType::U64 => "u64",
-        PrimitiveValType::F32 => "f32",
-        PrimitiveValType::F64 => "f64",
-        PrimitiveValType::Char => "char",
-        PrimitiveValType::String => "string",
-        PrimitiveValType::ErrorContext => "error-context",
-    }
-}
-
-/// The WIT declaration of one extern — a function, preceded by the
-/// record type its result names, if any. Only externs outside the
-/// vendored WIT come through here (a project's own bindings), so the
-/// signature is what the Canon declaration says: named `arg0 …`, the
-/// integer widths Canon's `Int` erases taken as the widest signed.
-fn extern_wit(ext: &ExternImport) -> String {
-    let params: Vec<String> = ext
-        .component_params
-        .iter()
-        .enumerate()
-        .map(|(i, kind)| {
-            let ty = match kind {
-                ParamKind::Scalar(prim) => prim_wit(*prim),
-                ParamKind::String => "string",
-            };
-            format!("arg{i}: {ty}")
-        })
-        .collect();
-    let mut out = String::new();
-    let result = match &ext.indirect_return {
-        Some(IndirectReturnShape::String) => Some("string".to_string()),
-        Some(IndirectReturnShape::ResultStringString { .. }) => {
-            Some("result<string, string>".to_string())
-        }
-        Some(IndirectReturnShape::OptionString) => Some("option<string>".to_string()),
-        Some(IndirectReturnShape::OptionScalar { prim }) => {
-            Some(format!("option<{}>", prim_wit(*prim)))
-        }
-        Some(IndirectReturnShape::ListString) => Some("list<string>".to_string()),
-        Some(IndirectReturnShape::ListScalar { prim }) => {
-            Some(format!("list<{}>", prim_wit(*prim)))
-        }
-        Some(IndirectReturnShape::ScalarRecord {
-            wit_name, fields, ..
-        }) => {
-            out.push_str(&format!("    record {wit_name} {{\n"));
-            for field in fields {
-                out.push_str(&format!(
-                    "        {}: {},\n",
-                    field.wit_name,
-                    prim_wit(field.prim)
-                ));
-            }
-            out.push_str("    }\n");
-            Some(wit_name.clone())
-        }
-        // Only the vendored WIT produces these shapes.
-        Some(
-            IndirectReturnShape::ByteStream { .. }
-            | IndirectReturnShape::HttpSend { .. }
-            | IndirectReturnShape::FileRead { .. }
-            | IndirectReturnShape::FileWrite { .. }
-            | IndirectReturnShape::StreamWrite { .. },
-        ) => None,
-        None if ext.bare_result => Some("result".to_string()),
-        None => ext
-            .component_result
-            .map(|prim| prim_wit(prim).to_string())
-            .or_else(|| {
-                ext.results.first().map(|vt| {
-                    match vt {
-                        wasm_encoder::ValType::I32 => "s32",
-                        wasm_encoder::ValType::I64 => "s64",
-                        wasm_encoder::ValType::F32 => "f32",
-                        wasm_encoder::ValType::F64 => "f64",
-                        _ => "s32",
-                    }
-                    .to_string()
-                })
-            }),
-    };
-    let keyword = if ext.is_async { "async func" } else { "func" };
-    out.push_str(&format!(
-        "    {}: {keyword}({})",
-        ext.fn_name,
-        params.join(", ")
-    ));
-    if let Some(result) = result {
-        out.push_str(&format!(" -> {result}"));
-    }
-    out.push_str(";\n");
-    out
-}
-
-/// Is `iface` (`ns:pkg/name@ver`) an interface the resolve already
-/// holds?
-fn resolve_has_interface(resolve: &wit_parser::Resolve, iface: &str) -> bool {
-    let Some((pkg, rest)) = iface.split_once('/') else {
-        return false;
-    };
-    let (name, version) = match rest.split_once('@') {
-        Some((name, version)) => (name, Some(version)),
-        None => (rest, None),
-    };
-    resolve.package_names.iter().any(|(pkg_name, id)| {
-        format!("{}:{}", pkg_name.namespace, pkg_name.name) == pkg
-            && pkg_name.version.as_ref().map(|v| v.to_string()).as_deref() == version
-            && resolve.packages[*id].interfaces.contains_key(name)
-    })
-}
-
-/// WIT packages for the extern interfaces the vendored set doesn't
-/// declare — a project's own bindings — synthesized from the Canon
-/// signatures, one package per `ns:pkg@ver`.
-fn synthesized_packages(resolve: &wit_parser::Resolve, externs: &[ExternImport]) -> Vec<String> {
-    use std::collections::BTreeMap;
-    let mut by_package: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
-    for ext in externs {
-        if resolve_has_interface(resolve, &ext.component_namespace) {
-            continue;
-        }
-        let Some((pkg, rest)) = ext.component_namespace.split_once('/') else {
-            continue;
-        };
-        let (iface, version) = match rest.split_once('@') {
-            Some((iface, version)) => (iface, format!("@{version}")),
-            None => (rest, String::new()),
-        };
-        by_package
-            .entry(format!("{pkg}{version}"))
-            .or_default()
-            .entry(iface.to_string())
-            .or_default()
-            .push_str(&extern_wit(ext));
-    }
-    by_package
-        .into_iter()
-        .map(|(pkg, ifaces)| {
-            let mut out = format!("package {pkg};\n");
-            for (iface, body) in ifaces {
-                out.push_str(&format!("\ninterface {iface} {{\n{body}}}\n"));
-            }
-            out
-        })
-        .collect()
-}
-
-/// The program's world resolved against the vendored WIT.
+/// The program's world resolved against its WIT.
 fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId) {
-    let mut resolve = vendored_resolve().clone();
-    for (i, source) in synthesized_packages(&resolve, &collect_extern_imports(module))
-        .iter()
-        .enumerate()
-    {
-        resolve
-            .push_source(&format!("extern-{i}.wit"), source)
-            .expect("a synthesized extern interface parses");
-    }
+    let mut resolve = program_resolve(module).clone();
     let pkg = resolve
         .push_source("program.wit", &program_world_wit(module))
-        .expect("the program world names vendored interfaces");
+        .expect("the program world names interfaces of its WIT");
     let world = resolve
         .select_world(&[pkg], Some("program"))
         .expect("the program package declares one world");

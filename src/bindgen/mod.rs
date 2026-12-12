@@ -59,7 +59,7 @@ pub fn generate_from_path(input: &Path) -> Result<Vec<EmittedFile>, BindgenError
     Ok(emit::emit_all(&resolve))
 }
 
-fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
+pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
     if input.is_dir() {
         return parse_wit_directory(input);
     }
@@ -143,15 +143,8 @@ fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
     // group plays the "main" role is purely formal — every package gets
     // loaded either way. We arbitrarily promote the last one (alphabetical
     // sort puts `sockets.wit` last for WASI, but the order doesn't matter).
-    // Opt into `@unstable` items (e.g. `wasi:cli/exit#exit-with-code`).
-    // Without `all_features`, the resolver silently drops everything
-    // marked `@unstable(feature = …)`, which today includes the most
-    // useful exit form. We're shipping a 0.3 RC stdlib anyway; gating on
-    // stability again would be needless ceremony.
-    let mut resolve = Resolve {
-        all_features: true,
-        ..Resolve::default()
-    };
+    // Stable items only: an `@unstable` one is no host's to provide.
+    let mut resolve = Resolve::default();
     let main = groups
         .pop()
         .expect("non-empty after the wit_files.is_empty() check");

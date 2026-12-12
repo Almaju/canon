@@ -1,8 +1,8 @@
 mod wasm;
 
 pub use wasm::component::{
-    extern_is_fused, extern_takes_stream, vendored_extern_returns_byte_stream,
-    vendored_extern_uses_async_value,
+    extern_is_fused, extern_returns_byte_stream, extern_takes_stream, extern_uses_async_value,
+    vendored_resolve, wit_func,
 };
 pub use wasm::generate;
 pub use wasm::generate_wit;

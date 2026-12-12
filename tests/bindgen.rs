@@ -261,34 +261,3 @@ fn wasi_scalar_payload_returns_are_emitted() {
 
     parse_canon(&f.content);
 }
-
-#[test]
-fn narrow_payloads_outside_wasi_are_skipped() {
-    // Outside `wasi:` there is no vendored WIT to read narrow widths
-    // from — the decode stride would be a guess — so narrow scalar
-    // payloads are skipped while wide ones are emitted.
-    let path = Path::new("tests/fixtures/wit/narrow-payloads.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
-    assert_eq!(files.len(), 1);
-    let f = &files[0];
-
-    assert!(f.content.contains("ReadWords = List<Int>"));
-    assert!(f.content.contains("PeekValue = Option<Int>"));
-
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("readBytes") && s.contains("width unknowable")),
-        "narrow list element outside wasi should be skipped: {:?}",
-        f.skipped
-    );
-    assert!(
-        f.skipped
-            .iter()
-            .any(|s| s.contains("peekFlag") && s.contains("width unknowable")),
-        "narrow option payload outside wasi should be skipped: {:?}",
-        f.skipped
-    );
-
-    parse_canon(&f.content);
-}
