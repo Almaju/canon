@@ -1,8 +1,7 @@
-//! End-to-end pins for the scalar `option<T>` / `list<T>` extern-return
-//! shapes (`IndirectReturnShape::OptionScalar` / `ListScalar`).
+//! End-to-end pins for extern results the decoders read back
+//! (`codegen/wasm/decode.rs`).
 //!
-//! The embedded runtime has no host implementing a freestanding
-//! `option<scalar>` return, so these tests pin the *build* half: the
+//! Most pin the *build* half: the
 //! program compiles to a component that passes wasmparser validation
 //! (codegen aborts the process on invalid wasm, so a zero-exit
 //! `canon build` subprocess is the assertion — this is exactly where
@@ -10,12 +9,20 @@
 //! runtime half of the scalar-list decode is covered by
 //! `tests/canon/random_test.can`, which calls `wasi:random`'s
 //! `get-random-bytes` (`list<u8>`) through the real wasmtime host and
-//! asserts on the decoded elements.
+//! asserts on the decoded elements; the database pin at the end runs
+//! on a test host.
 
 mod common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+
+use wasmtime::component::{
+    Component, Linker, Resource, ResourceTable, ResourceType, TypedFunc, Val,
+};
+use wasmtime::{Engine, Store};
+use wasmtime_wasi::p2::pipe::MemoryOutputPipe;
+use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 /// Build a unique tmpdir under `target/extern-shape-tmp/<name>` (same
 /// pattern as `tests/install_test.rs` — `target/` is gitignored and a
@@ -57,9 +64,8 @@ fn assert_builds(root: &Path) {
 }
 
 /// A binding returning `option<s64>` compiles and the emitted component
-/// validates: the OptionScalar indirect return gets a real
-/// component-level `option<s64>` import type and a decode into a Canon
-/// `Option` struct that union dispatch can consume.
+/// validates: the `option<s64>` decodes into a Canon `Option` struct
+/// that union dispatch can consume.
 #[test]
 fn option_scalar_return_builds() {
     let root = tmpdir("option_scalar");
@@ -86,8 +92,8 @@ fn option_scalar_try_extraction_builds() {
 }
 
 /// A binding returning `list<s64>` (a 64-bit element, the stride that
-/// matches Canon's own list layout) compiles and validates — the
-/// ListScalar fast path.
+/// matches Canon's own list layout) compiles and validates — the list
+/// is passed through as written.
 #[test]
 fn list_wide_scalar_return_builds() {
     let root = tmpdir("list_wide_scalar");
@@ -130,4 +136,161 @@ fn bare_result_return_builds() {
         "Unit => Program {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
+}
+
+/// What a host-run program printed.
+fn run_on_host(
+    root: &Path,
+    host: impl FnOnce(&mut Linker<Host>) -> wasmtime::Result<()>,
+) -> String {
+    let bytes =
+        fs::read(root.join("build").join("main").join("main.wasm")).expect("read main.wasm");
+    let stdout = MemoryOutputPipe::new(1 << 16);
+    let engine = Engine::default();
+    let mut linker = Linker::new(&engine);
+    wasmtime_wasi::p3::add_to_linker(&mut linker).expect("link WASI");
+    host(&mut linker).expect("link the host interface");
+    let ctx = WasiCtxBuilder::new().stdout(stdout.clone()).build();
+    let mut store = Store::new(
+        &engine,
+        Host {
+            ctx,
+            table: ResourceTable::new(),
+        },
+    );
+    let component = Component::new(&engine, bytes).expect("valid component");
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("tokio")
+        .block_on(async {
+            let instance = linker
+                .instantiate_async(&mut store, &component)
+                .await
+                .expect("instantiate");
+            let run = instance
+                .get_export_index(&mut store, None, "wasi:cli/run@0.3.3")
+                .and_then(|iface| instance.get_export_index(&mut store, Some(&iface), "run"))
+                .expect("run export");
+            let run: TypedFunc<(), (Result<(), ()>,)> =
+                instance.get_typed_func(&mut store, run).expect("run type");
+            let (outcome,) = store
+                .run_concurrent(async move |store| run.call_concurrent(store, ()).await)
+                .await
+                .and_then(|inner| inner)
+                .expect("run completes");
+            assert_eq!(outcome, Ok(()), "the program failed");
+        });
+    String::from_utf8(stdout.contents().to_vec()).expect("utf-8 output")
+}
+
+struct Host {
+    ctx: WasiCtx,
+    table: ResourceTable,
+}
+
+impl WasiView for Host {
+    fn ctx(&mut self) -> WasiCtxView<'_> {
+        WasiCtxView {
+            ctx: &mut self.ctx,
+            table: &mut self.table,
+        }
+    }
+}
+
+struct Connection;
+struct DbError;
+
+/// Resources, records and variants, end to end: the shape of
+/// `wasi:sql` — a static that opens a resource or fails with one, a
+/// method on the failure, and a query taking a borrowed handle and a
+/// `list<string>` that returns rows of a variant. The binding's inputs
+/// are alphabetical (`Connection * List<String> * String`), the WIT's
+/// are not; the host sees them in the WIT's order.
+#[test]
+fn resources_records_and_variants_round_trip() {
+    let root = tmpdir("db");
+    write_project(
+        &root,
+        "package demo:db@0.1.0;\n\ninterface db {\n    resource error {\n        trace: func() -> string;\n    }\n    resource connection {\n        open: static func(name: string) -> result<connection, error>;\n    }\n    variant value {\n        boolean(bool),\n        int32(s32),\n        null,\n        str(string),\n    }\n    record row {\n        field-name: string,\n        value: value,\n    }\n    type params = list<string>;\n    query: func(c: borrow<connection>, q: string, params: params) -> result<list<row>, error>;\n}\n",
+        "Shown = String\n\nRow => Shown {\n    Row.RowValue -> (\n        * ValueBoolean { `{Row.RowFieldName}={ValueBoolean -> String}` }\n        * ValueInt32 { `{Row.RowFieldName}={ValueInt32}` }\n        * ValueNull { `{Row.RowFieldName}=null` }\n        * ValueStr { `{Row.RowFieldName}={ValueStr}` }\n    )\n}\n\nUnit => Program {\n    Open(\"missing\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit { \"opened\" -> Print }\n    )\n    Open(\"demo\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit {\n            Open -> Query(List(\"a\" * \"b\") -> Params * \"select\") -> (\n                * Err<Error> { Error -> Trace -> Print }\n                * Ok<Query> { Query -> Mapped((Row) => Shown { Row -> Shown }) -> Json -> Print }\n            )\n        }\n    )\n    Ok()\n}\n",
+    );
+    assert_builds(&root);
+    let printed = run_on_host(&root, |linker| {
+        let mut db = linker.instance("demo:db/db@0.1.0")?;
+        db.resource("connection", ResourceType::host::<Connection>(), |_, _| {
+            Ok(())
+        })?;
+        db.resource("error", ResourceType::host::<DbError>(), |_, _| Ok(()))?;
+        db.func_new(
+            "[static]connection.open",
+            |mut store, _, params, results| {
+                let Val::String(name) = &params[0] else {
+                    unreachable!()
+                };
+                let opened = if name == "demo" {
+                    Ok(Val::Resource(
+                        Resource::<Connection>::new_own(1).try_into_resource_any(&mut store)?,
+                    ))
+                } else {
+                    Err(Val::Resource(
+                        Resource::<DbError>::new_own(1).try_into_resource_any(&mut store)?,
+                    ))
+                };
+                results[0] = Val::Result(
+                    opened
+                        .map(|v| Some(Box::new(v)))
+                        .map_err(|e| Some(Box::new(e))),
+                );
+                Ok(())
+            },
+        )?;
+        // A borrow lifted from the guest is the host's to release:
+        // taking it as a typed handle does.
+        db.func_new("[method]error.trace", |mut store, _, params, results| {
+            let Val::Resource(error) = &params[0] else {
+                unreachable!()
+            };
+            Resource::<DbError>::try_from_resource_any(*error, &mut store)?;
+            results[0] = Val::String("no such database".into());
+            Ok(())
+        })?;
+        db.func_new("query", |mut store, _, params, results| {
+            let Val::Resource(connection) = &params[0] else {
+                unreachable!()
+            };
+            Resource::<Connection>::try_from_resource_any(*connection, &mut store)?;
+            let (Val::String(q), Val::List(args)) = (&params[1], &params[2]) else {
+                panic!("query takes its inputs in the WIT's order: {params:?}");
+            };
+            let args: Vec<String> = args
+                .iter()
+                .map(|a| match a {
+                    Val::String(s) => s.clone(),
+                    other => panic!("{other:?}"),
+                })
+                .collect();
+            let row = |name: &str, value: Val| {
+                Val::Record(vec![
+                    ("field-name".into(), Val::String(name.into())),
+                    ("value".into(), value),
+                ])
+            };
+            let case =
+                |name: &str, payload: Option<Val>| Val::Variant(name.into(), payload.map(Box::new));
+            let rows = vec![
+                row(q, case("str", Some(Val::String(args.join(","))))),
+                row("n", case("int32", Some(Val::S32(-7)))),
+                row("flag", case("boolean", Some(Val::Bool(true)))),
+                row("nothing", case("null", None)),
+            ];
+            results[0] = Val::Result(Ok(Some(Box::new(Val::List(rows)))));
+            Ok(())
+        })?;
+        Ok(())
+    });
+    assert_eq!(
+        printed,
+        "no such database\n[select=a,b,n=-7,flag=True,nothing=null]\n"
+    );
 }

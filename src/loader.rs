@@ -25,8 +25,8 @@ use std::sync::{Mutex, OnceLock};
 ///     in the same file (`X = Handle`) is that resource's method —
 ///     `set = (Headers * String * String) -> Headers` derives
 ///     `#[method]headers.set`. This is the one surviving camelCase
-///     form: a resource method's receiver has no constructed-type
-///     identity, so the string-anchored spelling can't express it yet.
+///     form, kept by the hand-written `wasi:http/types` file whose
+///     calls the HTTP world emits inline.
 ///   * A PascalCase alias named exactly like an in-file resource is
 ///     its constructor — `Headers = () -> Headers` derives
 ///     `#[constructor]headers`.
@@ -1554,15 +1554,20 @@ fn resolve_reference(
     // De-duplicate: a path can be reachable through more than one root
     // (e.g. a deps file is also inside the referencing file's tree when
     // the referencing file itself lives under `deps/`), and a local
-    // file that is a bundled file's own source is that bundled file.
+    // file that is a bundled file's own source is that bundled file —
+    // or, for a `bindgen/` file a `src/` one shadows, not part of the
+    // package unless the shadowing file declares the name too.
     let found: Vec<Found> = found
         .into_iter()
-        .map(|f| match f {
+        .filter_map(|f| match f {
             Found::Local(p) => match bundled_twin(&p) {
-                Some((pkg, file)) => Found::Bundled(pkg, file),
-                None => Found::Local(p),
+                Some((pkg, file)) => declared_names_of_source(file.source)
+                    .iter()
+                    .any(|n| n == name)
+                    .then_some(Found::Bundled(pkg, file)),
+                None => Some(Found::Local(p)),
             },
-            bundled => bundled,
+            bundled => Some(bundled),
         })
         .collect();
     let mut unique: Vec<Found> = Vec::new();

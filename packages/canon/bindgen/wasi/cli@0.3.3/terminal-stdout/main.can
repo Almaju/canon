@@ -1,0 +1,5 @@
+GetTerminalStdout = Option<TerminalOutput>
+
+Unit => GetTerminalStdout {
+    "get-terminal-stdout"
+}

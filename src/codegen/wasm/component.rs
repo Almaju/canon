@@ -128,7 +128,10 @@ pub(super) fn program_resolve(module: &OModule) -> &wit_parser::Resolve {
 
 /// Resolves a WIT type to its primitive value type, following `type
 /// x = y` alias chains. `None` for strings and every compound shape.
-fn wit_prim(resolve: &wit_parser::Resolve, t: &wit_parser::Type) -> Option<PrimitiveValType> {
+pub(super) fn wit_prim(
+    resolve: &wit_parser::Resolve,
+    t: &wit_parser::Type,
+) -> Option<PrimitiveValType> {
     use wit_parser::Type as T;
     match t {
         T::Bool => Some(PrimitiveValType::Bool),
@@ -286,76 +289,6 @@ pub fn wit_func<'r>(
     resolve.interfaces[iface_id].functions.get(fn_name)
 }
 
-/// The scalar payload of an extern's `option<T>` return, from its
-/// WIT. `None` when the URN doesn't resolve or the result
-/// isn't an option of a scalar primitive.
-pub(super) fn extern_option_payload(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<PrimitiveValType> {
-    extern_payload(resolve, urn, |kind| match kind {
-        wit_parser::TypeDefKind::Option(t) => Some(*t),
-        _ => None,
-    })
-}
-
-/// The scalar element of an extern's `list<T>` return, from its
-/// WIT. `None` when the URN doesn't resolve or the result
-/// isn't a list of a scalar primitive.
-pub(super) fn extern_list_elem(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<PrimitiveValType> {
-    extern_payload(resolve, urn, |kind| match kind {
-        wit_parser::TypeDefKind::List(t) => Some(*t),
-        _ => None,
-    })
-}
-
-/// Shared walk for the two helpers above: chase `type x = y` aliases
-/// from the extern's WIT result to its structural kind, pick the inner
-/// type out of it, and resolve that to a primitive.
-fn extern_payload(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-    pick: impl Fn(&wit_parser::TypeDefKind) -> Option<wit_parser::Type>,
-) -> Option<PrimitiveValType> {
-    let func = wit_func(resolve, urn)?;
-    let mut t = *func.result.as_ref()?;
-    for _ in 0..20 {
-        let wit_parser::Type::Id(id) = t else {
-            return None;
-        };
-        match &resolve.types[id].kind {
-            wit_parser::TypeDefKind::Type(inner) => t = *inner,
-            other => return pick(other).and_then(|inner| wit_prim(resolve, &inner)),
-        }
-    }
-    None
-}
-
-/// WIT record-of-scalars return info for an extern: each field's kebab
-/// name and primitive type in declaration order. `None` unless the function returns a named
-/// record whose fields are all primitives.
-pub(super) fn extern_record_return(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<Vec<(String, PrimitiveValType)>> {
-    let func = wit_func(resolve, urn)?;
-    let wit_parser::Type::Id(id) = func.result.as_ref()? else {
-        return None;
-    };
-    let td = &resolve.types[*id];
-    let wit_parser::TypeDefKind::Record(rec) = &td.kind else {
-        return None;
-    };
-    let mut fields = Vec::new();
-    for field in &rec.fields {
-        fields.push((field.name.clone(), wit_prim(resolve, &field.ty)?));
-    }
-    Some(fields)
-}
-
 /// HTTP-entry programs route here. Unlike the CLI path (which
 /// hand-rolls every component section via `wasm-encoder`), the HTTP
 /// path delegates all canonical-ABI type emission to `wit-component`:
@@ -403,6 +336,7 @@ pub(super) fn wrap_http_service(module: &OModule) -> Vec<u8> {
 /// reaches natively), and the `wasi:cli/run` export.
 fn program_world_wit(module: &OModule) -> String {
     let mut imports: Vec<String> = collect_extern_imports(module)
+        .0
         .into_iter()
         .map(|ext| ext.component_namespace)
         .collect();

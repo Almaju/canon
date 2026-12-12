@@ -820,13 +820,11 @@ pub struct CodegenGap {
     pub title: &'static str,
 }
 
-/// Compound payloads (products, unions, nested containers) inside a
-/// binding's `List<T>` / `Option<T>`. Scalar and `String` payloads cross
-/// the WIT boundary; a compound one has no canonical-ABI lowering yet, so
-/// a binding whose signature carries one is rejected. Canon values are
-/// unaffected — a product is one pointer in the 8-byte slot.
-pub const GAP_COMPOUND_PAYLOAD: CodegenGap = CodegenGap {
-    title: "compound `List<T>` / `Option<T>` payloads in bindings",
+/// A binding whose WIT parameter the extern lowering can't pass (a
+/// record, option or variant, a list of narrow elements) or whose result
+/// it can't read back (a tuple, flags, `char`).
+pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
+    title: "binding parameters and results beyond the lowered shapes",
 };
 
 /// Extern imports the `wasi:http/service` world can't satisfy. A handler
@@ -846,7 +844,7 @@ pub const GAP_STREAM: CodegenGap = CodegenGap {
 
 /// Every codegen gap the checker rejects, in the same order as the doc page.
 /// Single source of truth for the list.
-pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_COMPOUND_PAYLOAD, GAP_HTTP_WORLD_IMPORTS, GAP_STREAM];
+pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_BINDING_SHAPE, GAP_HTTP_WORLD_IMPORTS, GAP_STREAM];
 
 fn gap_error(gap: &CodegenGap, detail: &str, span: crate::error::Span) -> CanonError {
     CanonError::CheckError {
@@ -882,6 +880,7 @@ pub fn codegen_gap_errors(
         }
     }
 
+    let lowered = crate::codegen::lowered_externs(module);
     let mut errors = Vec::new();
     for item in &module.items {
         let Item::Function(func) = item else { continue };
@@ -936,15 +935,20 @@ pub fn codegen_gap_errors(
                 ));
             }
         }
-        // Canon values carry compound payloads (a product is one pointer
-        // in the slot); only the canonical-ABI lowering at the WIT
-        // boundary does not.
-        if func.extern_wasm.is_some() {
-            for ty in func.params.iter().map(|p| &p.ty).chain([&func.return_ty]) {
-                if let Some(offender) = compound_payload_in_type(ty, &type_defs) {
-                    errors.push(gap_error(&GAP_COMPOUND_PAYLOAD, &offender, func.name.span));
-                    break;
-                }
+        // A binding its WIT declares lowers unless a parameter is one
+        // the extern lowering can't pass or the result one it can't
+        // read back; a stream or future is reported above.
+        if let Some(ext) = &func.extern_wasm {
+            if !crate::codegen::extern_is_fused(&ext.path)
+                && !crate::codegen::extern_uses_async_value(wit(module), &ext.path)
+                && crate::codegen::wit_func(wit(module), &ext.path).is_some()
+                && !lowered.contains(&ext.path)
+            {
+                errors.push(gap_error(
+                    &GAP_BINDING_SHAPE,
+                    &format!("`{}`", ext.path),
+                    func.name.span,
+                ));
             }
         }
     }
@@ -986,84 +990,6 @@ pub fn codegen_gap_errors(
         }
     }
     errors
-}
-
-/// The first `List<T>` / `Option<T>` with a compound payload nested anywhere
-/// in `ty` (chasing named aliases through `type_defs`), rendered for the
-/// error message. `Some<T>` counts as `Option<T>` — dispatch arms carry it.
-fn compound_payload_in_type(ty: &TypeExpr, type_defs: &HashMap<&str, &TypeExpr>) -> Option<String> {
-    let mut visited = HashSet::new();
-    compound_payload_walk(ty, type_defs, &mut visited)
-}
-
-fn compound_payload_walk<'a>(
-    ty: &'a TypeExpr,
-    type_defs: &HashMap<&str, &'a TypeExpr>,
-    visited: &mut HashSet<&'a str>,
-) -> Option<String> {
-    match ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if matches!(name.as_str(), "List" | "Option" | "Some") && generics.len() == 1 {
-                if !is_scalar_or_string_payload(&generics[0], type_defs) {
-                    let container = if name == "Some" { "Option" } else { name };
-                    return Some(format!(
-                        "`{}<{}>` has a compound payload",
-                        container,
-                        crate::ast::type_expr_canonical(&generics[0])
-                    ));
-                }
-                return None;
-            }
-            for g in generics {
-                if let Some(hit) = compound_payload_walk(g, type_defs, visited) {
-                    return Some(hit);
-                }
-            }
-            if generics.is_empty() && visited.insert(name.as_str()) {
-                if let Some(body) = type_defs.get(name.as_str()) {
-                    return compound_payload_walk(body, type_defs, visited);
-                }
-            }
-            None
-        }
-        TypeExpr::Union { variants: tys, .. } | TypeExpr::Product { fields: tys, .. } => tys
-            .iter()
-            .find_map(|t| compound_payload_walk(t, type_defs, visited)),
-        TypeExpr::Repeat { ty, .. } => compound_payload_walk(ty, type_defs, visited),
-        TypeExpr::Function {
-            params, return_ty, ..
-        } => params
-            .iter()
-            .chain([return_ty.as_ref()])
-            .find_map(|t| compound_payload_walk(t, type_defs, visited)),
-    }
-}
-
-/// True when a `List<T>` / `Option<T>` payload is a shape the codegen
-/// lowering implements: `String`, a scalar (`Int` / `Float` / `Bool` and
-/// the prelude aliases), or a user alias chain ending in one of those.
-/// Compound payloads (products, unions, nested generics) are the gap.
-fn is_scalar_or_string_payload(ty: &TypeExpr, type_defs: &HashMap<&str, &TypeExpr>) -> bool {
-    let mut cur = ty;
-    for _ in 0..20 {
-        let TypeExpr::Named { name, generics, .. } = cur else {
-            return false;
-        };
-        if !generics.is_empty() {
-            return false;
-        }
-        if matches!(
-            name.as_str(),
-            "String" | "Int" | "Float" | "Bool" | "Byte" | "Hex" | "Json" | "Html"
-        ) {
-            return true;
-        }
-        match type_defs.get(name.as_str()) {
-            Some(body) => cur = body,
-            None => return false,
-        }
-    }
-    false
 }
 
 /// Whether any type in the function's signature (parameters or return)

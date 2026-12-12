@@ -1,0 +1,5 @@
+GetTerminalStdin = Option<TerminalInput>
+
+Unit => GetTerminalStdin {
+    "get-terminal-stdin"
+}

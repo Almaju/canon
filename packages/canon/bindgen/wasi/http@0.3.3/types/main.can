@@ -1,8 +1,12 @@
+Clone = Fields
+
 DNSErrorPayload = DNSErrorPayloadInfoCode * DNSErrorPayloadRcode
 
 DNSErrorPayloadInfoCode = Option<Int>
 
 DNSErrorPayloadRcode = Option<String>
+
+Delete = Unit
 
 ErrorCode = ErrorCodeConfigurationError
   + ErrorCodeConnectionLimitReached
@@ -134,6 +138,32 @@ FieldValue = List<Int>
 
 Fields = Handle
 
+Get = List<FieldValue>
+
+GetAndDelete = List<FieldValue>
+
+GetAuthority = Option<String>
+
+GetBetweenBytesTimeout = Option<Duration>
+
+GetConnectTimeout = Option<Duration>
+
+GetFirstByteTimeout = Option<Duration>
+
+GetHeaders = Headers
+
+GetMethod = Method
+
+GetOptions = Option<RequestOptions>
+
+GetPathWithQuery = Option<String>
+
+GetScheme = Option<Scheme>
+
+GetStatusCode = StatusCode
+
+Has = Bool
+
 HeaderError = HeaderErrorForbidden
   + HeaderErrorImmutable
   + HeaderErrorInvalidSyntax
@@ -187,34 +217,108 @@ Request = Handle
 
 RequestOptions = Handle
 
+Fields => Clone {
+    "[method]fields.clone"
+}
+
 RequestOptionsError = RequestOptionsErrorImmutable
   + RequestOptionsErrorNotSupported
   + RequestOptionsErrorOther
 
+FieldName * Fields => Result<Delete, HeaderError> {
+    "[method]fields.delete"
+}
+
+Unit => Fields {
+    "[constructor]fields"
+}
+
 RequestOptionsErrorImmutable = Unit
+
+FieldName * Fields => Get {
+    "[method]fields.get"
+}
 
 RequestOptionsErrorNotSupported = Unit
 
+FieldName * Fields => Result<GetAndDelete, HeaderError> {
+    "[method]fields.get-and-delete"
+}
+
 RequestOptionsErrorOther = Option<String>
 
+Request => GetAuthority {
+    "[method]request.get-authority"
+}
+
 Response = Handle
+
+RequestOptions => GetBetweenBytesTimeout {
+    "[method]request-options.get-between-bytes-timeout"
+}
 
 Scheme = SchemeHTTP
   + SchemeHTTPS
   + SchemeOther
 
+RequestOptions => GetConnectTimeout {
+    "[method]request-options.get-connect-timeout"
+}
+
 SchemeHTTP = Unit
+
+RequestOptions => GetFirstByteTimeout {
+    "[method]request-options.get-first-byte-timeout"
+}
 
 SchemeHTTPS = Unit
 
+Request => GetHeaders {
+    "[method]request.get-headers"
+}
+
 SchemeOther = String
+
+Request => GetMethod {
+    "[method]request.get-method"
+}
+
+SetStatusCode = Unit
+
+Request => GetOptions {
+    "[method]request.get-options"
+}
 
 StatusCode = Int
 
+Request => GetPathWithQuery {
+    "[method]request.get-path-with-query"
+}
+
 TLSAlertReceivedPayload = TLSAlertReceivedPayloadAlertId * TLSAlertReceivedPayloadAlertMessage
+
+Request => GetScheme {
+    "[method]request.get-scheme"
+}
 
 TLSAlertReceivedPayloadAlertId = Option<Int>
 
+Response => GetStatusCode {
+    "[method]response.get-status-code"
+}
+
 TLSAlertReceivedPayloadAlertMessage = Option<String>
 
+FieldName * Fields => Has {
+    "[method]fields.has"
+}
+
+Unit => RequestOptions {
+    "[constructor]request-options"
+}
+
 Trailers = Fields
+
+Response * StatusCode => Result<SetStatusCode, Unit> {
+    "[method]response.set-status-code"
+}

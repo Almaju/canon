@@ -116,7 +116,9 @@ impl<'m> WasmGen<'m> {
         let ty_view_wrapper =
             self.get_or_add_wasm_type(&[ValType::I64], &[ValType::I32, ValType::I32]);
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
-        self.fn_stream_next = self.fn_user_start + self.compiled_user_funcs.len() as u32;
+        self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32;
+        self.fn_stream_next = self.fn_decoders + self.decoders.list.len() as u32;
+        let decoder_tys = self.decoder_types();
 
         // The entry triple's compiled indices and the model's flat
         // core shape (from `init`'s result signature).
@@ -205,6 +207,9 @@ impl<'m> WasmGen<'m> {
             let compiled = self.build_user_function(&func);
             codes.function(&compiled);
         }
+        for decoder in self.build_decoders() {
+            codes.function(&decoder);
+        }
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
@@ -275,6 +280,9 @@ impl<'m> WasmGen<'m> {
         funcs.function(list_concat_ty);
         for (_, type_idx, _) in &self.compiled_user_funcs {
             funcs.function(*type_idx);
+        }
+        for ty in &decoder_tys {
+            funcs.function(*ty);
         }
         funcs.function(stage_ty); // $stream_next, then the stages
         for _ in &self.stream_stages {
