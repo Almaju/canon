@@ -7,8 +7,9 @@
 //! and the argument's shape says where from: a bare `<ns>/<name>` is a
 //! package that ships in the compiler binary beside the prelude, at the
 //! toolchain's version; `<git-url>@<tag>` is a repository cloned at that
-//! tag, whose last two path segments name the package. Adding a package
-//! already vendored at another version replaces it: the loader rejects
+//! tag, whose last two path segments name the package, its `src/` and
+//! its `wit/` (the WIT its bindings import) vendored together. Adding a
+//! package already vendored at another version replaces it: the loader rejects
 //! two versions of one package, so the tree only ever holds one.
 
 use std::fs;
@@ -67,17 +68,17 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
             "`{name}` has no `<namespace>/<name>` shape a `deps/` directory can spell"
         ));
     };
-    let sources: Vec<(String, String)> = pkg
+    let sources: Vec<(String, Vec<u8>)> = pkg
         .files
         .iter()
-        .map(|f| (f.path.to_string(), f.source.to_string()))
+        .map(|f| (f.path.to_string(), f.source.as_bytes().to_vec()))
         .collect();
     vendor(project_root, ns, leaf, VERSION, &sources)
 }
 
-/// Clone `url` at `tag` and vendor its `src/`. The tag is the version
-/// (a leading `v` dropped); the URL's last two path segments are the
-/// namespace and name.
+/// Clone `url` at `tag` and vendor its `src/`, and its `wit/` beside
+/// it. The tag is the version (a leading `v` dropped); the URL's last
+/// two path segments are the namespace and name.
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
     let mut segments = url
@@ -109,9 +110,13 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
         }
         Err(e) => return Err(format!("failed to run `git`: {e}")),
     }
-    let src = clone.join("src");
+    let (src, wit) = (clone.join("src"), clone.join("wit"));
     let mut sources = Vec::new();
-    let read = collect_sources(&src, &src, &mut sources);
+    let mut imports = Vec::new();
+    let read = collect_files(&src, &src, &mut sources, |p| {
+        p.extension().is_some_and(|e| e == "can")
+    })
+    .and_then(|()| collect_files(&clone, &wit, &mut imports, |_| true));
     let _ = fs::remove_dir_all(&clone);
     read?;
     if sources.is_empty() {
@@ -119,26 +124,36 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
             "`{url}` is not a Canon package: no `.can` files under `src/` at `{tag}`"
         ));
     }
+    sources.extend(imports);
     vendor(project_root, ns, name, version, &sources)
 }
 
-/// Every `.can` file under `dir`, as `(path relative to root, contents)`.
-fn collect_sources(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) -> Result<(), String> {
+/// Every file under `dir` that `keep` accepts, hidden ones aside, as
+/// `(path relative to root, contents)`.
+fn collect_files(
+    root: &Path,
+    dir: &Path,
+    out: &mut Vec<(String, Vec<u8>)>,
+    keep: impl Fn(&Path) -> bool + Copy,
+) -> Result<(), String> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Ok(());
     };
     for entry in entries.flatten() {
         let path = entry.path();
+        if entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
         if path.is_dir() {
-            collect_sources(root, &path, out)?;
-        } else if path.extension().is_some_and(|e| e == "can") {
+            collect_files(root, &path, out, keep)?;
+        } else if keep(&path) {
             let rel = path
                 .strip_prefix(root)
                 .expect("file under root")
                 .to_string_lossy()
                 .replace('\\', "/");
-            let source = fs::read_to_string(&path)
-                .map_err(|e| format!("could not read `{}`: {e}", path.display()))?;
+            let source =
+                fs::read(&path).map_err(|e| format!("could not read `{}`: {e}", path.display()))?;
             out.push((rel, source));
         }
     }
@@ -152,7 +167,7 @@ fn vendor(
     ns: &str,
     name: &str,
     version: &str,
-    sources: &[(String, String)],
+    sources: &[(String, Vec<u8>)],
 ) -> Result<AddOutcome, String> {
     let ns_dir = project_root.join("deps").join(ns);
     let dir = ns_dir.join(format!("{name}@{version}"));

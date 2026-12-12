@@ -1,5 +1,5 @@
 //! `canon install` — materialize external bindings from the project's
-//! `wit/` directory.
+//! `wit/` directory and its dependencies'.
 //!
 //! External imports are declared by file structure, not by a manifest:
 //! every immediate entry of `<project>/wit/` is one import source —
@@ -7,7 +7,9 @@
 //! WASI vendor tree uses), a single `.wit` file, or a `.wasm` component
 //! (deferred until the composition pipeline lands). Putting a WIT
 //! source under `wit/` *is* the import declaration; there is nothing
-//! else to write.
+//! else to write. A vendored dependency carries its own `wit/`
+//! (`deps/<ns>/<name>@<version>/wit/`), installed the same way into its
+//! own `bindgen/`.
 //!
 //! For each WIT source this generates one Canon file per interface,
 //! writing them under the project's `bindgen/` directory at
@@ -111,7 +113,7 @@ impl std::fmt::Display for InstallError {
 impl std::error::Error for InstallError {}
 
 /// Outcome of a successful install.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct InstallOutcome {
     /// Project-relative paths of every binding file that was written.
     /// Sorted alphabetically.
@@ -122,6 +124,13 @@ pub struct InstallOutcome {
     /// any other "we noticed this but did nothing" cases. Surfaced to
     /// stderr by the CLI.
     pub skipped: Vec<String>,
+}
+
+impl InstallOutcome {
+    fn extend(&mut self, other: InstallOutcome) {
+        self.written.extend(other.written);
+        self.skipped.extend(other.skipped);
+    }
 }
 
 /// One import source found under `<project>/wit/`.
@@ -173,18 +182,59 @@ fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, InstallError> {
     Ok(sources)
 }
 
-/// Install every WIT source under `<project_root>/wit/`. Returns the
-/// list of files written and any deferred items.
+/// The package roots of a project that import WIT: the project itself,
+/// then each vendored dependency (`deps/<ns>/<name>@<version>/`), the
+/// ones with a `wit/`. Each materializes its own `bindgen/`, so a
+/// dependency's bindings are spelled in it as in its own repository.
+fn wit_packages(project_root: &Path) -> Vec<PathBuf> {
+    let mut deps: Vec<PathBuf> = fs::read_dir(project_root.join("deps"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|ns| fs::read_dir(ns.path()).into_iter().flatten().flatten())
+        .map(|pkg| pkg.path())
+        .collect();
+    deps.sort();
+    let mut roots = vec![project_root.to_path_buf()];
+    roots.extend(deps);
+    roots.retain(|r| r.join("wit").is_dir());
+    roots
+}
+
+/// The path of every import source of the project rooted at
+/// `project_root`, its own `wit/` first, then its dependencies': what
+/// its bindings import.
+pub fn import_paths(project_root: &Path) -> Result<Vec<PathBuf>, InstallError> {
+    let mut paths = Vec::new();
+    for package in wit_packages(project_root) {
+        paths.extend(
+            wit_sources(&package.join("wit"))?
+                .into_iter()
+                .map(|s| match s {
+                    WitSource::Wit(p) | WitSource::Wasm(p) => p,
+                }),
+        );
+    }
+    Ok(paths)
+}
+
+/// Install every import source of the project — its `wit/` and each
+/// dependency's, each into its package's `bindgen/`. Returns the list
+/// of files written and any deferred items.
 pub fn install(project_root: &Path) -> Result<InstallOutcome, InstallError> {
-    let wit_root = project_root.join("wit");
-    if !wit_root.is_dir() {
+    let packages = wit_packages(project_root);
+    if packages.is_empty() {
         return Err(InstallError(format!(
             "no `wit/` directory at `{}` — external imports are declared by putting WIT sources under `wit/`",
             project_root.display()
         )));
     }
-    let sources = wit_sources(&wit_root)?;
-    install_sources(project_root, &sources)
+    let mut outcome = InstallOutcome::default();
+    for package in packages {
+        let sources = wit_sources(&package.join("wit"))?;
+        outcome.extend(install_sources(&package, &sources)?);
+    }
+    Ok(outcome)
 }
 
 /// Walk up from `start` looking for the nearest project root — a
@@ -252,9 +302,10 @@ pub enum EnsureOutcome {
     Installed(InstallOutcome),
 }
 
-/// Run `install` on the project containing `start_path` if any of the
-/// WIT sources under its `wit/` directory appear out-of-date relative
-/// to the materialized `bindgen/_install.toml` index. This is the
+/// Run `install` on each package of the project containing
+/// `start_path` (the project, its dependencies) whose WIT sources under
+/// `wit/` appear out-of-date relative to its materialized
+/// `bindgen/_install.toml` index. This is the
 /// auto-installer hook the CLI calls from `canon run` / `canon check` /
 /// `canon build` / `canon test`, so users don't have to remember a
 /// separate step.
@@ -276,21 +327,26 @@ pub fn ensure_installed(start_path: &Path) -> Result<EnsureOutcome, InstallError
         None => return Ok(EnsureOutcome::NoProject),
     };
 
-    let wit_root = project_root.join("wit");
-    if !wit_root.is_dir() {
-        return Ok(EnsureOutcome::NoProject);
+    let mut outcome = None::<InstallOutcome>;
+    let mut any = false;
+    for package in wit_packages(&project_root) {
+        let wit_root = package.join("wit");
+        let sources = wit_sources(&wit_root)?;
+        if sources.is_empty() {
+            continue;
+        }
+        any = true;
+        if needs_install(&package, &sources, &wit_root) {
+            outcome
+                .get_or_insert_with(InstallOutcome::default)
+                .extend(install_sources(&package, &sources)?);
+        }
     }
-    let sources = wit_sources(&wit_root)?;
-    if sources.is_empty() {
-        return Ok(EnsureOutcome::NoProject);
-    }
-
-    if !needs_install(&project_root, &sources, &wit_root) {
-        return Ok(EnsureOutcome::UpToDate);
-    }
-
-    let outcome = install_sources(&project_root, &sources)?;
-    Ok(EnsureOutcome::Installed(outcome))
+    Ok(match outcome {
+        Some(outcome) => EnsureOutcome::Installed(outcome),
+        None if any => EnsureOutcome::UpToDate,
+        None => EnsureOutcome::NoProject,
+    })
 }
 
 /// Decide whether the materialized bindings are stale relative to the
