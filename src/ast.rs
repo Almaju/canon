@@ -921,9 +921,9 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
     }
 }
 
-/// Whether `name` is a type name: PascalCase, or a package-qualified
-/// PascalCase name (`canon.Key`) — the package's name as written, a
-/// dot, the type. A name that is neither is a camelCase FFI alias.
+/// Whether `name` is a type name: PascalCase, or a qualified
+/// PascalCase name (`canon.Key`, `monotonic-clock.Now`) — module names
+/// as written, each with a dot, then the type. A name that is neither is a camelCase FFI alias.
 pub fn is_type_name(name: &str) -> bool {
     name.rsplit('.')
         .next()
@@ -931,28 +931,35 @@ pub fn is_type_name(name: &str) -> bool {
         .is_some_and(char::is_uppercase)
 }
 
-/// The `(package, name)` halves of a package-qualified name, `None`
-/// for a plain one.
+/// The `(qualifier, name)` halves of a qualified name — the module
+/// path (`canon`, `monotonic-clock`, `http.types`) and the type —
+/// `None` for a plain one.
 pub fn qualified_name(name: &str) -> Option<(&str, &str)> {
-    name.split_once('.')
+    name.rsplit_once('.')
 }
 
-/// `text` with a leading package qualifier removed: the key everything
+/// `text` with a leading qualifier removed: the key everything
 /// alphabetical sorts by, so `canon.Key` takes `Key`'s place. Accepts
 /// a rendered expression as well as a name (`canon.Key("a")`).
 pub fn plain_name(text: &str) -> &str {
-    let Some((pkg, rest)) = text.split_once('.') else {
-        return text;
-    };
-    let is_pkg = pkg.chars().next().is_some_and(|c| c.is_ascii_lowercase())
-        && pkg
+    let mut rest = text;
+    while let Some((segment, tail)) = rest.split_once('.') {
+        let is_module = segment
             .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-    if is_pkg && rest.chars().next().is_some_and(char::is_uppercase) {
-        rest
-    } else {
-        text
+            .next()
+            .is_some_and(|c| c.is_ascii_lowercase())
+            && segment
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        if !is_module {
+            return text;
+        }
+        if tail.chars().next().is_some_and(char::is_uppercase) {
+            return tail;
+        }
+        rest = tail;
     }
+    text
 }
 
 /// Post-parse transformation: resolve PascalCase function definitions.

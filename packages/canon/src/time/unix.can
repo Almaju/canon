@@ -1,5 +1,5 @@
 Unix = Int
 
 Unit => Unix {
-    SystemClock -> SystemClockNow.Instant.InstantSeconds -> Unix
+    SystemClock -> system-clock.Now.Instant.InstantSeconds -> Unix
 }

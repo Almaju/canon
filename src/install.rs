@@ -11,7 +11,7 @@
 //!
 //! For each WIT source this generates one Canon file per interface,
 //! writing them under the project's `bindgen/` directory at
-//! `<namespace>/<package>@<version>/<iface>.can`. The output is the
+//! `<namespace>/<package>@<version>/<iface>/main.can`. The output is the
 //! same Canon source `canon bindgen` produces, only relocated:
 //! `canon bindgen` was designed for one-shot point-at-a-WIT generation;
 //! `canon install` is the flow a user will actually run from inside a
@@ -49,7 +49,7 @@ pub const INSTALL_INDEX_FILENAME: &str = "_install.toml";
 /// The parsed contents of `bindgen/_install.toml`.
 ///
 /// `entries` keys are `.can` file paths relative to the `bindgen/`
-/// directory (e.g. `"wasi/clocks/monotonic_clock.can"`); values are
+/// directory (e.g. `"wasi/clocks@0.3.3/monotonic-clock/main.can"`); values are
 /// WIT interface URNs of the form `"<ns>:<pkg>/<iface>@<version>"`
 /// (without a trailing `#<fn>`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -459,7 +459,7 @@ fn write_install_index(path: &Path, index: &InstallIndex) -> Result<(), InstallE
 /// write the generated source under `<bindgen_root>/`.
 ///
 /// The bindgen emits the vendored-package layout directly
-/// (`<ns>/<pkg>@<version>/<iface>.can`, see docs/src/spec/modules.md): the
+/// (`<ns>/<pkg>@<version>/<iface>/main.can`, see docs/src/spec/modules.md): the
 /// directory name carries the pin and the loader derives each
 /// binding's URN from the path — the files carry no directive.
 fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult, InstallError> {
