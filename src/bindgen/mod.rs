@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 use wit_parser::{Resolve, UnresolvedPackageGroup};
 
+pub(crate) use emit::spelling;
 pub use emit::EmittedFile;
 pub use naming::camel_to_kebab;
 
@@ -97,10 +98,10 @@ pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
     }
 }
 
-/// Load every `.wit` file from a flat directory into a single `Resolve`.
+/// Load a WIT directory into a single `Resolve`.
 ///
-/// `Resolve::push_dir` expects a single-package layout with a nested
-/// `deps/` directory — not what we have. The stdlib's vendored
+/// `Resolve::push_dir` takes the single-package layout with a nested
+/// `deps/` directory; failing that, the directory is flat. The stdlib's vendored
 /// `wit/wasi/` is a flat
 /// collection of independent packages (`cli.wit`, `clocks.wit`, …) that
 /// cross-reference each other through `import wasi:<pkg>/<iface>`
@@ -112,6 +113,13 @@ pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
 /// topological sort + cycle detection). That gives us a one-shot load
 /// with no partial-state retries.
 fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
+    // A directory is one package (its files share a `package` header,
+    // with `deps/` beside them) — the WIT convention — or a flat set of
+    // packages, a file each, like the vendored WASI.
+    let mut single = Resolve::default();
+    if single.push_dir(dir).is_ok() {
+        return Ok(single);
+    }
     // Collect every `.wit` file under the directory into its own
     // `UnresolvedPackageGroup`. `parse_dir` would fail here because it
     // assumes the directory holds one package; we hold many (cli, clocks,

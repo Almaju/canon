@@ -8,9 +8,10 @@
 //!   - Function declarations as `extern Wasm("ns:pkg/iface@ver#fn") name = (...) => T`,
 //!     also in alphabetical order.
 //!
-//! V1 scope (per the design doc): no resources, no async, no streams /
-//! futures. When such an item is encountered we emit a `# skipped: …`
-//! comment line and move on. The rest of the interface is still emitted.
+//! Out of scope: async functions, and shapes codegen has no lowering
+//! for (tuples, flags, `char`, streams and futures outside the fused
+//! bindings). Such an item is reported as skipped; the rest of the
+//! interface is still emitted.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -169,17 +170,25 @@ fn emit_interface(
             &mut external_use_paths,
             self_iface_id,
         ) {
+            // Two functions of one interface minting one name
+            // (`[method]a.close` and `[method]b.close`) would be one
+            // module's two `Close`s: the second is reported, not renamed.
+            // A constructor constructs the resource declared above.
+            Ok((sort_key, _, _))
+                if (type_decls.contains_key(&sort_key)
+                    && !matches!(func.kind, FunctionKind::Constructor(_)))
+                    || fn_decls.keys().any(|(k, _)| *k == sort_key) =>
+            {
+                skipped.push(format!(
+                    "{qualified_id}: fn {name} (`{sort_key}` already names another declaration)"
+                ));
+            }
             Ok((sort_key, decl, used_capability)) => {
                 needs_capability |= used_capability;
                 fn_decls.insert((sort_key, name.clone()), decl);
             }
             Err(reason) => {
-                skipped.push(format!(
-                    "{}: fn {} ({})",
-                    qualified_id,
-                    kebab_to_camel(name),
-                    reason
-                ));
+                skipped.push(format!("{qualified_id}: fn {name} ({reason})"));
             }
         }
     }
@@ -476,85 +485,39 @@ fn emit_function(
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
 ) -> Result<(String, String, bool), String> {
-    // Skip async + resource methods. Resource *types* are emitted as
-    // `Foo = Handle` newtypes; their methods stay skipped until the
-    // codegen learns to lower `own<T>`/`borrow<T>` canonical-ABI shapes
-    // (see CLAUDE.md "Known codegen gaps"). The original WIT function
-    // name in kebab is no longer used here — the loader recovers it
-    // from the Canon camelCase identifier at patch time — so we don't
-    // bind it.
-    match &func.kind {
-        FunctionKind::Freestanding => {}
-        FunctionKind::AsyncFreestanding => return Err("async (v1 skips async)".into()),
-        FunctionKind::Method(_)
-        | FunctionKind::Static(_)
-        | FunctionKind::Constructor(_)
+    // A resource's functions bind like free ones, the resource handle
+    // one more input: `[method]error.trace` is `Error => Trace`,
+    // `[static]connection.open` is `String => Result<Open, Error>`, a
+    // `[constructor]` constructs the resource itself. Their names are
+    // the bare leaf, never interface-qualified.
+    let resource_fn = match &func.kind {
+        FunctionKind::Freestanding => false,
+        FunctionKind::Method(_) | FunctionKind::Static(_) | FunctionKind::Constructor(_) => true,
+        FunctionKind::AsyncFreestanding
         | FunctionKind::AsyncMethod(_)
-        | FunctionKind::AsyncStatic(_) => {
-            return Err("resource method (codegen lowering pending, see CLAUDE.md)".into());
-        }
+        | FunctionKind::AsyncStatic(_) => return Err("async (v1 skips async)".into()),
         FunctionKind::Getter
         | FunctionKind::Setter
         | FunctionKind::MethodGetter(_)
         | FunctionKind::MethodSetter(_)
         | FunctionKind::StaticGetter(_)
         | FunctionKind::StaticSetter(_) => return Err("accessor".into()),
-    }
-
-    // A free-standing function that takes or returns a `Handle`/`own<T>`/
-    // `borrow<T>` somewhere in its signature still can't be lowered yet —
-    // skip with the same reason as resource methods so the gap is reported
-    // uniformly.
-    if mentions_handle(resolve, &func.result)
-        || func
-            .params
-            .iter()
-            .any(|p| mentions_handle_ty(resolve, &p.ty))
+    };
+    if let Some(p) = func
+        .params
+        .iter()
+        .find(|p| !crate::codegen::wit_param_passes(resolve, &p.ty))
     {
-        return Err("handle in signature (codegen lowering pending, see CLAUDE.md)".into());
+        return Err(format!(
+            "parameter `{}` (no Canon value passes as it)",
+            p.name
+        ));
     }
-
-    // `list<T>` / `option<T>` returns: string payloads and 8-byte scalars
-    // (u64/s64/f64) decode directly; narrower scalars (u8..u32, s8..s32,
-    // f32, bool) need the per-width read-back whose true width codegen
-    // reads from the WIT.
-    // Compound payloads (records, variants, nested lists) aren't lowered
-    // yet and stay skipped.
-    check_payload_return(resolve, &func.result)?;
-
-    // Codegen gap: a bare `result` (no `<ok, err>` payloads) as a
-    // *parameter* has no Canon-value lowering yet (see
-    // `wasi:cli/exit#exit`; `exit-with-code` covers the same use case
-    // via plain `u8`). Bare-result *returns* decode into an ordinary
-    // Canon `Result` and are emitted.
-    if func.params.iter().any(|p| is_bare_result(resolve, &p.ty)) {
-        return Err("bare `result` parameter (codegen gap, no ok/err payloads)".into());
-    }
-
-    // Narrow integer widths (u8..u32, s8..s32) are supported when they
-    // appear as *top-level* scalars — the codegen's WIT-informed extern
-    // lowering (see `collect_extern_imports` in
-    // `src/codegen/wasm/mod.rs`) reads the true width from the vendored
-    // WIT and inserts i64↔i32 conversions at call sites. Narrow ints
-    // buried inside compounds (records, options, lists, …) still ride
-    // on the unsupported compound shape and are skipped by the shape
-    // checks around this one; the explicit check left here is only for
-    // compounds that would otherwise slip through.
-    let compound_narrow = |t: &Type| has_narrow_int(resolve, t) && !is_plain_int(resolve, t);
-    if func.params.iter().any(|p| compound_narrow(&p.ty))
-        || func.result.as_ref().is_some_and(|t| {
-            compound_narrow(t)
-                && !is_scalar_record(resolve, t)
-                // Scalar list/option payloads were already vetted by
-                // `check_payload_return` above — a narrow payload that
-                // survived it is WIT-informed and decodable.
-                && list_or_option_payload(resolve, t).is_none()
-        })
-    {
-        return Err("sub-u64 integer inside a compound shape (codegen gap)".into());
-    }
-
-    let camel = kebab_to_camel(name);
+    let leaf = match func.kind {
+        FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(name),
+        _ => func.item_name(),
+    };
+    let camel = kebab_to_camel(leaf);
 
     // Build the param product. Each WIT parameter becomes a component
     // typed by its declared WIT type; we surface the parameter *name*
@@ -578,7 +541,7 @@ fn emit_function(
     // marker; the codegen drops the Unit marker so the WIT call keeps
     // its real arity. The string body carries the WIT fragment verbatim
     // — no camelCase-to-kebab derivation.
-    let collides = ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
+    let collides = !resource_fn && ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
 
     // The binding's return type and its minted result newtype. Every
     // binding is a types-only anonymous constructor keyed by the type it
@@ -589,9 +552,12 @@ fn emit_function(
     // mint is the WIT name, never prefixed: the interface's folder is
     // its module, so the two `now`s are `monotonic-clock.Now` and
     // `system-clock.Now`.
-    let mint_name = kebab_to_pascal(name);
-    let (ctor_return, mint) =
-        binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?;
+    let mint_name = kebab_to_pascal(leaf);
+    let (ctor_return, mint) = if matches!(func.kind, FunctionKind::Constructor(_)) {
+        (mint_name, None)
+    } else {
+        binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?
+    };
     let used_capability = collides;
     let mut input_components: Vec<String> = Vec::new();
     if collides {
@@ -600,6 +566,8 @@ fn emit_function(
     input_components.extend(params);
     let input_str = match input_components.as_slice() {
         [] => "Unit".to_string(),
+        // A generic input keeps its parens (`(List<String>) => …`).
+        [one] if one.contains('<') => format!("({one})"),
         [one] => one.clone(),
         many => format!("({})", many.join(" * ")),
     };
@@ -705,240 +673,11 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
     }
 }
 
-/// Returns true if the function's result type is (or transparently aliases)
-/// a WIT `list<T>`. Used to filter out functions whose extern import the
-/// current core codegen can't lower correctly.
-///
-/// Supported payloads:
-///   - `string` — the canonical element/payload layout matches Canon's
-///     string-shaped decodes (`ListString` / `OptionString`).
-///   - `u64` / `s64` / `f64` — 8-byte scalars share Canon's value layout,
-///     so the decode needs no width information.
-///   - narrow scalars (`u8`..`u32`, `s8`..`s32`, `f32`, `bool`) — decoded
-///     by per-width read-back at the width the WIT gives.
-///
-/// Everything else (records, variants, nested lists, `char`) is skipped.
-fn check_payload_return(resolve: &Resolve, result: &Option<Type>) -> Result<(), String> {
-    let Some(t) = result else { return Ok(()) };
-    let Some((ctor, payload)) = list_or_option_payload_raw(resolve, t) else {
-        return Ok(());
-    };
-    if matches!(payload, Type::String) {
-        return Ok(());
-    }
-    match wit_scalar_prim(resolve, &payload) {
-        None => Err(format!(
-            "{ctor}<T> return with compound payload (codegen gap, see docs/src/reference/codegen-gaps.md)"
-        )),
-        // `char` renders as `String` in Canon, which would misclassify
-        // the decode as string-shaped; no value shape yet.
-        Some(Type::Char) => Err(format!("{ctor}<char> return (no Canon value shape)")),
-        Some(_) => Ok(()),
-    }
-}
-
-/// Resolves a WIT type (walking `type x = y` aliases) to the scalar it
-/// names. `None` for strings and compound shapes.
-fn wit_scalar_prim(resolve: &Resolve, t: &Type) -> Option<Type> {
-    match t {
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => wit_scalar_prim(resolve, inner),
-            _ => None,
-        },
-        Type::String | Type::ErrorContext => None,
-        scalar => Some(*scalar),
-    }
-}
-
-/// If `t` (after walking aliases) is a `list<T>` or `option<T>`, return
-/// the constructor's name and the raw payload type.
-fn list_or_option_payload_raw(resolve: &Resolve, t: &Type) -> Option<(&'static str, Type)> {
-    match t {
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => list_or_option_payload_raw(resolve, inner),
-            TypeDefKind::List(elem) => Some(("list", *elem)),
-            TypeDefKind::Option(payload) => Some(("option", *payload)),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// True when `t` is a `list`/`option` whose payload is a scalar or
-/// string — the shapes `check_payload_return` vets. Used to exempt them
-/// from the narrow-in-compound skip below.
-fn list_or_option_payload(resolve: &Resolve, t: &Type) -> Option<()> {
-    let (_, payload) = list_or_option_payload_raw(resolve, t)?;
-    if matches!(payload, Type::String) || wit_scalar_prim(resolve, &payload).is_some() {
-        return Some(());
-    }
-    None
-}
-
-/// True when `t` is a WIT `result` with neither `ok` nor `err` payloads
-/// (the bare `result;` form). See the parameter skip-rule comment in
-/// `emit_function`.
-fn is_bare_result(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Result(r) => r.ok.is_none() && r.err.is_none(),
-                TypeDefKind::Type(inner) => is_bare_result(resolve, inner),
-                _ => false,
-            }
-        }
-        _ => false,
-    }
-}
-
-/// True when `t` references a WIT integer type narrower than `s64`/`u64`.
-/// Walks aliases and structural types (records, variants, options, lists,
-/// tuples, results) so e.g. `option<u32>` or `record { x: u8 }` are
-/// detected. Resources and futures/streams are already filtered
-/// upstream and treated as terminal misses.
-/// True when `t` is a named record whose fields are all scalar
-/// primitives — the shape the codegen's `ScalarRecord` indirect
-/// return decodes (see `IndirectReturnShape::ScalarRecord`).
-fn is_scalar_record(resolve: &Resolve, t: &Type) -> bool {
-    let Type::Id(id) = t else { return false };
-    match &resolve.types[*id].kind {
-        TypeDefKind::Type(inner) => is_scalar_record(resolve, inner),
-        TypeDefKind::Record(rec) => rec.fields.iter().all(|f| {
-            matches!(
-                f.ty,
-                Type::Bool
-                    | Type::U8
-                    | Type::U16
-                    | Type::U32
-                    | Type::U64
-                    | Type::S8
-                    | Type::S16
-                    | Type::S32
-                    | Type::S64
-                    | Type::F32
-                    | Type::F64
-            )
-        }),
-        _ => false,
-    }
-}
-
-/// True when `t` is (an alias chain to) a plain WIT integer type —
-/// the shape the WIT-informed extern lowering handles directly.
-fn is_plain_int(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::U64
-        | Type::S8
-        | Type::S16
-        | Type::S32
-        | Type::S64 => true,
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => is_plain_int(resolve, inner),
-            _ => false,
-        },
-        _ => false,
-    }
-}
-
-fn has_narrow_int(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::U8 | Type::U16 | Type::U32 | Type::S8 | Type::S16 | Type::S32 => true,
-        Type::U64
-        | Type::S64
-        | Type::F32
-        | Type::F64
-        | Type::Bool
-        | Type::Char
-        | Type::String
-        | Type::ErrorContext => false,
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Type(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::List(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::Option(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::Result(r) => {
-                    r.ok.as_ref().is_some_and(|t| has_narrow_int(resolve, t))
-                        || r.err.as_ref().is_some_and(|t| has_narrow_int(resolve, t))
-                }
-                TypeDefKind::Tuple(t) => t.types.iter().any(|t| has_narrow_int(resolve, t)),
-                TypeDefKind::Record(r) => r.fields.iter().any(|f| has_narrow_int(resolve, &f.ty)),
-                TypeDefKind::Variant(v) => v
-                    .cases
-                    .iter()
-                    .any(|c| c.ty.as_ref().is_some_and(|t| has_narrow_int(resolve, t))),
-                TypeDefKind::Map(k, v) => has_narrow_int(resolve, k) || has_narrow_int(resolve, v),
-                // Resources / futures / streams / flags / enums never
-                // carry a narrow-int themselves; they're filtered earlier
-                // by separate skip rules.
-                _ => false,
-            }
-        }
-    }
-}
-
-/// True when `t` is (or transparently aliases) a WIT `resource`, an
-/// `own<T>`/`borrow<T>` handle, or a structural type that transitively
-/// contains one. Used to filter functions whose signature mentions a
-/// resource so they can be skipped uniformly while codegen support for
-/// handle-typed extern imports is pending.
-fn mentions_handle(resolve: &Resolve, result: &Option<Type>) -> bool {
-    let Some(t) = result else { return false };
-    mentions_handle_ty(resolve, t)
-}
-
-fn mentions_handle_ty(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::Bool
-        | Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::U64
-        | Type::S8
-        | Type::S16
-        | Type::S32
-        | Type::S64
-        | Type::F32
-        | Type::F64
-        | Type::Char
-        | Type::String
-        | Type::ErrorContext => false,
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Resource | TypeDefKind::Handle(_) => true,
-                TypeDefKind::Type(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::List(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::Option(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::Result(r) => {
-                    r.ok.as_ref()
-                        .is_some_and(|t| mentions_handle_ty(resolve, t))
-                        || r.err
-                            .as_ref()
-                            .is_some_and(|t| mentions_handle_ty(resolve, t))
-                }
-                TypeDefKind::Tuple(t) => t.types.iter().any(|t| mentions_handle_ty(resolve, t)),
-                TypeDefKind::Record(r) => {
-                    r.fields.iter().any(|f| mentions_handle_ty(resolve, &f.ty))
-                }
-                TypeDefKind::Variant(v) => v.cases.iter().any(|c| {
-                    c.ty.as_ref()
-                        .is_some_and(|t| mentions_handle_ty(resolve, t))
-                }),
-                TypeDefKind::Map(k, v) => {
-                    mentions_handle_ty(resolve, k) || mentions_handle_ty(resolve, v)
-                }
-                TypeDefKind::Future(inner) | TypeDefKind::Stream(inner) => inner
-                    .as_ref()
-                    .is_some_and(|t| mentions_handle_ty(resolve, t)),
-                _ => false,
-            }
-        }
-    }
+/// How a binding spells WIT type `t` — what codegen matches a
+/// binding's inputs against to pass them in the WIT's order.
+pub(crate) fn spelling(resolve: &Resolve, t: &Type) -> Option<String> {
+    let (any, _) = resolve.interfaces.iter().next()?;
+    render_type(resolve, t, &mut BTreeSet::new(), any).ok()
 }
 
 /// Render a WIT `Type` as Canon source. Returns `Err` for unsupported

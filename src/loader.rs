@@ -25,8 +25,8 @@ use std::sync::{Mutex, OnceLock};
 ///     in the same file (`X = Handle`) is that resource's method —
 ///     `set = (Headers * String * String) -> Headers` derives
 ///     `#[method]headers.set`. This is the one surviving camelCase
-///     form: a resource method's receiver has no constructed-type
-///     identity, so the string-anchored spelling can't express it yet.
+///     form, kept by the hand-written `wasi:http/types` file whose
+///     calls the HTTP world emits inline.
 ///   * A PascalCase alias named exactly like an in-file resource is
 ///     its constructor — `Headers = () -> Headers` derives
 ///     `#[constructor]headers`.
@@ -1534,10 +1534,7 @@ fn same_files(a: &[Found], b: &[Found]) -> bool {
 fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
     let mut found: Vec<Found> = Vec::new();
     for path in LoadCtx::local_stem_matches(dir, &kebab_case(name)) {
-        found.push(match bundled_twin(&path) {
-            Some((pkg, file)) => Found::Bundled(pkg, file),
-            None => Found::Local(path),
-        });
+        found.extend(local_found(path, name));
     }
     // The prelude's wrappers (`src/`) shadow its binding substrate —
     // an internal layering detail of the package, not an ambiguity.
@@ -1558,6 +1555,20 @@ fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
         unique.retain(|f| matches!(f, Found::Local(_)));
     }
     unique
+}
+
+/// A local file declaring `name`, as a candidate: a file that is a
+/// bundled file's own source is that bundled file — or, for a
+/// `bindgen/` file a `src/` one shadows, no candidate unless the
+/// shadowing file declares the name too.
+fn local_found(path: PathBuf, name: &str) -> Option<Found> {
+    match bundled_twin(&path) {
+        Some((pkg, file)) => declared_names_of_source(file.source)
+            .iter()
+            .any(|n| n == name)
+            .then_some(Found::Bundled(pkg, file)),
+        None => Some(Found::Local(path)),
+    }
 }
 
 /// How a candidate declares `name`.
@@ -2644,9 +2655,8 @@ impl LoadCtx {
             deps_pkg_for_file(path, self)?;
         }
         for path in local.into_iter().chain(bindgen).chain(deps) {
-            let f = match bundled_twin(&path) {
-                Some((pkg, file)) => Found::Bundled(pkg, file),
-                None => Found::Local(path),
+            let Some(f) = local_found(path, name) else {
+                continue;
             };
             if !found.iter().any(|g| g.label() == f.label()) {
                 found.push(f);

@@ -479,7 +479,9 @@ impl<'m> WasmGen<'m> {
         let ty_get_headers = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         let ty_fields_get = self.get_or_add_wasm_type(&[ValType::I32; 4], &[]);
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
-        self.fn_stream_next = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_stream_next = self.fn_decoders + self.decoders.list.len() as u32;
+        let decoder_tys = self.decoder_types();
 
         // The entry function: the free `(Request) -> Response` the
         // checker validated. Its compiled index feeds the wrapper.
@@ -524,6 +526,9 @@ impl<'m> WasmGen<'m> {
             codes.function(&compiled);
         }
         codes.function(&self.build_cabi_realloc());
+        for decoder in self.build_decoders() {
+            codes.function(&decoder);
+        }
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
@@ -725,6 +730,9 @@ impl<'m> WasmGen<'m> {
             funcs.function(*type_idx);
         }
         funcs.function(ty_cabi_realloc); // cabi_realloc
+        for ty in &decoder_tys {
+            funcs.function(*ty);
+        }
         funcs.function(stage_ty); // $stream_next, then the stages
         for _ in &self.stream_stages {
             funcs.function(stage_ty);

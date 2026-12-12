@@ -18,9 +18,11 @@ pub(super) fn parse_extern_path(path: &str) -> Option<(String, String)> {
     Some((iface.to_string(), fn_name.to_string()))
 }
 
-pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
+pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decode::Decoders) {
     let type_defs = build_type_defs_map(ast);
     let resolve = component::program_resolve(ast);
+    let sizes = decode::sizes(resolve);
+    let mut decoders = decode::Decoders::default();
     let mut raw: Vec<ExternImport> = Vec::new();
     for item in ast.items.iter() {
         let Item::Function(func) = item else { continue };
@@ -30,6 +32,25 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
         let Some((component_ns, fn_name)) = parse_extern_path(&ext.path) else {
             continue;
         };
+        let func = &in_wit_order(func, resolve, &type_defs);
+        // Each input must pass as its WIT parameter is laid out; one
+        // that doesn't leaves the binding unlowered (a checker error).
+        // A fused binding's inputs are its own.
+        let wit = component::wit_func(resolve, &ext.path);
+        if let Some(wit) = wit.filter(|_| !component::extern_is_fused(&ext.path)) {
+            let inputs: Vec<_> = func
+                .params
+                .iter()
+                .filter(|p| !resolves_to_unit(&p.ty, &type_defs))
+                .collect();
+            let passes = inputs.len() == wit.params.len()
+                && inputs.iter().zip(&wit.params).all(|(p, w)| {
+                    decode::passes_as_written(resolve, &sizes, &type_defs, &w.ty, &p.ty)
+                });
+            if !passes {
+                continue;
+            }
+        }
         // Validate the signature: flat-scalar or string params + (flat-scalar
         // OR string) return. Anything more exotic (lists, records, Result,
         // futures) is silently skipped — those externs won't appear in the
@@ -74,58 +95,29 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
             }
         }
 
-        // Record-of-scalars returns (e.g. `instant`): the WIT tells us
-        // the exact canonical layout; the decode rebuilds the Canon
-        // product. Takes precedence over `classify_return`, which
-        // would otherwise misread the product's flat i32 pointer repr
-        // as a scalar.
-        let mut record_shape: Option<IndirectReturnShape> = None;
-        if let (Some(wit_fields), Some(product)) = (
-            component::extern_record_return(resolve, &ext.path),
-            // A string-anchored binding returns its mint
-            // (`SystemClockNow = Instant`); the record's field
-            // names and layout key on the product the mint
-            // aliases, so resolve the chain to the product itself.
-            named_type_name(&func.return_ty).map(|n| resolve_alias_terminal_name(&n, &type_defs)),
-        ) {
-            let mut off = 0u32;
-            let mut max_align = 1u32;
-            let mut fields = Vec::new();
-            for (fname, prim) in &wit_fields {
-                let (fsize, falign) = prim_size_align(*prim);
-                off = off.div_ceil(falign) * falign;
-                max_align = max_align.max(falign);
-                fields.push(RecordField {
-                    canon_name: format!(
-                        "{}{}",
-                        product,
-                        crate::bindgen::naming::kebab_to_pascal(fname)
-                    ),
-                    prim: *prim,
-                    offset: off,
-                });
-                off += fsize;
+        // A result that doesn't flatten to one core value comes back
+        // through a return area, which a decoder reads into Canon's
+        // layout; the fused round trips and the byte streams below
+        // read theirs themselves.
+        let wit_result = component::wit_func(resolve, &ext.path).and_then(|f| f.result);
+        let mut indirect_return = match wit_result {
+            Some(wit) if !decode::flattens_to_one(resolve, &wit) => {
+                let size = sizes.size(&wit).size_wasm32() as u32;
+                let decoder = decoders.root(resolve, &sizes, &type_defs, &wit, &func.return_ty);
+                match decoder {
+                    Some(decoder) => Some(IndirectReturnShape::Decoded { decoder, size }),
+                    // No decoder reads it: unlowered, unless a fused
+                    // sequence or the byte-stream drain below takes it.
+                    None if component::extern_is_fused(&ext.path)
+                        || component::extern_returns_byte_stream(resolve, &ext.path) =>
+                    {
+                        None
+                    }
+                    None => continue,
+                }
             }
-            let size = off.div_ceil(max_align) * max_align;
-            record_shape = Some(IndirectReturnShape::ScalarRecord {
-                product,
-                fields,
-                size,
-            });
-            results = vec![ValType::I32];
-        }
-
-        // Determine the result shape. We support: nothing, a single flat
-        // scalar, a bare `string`, or `result<string-alias, string-alias>`.
-        // Anything else is too exotic for the current canonical-ABI
-        // lowerings.
-        let mut indirect_return =
-            record_shape.or_else(|| classify_return(&func.return_ty, &results, &type_defs));
-        // WIT-informed refinement for scalar option/list payloads: Canon's
-        // `Int` erases width and signedness, so the classification above
-        // defaults to `s64`. The WIT knows the true element type (`get-random-bytes` returns `list<u8>`,
-        // not `list<s64>`) — both the component-level import type and the
-        // decode stride must match it.
+            _ => None,
+        };
         // A byte stream hides behind a fallible value: the Canon
         // signature says `Result<Stdin, IoError>` with `Stdin =
         // Stream<String>`, the WIT says `tuple<stream<u8>,
@@ -152,19 +144,6 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
             } else {
                 indirect_return
             };
-        }
-        match &mut indirect_return {
-            Some(IndirectReturnShape::OptionScalar { prim }) => {
-                if let Some(p) = component::extern_option_payload(resolve, &ext.path) {
-                    *prim = p;
-                }
-            }
-            Some(IndirectReturnShape::ListScalar { prim }) => {
-                if let Some(p) = component::extern_list_elem(resolve, &ext.path) {
-                    *prim = p;
-                }
-            }
-            _ => {}
         }
         // Bare `result` (no ok/err payloads): a *direct* return — the
         // canonical ABI flattens it to a single i32 discriminant, so the
@@ -285,7 +264,7 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> Vec<ExternImport> {
         }
         next += e.import_slots() - 1;
     }
-    raw
+    (raw, decoders)
 }
 
 impl ExternImport {
@@ -566,6 +545,48 @@ pub(super) enum HttpSendImport {
     BodyTrailersDropReadable,
 }
 
+/// An extern with its inputs in the order its WIT function takes them.
+/// A binding's inputs are written alphabetically, like every product,
+/// and a call binds them by type; the core call passes them in the
+/// WIT's order. Each input is matched to the parameter its type
+/// spells; a capability marker (`Unit`, no core value) stays first, and
+/// inputs that don't match one-to-one stay as written.
+pub(super) fn in_wit_order(
+    func: &FunctionDef,
+    resolve: &wit_parser::Resolve,
+    type_defs: &HashMap<String, TypeExpr>,
+) -> FunctionDef {
+    let mut ordered = func.clone();
+    let Some(wit) = func
+        .extern_wasm
+        .as_ref()
+        .and_then(|ext| component::wit_func(resolve, &ext.path))
+    else {
+        return ordered;
+    };
+    let (mut params, mut rest): (Vec<_>, Vec<_>) = func
+        .params
+        .iter()
+        .cloned()
+        .partition(|p| resolves_to_unit(&p.ty, type_defs));
+    for p in &wit.params {
+        let Some(spelling) = crate::bindgen::spelling(resolve, &p.ty) else {
+            return ordered;
+        };
+        let Some(i) = rest
+            .iter()
+            .position(|q| crate::ast::type_expr_canonical(&q.ty) == spelling)
+        else {
+            return ordered;
+        };
+        params.push(rest.remove(i));
+    }
+    if rest.is_empty() {
+        ordered.params = params;
+    }
+    ordered
+}
+
 /// True if `func` is a Self-renamed constructor (parsed from
 /// `Name = (…) -> Name` and normalised by `resolve_new_syntax`). For these,
 /// the receiver is the *type* being constructed rather than a real parameter
@@ -632,59 +653,6 @@ pub(super) fn func_wasm_results_for(
     type_defs: &HashMap<String, TypeExpr>,
 ) -> Vec<ValType> {
     type_expr_val_types(&func.return_ty, type_defs)
-}
-
-/// Classifies an extern's return type into an indirect-return shape, looking
-/// at the AST type expression directly (rather than the flattened WASM
-/// signature) so we can distinguish e.g. `Result<File, IoError>` from a
-/// bare `String`.
-///
-/// Returns:
-///   - `Some(String)` for a `String` return (or any String-aliased type),
-///   - `Some(ResultStringString { ok_name, err_name })` for `Result<X, Y>`
-///     where both `X` and `Y` resolve through aliases to `String`,
-///   - `None` for anything else.
-pub(super) fn classify_return(
-    return_ty: &TypeExpr,
-    flat_results: &[ValType],
-    type_defs: &HashMap<String, TypeExpr>,
-) -> Option<IndirectReturnShape> {
-    // A string-anchored binding mints a result newtype per function
-    // (`GetInitialCwd = Option<String>`), so the structural shape sits
-    // behind an alias — resolve it before pattern-matching.
-    let return_ty = resolve_alias_structural(return_ty, type_defs);
-    if let TypeExpr::Named { name, generics, .. } = return_ty {
-        if name == "Result"
-            && generics.len() == 2
-            && resolves_to_string(&generics[0], type_defs)
-            && resolves_to_string(&generics[1], type_defs)
-        {
-            return Some(IndirectReturnShape::ResultStringString {
-                ok_name: named_type_name(&generics[0]).unwrap_or_else(|| "String".to_string()),
-                err_name: named_type_name(&generics[1]).unwrap_or_else(|| "String".to_string()),
-            });
-        }
-        if name == "Option" && generics.len() == 1 {
-            if resolves_to_string(&generics[0], type_defs) {
-                return Some(IndirectReturnShape::OptionString);
-            }
-            if let Some(prim) = resolves_to_scalar_prim(&generics[0], type_defs) {
-                return Some(IndirectReturnShape::OptionScalar { prim });
-            }
-        }
-        if name == "List" && generics.len() == 1 {
-            if resolves_to_string(&generics[0], type_defs) {
-                return Some(IndirectReturnShape::ListString);
-            }
-            if let Some(prim) = resolves_to_scalar_prim(&generics[0], type_defs) {
-                return Some(IndirectReturnShape::ListScalar { prim });
-            }
-        }
-    }
-    if matches!(flat_results, [ValType::I32, ValType::I32]) {
-        return Some(IndirectReturnShape::String);
-    }
-    None
 }
 
 /// The arm names of a `Result<A, B>` return whose `A` is a string, a
@@ -816,49 +784,9 @@ pub(super) enum ParamKind {
 /// and the caller decodes it after the call.
 #[derive(Clone, Debug)]
 pub(super) enum IndirectReturnShape {
-    /// Bare `string` return. Return area: 8 bytes, `(i32 ptr, i32 len)` at
-    /// offsets 0 and 4. After the call we push the pair as `Ty::Str`.
-    String,
-    /// `result<string-alias, string-alias>` return where both arms are
-    /// `String` or any user alias of `String` (e.g. `File`, `IoError`,
-    /// `Url`, `HttpError`). Return area: 12 bytes — byte 0 holds the WIT
-    /// discriminant (0=ok, 1=err); bytes 4–7 the payload ptr; bytes 8–11
-    /// the payload len. After the call the codegen flips the discriminant
-    /// Canon's alphabetical convention (Err=0, Ok=1) and pushes the
-    /// area pointer as `Ty::NamedPtrOf(union, ok_name, err_name)`. The
-    /// three names preserve Canon-level types through `?` and dispatch
-    /// so subsequent method calls find their externs (e.g. `.read()`
-    /// after `Path(…).File()?`) and the Err arm of a `match` can type
-    /// the bound payload (e.g. `Err(e) =>` where `e: IoError`).
-    ResultStringString { ok_name: String, err_name: String },
-    /// `option<string>` return. Return area: 12 bytes — byte 0 the
-    /// discriminant (0=none, 1=some), bytes 4–7 the payload ptr, 8–11
-    /// the payload len. Decoded into a fresh Canon `Option` struct
-    /// (i32 tag at +0, payload at +4/+8) so ordinary
-    /// `(None, Some<String>)` dispatch works.
-    OptionString,
-    /// `option<T>` return for a scalar payload `T` (WIT integer widths,
-    /// floats, bool). Return area: the canonical option layout — disc
-    /// byte at +0, payload at `align_to(1, align(T))` (= `align(T)`).
-    /// Decoded into a fresh Canon `Option` struct (i32 tag at +0,
-    /// 8-byte payload slot at +4), widening narrow ints per the WIT
-    /// signedness and promoting `f32` to `f64`, so ordinary
-    /// `(None, Some<Int>)` dispatch and `?` work unchanged.
-    OptionScalar {
-        prim: wasm_encoder::PrimitiveValType,
-    },
-    /// `list<string>` return. Return area: 8 bytes — (i32 list ptr,
-    /// i32 element count). The canonical-ABI element layout (8-byte
-    /// stride, i32 ptr + i32 len per element) is byte-identical to
-    /// Canon's `List<String>` representation, so the pair is pushed
-    /// directly as `Ty::List`.
-    ListString,
-    /// `list<T>` return for a scalar element `T`. Return area: 8 bytes
-    /// — (i32 element ptr, i32 count). 8-byte elements (`u64`/`s64`/
-    /// `f64`) share Canon's 8-byte-slot list layout and are pushed
-    /// as-is; narrower elements are re-packed into a fresh Canon list,
-    /// widening each element per the WIT signedness (`f32` promotes to
-    /// `f64`).
+    /// Any other result too wide for one core value: the return area
+    /// holds `size` bytes, which decoder `decoder` reads (`decode`).
+    Decoded { decoder: u32, size: u32 },
     /// `tuple<stream<u8>, future<result<_, error-code>>>` return — the
     /// shape `wasi:cli/stdin`'s `read-via-stream` and its filesystem
     /// and socket siblings share. Return area: 8 bytes, the readable
@@ -898,58 +826,17 @@ pub(super) enum IndirectReturnShape {
     /// future. `Err` carries the `error-code` case name. Return area:
     /// the 8-byte `result<_, error-code>`.
     StreamWrite { ok_name: String, err_name: String },
-    ListScalar {
-        prim: wasm_encoder::PrimitiveValType,
-    },
-    /// A record whose fields are all scalar primitives (e.g.
-    /// `wasi:clocks/system_clock#now`'s `instant`). The host writes
-    /// the canonical record layout into the ret area; the decode
-    /// copies each field into a fresh Canon product struct (the
-    /// bindgen renders the record as `Product = ProductFieldA *
-    /// ProductFieldB` with `Int`-newtype fields), widening narrow
-    /// ints to i64 on the way.
-    ScalarRecord {
-        /// Canon product type name (`"Instant"`).
-        product: String,
-        /// Per-field decode info, in WIT declaration order.
-        fields: Vec<RecordField>,
-        /// Canonical size of the record (ret-area allocation).
-        size: u32,
-    },
-}
-
-/// One field of a `ScalarRecord` indirect return.
-#[derive(Clone, Debug)]
-pub(super) struct RecordField {
-    /// Canon product field name (`"InstantNanoseconds"`).
-    pub(super) canon_name: String,
-    pub(super) prim: wasm_encoder::PrimitiveValType,
-    /// Byte offset within the canonical record layout.
-    pub(super) offset: u32,
 }
 
 impl IndirectReturnShape {
     /// Size of the return area in bytes (must be a multiple of 4).
     pub(super) fn return_area_size(&self) -> u32 {
         match self {
-            IndirectReturnShape::String => 8,
-            IndirectReturnShape::ResultStringString { .. } => 12,
-            IndirectReturnShape::OptionString => 12,
-            // Canonical option layout: disc byte at +0, payload at
-            // `align_to(1, align) = align`, total `align + size`
-            // (already a multiple of the variant alignment for every
-            // scalar), padded to the 4-byte ret-area minimum.
-            IndirectReturnShape::OptionScalar { prim } => {
-                let (size, align) = prim_size_align(*prim);
-                (align + size).max(4)
-            }
-            IndirectReturnShape::ListString => 8,
-            IndirectReturnShape::ListScalar { .. } => 8,
+            IndirectReturnShape::Decoded { size, .. } => *size,
             IndirectReturnShape::ByteStream { .. } => 8,
             IndirectReturnShape::HttpSend { .. } => 32,
             IndirectReturnShape::FileRead { .. } | IndirectReturnShape::FileWrite { .. } => 24,
             IndirectReturnShape::StreamWrite { .. } => 8,
-            IndirectReturnShape::ScalarRecord { size, .. } => (*size).max(4),
         }
     }
 }

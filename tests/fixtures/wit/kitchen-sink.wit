@@ -35,12 +35,11 @@ interface kitchen-sink {
     /// the Canon side rather than `Float * Float * Float`.
     type triple = tuple<f64, f64, f64>;
 
-    /// Pure free function with multiple typed parameters.
+    /// Takes a list of enums and a variant — skipped: neither passes
+    /// as written.
     paint: func(palette: color-list, target: shape) -> result<style, string>;
 
-    /// Maybe-returning function. The payload is a scalar — compound
-    /// option payloads are a codegen gap and would be skipped (see
-    /// `payloads.wit`).
+    /// Takes a variant — skipped like `paint`.
     centre: func(of: shape) -> option<f64>;
 
     /// No-arg, no-result function.

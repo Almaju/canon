@@ -99,7 +99,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/lexer/` | Tokenization (`scanner.rs`, `token.rs`) |
 | `src/parser/` | AST construction (`parser.rs`) |
 | `src/checker/` | Type checker + sort-order validation |
-| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
+| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
 | `src/ast.rs` | AST node definitions |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs` | File/module loading + reference resolution |
@@ -436,11 +436,15 @@ treatment in `docs/src/spec/types-only.md`.
   WIT names it — the interface's folder is its module, so two `now`s are both
   `Now`, imported from `wasi.clocks.monotonic-clock` or `…system-clock`
   (bindgen writes a file's imports of sibling interfaces); a no-result function mints a `Unit`
-  newtype. The camelCase alias form survives only
-  in hand-written binding files for the one shape the string form can't cover
-  yet: resource methods (`wasi/http`'s `types/main.can`), whose first input is a
-  resource declared in the same file. Any other camelCase alias is a checker
-  error. Scalar-newtype receivers are declared as bare `Int`.
+  newtype. A resource's constructor, statics and methods bind the same way under
+  their bare WIT name (`Error => Trace { "[method]error.trace" }`), the handle
+  one more input; two in one interface that would mint one name are skipped by
+  `canon install`. The extern lowering passes inputs in the WIT's order
+  (`in_wit_order`) and reads any result back through a generated decoder
+  (`codegen/wasm/decode.rs`). The camelCase alias form survives only in the
+  hand-written `wasi/http` `types/main.can`, whose calls the HTTP world emits
+  inline. Any other camelCase alias is a checker error. Scalar-newtype receivers
+  are declared as bare `Int`.
 - **No package manifest, no reserved filenames** — file structure is the whole
   declaration. A **package** is a dir with `.can` files under `src/` (name = dir
   name; artifacts in its `build/`); its **entry file is found by shape**

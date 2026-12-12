@@ -1,3 +1,7 @@
+Duration <- wasi.clocks.types
+
+Disconnect = Unit
+
 ErrorCode = ErrorCodeAccessDenied
   + ErrorCodeAddressInUse
   + ErrorCodeAddressNotBindable
@@ -44,6 +48,30 @@ ErrorCodeRemoteUnreachable = Unit
 
 ErrorCodeTimeout = Unit
 
+GetAddressFamily = IpAddressFamily
+
+GetHopLimit = Int
+
+GetIsListening = Bool
+
+GetKeepAliveCount = Int
+
+GetKeepAliveEnabled = Bool
+
+GetKeepAliveIdleTime = Duration
+
+GetKeepAliveInterval = Duration
+
+GetLocalAddress = IpSocketAddress
+
+GetReceiveBufferSize = Int
+
+GetRemoteAddress = IpSocketAddress
+
+GetSendBufferSize = Int
+
+GetUnicastHopLimit = Int
+
 IpAddress = IpAddressIpv4 + IpAddressIpv6
 
 IpAddressFamily = IpAddressFamilyIpv4 + IpAddressFamilyIpv6
@@ -62,29 +90,135 @@ IpSocketAddressIpv4 = Ipv4SocketAddress
 
 IpSocketAddressIpv6 = Ipv6SocketAddress
 
+UdpSocket => Result<Disconnect, ErrorCode> {
+    "[method]udp-socket.disconnect"
+}
+
 Ipv4Address = Int^4
+
+TcpSocket => GetAddressFamily {
+    "[method]tcp-socket.get-address-family"
+}
 
 Ipv4SocketAddress = Ipv4SocketAddressAddress * Ipv4SocketAddressPort
 
+TcpSocket => Result<GetHopLimit, ErrorCode> {
+    "[method]tcp-socket.get-hop-limit"
+}
+
 Ipv4SocketAddressAddress = Ipv4Address
+
+TcpSocket => GetIsListening {
+    "[method]tcp-socket.get-is-listening"
+}
 
 Ipv4SocketAddressPort = Int
 
+TcpSocket => Result<GetKeepAliveCount, ErrorCode> {
+    "[method]tcp-socket.get-keep-alive-count"
+}
+
 Ipv6Address = Int^8
+
+TcpSocket => Result<GetKeepAliveEnabled, ErrorCode> {
+    "[method]tcp-socket.get-keep-alive-enabled"
+}
 
 Ipv6SocketAddress = Ipv6SocketAddressAddress
   * Ipv6SocketAddressFlowInfo
   * Ipv6SocketAddressPort
   * Ipv6SocketAddressScopeId
 
+TcpSocket => Result<GetKeepAliveIdleTime, ErrorCode> {
+    "[method]tcp-socket.get-keep-alive-idle-time"
+}
+
 Ipv6SocketAddressAddress = Ipv6Address
+
+TcpSocket => Result<GetKeepAliveInterval, ErrorCode> {
+    "[method]tcp-socket.get-keep-alive-interval"
+}
 
 Ipv6SocketAddressFlowInfo = Int
 
+TcpSocket => Result<GetLocalAddress, ErrorCode> {
+    "[method]tcp-socket.get-local-address"
+}
+
 Ipv6SocketAddressPort = Int
+
+TcpSocket => Result<GetReceiveBufferSize, ErrorCode> {
+    "[method]tcp-socket.get-receive-buffer-size"
+}
 
 Ipv6SocketAddressScopeId = Int
 
+TcpSocket => Result<GetRemoteAddress, ErrorCode> {
+    "[method]tcp-socket.get-remote-address"
+}
+
+SetHopLimit = Unit
+
+TcpSocket => Result<GetSendBufferSize, ErrorCode> {
+    "[method]tcp-socket.get-send-buffer-size"
+}
+
+SetKeepAliveCount = Unit
+
+UdpSocket => Result<GetUnicastHopLimit, ErrorCode> {
+    "[method]udp-socket.get-unicast-hop-limit"
+}
+
+SetKeepAliveEnabled = Unit
+
+Int * TcpSocket => Result<SetHopLimit, ErrorCode> {
+    "[method]tcp-socket.set-hop-limit"
+}
+
+SetKeepAliveIdleTime = Unit
+
+Int * TcpSocket => Result<SetKeepAliveCount, ErrorCode> {
+    "[method]tcp-socket.set-keep-alive-count"
+}
+
+SetKeepAliveInterval = Unit
+
+Bool * TcpSocket => Result<SetKeepAliveEnabled, ErrorCode> {
+    "[method]tcp-socket.set-keep-alive-enabled"
+}
+
+SetListenBacklogSize = Unit
+
+Duration * TcpSocket => Result<SetKeepAliveIdleTime, ErrorCode> {
+    "[method]tcp-socket.set-keep-alive-idle-time"
+}
+
+SetReceiveBufferSize = Unit
+
+Duration * TcpSocket => Result<SetKeepAliveInterval, ErrorCode> {
+    "[method]tcp-socket.set-keep-alive-interval"
+}
+
+SetSendBufferSize = Unit
+
+Int * TcpSocket => Result<SetListenBacklogSize, ErrorCode> {
+    "[method]tcp-socket.set-listen-backlog-size"
+}
+
+SetUnicastHopLimit = Unit
+
+Int * TcpSocket => Result<SetReceiveBufferSize, ErrorCode> {
+    "[method]tcp-socket.set-receive-buffer-size"
+}
+
 TcpSocket = Handle
 
+Int * TcpSocket => Result<SetSendBufferSize, ErrorCode> {
+    "[method]tcp-socket.set-send-buffer-size"
+}
+
 UdpSocket = Handle
+
+Int * UdpSocket => Result<SetUnicastHopLimit, ErrorCode> {
+    "[method]udp-socket.set-unicast-hop-limit"
+}

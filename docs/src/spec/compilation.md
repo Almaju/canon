@@ -94,12 +94,18 @@ returns `Result<Mint, Err>`, so a wrapper's `?` still sees a `Result`.
 The extern lowering resolves the alias chain to decode the return, and
 call sites are ordinary construction (`GetArguments() -> Args`).
 
+A resource's functions bind the same way, under their bare WIT name:
+a constructor constructs the resource (`Unit => Counter {
+"[constructor]counter" }`), a static is a function like any other, and
+a method takes the resource handle as one more input (`Error => Trace {
+"[method]error.trace" }`). Inputs are written alphabetically like every
+product; the extern lowering passes them in the WIT's order.
+
 One boundary remainder: a **camelCase body-less alias** whose first
 input is a resource declared in the same file
-(`method = (Request) => String`) survives in *hand-written* binding
-files for the one shape the string-anchored lowering doesn't cover yet
--- resource methods (pending resource lowering), whose receiver has no
-constructed-type identity to anchor on. The loader rewrites those to
+(`method = (Request) => String`) survives in the hand-written
+`wasi:http/types` binding file, whose calls the HTTP world emits
+inline. The loader rewrites those to
 `<urn>#[method]<resource>.<kebab-case-name>`. Any other camelCase
 declaration -- in a binding file or anywhere else -- is a checker
 error. Bound functions are first-class values like any other function.
