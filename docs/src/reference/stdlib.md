@@ -224,8 +224,9 @@ Unit => Program {
 `List<String>` (both `= String`, so the separator is tagged); adjacent
 separators leave an empty element, and a string with no separator is a
 one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`Substring`, so a very long input pays a quadratic copy — fine for
-configuration files and wire formats, not for logs.
+`Substring`; a long input is halved at a separator near its middle and
+each half split on its own, so a 600 KB source file costs a few
+`O(n log n)` copies rather than a quadratic one.
 
 ## HTTP Client: `Url`, `Fetched`
 
