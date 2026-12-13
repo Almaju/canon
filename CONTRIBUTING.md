@@ -73,7 +73,7 @@ just install-hooks
 | `packages/canon/std/` | Standard library — one bundled package (Canon wrappers over WIT-derived bindings) |
 | `examples/` | Example programs — always keep these passing |
 | `tests/` | Integration tests |
-| `docs/` | mdBook documentation site |
+| `docs/` | Documentation site, itself a Canon web app (`docs/src/main.can`) |
 | `editors/` | Tree-sitter grammar, Zed extension, VS Code extension |
 
 ## Compiler pipeline
@@ -117,10 +117,11 @@ one.
 
 ### Documentation
 
-Documentation lives in `docs/src/` (mdBook). Preview it locally with:
+Documentation lives in `docs/src/`: Markdown pages rendered by a Canon web app
+(`docs/src/main.can`). Build and serve it locally with:
 
 ```sh
-cd docs && mdbook serve
+just docs
 ```
 
 ## Opening a pull request
