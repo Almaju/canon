@@ -117,8 +117,9 @@ const FIRST_EXTERN_IMPORT_FN: u32 = 6; // first index of a user `extern Wasm` im
 // space is fixed: the five stdout builtins keep indices 0..4 (under
 // `wit-component` naming conventions), then the `wasi:http/types`
 // functions/intrinsics plus the task-return intrinsic for the
-// async-stackful `handle` lift. No extern-Wasm or waitable imports
-// exist in this mode; defined functions start at `HTTP_BASE_DEFINED`.
+// async-stackful `handle` lift. The program's own extern imports start
+// at `HTTP_FIRST_EXTERN_IMPORT_FN`, then the waitable intrinsics, as in
+// CLI mode.
 const FN_HTTP_FIELDS_CTOR: u32 = 5; // [constructor]fields          () -> i32
 const FN_HTTP_RESPONSE_NEW: u32 = 6; // [static]response.new        (i32 x5) -> ()
 const FN_HTTP_FUTURE_NEW: u32 = 7; // [future-new-1][static]response.new  () -> i64
@@ -149,7 +150,7 @@ const FN_HTTP_BODY_TRAILERS_DROP_READABLE: u32 = 26; // [future-drop-readable-2]
 const FN_HTTP_GET_HEADERS: u32 = 27; // [method]request.get-headers (i32) -> i32
 const FN_HTTP_FIELDS_GET: u32 = 28; // [method]fields.get (i32 x4) -> ()
 const FN_HTTP_FIELDS_DROP: u32 = 29; // [resource-drop]fields (i32) -> ()
-const HTTP_BASE_DEFINED: u32 = 30;
+const HTTP_FIRST_EXTERN_IMPORT_FN: u32 = 30;
 
 // ── Web-mode import indices ──────────────────────────────────────────
 // In web encoder mode (`compile_web`, see the web target, docs/src/reference/web-target.md) the import
@@ -328,13 +329,10 @@ impl<'m> WasmGen<'m> {
         let n_externs: u32 = extern_imports.iter().map(ExternImport::import_slots).sum();
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
         // indices 0..5 and the N extern Wasm import slots at 6..6+N, the
-        // next block is the 7 waitable+task intrinsics, then the defined
-        // functions follow.
+        // next block is the 7 waitable+task intrinsics (`run`'s
+        // task-return last), then the defined functions follow.
         let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 6 + N
-        let base_defined = base_waitable + 7; // skip the 7 waitable+task imports
-                                              // (set-new, join, set-wait,
-                                              //  set-drop, subtask-drop,
-                                              //  task-return, subtask-cancel)
+        let base_defined = base_waitable + 7;
         WasmGen {
             ast,
             strings: StringTable::new(),
@@ -355,8 +353,8 @@ impl<'m> WasmGen<'m> {
             fn_waitable_set_wait: base_waitable + 2,
             fn_waitable_set_drop: base_waitable + 3,
             fn_subtask_drop: base_waitable + 4,
-            fn_task_return: base_waitable + 5,
-            fn_subtask_cancel: base_waitable + 6,
+            fn_subtask_cancel: base_waitable + 5,
+            fn_task_return: base_waitable + 6,
             fn_print_str: base_defined,
             fn_alloc: base_defined + 1,
             fn_start: base_defined + 2,
@@ -886,7 +884,7 @@ fn generate_core_module(module: &OModule) -> Vec<u8> {
 /// Returns whether the program has a free function returning `Response`
 /// (or `Result<Response, _>`), per the entry-point rule
 /// (docs/src/spec/functions.md). When true, codegen routes through
-/// `component::wrap_http_service` instead of the CLI path.
+/// `compile_http` and the `wasi:http/service` world.
 fn has_http_entry(module: &OModule) -> bool {
     use crate::ast::{entry_world_of, EntryWorld};
     module.items.iter().any(|item| match item {
@@ -929,13 +927,13 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     };
     // Branch on the entry-point's world (see the entry-point rule,
     // docs/src/spec/functions.md): a CLI entry implements the world
-    // synthesized from its imports, an HTTP entry the vendored
-    // `wasi:http/service` world; `wit-component` wraps both.
+    // synthesized from its imports, an HTTP entry that world over
+    // `wasi:http/service`; `wit-component` wraps both.
     //
     // The checker has already validated which entry shape applies;
     // this dispatch is the authoritative entry-world router.
     if has_http_entry(module) {
-        let bytes = component::wrap_http_service(module);
+        let bytes = component::wrap(module, &generate_http_core_module(module));
         validate(&bytes);
         return bytes;
     }
@@ -949,7 +947,7 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     }
 
     let core = generate_core_module(module);
-    let bytes = component::wrap_cli(module, &core);
+    let bytes = component::wrap(module, &core);
     validate(&bytes);
     bytes
 }

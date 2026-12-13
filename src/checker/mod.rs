@@ -373,7 +373,7 @@ pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonE
             span: http_entries[1].span,
         }),
         // Exactly one HTTP entry: a well-formed `wasi:http/service`
-        // program. Codegen routes it through `wrap_http_service`.
+        // program. Codegen routes it through `compile_http`.
         (false, 1, false) => {}
         // Web app: the triple is present and no other world competes.
         // Codegen routes it through `compile_web`.
@@ -860,12 +860,12 @@ pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
     title: "binding parameters and results beyond the lowered shapes",
 };
 
-/// Extern imports the `wasi:http/service` world can't satisfy. A handler
-/// program may import only `wasi:http/types`; any other loaded binding —
-/// reached by a call — has no
-/// host to link against.
+/// Bindings the `wasi:http/service` world can't lower: the fused
+/// sequences (fetch, file read and write, stdout's stream) and any binding
+/// whose WIT carries a `stream` or `future`, which lean on imports only the
+/// CLI world has.
 pub const GAP_HTTP_WORLD_IMPORTS: CodegenGap = CodegenGap {
-    title: "extern imports in the `wasi:http/service` world",
+    title: "fused and stream-carrying bindings in the `wasi:http/service` world",
 };
 
 /// `Stream<T>` beyond `Stream<String>`.
@@ -986,15 +986,18 @@ pub fn codegen_gap_errors(
         }
     }
 
-    // `wasi:http/service` world: mirror `WasmGen::new_http`, which links the
-    // import block and rejects anything the world can't satisfy. Codegen is
-    // handed the pruned module (`prune_to_reachable`), so an unreached
-    // sibling binding is not in that block and must not be reported here.
+    // `wasi:http/service` world: mirror `WasmGen::new_http`, which imports
+    // every extern after its fixed block but a fused or stream-carrying
+    // one. Codegen is handed the pruned module (`prune_to_reachable`), so
+    // an unreached sibling binding is not in that block and must not be
+    // reported here.
     if let Some(entry) = http_entry {
-        let allowed = |path: &str| {
-            crate::ast::HTTP_WORLD_IMPORT_PREFIXES
+        let unlowered = |path: &str| {
+            !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
                 .iter()
                 .any(|p| path.starts_with(p))
+                && (crate::codegen::extern_is_fused(path)
+                    || crate::codegen::extern_uses_async_value(wit(module), path))
         };
         let mut offending: Vec<&str> = module
             .items
@@ -1004,7 +1007,7 @@ pub fn codegen_gap_errors(
                     .extern_wasm
                     .as_ref()
                     .map(|e| e.path.as_str())
-                    .filter(|p| !allowed(p)),
+                    .filter(|p| unlowered(p)),
                 _ => None,
             })
             .collect();
@@ -1014,8 +1017,8 @@ pub fn codegen_gap_errors(
             errors.push(gap_error(
                 &GAP_HTTP_WORLD_IMPORTS,
                 &format!(
-                    "HTTP handler programs can only import `wasi:http/types` for now, but \
-                     this program loads {}",
+                    "an HTTP handler can't call a fused or stream-carrying binding, \
+                     and this program reaches {}",
                     offending.join(", ")
                 ),
                 entry.name.span,

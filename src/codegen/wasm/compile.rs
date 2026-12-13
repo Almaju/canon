@@ -2228,6 +2228,93 @@ impl<'m> WasmGen<'m> {
 
     // ── Main compile entry ─────────────────────────────────────────────────────
 
+    /// The program's extern imports, then the waitable intrinsics their
+    /// async calls wait through (`fn_waitable_*`, `fn_subtask_*`) — the
+    /// import block CLI and HTTP modes share after their fixed prefix.
+    pub(super) fn import_externs(&mut self, imports: &mut ImportSection) {
+        let ty_waitable_set_wait =
+            self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
+        let ty_subtask_cancel = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
+        for ext in &self.extern_imports.clone() {
+            if matches!(
+                ext.indirect_return,
+                Some(IndirectReturnShape::StreamWrite { .. })
+            ) {
+                continue;
+            }
+            let type_idx = *self
+                .user_type_map
+                .get(&(ext.params.clone(), ext.results.clone()))
+                // invariant: `assign_func_indices` registers every extern
+                // import's (params, results) signature in `user_type_map`.
+                .expect("extern import type was added during assign_func_indices");
+            let name = if ext.is_async {
+                format!("[async-lower]{}", ext.fn_name)
+            } else {
+                ext.fn_name.clone()
+            };
+            imports.import(
+                &ext.component_namespace,
+                &name,
+                EntityType::Function(type_idx),
+            );
+            if ext.stream_read_fn.is_some() {
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[stream-read-0]{}", ext.fn_name),
+                    EntityType::Function(TY_STDOUT_STREAM_WRITE), // (i32, i32, i32) -> (i32)
+                );
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[stream-drop-readable-0]{}", ext.fn_name),
+                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+                );
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[future-drop-readable-1]{}", ext.fn_name),
+                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+                );
+            }
+            if let Some(shape) = &ext.indirect_return {
+                for import in fused_imports(shape) {
+                    let type_idx = self.get_or_add_wasm_type(import.params, import.results);
+                    imports.import(import.module, import.name, EntityType::Function(type_idx));
+                }
+            }
+        }
+        // Waitable intrinsics — see field doc on `fn_waitable_*`.
+        imports.import(
+            "$root",
+            "[waitable-set-new]",
+            EntityType::Function(TY_HANDLE_RETURN), // () -> i32
+        );
+        imports.import(
+            "$root",
+            "[waitable-join]",
+            EntityType::Function(TY_PRINT_STR), // (i32, i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[waitable-set-wait]",
+            EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
+        );
+        imports.import(
+            "$root",
+            "[waitable-set-drop]",
+            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[subtask-drop]",
+            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[subtask-cancel]",
+            EntityType::Function(ty_subtask_cancel), // (i32) -> (i32)
+        );
+    }
+
     pub(super) fn compile(&mut self) -> Vec<u8> {
         // Pre-passes
         self.build_type_defs();
@@ -2245,8 +2332,9 @@ impl<'m> WasmGen<'m> {
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
         // `subtask.cancel` has signature `(i32) -> (i32)` — takes a
         // subtask handle, returns the new CallState. Used by `race`'s
-        // loser-cancel path.
-        let ty_subtask_cancel = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
+        // loser-cancel path. Registered here, before the type section;
+        // `import_externs` looks both up.
+        self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         // Reserve the wasm type for the list-to-json-array helper:
         // `(i32, i32) -> (i32, i32)`. Must be registered *before* the
         // type section is emitted below; the function section uses the
@@ -2402,90 +2490,13 @@ impl<'m> WasmGen<'m> {
             "[future-read-1]write-via-stream",
             EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
         );
-        for ext in &self.extern_imports.clone() {
-            if matches!(
-                ext.indirect_return,
-                Some(IndirectReturnShape::StreamWrite { .. })
-            ) {
-                continue;
-            }
-            let type_idx = *self
-                .user_type_map
-                .get(&(ext.params.clone(), ext.results.clone()))
-                // invariant: `assign_func_indices` registers every extern
-                // import's (params, results) signature in `user_type_map`.
-                .expect("extern import type was added during assign_func_indices");
-            let name = if ext.is_async {
-                format!("[async-lower]{}", ext.fn_name)
-            } else {
-                ext.fn_name.clone()
-            };
-            imports.import(
-                &ext.component_namespace,
-                &name,
-                EntityType::Function(type_idx),
-            );
-            if ext.stream_read_fn.is_some() {
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[stream-read-0]{}", ext.fn_name),
-                    EntityType::Function(TY_STDOUT_STREAM_WRITE), // (i32, i32, i32) -> (i32)
-                );
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[stream-drop-readable-0]{}", ext.fn_name),
-                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-                );
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[future-drop-readable-1]{}", ext.fn_name),
-                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-                );
-            }
-            if let Some(shape) = &ext.indirect_return {
-                for import in fused_imports(shape) {
-                    let type_idx = self.get_or_add_wasm_type(import.params, import.results);
-                    imports.import(import.module, import.name, EntityType::Function(type_idx));
-                }
-            }
-        }
-        // Waitable intrinsics — see field doc on `fn_waitable_*`.
-        imports.import(
-            "$root",
-            "[waitable-set-new]",
-            EntityType::Function(TY_HANDLE_RETURN), // () -> i32
-        );
-        imports.import(
-            "$root",
-            "[waitable-join]",
-            EntityType::Function(TY_PRINT_STR), // (i32, i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[waitable-set-wait]",
-            EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
-        );
-        imports.import(
-            "$root",
-            "[waitable-set-drop]",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[subtask-drop]",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
+        self.import_externs(&mut imports);
         // `task.return` for the async-stackful `run` lift: the bare
         // `result` discriminant.
         imports.import(
             &format!("[export]{}", component::WASI_CLI_RUN),
             "[task-return]run",
             EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[subtask-cancel]",
-            EntityType::Function(ty_subtask_cancel), // (i32) -> (i32)
         );
         m.section(&imports);
 

@@ -199,23 +199,25 @@ main = () => Unit {
 }
 
 #[test]
-fn http_world_rejects_loaded_non_http_externs() {
-    // The `wasi:http/service` world links every *loaded* extern into the
-    // fixed import block — `WasmGen::new_http` exits on anything beyond
-    // `wasi:http/types`, reachable or not, so the checker rejects at the
-    // same granularity. `now` is loaded but never called; it must still
-    // be named.
+fn http_world_rejects_reached_fused_externs() {
+    // A fused sequence leans on imports only the CLI world has, so
+    // `WasmGen::new_http` exits on one; the checker names it first.
     let source = r#"
-now = () => Int {
-    0
+read = (String) => String {
+    ""
 }
 
 handler = (Request) => Response {
+    read("x")
     Response()
 }
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "now", "wasi:clocks/system-clock@0.3.0#now");
+    mark_extern(
+        &mut module,
+        "read",
+        "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream",
+    );
 
     let errors = http_gap_errors(&module);
     assert_eq!(
@@ -225,10 +227,32 @@ handler = (Request) => Response {
         errors
     );
     assert!(
-        errors[0].contains("wasi:clocks/system-clock@0.3.0#now")
-            && errors[0].contains("wasi:http/types"),
+        errors[0].contains("descriptor.read-via-stream"),
         "error should name the offending import: {}",
         errors[0]
+    );
+}
+
+#[test]
+fn http_world_allows_plain_externs() {
+    let source = r#"
+now = () => Int {
+    0
+}
+
+handler = (Request) => Response {
+    now()
+    Response()
+}
+"#;
+    let mut module = parse(source);
+    mark_extern(&mut module, "now", "wasi:clocks/monotonic-clock@0.3.3#now");
+
+    let errors = http_gap_errors(&module);
+    assert!(
+        errors.is_empty(),
+        "a plain import links in the http world, got: {:?}",
+        errors
     );
 }
 
