@@ -1399,12 +1399,29 @@ fn codegen_module(loaded: &LoadResult) -> canon::ast::Module {
     checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
 }
 
+/// What `loaded`, entered at `entry`, compiles to: a component with the
+/// components its project ships linked in (`compose::plug`), or a web
+/// app's core module. `None` once a link failure is reported.
+fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
+    let bytes = codegen::generate(&codegen_module(loaded));
+    let root = canon::install::find_project_root(Path::new(entry));
+    match root {
+        Some(root) if canon::ast::find_web_entry(&loaded.module.items).is_none() => {
+            canon::compose::plug(bytes, &root)
+                .map_err(|e| eprintln!("error: {e}"))
+                .ok()
+        }
+        _ => Some(bytes),
+    }
+}
+
 /// Writes an already-checked target's artifacts — the tail of
 /// `build_spec`, shared with the fullstack build (which checks entry
 /// shapes itself before writing).
 fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
-    let module = codegen_module(loaded);
-    let component_bytes = codegen::generate(&module);
+    let Some(component_bytes) = compile(spec.entry_str(), loaded) else {
+        return false;
+    };
 
     // Web apps get the three-file bundle instead of a `.wasm` + `.wit`
     // pair — the output is a directory you can serve as-is (or open
@@ -1429,7 +1446,7 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
         return true;
     }
 
-    let wit_text = codegen::generate_wit(&module);
+    let wit_text = codegen::generate_wit(&component_bytes);
     let wasm_path = spec.output_dir.join(format!("{}.wasm", spec.output_stem));
     let wit_path = spec.output_dir.join(format!("{}.wit", spec.output_stem));
     if let Err(e) = fs::create_dir_all(&spec.output_dir) {
@@ -1668,7 +1685,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         return None;
     }
 
-    Some((tests.len(), codegen::generate(&codegen_module(&loaded))))
+    Some((tests.len(), compile(file_path, &loaded)?))
 }
 
 fn synthesise_test_main(tests: &[String]) -> String {
@@ -1800,7 +1817,9 @@ fn cmd_run(args: &[String]) {
         eprintln!("\n{} error(s) found.", errors.len());
         process::exit(1);
     }
-    let component_bytes = codegen::generate(&codegen_module(&loaded));
+    let Some(component_bytes) = compile(spec.entry_str(), &loaded) else {
+        process::exit(1);
+    };
 
     // Web-app programs (the `init`/`update`/`view` triple, see
     // the web target, docs/src/reference/web-target.md) compile to a browser-run core module — nothing
@@ -1871,7 +1890,9 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
         process::exit(1);
     };
     let web_bytes = codegen::generate(&codegen_module(&web));
-    let server_bytes = codegen::generate(&codegen_module(&server));
+    let Some(server_bytes) = compile(fs.server.entry_str(), &server) else {
+        process::exit(1);
+    };
     let bind_addr: std::net::SocketAddr = match addr {
         Some(raw) => raw.parse().unwrap_or_else(|e| {
             eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);

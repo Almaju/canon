@@ -177,6 +177,12 @@ docs: build
 regen-bindings: build
     cargo run --quiet -- install packages/canon
 
+# Rebuild the component a bundled package ships (`packages/canon/<name>/components/`)
+# from its Rust source under `components/<name>/`; `WASI_SDK` is a wasi-sdk install
+component name:
+    cd components/{{name}} && CC_wasm32_wasip2="$WASI_SDK/bin/clang" AR_wasm32_wasip2="$WASI_SDK/bin/llvm-ar" CFLAGS_wasm32_wasip2="--sysroot=$WASI_SDK/share/wasi-sysroot" cargo build --release --target wasm32-wasip2
+    cp components/{{name}}/target/wasm32-wasip2/release/{{name}}.wasm packages/canon/{{name}}/components/
+
 # Format compiler source
 fmt:
     cargo fmt

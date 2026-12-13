@@ -375,17 +375,3 @@ pub(super) fn wrap(module: &OModule, core: &[u8]) -> Vec<u8> {
         .encode()
         .expect("component encoding succeeds")
 }
-
-/// The WIT text of the world a CLI program implements — what `canon
-/// build` writes beside the `.wasm`.
-pub(super) fn world_wit(module: &OModule) -> String {
-    let (resolve, world) = program_world(module);
-    let pkg = resolve.worlds[world]
-        .package
-        .expect("the program world has a package");
-    let mut printer = wit_component::WitPrinter::default();
-    printer
-        .print(&resolve, pkg, &[])
-        .expect("print the program world");
-    printer.output.to_string()
-}

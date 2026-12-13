@@ -24,9 +24,11 @@
 //! also stops the site from syntax-highlighting them as Canon.
 //!
 //! The scratch project the snippets check in has every shipped package
-//! vendored (`canon add`, the same way a reader would), so a page may
-//! use any of them — the docs describe the ecosystem, not the prelude
-//! alone.
+//! of Canon sources vendored (`canon add`, the same way a reader would),
+//! so a page may use any of them — the docs describe the ecosystem, not
+//! the prelude alone. A package whose surface is a WIT's bindings
+//! (`canon/sqlite`) is left out: its names (`Error`, `Value`) are the
+//! WIT's, and a page using the same word would have to import it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -152,7 +154,7 @@ fn every_docs_canon_block_checks() {
     let canon = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let scratch = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("docs_snippets");
     fs::create_dir_all(&scratch).expect("create scratch dir");
-    for pkg in canon::add::addable() {
+    for pkg in canon::add::addable().filter(|p| !p.files.is_empty()) {
         canon::add::add(&scratch, pkg.name).expect("vendor a shipped package");
     }
 

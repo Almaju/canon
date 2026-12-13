@@ -95,6 +95,7 @@ entirely by its layout:
 | `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries, or two of the same world, is an error |
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
+| `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |
 | `deps/` | vendored Canon-package dependencies, `deps/<ns>/<name>@<version>/` — the directory name is the pin |
 | `build/` | compiler output (gitignored) |
 
@@ -118,6 +119,14 @@ its package, so its sources import its bindings by the path they use in its
 own repository; the program imports the WIT of every package it is built
 from.
 
+A package may also ship what it imports: each component under
+`components/`, the project's own or a dependency's, is linked into the
+program by `canon build`, `run` and `test`, so the interfaces it exports
+become part of the built `.wasm` instead of imports a host must provide.
+`canon/sqlite` works this way: its `wit/` declares `spin:sqlite`, and its
+`components/sqlite.wasm`, SQLite built for WASI, exports it. Under any
+WASI runtime, a database is then a file in the program's directory.
+
 ## Dependencies (`deps/`)
 
 A dependency is a Canon package vendored under
@@ -127,7 +136,7 @@ the version pin is the directory name. There is no `canon.lock`.
 `canon add` does the copy. `canon add <ns>/<name>` vendors a package
 that ships with the toolchain (`canon add` alone lists them) at the
 toolchain's version; `canon add <git-url>@<tag>` clones a git tag and
-vendors the repository's `src/`, and its `wit/` beside it
+vendors the repository's `src/`, and its `wit/` and `components/` beside it
 (`https://github.com/acme/greet@v1.2.0`
 lands under `deps/acme/greet@1.2.0/`), so publishing a package is
 pushing a tag. A copy at another version is replaced — the loader

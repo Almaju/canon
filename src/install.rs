@@ -187,6 +187,14 @@ fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, InstallError> {
 /// ones with a `wit/`. Each materializes its own `bindgen/`, so a
 /// dependency's bindings are spelled in it as in its own repository.
 fn wit_packages(project_root: &Path) -> Vec<PathBuf> {
+    let mut roots = packages(project_root);
+    roots.retain(|r| r.join("wit").is_dir());
+    roots
+}
+
+/// The project itself, then each vendored dependency
+/// (`deps/<ns>/<name>@<version>/`).
+fn packages(project_root: &Path) -> Vec<PathBuf> {
     let mut deps: Vec<PathBuf> = fs::read_dir(project_root.join("deps"))
         .into_iter()
         .flatten()
@@ -197,8 +205,25 @@ fn wit_packages(project_root: &Path) -> Vec<PathBuf> {
     deps.sort();
     let mut roots = vec![project_root.to_path_buf()];
     roots.extend(deps);
-    roots.retain(|r| r.join("wit").is_dir());
     roots
+}
+
+/// Every component the project and its dependencies ship under
+/// `components/`: what `compose::plug` links into the program.
+pub fn components(project_root: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = packages(project_root)
+        .iter()
+        .flat_map(|p| {
+            fs::read_dir(p.join("components"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "wasm"))
+        .collect();
+    found.sort();
+    found
 }
 
 /// The path of every import source of the project rooted at

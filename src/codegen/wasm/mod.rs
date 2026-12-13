@@ -952,7 +952,14 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     bytes
 }
 
-/// Returns the WIT world the compiled `.wasm` implements.
-pub fn generate_wit(module: &OModule) -> String {
-    component::world_wit(module)
+/// The WIT world `component` implements, read back from its bytes —
+/// what `canon build` writes beside the `.wasm`, after any component a
+/// package ships is linked in.
+pub fn generate_wit(component: &[u8]) -> String {
+    let decoded = wit_component::decode(component).expect("a component codegen built decodes");
+    let mut printer = wit_component::WitPrinter::default();
+    printer
+        .print(decoded.resolve(), decoded.package(), &[])
+        .expect("print the component's world");
+    printer.output.to_string()
 }

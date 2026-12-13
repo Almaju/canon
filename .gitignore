@@ -12,3 +12,4 @@
 build/
 # Per-session agent worktrees (the tracked .claude/ holds only hooks)
 /.claude/worktrees/
+/components/*/target

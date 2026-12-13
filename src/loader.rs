@@ -285,6 +285,17 @@ pub struct BundledPackage {
     /// Every `.can` file under the package root, sorted alphabetically by
     /// package-relative path.
     pub files: &'static [BundledFile],
+    /// The package's `wit/` and `components/` files, vendored beside its
+    /// sources by `canon add`; paths relative to the package root.
+    pub assets: &'static [BundledAsset],
+}
+
+/// A non-source file of a bundled package.
+#[derive(Debug, Clone, Copy)]
+pub struct BundledAsset {
+    /// Path relative to the package root, e.g. `"components/sqlite.wasm"`.
+    pub path: &'static str,
+    pub bytes: &'static [u8],
 }
 
 /// One file inside a bundled package.

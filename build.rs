@@ -66,6 +66,16 @@ fn main() {
             println!("cargo:rerun-if-changed={}", file.abs_path.display());
         }
         code.push_str("        ],\n");
+        code.push_str("        assets: &[\n");
+        for asset in &pkg.assets {
+            code.push_str(&format!(
+                "            BundledAsset {{ path: {:?}, bytes: include_bytes!({:?}) }},\n",
+                asset.rel_path,
+                asset.abs_path.to_string_lossy()
+            ));
+            println!("cargo:rerun-if-changed={}", asset.abs_path.display());
+        }
+        code.push_str("        ],\n");
         code.push_str("    },\n");
     }
     code.push_str("];\n");
@@ -79,6 +89,10 @@ struct DiscoveredPackage {
     /// The directory layout is the single source of the name.
     name: String,
     files: Vec<DiscoveredFile>,
+    /// What `canon add` vendors beside the sources: the WIT the
+    /// package's bindings import (`wit/`) and the components that
+    /// provide it (`components/`), paths relative to the package root.
+    assets: Vec<DiscoveredFile>,
 }
 
 #[derive(Debug)]
@@ -100,11 +114,12 @@ fn discover_packages(root: &Path) -> Vec<DiscoveredPackage> {
 /// A directory carrying its own `src/` *is* a package, named by its path
 /// under `packages/` — `packages/canon/` is `canon` (the prelude) and
 /// `packages/canon/markdown/` is `canon/markdown` — the same structural
-/// detection the language applies everywhere else. Every other
+/// detection the language applies everywhere else; so is one shipping
+/// `components/` (`canon/sqlite`), whose surface is its bindings. Every other
 /// subdirectory is walked for more packages, except a package's own trees
 /// (`src/`, `bindgen/`, `wit/`, `build/`).
 fn walk_packages(root: &Path, dir: &Path, out: &mut Vec<DiscoveredPackage>) {
-    if dir != root && dir.join("src").is_dir() {
+    if dir != root && (dir.join("src").is_dir() || dir.join("components").is_dir()) {
         let name = dir
             .strip_prefix(root)
             .expect("package under root")
@@ -121,7 +136,9 @@ fn walk_packages(root: &Path, dir: &Path, out: &mut Vec<DiscoveredPackage>) {
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with('.') || ["src", "bindgen", "wit", "build"].contains(&name.as_ref()) {
+        if name.starts_with('.')
+            || ["src", "bindgen", "wit", "components", "build"].contains(&name.as_ref())
+        {
             continue;
         }
         walk_packages(root, &path, out);
@@ -160,10 +177,45 @@ fn discover_package(package_path: &Path, name: String) -> Option<DiscoveredPacka
     let mut seen_rel: std::collections::HashSet<String> = std::collections::HashSet::new();
     files.retain(|f| seen_rel.insert(f.rel_path.clone()));
     files.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    if files.is_empty() {
+    // The prelude's `wit/` is compiled in as the vendored WASI; an
+    // ecosystem package's travels with it into `deps/`.
+    let mut assets = Vec::new();
+    if name.contains('/') {
+        for tree in ["wit", "components"] {
+            collect_assets(package_path, &package_path.join(tree), &mut assets);
+        }
+    }
+    assets.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+    if files.is_empty() && assets.is_empty() {
         return None;
     }
-    Some(DiscoveredPackage { name, files })
+    Some(DiscoveredPackage {
+        name,
+        files,
+        assets,
+    })
+}
+
+fn collect_assets(root: &Path, dir: &Path, out: &mut Vec<DiscoveredFile>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_assets(root, &path, out);
+        } else {
+            let rel = path
+                .strip_prefix(root)
+                .expect("file under root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.push(DiscoveredFile {
+                rel_path: rel,
+                abs_path: path,
+            });
+        }
+    }
 }
 
 fn collect_ow_files(root: &Path, dir: &Path, out: &mut Vec<DiscoveredFile>) {
