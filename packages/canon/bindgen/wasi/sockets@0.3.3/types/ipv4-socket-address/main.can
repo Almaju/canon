@@ -1,0 +1,7 @@
+Ipv4Address <- wasi.sockets.types
+
+Address = Ipv4Address
+
+Ipv4SocketAddress = Address * Port
+
+Port = Int

@@ -1,0 +1,21 @@
+DescriptorType <- wasi.filesystem.types.descriptor-type
+Filesize <- wasi.filesystem.types
+Instant <- wasi.clocks.system-clock.instant
+LinkCount <- wasi.filesystem.types
+
+DataAccessTimestamp = Option<Instant>
+
+DataModificationTimestamp = Option<Instant>
+
+DescriptorStat = DataAccessTimestamp
+  * DataModificationTimestamp
+  * LinkCount
+  * Size
+  * StatusChangeTimestamp
+  * Type
+
+Size = Filesize
+
+StatusChangeTimestamp = Option<Instant>
+
+Type = DescriptorType

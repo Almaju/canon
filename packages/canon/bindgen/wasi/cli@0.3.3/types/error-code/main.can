@@ -1,0 +1,9 @@
+ErrorCode = IllegalByteSequence
+  + Io
+  + Pipe
+
+IllegalByteSequence = Unit
+
+Io = Unit
+
+Pipe = Unit

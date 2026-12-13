@@ -1,0 +1,24 @@
+BlockDevice = Unit
+
+CharacterDevice = Unit
+
+DescriptorType = BlockDevice
+  + CharacterDevice
+  + Directory
+  + Fifo
+  + Other
+  + RegularFile
+  + Socket
+  + SymbolicLink
+
+Directory = Unit
+
+Fifo = Unit
+
+Other = Option<String>
+
+RegularFile = Unit
+
+Socket = Unit
+
+SymbolicLink = Unit

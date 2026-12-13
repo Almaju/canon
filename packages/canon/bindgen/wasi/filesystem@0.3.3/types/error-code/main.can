@@ -1,0 +1,111 @@
+Access = Unit
+
+Already = Unit
+
+BadDescriptor = Unit
+
+Busy = Unit
+
+CrossDevice = Unit
+
+Deadlock = Unit
+
+ErrorCode = Access
+  + Already
+  + BadDescriptor
+  + Busy
+  + CrossDevice
+  + Deadlock
+  + Exist
+  + FileTooLarge
+  + IllegalByteSequence
+  + InProgress
+  + InsufficientMemory
+  + InsufficientSpace
+  + Interrupted
+  + Invalid
+  + InvalidSeek
+  + Io
+  + IsDirectory
+  + Loop
+  + MessageSize
+  + NameTooLong
+  + NoDevice
+  + NoEntry
+  + NoLock
+  + NoSuchDevice
+  + NoTty
+  + NotDirectory
+  + NotEmpty
+  + NotPermitted
+  + NotRecoverable
+  + Other
+  + Overflow
+  + Pipe
+  + Quota
+  + ReadOnly
+  + TextFileBusy
+  + TooManyLinks
+  + Unsupported
+
+Exist = Unit
+
+FileTooLarge = Unit
+
+IllegalByteSequence = Unit
+
+InProgress = Unit
+
+InsufficientMemory = Unit
+
+InsufficientSpace = Unit
+
+Interrupted = Unit
+
+Invalid = Unit
+
+InvalidSeek = Unit
+
+Io = Unit
+
+IsDirectory = Unit
+
+Loop = Unit
+
+MessageSize = Unit
+
+NameTooLong = Unit
+
+NoDevice = Unit
+
+NoEntry = Unit
+
+NoLock = Unit
+
+NoSuchDevice = Unit
+
+NoTty = Unit
+
+NotDirectory = Unit
+
+NotEmpty = Unit
+
+NotPermitted = Unit
+
+NotRecoverable = Unit
+
+Other = Option<String>
+
+Overflow = Unit
+
+Pipe = Unit
+
+Quota = Unit
+
+ReadOnly = Unit
+
+TextFileBusy = Unit
+
+TooManyLinks = Unit
+
+Unsupported = Unit

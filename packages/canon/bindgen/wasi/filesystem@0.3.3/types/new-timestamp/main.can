@@ -1,0 +1,11 @@
+Instant <- wasi.clocks.system-clock.instant
+
+NewTimestamp = NoChange
+  + Now
+  + Timestamp
+
+NoChange = Unit
+
+Now = Unit
+
+Timestamp = Instant

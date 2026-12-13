@@ -1,0 +1,5 @@
+DNSErrorPayload = InfoCode * Rcode
+
+InfoCode = Option<Int>
+
+Rcode = Option<String>
