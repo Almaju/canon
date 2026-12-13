@@ -1,0 +1,28 @@
+Reply = String
+
+ApiKey * Claude * Prompt => Result<Reply, String> {
+    Claude
+        -> MessageBody(Prompt)
+        -> Body
+        -> Fetched(
+            Method("POST")
+            * RequestHeaders(`x-api-key: {ApiKey}\nanthropic-version: 2026-10-21\ncontent-type: application/json`)
+            * Url("https://api.anthropic.com/v1/messages")?
+        )?
+        -> Json?
+        -> Reply
+}
+
+Json => Result<Reply, String> {
+    Json -> Field("stop_reason")? -> Eq("\"refusal\"") -> (
+        * False {
+            Json
+                -> Field("content")?
+                -> Elements?
+                -> Mapped((Json) => BlockText { Json -> BlockText })
+                -> Folded(Reply("") * (BlockText * Reply) => Reply { Reply -> Joined(BlockText) })
+                -> Ok
+        }
+        * True { Err("Claude declined to answer") }
+    )
+}
