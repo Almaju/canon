@@ -3285,7 +3285,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     },
                     span: *span,
                 });
-            } else if is_piped_construction {
+            } else if is_piped_construction
+                && (!has_alias_method || widens_to(&recv_ty, &method.name, symbols))
+            {
                 // The canonical call form pipes the first arg (`A -> B(rest)`
                 // for `B(A * rest)`), so a multi-field product's construction
                 // reaches the checker as a `MethodCall`, not an

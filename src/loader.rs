@@ -675,6 +675,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
+    derive_json_readers(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -749,6 +750,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         imports: Vec::new(),
     });
     let mut entry_items_start = load_entry_source(&source, dir, &mut ctx, file_id_of(&canonical))?;
+    derive_json_readers(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -828,6 +830,49 @@ fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> 
     let start = ctx.items.len();
     ctx.extend_items(other_items, home, file);
     Ok(start)
+}
+
+/// The JSON readers `crate::derive` writes for the types the program
+/// reads from JSON, each loaded with its type's home and file as if
+/// declared beside it, together with the prelude module they read
+/// through. All of it goes ahead of the entry file's own items, like
+/// any declaration the program did not write.
+fn derive_json_readers(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
+    let homes = &ctx.homes;
+    let derived = crate::derive::json_readers(&ctx.items, |i| {
+        !matches!(homes[i].origin, Origin::Bundled(_))
+    });
+    if derived.is_empty() {
+        return Ok(());
+    }
+    let before = ctx.items.len();
+    for reader in derived {
+        let file = ctx.files[reader.type_index];
+        let home = ctx.homes[reader.type_index].clone();
+        let mut scanner = Scanner::in_file(&reader.source, file);
+        let mut module = Parser::new(scanner.scan_tokens()?).parse()?;
+        resolve_new_syntax(&mut module);
+        ctx.extend_items(module.items, home, file);
+    }
+    for module in ["canon/Int", "canon/Json"] {
+        if let Some((pkg, file)) = resolve_bundled_use(module) {
+            if ctx
+                .seen_bundled
+                .insert(format!("{}/{}", pkg.name, file.path))
+            {
+                load_bundled_source(pkg, file, ctx)?;
+            }
+        }
+    }
+    let at = *entry_items_start;
+    let items: Vec<Item> = ctx.items.drain(before..).collect();
+    let homes: Vec<Home> = ctx.homes.drain(before..).collect();
+    let files: Vec<u32> = ctx.files.drain(before..).collect();
+    *entry_items_start += items.len();
+    ctx.items.splice(at..at, items);
+    ctx.homes.splice(at..at, homes);
+    ctx.files.splice(at..at, files);
+    Ok(())
 }
 
 /// Int prelude: the fallible parse constructor `Int(String) ->

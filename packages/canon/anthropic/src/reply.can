@@ -10,17 +10,18 @@ ApiKey * Claude * Prompt => Result<Reply, String> {
             * Url("https://api.anthropic.com/v1/messages")?
         )?
         -> Json?
+        -> Message?
         -> Reply
 }
 
-Json => Result<Reply, String> {
-    Json -> Field("stop_reason")? -> Eq("\"refusal\"") -> (
+Message => Result<Reply, String> {
+    Message.StopReason -> Eq("refusal") -> (
         * False {
-            Json
-                -> Field("content")?
-                -> Elements?
-                -> Mapped((Json) => BlockText { Json -> BlockText })
-                -> Folded(Reply("") * (BlockText * Reply) => Reply { Reply -> Joined(BlockText) })
+            Message.Content
+                -> Folded(
+                    Reply("")
+                    * (Block * Reply) => Reply { Block.Text -> ( * None { Reply } * Some<String> { Reply -> Joined(String) }) }
+                )
                 -> Ok
         }
         * True { Err("Claude declined to answer") }
