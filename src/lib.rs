@@ -3,6 +3,8 @@ pub mod ast;
 pub mod bindgen;
 pub mod checker;
 pub mod codegen;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod compose;
 pub mod doc;
 pub mod error;
 pub mod formatter;

@@ -556,6 +556,26 @@ pub(super) enum HttpSendImport {
     BodyTrailersDropReadable,
 }
 
+/// A type's spelling with each name's module qualifier dropped
+/// (`List<sqlite.spin.sqlite.sqlite.Value>` is `List<Value>`): a name a
+/// dependency's binding shares with another module is spelled
+/// qualified (`qualify_names`), its WIT spelling bare.
+fn unqualified(spelling: &str) -> String {
+    let mut out = String::new();
+    let mut name = String::new();
+    for c in spelling.chars().chain(std::iter::once(' ')) {
+        if c.is_alphanumeric() || matches!(c, '_' | '-' | '.') {
+            name.push(c);
+            continue;
+        }
+        out.push_str(name.rsplit('.').next().unwrap_or(""));
+        name.clear();
+        out.push(c);
+    }
+    out.pop();
+    out
+}
+
 /// An extern with its inputs in the order its WIT function takes them.
 /// A binding's inputs are written alphabetically, like every product,
 /// and a call binds them by type; the core call passes them in the
@@ -586,7 +606,7 @@ pub(super) fn in_wit_order(
         };
         let Some(i) = rest
             .iter()
-            .position(|q| crate::ast::type_expr_canonical(&q.ty) == spelling)
+            .position(|q| unqualified(&crate::ast::type_expr_canonical(&q.ty)) == spelling)
         else {
             return ordered;
         };

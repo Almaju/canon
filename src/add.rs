@@ -7,8 +7,9 @@
 //! and the argument's shape says where from: a bare `<ns>/<name>` is a
 //! package that ships in the compiler binary beside the prelude, at the
 //! toolchain's version; `<git-url>@<tag>` is a repository cloned at that
-//! tag, whose last two path segments name the package, its `src/` and
-//! its `wit/` (the WIT its bindings import) vendored together. Adding a
+//! tag, whose last two path segments name the package, its `src/`, its
+//! `wit/` (the WIT its bindings import) and its `components/` (what
+//! provides it) vendored together; a bundled package carries the same. Adding a
 //! package already vendored at another version replaces it: the loader rejects
 //! two versions of one package, so the tree only ever holds one.
 
@@ -72,12 +73,17 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
         .files
         .iter()
         .map(|f| (f.path.to_string(), f.source.as_bytes().to_vec()))
+        .chain(
+            pkg.assets
+                .iter()
+                .map(|a| (a.path.to_string(), a.bytes.to_vec())),
+        )
         .collect();
     vendor(project_root, ns, leaf, VERSION, &sources)
 }
 
-/// Clone `url` at `tag` and vendor its `src/`, and its `wit/` beside
-/// it. The tag is the version (a leading `v` dropped); the URL's last
+/// Clone `url` at `tag` and vendor its `src/`, and its `wit/` and
+/// `components/` beside it. The tag is the version (a leading `v` dropped); the URL's last
 /// two path segments are the namespace and name.
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
@@ -110,13 +116,22 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
         }
         Err(e) => return Err(format!("failed to run `git`: {e}")),
     }
-    let (src, wit) = (clone.join("src"), clone.join("wit"));
+    let (src, wit, components) = (
+        clone.join("src"),
+        clone.join("wit"),
+        clone.join("components"),
+    );
     let mut sources = Vec::new();
     let mut imports = Vec::new();
     let read = collect_files(&src, &src, &mut sources, |p| {
         p.extension().is_some_and(|e| e == "can")
     })
-    .and_then(|()| collect_files(&clone, &wit, &mut imports, |_| true));
+    .and_then(|()| collect_files(&clone, &wit, &mut imports, |_| true))
+    .and_then(|()| {
+        collect_files(&clone, &components, &mut imports, |p| {
+            p.extension().is_some_and(|e| e == "wasm")
+        })
+    });
     let _ = fs::remove_dir_all(&clone);
     read?;
     if sources.is_empty() {

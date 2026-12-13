@@ -1,0 +1,5 @@
+package canon:sqlite;
+
+world sqlite {
+  export spin:sqlite/sqlite@3.1.0;
+}

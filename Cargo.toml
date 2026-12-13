@@ -44,6 +44,9 @@ wit-component = "0.263"
 wasmparser    = "0.263"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Links the components a project's packages ship into the program
+# (`compose::plug`); same 0.263 line as the toolchain above.
+wasm-compose  = "0.263"
 # Embedded runtime: WASI 0.3 (`p3`) on wasmtime's default features.
 wasmtime      = "51"
 wasmtime-wasi = { version = "51", features = ["p3"] }

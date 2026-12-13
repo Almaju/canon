@@ -227,3 +227,93 @@ fn no_package_lists_what_ships() {
     );
     assert!(stderr.contains("  canon/ansi"), "stderr: {stderr}");
 }
+
+/// A package may ship, beside the WIT its bindings import, a component
+/// that provides it: `canon/sqlite` carries a SQLite build exporting
+/// `spin:sqlite`, and `canon run` links it in, so the program reaches a
+/// real database file with no host support for the interface. Two runs
+/// see one table.
+#[test]
+fn a_package_component_is_linked_into_the_program() {
+    let dir = scratch("component");
+    fs::create_dir_all(dir.join("src")).expect("create src");
+    fs::write(dir.join("src/main.can"), NOTES).expect("write entry");
+    let added = canon(&["add", "canon/sqlite"], &dir);
+    assert!(added.status.success(), "{added:?}");
+    for count in ["1", "2"] {
+        let run = canon(&["run", "."], &dir);
+        assert!(
+            run.status.success(),
+            "run failed:\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout),
+            format!("{count};hello;\n")
+        );
+    }
+    assert!(dir.join("notes.db").is_file());
+}
+
+const NOTES: &str = r#"Error <- sqlite.spin.sqlite.sqlite
+Execute <- sqlite.spin.sqlite.sqlite
+Open <- sqlite.spin.sqlite.sqlite
+RowResult <- sqlite.spin.sqlite.sqlite
+Value <- sqlite.spin.sqlite.sqlite
+ValueBlob <- sqlite.spin.sqlite.sqlite
+ValueInteger <- sqlite.spin.sqlite.sqlite
+ValueNull <- sqlite.spin.sqlite.sqlite
+ValueReal <- sqlite.spin.sqlite.sqlite
+ValueText <- sqlite.spin.sqlite.sqlite
+
+Line = String
+
+Notes = String
+
+Value => Line {
+    Value -> (
+        * ValueBlob { "blob" }
+        * ValueInteger { `{ValueInteger}` }
+        * ValueNull { "null" }
+        * ValueReal { "real" }
+        * ValueText { ValueText }
+    )
+}
+
+Unit => Notes {
+    Open("notes") -> (
+        * Err<Error> { "no database" }
+        * Ok<Open> {
+            Open -> Execute(List() * "CREATE TABLE IF NOT EXISTS notes (body TEXT)") -> (
+                * Err<Error> { "create failed" }
+                * Ok<Execute> {
+                    Open
+                        -> Execute(
+                            List(ValueText("hello") -> Value)
+                            * "INSERT INTO notes (body) VALUES (?)"
+                        ) -> (
+                        * Err<Error> { "insert failed" }
+                        * Ok<Execute> {
+                            Open -> Execute(List() * "SELECT count(*), max(body) FROM notes") -> (
+                                * Err<Error> { "select failed" }
+                                * Ok<Execute> {
+                                    Execute.QueryResult.QueryResultRows
+                                        -> Folded(
+                                            Line("")
+                                            * (Line * RowResult) => Line { RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` }) }
+                                        )
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Unit => Program {
+    Notes() -> Print
+    Ok()
+}
+"#;

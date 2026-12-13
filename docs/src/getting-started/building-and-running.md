@@ -124,7 +124,7 @@ else is vendored under `deps/` — the directory is the whole
 declaration, its name the version pin — and `canon add` does that copy:
 for a package that ships with the toolchain, at the toolchain's
 version; for a git repository, by cloning the tag and vendoring its
-`src/`, and its `wit/` beside it, under the URL's last two path
+`src/`, and its `wit/` and `components/` beside it, under the URL's last two path
 segments. A reference to any type
 the package declares then resolves ([Modules §
 Dependencies](../spec/modules.md#dependencies-deps)). Adding a package

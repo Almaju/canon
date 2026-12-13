@@ -257,6 +257,9 @@ fn build_linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {
     // Wire up all WASI P3 imports (cli, clocks, filesystem, sockets,
     // random), `wasi:cli/exit#exit-with-code` among them.
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
+    // WASI 0.2 too: a component a package ships (`compose::plug`) may be
+    // built against it, as Rust's `wasm32-wasip2` target is.
+    wasmtime_wasi::p2::add_to_linker_async(&mut linker)?;
 
     // WASI HTTP P3 — imported `types` and `client` interfaces. The matching
     // export (`handler`) is consumed via `Service::instantiate_async` in

@@ -297,13 +297,7 @@ impl Walk<'_> {
                 let offsets = self.sizes.field_offsets(r.fields.iter().map(|f| &f.ty));
                 let mut out = Vec::new();
                 for (field, (offset, ty)) in r.fields.iter().zip(offsets) {
-                    let name = format!(
-                        "{product}{}",
-                        crate::bindgen::naming::kebab_to_pascal(&field.name)
-                    );
-                    if !names.contains(&name) {
-                        return None;
-                    }
+                    let name = member(&names, &product, &field.name)?.clone();
                     let value = self.value(ty, &named(&name))?;
                     let offset = offset.size_wasm32() as u32;
                     out.push((name, Field { offset, value }));
@@ -355,10 +349,10 @@ impl Walk<'_> {
         names.sort();
         let mut out = Vec::new();
         for (case, ty) in cases {
-            let name = format!("{union}{}", crate::bindgen::naming::kebab_to_pascal(case));
-            let tag = names.iter().position(|n| *n == name)? as u32;
+            let name = member(&names, &union, case)?;
+            let tag = names.iter().position(|n| n == name)? as u32;
             let value = match ty {
-                Some(t) => Some(self.value(t, &named(&name))?),
+                Some(t) => Some(self.value(t, &named(name))?),
                 None => None,
             };
             out.push((tag, value));
@@ -797,4 +791,18 @@ impl WasmGen<'_> {
         f.instruction(&Instruction::End);
         f
     }
+}
+
+/// The member of `owner` bindgen declared for the WIT field or case
+/// `wit`: `<Owner><Wit>`, matched with any module qualifier dropped — a
+/// dependency's names shared with another module are spelled qualified
+/// (`sqlite.spin.sqlite.sqlite.ValueBlob`).
+fn member<'n>(names: &'n [String], owner: &str, wit: &str) -> Option<&'n String> {
+    let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+    let want = format!(
+        "{}{}",
+        bare(owner),
+        crate::bindgen::naming::kebab_to_pascal(wit)
+    );
+    names.iter().find(|n| bare(n) == want)
 }
