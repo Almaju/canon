@@ -68,6 +68,11 @@ Username = String
   bound by an exact match), which is the shape recursive builders use
   (`Node(String * Value)` inside `map.can`, where the piped `Key` and
   the exact `Value` leave one slot).
+- **A product piped into its own type is rebuilt.** `scan -> Scan(Prev("q"))`
+  is `scan` with its `Prev` replaced and every other field kept: each value
+  replaces the field its type selects, by the same rule as construction. A
+  value that selects no field, or two values selecting one, is a compile
+  error.
 
 ## Newtypes
 

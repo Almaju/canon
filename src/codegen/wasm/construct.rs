@@ -1240,6 +1240,57 @@ impl<'m> WasmGen<'m> {
         Ty::NamedPtr(product_name.to_string())
     }
 
+    /// `scan -> Scan(prev)`: a copy of the receiver with each value
+    /// stored over the field its type selects (exactly, else through its
+    /// base, as `build_product_value` binds). The copy is made word by
+    /// word before any replacement runs, so a nested allocation in a
+    /// replacement can't disturb it; the stores then go through address
+    /// copies pre-pushed on the operand stack.
+    pub(super) fn rebuild_product(
+        &mut self,
+        product_name: &str,
+        receiver: &Expr,
+        replacements: &[Expr],
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let layout = self.product_field_layout(product_name);
+        let total_size: u32 = layout
+            .iter()
+            .map(|(_, repr, _)| repr_byte_size(repr))
+            .sum::<u32>()
+            .max(4);
+        self.compile_expr(receiver, scope, f);
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::I32Const(total_size as i32));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
+        for word in (0..total_size).step_by(4) {
+            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+            f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+            f.instruction(&Instruction::I32Load(mem_arg(word as u64, 2)));
+            f.instruction(&Instruction::I32Store(mem_arg(word as u64, 2)));
+        }
+        for _ in 0..=replacements.len() {
+            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+        }
+        for value in replacements {
+            let value_name = self.infer_ctor_arg_type_name(value).unwrap_or_default();
+            let (_, repr, offset) = [2u8, 1u8]
+                .iter()
+                .find_map(|&threshold| {
+                    layout.iter().find(|(field, _, _)| {
+                        self.field_match_score(&value_name, field) == threshold
+                    })
+                })
+                .cloned()
+                .expect("the checker binds each replacement to a field");
+            self.compile_expr(value, scope, f);
+            self.store_payload_at_offset(offset, &repr, scope, f);
+        }
+        Ty::NamedPtr(product_name.to_string())
+    }
+
     /// Load a single field from a heap-allocated product struct.
     ///
     /// Stack contract: enters with `[ptr_to_struct]` on top, exits with

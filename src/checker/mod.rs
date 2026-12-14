@@ -3310,7 +3310,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     let relabel = product != method.name
                         && args.is_empty()
                         && widens_to(&recv_ty, &product, symbols);
-                    if !relabel {
+                    if !relabel && !is_product_rebuild(&recv_ty, &method.name, args, symbols) {
                         check_product_construction_arity(
                             &method.name,
                             &field_types,
@@ -3529,7 +3529,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         symbols.ctor_components.get(&method.name).cloned(),
                     ),
                 };
-                if let Some(field_types) = components {
+                if is_product_rebuild(&recv_ty, &method.name, args, symbols) {
+                    check_product_rebuild(&method.name, args, symbols, *span, errors);
+                } else if let Some(field_types) = components {
                     let mut ctor_args: Vec<&Expr> = vec![receiver.as_ref()];
                     match args.as_slice() {
                         [Expr::ProductValue { fields, .. }] => ctor_args.extend(fields.iter()),
@@ -4870,6 +4872,61 @@ fn check_product_construction_types(
                 span,
             });
         }
+    }
+}
+
+/// `scan -> Scan(prev)`: a product piped into its own type with some
+/// of its fields is the product with those fields replaced, the rest
+/// carried over from the receiver.
+fn is_product_rebuild(recv_ty: &str, product: &str, args: &[Expr], symbols: &SymbolTable) -> bool {
+    !args.is_empty()
+        && recv_ty == product
+        && symbols
+            .product_fields
+            .get(product)
+            .is_some_and(|fields| fields.len() >= 2)
+}
+
+/// Each value handed to a rebuild replaces the one field its type
+/// selects: exactly, or through its base when no field matches exactly.
+fn check_product_rebuild(
+    product: &str,
+    args: &[Expr],
+    symbols: &SymbolTable,
+    span: Span,
+    errors: &mut Vec<CanonError>,
+) {
+    let fields = symbols.product_fields[product].clone();
+    let mut replaced: Vec<&str> = Vec::new();
+    for arg in flatten_product_args(args) {
+        let value_ty = expr_type_name_in_scope(arg, symbols);
+        if value_ty == "<unknown>" {
+            continue;
+        }
+        let matches = |threshold: u8| -> Vec<&str> {
+            fields
+                .iter()
+                .filter(|f| product_field_match_score(symbols, &value_ty, f) >= threshold)
+                .map(String::as_str)
+                .collect()
+        };
+        let exact = matches(2);
+        let candidates = if exact.is_empty() { matches(1) } else { exact };
+        let message = match candidates.as_slice() {
+            [] => format!("cannot rebuild `{product}`: `{value_ty}` is not one of its fields"),
+            [field] if replaced.contains(field) => {
+                format!("cannot rebuild `{product}`: `{field}` is replaced twice")
+            }
+            [field] => {
+                replaced.push(field);
+                continue;
+            }
+            several => format!(
+                "cannot rebuild `{product}`: a `{value_ty}` could replace `{}`; tag it with the field's newtype",
+                several.join("` or `")
+            ),
+        };
+        errors.push(CanonError::CheckError { message, span });
     }
 }
 
