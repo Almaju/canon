@@ -1,0 +1,55 @@
+Shown = String
+
+Walked = String
+
+Unit => Program {
+    Args()
+        -> At(1)
+        -> Required("usage: canonc <file.can>")?
+        -> Path
+        -> File
+        -> Read?
+        -> String
+        -> Source
+        -> Walked(Offset(1))
+        -> Print
+    Ok()
+}
+
+Lexed => Shown {
+    Lexed -> (
+        * Lexeme {
+            Lexeme.Token -> (
+                * End { "" }
+                * Number { Number -> String }
+                * Punct { `[{Punct}]` }
+                * Quoted { `"{Quoted}"` }
+                * Word { Word }
+            )
+        }
+        * Unexpected { Unexpected }
+    )
+}
+
+Offset * Source => Walked {
+    Offset -> Lexed(Source) -> (
+        * Lexeme {
+            Lexeme.Token -> (
+                * End { "" }
+                * Number {
+                    `{Offset -> Lexed(Source) -> Shown} {Lexeme.Cursor -> Offset -> Walked(Source)}`
+                }
+                * Punct {
+                    `{Offset -> Lexed(Source) -> Shown} {Lexeme.Cursor -> Offset -> Walked(Source)}`
+                }
+                * Quoted {
+                    `{Offset -> Lexed(Source) -> Shown} {Lexeme.Cursor -> Offset -> Walked(Source)}`
+                }
+                * Word {
+                    `{Offset -> Lexed(Source) -> Shown} {Lexeme.Cursor -> Offset -> Walked(Source)}`
+                }
+            )
+        }
+        * Unexpected { Unexpected }
+    )
+}
