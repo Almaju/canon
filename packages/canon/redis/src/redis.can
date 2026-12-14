@@ -26,7 +26,7 @@ Password * Redis => Result<Redis, RedisError> {
 
 Assignment * Redis => Result<Redis, RedisError> {
     Redis
-        -> Reply(List("SET" * Assignment.RedisKey * Assignment.Text) -> Command)?
+        -> Reply(List("SET" * Assignment.Key * Assignment.Text) -> Command)?
         -> Acknowledged?
     Redis -> Ok
 }
@@ -37,7 +37,6 @@ Deletion * Redis => Result<Redis, RedisError> {
 }
 
 Expiration * Redis => Result<Redis, RedisError> {
-    Redis
-        -> Reply(List("EXPIRE" * Expiration.RedisKey * Expiration.TimeToLive -> String) -> Command)?
+    Redis -> Reply(List("EXPIRE" * Expiration.Key * Expiration.TimeToLive -> String) -> Command)?
     Redis -> Ok
 }

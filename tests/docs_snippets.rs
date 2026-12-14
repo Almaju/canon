@@ -23,10 +23,12 @@
 //! syntax shown for contrast) opt out by using a ` ```text ` fence, which
 //! also stops the site from syntax-highlighting them as Canon.
 //!
-//! The scratch project the snippets check in has every shipped package
-//! of Canon sources vendored (`canon add`, the same way a reader would),
-//! so a page may use any of them — the docs describe the ecosystem, not
-//! the prelude alone. A package whose surface is a WIT's bindings
+//! A snippet with imports checks in a scratch project that has every
+//! shipped package of Canon sources vendored (`canon add`, the same way
+//! a reader would), so a page may use any of them — the docs describe
+//! the ecosystem, not the prelude alone. A snippet without imports
+//! checks beside no package, so a package's name never contests the
+//! prelude's there. A package whose surface is a WIT's bindings
 //! (`canon/sqlite`) is left out: its names (`Error`, `Value`) are the
 //! WIT's, and a page using the same word would have to import it.
 
@@ -152,8 +154,11 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
 fn every_docs_canon_block_checks() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let canon = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
-    let scratch = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("docs_snippets");
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    let scratch = tmp.join("docs_snippets");
+    let bare = tmp.join("docs_snippets_prelude");
     fs::create_dir_all(&scratch).expect("create scratch dir");
+    fs::create_dir_all(&bare).expect("create scratch dir");
     for pkg in canon::add::addable().filter(|p| !p.files.is_empty()) {
         canon::add::add(&scratch, pkg.name).expect("vendor a shipped package");
     }
@@ -190,7 +195,13 @@ fn every_docs_canon_block_checks() {
             let quoted = s.body.trim();
             !corpus.iter().any(|src| src.contains(quoted))
         })
-        .filter_map(|(n, s)| check_failure(&canon, &scratch, s, n))
+        .filter_map(|(n, s)| {
+            // A snippet that imports nothing is a program over the
+            // prelude alone, as a reader's would be before any `canon
+            // add`: a package's names can't contest the prelude's there.
+            let imports = s.body.lines().any(|l| l.contains(" <- "));
+            check_failure(&canon, if imports { &scratch } else { &bare }, s, n)
+        })
         .collect();
     assert!(
         failures.is_empty(),

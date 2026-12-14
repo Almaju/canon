@@ -180,11 +180,11 @@ canon add canon/redis
 Assignment <- redis
 Expiration <- redis
 Found <- redis
+Key <- redis
 Lookup <- redis
 Missing <- redis
 Password <- redis
 Redis <- redis
-RedisKey <- redis
 Text <- redis
 TimeToLive <- redis
 
@@ -192,9 +192,9 @@ Unit => Program {
     Host("localhost")
         -> Redis(Port(6379))?
         -> Password("secret")?
-        -> Assignment(RedisKey("greeting") * Text("bonjour"))?
-        -> Expiration(RedisKey("greeting") * TimeToLive(60))?
-        -> Lookup(RedisKey("greeting"))? -> (
+        -> Assignment(Key("greeting") * Text("bonjour"))?
+        -> Expiration(Key("greeting") * TimeToLive(60))?
+        -> Lookup(Key("greeting"))? -> (
         * Found => Unit { Found -> Print }
         * Missing => Unit { "nothing yet" -> Print }
     )
@@ -213,7 +213,9 @@ key (`SET`), `Deletion` removes it (`DEL`), `Expiration` gives it a
 answers its new value. Any other command goes through
 `-> Reply(Command(List("LRANGE" * "queue" * "0" * "-1")))?`, whose
 answer is a `Reply`: `Array`, `Bulk`, `Integer`, `Nil` or `Simple`.
-An error reply (`WRONGTYPE …`, `WRONGPASS …`) and a refused connection
+`Key` is also the prelude's map key, so a file names the one it means
+with `Key <- redis`; without it the checker reports the ambiguity. An
+error reply (`WRONGTYPE …`, `WRONGPASS …`) and a refused connection
 (`connection-refused`) are the errors. No TLS yet.
 
 ## `canon/prng` — seeded pseudo-random numbers

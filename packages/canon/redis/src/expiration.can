@@ -1,1 +1,1 @@
-Expiration = RedisKey * TimeToLive
+Expiration = Key * TimeToLive

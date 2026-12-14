@@ -5,7 +5,7 @@ Reply = Array
   + Simple
 
 Redis * Command => Result<Reply, RedisError> {
-    Redis.Socket -> Bytes(Command -> Request) -> (
+    Redis.Socket -> Bytes(Command -> Frame) -> (
         * Err<SocketError> { SocketError -> RedisError -> Err }
         * Ok<Socket> { Redis -> Parsed? -> Reply -> Ok }
     )

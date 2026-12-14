@@ -1,0 +1,9 @@
+Frame = String
+
+Command => Frame {
+    Command
+        -> Folded(
+            Frame(`*{Command -> Length -> String}\r\n`)
+            * (Frame * String) => Frame { `{Frame}${String -> Length -> String}\r\n{String}\r\n` }
+        )
+}

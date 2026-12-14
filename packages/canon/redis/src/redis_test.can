@@ -1,19 +1,19 @@
-RequestCountsBytesNotCharacters = TestResult
+FrameCountsBytesNotCharacters = TestResult
 
-Unit => RequestCountsBytesNotCharacters {
+Unit => FrameCountsBytesNotCharacters {
     List("à")
         -> Command
-        -> Request
+        -> Frame
         -> Eq("*1\r\n$2\r\nà\r\n")
         -> TestResult
 }
 
-RequestSpellsACommandInResp = TestResult
+FrameSpellsACommandInResp = TestResult
 
-Unit => RequestSpellsACommandInResp {
+Unit => FrameSpellsACommandInResp {
     List("SET" * "greeting" * "hi")
         -> Command
-        -> Request
+        -> Frame
         -> Eq("*3\r\n$3\r\nSET\r\n$8\r\ngreeting\r\n$2\r\nhi\r\n")
         -> TestResult
 }
