@@ -605,6 +605,16 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
                 for e in &func.body.exprs {
                     collect_expr_names(e, &mut out);
                 }
+                // A type's JSON key (`FooBar => JsonKey { "fooBar" }`)
+                // lives with the type: the derived reader and writer
+                // that spell it are no declaration of the entry's.
+                if func.name.name == "JsonKey" {
+                    if let Some(input) = &func.receiver {
+                        refs.entry(input.name.clone())
+                            .or_default()
+                            .insert("JsonKey".to_string());
+                    }
+                }
                 // A self-constructor (`() => IndexBody { … }`, rewritten
                 // to name `Self` with receiver `IndexBody`) is reached
                 // through a `IndexBody()` call, which references the
