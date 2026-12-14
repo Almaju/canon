@@ -130,14 +130,11 @@ pub(super) fn newtype_unwrap_ty(recv_ty: &Ty, field: &str) -> Option<Ty> {
     match (recv_ty, field) {
         (Ty::NamedStr(_), "String") => Some(Ty::Str),
         (Ty::Str, "String") => Some(Ty::Str), // idempotent
-        // Idempotent unwrap for primitive payloads. `ParsePos.Int`
-        // (where `ParsePos = Int`) is a no-op at the wasm level —
-        // the value on the stack is already an i64 — but the
-        // surface-level type changes from the newtype to the base.
-        // Matches the way `Ty::Str` handles `.String`.
-        (Ty::I64, "Int") => Some(Ty::I64),
-        (Ty::F64, "Float") => Some(Ty::F64),
-        (Ty::I32, "Bool") => Some(Ty::I32),
+        // Scalar newtypes erase, so any projection the checker accepts
+        // through their alias chain is a no-op at the wasm level:
+        // `ParsePos.Int` (`ParsePos = Int`) and `Dedent.Indent`
+        // (`Dedent = Indent = Int`) both leave the i64 where it is.
+        (Ty::I64 | Ty::F64 | Ty::I32, _) => Some(recv_ty.clone()),
         // Idempotent unwrap through a product alias: `X.Instant` where
         // `X = Instant` and the compiled value is already the `Instant`
         // struct pointer (a string-anchored binding's record decode
@@ -518,8 +515,26 @@ impl<'m> WasmGen<'m> {
     /// `build_list_literal` slot layout).
     pub(super) fn build_list_append(&self) -> Function {
         let mem64 = mem_arg(0, 3);
-        // Locals: 0 = ptr, 1 = count, 2 = slot (i64); 3 = new_ptr, 4 = j.
-        let mut f = Function::new([(2, ValType::I32)]);
+        // Locals: 0 = ptr, 1 = count, 2 = slot (i64); 3 = new_ptr, 4 = j,
+        // 5 = end of the list. A list ending at the bump pointer grows
+        // where it stands, as in `fn_list_concat`.
+        let mut f = Function::new([(3, ValType::I32)]);
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::I32Mul);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(5));
+        self.emit_grows_in_place(5, 0, 1, &mut f);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalSet(3));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalSet(4));
+        f.instruction(&Instruction::Else);
         f.instruction(&Instruction::LocalGet(1));
         f.instruction(&Instruction::I32Const(1));
         f.instruction(&Instruction::I32Add);
@@ -527,6 +542,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Mul);
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalSet(3));
+        f.instruction(&Instruction::End);
         f.instruction(&Instruction::Block(BlockType::Empty));
         f.instruction(&Instruction::Loop(BlockType::Empty));
         f.instruction(&Instruction::LocalGet(4));
@@ -567,12 +583,74 @@ impl<'m> WasmGen<'m> {
         f
     }
 
+    /// Leaves whether a non-empty list (`ptr`, `count` locals) ending
+    /// at the `end` local is the last allocation, so the next `$alloc`
+    /// lands right behind it: its end is the bump pointer, 8-aligned.
+    fn emit_grows_in_place(&self, end: u32, ptr: u32, count: u32, f: &mut Function) {
+        f.instruction(&Instruction::LocalGet(end));
+        f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::I32Const(7));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::LocalGet(count));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::I32Ne);
+        f.instruction(&Instruction::I32And);
+    }
+
     /// Build the `fn_list_concat` helper:
     /// `(ptr1, count1, ptr2, count2) -> (ptr, count)`.
+    ///
+    /// Values are immutable, so nothing is copied that is already in
+    /// place: an empty side answers the other, two lists that sit end
+    /// to end are one, and a first list that ends at the bump pointer
+    /// grows where it stands. A loop that appends to its accumulator
+    /// allocates each element once, not the whole list each time.
     pub(super) fn build_list_concat(&self) -> Function {
         let mem64 = mem_arg(0, 3);
-        // Locals: 0..3 = params; 4 = new_ptr, 5 = j.
-        let mut f = Function::new([(2, ValType::I32)]);
+        // Locals: 0..3 = params; 4 = new_ptr, 5 = j, 6 = end of list 1.
+        let mut f = Function::new([(3, ValType::I32)]);
+        for (empty, answer) in [(1, [2, 3]), (3, [0, 1])] {
+            f.instruction(&Instruction::LocalGet(empty));
+            f.instruction(&Instruction::I32Eqz);
+            f.instruction(&Instruction::If(BlockType::Empty));
+            f.instruction(&Instruction::LocalGet(answer[0]));
+            f.instruction(&Instruction::LocalGet(answer[1]));
+            f.instruction(&Instruction::Return);
+            f.instruction(&Instruction::End);
+        }
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::I32Mul);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalTee(6));
+        f.instruction(&Instruction::LocalGet(2));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::Return);
+        f.instruction(&Instruction::End);
+        self.emit_grows_in_place(6, 0, 1, &mut f);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        // List 1 stays where it is: reserve room for list 2 behind it
+        // and start the first copy past its end.
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::I32Mul);
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalSet(4));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalSet(5));
+        f.instruction(&Instruction::Else);
         f.instruction(&Instruction::LocalGet(1));
         f.instruction(&Instruction::LocalGet(3));
         f.instruction(&Instruction::I32Add);
@@ -580,6 +658,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Mul);
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalSet(4));
+        f.instruction(&Instruction::End);
         // First list.
         f.instruction(&Instruction::Block(BlockType::Empty));
         f.instruction(&Instruction::Loop(BlockType::Empty));
@@ -721,11 +800,22 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Add);
         f.instruction(&Instruction::LocalTee(2));
         f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        // An end past 4 GiB wraps below the start: ask for more pages
+        // than wasm32 holds, so the host reports the heap as full
+        // instead of the program writing over its own memory.
+        f.instruction(&Instruction::LocalGet(2));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::I32LtU);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::I32Const(65536));
+        f.instruction(&Instruction::MemoryGrow(0));
+        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::End);
         // Grow memory when the allocation end passes the current
         // size. Long-lived instances (web apps dispatching events,
         // HTTP handlers) outlive the initial two pages; short-lived
-        // CLI runs never hit this branch. A failed grow is ignored —
-        // the subsequent store traps, which is the honest failure.
+        // CLI runs never hit this branch. A failed grow is the host's
+        // "out of memory" error.
         f.instruction(&Instruction::LocalGet(2));
         f.instruction(&Instruction::MemorySize(0));
         f.instruction(&Instruction::I32Const(16));

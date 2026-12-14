@@ -87,6 +87,23 @@ Unit => Program {
 }
 ";
 
+const HOG: &str = "Block = String
+
+Int => Block {
+    Int -> Eq(0) -> (
+        * False { Int -> Difference(1) -> Block -> Joined(Int -> Difference(1) -> Block) }
+        * True { \"0123456789abcdef\" }
+    )
+}
+
+Unit => Program {
+    Block(30)
+        -> Length
+        -> Print
+    Ok()
+}
+";
+
 const HOST: &str = "Shown = String
 
 Path => Result<Shown, String> {
@@ -100,6 +117,7 @@ Unit => Program {
     Path(\"echo.b64\") -> Shown? -> Print
     Path(\"echo.b64\") -> Shown? -> Print
     Path(\"spin.b64\") -> Shown? -> Print
+    Path(\"hog.b64\") -> Shown? -> Print
     Base64(\"aGVsbG8=\") -> Compiled -> (
         * Err<String> => Unit { String -> Print }
         * Ok<Compiled> => Unit { \"compiled\" -> Print }
@@ -115,6 +133,7 @@ fn a_program_runs_a_command_in_the_sandbox() {
     let host = project(&root, "host", HOST);
     fs::write(host.join("echo.b64"), guest(&root, "echo", ECHO)).expect("write echo");
     fs::write(host.join("spin.b64"), guest(&root, "spin", SPIN)).expect("write spin");
+    fs::write(host.join("hog.b64"), guest(&root, "hog", HOG)).expect("write hog");
     succeeded(canon(&["add", "canon/sandbox"], &host));
     succeeded(canon(&["check", "--fix", "src/main.can"], &host));
     assert_eq!(
@@ -122,6 +141,7 @@ fn a_program_runs_a_command_in_the_sandbox() {
         "exit 3: args: a b\n\n\
          exit 3: args: a b\n\n\
          error: out of time: a run may last five seconds\n\
+         error: out of memory: the heap would grow past 256 MiB\n\
          not a component: failed to parse WebAssembly module\n"
     );
 }

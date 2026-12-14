@@ -65,3 +65,32 @@ fn corpus_is_canonically_formatted() {
         drifted.join("\n  ")
     );
 }
+
+/// A type's file is named after it (`Nul` → `nul.can`), and Windows
+/// cannot check out a file whose stem is a device name: the nightly's
+/// Windows build fails at checkout, so no release publishes.
+#[test]
+fn corpus_checks_out_on_windows() {
+    const DEVICES: &[&str] = &[
+        "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+        "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    ];
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    for tree in CANONICAL_TREES {
+        collect_can_files(&root.join(tree), &mut files);
+    }
+    let reserved: Vec<String> = files
+        .iter()
+        .filter(|path| {
+            let name = path.file_name().unwrap().to_string_lossy().to_lowercase();
+            DEVICES.contains(&name.split('.').next().unwrap())
+        })
+        .map(|path| path.display().to_string())
+        .collect();
+    assert!(
+        reserved.is_empty(),
+        "Windows-reserved file name(s), rename the type:\n  {}",
+        reserved.join("\n  ")
+    );
+}
