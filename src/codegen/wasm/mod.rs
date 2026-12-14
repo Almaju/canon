@@ -313,6 +313,9 @@ struct WasmGen<'m> {
     /// The union the function being compiled returns, by name: where a
     /// `?` exit lands (see `compile_try`).
     cur_fn_return_union: Option<String>,
+    /// The type the function being compiled declares it returns, by
+    /// name: the constructor a payload-less `?` exit goes through.
+    cur_fn_return_name: Option<String>,
     /// Compiling the CLI entry's body, inlined into `run`: a `?` exit
     /// finishes the run (`finish_entry`) instead of returning.
     in_entry: bool,
@@ -368,6 +371,7 @@ impl<'m> WasmGen<'m> {
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],
             cur_fn_return_union: None,
+            cur_fn_return_name: None,
             in_entry: false,
             http_mode: false,
         }

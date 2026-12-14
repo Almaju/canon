@@ -7,6 +7,8 @@
 //! variant must remain: it continues down the chain with its payload.
 //! When the return type can receive every variant, the next step
 //! decides instead: the one variant whose payload it takes continues.
+//! A payload-less variant also leaves through a constructor the return
+//! type declares from it (`None => Hashed`).
 //!
 //! The pass runs on the loaded module before the checker and records
 //! the decision on each `Expr::Try` (`exits`), so the checker and
@@ -227,7 +229,7 @@ impl Planner<'_> {
         let receiving = self.variants_of(ret).unwrap_or_default();
         let exits: Vec<bool> = variants
             .iter()
-            .map(|v| self.receives(&receiving, v))
+            .map(|v| self.receives(&receiving, v) || self.converts(v, ret))
             .collect();
         let staying: Vec<&Variant> = variants
             .iter()
@@ -431,6 +433,19 @@ impl Planner<'_> {
                     _ => false,
                 }
         })
+    }
+
+    /// Whether the return type declares a constructor from the
+    /// payload-less variant `v` (`None => Hashed`): the variant leaves
+    /// through it.
+    fn converts(&self, v: &Variant, ret: &TypeExpr) -> bool {
+        v.payload.is_none()
+            && ret.simple_name().is_some_and(|r| {
+                self.symbols
+                    .methods
+                    .get(&(v.name.clone(), r.to_string()))
+                    .is_some_and(|sig| sig.arity == 0)
+            })
     }
 
     /// `p` is `q`, or reaches it along its alias chain (`IoError` →
