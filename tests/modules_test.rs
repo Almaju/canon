@@ -98,3 +98,23 @@ fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
         "{fixed}"
     );
 }
+
+#[test]
+fn the_own_package_comes_before_the_prelude() {
+    let main = "Unit => Program {\n    True()\n        -> Prefixed\n        -> String\n        -> Print\n    Ok()\n}\n";
+    let root = package(
+        "prelude_last",
+        &[
+            ("rules/prefixed.can", "Prefixed = Bool\n"),
+            ("main.can", main),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("imports: add `Prefixed <- rules`"),
+        "stderr:\n{stderr}"
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+}
