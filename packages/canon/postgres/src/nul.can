@@ -1,5 +1,0 @@
-Nul = String
-
-Unit => Nul {
-    Byte(0) -> String
-}

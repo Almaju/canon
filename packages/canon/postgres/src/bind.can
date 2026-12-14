@@ -1,5 +1,5 @@
 Parameters => Bind {
-    Payload(`{Nul()}{Nul()}{Encoded16(0)}{Parameters -> Length -> Encoded16}{
+    Payload(`{NulByte()}{NulByte()}{Encoded16(0)}{Parameters -> Length -> Encoded16}{
         Parameters
             -> Folded(
                 Payload("")

@@ -1,0 +1,5 @@
+NulByte = String
+
+Unit => NulByte {
+    Byte(0) -> String
+}
