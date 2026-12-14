@@ -1387,12 +1387,15 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             if func.name.name != "Self" || crate::ast::message_shape(func).is_some() {
                 continue;
             }
-            // `T^N` binds positionally — never by type.
+            // `T^N` binds positionally — never by type — but still
+            // makes the family a choice (`String^2 => StartsWith` beside
+            // `Prefixes * String => StartsWith`).
             if func
                 .params
                 .iter()
                 .any(|p| matches!(&p.ty, TypeExpr::Repeat { .. }))
             {
+                ctor_ambiguous.insert(recv.name.clone());
                 continue;
             }
             let mut components: Vec<String> = Vec::new();
