@@ -18,6 +18,8 @@ CallAt = Call * Cursor
 
 CallParsed = CallAt + Failure
 
+Escaped = Bool
+
 ExprAt = Cursor * Expr
 
 ExprParsed = ExprAt + Failure
@@ -76,33 +78,62 @@ ExprAt * Source => ArgumentsParsed {
     )
 }
 
-BodyAt * Pattern => ArmParsed {
-    BodyAt.Body
-        -> Arm(Pattern)
-        -> ArmAt(BodyAt.Cursor)
-        -> ArmParsed
-}
-
-Cursor * Pattern * Source => ArmParsed {
-    Cursor
-        -> Consumed(Source * Wanted("{"))?
-        -> Cursor
-        -> BodyParsed(Source)?
-        -> ArmParsed(Pattern)
-}
-
-Lexed * Source => ArmParsed {
-    Lexed -> (
+Cursor * Source => ArmParsed {
+    Cursor -> Offset -> Lexed(Source) -> (
         * Lexeme {
             Lexeme.Token -> (
-                * End { Lexeme.Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
-                * Number { Lexeme.Cursor -> ArmParsed(Number -> Pattern * Source) }
-                * Punct { Lexeme.Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
-                * Quoted { Lexeme.Cursor -> ArmParsed(Quoted -> Pattern * Source) }
-                * Word { Lexeme.Cursor -> ArmParsed(Word -> Pattern * Source) }
+                * End { Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
+                * Number { Number -> Pattern -> ArmParsed(Source * Lexeme.Cursor -> Start) }
+                * Punct { Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
+                * Quoted { Quoted -> Pattern -> ArmParsed(Source * Lexeme.Cursor -> Start) }
+                * Word {
+                    Cursor -> TypeParsed(Source) -> (
+                        * Failure { Failure -> ArmParsed }
+                        * TypeAt {
+                            TypeAt.Type
+                                -> Variant
+                                -> Pattern
+                                -> ArmParsed(Source * TypeAt.Cursor -> Start)
+                        }
+                    )
+                }
             )
         }
         * Unexpected { Unexpected -> Failure -> ArmParsed }
+    )
+}
+
+Pattern * Source * Start => ArmParsed {
+    Start -> Cursor -> Spelled(Source) -> (
+        * "=>" {
+            Start -> Cursor -> Next(Source) -> Cursor -> TypeParsed(Source) -> (
+                * Failure { Failure -> ArmParsed }
+                * TypeAt {
+                    List()
+                        -> Body
+                        -> Arm(Pattern * TypeAt.Type -> Some -> Returned)
+                        -> ArmParsed(Source * TypeAt.Cursor -> Start)
+                }
+            )
+        }
+        * String {
+            List()
+                -> Body
+                -> Arm(Pattern * None() -> Returned)
+                -> ArmParsed(Source * Start)
+        }
+    )
+}
+
+Arm * Source * Start => ArmParsed {
+    Start -> Cursor -> Consumed(Source * Wanted("{")) -> (
+        * Failure { Failure -> ArmParsed }
+        * Past {
+            Past -> Cursor -> BodyParsed(Source) -> (
+                * BodyAt { Arm -> Arm(BodyAt.Body) -> ArmAt(BodyAt.Cursor) -> ArmParsed }
+                * Failure { Failure -> ArmParsed }
+            )
+        }
     )
 }
 
@@ -122,15 +153,7 @@ ArmAt * Source => ArmsParsed {
 Cursor * Source => ArmsParsed {
     Cursor -> Spelled(Source) -> (
         * ")" { List() -> Arms -> ArmsAt(Cursor -> Next(Source) -> Cursor) -> ArmsParsed }
-        * "*" {
-            Cursor
-                -> Next(Source)
-                -> Cursor
-                -> Offset
-                -> Lexed(Source)
-                -> ArmParsed(Source)?
-                -> ArmsParsed(Source)
-        }
+        * "*" { Cursor -> Next(Source) -> Cursor -> ArmParsed(Source)? -> ArmsParsed(Source) }
         * String { Cursor -> Failure(Source * Wanted("* or )")) -> ArmsParsed }
     )
 }
@@ -189,6 +212,13 @@ Cursor * Source => CallParsed {
     )
 }
 
+Cursor * Source => Escaped {
+    Source -> ByteAt(Cursor -> Sum(1)) -> (
+        * None { False() }
+        * Some<Byte> { Byte -> Eq(123) -> Escaped }
+    )
+}
+
 Cursor * Source => ExprParsed {
     Cursor
         -> OperandParsed(Source)?
@@ -222,6 +252,7 @@ Cursor * Source => OperandParsed {
                 * Number { Number -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                 * Punct {
                     Punct -> (
+                        * "(" { Cursor -> ArrowParsed(Source)? -> OperandParsed }
                         * "`" {
                             Lexeme.Cursor -> PiecesParsed(Source) -> (
                                 * Failure { Failure -> OperandParsed }
@@ -254,13 +285,21 @@ Cursor * Source => OperandParsed {
     )
 }
 
+ArrowAt => OperandParsed {
+    ArrowAt.Arrow
+        -> Operand
+        -> OperandAt(ArrowAt.Cursor)
+        -> OperandParsed
+}
+
 Cursor * Source => PiecesParsed {
-    Cursor -> Gt(Source -> Length) -> (
-        * False {
-            Source -> ByteAt(Cursor) -> (
+    Source -> ByteAt(Cursor) -> (
+        * None { Cursor -> Failure(Source * Wanted("`")) -> PiecesParsed }
+        * Some<Byte> {
+            Byte -> (
                 * 96 { List() -> Pieces -> PiecesAt(Cursor -> Sum(1) -> Cursor) -> PiecesParsed }
                 * 123 {
-                    Source -> ByteAt(Cursor -> Sum(1)) -> Eq(123) -> (
+                    Cursor -> Escaped(Source) -> (
                         * False {
                             Cursor
                                 -> Sum(1)
@@ -274,7 +313,6 @@ Cursor * Source => PiecesParsed {
                 * Int { Cursor -> Plain(Source) -> PiecesParsed(Source * Cursor -> Start) }
             )
         }
-        * True { Cursor -> Failure(Source * Wanted("`")) -> PiecesParsed }
     )
 }
 
@@ -310,12 +348,13 @@ Plain * Source * Start => PiecesParsed {
 }
 
 Cursor * Source => Plain {
-    Cursor -> Gt(Source -> Length) -> (
-        * False {
-            Source -> ByteAt(Cursor) -> (
+    Source -> ByteAt(Cursor) -> (
+        * None { Cursor }
+        * Some<Byte> {
+            Byte -> (
                 * 96 { Cursor }
                 * 123 {
-                    Source -> ByteAt(Cursor -> Sum(1)) -> Eq(123) -> (
+                    Cursor -> Escaped(Source) -> (
                         * False { Cursor }
                         * True { Cursor -> Sum(2) -> Cursor -> Plain(Source) }
                     )
@@ -323,7 +362,6 @@ Cursor * Source => Plain {
                 * Int { Cursor -> Sum(1) -> Cursor -> Plain(Source) }
             )
         }
-        * True { Cursor }
     )
 }
 

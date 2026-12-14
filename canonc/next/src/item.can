@@ -1,19 +1,23 @@
-Arrow = Body * Inputs * Output
+Arrow = Body * Inputs * Type
 
-Defined = String
+Exponent = Int
 
-Factors = List<String>
+Factors = List<Type>
 
-Inputs = List<String>
+Inputs = List<Type>
 
 Item = Arrow + Typedef
 
 Items = List<Item>
 
-Output = String
+Named = String
 
 Shape = Factors + Variants
 
-Typedef = Defined * Shape
+Type = Exponent * Named * Types
 
-Variants = List<String>
+Typedef = Shape * Type
+
+Types = List<Type>
+
+Variants = List<Type>

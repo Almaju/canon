@@ -1,6 +1,6 @@
 Arguments = List<Expr>
 
-Arm = Body * Pattern
+Arm = Body * Pattern * Returned
 
 Arms = List<Arm>
 
@@ -18,7 +18,8 @@ Hole = Expr
 
 Match = Arms
 
-Operand = Call
+Operand = Arrow
+  + Call
   + Number
   + Quoted
   + Template
@@ -26,11 +27,13 @@ Operand = Call
 
 Pattern = Number
   + Quoted
-  + Word
+  + Variant
 
 Piece = Hole + Text
 
 Pieces = List<Piece>
+
+Returned = Option<Type>
 
 Step = Call
   + Field
@@ -44,3 +47,5 @@ Template = Pieces
 Text = String
 
 Try = Unit
+
+Variant = Type
