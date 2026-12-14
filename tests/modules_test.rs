@@ -101,10 +101,12 @@ fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
 
 #[test]
 fn the_own_package_comes_before_the_prelude() {
-    let main = "Unit => Program {\n    True()\n        -> Prefixed\n        -> String\n        -> Print\n    Ok()\n}\n";
+    let main = "Unit => Program {\n    True()\n        -> Prefixed\n        -> String\n        -> Print\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
     let root = package(
         "prelude_last",
         &[
+            ("lex/digits.can", "Digits = String\n"),
+            ("lex/number.can", "Number = String\n"),
             ("rules/prefixed.can", "Prefixed = Bool\n"),
             ("main.can", main),
         ],
@@ -112,7 +114,8 @@ fn the_own_package_comes_before_the_prelude() {
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("imports: add `Prefixed <- rules`"),
+        stderr
+            .contains("imports: add `Digits <- lex`, add `Number <- lex`, add `Prefixed <- rules`"),
         "stderr:\n{stderr}"
     );
     let (code, stderr) = check(&root, &["--fix"]);

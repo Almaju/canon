@@ -1663,10 +1663,12 @@ fn resolve_reference(
     let own_package_first = !found.is_empty()
         && found.iter().all(|f| matches!(f, Found::Bundled(..)))
         && ctx.local_decl_matches(name).into_iter().any(|path| {
-            local_found(path, name).is_some_and(|f| {
-                matches!(f, Found::Local(_))
-                    && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
-            })
+            path.file_stem()
+                .is_some_and(|stem| stem == kebab_case(name).as_str())
+                && local_found(path, name).is_some_and(|f| {
+                    matches!(f, Found::Local(_))
+                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
+                })
         });
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
