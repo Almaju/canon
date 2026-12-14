@@ -1235,6 +1235,9 @@ const UNDISCOVERABLE_TYPES: &[&str] = &[
 const UNDISCOVERABLE_METHODS: &[&str] = &[
     "add",
     "append",
+    "bitAnd",
+    "bitOr",
+    "bitXor",
     "byteAt",
     "concat",
     "contains",
@@ -1255,6 +1258,8 @@ const UNDISCOVERABLE_METHODS: &[&str] = &[
     "race",
     "rem",
     "remove",
+    "shl",
+    "shr",
     "sub",
     "substring",
     "values",

@@ -263,7 +263,17 @@ impl<'m> WasmGen<'m> {
                                         .get(&(Some(cand), name.to_string()))
                                         .cloned()
                                 });
-                        if let Some(info) = info {
+                        // A repetition given all its components builds
+                        // itself, beside a member of another arity
+                        // (`Seed -> Pair(seed)` inside `Seed => Pair`).
+                        let builds_repeat = |info: &FuncInfo| {
+                            info.input_types.len() != flat.len()
+                                && matches!(
+                                    self.type_defs.get(name),
+                                    Some(TypeExpr::Repeat { count, .. }) if *count as usize == flat.len()
+                                )
+                        };
+                        if let Some(info) = info.filter(|i| !builds_repeat(i)) {
                             // Compile the first arg (this becomes the
                             // receiver) and dispatch with the rest.
                             let _ = self.compile_expr(&flat[0], scope, f);
@@ -395,7 +405,8 @@ impl<'m> WasmGen<'m> {
             // Difference(1)` is an `Int` (the checker's
             // `expr_type_name_in_scope` agrees), so binding it to a
             // `Width` slot takes a relabel.
-            "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" => self
+            "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd" | "BitOr"
+            | "BitXor" | "ShiftedLeft" | "ShiftedRight" => self
                 .infer_ctor_arg_type_name(receiver)
                 .map(|r| self.resolve_repr(&r))
                 .and_then(|repr| match repr {
@@ -415,11 +426,16 @@ impl<'m> WasmGen<'m> {
             Expr::FieldAccess { field, .. } if crate::ast::is_type_name(&field.name) => {
                 Some(field.name.clone())
             }
-            // A repetition component (`Limbs.1`) is one `Limbs`.
+            // A repetition component (`Limbs.1` of `Limbs^2`) is one
+            // `Limbs`; of a named repetition (`Digest.1` of `Digest =
+            // Int^8`), one of its element.
             Expr::FieldAccess {
                 receiver, field, ..
             } if field.name.parse::<u64>().is_ok() => match receiver.as_ref() {
-                Expr::Ident(id) => Some(id.name.clone()),
+                Expr::Ident(id) => match self.type_defs.get(&id.name) {
+                    Some(TypeExpr::Repeat { ty, .. }) => named_type_name(ty),
+                    _ => Some(id.name.clone()),
+                },
                 _ => None,
             },
             // A method chain's static type comes from the callee's

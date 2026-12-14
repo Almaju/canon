@@ -1065,7 +1065,8 @@ impl Expander {
             Expr::MethodCall {
                 receiver, method, ..
             } => match method.name.as_str() {
-                "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "Joined" => {
+                "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
+                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" | "Joined" => {
                     self.static_type(receiver)
                 }
                 name if head_of(&named(name, Vec::new()))

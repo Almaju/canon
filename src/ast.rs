@@ -851,6 +851,12 @@ const BUILTIN_ALIASES: &[(&str, &str)] = &[
     ("Product", "mul"),
     ("Quotient", "div"),
     ("Remainder", "rem"),
+    // Int bits — the wasm bitwise instructions
+    ("BitAnd", "bitAnd"),
+    ("BitOr", "bitOr"),
+    ("BitXor", "bitXor"),
+    ("ShiftedLeft", "shl"),
+    ("ShiftedRight", "shr"),
     // Comparison — the two base predicates (wasm numerics). The derived
     // comparisons (`Ne`/`Le`/`Gt`/`Ge`) are pure Canon in `canon`
     // (`int.can`/`float.can`/`string.can`), one dispatch over `Lt`/`Eq`.

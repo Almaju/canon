@@ -38,6 +38,8 @@ Unit => Program {
 | `Product` | `Int`, `Float` | same type | same type |
 | `Quotient` | `Int`, `Float` | same type | same type (`Int` truncates toward zero) |
 | `Remainder` | `Int`, `Float` | same type | same type |
+| `BitAnd`, `BitOr`, `BitXor` | `Int` | `Int` | `Int` |
+| `ShiftedLeft`, `ShiftedRight` | `Int` | `Int` (the distance) | `Int` |
 | `Eq` | `Int`, `Float`, `String` | same type | `Bool` |
 | `Lt` | `Int`, `Float`, `String` | same type | `Bool` |
 
