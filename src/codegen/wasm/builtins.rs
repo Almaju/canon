@@ -79,6 +79,31 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::I64RemS);
                 Ty::I64
             }
+            ("bitAnd", Ty::I64) => {
+                self.compile_i64_arg(args, scope, f);
+                f.instruction(&Instruction::I64And);
+                Ty::I64
+            }
+            ("bitOr", Ty::I64) => {
+                self.compile_i64_arg(args, scope, f);
+                f.instruction(&Instruction::I64Or);
+                Ty::I64
+            }
+            ("bitXor", Ty::I64) => {
+                self.compile_i64_arg(args, scope, f);
+                f.instruction(&Instruction::I64Xor);
+                Ty::I64
+            }
+            ("shl", Ty::I64) => {
+                self.compile_i64_arg(args, scope, f);
+                f.instruction(&Instruction::I64Shl);
+                Ty::I64
+            }
+            ("shr", Ty::I64) => {
+                self.compile_i64_arg(args, scope, f);
+                f.instruction(&Instruction::I64ShrS);
+                Ty::I64
+            }
             // Only the two base comparisons are builtins (wasm numerics);
             // the derived comparisons (`ne`/`le`/`gt`/`ge`) are pure Canon
             // dispatch over these in `canon/int.can`.

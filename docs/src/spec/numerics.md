@@ -24,6 +24,24 @@ for both types:
 follows the dividend. Operands never mix: `Int -> Sum(Float)` is a
 type error, and the conversion is always written out.
 
+## Bits
+
+`Int` also has the wasm bitwise instructions, for the code that reads
+and writes binary formats (a hash, a wire protocol):
+
+| Pipe | wasm |
+|---|---|
+| `BitAnd` | `i64.and` |
+| `BitOr` | `i64.or` |
+| `BitXor` | `i64.xor` |
+| `ShiftedLeft` | `i64.shl` |
+| `ShiftedRight` | `i64.shr_s` |
+
+`ShiftedRight` is arithmetic: it keeps the sign and rounds toward
+minus infinity, where `Quotient` by the same power of two truncates
+toward zero. Both shifts take the distance modulo 64, as wasm does.
+`Float` has none of them.
+
 ## Overflow and Division
 
 `Int` arithmetic **wraps** on overflow, silently, exactly as the wasm

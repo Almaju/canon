@@ -1565,8 +1565,9 @@ impl<'m> WasmGen<'m> {
         // would rebuild the receiver and lose handle/repr threading. Only
         // *pure* construction (a product / newtype / variant / primitive
         // with no func body) needs the construction route.
-        // A product's fields fill it unless a family member takes the
-        // receiver: `text -> Block(type)` builds the product, and
+        // A product's fields (a repetition's components) fill it unless a
+        // family member takes the receiver: `text -> Block(type)` builds
+        // the product, and
         // `block -> Block` relabels it, beside a `Json => Block` reader.
         let arg_count = match args {
             [Expr::ProductValue { fields, .. }] => fields.len(),
@@ -1587,8 +1588,10 @@ impl<'m> WasmGen<'m> {
                 .iter()
                 .any(|((_, m), info)| m == method && member_fits(info)),
         };
-        let builds_product =
-            matches!(self.type_defs.get(method), Some(TypeExpr::Product { .. })) && !member_takes;
+        let builds_product = matches!(
+            self.type_defs.get(method),
+            Some(TypeExpr::Product { .. } | TypeExpr::Repeat { .. })
+        ) && !member_takes;
         let is_ctor_name = (!is_builtin_op
             && (!has_func_body || builds_product)
             && crate::ast::is_type_name(method)
@@ -1689,6 +1692,11 @@ impl<'m> WasmGen<'m> {
                     Expr::Ident(id) => Some(id.name.clone()),
                     _ => None,
                 },
+                // A list carries no name on the stack; a chain's static
+                // type still does (`… -> Folded(…)` is its accumulator).
+                Ty::List => self
+                    .infer_ctor_arg_type_name(receiver)
+                    .filter(|n| self.resolve_repr(n) == Ty::List),
                 _ => None,
             });
         // Try the receiver's own type name first, then every name in

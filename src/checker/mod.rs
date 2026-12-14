@@ -4057,9 +4057,8 @@ fn check_builtin_args(
         }
     };
     match (root, canonical, args) {
-        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a]) => {
-            expect(a, root, errors)
-        }
+        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a])
+        | ("Int", "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr", [a]) => expect(a, root, errors),
         ("String", "concat" | "eq" | "lt", [a]) => expect(a, "String", errors),
         ("String", "byteAt", [a])
         | ("List", "take" | "skip" | "get", [a])
@@ -4637,6 +4636,12 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     // (`canon/{int,float,string}.can`) found via `symbols.methods`.
     if matches!(receiver_ty, "Int" | "Float")
         && matches!(method, "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt")
+        && arg_count == 1
+    {
+        return true;
+    }
+    if receiver_ty == "Int"
+        && matches!(method, "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr")
         && arg_count == 1
     {
         return true;
@@ -5366,7 +5371,10 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "print") | ("Int", "print") | ("Float", "print") | ("Bool", "print") => {
             "Unit".to_string()
         }
-        ("Int", "add" | "sub" | "mul" | "div" | "rem") => "Int".to_string(),
+        (
+            "Int",
+            "add" | "sub" | "mul" | "div" | "rem" | "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr",
+        ) => "Int".to_string(),
         ("Float", "Int") => "Int".to_string(),
         ("Int", "Float") => "Float".to_string(),
         ("Float", "add" | "sub" | "mul" | "div" | "rem") => "Float".to_string(),
