@@ -1,0 +1,3 @@
+files: tests/fixtures/folder/a.txt tests/fixtures/folder/b.txt folders: tests/fixtures/folder/inner
+files: tests/fixtures/folder/inner/c.txt folders:
+no-entry

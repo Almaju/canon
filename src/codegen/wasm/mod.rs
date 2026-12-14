@@ -638,6 +638,7 @@ impl<'m> WasmGen<'m> {
                     | IndirectReturnShape::HttpSend { ok_name, err_name }
                     | IndirectReturnShape::FileRead { ok_name, err_name }
                     | IndirectReturnShape::FileWrite { ok_name, err_name }
+                    | IndirectReturnShape::FolderList { ok_name, err_name }
                     | IndirectReturnShape::StreamWrite { ok_name, err_name }
                     | IndirectReturnShape::TcpConnect { ok_name, err_name }
                     | IndirectReturnShape::TcpSend { ok_name, err_name }

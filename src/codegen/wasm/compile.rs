@@ -1943,6 +1943,10 @@ impl<'m> WasmGen<'m> {
                 let (ok, err) = (ok_name.clone(), err_name.clone());
                 return self.emit_file_write(info.func_idx, ok, err, scope, f);
             }
+            Some(IndirectReturnShape::FolderList { ok_name, err_name }) => {
+                let (ok, err) = (ok_name.clone(), err_name.clone());
+                return self.emit_folder_list(info.func_idx, ok, err, scope, f);
+            }
             Some(IndirectReturnShape::StreamWrite { ok_name, err_name }) => {
                 let (ok, err) = (ok_name.clone(), err_name.clone());
                 return self.emit_stream_write(ok, err, scope, f);
@@ -2012,6 +2016,7 @@ impl<'m> WasmGen<'m> {
             IndirectReturnShape::HttpSend { .. }
             | IndirectReturnShape::FileRead { .. }
             | IndirectReturnShape::FileWrite { .. }
+            | IndirectReturnShape::FolderList { .. }
             | IndirectReturnShape::StreamWrite { .. }
             | IndirectReturnShape::TcpConnect { .. }
             | IndirectReturnShape::TcpSend { .. }

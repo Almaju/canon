@@ -69,12 +69,15 @@ while the async `send` is in flight, and drains the response body into
 the `Fetched` string — so `Url -> Fetched?` imports only the standard
 interfaces.
 
-`wasi:filesystem`'s `read-via-stream` and `write-via-stream` are fused
-the same way: the stdlib binding takes the path (and the contents),
+`wasi:filesystem`'s `read-via-stream`, `write-via-stream` and
+`read-directory` are fused the same way: the stdlib binding takes the
+path (and the contents),
 codegen opens the file under the first preopened directory (`open-at`,
 async), then hands back the read stream as a `Stream<String>` — the
 descriptor is dropped with it at its end — or writes the contents into
-a fresh stream and reads the completion future.
+a fresh stream and reads the completion future, or drains the
+folder's `directory-entry` stream into one string the stdlib sorts
+into `Files` and `Folders`.
 
 `wasi:sockets`' TCP is fused into three bindings over a socket the
 generated code keeps beside the handle: `Host * Port => Result<Socket,
