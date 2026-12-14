@@ -1,0 +1,35 @@
+Arguments = List<Expr>
+
+Arm = Body * Pattern
+
+Arms = List<Arm>
+
+Body = List<Expr>
+
+Call = Arguments * Callee
+
+Callee = String
+
+Expr = Operand * Steps
+
+Field = String
+
+Match = Arms
+
+Operand = Call
+  + Number
+  + Quoted
+  + Word
+
+Pattern = Number
+  + Quoted
+  + Word
+
+Step = Call
+  + Field
+  + Match
+  + Try
+
+Steps = List<Step>
+
+Try = Unit
