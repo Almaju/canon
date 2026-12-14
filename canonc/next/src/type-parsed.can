@@ -1,5 +1,7 @@
 After = Int
 
+Glued = String
+
 TypeAt = Cursor * Type
 
 TypeParsed = Failure + TypeAt
@@ -8,11 +10,18 @@ TypesAt = Cursor * Types
 
 TypesParsed = Failure + TypesAt
 
+Cursor * Source => Glued {
+    Cursor -> Start(Source) -> Eq(Cursor) -> (
+        * False { "" }
+        * True { Cursor -> Spelled(Source) }
+    )
+}
+
 Cursor * Source => TypeParsed {
     Cursor -> IsName(Source) -> (
         * False { Cursor -> Failure(Source * Wanted("a type")) -> TypeParsed }
         * True {
-            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+            Cursor -> Next(Source) -> Cursor -> Glued(Source) -> (
                 * "<" {
                     Cursor
                         -> Next(Source)
@@ -51,6 +60,11 @@ After * Named * Source * Types => TypeParsed {
             After -> Cursor -> Next(Source) -> Cursor -> Offset -> Lexed(Source) -> (
                 * Lexeme {
                     Lexeme.Token -> (
+                        * Decimal {
+                            Lexeme.Cursor
+                                -> Failure(Source * Wanted("a count"))
+                                -> TypeParsed
+                        }
                         * End { Lexeme.Cursor -> Failure(Source * Wanted("a count")) -> TypeParsed }
                         * Number {
                             Types

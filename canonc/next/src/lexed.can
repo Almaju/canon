@@ -2,6 +2,8 @@ Closing = Int
 
 Cursor = Int
 
+Fraction = Int
+
 Head = Int
 
 IsWordByte = Bool
@@ -24,9 +26,32 @@ Cursor * Source => Closing {
     Source -> ByteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Eq(34) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Closing(Source) }
-                * True { Cursor }
+            Byte -> (
+                * 34 { Cursor }
+                * 92 { Cursor -> Sum(2) -> Cursor -> Closing(Source) }
+                * Int { Cursor -> Sum(1) -> Cursor -> Closing(Source) }
+            )
+        }
+    )
+}
+
+Cursor * Source => Fraction {
+    Source -> ByteAt(Cursor) -> (
+        * None { Cursor }
+        * Some<Byte> {
+            Byte -> Eq(46) -> (
+                * False { Cursor }
+                * True {
+                    Source -> ByteAt(Cursor -> Sum(1)) -> (
+                        * None { Cursor }
+                        * Some<Byte> {
+                            Byte -> Ge(48) -> And(Byte -> Le(57)) -> (
+                                * False { Cursor }
+                                * True { Cursor -> Sum(1) -> Cursor -> Stop(Source) }
+                            )
+                        }
+                    )
+                }
             )
         }
     )
@@ -69,6 +94,7 @@ Head * Source * Start => Lexed {
                 -> Lexed
         }
         * 45 { Start -> Pair -> Lexed(Source) }
+        * 60 { Start -> Pair -> Lexed(Source) }
         * 61 { Start -> Pair -> Lexed(Source) }
         * Int {
             Head -> IsWordByte -> (
@@ -98,25 +124,58 @@ Head * Source * Start => Lexed {
                                 -> Lexed
                         }
                         * True {
-                            Source
-                                -> Substring(
-                                    Start -> From
-                                    * Start
-                                        -> Cursor
-                                        -> Stop(Source)
-                                        -> Difference(1)
-                                        -> To
-                                )
-                                -> Int -> (
-                                * Err<MalformedInt> {
-                                    Unexpected("a number too large for Int") -> Lexed
-                                }
-                                * Ok<Int> {
-                                    Int
-                                        -> Number
+                            Start
+                                -> Cursor
+                                -> Stop(Source)
+                                -> Cursor
+                                -> Fraction(Source)
+                                -> Eq(Start -> Cursor -> Stop(Source)) -> (
+                                * False {
+                                    Source
+                                        -> Substring(
+                                            Start -> From
+                                            * Start
+                                                -> Cursor
+                                                -> Stop(Source)
+                                                -> Cursor
+                                                -> Fraction(Source)
+                                                -> Difference(1)
+                                                -> To
+                                        )
+                                        -> Decimal
                                         -> Token
-                                        -> Lexeme(Start -> Cursor -> Stop(Source) -> Cursor)
+                                        -> Lexeme(
+                                            Start
+                                                -> Cursor
+                                                -> Stop(Source)
+                                                -> Cursor
+                                                -> Fraction(Source)
+                                                -> Cursor
+                                        )
                                         -> Lexed
+                                }
+                                * True {
+                                    Source
+                                        -> Substring(
+                                            Start -> From
+                                            * Start
+                                                -> Cursor
+                                                -> Stop(Source)
+                                                -> Difference(1)
+                                                -> To
+                                        )
+                                        -> Int -> (
+                                        * Err<MalformedInt> {
+                                            Unexpected("a number too large for Int") -> Lexed
+                                        }
+                                        * Ok<Int> {
+                                            Int
+                                                -> Number
+                                                -> Token
+                                                -> Lexeme(Start -> Cursor -> Stop(Source) -> Cursor)
+                                                -> Lexed
+                                        }
+                                    )
                                 }
                             )
                         }
@@ -138,7 +197,7 @@ Pair * Source => Lexed {
                 -> Lexed
         }
         * Some<Byte> {
-            Byte -> Eq(62) -> (
+            Byte -> Eq(45) -> Or(Byte -> Eq(62)) -> (
                 * False {
                     Source
                         -> Substring(Pair -> From * Pair -> To)
@@ -160,6 +219,8 @@ Pair * Source => Lexed {
     )
 }
 
+Unexpected = String
+
 Cursor * Source => Start {
     Source -> ByteAt(Cursor) -> (
         * None { Cursor }
@@ -171,8 +232,6 @@ Cursor * Source => Start {
         }
     )
 }
-
-Unexpected = String
 
 Cursor * Source => Stop {
     Source -> ByteAt(Cursor) -> (
