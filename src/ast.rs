@@ -308,13 +308,13 @@ impl Expr {
 #[derive(Debug, Clone)]
 pub struct MatchArm {
     pub param_ty: TypeExpr, // variant type, e.g. Err<String>, Ok<Int>, Branch, Leaf
-    /// `Some` for a literal-pattern arm (`* ("/notes") -> …` /
-    /// `* (404) -> …`) dispatching on a `String` / `Int` scrutinee.
-    /// When set, `param_ty` holds the scrutinee's primitive type name
-    /// (`String` / `Int`) so type-shaped consumers stay well-formed;
-    /// the literal is what the arm actually matches. A `None` arm in a
-    /// literal dispatch is the mandatory catch-all.
-    pub literal: Option<ArmLiteral>,
+    /// The literals of a literal-pattern arm (`* "/notes" { … }`,
+    /// `* 404 + 410 { … }`) dispatching on a `String` / `Int`
+    /// scrutinee: the arm matches any of them. When non-empty,
+    /// `param_ty` holds the scrutinee's primitive type name (`String` /
+    /// `Int`) so type-shaped consumers stay well-formed. An arm with
+    /// none in a literal dispatch is the mandatory catch-all.
+    pub literals: Vec<ArmLiteral>,
     pub return_ty: TypeExpr, // arm return type (same across all arms)
     pub body: Block,
     pub span: Span,

@@ -297,9 +297,12 @@ Rules:
   catch-all).
 - Literal arms can never be exhaustive, so **totality comes from the
   catch-all**: it is required, and it is always the last arm.
+- An arm may match several literals, joined by the union's `+`:
+  `* "Absolute" + "Abstract" { True() }` runs for either.
 - Literal arms follow canonical order (alphabetical for strings,
-  ascending for ints); duplicates are a compile error. `canon check --fix`
-  sorts the arms automatically.
+  ascending for ints): the literals inside an arm, and the arms by their
+  first literal. A literal appearing twice in a dispatch is a compile
+  error. `canon check --fix` sorts both automatically.
 - Inside every arm body (including literal arms) the scrutinee value is
   in scope under its type name, exactly like a bound payload.
 

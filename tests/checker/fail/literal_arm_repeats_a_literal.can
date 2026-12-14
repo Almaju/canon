@@ -1,0 +1,19 @@
+Code = Int
+
+Code => Gone {
+    Code -> (
+        * 404 + 410 { True() }
+        * 410 { False() }
+        * Int { False() }
+    )
+}
+
+Gone = Bool
+
+Unit => Program {
+    Code(410)
+        -> Gone
+        -> String
+        -> Print
+    Ok()
+}

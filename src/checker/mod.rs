@@ -2726,7 +2726,7 @@ fn check_literal_dispatch(
             span,
         });
     }
-    if !arms.iter().any(|a| a.literal.is_none()) {
+    if !arms.iter().any(|a| a.literals.is_empty()) {
         errors.push(CanonError::CheckError {
             message: format!(
                 "literal dispatch must end with a catch-all arm `({})`: \
@@ -2742,45 +2742,42 @@ fn check_literal_dispatch(
     }
     for (i, arm) in arms.iter().enumerate() {
         check_type_expr(&arm.return_ty, symbols, &generic_scope, errors);
-        match &arm.literal {
-            Some(ArmLiteral::Str(_)) if scrutinee_known && base == "Int" => {
-                errors.push(CanonError::CheckError {
-                    message: "string literal arm on an `Int` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(ArmLiteral::Int(_)) if scrutinee_known && base == "String" => {
-                errors.push(CanonError::CheckError {
-                    message: "integer literal arm on a `String` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(_) => {}
-            None => {
-                if i != arms.len() - 1 {
-                    errors.push(CanonError::CheckError {
-                        message: "the catch-all arm must be the last arm of a literal dispatch"
-                            .to_string(),
-                        span: arm.span,
-                    });
+        for literal in &arm.literals {
+            let message = match literal {
+                ArmLiteral::Str(_) if scrutinee_known && base == "Int" => {
+                    "string literal arm on an `Int` scrutinee"
                 }
-                check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
-                if let TypeExpr::Named {
-                    name, span: pspan, ..
-                } = &arm.param_ty
-                {
-                    if scrutinee_known
-                        && name != scrutinee_ty
-                        && symbols.resolve_alias(name) != base
-                    {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "catch-all arm `({})` does not match the scrutinee type `{}`",
-                                name, scrutinee_ty
-                            ),
-                            span: *pspan,
-                        });
-                    }
+                ArmLiteral::Int(_) if scrutinee_known && base == "String" => {
+                    "integer literal arm on a `String` scrutinee"
+                }
+                _ => continue,
+            };
+            errors.push(CanonError::CheckError {
+                message: message.to_string(),
+                span: arm.span,
+            });
+        }
+        if arm.literals.is_empty() {
+            if i != arms.len() - 1 {
+                errors.push(CanonError::CheckError {
+                    message: "the catch-all arm must be the last arm of a literal dispatch"
+                        .to_string(),
+                    span: arm.span,
+                });
+            }
+            check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
+            if let TypeExpr::Named {
+                name, span: pspan, ..
+            } = &arm.param_ty
+            {
+                if scrutinee_known && name != scrutinee_ty && symbols.resolve_alias(name) != base {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "catch-all arm `({})` does not match the scrutinee type `{}`",
+                            name, scrutinee_ty
+                        ),
+                        span: *pspan,
+                    });
                 }
             }
         }
@@ -2801,55 +2798,54 @@ fn check_literal_dispatch(
             check_expr(expr, &inner_scope, symbols, errors);
         }
     }
-    // Canonical order + no duplicates among the literal arms. Because
-    // order is enforced, a duplicate always ends up adjacent in valid
-    // code, so the windowed comparison covers both rules.
-    let lits: Vec<(&ArmLiteral, crate::error::Span)> = arms
-        .iter()
-        .filter_map(|a| a.literal.as_ref().map(|l| (l, a.span)))
-        .collect();
-    for w in lits.windows(2) {
-        let (prev, _) = &w[0];
-        let (next, nspan) = &w[1];
-        match (prev, next) {
-            (ArmLiteral::Str(a), ArmLiteral::Str(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `\"{}\"` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
+    // Canonical order + no duplicates: the literals of an arm ascend,
+    // the arms ascend by their first literal, and no literal appears
+    // twice in the dispatch.
+    let key = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => (*v, String::new()),
+        ArmLiteral::Str(s) => (0, s.clone()),
+    };
+    let spell = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => v.to_string(),
+        ArmLiteral::Str(s) => format!("\"{s}\""),
+    };
+    let order = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(_) => "ascending",
+        ArmLiteral::Str(_) => "alphabetical",
+    };
+    let mut seen: HashSet<(i64, String)> = HashSet::new();
+    let mut previous_first: Option<&ArmLiteral> = None;
+    for arm in arms.iter().filter(|a| !a.literals.is_empty()) {
+        for (i, literal) in arm.literals.iter().enumerate() {
+            if !seen.insert(key(literal)) {
+                errors.push(CanonError::CheckError {
+                    message: format!("duplicate literal arm `{}` in dispatch", spell(literal)),
+                    span: arm.span,
+                });
+                continue;
+            }
+            let before = if i == 0 {
+                previous_first
+            } else {
+                arm.literals.get(i - 1)
+            };
+            if let Some(before) = before {
+                if std::mem::discriminant(before) == std::mem::discriminant(literal)
+                    && key(literal) < key(before)
+                {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "literal dispatch arms must be in alphabetical order: \
-                             `\"{}\"` should come before `\"{}\"`",
-                            b, a
+                            "literal dispatch arms must be in {} order: `{}` should come before `{}`",
+                            order(literal),
+                            spell(literal),
+                            spell(before)
                         ),
-                        span: *nspan,
+                        span: arm.span,
                     });
                 }
             }
-            (ArmLiteral::Int(a), ArmLiteral::Int(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `{}` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "literal dispatch arms must be in ascending order: \
-                             `{}` should come before `{}`",
-                            b, a
-                        ),
-                        span: *nspan,
-                    });
-                }
-            }
-            // Mixed literal kinds: already reported against the
-            // scrutinee kind above.
-            _ => {}
         }
+        previous_first = arm.literals.first();
     }
 }
 
@@ -3577,7 +3573,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // scrutinee, `* (404) -> …` on an Int) has its own rules —
             // mandatory trailing catch-all, canonical literal order,
             // no duplicates — and skips the union-variant machinery.
-            if arms.iter().any(|a| a.literal.is_some()) {
+            if arms.iter().any(|a| !a.literals.is_empty()) {
                 check_literal_dispatch(arms, &scrutinee_ty, scope, symbols, errors, *span);
                 return;
             }
@@ -3596,7 +3592,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     ..
                 } = &arm.param_ty
                 {
-                    if arm.literal.is_none()
+                    if arm.literals.is_empty()
                         && !symbols.variant_of.contains_key(pattern_name.as_str())
                     {
                         let generic_scope: HashSet<String> = HashSet::new();
