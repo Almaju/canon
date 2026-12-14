@@ -1,0 +1,18 @@
+Nums <- imports
+
+Path = String
+
+Source = String
+
+Path * Source => Nums {
+    List(1 * 2) -> Nums
+}
+
+Unit => Program {
+    Source("b")
+        -> Nums(Path("x"))
+        -> Length
+        -> Print
+    "after" -> Print
+    Ok()
+}
