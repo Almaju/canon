@@ -307,6 +307,29 @@ impl Walk<'_> {
                     fields: out,
                 })
             }
+            // A `tuple` whose parts share one type is a named `T^N`, its
+            // components `1` … `N` laid out like a record's fields.
+            TypeDefKind::Tuple(t) => {
+                let product = resolve_alias_terminal_name(&named_type_name(canon)?, self.type_defs);
+                let TypeExpr::Repeat { ty, count, .. } = self.type_defs.get(&product)? else {
+                    return None;
+                };
+                if *count as usize != t.types.len() {
+                    return None;
+                }
+                let ty = (**ty).clone();
+                let offsets = self.sizes.field_offsets(t.types.iter());
+                let mut out = Vec::new();
+                for (i, (offset, wit)) in offsets.into_iter().enumerate() {
+                    let value = self.value(wit, &ty)?;
+                    let offset = offset.size_wasm32() as u32;
+                    out.push(((i + 1).to_string(), Field { offset, value }));
+                }
+                Some(Decoder::Record {
+                    product,
+                    fields: out,
+                })
+            }
             TypeDefKind::Variant(v) => {
                 let cases = v.cases.iter().map(|c| (c.name.as_str(), c.ty.as_ref()));
                 let payload = self.payload_offset(v.tag(), v.cases.iter().map(|c| c.ty.as_ref()));

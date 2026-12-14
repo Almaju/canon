@@ -568,8 +568,8 @@ fn emit_function(
     // its module, so the two `now`s are `monotonic-clock.Now` and
     // `system-clock.Now`.
     let mint_name = kebab_to_pascal(leaf);
-    let (ctor_return, mint) = if matches!(func.kind, FunctionKind::Constructor(_)) {
-        (mint_name, None)
+    let (ctor_return, mints) = if matches!(func.kind, FunctionKind::Constructor(_)) {
+        (mint_name, Vec::new())
     } else {
         binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?
     };
@@ -588,7 +588,7 @@ fn emit_function(
     };
 
     let mut decl = String::new();
-    if let Some((mint_name, mint_body)) = &mint {
+    for (mint_name, mint_body) in &mints {
         let _ = writeln!(decl, "{mint_name} = {mint_body}\n");
     }
     let _ = writeln!(decl, "{input_str} => {ctor_return} {{\n    \"{name}\"\n}}");
@@ -618,22 +618,23 @@ fn constructed_key(ctor_return: &str) -> String {
 }
 
 /// Computes a binding constructor's return type and the minted result
-/// newtype it declares. The mint always aliases the WIT result (the
+/// newtypes it declares. The mint always aliases the WIT result (the
 /// `ok` payload for a `result`, the inner type for an `option`, the whole
 /// type otherwise), so the constructor's constructed name is `mint_name`
-/// — unique, and never a WIT type name that a wrapper might also declare.
+/// — unique, and never a WIT type name that a wrapper might also declare;
+/// a list of tuples adds the `Item` naming its element.
 fn binding_return(
     resolve: &Resolve,
     func: &Function,
     mint_name: &str,
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
-) -> Result<(String, Option<(String, String)>), String> {
+) -> Result<(String, Vec<(String, String)>), String> {
     let mint = mint_name.to_string();
     let Some(t) = &func.result else {
         // No WIT result — a pure effect. Mint a `Unit` marker so the
         // constructor still has a distinct constructed type.
-        return Ok((mint.clone(), Some((mint, "Unit".to_string()))));
+        return Ok((mint.clone(), vec![(mint, "Unit".to_string())]));
     };
     match structural_kind(resolve, t) {
         StructuralKind::Result { ok, err } => {
@@ -645,12 +646,43 @@ fn binding_return(
                 Some(ok_ty) => render_type(resolve, &ok_ty, external_use_paths, self_iface)?,
                 None => "Unit".to_string(),
             };
-            Ok((format!("Result<{mint}, {err_str}>"), Some((mint, ok_str))))
+            Ok((format!("Result<{mint}, {err_str}>"), vec![(mint, ok_str)]))
         }
         StructuralKind::Plain => {
             let ty_str = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok((mint.clone(), Some((mint, ty_str))))
+            Ok((mint.clone(), vec![(mint, ty_str)]))
         }
+        StructuralKind::Tuples(parts) => {
+            let repeat = repeat(resolve, &parts, external_use_paths, self_iface)?;
+            let item = format!("{mint}Item");
+            Ok((
+                mint.clone(),
+                vec![(mint, format!("List<{item}>")), (item, repeat)],
+            ))
+        }
+    }
+}
+
+/// A tuple whose parts share one type, as the repetition `T^N` — Canon
+/// has no positional product, and a repetition is one only by name.
+fn repeat(
+    resolve: &Resolve,
+    parts: &[Type],
+    external_use_paths: &mut BTreeSet<String>,
+    self_iface: InterfaceId,
+) -> Result<String, String> {
+    let rendered = parts
+        .iter()
+        .map(|p| render_type(resolve, p, external_use_paths, self_iface))
+        .collect::<Result<Vec<_>, _>>()?;
+    match rendered.as_slice() {
+        [first, rest @ ..] if !rest.is_empty() && rest.iter().all(|r| r == first) => {
+            Ok(format!("{first}^{}", rendered.len()))
+        }
+        _ => Err(format!(
+            "inline tuple of arity {} with parts of different types",
+            parts.len()
+        )),
     }
 }
 
@@ -665,6 +697,9 @@ enum StructuralKind {
     /// minting the inner) keeps a zero-arg constructor's result type equal
     /// to its constructed name, which is what call-site inference expects.
     Plain,
+    /// A `list` of an inline `tuple` — the mint is a list of an `Item`
+    /// naming the tuple's repetition.
+    Tuples(Vec<Type>),
 }
 
 /// Classifies a WIT result type for `binding_return`, walking transparent
@@ -684,6 +719,14 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
             err: r.err,
         },
         TypeDefKind::Type(inner) => structural_kind(resolve, inner),
+        TypeDefKind::List(Type::Id(elem)) => match &resolve.types[*elem] {
+            TypeDef {
+                name: None,
+                kind: TypeDefKind::Tuple(t),
+                ..
+            } => StructuralKind::Tuples(t.types.clone()),
+            _ => StructuralKind::Plain,
+        },
         _ => StructuralKind::Plain,
     }
 }

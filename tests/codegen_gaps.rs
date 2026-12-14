@@ -66,8 +66,9 @@ fn http_gap_errors(module: &Module) -> Vec<String> {
 
 #[test]
 fn rejects_reachable_binding_codegen_cannot_read_back() {
-    // `get-insecure-seed` returns `tuple<u64, u64>`: no decoder reads a
-    // tuple, so a binding to it that `main` reaches is rejected.
+    // `get-insecure-seed` returns `tuple<u64, u64>`, which only a named
+    // `Int^2` reads back: spelled `Int`, a binding to it that `main`
+    // reaches is rejected.
     let source = r#"
 getInsecureSeed = () => Int {
     0

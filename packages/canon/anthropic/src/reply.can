@@ -1,16 +1,10 @@
 Reply = String
 
-ApiKey * Claude * Prompt => Result<Reply, String> {
-    Claude
-        -> MessageBody(Prompt)
-        -> Body
-        -> Fetched(
-            Method("POST")
-            * RequestHeaders(`x-api-key: {ApiKey}\nanthropic-version: 2026-10-21\ncontent-type: application/json`)
-            * Url("https://api.anthropic.com/v1/messages")?
-        )?
-        -> Json?
-        -> Message?
+Claude * Prompt => Result<Reply, String> {
+    EnvironmentVariable("ANTHROPIC_API_KEY")
+        -> Required("ANTHROPIC_API_KEY is not set")?
+        -> ApiKey
+        -> Message(Claude * Prompt)?
         -> Reply
 }
 
