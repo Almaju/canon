@@ -1,0 +1,194 @@
+Consumed = Failure + Past
+
+Failure = String
+
+IsName = Bool
+
+ItemAt = Cursor * Item
+
+ItemParsed = Failure + ItemAt
+
+Names = List<String>
+
+NamesAt = Cursor * Names * Separator
+
+NamesParsed = Failure + NamesAt
+
+Next = Int
+
+Past = Int
+
+Separator = String
+
+Spelled = String
+
+Tree = Failure + Items
+
+Wanted = String
+
+Cursor * Source * Wanted => Consumed {
+    Cursor -> Spelled(Source) -> Eq(Wanted) -> (
+        * False { Cursor -> Failure(Source * Wanted) -> Consumed }
+        * True { Cursor -> Next(Source) -> Past -> Consumed }
+    )
+}
+
+Cursor * Source * Wanted => Failure {
+    `expected {Wanted} at byte {Cursor}, found {Cursor -> Spelled(Source)}`
+}
+
+Cursor * Source => IsName {
+    Cursor -> Offset -> Lexed(Source) -> (
+        * Lexeme {
+            Lexeme.Token -> (
+                * End { False() }
+                * Number { False() }
+                * Punct { False() }
+                * Quoted { False() }
+                * Word { True() }
+            )
+        }
+        * Unexpected { False() }
+    )
+}
+
+BodyAt * Inputs * Output => ItemParsed {
+    BodyAt.Body
+        -> Arrow(Inputs * Output)
+        -> Item
+        -> ItemAt(BodyAt.Cursor)
+        -> ItemParsed
+}
+
+Cursor * Source => ItemParsed {
+    Cursor -> IsName(Source) -> (
+        * False { Cursor -> Failure(Source * Wanted("a declaration")) -> ItemParsed }
+        * True {
+            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+                * "=" {
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> NamesParsed(Source) -> (
+                        * Failure { Failure -> ItemParsed }
+                        * NamesAt {
+                            NamesAt.Separator -> (
+                                * "+" {
+                                    NamesAt.Names
+                                        -> Variants
+                                        -> Shape
+                                        -> Typedef(Cursor -> Spelled(Source) -> Defined)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                                * String {
+                                    NamesAt.Names
+                                        -> Factors
+                                        -> Shape
+                                        -> Typedef(Cursor -> Spelled(Source) -> Defined)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                            )
+                        }
+                    )
+                }
+                * String { Cursor -> NamesParsed(Source)? -> ItemParsed(Source) }
+            )
+        }
+    )
+}
+
+Inputs * Source * Start => ItemParsed {
+    Start -> Cursor -> IsName(Source) -> (
+        * False { Start -> Cursor -> Failure(Source * Wanted("a type name")) -> ItemParsed }
+        * True {
+            Start
+                -> Cursor
+                -> Next(Source)
+                -> Cursor
+                -> Consumed(Source * Wanted("{"))?
+                -> Cursor
+                -> BodyParsed(Source)?
+                -> ItemParsed(Inputs * Start -> Cursor -> Spelled(Source) -> Output)
+        }
+    )
+}
+
+NamesAt * Source => ItemParsed {
+    NamesAt.Cursor -> Consumed(Source * Wanted("=>")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past { NamesAt.Names -> Inputs -> ItemParsed(Source * Past -> Start) }
+    )
+}
+
+Cursor * Source => NamesParsed {
+    Cursor -> IsName(Source) -> (
+        * False { Cursor -> Failure(Source * Wanted("a type name")) -> NamesParsed }
+        * True {
+            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+                * "*" { Separator("*") -> NamesParsed(Source * Cursor -> Start) }
+                * "+" { Separator("+") -> NamesParsed(Source * Cursor -> Start) }
+                * String {
+                    List(Cursor -> Spelled(Source))
+                        -> Names
+                        -> NamesAt(Cursor -> Next(Source) -> Cursor * Separator(""))
+                        -> NamesParsed
+                }
+            )
+        }
+    )
+}
+
+Separator * Source * Start => NamesParsed {
+    Start -> Cursor -> Next(Source) -> Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
+        * Failure { Failure -> NamesParsed }
+        * NamesAt {
+            List(Start -> Cursor -> Spelled(Source))
+                -> Joined(NamesAt.Names)
+                -> Names
+                -> NamesAt(NamesAt.Cursor * Separator)
+                -> NamesParsed
+        }
+    )
+}
+
+Cursor * Source => Next {
+    Cursor -> Offset -> Lexed(Source) -> (
+        * Lexeme { Lexeme.Cursor }
+        * Unexpected { Cursor }
+    )
+}
+
+Cursor * Source => Spelled {
+    Cursor -> Offset -> Lexed(Source) -> (
+        * Lexeme {
+            Lexeme.Token -> (
+                * End { "" }
+                * Number { Number -> String }
+                * Punct { Punct }
+                * Quoted { `"{Quoted}"` }
+                * Word { Word }
+            )
+        }
+        * Unexpected { Unexpected }
+    )
+}
+
+Cursor * Source => Tree {
+    Cursor -> Spelled(Source) -> (
+        * "" { List() -> Items -> Tree }
+        * String { Cursor -> ItemParsed(Source)? -> Tree(Source) }
+    )
+}
+
+ItemAt * Source => Tree {
+    ItemAt.Cursor -> Tree(Source) -> (
+        * Failure { Failure -> Tree }
+        * Items { List(ItemAt.Item) -> Joined(Items) -> Items -> Tree }
+    )
+}

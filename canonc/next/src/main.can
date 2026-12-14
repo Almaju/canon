@@ -1,0 +1,15 @@
+Unit => Program {
+    Args()
+        -> At(1)
+        -> Required("usage: canonc <file.can>")?
+        -> Path
+        -> File
+        -> Read?
+        -> String
+        -> Source
+        -> Tree(Cursor(1)) -> (
+        * Failure => Unit { Failure -> Print }
+        * Items => Unit { Items -> Rendered -> Print }
+    )
+    Ok()
+}

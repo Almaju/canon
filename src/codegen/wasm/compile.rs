@@ -1491,7 +1491,12 @@ impl<'m> WasmGen<'m> {
         // `build_variant_info`), so its construction injects too.
         let bare = match receiver {
             Expr::Ident(_) | Expr::FieldAccess { .. } => true,
-            Expr::Constructor { name, .. } => {
+            Expr::Constructor { name, .. }
+            | Expr::MethodCall {
+                method: name,
+                piped: true,
+                ..
+            } => {
                 self.type_defs.contains_key(&name.name)
                     && !self.variant_parent.contains_key(&name.name)
             }

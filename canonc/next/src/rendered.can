@@ -1,0 +1,107 @@
+Rendered = String
+
+Arguments => Rendered {
+    Arguments -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            Arguments -> Skipped(1) -> Length -> Eq(0) -> (
+                * False { `{Expr -> Rendered}* {Arguments -> Skipped(1) -> Arguments -> Rendered}` }
+                * True { Expr -> Rendered }
+            )
+        }
+    )
+}
+
+Body => Rendered {
+    Body -> Folded(Rendered("") * (Expr * Rendered) => Rendered { `{Rendered}{Expr -> Rendered}` })
+}
+
+Expr => Rendered {
+    Expr.Steps
+        -> Folded(
+            Expr.Operand -> Rendered
+            * (Rendered * Step) => Rendered { `{Rendered}{Step -> Rendered}` }
+        )
+}
+
+Item => Rendered {
+    Item -> (
+        * Arrow {
+            `{Arrow.Inputs -> Names -> Rendered(Separator("*"))}=> {Arrow.Output} {{ {
+                Arrow.Body -> Rendered
+            }}} `
+        }
+        * Typedef {
+            Typedef.Shape -> (
+                * Factors { `{Typedef.Defined} = {Factors -> Names -> Rendered(Separator("*"))}` }
+                * Variants { `{Typedef.Defined} = {Variants -> Names -> Rendered(Separator("+"))}` }
+            )
+        }
+    )
+}
+
+Items => Rendered {
+    Items -> Folded(Rendered("") * (Item * Rendered) => Rendered { `{Rendered}{Item -> Rendered}` })
+}
+
+Names * Separator => Rendered {
+    Names -> First -> (
+        * None { "" }
+        * Some<String> {
+            Names -> Skipped(1) -> Length -> Eq(0) -> (
+                * False {
+                    `{String} {Separator} {Names -> Skipped(1) -> Names -> Rendered(Separator)}`
+                }
+                * True { `{String} ` }
+            )
+        }
+    )
+}
+
+Operand => Rendered {
+    Operand -> (
+        * Call { `{Call.Callee} ( {Call.Arguments -> Rendered}) ` }
+        * Number { `{Number} ` }
+        * Quoted { `"{Quoted}" ` }
+        * Template {
+            `{
+                Template
+                    -> Folded(
+                        Rendered("`")
+                        * (Piece * Rendered) => Rendered { Piece -> ( * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` } * Text { `{Rendered}{Text}` }) }
+                    )
+            }\` `
+        }
+        * Word { `{Word} ` }
+    )
+}
+
+Pattern => Rendered {
+    Pattern -> (
+        * Number { `{Number} ` }
+        * Quoted { `"{Quoted}" ` }
+        * Word { `{Word} ` }
+    )
+}
+
+Step => Rendered {
+    Step -> (
+        * Call {
+            Call.Arguments -> Length -> Eq(0) -> (
+                * False { `-> {Call.Callee} ( {Call.Arguments -> Rendered}) ` }
+                * True { `-> {Call.Callee} ` }
+            )
+        }
+        * Field { `. {Field} ` }
+        * Match {
+            `{
+                Match
+                    -> Folded(
+                        Rendered("-> ( ")
+                        * (Arm * Rendered) => Rendered { `{Rendered}* {Arm.Pattern -> Rendered}{{ {Arm.Body -> Rendered}}} ` }
+                    )
+            }) `
+        }
+        * Try { "? " }
+    )
+}
