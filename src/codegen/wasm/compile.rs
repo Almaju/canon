@@ -1947,6 +1947,18 @@ impl<'m> WasmGen<'m> {
                 let (ok, err) = (ok_name.clone(), err_name.clone());
                 return self.emit_stream_write(ok, err, scope, f);
             }
+            Some(IndirectReturnShape::TcpConnect { ok_name, err_name }) => {
+                let (ok, err) = (ok_name.clone(), err_name.clone());
+                return self.emit_tcp_connect(info.func_idx, ok, err, scope, f);
+            }
+            Some(IndirectReturnShape::TcpSend { ok_name, err_name }) => {
+                let (ok, err) = (ok_name.clone(), err_name.clone());
+                return self.emit_tcp_send(info.func_idx, ok, err, scope, f);
+            }
+            Some(IndirectReturnShape::TcpReceive { ok_name, err_name }) => {
+                let (ok, err) = (ok_name.clone(), err_name.clone());
+                return self.emit_tcp_receive(info.func_idx, ok, err, scope, f);
+            }
             _ => {}
         }
         if info.is_async {
@@ -2000,7 +2012,10 @@ impl<'m> WasmGen<'m> {
             IndirectReturnShape::HttpSend { .. }
             | IndirectReturnShape::FileRead { .. }
             | IndirectReturnShape::FileWrite { .. }
-            | IndirectReturnShape::StreamWrite { .. } => unreachable!("fused above"),
+            | IndirectReturnShape::StreamWrite { .. }
+            | IndirectReturnShape::TcpConnect { .. }
+            | IndirectReturnShape::TcpSend { .. }
+            | IndirectReturnShape::TcpReceive { .. } => unreachable!("fused above"),
             IndirectReturnShape::Decoded { decoder, .. } => {
                 self.emit_decode(decoder, scope.alloc_ptr(), f);
                 info.result_ty.clone()

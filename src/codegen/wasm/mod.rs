@@ -638,7 +638,10 @@ impl<'m> WasmGen<'m> {
                     | IndirectReturnShape::HttpSend { ok_name, err_name }
                     | IndirectReturnShape::FileRead { ok_name, err_name }
                     | IndirectReturnShape::FileWrite { ok_name, err_name }
-                    | IndirectReturnShape::StreamWrite { ok_name, err_name },
+                    | IndirectReturnShape::StreamWrite { ok_name, err_name }
+                    | IndirectReturnShape::TcpConnect { ok_name, err_name }
+                    | IndirectReturnShape::TcpSend { ok_name, err_name }
+                    | IndirectReturnShape::TcpReceive { ok_name, err_name },
                 ) => Ty::NamedPtrOf("Result".to_string(), ok_name.clone(), err_name.clone()),
                 None => result_ty,
             };
@@ -660,28 +663,30 @@ impl<'m> WasmGen<'m> {
                 stream_drop_readable_fn: ext.stream_drop_readable_fn,
                 future_drop_readable_fn: ext.future_drop_readable_fn,
             };
+            // A binding whose result is one of its inputs is a command
+            // (`Bytes * Socket => Socket`, applied `socket -> Bytes(…)`).
+            if let Some(command) = crate::ast::message_shape(func) {
+                self.commands.insert(command, info);
+                continue;
+            }
             self.func_table.insert(key, info.clone());
 
             // Self-renamed constructors (parsed from `Name = (P) -> Name` or
-            // `Name = (P) -> Result<Name, _>`) are also registered
-            // commutatively under `(P, Name)` so the user can write either
-            // `Name(p)` (constructor style) or `p.Name()` (method style).
-            // The codegen call-site handling for both routes through
-            // `emit_func_table_call`, so a single `FuncInfo` suffices.
+            // `Name = (P) -> Result<Name, _>`) are also registered under
+            // each input component `(P, Name)`, as a bodied constructor
+            // is below: commutative calling lets any component pipe in
+            // (`socket -> Delivered(payload)`).
             if is_self_ctor(func) {
-                if let Some(first_param) = func.params.first() {
-                    if let TypeExpr::Named {
-                        name: param_name, ..
-                    } = &first_param.ty
-                    {
-                        let recv_name = func
-                            .receiver
-                            .as_ref()
-                            .map(|r| r.name.clone())
-                            .unwrap_or_default();
-                        let commutative_key = (Some(param_name.clone()), recv_name);
-                        self.func_table.entry(commutative_key).or_insert(info);
-                    }
+                let recv_name = func
+                    .receiver
+                    .as_ref()
+                    .map(|r| r.name.clone())
+                    .unwrap_or_default();
+                for param_name in param_component_names(func) {
+                    let commutative_key = (Some(param_name), recv_name.clone());
+                    self.func_table
+                        .entry(commutative_key)
+                        .or_insert_with(|| info.clone());
                 }
             }
         }

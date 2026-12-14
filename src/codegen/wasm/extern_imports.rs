@@ -143,6 +143,12 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
                 Some(IndirectReturnShape::FileRead { ok_name, err_name })
             } else if ext.path == component::WASI_FS_WRITE {
                 Some(IndirectReturnShape::FileWrite { ok_name, err_name })
+            } else if ext.path == component::WASI_TCP_CONNECT {
+                Some(IndirectReturnShape::TcpConnect { ok_name, err_name })
+            } else if ext.path == component::WASI_TCP_SEND {
+                Some(IndirectReturnShape::TcpSend { ok_name, err_name })
+            } else if ext.path == component::WASI_TCP_RECEIVE {
+                Some(IndirectReturnShape::TcpReceive { ok_name, err_name })
             } else if ext.path == component::WASI_CLI_STDOUT_WRITE
                 && func
                     .params
@@ -228,6 +234,21 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             Some(IndirectReturnShape::FileWrite { .. }) => {
                 params = vec![ValType::I32, ValType::I32, ValType::I64];
                 results = vec![ValType::I32];
+            }
+            // `connect` is the async lower of `(self, ip-socket-address)
+            // -> result<_, error-code>`: its params travel through memory.
+            Some(IndirectReturnShape::TcpConnect { .. }) => {
+                params = vec![ValType::I32, ValType::I32];
+                results = vec![ValType::I32];
+                is_async = true;
+            }
+            Some(IndirectReturnShape::TcpSend { .. }) => {
+                params = vec![ValType::I32, ValType::I32];
+                results = vec![ValType::I32];
+            }
+            Some(IndirectReturnShape::TcpReceive { .. }) => {
+                params = vec![ValType::I32, ValType::I32];
+                results = vec![];
             }
             _ => {}
         }
@@ -321,6 +342,9 @@ pub(super) fn fused_imports(shape: &IndirectReturnShape) -> &'static [FusedImpor
         IndirectReturnShape::HttpSend { .. } => HTTP_SEND_IMPORTS,
         IndirectReturnShape::FileRead { .. } => FILE_READ_IMPORTS,
         IndirectReturnShape::FileWrite { .. } => FILE_WRITE_IMPORTS,
+        IndirectReturnShape::TcpConnect { .. } => TCP_CONNECT_IMPORTS,
+        IndirectReturnShape::TcpSend { .. } => TCP_SEND_IMPORTS,
+        IndirectReturnShape::TcpReceive { .. } => TCP_RECEIVE_IMPORTS,
         _ => &[],
     }
 }
@@ -506,6 +530,39 @@ const FILE_WRITE_IMPORTS: &[FusedImport] = &[
         &[],
     ),
 ];
+
+const SOCKETS: &str = component::WASI_SOCKETS_TYPES_MODULE;
+
+/// `connect`'s fused imports, after its own: the socket it connects,
+/// and the lookup of the host's addresses.
+const TCP_CONNECT_IMPORTS: &[FusedImport] = &[
+    fused(SOCKETS, "[static]tcp-socket.create", I32X2, &[]),
+    fused(
+        component::WASI_SOCKETS_LOOKUP_MODULE,
+        "[async-lower]resolve-addresses",
+        I32X3,
+        I32X1,
+    ),
+];
+
+/// `send`'s, after its own: the byte stream it is handed, and its writes.
+const TCP_SEND_IMPORTS: &[FusedImport] = &[
+    fused(SOCKETS, "[stream-new-0][method]tcp-socket.send", &[], I64X1),
+    fused(
+        SOCKETS,
+        "[stream-write-0][method]tcp-socket.send",
+        I32X3,
+        I32X1,
+    ),
+];
+
+/// `receive`'s, after its own: reads of the byte stream it hands back.
+const TCP_RECEIVE_IMPORTS: &[FusedImport] = &[fused(
+    SOCKETS,
+    "[stream-read-0][method]tcp-socket.receive",
+    I32X3,
+    I32X1,
+)];
 
 /// Offsets into `FILE_READ_IMPORTS` / `FILE_WRITE_IMPORTS` (the first
 /// three are shared), from the extern's own index + 1.
@@ -704,7 +761,8 @@ fn fallible_return_names(
     let fits = name == "Result"
         && (resolves_to_string(ok, type_defs)
             || resolves_to_stream(ok, type_defs)
-            || resolves_to_unit(ok, type_defs))
+            || resolves_to_unit(ok, type_defs)
+            || resolves_to(ok, "Handle", type_defs))
         && resolves_to_string(err, type_defs);
     fits.then(|| (named_type_name(ok)?, named_type_name(err)?).into())
         .flatten()
@@ -727,6 +785,11 @@ pub(super) fn is_bare_result_return(
 }
 
 fn resolves_to_unit(ty: &TypeExpr, type_defs: &HashMap<String, TypeExpr>) -> bool {
+    resolves_to(ty, "Unit", type_defs)
+}
+
+/// True when `ty` is a chain of plain aliases ending at `root`.
+fn resolves_to(ty: &TypeExpr, root: &str, type_defs: &HashMap<String, TypeExpr>) -> bool {
     let mut cur = ty;
     for _ in 0..20 {
         let TypeExpr::Named { name, generics, .. } = cur else {
@@ -735,7 +798,7 @@ fn resolves_to_unit(ty: &TypeExpr, type_defs: &HashMap<String, TypeExpr>) -> boo
         if !generics.is_empty() {
             return false;
         }
-        if name == "Unit" {
+        if name == root {
             return true;
         }
         match type_defs.get(name) {
@@ -857,6 +920,21 @@ pub(super) enum IndirectReturnShape {
     /// future. `Err` carries the `error-code` case name. Return area:
     /// the 8-byte `result<_, error-code>`.
     StreamWrite { ok_name: String, err_name: String },
+    /// `wasi:sockets`' `connect`, fused with `resolve-addresses` and
+    /// `create`: the extern takes a host name and a port, connects to
+    /// the host's first IPv4 address and gives a socket — a 12-byte cell of the TCP handle, the
+    /// writer of the stream `send` was handed (0 before the first
+    /// write) and the reader `receive` handed back (0 before the first
+    /// read). `Err` is the failing step's `error-code` case name.
+    TcpConnect { ok_name: String, err_name: String },
+    /// `send`, on a socket: the first write hands `send` a fresh byte
+    /// stream, every write fills its writer until the bytes are all
+    /// taken. `Err` when the peer stops reading first.
+    TcpSend { ok_name: String, err_name: String },
+    /// `receive`, on a socket: the first read takes the stream
+    /// `receive` hands back, every read the bytes that have arrived,
+    /// up to 64 KiB — the empty string once the peer has closed.
+    TcpReceive { ok_name: String, err_name: String },
 }
 
 impl IndirectReturnShape {
@@ -868,6 +946,9 @@ impl IndirectReturnShape {
             IndirectReturnShape::HttpSend { .. } => 32,
             IndirectReturnShape::FileRead { .. } | IndirectReturnShape::FileWrite { .. } => 24,
             IndirectReturnShape::StreamWrite { .. } => 8,
+            IndirectReturnShape::TcpConnect { .. }
+            | IndirectReturnShape::TcpSend { .. }
+            | IndirectReturnShape::TcpReceive { .. } => 8,
         }
     }
 }
