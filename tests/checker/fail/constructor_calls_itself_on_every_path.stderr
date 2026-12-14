@@ -1,0 +1,1 @@
+error[tests/checker/fail/constructor_calls_itself_on_every_path.can:6:5]: this `-> Escaped` calls the `String => Escaped` it sits in, on every path, so it never returns: a pipe into a type is a call whenever a member of its family takes the value — give the input a type of its own (`Raw => Escaped`), or end the recursion in a dispatch arm

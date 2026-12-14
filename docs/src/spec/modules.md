@@ -60,7 +60,8 @@ A field read needs no import: it is reached through its record, so
 `Row.Value` reads the `Value` that `Row` declares, whichever module
 that is from.
 
-A type the file's own folder declares shadows the prelude's: a project
+A type the file's own package declares shadows the prelude's -- in the
+file's own folder bare, in another folder through its import: a project
 is free to name its types without consulting the standard library's
 list. Two declarations with the same body in one package are one type
 wherever they sit (`Length = Int` in two files). Constructor families

@@ -1387,12 +1387,15 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             if func.name.name != "Self" || crate::ast::message_shape(func).is_some() {
                 continue;
             }
-            // `T^N` binds positionally — never by type.
+            // `T^N` binds positionally — never by type — but still
+            // makes the family a choice (`String^2 => StartsWith` beside
+            // `Prefixes * String => StartsWith`).
             if func
                 .params
                 .iter()
                 .any(|p| matches!(&p.ty, TypeExpr::Repeat { .. }))
             {
+                ctor_ambiguous.insert(recv.name.clone());
                 continue;
             }
             let mut components: Vec<String> = Vec::new();
@@ -2127,9 +2130,151 @@ fn check_function(
         return;
     }
 
+    check_unconditional_self_call(func, symbols, errors);
     let scope = ExprScope::from_function(func, symbols);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
+}
+
+/// A one-input constructor that calls itself on every path never
+/// returns: `String => Escaped { … -> Glued -> Escaped }`, with `Glued =
+/// String`, reads as a relabel but selects the same member again. The
+/// call is unconditional when it sits outside every dispatch arm and
+/// lambda of a body with no `?` (which could leave first).
+fn check_unconditional_self_call(
+    func: &FunctionDef,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let (Some(constructed), [input]) = (&func.receiver, func.params.as_slice()) else {
+        return;
+    };
+    let Some(input) = input.ty.simple_name() else {
+        return;
+    };
+    if func.name.name != "Self" || func.body.exprs.iter().any(may_leave) {
+        return;
+    }
+    let mut calls = Vec::new();
+    for expr in &func.body.exprs {
+        unconditional_calls(expr, &constructed.name, &mut calls);
+    }
+    for (value, span) in calls {
+        // The member a pipe selects: the first along the value's alias
+        // chain that the family declares.
+        let mut current = expr_type_name_in_scope(value, symbols);
+        for _ in 0..20 {
+            if symbols
+                .methods
+                .get(&(current.clone(), constructed.name.clone()))
+                .is_some_and(|m| m.arity == 0)
+            {
+                break;
+            }
+            match symbols.aliases.get(&current) {
+                Some(next) => current = next.clone(),
+                None => break,
+            }
+        }
+        if current == input {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "this `-> {name}` calls the `{input} => {name}` it sits in, on every path, \
+                     so it never returns: a pipe into a type is a call whenever a member of its \
+                     family takes the value — give the input a type of its own (`Raw => {name}`), \
+                     or end the recursion in a dispatch arm",
+                    name = constructed.name,
+                ),
+                span,
+            });
+        }
+    }
+}
+
+/// Whether evaluating `expr` can leave the declaration early: a `?`
+/// anywhere outside a lambda.
+fn may_leave(expr: &Expr) -> bool {
+    match expr {
+        Expr::Try { .. } => true,
+        Expr::Lambda { .. } => false,
+        Expr::MethodCall { receiver, args, .. } => {
+            may_leave(receiver) || args.iter().any(may_leave)
+        }
+        Expr::Constructor { args, .. } => args.iter().any(may_leave),
+        Expr::Match {
+            scrutinee, arms, ..
+        } => may_leave(scrutinee) || arms.iter().any(|a| a.body.exprs.iter().any(may_leave)),
+        Expr::ProductValue { fields, .. } => fields.iter().any(may_leave),
+        Expr::FieldAccess { receiver, .. }
+        | Expr::Await {
+            inner: receiver, ..
+        } => may_leave(receiver),
+        Expr::FormatLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, FormatLitPart::Interp(e) if may_leave(e))),
+        Expr::JsonLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, JsonLitPart::Interp(e) if may_leave(e))),
+        Expr::HtmlLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, HtmlLitPart::Interp(e) if may_leave(e))),
+        Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {
+            false
+        }
+    }
+}
+
+/// Every one-value call of `name` that `expr` always evaluates — outside
+/// dispatch arms and lambdas — with the value it is handed.
+fn unconditional_calls<'e>(expr: &'e Expr, name: &str, out: &mut Vec<(&'e Expr, Span)>) {
+    match expr {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            span,
+            ..
+        } => {
+            if method.name == name && args.is_empty() {
+                out.push((receiver, *span));
+            }
+            unconditional_calls(receiver, name, out);
+            for a in args {
+                unconditional_calls(a, name, out);
+            }
+        }
+        Expr::Constructor {
+            name: ctor,
+            args,
+            span,
+            ..
+        } => {
+            if ctor.name == name && args.len() == 1 {
+                out.push((&args[0], *span));
+            }
+            for a in args {
+                unconditional_calls(a, name, out);
+            }
+        }
+        Expr::Match { scrutinee, .. } => unconditional_calls(scrutinee, name, out),
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                unconditional_calls(f, name, out);
+            }
+        }
+        Expr::FieldAccess { receiver, .. }
+        | Expr::Await {
+            inner: receiver, ..
+        } => unconditional_calls(receiver, name, out),
+        Expr::FormatLit { parts, .. } => {
+            for p in parts {
+                if let FormatLitPart::Interp(e) = p {
+                    unconditional_calls(e, name, out);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn starts_lowercase(name: &str) -> bool {
@@ -2726,7 +2871,7 @@ fn check_literal_dispatch(
             span,
         });
     }
-    if !arms.iter().any(|a| a.literal.is_none()) {
+    if !arms.iter().any(|a| a.literals.is_empty()) {
         errors.push(CanonError::CheckError {
             message: format!(
                 "literal dispatch must end with a catch-all arm `({})`: \
@@ -2742,45 +2887,42 @@ fn check_literal_dispatch(
     }
     for (i, arm) in arms.iter().enumerate() {
         check_type_expr(&arm.return_ty, symbols, &generic_scope, errors);
-        match &arm.literal {
-            Some(ArmLiteral::Str(_)) if scrutinee_known && base == "Int" => {
-                errors.push(CanonError::CheckError {
-                    message: "string literal arm on an `Int` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(ArmLiteral::Int(_)) if scrutinee_known && base == "String" => {
-                errors.push(CanonError::CheckError {
-                    message: "integer literal arm on a `String` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(_) => {}
-            None => {
-                if i != arms.len() - 1 {
-                    errors.push(CanonError::CheckError {
-                        message: "the catch-all arm must be the last arm of a literal dispatch"
-                            .to_string(),
-                        span: arm.span,
-                    });
+        for literal in &arm.literals {
+            let message = match literal {
+                ArmLiteral::Str(_) if scrutinee_known && base == "Int" => {
+                    "string literal arm on an `Int` scrutinee"
                 }
-                check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
-                if let TypeExpr::Named {
-                    name, span: pspan, ..
-                } = &arm.param_ty
-                {
-                    if scrutinee_known
-                        && name != scrutinee_ty
-                        && symbols.resolve_alias(name) != base
-                    {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "catch-all arm `({})` does not match the scrutinee type `{}`",
-                                name, scrutinee_ty
-                            ),
-                            span: *pspan,
-                        });
-                    }
+                ArmLiteral::Int(_) if scrutinee_known && base == "String" => {
+                    "integer literal arm on a `String` scrutinee"
+                }
+                _ => continue,
+            };
+            errors.push(CanonError::CheckError {
+                message: message.to_string(),
+                span: arm.span,
+            });
+        }
+        if arm.literals.is_empty() {
+            if i != arms.len() - 1 {
+                errors.push(CanonError::CheckError {
+                    message: "the catch-all arm must be the last arm of a literal dispatch"
+                        .to_string(),
+                    span: arm.span,
+                });
+            }
+            check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
+            if let TypeExpr::Named {
+                name, span: pspan, ..
+            } = &arm.param_ty
+            {
+                if scrutinee_known && name != scrutinee_ty && symbols.resolve_alias(name) != base {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "catch-all arm `({})` does not match the scrutinee type `{}`",
+                            name, scrutinee_ty
+                        ),
+                        span: *pspan,
+                    });
                 }
             }
         }
@@ -2801,55 +2943,54 @@ fn check_literal_dispatch(
             check_expr(expr, &inner_scope, symbols, errors);
         }
     }
-    // Canonical order + no duplicates among the literal arms. Because
-    // order is enforced, a duplicate always ends up adjacent in valid
-    // code, so the windowed comparison covers both rules.
-    let lits: Vec<(&ArmLiteral, crate::error::Span)> = arms
-        .iter()
-        .filter_map(|a| a.literal.as_ref().map(|l| (l, a.span)))
-        .collect();
-    for w in lits.windows(2) {
-        let (prev, _) = &w[0];
-        let (next, nspan) = &w[1];
-        match (prev, next) {
-            (ArmLiteral::Str(a), ArmLiteral::Str(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `\"{}\"` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
+    // Canonical order + no duplicates: the literals of an arm ascend,
+    // the arms ascend by their first literal, and no literal appears
+    // twice in the dispatch.
+    let key = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => (*v, String::new()),
+        ArmLiteral::Str(s) => (0, s.clone()),
+    };
+    let spell = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => v.to_string(),
+        ArmLiteral::Str(s) => format!("\"{s}\""),
+    };
+    let order = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(_) => "ascending",
+        ArmLiteral::Str(_) => "alphabetical",
+    };
+    let mut seen: HashSet<(i64, String)> = HashSet::new();
+    let mut previous_first: Option<&ArmLiteral> = None;
+    for arm in arms.iter().filter(|a| !a.literals.is_empty()) {
+        for (i, literal) in arm.literals.iter().enumerate() {
+            if !seen.insert(key(literal)) {
+                errors.push(CanonError::CheckError {
+                    message: format!("duplicate literal arm `{}` in dispatch", spell(literal)),
+                    span: arm.span,
+                });
+                continue;
+            }
+            let before = if i == 0 {
+                previous_first
+            } else {
+                arm.literals.get(i - 1)
+            };
+            if let Some(before) = before {
+                if std::mem::discriminant(before) == std::mem::discriminant(literal)
+                    && key(literal) < key(before)
+                {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "literal dispatch arms must be in alphabetical order: \
-                             `\"{}\"` should come before `\"{}\"`",
-                            b, a
+                            "literal dispatch arms must be in {} order: `{}` should come before `{}`",
+                            order(literal),
+                            spell(literal),
+                            spell(before)
                         ),
-                        span: *nspan,
+                        span: arm.span,
                     });
                 }
             }
-            (ArmLiteral::Int(a), ArmLiteral::Int(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `{}` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "literal dispatch arms must be in ascending order: \
-                             `{}` should come before `{}`",
-                            b, a
-                        ),
-                        span: *nspan,
-                    });
-                }
-            }
-            // Mixed literal kinds: already reported against the
-            // scrutinee kind above.
-            _ => {}
         }
+        previous_first = arm.literals.first();
     }
 }
 
@@ -3310,7 +3451,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     let relabel = product != method.name
                         && args.is_empty()
                         && widens_to(&recv_ty, &product, symbols);
-                    if !relabel {
+                    if !relabel && !is_product_rebuild(&recv_ty, &method.name, args, symbols) {
                         check_product_construction_arity(
                             &method.name,
                             &field_types,
@@ -3529,7 +3670,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         symbols.ctor_components.get(&method.name).cloned(),
                     ),
                 };
-                if let Some(field_types) = components {
+                if is_product_rebuild(&recv_ty, &method.name, args, symbols) {
+                    check_product_rebuild(&method.name, args, symbols, *span, errors);
+                } else if let Some(field_types) = components {
                     let mut ctor_args: Vec<&Expr> = vec![receiver.as_ref()];
                     match args.as_slice() {
                         [Expr::ProductValue { fields, .. }] => ctor_args.extend(fields.iter()),
@@ -3575,7 +3718,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // scrutinee, `* (404) -> …` on an Int) has its own rules —
             // mandatory trailing catch-all, canonical literal order,
             // no duplicates — and skips the union-variant machinery.
-            if arms.iter().any(|a| a.literal.is_some()) {
+            if arms.iter().any(|a| !a.literals.is_empty()) {
                 check_literal_dispatch(arms, &scrutinee_ty, scope, symbols, errors, *span);
                 return;
             }
@@ -3594,7 +3737,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     ..
                 } = &arm.param_ty
                 {
-                    if arm.literal.is_none()
+                    if arm.literals.is_empty()
                         && !symbols.variant_of.contains_key(pattern_name.as_str())
                     {
                         let generic_scope: HashSet<String> = HashSet::new();
@@ -4057,9 +4200,8 @@ fn check_builtin_args(
         }
     };
     match (root, canonical, args) {
-        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a]) => {
-            expect(a, root, errors)
-        }
+        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a])
+        | ("Int", "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr", [a]) => expect(a, root, errors),
         ("String", "concat" | "eq" | "lt", [a]) => expect(a, "String", errors),
         ("String", "byteAt", [a])
         | ("List", "take" | "skip" | "get", [a])
@@ -4641,6 +4783,12 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     {
         return true;
     }
+    if receiver_ty == "Int"
+        && matches!(method, "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr")
+        && arg_count == 1
+    {
+        return true;
+    }
     if receiver_ty == "String"
         && matches!(
             (method, arg_count),
@@ -4870,6 +5018,61 @@ fn check_product_construction_types(
                 span,
             });
         }
+    }
+}
+
+/// `scan -> Scan(prev)`: a product piped into its own type with some
+/// of its fields is the product with those fields replaced, the rest
+/// carried over from the receiver.
+fn is_product_rebuild(recv_ty: &str, product: &str, args: &[Expr], symbols: &SymbolTable) -> bool {
+    !args.is_empty()
+        && recv_ty == product
+        && symbols
+            .product_fields
+            .get(product)
+            .is_some_and(|fields| fields.len() >= 2)
+}
+
+/// Each value handed to a rebuild replaces the one field its type
+/// selects: exactly, or through its base when no field matches exactly.
+fn check_product_rebuild(
+    product: &str,
+    args: &[Expr],
+    symbols: &SymbolTable,
+    span: Span,
+    errors: &mut Vec<CanonError>,
+) {
+    let fields = symbols.product_fields[product].clone();
+    let mut replaced: Vec<&str> = Vec::new();
+    for arg in flatten_product_args(args) {
+        let value_ty = expr_type_name_in_scope(arg, symbols);
+        if value_ty == "<unknown>" {
+            continue;
+        }
+        let matches = |threshold: u8| -> Vec<&str> {
+            fields
+                .iter()
+                .filter(|f| product_field_match_score(symbols, &value_ty, f) >= threshold)
+                .map(String::as_str)
+                .collect()
+        };
+        let exact = matches(2);
+        let candidates = if exact.is_empty() { matches(1) } else { exact };
+        let message = match candidates.as_slice() {
+            [] => format!("cannot rebuild `{product}`: `{value_ty}` is not one of its fields"),
+            [field] if replaced.contains(field) => {
+                format!("cannot rebuild `{product}`: `{field}` is replaced twice")
+            }
+            [field] => {
+                replaced.push(field);
+                continue;
+            }
+            several => format!(
+                "cannot rebuild `{product}`: a `{value_ty}` could replace `{}`; tag it with the field's newtype",
+                several.join("` or `")
+            ),
+        };
+        errors.push(CanonError::CheckError { message, span });
     }
 }
 
@@ -5366,7 +5569,10 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "print") | ("Int", "print") | ("Float", "print") | ("Bool", "print") => {
             "Unit".to_string()
         }
-        ("Int", "add" | "sub" | "mul" | "div" | "rem") => "Int".to_string(),
+        (
+            "Int",
+            "add" | "sub" | "mul" | "div" | "rem" | "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr",
+        ) => "Int".to_string(),
         ("Float", "Int") => "Int".to_string(),
         ("Int", "Float") => "Float".to_string(),
         ("Float", "add" | "sub" | "mul" | "div" | "rem") => "Float".to_string(),

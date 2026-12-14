@@ -15,12 +15,7 @@ Unhalved = List<String>
 Position * Separator * String => Cut {
     Position -> Sum(Separator -> Length) -> Difference(1) -> Gt(String -> Length) -> (
         * False {
-            String
-                -> Substring(
-                    Position -> From
-                    * Position -> Sum(Separator -> Length) -> Difference(1) -> To
-                )
-                -> Eq(Separator) -> (
+            Checked(0) -> Matches(Separator -> Pattern * Position * String) -> (
                 * False { Position -> Sum(1) -> Position -> Cut(Separator * String) }
                 * True { Position -> Cut }
             )

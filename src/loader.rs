@@ -1235,6 +1235,9 @@ const UNDISCOVERABLE_TYPES: &[&str] = &[
 const UNDISCOVERABLE_METHODS: &[&str] = &[
     "add",
     "append",
+    "bitAnd",
+    "bitOr",
+    "bitXor",
     "byteAt",
     "concat",
     "contains",
@@ -1255,6 +1258,8 @@ const UNDISCOVERABLE_METHODS: &[&str] = &[
     "race",
     "rem",
     "remove",
+    "shl",
+    "shr",
     "sub",
     "substring",
     "values",
@@ -1658,8 +1663,20 @@ fn resolve_reference(
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let found = implicit_candidates(name, dir);
-    if found.is_empty() {
-        return resolve_elsewhere(name, span, home, file, ctx);
+    // The prelude is the last circle: a type the own package declares
+    // in another folder wins over the prelude's, as an import.
+    let own_package_first = !found.is_empty()
+        && found.iter().all(|f| matches!(f, Found::Bundled(..)))
+        && ctx.local_decl_matches(name).into_iter().any(|path| {
+            path.file_stem()
+                .is_some_and(|stem| stem == kebab_case(name).as_str())
+                && local_found(path, name).is_some_and(|f| {
+                    matches!(f, Found::Local(_))
+                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
+                })
+        });
+    if found.is_empty() || own_package_first {
+        return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
     }
     if found.iter().all(|f| ctx.loaded(f)) {
         return Ok(());
@@ -1701,18 +1718,23 @@ fn compatible(profiles: &[Option<NameDeclProfile>]) -> bool {
 /// A name neither the file's own folder nor the prelude declares: find
 /// the one other module that does, load it, and record the import the
 /// file needs. Failing that, a declaration in the own folder, in a file
-/// not named after it, is noted for `unnamed_decl_error`.
+/// not named after it, is noted for `unnamed_decl_error`. With
+/// `own_package_only`, only the file's own package is searched.
 fn resolve_elsewhere(
     name: &str,
     span: Span,
     home: &Home,
     file: u32,
     ctx: &mut LoadCtx,
+    own_package_only: bool,
 ) -> Result<()> {
     let mut modules: BTreeMap<String, Vec<Found>> = BTreeMap::new();
     let mut unnamed: Option<PathBuf> = None;
     for f in ctx.declarers(name)? {
         let h = ctx.home_of(&f);
+        if own_package_only && h.origin != home.origin {
+            continue;
+        }
         match f {
             Found::Local(path) if h == *home => unnamed = Some(path),
             f => modules

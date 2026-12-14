@@ -16,6 +16,8 @@ Length = Int
 
 Lowest<K, V> = Key<K> * Value<V>
 
+LowestRemoved<K, V> = Map<K, V>
+
 Map<K, V> = Empty + Node<K, V>
 
 Merged<K, V> = Map<K, V>
@@ -31,8 +33,6 @@ Rooted<K, V> = Map<K, V>
 RotatedLeft<K, V> = Map<K, V>
 
 RotatedRight<K, V> = Map<K, V>
-
-Trimmed<K, V> = Map<K, V>
 
 Value<V> = V
 
@@ -82,6 +82,21 @@ Values<V> = List<Value<V>>
     Node.Left -> (
         * Empty { Node.Key -> Lowest(Node.Value) }
         * Node { Node -> Lowest }
+    )
+}
+
+<K, V>(Map<K, V>) => LowestRemoved<K, V> {
+    Map -> (
+        * Empty { Empty() }
+        * Node {
+            Node.Left -> Height -> Eq(0) -> (
+                * False {
+                    Node.Key
+                        -> Balanced(Node.Left -> LowestRemoved -> Left * Node.Right * Node.Value)
+                }
+                * True { Node.Right }
+            )
+        }
     )
 }
 
@@ -136,7 +151,7 @@ Values<V> = List<Value<V>>
 
 <K, V>(Lowest<K, V> * Left<K, V> * Right<K, V>) => Merged<K, V> {
     Left
-        -> Balanced(Lowest.Key * Lowest.Value * Right -> Trimmed -> Right)
+        -> Balanced(Lowest.Key * Lowest.Value * Right -> LowestRemoved -> Right)
         -> Merged
 }
 
@@ -192,20 +207,6 @@ Values<V> = List<Value<V>>
                             * Value
                         )
                 }
-            )
-        }
-    )
-}
-
-<K, V>(Map<K, V>) => Trimmed<K, V> {
-    Map -> (
-        * Empty { Empty() }
-        * Node {
-            Node.Left -> Height -> Eq(0) -> (
-                * False {
-                    Node.Key -> Balanced(Node.Left -> Trimmed -> Left * Node.Right * Node.Value)
-                }
-                * True { Node.Right }
             )
         }
     )

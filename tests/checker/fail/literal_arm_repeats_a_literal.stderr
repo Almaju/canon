@@ -1,0 +1,1 @@
+error[tests/checker/fail/literal_arm_repeats_a_literal.can:6:11]: duplicate literal arm `410` in dispatch

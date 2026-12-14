@@ -34,7 +34,7 @@ program can, past the `wasi:http/service` world's own interfaces: the
 component then needs a host that provides them (Spin provides
 `spin:sqlite`, for instance). The exceptions are the sequences codegen
 fuses for the CLI world — `Fetched`, a file's `Read` and `Write`, a
-`Stream<String>` piped to stdout — and any binding whose WIT carries a
+`Socket`, the `Bytes` written to it and what it has `Received`, a `Stream<String>` piped to stdout — and any binding whose WIT carries a
 `stream` or `future`, such as `Stdin()`. The restriction applies to the
 externs a handler can *reach*: codegen compiles the reachable set, so a
 binding's unreached siblings are neither linked nor reported.
@@ -69,12 +69,25 @@ while the async `send` is in flight, and drains the response body into
 the `Fetched` string — so `Url -> Fetched?` imports only the standard
 interfaces.
 
-`wasi:filesystem`'s `read-via-stream` and `write-via-stream` are fused
-the same way: the stdlib binding takes the path (and the contents),
+`wasi:filesystem`'s `read-via-stream`, `write-via-stream` and
+`read-directory` are fused the same way: the stdlib binding takes the
+path (and the contents),
 codegen opens the file under the first preopened directory (`open-at`,
 async), then hands back the read stream as a `Stream<String>` — the
 descriptor is dropped with it at its end — or writes the contents into
-a fresh stream and reads the completion future.
+a fresh stream and reads the completion future, or drains the
+folder's `directory-entry` stream into one string the stdlib sorts
+into `Files` and `Folders`.
+
+`wasi:sockets`' TCP is fused into three bindings over a socket the
+generated code keeps beside the handle: `Host * Port => Result<Socket,
+SocketError>` looks the host up (`resolve-addresses`, async), creates a
+socket and connects it (async) to the first IPv4 address; the command `Bytes *
+Socket => Result<Socket, SocketError>` hands `send` a byte stream on
+the first write and fills it on every write; `Socket => Result<Received,
+SocketError>` takes the stream `receive` hands back on the first read
+and reads up to 64 KiB of what has arrived on every read. Listening,
+IPv6 and UDP are still the gap.
 
 Everything else about streams is still the gap: a `Stream<T>` whose
 element is not a `String` (`List(1 * 2) -> Stream`, a `Mapped` lambda

@@ -1,8 +1,14 @@
 FsCode = String
 
+ReadDirectory = String
+
 Stored = Path
 
 Streamed = Stream<String>
+
+Folder => Result<ReadDirectory, FsCode> {
+    "[method]descriptor.read-directory"
+}
 
 Contents * Path => Result<Stored, FsCode> {
     "[method]descriptor.write-via-stream"

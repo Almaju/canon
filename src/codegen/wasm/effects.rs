@@ -375,6 +375,133 @@ impl<'m> WasmGen<'m> {
         self.emit_result_string(scope.par_seen_a(), ok_name, err_name, scope, f)
     }
 
+    /// The fused folder listing — see `IndirectReturnShape::FolderList`.
+    /// On entry the path sits on the stack; no user code runs from here
+    /// on. Entries are read one at a time into a 24-byte record (the
+    /// `descriptor-type` case at +0, the name at +16 / +20); with the
+    /// bump pointer reset past the text so far, each name is lifted
+    /// above it and copied down behind its case digit.
+    pub(super) fn emit_folder_list(
+        &mut self,
+        list_fn: u32,
+        ok_name: String,
+        err_name: String,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let imp = |i: FileImport| list_fn + 1 + i as u32;
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
+        let path = scope.arm_payload_ptr();
+        let (entry, status) = (scope.par_set(), scope.par_seen_b());
+        f.instruction(&Instruction::LocalSet(path + 1));
+        f.instruction(&Instruction::LocalSet(path));
+        self.emit_open_at(list_fn, 2, 1, path, scope, f);
+        // The tag: 1 on Ok.
+        f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+        f.instruction(&Instruction::I32Load8U(mem8(0)));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::LocalSet(scope.par_seen_a()));
+        f.instruction(&Instruction::LocalGet(scope.par_seen_a()));
+        f.instruction(&Instruction::If(BlockType::Empty));
+        // read-directory(descriptor, ret) → stream at +0, completion
+        // future at +4.
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(entry));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::Call(list_fn));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(0)));
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(4)));
+        f.instruction(&Instruction::LocalSet(scope.par_event_ptr()));
+        f.instruction(&Instruction::I32Const(24));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(entry));
+        // The text starts at the bump pointer; `rptr` writes it.
+        f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalTee(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::Call(imp(FileImport::BodyRead)));
+        f.instruction(&Instruction::LocalTee(status));
+        f.instruction(&Instruction::I32Const(-1));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::BrIf(1));
+        // One entry arrived: its case digit, its name, `/`.
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load8U(mem8(0)));
+        f.instruction(&Instruction::I32Const(b'0' as i32));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::I32Store8(mem8(0)));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(16)));
+        f.instruction(&Instruction::LocalSet(scope.rbool()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(20)));
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        self.emit_byte_copy_loop(scope, f);
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(b'/' as i32));
+        f.instruction(&Instruction::I32Store8(mem8(0)));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::End);
+        // The end: a closed stream, or an empty read.
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(15));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::Br(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Sub);
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::Call(imp(FileImport::BodyDropReadable)));
+        f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
+        f.instruction(&Instruction::Call(imp(
+            FileImport::BodyTrailersDropReadable,
+        )));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+        f.instruction(&Instruction::Call(imp(FileImport::DescriptorDrop)));
+        f.instruction(&Instruction::Else);
+        self.emit_file_error(scope, f);
+        f.instruction(&Instruction::End);
+        self.emit_result_string(scope.par_seen_a(), ok_name, err_name, scope, f)
+    }
+
     /// The pumped stream write — see `IndirectReturnShape::StreamWrite`.
     /// On entry the stream's stage sits on the stack; no user code runs
     /// from here on. The completion is read once the writer is dropped:
@@ -1662,5 +1789,361 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalGet(src_local));
         f.instruction(&Instruction::I32Load(mem_arg(src_off + 4, 2)));
         f.instruction(&Instruction::I32Store(mem_arg(dst_off + 4, 2)));
+    }
+
+    /// The fused TCP connect — see `IndirectReturnShape::TcpConnect`.
+    /// On entry the host name then the port sit on the stack:
+    /// `resolve-addresses` names the host's addresses, the first IPv4
+    /// one is taken, `create` makes a socket and `[async-lower]connect`
+    /// connects it, its `(self, ip-socket-address)` laid out in memory —
+    /// the handle at +0, the `ipv4` case at +4, the port at +8 and the
+    /// four octets at +10.
+    pub(super) fn emit_tcp_connect(
+        &mut self,
+        connect_fn: u32,
+        ok_name: String,
+        err_name: String,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem16 = |offset: u64| mem_arg(offset, 1);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
+        let (create_fn, resolve_fn) = (connect_fn + 1, connect_fn + 2);
+        let (ok, handle, address, ret) = (
+            scope.par_seen_a(),
+            scope.par_seen_b(),
+            scope.par_event_ptr(),
+            scope.par_set(),
+        );
+        let host = scope.fold_acc_ptr();
+        let lookup_cases = [
+            "access-denied",
+            "invalid-argument",
+            "name-unresolvable",
+            "temporary-resolver-failure",
+            "permanent-resolver-failure",
+            "other",
+        ];
+        let socket_cases = [
+            "access-denied",
+            "not-supported",
+            "invalid-argument",
+            "out-of-memory",
+            "timeout",
+            "invalid-state",
+            "address-not-bindable",
+            "address-in-use",
+            "remote-unreachable",
+            "connection-refused",
+            "connection-broken",
+            "connection-reset",
+            "connection-aborted",
+            "datagram-too-large",
+            "other",
+        ];
+        f.instruction(&Instruction::LocalSet(scope.tmp_i64()));
+        f.instruction(&Instruction::LocalSet(host + 1));
+        f.instruction(&Instruction::LocalSet(host));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::LocalSet(ok));
+        f.instruction(&Instruction::I32Const(24));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(ret));
+        // Every step that fails names its `error-code` case (the WIT's,
+        // packages/canon/wit/wasi/sockets.wit) and leaves the block.
+        let fail_on_err = |this: &mut Self, cases: &[&str], f: &mut Function| {
+            f.instruction(&Instruction::LocalGet(ret));
+            f.instruction(&Instruction::I32Load8U(mem8(0)));
+            f.instruction(&Instruction::If(BlockType::Empty));
+            f.instruction(&Instruction::LocalGet(ret));
+            f.instruction(&Instruction::I32Load8U(mem8(4)));
+            f.instruction(&Instruction::LocalSet(handle));
+            this.emit_case_name(cases, handle, scope, f);
+            f.instruction(&Instruction::Br(1));
+            f.instruction(&Instruction::End);
+        };
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        // resolve-addresses(host) → result<list<ip-address>, error-code>.
+        f.instruction(&Instruction::LocalGet(host));
+        f.instruction(&Instruction::LocalGet(host + 1));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::Call(resolve_fn));
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+        self.emit_subtask_wait(scope, f);
+        fail_on_err(self, &lookup_cases, f);
+        // The first `ipv4` among the 18-byte `ip-address`es.
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Load(mem32(4)));
+        f.instruction(&Instruction::LocalSet(address));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Load(mem32(8)));
+        f.instruction(&Instruction::LocalSet(handle));
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(handle));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(address));
+        f.instruction(&Instruction::I32Load8U(mem8(0)));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(address));
+        f.instruction(&Instruction::I32Const(18));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(address));
+        f.instruction(&Instruction::LocalGet(handle));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Sub);
+        f.instruction(&Instruction::LocalSet(handle));
+        f.instruction(&Instruction::Br(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(handle));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        let (ptr, len) = self.strings.intern("name-unresolvable");
+        f.instruction(&Instruction::I32Const(ptr as i32));
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Const(len as i32));
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        f.instruction(&Instruction::Br(1));
+        f.instruction(&Instruction::End);
+        // create(ipv4) → result<tcp-socket, error-code>.
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::Call(create_fn));
+        fail_on_err(self, &socket_cases, f);
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Load(mem32(4)));
+        f.instruction(&Instruction::LocalSet(handle));
+        // connect(socket, ipv4(port, octets)).
+        let args = scope.tmp_i32_b();
+        f.instruction(&Instruction::I32Const(36));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(args));
+        f.instruction(&Instruction::LocalGet(args));
+        f.instruction(&Instruction::LocalGet(handle));
+        f.instruction(&Instruction::I32Store(mem32(0)));
+        f.instruction(&Instruction::LocalGet(args));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::I32Store8(mem8(4)));
+        f.instruction(&Instruction::LocalGet(args));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
+        f.instruction(&Instruction::I32WrapI64);
+        f.instruction(&Instruction::I32Store16(mem16(8)));
+        for octet in 0..4u64 {
+            f.instruction(&Instruction::LocalGet(args));
+            f.instruction(&Instruction::LocalGet(address));
+            f.instruction(&Instruction::I32Load8U(mem8(2 + octet)));
+            f.instruction(&Instruction::I32Store8(mem8(10 + octet)));
+        }
+        f.instruction(&Instruction::LocalGet(args));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::Call(connect_fn));
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+        self.emit_subtask_wait(scope, f);
+        fail_on_err(self, &socket_cases, f);
+        // The socket: its handle, no writer, no reader yet.
+        f.instruction(&Instruction::I32Const(12));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalTee(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalGet(handle));
+        f.instruction(&Instruction::I32Store(mem32(0)));
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::I64Const(0));
+        f.instruction(&Instruction::I64Store(mem_arg(4, 2)));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::LocalSet(ok));
+        f.instruction(&Instruction::End);
+        self.emit_result_string(ok, ok_name, err_name, scope, f)
+    }
+
+    /// `addr_scratch` / `rlen` ← `cases[case]`, the last case for any
+    /// number past the end.
+    fn emit_case_name(&mut self, cases: &[&str], case: u32, scope: &LocalScope, f: &mut Function) {
+        let names: Vec<(u32, u32)> = cases.iter().map(|c| self.strings.intern(c)).collect();
+        let (last_ptr, last_len) = names[names.len() - 1];
+        f.instruction(&Instruction::I32Const(last_ptr as i32));
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Const(last_len as i32));
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        for (i, (ptr, len)) in names.into_iter().enumerate() {
+            for (part, local) in [(ptr, scope.addr_scratch()), (len, scope.rlen())] {
+                f.instruction(&Instruction::I32Const(part as i32));
+                f.instruction(&Instruction::LocalGet(local));
+                f.instruction(&Instruction::LocalGet(case));
+                f.instruction(&Instruction::I32Const(i as i32));
+                f.instruction(&Instruction::I32Eq);
+                f.instruction(&Instruction::Select);
+                f.instruction(&Instruction::LocalSet(local));
+            }
+        }
+    }
+
+    /// The fused TCP write — see `IndirectReturnShape::TcpSend`. On
+    /// entry the bytes then the socket sit on the stack. `Ok` gives the
+    /// socket back; `Err` is `"closed"` when the peer stopped reading
+    /// before every byte was taken.
+    pub(super) fn emit_tcp_send(
+        &mut self,
+        send_fn: u32,
+        ok_name: String,
+        err_name: String,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let (ok, socket, writer) = (scope.par_seen_a(), scope.par_seen_b(), scope.par_set());
+        let bytes = scope.fold_acc_ptr();
+        f.instruction(&Instruction::LocalSet(socket));
+        f.instruction(&Instruction::LocalSet(bytes + 1));
+        f.instruction(&Instruction::LocalSet(bytes));
+        // The first write hands `send` the stream it writes from.
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::I32Load(mem32(4)));
+        f.instruction(&Instruction::LocalTee(writer));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::Call(send_fn + 1));
+        f.instruction(&Instruction::LocalTee(scope.tmp_i64()));
+        f.instruction(&Instruction::I64Const(32));
+        f.instruction(&Instruction::I64ShrU);
+        f.instruction(&Instruction::I32WrapI64);
+        f.instruction(&Instruction::LocalSet(writer));
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::I32Load(mem32(0)));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
+        f.instruction(&Instruction::I32WrapI64);
+        f.instruction(&Instruction::Call(send_fn));
+        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::LocalGet(writer));
+        f.instruction(&Instruction::I32Store(mem32(4)));
+        f.instruction(&Instruction::End);
+        // Write until every byte is taken or the stream is dropped.
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(bytes + 1));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(writer));
+        f.instruction(&Instruction::LocalGet(bytes));
+        f.instruction(&Instruction::LocalGet(bytes + 1));
+        f.instruction(&Instruction::Call(send_fn + 2));
+        f.instruction(&Instruction::LocalTee(scope.tmp_i32()));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::LocalTee(scope.tmp_i32_b()));
+        f.instruction(&Instruction::LocalGet(bytes));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(bytes));
+        f.instruction(&Instruction::LocalGet(bytes + 1));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::I32Sub);
+        f.instruction(&Instruction::LocalSet(bytes + 1));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+        f.instruction(&Instruction::I32Const(0xF));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::Br(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(bytes + 1));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::LocalSet(ok));
+        self.emit_socket_or_closed(ok, socket, scope, f);
+        self.emit_result_string(ok, ok_name, err_name, scope, f)
+    }
+
+    /// `addr_scratch` / `rlen` ← the socket when `ok`, else `"closed"`.
+    fn emit_socket_or_closed(
+        &mut self,
+        ok: u32,
+        socket: u32,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) {
+        let (ptr, len) = self.strings.intern("closed");
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::I32Const(ptr as i32));
+        f.instruction(&Instruction::LocalGet(ok));
+        f.instruction(&Instruction::Select);
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::I32Const(len as i32));
+        f.instruction(&Instruction::LocalGet(ok));
+        f.instruction(&Instruction::Select);
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+    }
+
+    /// The fused TCP read — see `IndirectReturnShape::TcpReceive`. On
+    /// entry the socket sits on the stack. `Ok` is the bytes that have
+    /// arrived, up to 64 KiB; `Err` is `"closed"` once the peer has
+    /// closed and nothing is left.
+    pub(super) fn emit_tcp_receive(
+        &mut self,
+        receive_fn: u32,
+        ok_name: String,
+        err_name: String,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        const CHUNK: i32 = 65536;
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let (ok, socket, reader, ret) = (
+            scope.par_seen_a(),
+            scope.par_seen_b(),
+            scope.par_set(),
+            scope.par_event_ptr(),
+        );
+        f.instruction(&Instruction::LocalSet(socket));
+        // The first read takes the stream `receive` hands back.
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::I32Load(mem32(8)));
+        f.instruction(&Instruction::LocalTee(reader));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(ret));
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::I32Load(mem32(0)));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::Call(receive_fn));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Load(mem32(0)));
+        f.instruction(&Instruction::LocalSet(reader));
+        f.instruction(&Instruction::LocalGet(socket));
+        f.instruction(&Instruction::LocalGet(reader));
+        f.instruction(&Instruction::I32Store(mem32(8)));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::I32Const(CHUNK));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(ret));
+        f.instruction(&Instruction::LocalGet(reader));
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Const(CHUNK));
+        f.instruction(&Instruction::Call(receive_fn + 1));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::LocalTee(scope.rlen()));
+        f.instruction(&Instruction::I32Const(0));
+        f.instruction(&Instruction::I32Ne);
+        f.instruction(&Instruction::LocalSet(ok));
+        let (ptr, len) = self.strings.intern("closed");
+        f.instruction(&Instruction::LocalGet(ret));
+        f.instruction(&Instruction::I32Const(ptr as i32));
+        f.instruction(&Instruction::LocalGet(ok));
+        f.instruction(&Instruction::Select);
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalGet(scope.rlen()));
+        f.instruction(&Instruction::I32Const(len as i32));
+        f.instruction(&Instruction::LocalGet(ok));
+        f.instruction(&Instruction::Select);
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        self.emit_result_string(ok, ok_name, err_name, scope, f)
     }
 }

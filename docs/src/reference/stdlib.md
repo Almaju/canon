@@ -109,7 +109,7 @@ them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 `write-via-stream`) — see
 [Streams](../spec/effects-and-async.md#streams).
 
-## Files: `File`, `Path`, `Contents`, `IoError`
+## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
 Unit => Program {
@@ -134,6 +134,12 @@ File => Result<Read, IoError>
 Written = Path
 
 Contents * Path => Result<Written, IoError>
+
+Folder = String
+
+Listed = Files * Folders
+
+Folder => Result<Listed, IoError>
 ```
 
 `path -> File` names the file; `file -> Read?` opens it through
@@ -143,6 +149,11 @@ which `-> String` drains whole (an `IoError` is the interface's
 is relative to the working directory);
 `contents -> Written(path)?` creates or truncates and returns the path
 as evidence — so a write chains straight into a re-open, as above.
+`folder -> Listed?` reads a folder: its `Files` (a `List<File>`) and
+its `Folders` (a `List<Folder>`), each the folder's path, `/`, then
+the entry's name, in alphabetical order — so each entry pipes straight
+back into `-> Read` or `-> Listed`. Anything that is neither a regular
+file nor a folder (a symbolic link, a device) is left out.
 
 ## Map and Set
 
@@ -240,9 +251,33 @@ Unit => Program {
 `List<String>` (both `= String`, so the separator is tagged); adjacent
 separators leave an empty element, and a string with no separator is a
 one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`Substring`; a long input is halved at a separator near its middle and
+`ByteAt` and `Substring`; a long input is halved at a separator near its middle and
 each half split on its own, so a 600 KB source file costs a few
 `O(n log n)` copies rather than a quadratic one.
+
+## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
+
+```canon
+Unit => Program {
+    Trimmed("  # title  ") -> (
+        * Trimmed => Unit {
+            Trimmed
+                -> StartsWith("#")
+                -> And(Trimmed -> EndsWith("title"))
+                -> And(Trimmed -> Contains(" "))
+                -> String
+                -> Print
+        }
+    )
+    Ok()
+}
+```
+
+`text -> StartsWith(prefix)`, `EndsWith(suffix)` and `Contains(part)`
+compare bytes in place, allocating nothing; a pattern longer than the
+text is `False`. `Trimmed` drops the spaces, tabs, carriage returns and
+newlines at both ends with one `Substring`. All four are pure Canon over
+`ByteAt`, and `Split` finds its separators the same way.
 
 ## HTTP Client: `Url`, `Fetched`
 
@@ -271,6 +306,29 @@ answers with the response body; any other status is the `HttpError`
 number. The request goes out through `wasi:http/client` — the
 component imports the standard interface and any WASI HTTP host can
 serve it — and the chain waits for the response.
+
+## TCP: `Host`, `Port`, `Socket`
+
+```canon
+Unit => Program {
+    Host("localhost")
+        -> Socket(Port(6379))?
+        -> Bytes("PING\r\n")?
+        -> Received?
+        -> Print
+    Ok()
+}
+```
+
+`host -> Socket(Port(n))?` looks the host up — a name or an IPv4
+address — and connects to its first IPv4 address. `socket ->
+Bytes(…)?` writes every byte and gives the socket back, so a chain
+goes on; `socket -> Received?` is the bytes that have arrived,
+up to 64 KiB, as a `String` (read with `ByteAt`, build with `Byte(n) ->
+String`). A protocol's framing is ordinary Canon: read again until a
+message is whole. Every failure is the `SocketError`, named as
+`wasi:sockets` names it (`connection-refused`, `name-unresolvable`),
+and `closed` once the peer has closed.
 
 ## HTTP Server: `Request`, `Response`
 
