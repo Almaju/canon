@@ -120,12 +120,13 @@ impl Decoders {
 }
 
 /// Whether a WIT parameter has a Canon value that passes: a scalar
-/// (not `char`, and not `f32`: Canon's `Float` is `f64`), a string, a
-/// handle, or a list of values a decoder reads, which an encoder writes.
+/// (not `char`, and not a bare `f32`: Canon's `Float` is `f64`), a
+/// string, a handle, or a list of values a decoder reads, which an
+/// encoder writes (an `f32` among them narrowed).
 pub fn wit_param_passes(resolve: &Resolve, wit: &Type) -> bool {
     fn element(resolve: &Resolve, t: &Type) -> bool {
         let id = match t {
-            Type::Char | Type::F32 | Type::ErrorContext => return false,
+            Type::Char | Type::ErrorContext => return false,
             Type::Id(id) => *id,
             _ => return true,
         };
@@ -137,6 +138,7 @@ pub fn wit_param_passes(resolve: &Resolve, wit: &Type) -> bool {
             TypeDefKind::Result(r) => each(r.ok.as_ref()) && each(r.err.as_ref()),
             TypeDefKind::Variant(v) => v.cases.iter().all(|c| each(c.ty.as_ref())),
             TypeDefKind::Record(r) => r.fields.iter().all(|f| element(resolve, &f.ty)),
+            TypeDefKind::Tuple(t) => t.types.iter().all(|t| element(resolve, t)),
             TypeDefKind::Enum(_) => true,
             _ => false,
         }
@@ -308,22 +310,36 @@ impl Walk<'_> {
                 })
             }
             // A `tuple` whose parts share one type is a named `T^N`, its
-            // components `1` … `N` laid out like a record's fields.
+            // components `1` … `N`; one of distinct types is a product of
+            // them, each part the field of its type. Laid out like a
+            // record's fields either way.
             TypeDefKind::Tuple(t) => {
                 let product = resolve_alias_terminal_name(&named_type_name(canon)?, self.type_defs);
-                let TypeExpr::Repeat { ty, count, .. } = self.type_defs.get(&product)? else {
-                    return None;
+                let slots: Vec<(String, TypeExpr)> = match self.type_defs.get(&product)? {
+                    TypeExpr::Repeat { ty, count, .. } if *count as usize == t.types.len() => (1
+                        ..=t.types.len())
+                        .map(|i| (i.to_string(), (**ty).clone()))
+                        .collect(),
+                    TypeExpr::Product { fields, .. } if fields.len() == t.types.len() => {
+                        let names: Vec<String> = fields.iter().filter_map(named_type_name).collect();
+                        let bare = |n: &String| n.rsplit('.').next().unwrap_or(n).to_string();
+                        t.types
+                            .iter()
+                            .map(|part| {
+                                let spelled = crate::bindgen::spelling(self.resolve, part)?;
+                                let name = names.iter().find(|n| bare(n) == spelled)?;
+                                Some((name.clone(), named(name)))
+                            })
+                            .collect::<Option<_>>()?
+                    }
+                    _ => return None,
                 };
-                if *count as usize != t.types.len() {
-                    return None;
-                }
-                let ty = (**ty).clone();
                 let offsets = self.sizes.field_offsets(t.types.iter());
                 let mut out = Vec::new();
-                for (i, (offset, wit)) in offsets.into_iter().enumerate() {
+                for ((name, ty), (offset, wit)) in slots.into_iter().zip(offsets) {
                     let value = self.value(wit, &ty)?;
                     let offset = offset.size_wasm32() as u32;
-                    out.push(((i + 1).to_string(), Field { offset, value }));
+                    out.push((name, Field { offset, value }));
                 }
                 Some(Decoder::Record {
                     product,

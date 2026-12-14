@@ -1,0 +1,5 @@
+package canon:postgres-provider;
+
+world postgres {
+  export spin:postgres/postgres@4.2.0;
+}

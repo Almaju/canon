@@ -321,10 +321,13 @@ fn emit_type_decl(
             // fields share a WIT type. A field named after its own type is
             // that type.
             let mut fields: Vec<(String, String)> = Vec::new();
+            let mut minted = Vec::new();
             for f in &record.fields {
                 let fname = kebab_to_pascal(&f.name);
-                let fty = render_type(resolve, &f.ty, external_use_paths, self_iface)?;
+                let (fty, mints) =
+                    render_named(resolve, &f.ty, &fname, external_use_paths, self_iface)?;
                 fields.push((fname, fty));
+                minted.extend(mints);
             }
             fields.sort_by(|a, b| a.0.cmp(&b.0));
             let rhs = fields
@@ -334,7 +337,7 @@ fn emit_type_decl(
                 .join(" * ");
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, rhs);
-            for (n, ty) in fields.iter().filter(|(n, ty)| n != ty) {
+            for (n, ty) in fields.iter().filter(|(n, ty)| n != ty).chain(&minted) {
                 let _ = writeln!(s, "{} = {}", n, ty);
             }
             Ok(Some((s, true)))
@@ -355,10 +358,16 @@ fn emit_type_decl(
             // Variant — like an enum but some arms may carry a payload.
             // Data-carrying arms become 1-component products.
             let mut arms: Vec<(String, Option<String>)> = Vec::new();
+            let mut minted = Vec::new();
             for c in &v.cases {
                 let pname = kebab_to_pascal(&c.name);
                 let payload = match &c.ty {
-                    Some(t) => Some(render_type(resolve, t, external_use_paths, self_iface)?),
+                    Some(t) => {
+                        let (rhs, mints) =
+                            render_named(resolve, t, &pname, external_use_paths, self_iface)?;
+                        minted.extend(mints);
+                        Some(rhs)
+                    }
                     None => None,
                 };
                 arms.push((pname, payload));
@@ -371,7 +380,8 @@ fn emit_type_decl(
                 .join(" + ");
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, union_rhs);
-            for (n, payload) in &arms {
+            // A case named after its payload's type is that type.
+            for (n, payload) in arms.iter().filter(|(n, p)| p.as_ref() != Some(n)) {
                 match payload {
                     Some(p) => {
                         let _ = writeln!(s, "{} = {}", n, p);
@@ -380,6 +390,9 @@ fn emit_type_decl(
                         let _ = writeln!(s, "{} = Unit", n);
                     }
                 }
+            }
+            for (n, ty) in &minted {
+                let _ = writeln!(s, "{} = {}", n, ty);
             }
             Ok(Some((s, true)))
         }
@@ -396,31 +409,13 @@ fn emit_type_decl(
             Ok(Some((s, true)))
         }
         TypeDefKind::Tuple(t) => {
-            // Anonymous positional product. Use _0, _1, … field names
-            // (alphabetised by index).
-            let mut fields: Vec<(String, String)> = Vec::new();
-            for (i, ty) in t.types.iter().enumerate() {
-                let n = format!("_{}", i);
-                let r = render_type(resolve, ty, external_use_paths, self_iface)?;
-                fields.push((n, r));
+            let mut minted = Vec::new();
+            let rhs = tuple_body(resolve, &t.types, name, &mut minted, external_use_paths, self_iface)?;
+            let mut s = format!("{} = {}\n", name, rhs);
+            for (n, ty) in &minted {
+                let _ = writeln!(s, "{} = {}", n, ty);
             }
-            fields.sort_by(|a, b| a.0.cmp(&b.0));
-            // When every field shares the same rendered type and there
-            // are at least 2 of them, collapse to the `T^N` repeat form.
-            // This is both shorter and — more importantly — sidesteps the
-            // "product components must be distinct types" rule that would
-            // otherwise reject a WIT `tuple<u16, u16, u16, u16, u16, u16,
-            // u16, u16>` (e.g. `wasi:sockets/types#ipv6-address`).
-            let rhs = if fields.len() >= 2 && fields.iter().all(|(_, ty)| ty == &fields[0].1) {
-                format!("{}^{}", fields[0].1, fields.len())
-            } else {
-                fields
-                    .iter()
-                    .map(|(_, ty)| ty.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" * ")
-            };
-            Ok(Some((format!("{} = {}\n", name, rhs), false)))
+            Ok(Some((s, false)))
         }
         TypeDefKind::Type(t) => {
             // Pure alias: `type foo = bar`. Cross-interface aliases are
@@ -622,7 +617,7 @@ fn constructed_key(ctor_return: &str) -> String {
 /// `ok` payload for a `result`, the inner type for an `option`, the whole
 /// type otherwise), so the constructor's constructed name is `mint_name`
 /// — unique, and never a WIT type name that a wrapper might also declare;
-/// a list of tuples adds the `Item` naming its element.
+/// an inline tuple inside it adds the `Item` naming it.
 fn binding_return(
     resolve: &Resolve,
     func: &Function,
@@ -636,53 +631,29 @@ fn binding_return(
         // constructor still has a distinct constructed type.
         return Ok((mint.clone(), vec![(mint, "Unit".to_string())]));
     };
+    let minted = |t: &Type, external_use_paths: &mut BTreeSet<String>| {
+        // A bare tuple would make the mint a repetition, whose
+        // construction the binding's own constructor shadows.
+        if let Some(parts) = inline_tuple(resolve, t) {
+            return Err(format!("bare tuple result of arity {}", parts.len()));
+        }
+        let (rhs, mut mints) = render_named(resolve, t, &mint, external_use_paths, self_iface)?;
+        mints.insert(0, (mint.clone(), rhs));
+        Ok(mints)
+    };
     match structural_kind(resolve, t) {
         StructuralKind::Result { ok, err } => {
             let err_str = match err {
                 Some(e) => render_type(resolve, &e, external_use_paths, self_iface)?,
                 None => "Unit".to_string(),
             };
-            let ok_str = match ok {
-                Some(ok_ty) => render_type(resolve, &ok_ty, external_use_paths, self_iface)?,
-                None => "Unit".to_string(),
+            let mints = match ok {
+                Some(ok_ty) => minted(&ok_ty, external_use_paths)?,
+                None => vec![(mint.clone(), "Unit".to_string())],
             };
-            Ok((format!("Result<{mint}, {err_str}>"), vec![(mint, ok_str)]))
+            Ok((format!("Result<{mint}, {err_str}>"), mints))
         }
-        StructuralKind::Plain => {
-            let ty_str = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok((mint.clone(), vec![(mint, ty_str)]))
-        }
-        StructuralKind::Tuples(parts) => {
-            let repeat = repeat(resolve, &parts, external_use_paths, self_iface)?;
-            let item = format!("{mint}Item");
-            Ok((
-                mint.clone(),
-                vec![(mint, format!("List<{item}>")), (item, repeat)],
-            ))
-        }
-    }
-}
-
-/// A tuple whose parts share one type, as the repetition `T^N` — Canon
-/// has no positional product, and a repetition is one only by name.
-fn repeat(
-    resolve: &Resolve,
-    parts: &[Type],
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<String, String> {
-    let rendered = parts
-        .iter()
-        .map(|p| render_type(resolve, p, external_use_paths, self_iface))
-        .collect::<Result<Vec<_>, _>>()?;
-    match rendered.as_slice() {
-        [first, rest @ ..] if !rest.is_empty() && rest.iter().all(|r| r == first) => {
-            Ok(format!("{first}^{}", rendered.len()))
-        }
-        _ => Err(format!(
-            "inline tuple of arity {} with parts of different types",
-            parts.len()
-        )),
+        StructuralKind::Plain => Ok((mint.clone(), minted(t, external_use_paths)?)),
     }
 }
 
@@ -697,9 +668,6 @@ enum StructuralKind {
     /// minting the inner) keeps a zero-arg constructor's result type equal
     /// to its constructed name, which is what call-site inference expects.
     Plain,
-    /// A `list` of an inline `tuple` — the mint is a list of an `Item`
-    /// naming the tuple's repetition.
-    Tuples(Vec<Type>),
 }
 
 /// Classifies a WIT result type for `binding_return`, walking transparent
@@ -719,14 +687,6 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
             err: r.err,
         },
         TypeDefKind::Type(inner) => structural_kind(resolve, inner),
-        TypeDefKind::List(Type::Id(elem)) => match &resolve.types[*elem] {
-            TypeDef {
-                name: None,
-                kind: TypeDefKind::Tuple(t),
-                ..
-            } => StructuralKind::Tuples(t.types.clone()),
-            _ => StructuralKind::Plain,
-        },
         _ => StructuralKind::Plain,
     }
 }
@@ -749,6 +709,23 @@ fn render_type(
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
 ) -> Result<String, String> {
+    render_in(resolve, t, external_use_paths, self_iface, None)
+}
+
+/// Where an inline `tuple` met while rendering a declaration takes its
+/// name: the declaration's, plus `Item`.
+struct Mints<'a> {
+    name: &'a str,
+    out: &'a mut Vec<(String, String)>,
+}
+
+fn render_in(
+    resolve: &Resolve,
+    t: &Type,
+    external_use_paths: &mut BTreeSet<String>,
+    self_iface: InterfaceId,
+    mints: Option<&mut Mints>,
+) -> Result<String, String> {
     match t {
         Type::Bool => Ok("Bool".into()),
         // All WIT integer widths collapse to `Int` per the design doc.
@@ -764,7 +741,104 @@ fn render_type(
         Type::Char => Ok("String".into()),
         Type::String => Ok("String".into()),
         Type::ErrorContext => Err("error-context".into()),
-        Type::Id(id) => render_type_id(resolve, *id, external_use_paths, self_iface),
+        Type::Id(id) => render_type_id(resolve, *id, external_use_paths, self_iface, mints),
+    }
+}
+
+/// How `t` is declared as `name`: its right-hand side, and the
+/// declarations its inline tuples mint. A tuple at the top is `name`
+/// itself (`Date = Int^3`); one inside it is `<name>Item`
+/// (`Extras = List<ExtrasItem>`, `ExtrasItem = String^2`).
+fn render_named(
+    resolve: &Resolve,
+    t: &Type,
+    name: &str,
+    external_use_paths: &mut BTreeSet<String>,
+    self_iface: InterfaceId,
+) -> Result<(String, Vec<(String, String)>), String> {
+    let mut out = Vec::new();
+    let rhs = match inline_tuple(resolve, t) {
+        Some(parts) => tuple_body(resolve, parts, name, &mut out, external_use_paths, self_iface)?,
+        None => {
+            let mut mints = Mints {
+                name,
+                out: &mut out,
+            };
+            render_in(resolve, t, external_use_paths, self_iface, Some(&mut mints))?
+        }
+    };
+    Ok((rhs, out))
+}
+
+/// The parts of `t` when it is an inline `tuple`.
+fn inline_tuple<'r>(resolve: &'r Resolve, t: &Type) -> Option<&'r [Type]> {
+    let Type::Id(id) = t else { return None };
+    match &resolve.types[*id] {
+        TypeDef {
+            name: None,
+            kind: TypeDefKind::Tuple(t),
+            ..
+        } => Some(&t.types),
+        TypeDef {
+            name: None,
+            kind: TypeDefKind::Type(inner),
+            ..
+        } => inline_tuple(resolve, inner),
+        _ => None,
+    }
+}
+
+/// A tuple named `name`, as Canon declares it: parts that share one type
+/// are the repetition `T^N` (through a `<name>Part` when that type is no
+/// bare name, `Option<…>` say); parts of distinct types are the product
+/// of those types, each read by its type. Canon has no positional
+/// product, so parts mixing a repeated type with others have no shape.
+fn tuple_body(
+    resolve: &Resolve,
+    parts: &[Type],
+    name: &str,
+    out: &mut Vec<(String, String)>,
+    external_use_paths: &mut BTreeSet<String>,
+    self_iface: InterfaceId,
+) -> Result<String, String> {
+    let mut rendered = Vec::new();
+    for p in parts {
+        let mut mints = Mints {
+            name,
+            out: &mut *out,
+        };
+        rendered.push(render_in(resolve, p, external_use_paths, self_iface, Some(&mut mints))?);
+    }
+    let first = rendered[0].clone();
+    if rendered.len() >= 2 && rendered.iter().all(|r| *r == first) {
+        if first.contains('<') {
+            let part = format!("{name}Part");
+            mint(out, &part, first)?;
+            return Ok(format!("{part}^{}", rendered.len()));
+        }
+        return Ok(format!("{first}^{}", rendered.len()));
+    }
+    let mut sorted = rendered.clone();
+    sorted.sort();
+    sorted.dedup();
+    if sorted.len() != rendered.len() {
+        return Err(format!(
+            "inline tuple of arity {} repeating one type among others",
+            parts.len()
+        ));
+    }
+    Ok(sorted.join(" * "))
+}
+
+/// Records a minted declaration once; the same name twice must agree.
+fn mint(out: &mut Vec<(String, String)>, name: &str, rhs: String) -> Result<(), String> {
+    match out.iter().find(|(n, _)| n == name) {
+        Some((_, r)) if *r == rhs => Ok(()),
+        Some(_) => Err(format!("two inline tuples would both be `{name}`")),
+        None => {
+            out.push((name.to_string(), rhs));
+            Ok(())
+        }
     }
 }
 
@@ -773,6 +847,7 @@ fn render_type_id(
     id: TypeId,
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
+    mut mints: Option<&mut Mints>,
 ) -> Result<String, String> {
     let td = &resolve.types[id];
 
@@ -792,33 +867,38 @@ fn render_type_id(
     match &td.kind {
         TypeDefKind::List(t) => Ok(format!(
             "List<{}>",
-            render_type(resolve, t, external_use_paths, self_iface)?
+            render_in(resolve, t, external_use_paths, self_iface, mints.as_deref_mut())?
         )),
         TypeDefKind::Option(t) => Ok(format!(
             "Option<{}>",
-            render_type(resolve, t, external_use_paths, self_iface)?
+            render_in(resolve, t, external_use_paths, self_iface, mints.as_deref_mut())?
         )),
         TypeDefKind::Result(r) => {
             let ok = match &r.ok {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
+                Some(t) => render_in(resolve, t, external_use_paths, self_iface, mints.as_deref_mut())?,
                 None => "Unit".into(),
             };
             let err = match &r.err {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
+                Some(t) => render_in(resolve, t, external_use_paths, self_iface, mints.as_deref_mut())?,
                 None => "Unit".into(),
             };
             Ok(format!("Result<{}, {}>", ok, err))
         }
         TypeDefKind::Tuple(t) => {
-            // Anonymous tuple in argument/return position. Canon has no
-            // anonymous product — bail with a clear message so the caller
-            // turns it into a skipped item.
-            Err(format!(
-                "inline tuple of arity {} (introduce a named record in the WIT)",
-                t.types.len()
-            ))
+            // An inline tuple is named after the declaration it sits in;
+            // with none (a function's parameter) it has no name to take.
+            let Some(m) = mints else {
+                return Err(format!(
+                    "inline tuple of arity {} (introduce a named record in the WIT)",
+                    t.types.len()
+                ));
+            };
+            let item = format!("{}Item", m.name);
+            let rhs = tuple_body(resolve, &t.types, &item, m.out, external_use_paths, self_iface)?;
+            mint(m.out, &item, rhs)?;
+            Ok(item)
         }
-        TypeDefKind::Type(t) => render_type(resolve, t, external_use_paths, self_iface),
+        TypeDefKind::Type(t) => render_in(resolve, t, external_use_paths, self_iface, mints),
         TypeDefKind::Resource => {
             // Inline (unnamed) `resource` references shouldn't appear in
             // well-formed WIT — every resource has a name. The named-case

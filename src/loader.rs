@@ -2002,10 +2002,28 @@ pub fn binding_imports(files: &[(&str, &str)]) -> Vec<Vec<String>> {
             for item in items {
                 collect_item_refs(item, &mut refs);
             }
+            // A name several modules declare is the type whose own module
+            // it names (`Interval`, the record in `interval/`, not the
+            // case of `db-data-type`).
+            let own = |j: &&usize| {
+                let folder = module(**j);
+                let last = folder.rsplit('.').next().unwrap_or_default();
+                crate::bindgen::naming::kebab_to_pascal(last)
+            };
             refs.keys()
-                .filter_map(|name| match declarers.get(name).map(Vec::as_slice) {
-                    Some([j]) if *j != i => Some(format!("{name} <- {}", module(*j))),
-                    _ => None,
+                .filter_map(|name| {
+                    let declared = declarers.get(name)?;
+                    let j = match declared.as_slice() {
+                        [j] => *j,
+                        many => {
+                            let mut own_module = many.iter().filter(|j| own(j) == *name);
+                            match (own_module.next(), own_module.next()) {
+                                (Some(j), None) => *j,
+                                _ => return None,
+                            }
+                        }
+                    };
+                    (j != i && !declared.contains(&i)).then(|| format!("{name} <- {}", module(j)))
                 })
                 .collect()
         })
