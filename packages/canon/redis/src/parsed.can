@@ -9,50 +9,60 @@ Redis => Result<Parsed, RedisError> {
 
 Crlf * Redis => Result<Parsed, RedisError> {
     Redis.Pending -> ByteAt(1) -> (
-        * 36 {
-            Crlf -> Header(Redis) -> Int -> (
-                * Err<MalformedInt> { RedisError("malformed bulk length") -> Err }
-                * Ok<Int> { Int -> Size -> BulkHeader(Crlf) -> Parsed(Redis) }
-            )
-        }
-        * 42 {
-            Crlf -> Header(Redis) -> Int -> (
-                * Err<MalformedInt> { RedisError("malformed array length") -> Err }
-                * Ok<Int> {
-                    Int -> Lt(0) -> (
-                        * False {
-                            List()
-                                -> Collected
-                                -> Progress(Int -> Outstanding)
-                                -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
-                        }
-                        * True { Nil() -> Reply -> Parsed(Redis -> Consumed(Crlf -> Sum(1))) -> Ok }
+        * None { RedisError("empty reply") -> Err }
+        * Some<Byte> {
+            Byte -> (
+                * 36 {
+                    Crlf -> Header(Redis) -> Int -> (
+                        * Err<MalformedInt> { RedisError("malformed bulk length") -> Err }
+                        * Ok<Int> { Int -> Size -> BulkHeader(Crlf) -> Parsed(Redis) }
                     )
                 }
-            )
-        }
-        * 43 {
-            Crlf
-                -> Header(Redis)
-                -> Simple
-                -> Reply
-                -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
-                -> Ok
-        }
-        * 45 { Crlf -> Header(Redis) -> RedisError -> Err }
-        * 58 {
-            Crlf -> Header(Redis) -> Int -> (
-                * Err<MalformedInt> { RedisError("malformed integer reply") -> Err }
-                * Ok<Int> {
-                    Int
-                        -> Integer
+                * 42 {
+                    Crlf -> Header(Redis) -> Int -> (
+                        * Err<MalformedInt> { RedisError("malformed array length") -> Err }
+                        * Ok<Int> {
+                            Int -> Lt(0) -> (
+                                * False {
+                                    List()
+                                        -> Collected
+                                        -> Progress(Int -> Outstanding)
+                                        -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
+                                }
+                                * True {
+                                    Nil()
+                                        -> Reply
+                                        -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
+                                        -> Ok
+                                }
+                            )
+                        }
+                    )
+                }
+                * 43 {
+                    Crlf
+                        -> Header(Redis)
+                        -> Simple
                         -> Reply
                         -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
                         -> Ok
                 }
+                * 45 { Crlf -> Header(Redis) -> RedisError -> Err }
+                * 58 {
+                    Crlf -> Header(Redis) -> Int -> (
+                        * Err<MalformedInt> { RedisError("malformed integer reply") -> Err }
+                        * Ok<Int> {
+                            Int
+                                -> Integer
+                                -> Reply
+                                -> Parsed(Redis -> Consumed(Crlf -> Sum(1)))
+                                -> Ok
+                        }
+                    )
+                }
+                * Int { RedisError("unexpected reply") -> Err }
             )
         }
-        * Int { RedisError("unexpected reply") -> Err }
     )
 }
 
