@@ -268,13 +268,11 @@ impl<'m> WasmGen<'m> {
             }
             // ── String byteAt ──────────────────────────────────────
             //
-            // `s.byteAt(i)` returns the unsigned byte at index `i`
-            // (0..=255) as an `Int`. Out-of-bounds access traps via the
-            // raw `i32.load8_u` (wasmtime translates an OOB load into a
-            // memory-out-of-bounds trap, which surfaces as a Rust panic
-            // through wasmtime's runtime). For a string-as-bytes view of
-            // a String — this is the primitive that makes Canon-side
-            // string parsing possible.
+            // `s.byteAt(i)` is `Some` of the unsigned byte at the
+            // 1-based index `i`, or `None` past either end. The answer
+            // is a pointer into the static table of every
+            // `Option<Byte>` (`StringTable::byte_options`), so a byte
+            // read allocates nothing.
             ("byteAt", _) if recv_ty.is_str_like() => {
                 // Receiver on stack: [ptr, len]. Compile index arg next.
                 let mut arg_pushed = false;
@@ -289,19 +287,33 @@ impl<'m> WasmGen<'m> {
                 if !arg_pushed {
                     f.instruction(&Instruction::I64Const(1));
                 }
-                // Canon indexing is 1-based (like positional product
-                // access `byte.1`): byteAt(1) is the first byte.
+                // 1-based: byteAt(1) is the first byte. `byteAt(0)`
+                // shifts to -1, wraps to a huge u64, and fails the
+                // unsigned bounds check below — a clean `None`.
                 f.instruction(&Instruction::I64Const(1));
                 f.instruction(&Instruction::I64Sub);
-                // Stack: [ptr, len, index_i64]. Want: load byte at ptr+index.
-                f.instruction(&Instruction::I32WrapI64);
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // index_i32
-                f.instruction(&Instruction::Drop); // drop len
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::I32Add); // ptr + index
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
+                f.instruction(&Instruction::LocalSet(scope.tmp_i64())); // index
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // len
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // ptr
+                let table = self.strings.byte_options() as i32;
+                f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
+                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
                 f.instruction(&Instruction::I64ExtendI32U);
-                Ty::I64
+                f.instruction(&Instruction::I64LtU);
+                f.instruction(&Instruction::If(BlockType::Result(ValType::I32)));
+                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+                f.instruction(&Instruction::LocalGet(scope.tmp_i64()));
+                f.instruction(&Instruction::I32WrapI64);
+                f.instruction(&Instruction::I32Add);
+                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
+                f.instruction(&Instruction::I32Const(12));
+                f.instruction(&Instruction::I32Mul);
+                f.instruction(&Instruction::I32Const(table + 12));
+                f.instruction(&Instruction::I32Add);
+                f.instruction(&Instruction::Else);
+                f.instruction(&Instruction::I32Const(table));
+                f.instruction(&Instruction::End);
+                Ty::NamedPtrOf("Option".to_string(), "Byte".to_string(), "Byte".to_string())
             }
             // ── String substring ────────────────────────────────────
             //

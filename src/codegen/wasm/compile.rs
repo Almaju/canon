@@ -872,7 +872,33 @@ impl<'m> WasmGen<'m> {
                     .iter()
                     .filter_map(|e| Some((tag_of(&variants, e)?, tag_of(&returning, e)?)))
                     .collect();
-                if moves.iter().all(|(from, to)| from == to) {
+                // A payload-less variant the return type doesn't hold
+                // leaves through the constructor it declares from it
+                // (`None => Hashed`), handed the variant's cell.
+                let conversions: Vec<(usize, FuncInfo)> = exits
+                    .iter()
+                    .filter(|e| tag_of(&returning, e).is_none())
+                    .filter_map(|e| {
+                        let ret = self.cur_fn_return_name.clone()?;
+                        let info = self.func_table.get(&(Some(e.clone()), ret))?.clone();
+                        Some((tag_of(&variants, e)?, info))
+                    })
+                    .collect();
+                for (from, info) in &conversions {
+                    load_tag(f);
+                    f.instruction(&Instruction::I32Const(*from as i32));
+                    f.instruction(&Instruction::I32Eq);
+                    f.instruction(&Instruction::If(BlockType::Empty));
+                    if !info.input_types.is_empty() {
+                        f.instruction(&Instruction::LocalGet(ptr));
+                    }
+                    f.instruction(&Instruction::Call(info.func_idx));
+                    f.instruction(&Instruction::Return);
+                    f.instruction(&Instruction::End);
+                }
+                if moves.is_empty() && !conversions.is_empty() {
+                    f.instruction(&Instruction::Unreachable);
+                } else if moves.iter().all(|(from, to)| from == to) {
                     f.instruction(&Instruction::LocalGet(ptr));
                     f.instruction(&Instruction::Return);
                 } else {
@@ -942,8 +968,10 @@ impl<'m> WasmGen<'m> {
             .resolve_return_ty(func)
             .canon_name()
             .map(str::to_string);
+        self.cur_fn_return_name = func.return_ty.simple_name().map(str::to_string);
         let result = self.compile_block_return(&body, &scope, &mut f);
         self.cur_fn_return_union = None;
+        self.cur_fn_return_name = None;
         // The function's WASM type already declares the result type;
         // the value should already be on the stack.
         let _ = result;

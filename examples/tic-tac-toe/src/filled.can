@@ -3,10 +3,18 @@ Filled = Bool
 Line = String
 
 Line * Board * Piece => Filled {
-    Board
-        -> ByteAt(Line -> ByteAt(1) -> Difference(48))
-        -> Eq(Piece -> ByteAt(1))
-        -> And(Board -> ByteAt(Line -> ByteAt(2) -> Difference(48)) -> Eq(Piece -> ByteAt(1)))
-        -> And(Board -> ByteAt(Line -> ByteAt(3) -> Difference(48)) -> Eq(Piece -> ByteAt(1)))
-        -> Filled
+    Line -> ByteAt(1) -> (
+        * None { True() }
+        * Some<Byte> {
+            Checked(0)
+                -> Matches(Piece -> Pattern * Byte -> Difference(48) -> Position * Board)
+                -> And(
+                    Line
+                        -> Substring(From(2) * Line -> Length -> To)
+                        -> Line
+                        -> Filled(Board * Piece)
+                )
+                -> Filled
+        }
+    )
 }

@@ -2,12 +2,18 @@ Unit => Program {
     "hello"
         -> Length
         -> Print
-    "hello"
-        -> ByteAt(1)
-        -> Print
-    "hello"
-        -> ByteAt(5)
-        -> Print
+    "hello" -> ByteAt(1) -> (
+        * None => Unit { "none" -> Print }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+    )
+    "hello" -> ByteAt(5) -> (
+        * None => Unit { "none" -> Print }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+    )
+    "hello" -> ByteAt(6) -> (
+        * None => Unit { "none" -> Print }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+    )
     "hello"
         -> Substring(From(2) * To(4))
         -> Print

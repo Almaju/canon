@@ -33,25 +33,25 @@ String => Trimmed {
 }
 
 Position * String => TrimmedFrom {
-    Position -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Position) -> Blank -> (
+    String -> ByteAt(Position) -> (
+        * None { Position -> TrimmedFrom }
+        * Some<Byte> {
+            Byte -> Blank -> (
                 * False { Position -> TrimmedFrom }
                 * True { Position -> Sum(1) -> Position -> TrimmedFrom(String) }
             )
         }
-        * True { Position -> TrimmedFrom }
     )
 }
 
 Position * String => TrimmedTo {
-    Position -> Eq(0) -> (
-        * False {
-            String -> ByteAt(Position) -> Blank -> (
+    String -> ByteAt(Position) -> (
+        * None { Position -> TrimmedTo }
+        * Some<Byte> {
+            Byte -> Blank -> (
                 * False { Position -> TrimmedTo }
                 * True { Position -> Difference(1) -> Position -> TrimmedTo(String) }
             )
         }
-        * True { Position -> TrimmedTo }
     )
 }
