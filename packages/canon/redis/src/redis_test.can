@@ -1,0 +1,19 @@
+FrameCountsBytesNotCharacters = TestResult
+
+Unit => FrameCountsBytesNotCharacters {
+    List("à")
+        -> Command
+        -> Frame
+        -> Eq("*1\r\n$2\r\nà\r\n")
+        -> TestResult
+}
+
+FrameSpellsACommandInResp = TestResult
+
+Unit => FrameSpellsACommandInResp {
+    List("SET" * "greeting" * "hi")
+        -> Command
+        -> Frame
+        -> Eq("*3\r\n$3\r\nSET\r\n$8\r\ngreeting\r\n$2\r\nhi\r\n")
+        -> TestResult
+}

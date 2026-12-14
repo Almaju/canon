@@ -63,7 +63,11 @@ that is from.
 A type the file's own package declares shadows the prelude's -- in the
 file's own folder bare, in another folder through its import: a project
 is free to name its types without consulting the standard library's
-list. Two declarations with the same body in one package are one type
+list. A dependency's type does not shadow it: where a dependency and the
+prelude both declare a name, the name is ambiguous in the local package
+until a file imports the one it means (`Key <- redis` or `Key <- canon`),
+so a package may use the prelude's names and a program never takes the
+wrong one silently. Two declarations with the same body in one package are one type
 wherever they sit (`Length = Int` in two files). Constructor families
 span files: a file's `Model => Html` constructs whichever `Html` the
 file names, and an import brings the name with its constructors and,

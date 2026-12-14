@@ -219,3 +219,26 @@ fn two_vendored_packages_declaring_a_type_need_an_import() {
     );
     assert_eq!(out.stdout, "hello!\nhello!!\n");
 }
+
+#[test]
+fn a_vendored_type_named_like_a_prelude_one_needs_an_import() {
+    // A dependency declares `Key`, as the prelude does: the unimported
+    // name is ambiguous rather than silently the prelude's…
+    let msg = load_error("fail_prelude_name");
+    assert!(
+        msg.contains("`Key` is ambiguous")
+            && msg.contains("`Key <- canon`")
+            && msg.contains("`Key <- store`"),
+        "expected the two imports, got: {msg}"
+    );
+    // …and each file's import names the one it means.
+    let out = run_canon_subcommand("run", &entry("ok_prelude_name"), &[]);
+    assert_eq!(
+        out.exit_code,
+        Some(0),
+        "canon run failed.\nstdout:\n{}\nstderr:\n{}",
+        out.stdout,
+        out.stderr
+    );
+    assert_eq!(out.stdout, "k=q\np\n");
+}

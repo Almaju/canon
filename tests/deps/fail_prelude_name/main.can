@@ -1,0 +1,6 @@
+Labelled <- store
+
+Unit => Program {
+    Key("q") -> Labelled -> Print
+    Ok()
+}

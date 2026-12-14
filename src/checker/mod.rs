@@ -3682,10 +3682,20 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 // A newtype registers a single-component `product_fields`
                 // entry, so require a real multi-field product before it
                 // wins the lookup.
+                // A family member taking the receiver at this arity is a
+                // call, not the product's construction (`host ->
+                // Redis(port)` beside `Redis = Pending * Socket`), as
+                // codegen routes it.
+                let member_takes = symbols.alias_chain(&recv_ty).iter().any(|r| {
+                    symbols
+                        .methods
+                        .get(&(r.clone(), method.name.clone()))
+                        .is_some_and(|sig| sig.arity == effective_call_arity(args))
+                });
                 let (noun, components) = match symbols
                     .product_fields
                     .get(&method.name)
-                    .filter(|fields| fields.len() >= 2)
+                    .filter(|fields| fields.len() >= 2 && !member_takes)
                 {
                     Some(fields) => ("field", Some(fields.clone())),
                     None => (

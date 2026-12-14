@@ -1,0 +1,5 @@
+Labelled = String
+
+Key => Labelled {
+    `k={Key}`
+}

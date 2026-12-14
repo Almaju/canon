@@ -1,0 +1,5 @@
+Pending = String
+
+Pending * Consumed => Pending {
+    Pending -> Substring(Consumed -> Sum(1) -> From * Pending -> Length -> To)
+}

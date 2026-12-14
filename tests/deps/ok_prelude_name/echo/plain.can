@@ -1,0 +1,7 @@
+Key <- canon
+
+Plain = String
+
+Unit => Plain {
+    Key("p") -> String
+}

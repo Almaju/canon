@@ -1526,7 +1526,9 @@ fn discover_references(
         if let Some(import) = written.get(name.as_str()) {
             let targets = resolve_import(import, home, file, ctx)?;
             let implicit = implicit_candidates(&name, dir);
-            if !same_files(&targets, &implicit) {
+            if !same_files(&targets, &implicit)
+                || !dep_rivals(&name, home, &implicit, ctx)?.is_empty()
+            {
                 ctx.require(file, &name, &import.path);
             }
             continue;
@@ -1585,6 +1587,25 @@ fn resolve_import(
         load_found(f, ctx)?;
     }
     Ok(targets)
+}
+
+/// The dependencies declaring a type under `name` when a file of the
+/// local package would otherwise take the prelude's (`found`, its
+/// implicit candidates): `Key` from `canon/redis` beside the prelude's
+/// `Key<K>`.
+fn dep_rivals(name: &str, home: &Home, found: &[Found], ctx: &mut LoadCtx) -> Result<Vec<Found>> {
+    if home.origin != Origin::Local
+        || found.is_empty()
+        || !found.iter().all(|f| matches!(f, Found::Bundled(..)))
+    {
+        return Ok(Vec::new());
+    }
+    Ok(ctx
+        .declarers(name)?
+        .into_iter()
+        .filter(|f| matches!(ctx.home_of(f).origin, Origin::Dep(_)))
+        .filter(|f| profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty()))
+        .collect())
 }
 
 /// Whether two candidate sets are the same files.
@@ -1682,6 +1703,17 @@ fn resolve_reference(
         });
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
+    }
+    // A dependency declaring a prelude type's name contests it: the
+    // prelude stays bare only where nothing else could be meant.
+    let rivals = dep_rivals(name, home, &found, ctx)?;
+    if !rivals.is_empty() {
+        let paths: Vec<String> = found
+            .iter()
+            .chain(&rivals)
+            .map(|f| ctx.import_path(home, &ctx.home_of(f)))
+            .collect();
+        return Err(module_ambiguity(name, &paths, span));
     }
     if found.iter().all(|f| ctx.loaded(f)) {
         return Ok(());
