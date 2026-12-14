@@ -1,0 +1,1 @@
+error[tests/checker/fail/field_read_written_as_construction.can:8:5]: `Nums` is a field of `State` — read it with `.Nums`; `-> Nums` is construction, and no `State => Nums` constructor exists

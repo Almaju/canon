@@ -1,0 +1,15 @@
+Flag = Bool
+
+Nums = List<Int>
+
+State = Flag * Nums
+
+Unit => Program {
+    List(1 * 2)
+        -> Nums
+        -> State(True() -> Flag)
+        -> Nums
+        -> Length
+        -> Print
+    Ok()
+}

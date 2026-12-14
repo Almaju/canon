@@ -3333,6 +3333,27 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 );
             }
             if is_piped_construction && !has_alias_method {
+                // A field written as a construction (`state -> Nums`): no
+                // constructor builds the field's type from the product, so
+                // codegen would relabel the product's pointer as the
+                // field. The likely intent was the field read, so teach
+                // that spelling.
+                let recv_terminal = symbols.resolve_alias(&recv_ty);
+                if !widens_to(&recv_ty, &method.name, symbols)
+                    && symbols
+                        .product_fields
+                        .get(recv_terminal)
+                        .is_some_and(|fields| fields.len() >= 2 && fields.contains(&method.name))
+                {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "`{m}` is a field of `{r}` — read it with `.{m}`; `-> {m}` is construction, and no `{r} => {m}` constructor exists",
+                            m = method.name,
+                            r = recv_terminal
+                        ),
+                        span: *span,
+                    });
+                }
                 // A scalar newtype (`Greeting = String`) or a bare
                 // primitive pipe (`x -> Int`) erases to its underlying
                 // primitive at the value level: codegen leaves the
@@ -3377,30 +3398,20 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         // fires — unknown, generic, union, and
                         // single-field receivers keep the conservative
                         // pass-through above.
-                        let recv_terminal = symbols.resolve_alias(&recv_ty);
                         if let Some(recv_fields) = symbols
                             .product_fields
                             .get(recv_terminal)
                             .filter(|fields| fields.len() >= 2)
                         {
-                            let message = if recv_fields.contains(&method.name) {
-                                // The likely intent was field projection,
-                                // so teach that spelling.
-                                format!(
-                                    "`{m}` is a field of `{r}` — read it with `.{m}`; `-> {m}` is construction, and no `{r} => {m}` constructor exists",
-                                    m = method.name,
-                                    r = recv_terminal
-                                )
-                            } else {
-                                format!(
-                                    "`{}` expects a `{}`, found `{}`",
-                                    method.name, target_scalar, recv_ty
-                                )
-                            };
-                            errors.push(CanonError::CheckError {
-                                message,
-                                span: *span,
-                            });
+                            if !recv_fields.contains(&method.name) {
+                                errors.push(CanonError::CheckError {
+                                    message: format!(
+                                        "`{}` expects a `{}`, found `{}`",
+                                        method.name, target_scalar, recv_ty
+                                    ),
+                                    span: *span,
+                                });
+                            }
                         } else if matches!(recv_terminal, "List" | "Option" | "Result") {
                             // Same hole again: a container is one pointer
                             // at the value level, so the erasure fallback

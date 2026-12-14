@@ -769,6 +769,18 @@ impl<'m> WasmGen<'m> {
                     }
                 } else {
                     self.func_table.insert(key, info.clone());
+                    // An arrow whose constructed type is declared in
+                    // another file parses as a method on its first input
+                    // (`Path * Source => Nums` keys on `Path`); its other
+                    // inputs may pipe in too, as they do when the type is
+                    // declared beside it.
+                    if func.receiver.is_some() && crate::ast::is_type_name(&func.name.name) {
+                        for param_name in param_component_names(func) {
+                            self.func_table
+                                .entry((Some(param_name), func.name.name.clone()))
+                                .or_insert_with(|| info.clone());
+                        }
+                    }
                 }
 
                 // Self-ctor commutative registration (mirrors the extern
