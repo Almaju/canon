@@ -1,0 +1,23 @@
+BlockText = String
+
+Json => BlockText {
+    Json -> Field("type") -> (
+        * Err<MalformedJson> { "" }
+        * Ok<Field> {
+            Field -> Eq("\"text\"") -> (
+                * False { "" }
+                * True {
+                    Json -> Field("text") -> (
+                        * Err<MalformedJson> { "" }
+                        * Ok<Field> {
+                            Field -> Decoded -> (
+                                * Err<MalformedJson> { "" }
+                                * Ok<Decoded> { Decoded }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}

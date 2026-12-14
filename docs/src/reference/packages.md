@@ -39,6 +39,40 @@ attributes `Bold`, `Dim`, `Italic`, `Underline`; `text -> Styled(style)`
 wraps the text in the SGR escape sequence and its reset. Styles
 compose by nesting, as above.
 
+## `canon/anthropic` — Claude
+
+```sh
+canon add canon/anthropic
+```
+
+```canon
+ApiKey <- anthropic
+Claude <- anthropic
+Prompt <- anthropic
+Reply <- anthropic
+
+Unit => Program {
+    GetArguments() -> At(1) -> (
+        * None { Err("usage: canon run . <api-key>") }
+        * Some<String> {
+            String
+                -> ApiKey
+                -> Reply(Claude("claude-opus-5-5") * Prompt("Write a haiku about WebAssembly"))?
+                -> Print
+            Ok()
+        }
+    )
+}
+```
+
+`apiKey -> Reply(Claude(model) * Prompt(text))?` sends one user message
+to the [Messages API](https://platform.claude.com/docs/en/api/messages) and
+answers with the text of the reply, every text block joined. A failed
+request is the `HttpError` text (`HTTP 401: …` with the API's error
+body), and a refused answer is an error too. The key comes in as a
+value: Canon cannot read environment variables yet, so the example
+takes it as the program's first argument.
+
 ## `canon/encoding` — Base64 and hex
 
 ```sh

@@ -325,5 +325,5 @@ Unit => Program {
   pure Canon); feeding it a static literal the literal form can
   express is a checker error — the literal is the one spelling.
 - Read back with `json -> Field("key")` (the raw text of an object
-  field) and `json -> Decoded` (a JSON string's contents, escapes
-  handled).
+  field), `json -> Elements` (an array's values, each one's raw text)
+  and `json -> Decoded` (a JSON string's contents, escapes handled).
