@@ -1,0 +1,43 @@
+Redis = Pending * Socket
+
+Host * Port => Result<Redis, RedisError> {
+    Host -> Socket(Port) -> (
+        * Err<SocketError> { SocketError -> RedisError -> Err }
+        * Ok<Socket> { Socket -> Redis -> Ok }
+    )
+}
+
+Socket => Redis {
+    Pending("") -> Redis(Socket)
+}
+
+Redis * Consumed => Redis {
+    Redis.Pending
+        -> Consumed(Consumed)
+        -> Redis(Redis.Socket)
+}
+
+Password * Redis => Result<Redis, RedisError> {
+    Redis
+        -> Reply(List("AUTH" * Password) -> Command)?
+        -> Acknowledged?
+    Redis -> Ok
+}
+
+Assignment * Redis => Result<Redis, RedisError> {
+    Redis
+        -> Reply(List("SET" * Assignment.RedisKey * Assignment.Text) -> Command)?
+        -> Acknowledged?
+    Redis -> Ok
+}
+
+Deletion * Redis => Result<Redis, RedisError> {
+    Redis -> Reply(List("DEL" * Deletion) -> Command)?
+    Redis -> Ok
+}
+
+Expiration * Redis => Result<Redis, RedisError> {
+    Redis
+        -> Reply(List("EXPIRE" * Expiration.RedisKey * Expiration.TimeToLive -> String) -> Command)?
+    Redis -> Ok
+}

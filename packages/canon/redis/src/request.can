@@ -1,0 +1,11 @@
+Request = String
+
+Command => Request {
+    Command
+        -> Folded(
+            Request(`*{Command -> Length -> String}\r\n`)
+            * (Request * String) => Request {
+                `{Request}${String -> Length -> String}\r\n{String}\r\n`
+            }
+        )
+}

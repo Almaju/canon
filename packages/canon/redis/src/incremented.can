@@ -1,0 +1,11 @@
+Redis * RedisKey => Result<Incremented, RedisError> {
+    Redis -> Reply(List("INCR" * RedisKey) -> Command)? -> (
+        * Array { RedisError("unexpected reply") -> Err }
+        * Bulk { RedisError("unexpected reply") -> Err }
+        * Integer { Integer -> Incremented -> Ok }
+        * Nil { RedisError("unexpected reply") -> Err }
+        * Simple { RedisError("unexpected reply") -> Err }
+    )
+}
+
+Incremented = Int

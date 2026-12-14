@@ -1,0 +1,16 @@
+Reply = Array
+  + Bulk
+  + Integer
+  + Nil
+  + Simple
+
+Redis * Command => Result<Reply, RedisError> {
+    Redis.Socket -> Bytes(Command -> Request) -> (
+        * Err<SocketError> { SocketError -> RedisError -> Err }
+        * Ok<Socket> { Redis -> Parsed? -> Reply -> Ok }
+    )
+}
+
+Parsed => Reply {
+    Parsed.Reply
+}

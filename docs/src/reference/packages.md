@@ -170,6 +170,52 @@ server's message (`syntax error at or near …`, a failed password) and
 a refused connection (`connection-refused`) are the errors; the
 connection stays usable after a failed statement. No TLS yet.
 
+## `canon/redis` — Redis
+
+```sh
+canon add canon/redis
+```
+
+```canon
+Assignment <- redis
+Expiration <- redis
+Found <- redis
+Lookup <- redis
+Missing <- redis
+Password <- redis
+Redis <- redis
+RedisKey <- redis
+Text <- redis
+TimeToLive <- redis
+
+Unit => Program {
+    Host("localhost")
+        -> Redis(Port(6379))?
+        -> Password("secret")?
+        -> Assignment(RedisKey("greeting") * Text("bonjour"))?
+        -> Expiration(RedisKey("greeting") * TimeToLive(60))?
+        -> Lookup(RedisKey("greeting"))? -> (
+        * Found => Unit { Found -> Print }
+        * Missing => Unit { "nothing yet" -> Print }
+    )
+    Ok()
+}
+```
+
+A client for Redis's RESP protocol, written in Canon over the
+prelude's [TCP sockets](./stdlib.md#tcp-host-port-socket).
+`Host(..) -> Redis(Port(..))?` connects; `-> Password(..)?` signs in
+(`AUTH`). Each command that changes the store is a message piped into
+the connection, which comes back for the next one: `Assignment` sets a
+key (`SET`), `Deletion` removes it (`DEL`), `Expiration` gives it a
+`TimeToLive` in seconds (`EXPIRE`). `Lookup` reads a key (`GET`) as
+`Found` or `Missing`; `Incremented` adds one to a counter (`INCR`) and
+answers its new value. Any other command goes through
+`-> Reply(Command(List("LRANGE" * "queue" * "0" * "-1")))?`, whose
+answer is a `Reply`: `Array`, `Bulk`, `Integer`, `Nil` or `Simple`.
+An error reply (`WRONGTYPE …`, `WRONGPASS …`) and a refused connection
+(`connection-refused`) are the errors. No TLS yet.
+
 ## `canon/prng` — seeded pseudo-random numbers
 
 ```sh

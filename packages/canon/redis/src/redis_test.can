@@ -1,0 +1,19 @@
+RequestCountsBytesNotCharacters = TestResult
+
+Unit => RequestCountsBytesNotCharacters {
+    List("à")
+        -> Command
+        -> Request
+        -> Eq("*1\r\n$2\r\nà\r\n")
+        -> TestResult
+}
+
+RequestSpellsACommandInResp = TestResult
+
+Unit => RequestSpellsACommandInResp {
+    List("SET" * "greeting" * "hi")
+        -> Command
+        -> Request
+        -> Eq("*3\r\n$3\r\nSET\r\n$8\r\ngreeting\r\n$2\r\nhi\r\n")
+        -> TestResult
+}

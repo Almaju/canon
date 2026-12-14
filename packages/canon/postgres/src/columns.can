@@ -8,8 +8,32 @@ Offset * Payload * IterationsLeft => Columns {
     IterationsLeft -> (
         * 0 { List() }
         * Int {
-            List(Payload -> Substring(Offset -> From * Offset -> Terminated(Payload) -> Difference(1) -> To) -> ColumnName -> Column(Offset -> Terminated(Payload) -> Sum(7) -> Offset -> Decoded32(Payload) -> Oid))
-                -> Joined(Offset -> Terminated(Payload) -> Sum(19) -> Offset -> Columns(Payload * IterationsLeft -> Difference(1) -> IterationsLeft))
+            List(
+                Payload
+                    -> Substring(
+                        Offset -> From
+                        * Offset
+                            -> Terminated(Payload)
+                            -> Difference(1)
+                            -> To
+                    )
+                    -> ColumnName
+                    -> Column(
+                        Offset
+                            -> Terminated(Payload)
+                            -> Sum(7)
+                            -> Offset
+                            -> Decoded32(Payload)
+                            -> Oid
+                    )
+            )
+                -> Joined(
+                    Offset
+                        -> Terminated(Payload)
+                        -> Sum(19)
+                        -> Offset
+                        -> Columns(Payload * IterationsLeft -> Difference(1) -> IterationsLeft)
+                )
                 -> Columns
         }
     )
