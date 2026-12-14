@@ -221,16 +221,6 @@ pub(super) fn resolve_name_val_types(
             // Prelude String-aliases (see `resolve_repr_depth`): known
             // without the stdlib module being loaded.
             "String" | "Html" | "Json" | "List" => vec![ValType::I32, ValType::I32],
-            // Capabilities are type-level markers — they don't occupy any
-            // runtime slot. Mirrors `WasmGen::resolve_repr` which maps them to
-            // `Ty::Unit`. This is what makes `(Random) -> Int` extern decls
-            // line up with WASI imports that take no arguments.
-            // True ambient-effect capabilities: zero-slot markers passed
-            // as type-only proof that the caller holds the capability.
-            // `HttpServer<S>` and `HttpClient` are *value types* with state,
-            // not capability markers — they're flat-scalar/string aliases
-            // declared in the stdlib (`std/http-server-wasm.can`).
-            "Stdout" | "Stderr" | "Network" | "Clock" | "Filesystem" => vec![],
             _ => {
                 if let Some(body) = type_defs.get(name) {
                     return match body {
@@ -358,10 +348,6 @@ impl<'m> WasmGen<'m> {
             // `Ty::NamedPtr(name)` via the alias arm below, which keeps
             // the type name for method dispatch.
             "Handle" => Ty::Ptr,
-            // See `resolve_name_val_types::go` for the rationale on which
-            // names belong here — only true ambient-effect capabilities,
-            // not value types like `HttpServer<S>`.
-            "Stdout" | "Stderr" | "Network" | "Clock" | "Filesystem" => Ty::Unit,
             // `Map` / `Set` are NOT here — they are pure-Canon stdlib
             // unions whose repr resolves through `type_defs` below.
             "List" => Ty::List,

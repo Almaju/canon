@@ -8,8 +8,10 @@
 //!
 //! Output is reached natively through `wasi:cli/stdout` (the codegen
 //! emits the canonical-ABI stream sequence around `write-via-stream`).
-//! Nothing beyond WASI is linked: string processing, float formatting
-//! and JSON are pure Canon in `canon`.
+//! Beyond WASI, only `canon:sandbox` is linked (`sandbox`): string
+//! processing, float formatting and JSON are pure Canon in `canon`.
+
+mod sandbox;
 
 use bytes::Bytes;
 use http_body_util::combinators::UnsyncBoxBody;
@@ -267,11 +269,9 @@ fn build_linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {
     // imports these and the registration is a no-op.
     wasmtime_wasi_http::p3::add_to_linker(&mut linker)?;
 
-    // Compiler-managed `canon:*` host bridges. Each is a temporary
-    // scaffold that will migrate to a `wasi:*` interface as the
-    // canonical-ABI shapes (resources, async, streams) become available
-    // in the codegen. The `.print` builtin is compiled directly against
-    // `wasi:cli/stdout` — no host bridge needed for output.
+    // `canon:sandbox/command`, for a program that runs other
+    // components (`canon/sandbox`): the one interface beyond WASI.
+    sandbox::add_to_linker(&mut linker)?;
 
     Ok(linker)
 }
