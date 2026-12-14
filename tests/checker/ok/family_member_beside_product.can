@@ -1,0 +1,27 @@
+Unit => Program {
+    Host("db")
+        -> Connection(Port(5))
+        -> Shown
+        -> Print
+    Ok()
+}
+
+Connection = Pending * Port
+
+Host = String
+
+Pending = String
+
+Port = Int
+
+Shown = String
+
+Host * Port => Connection {
+    Host
+        -> Pending
+        -> Connection(Port)
+}
+
+Connection => Shown {
+    `{Connection.Pending}:{Connection.Port -> String}`
+}

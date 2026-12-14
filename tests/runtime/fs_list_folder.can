@@ -3,7 +3,10 @@ Shown = String
 Listed => Shown {
     Listed.Folders
         -> Folded(
-            `{Listed.Files -> Folded(Shown("files:") * (File * Shown) => Shown { `{Shown} {File}` })} folders:`
+            `{
+                Listed.Files
+                    -> Folded(Shown("files:") * (File * Shown) => Shown { `{Shown} {File}` })
+            } folders:`
             * (Folder * Shown) => Shown { `{Shown} {Folder}` }
         )
 }
