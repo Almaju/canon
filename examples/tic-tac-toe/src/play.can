@@ -3,9 +3,14 @@ Play = Int
 Board * Play => Board {
     Board -> Over -> (
         * False {
-            Board -> ByteAt(Play) -> Eq(46) -> (
-                * False { Board }
-                * True { Board -> Place(Piece("X") * Play -> Square) -> Reply }
+            Board -> ByteAt(Play) -> (
+                * None { Board }
+                * Some<Byte> {
+                    Byte -> Eq(46) -> (
+                        * False { Board }
+                        * True { Board -> Place(Piece("X") * Play -> Square) -> Reply }
+                    )
+                }
             )
         }
         * True { Board }

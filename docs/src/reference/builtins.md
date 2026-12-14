@@ -75,15 +75,16 @@ that type close a builtin chain.
 |---|---|---|
 | `Joined` | `String` | the receiver followed by the argument |
 | `Length` | — | `Int`, the byte length |
-| `ByteAt` | `Int` (1-based) | `Int`, the byte value |
+| `ByteAt` | `Int` (1-based) | `Option<Byte>`: `Some` of the byte value, `None` past either end |
 | `Substring` | `From * To` (1-based, inclusive) | `String` |
 
 ```canon
 Unit => Program {
     `{"canonical" -> Substring(From(1) * To(5))}!` -> Print
-    "abc"
-        -> ByteAt(2)
-        -> Print
+    "abc" -> ByteAt(2) -> (
+        * None => Unit { "no second byte" -> Print }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+    )
     "abc"
         -> Length
         -> Print
@@ -95,7 +96,8 @@ A `Joined` chain with literal text in it is what a backtick [format
 string](../tour/format-strings.md) desugars to; `canon check --fix`
 folds one into the other, so `` `{Name}!` `` is the canonical spelling.
 Conversion to `String` is construction, not a builtin: `42 -> String`,
-`Byte(42) -> String`.
+`Byte(42) -> String`. A byte read answers from a table of every
+`Option<Byte>` laid out once in the module, so it allocates nothing.
 
 ## Lists
 

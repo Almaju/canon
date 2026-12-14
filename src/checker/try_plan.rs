@@ -355,6 +355,11 @@ impl Planner<'_> {
                     }
                 }
                 let recv = expr_type_name_in_scope(receiver, symbols);
+                if crate::ast::builtin_method_alias(&method.name) == Some("byteAt")
+                    && symbols.resolve_alias(&recv) == "String"
+                {
+                    return Some(named("Option", vec![named("Byte", Vec::new())]));
+                }
                 if let Some(sig) = symbols.message_sig(&recv, &method.name) {
                     return Some(sig.returns.clone());
                 }

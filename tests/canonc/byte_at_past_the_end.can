@@ -1,0 +1,8 @@
+Answer = Int
+
+Unit => Answer {
+    "abc" -> ByteAt(4) -> (
+        * None { 7 }
+        * Some<Byte> { Byte }
+    )
+}

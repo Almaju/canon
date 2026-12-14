@@ -428,7 +428,11 @@ impl<'m> WasmGen<'m> {
         }
 
         if scrut_ty == Ty::I64 {
-            bound_names.push("Int".to_string());
+            // Like `String` above: a newtype scrutinee (`Byte`) binds
+            // its own name, leaving an enclosing `Int` visible.
+            if bound_names.iter().all(|n| n == "Int") {
+                bound_names.push("Int".to_string());
+            }
             f.instruction(&Instruction::LocalSet(scope.lit_scrut_i64()));
             let mut arm_scope = scope.clone();
             for n in &bound_names {

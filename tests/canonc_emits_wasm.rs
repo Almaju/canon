@@ -994,28 +994,23 @@ fn canonc_concatenates_strings() {
 
 #[test]
 fn canonc_indexes_a_string_byte() {
-    // `ByteAt` is 1-based, the way Canon indexes everywhere, so the
-    // emitted address is `ptr + n - 1`. No allocation — the pointer and
-    // the index are all it needs.
-    assert_eq!(
-        canonc_answer(
-            "byte.can",
-            "Answer = Int\n\nUnit => Answer { \"abc\" -> ByteAt(2) }\n"
-        ),
-        98
-    );
-    assert_eq!(
-        canonc_answer(
-            "byte1.can",
-            "Answer = Int\n\nUnit => Answer { \"abc\" -> ByteAt(1) }\n"
-        ),
-        97
-    );
-    // It yields a number, so the numeric operations pick up after it.
+    // `ByteAt` is 1-based, the way Canon indexes everywhere, and answers
+    // an `Option<Byte>`: `Some` of the byte at `ptr + n - 1`, `None` past
+    // either end.
+    let byte_at = |n: i32| {
+        format!(
+            "Answer = Int\n\nUnit => Answer {{ \"abc\" -> ByteAt({n}) -> ( * None {{ 0 }} * Some<Byte> {{ Byte }} ) }}\n"
+        )
+    };
+    assert_eq!(canonc_answer("byte.can", &byte_at(2)), 98);
+    assert_eq!(canonc_answer("byte1.can", &byte_at(1)), 97);
+    assert_eq!(canonc_answer("byte0.can", &byte_at(0)), 0);
+    assert_eq!(canonc_answer("byte4.can", &byte_at(4)), 0);
+    // The payload is a number, so the numeric operations pick up after it.
     assert_eq!(
         canonc_answer(
             "bytesum.can",
-            "Answer = Int\n\nUnit => Answer { \"abc\" -> ByteAt(3) -> Difference(96) }\n"
+            "Answer = Int\n\nUnit => Answer { \"abc\" -> ByteAt(3) -> ( * None { 0 } * Some<Byte> { Byte -> Difference(96) } ) }\n"
         ),
         3
     );

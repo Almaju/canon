@@ -8,6 +8,8 @@ Matches = Bool
 
 Pattern = String
 
+PatternByte = Byte
+
 StartsWith = Bool
 
 String^2 => Contains {
@@ -37,14 +39,28 @@ String^2 => EndsWith {
 }
 
 Checked * Pattern * Position * String => Matches {
-    Checked -> Ge(Pattern -> Length) -> (
-        * False {
-            String -> ByteAt(Position -> Sum(Checked)) -> Eq(Pattern -> ByteAt(Checked -> Sum(1))) -> (
-                * False { False() }
-                * True { Checked -> Sum(1) -> Checked -> Matches(Pattern * Position * String) }
+    Pattern -> ByteAt(Checked -> Sum(1)) -> (
+        * None { True() }
+        * Some<Byte> {
+            Byte -> PatternByte -> (
+                * PatternByte {
+                    String -> ByteAt(Position -> Sum(Checked)) -> (
+                        * None { False() }
+                        * Some<Byte> {
+                            Byte -> Eq(PatternByte) -> (
+                                * False { False() }
+                                * True {
+                                    Checked
+                                        -> Sum(1)
+                                        -> Checked
+                                        -> Matches(Pattern * Position * String)
+                                }
+                            )
+                        }
+                    )
+                }
             )
         }
-        * True { True() }
     )
 }
 

@@ -5447,6 +5447,11 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                         }
                     }
                     let recv_ty = expr_type_name_in_scope(receiver, symbols);
+                    if crate::ast::builtin_method_alias(&method.name) == Some("byteAt")
+                        && symbols.resolve_alias(&recv_ty) == "String"
+                    {
+                        return "Byte".to_string();
+                    }
                     if let Some(sig) = symbols.message_sig(&recv_ty, &method.name) {
                         return sig.result_ok_ty.clone().unwrap_or_else(aliased_payload);
                     }
@@ -5579,7 +5584,8 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("Int", "eq" | "lt") => "Bool".to_string(),
         ("Float", "eq" | "lt") => "Bool".to_string(),
         ("String", "concat" | "substring") => "String".to_string(),
-        ("String", "length" | "byteAt") => "Int".to_string(),
+        ("String", "length") => "Int".to_string(),
+        ("String", "byteAt") => "Option".to_string(),
         ("String", "eq" | "lt") => "Bool".to_string(),
         ("List", "length") => "Int".to_string(),
         ("List", "map" | "filter" | "take" | "skip" | "reverse" | "sort") => "List".to_string(),

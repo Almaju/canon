@@ -42,6 +42,10 @@ String => Base64Encoded {
     1 -> Base64Tail(String)
 }
 
+None => Base64Tail {
+    ""
+}
+
 Int * String => Base64Tail {
     Int -> Gt(String -> Length) -> (
         * False {
@@ -50,23 +54,23 @@ Int * String => Base64Tail {
                     Int -> Sum(2) -> Gt(String -> Length) -> (
                         * False {
                             String
-                                -> ByteAt(Int)
+                                -> ByteAt(Int)?
                                 -> Product(65536)
-                                -> Sum(String -> ByteAt(Int -> Sum(1)) -> Product(256))
-                                -> Sum(String -> ByteAt(Int -> Sum(2)))
+                                -> Sum(String -> ByteAt(Int -> Sum(1))? -> Product(256))
+                                -> Sum(String -> ByteAt(Int -> Sum(2))?)
                                 -> EncodedThree
                                 -> Joined(Int -> Sum(3) -> Base64Tail(String))
                         }
                         * True {
                             String
-                                -> ByteAt(Int)
+                                -> ByteAt(Int)?
                                 -> Product(65536)
-                                -> Sum(String -> ByteAt(Int -> Sum(1)) -> Product(256))
+                                -> Sum(String -> ByteAt(Int -> Sum(1))? -> Product(256))
                                 -> EncodedTwo
                         }
                     )
                 }
-                * True { String -> ByteAt(Int) -> Product(65536) -> EncodedOne }
+                * True { String -> ByteAt(Int)? -> Product(65536) -> EncodedOne }
             )
         }
         * True { "" }
@@ -76,62 +80,57 @@ Int * String => Base64Tail {
 Int * Base64 => Result<DecodedBlocks, MalformedBase64> {
     Int -> Gt(Base64 -> Length) -> (
         * False {
-            Base64 -> ByteAt(Int -> Sum(3)) -> Eq(61) -> (
-                * False {
-                    Int -> Sum(4) -> DecodedBlocks(Base64) -> (
-                        * Err<MalformedBase64> { MalformedBase64 -> Err }
-                        * Ok<DecodedBlocks> {
-                            Base64
-                                -> ByteAt(Int)
-                                -> Sextet?
-                                -> Product(262144)
-                                -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
-                                -> Sum(Base64 -> ByteAt(Int -> Sum(2)) -> Sextet? -> Product(64))
-                                -> Sum(Base64 -> ByteAt(Int -> Sum(3)) -> Sextet?)
-                                -> DecodedThree
-                                -> Joined(DecodedBlocks)
-                                -> Ok
-                        }
-                    )
-                }
-                * True {
-                    Int -> Sum(3) -> Eq(Base64 -> Length) -> (
-                        * False { MalformedBase64("padding before end of input") -> Err }
-                        * True {
-                            Base64 -> ByteAt(Int -> Sum(2)) -> Eq(61) -> (
-                                * False {
+            Base64 -> ByteAt(Int -> Sum(3)) -> (
+                * None { MalformedBase64("truncated block") -> Err }
+                * Some<Byte> {
+                    Byte -> Eq(61) -> (
+                        * False {
+                            Int -> Sum(4) -> DecodedBlocks(Base64) -> (
+                                * Err<MalformedBase64> { MalformedBase64 -> Err }
+                                * Ok<DecodedBlocks> {
                                     Base64
                                         -> ByteAt(Int)
                                         -> Sextet?
                                         -> Product(262144)
-                                        -> Sum(
-                                            Base64
-                                                -> ByteAt(Int -> Sum(1))
-                                                -> Sextet?
-                                                -> Product(4096)
-                                        )
-                                        -> Sum(
-                                            Base64
-                                                -> ByteAt(Int -> Sum(2))
-                                                -> Sextet?
-                                                -> Product(64)
-                                        )
-                                        -> DecodedTwo
+                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
+                                        -> Sum(Base64 -> ByteAt(Int -> Sum(2)) -> Sextet? -> Product(64))
+                                        -> Sum(Base64 -> ByteAt(Int -> Sum(3)) -> Sextet?)
+                                        -> DecodedThree
+                                        -> Joined(DecodedBlocks)
                                         -> Ok
                                 }
+                            )
+                        }
+                        * True {
+                            Int -> Sum(3) -> Eq(Base64 -> Length) -> (
+                                * False { MalformedBase64("padding before end of input") -> Err }
                                 * True {
-                                    Base64
-                                        -> ByteAt(Int)
-                                        -> Sextet?
-                                        -> Product(262144)
-                                        -> Sum(
-                                            Base64
-                                                -> ByteAt(Int -> Sum(1))
-                                                -> Sextet?
-                                                -> Product(4096)
-                                        )
-                                        -> DecodedOne
-                                        -> Ok
+                                    Base64 -> ByteAt(Int -> Sum(2)) -> (
+                                        * None { MalformedBase64("truncated block") -> Err }
+                                        * Some<Byte> {
+                                            Byte -> Eq(61) -> (
+                                                * False {
+                                                    Base64
+                                                        -> ByteAt(Int)
+                                                        -> Sextet?
+                                                        -> Product(262144)
+                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
+                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(2)) -> Sextet? -> Product(64))
+                                                        -> DecodedTwo
+                                                        -> Ok
+                                                }
+                                                * True {
+                                                    Base64
+                                                        -> ByteAt(Int)
+                                                        -> Sextet?
+                                                        -> Product(262144)
+                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
+                                                        -> DecodedOne
+                                                        -> Ok
+                                                }
+                                            )
+                                        }
+                                    )
                                 }
                             )
                         }
@@ -219,5 +218,12 @@ Int => Result<Sextet, MalformedBase64> {
                 * True { Int -> Sum(4) -> Ok }
             )
         }
+    )
+}
+
+(Option<Byte>) => Result<Sextet, MalformedBase64> {
+    Option -> (
+        * None { MalformedBase64("missing base64 character") -> Err }
+        * Some<Byte> { Byte -> Sextet }
     )
 }

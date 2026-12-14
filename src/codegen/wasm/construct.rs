@@ -401,7 +401,8 @@ impl<'m> WasmGen<'m> {
             "Eq" | "Ne" | "Lt" | "Le" | "Gt" | "Ge" | "And" | "Or" | "Not" => {
                 Some("Bool".to_string())
             }
-            "Length" | "ByteAt" => Some("Int".to_string()),
+            "Length" => Some("Int".to_string()),
+            "ByteAt" => Some("Option".to_string()),
             "Joined" | "Substring" => Some("String".to_string()),
             // List transforms preserve list-ness; a fold yields its
             // accumulator, the lambda's declared return type.

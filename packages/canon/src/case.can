@@ -42,7 +42,12 @@ From * String * To => LowercasedSpan {
                                 -> LowercasedSpan(String * To)
                         )
                 }
-                * True { String -> ByteAt(From) -> LowercasedByte }
+                * True {
+                    String -> ByteAt(From) -> (
+                        * None { "" }
+                        * Some<Byte> { Byte -> LowercasedByte }
+                    )
+                }
             )
         }
         * True { "" }
@@ -81,7 +86,12 @@ From * String * To => UppercasedSpan {
                                 -> UppercasedSpan(String * To)
                         )
                 }
-                * True { String -> ByteAt(From) -> UppercasedByte }
+                * True {
+                    String -> ByteAt(From) -> (
+                        * None { "" }
+                        * Some<Byte> { Byte -> UppercasedByte }
+                    )
+                }
             )
         }
         * True { "" }

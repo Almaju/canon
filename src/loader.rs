@@ -1394,6 +1394,11 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
             ..
         } => {
             add_ref(&method.name, method.span, skip, out);
+            // `ByteAt` answers `Option<Byte>`: the chain after it names
+            // `Byte` without spelling it.
+            if method.name == "ByteAt" {
+                add_ref("Byte", method.span, skip, out);
+            }
             // A PascalCase receiver names a type or capability used as a
             // value (`MonotonicClock.now()`). Discover it: bare idents
             // aren't otherwise collected, but the capability's file is
