@@ -394,6 +394,25 @@ impl StringTable {
             offsets: HashMap::new(),
         }
     }
+    /// Every `Option<Byte>` a string can hold, laid out once in the
+    /// data segment as 12-byte union cells: `None` first, then
+    /// `Some(b)` for each byte `b` at `base + 12 * (b + 1)`. `ByteAt`
+    /// answers with a pointer into it, so reading a byte allocates
+    /// nothing.
+    pub(super) fn byte_options(&mut self) -> u32 {
+        const KEY: &str = "\0byte-options";
+        if let Some(&(p, _)) = self.offsets.get(KEY) {
+            return p;
+        }
+        let offset = MEM_STR_START + self.data.len() as u32;
+        self.data.extend_from_slice(&[0; 12]);
+        for b in 0..=255u64 {
+            self.data.extend_from_slice(&1u32.to_le_bytes());
+            self.data.extend_from_slice(&b.to_le_bytes());
+        }
+        self.offsets.insert(KEY.to_string(), (offset, 12 * 257));
+        offset
+    }
     pub(super) fn intern(&mut self, s: &str) -> (u32, u32) {
         if let Some(&p) = self.offsets.get(s) {
             return p;

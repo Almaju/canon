@@ -18,8 +18,7 @@ Todo => Line {
 
 Line => Parsed {
     Line
-        -> ByteAt(1)
-        -> Eq(49)
+        -> StartsWith("1")
         -> Done
         -> Todo(Line -> Substring(From(3) * Line -> Length -> To) -> Title)
 }

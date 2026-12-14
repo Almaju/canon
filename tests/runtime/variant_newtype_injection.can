@@ -16,9 +16,14 @@ Token => Picked {
 }
 
 Text => Token {
-    Text -> ByteAt(1) -> IsIntDigit -> (
-        * False { Text -> Name -> Token }
-        * True { Text -> Number -> Token }
+    Text -> ByteAt(1) -> (
+        * None { Text -> Name -> Token }
+        * Some<Byte> {
+            Byte -> IsIntDigit -> (
+                * False { Text -> Name -> Token }
+                * True { Text -> Number -> Token }
+            )
+        }
     )
 }
 

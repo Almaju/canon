@@ -71,7 +71,7 @@ so a lone non-ASCII byte can't be spelled as a single escape).
 There are no raw string literals.
 
 A `String` is a byte sequence interpreted as UTF-8. Indexing (`ByteAt`) yields
-bytes, not code points. Higher-level text operations are stdlib
+bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
 constructors, not language built-ins.
 
 Strings carry the same comparison surface as `Int` -- `Eq`, `Ne`, `Lt`,

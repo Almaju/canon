@@ -8,28 +8,33 @@ Body * Method * RequestHeaders * Url => Result<Fetched, HttpError> {
 }
 
 Exchanged => Result<Fetched, HttpError> {
-    Exchanged -> ByteAt(1) -> Eq(48) -> (
-        * False {
-            Exchanged -> ByteAt(1) -> Eq(50) -> (
+    Exchanged -> ByteAt(1) -> (
+        * None { HttpError("empty response from the host") -> Err }
+        * Some<Byte> {
+            Byte -> Eq(48) -> (
                 * False {
-                    HttpError(`HTTP {Exchanged -> Substring(From(1) * To(3))}: {
+                    Byte -> Eq(50) -> (
+                        * False {
+                            HttpError(`HTTP {Exchanged -> Substring(From(1) * To(3))}: {
+                                Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
+                            }`)
+                                -> Err
+                        }
+                        * True {
+                            Exchanged
+                                -> Substring(From(5) * Exchanged -> Length -> To)
+                                -> Fetched
+                                -> Ok
+                        }
+                    )
+                }
+                * True {
+                    HttpError(`transport error-code {Exchanged -> Substring(From(2) * To(3))}: {
                         Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
                     }`)
                         -> Err
                 }
-                * True {
-                    Exchanged
-                        -> Substring(From(5) * Exchanged -> Length -> To)
-                        -> Fetched
-                        -> Ok
-                }
             )
-        }
-        * True {
-            HttpError(`transport error-code {Exchanged -> Substring(From(2) * To(3))}: {
-                Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
-            }`)
-                -> Err
         }
     )
 }

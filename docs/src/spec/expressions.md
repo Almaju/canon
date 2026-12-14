@@ -364,6 +364,11 @@ return value. Which is which is read off the types, never off names —
   `Err<String>`, since `IoError = String`), or names among an inline
   union's members (`Err<IoError>` leaves into `Err<IoError +
   MalformedJson>`: error unions widen without ceremony).
+- **A variant without a payload also leaves through a constructor the
+  return type declares from it**: with `None => Even { False() }`, a
+  `None` leaves an `Even`-returning declaration as `False()`, so a
+  lookup chain stays flat where it would otherwise nest a dispatch per
+  step.
 - **Exactly one variant continues.** When the return type can receive
   all but one, that one continues. When it can receive every variant,
   the next step decides: the one variant whose payload it takes

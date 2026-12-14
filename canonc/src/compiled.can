@@ -36,13 +36,19 @@ Armbound = Text
 
 Armbrace = Parsed
 
+Armclose = Parsed
+
 Armcode = String
 
 Armdepth = Int
 
+Armgeneric = Parsed
+
 Armname = Parsed
 
 Armnext = Parsed
+
+Armpattern = Parsed
 
 Armtag = Int
 
@@ -728,6 +734,67 @@ Armbound * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutine
     )
 }
 
+Armbound * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens => Armclose {
+    Tokens -> (
+        * Cons {
+            Cons.Head -> (
+                * Name { Bad("expected `>`") -> Parsed }
+                * Number { Bad("expected `>`") -> Parsed }
+                * Punct {
+                    Punct -> Eq(62) -> (
+                        * False { Bad("expected `>`") -> Parsed }
+                        * True {
+                            Cons.Tail
+                                -> Armbrace(
+                                    Armbound
+                                    * Armdepth
+                                    * Armtag
+                                    * Closers
+                                    * Code
+                                    * Ender
+                                    * Kind
+                                    * Params
+                                    * Scrutinee
+                                    * Tables
+                                )
+                        }
+                    )
+                }
+                * Quoted { Bad("expected `>`") -> Parsed }
+            )
+        }
+        * Nil { Bad("expected `>`") -> Parsed }
+    )
+}
+
+Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens => Armgeneric {
+    Tokens -> (
+        * Cons {
+            Cons.Head -> (
+                * Name {
+                    Cons.Tail
+                        -> Armclose(
+                            Name -> Armbound
+                            * Armdepth
+                            * Armtag
+                            * Closers
+                            * Code
+                            * Ender
+                            * Kind
+                            * Params
+                            * Scrutinee
+                            * Tables
+                        )
+                }
+                * Number { Bad("expected a type after `<`") -> Parsed }
+                * Punct { Bad("expected a type after `<`") -> Parsed }
+                * Quoted { Bad("expected a type after `<`") -> Parsed }
+            )
+        }
+        * Nil { Bad("expected a type after `<`") -> Parsed }
+    )
+}
+
 Armdepth * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens => Armname {
     Tokens -> (
         * Cons {
@@ -739,7 +806,7 @@ Armdepth * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens 
                         -> Lt(0) -> (
                         * False {
                             Cons.Tail
-                                -> Armbrace(
+                                -> Armpattern(
                                     Name -> Armbound
                                     * Armdepth
                                     * Tables
@@ -823,6 +890,108 @@ Armcode * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutinee
             )
         }
         * Nil { Bad("expected `*` or `)`") -> Parsed }
+    )
+}
+
+Armbound * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens => Armpattern {
+    Tokens -> (
+        * Cons {
+            Cons.Head -> (
+                * Name {
+                    Tokens
+                        -> Armbrace(
+                            Armbound
+                            * Armdepth
+                            * Armtag
+                            * Closers
+                            * Code
+                            * Ender
+                            * Kind
+                            * Params
+                            * Scrutinee
+                            * Tables
+                        )
+                }
+                * Number {
+                    Tokens
+                        -> Armbrace(
+                            Armbound
+                            * Armdepth
+                            * Armtag
+                            * Closers
+                            * Code
+                            * Ender
+                            * Kind
+                            * Params
+                            * Scrutinee
+                            * Tables
+                        )
+                }
+                * Punct {
+                    Punct -> Eq(60) -> (
+                        * False {
+                            Tokens
+                                -> Armbrace(
+                                    Armbound
+                                    * Armdepth
+                                    * Armtag
+                                    * Closers
+                                    * Code
+                                    * Ender
+                                    * Kind
+                                    * Params
+                                    * Scrutinee
+                                    * Tables
+                                )
+                        }
+                        * True {
+                            Cons.Tail
+                                -> Armgeneric(
+                                    Armdepth
+                                    * Armtag
+                                    * Closers
+                                    * Code
+                                    * Ender
+                                    * Kind
+                                    * Params
+                                    * Scrutinee
+                                    * Tables
+                                )
+                        }
+                    )
+                }
+                * Quoted {
+                    Tokens
+                        -> Armbrace(
+                            Armbound
+                            * Armdepth
+                            * Armtag
+                            * Closers
+                            * Code
+                            * Ender
+                            * Kind
+                            * Params
+                            * Scrutinee
+                            * Tables
+                        )
+                }
+            )
+        }
+        * Nil {
+            Tokens
+                -> Armbrace(
+                    Armbound
+                    * Armdepth
+                    * Armtag
+                    * Closers
+                    * Code
+                    * Ender
+                    * Kind
+                    * Params
+                    * Scrutinee
+                    * Tables
+                )
+        }
     )
 }
 
@@ -959,8 +1128,22 @@ Code => BodySize {
 
 Scratch => Byteat {
     `21{Scratch -> Sum(2) -> Emitted}21{Scratch -> Sum(1) -> Emitted}21{Scratch -> Emitted}20{
-        Scratch -> Emitted
-    }20{Scratch -> Sum(2) -> Emitted}6a41016b2d0000`
+        Scratch
+            -> Sum(2)
+            -> Emitted
+    }41016b20{Scratch -> Sum(1) -> Emitted}49047f4108100221{Scratch -> Sum(1) -> Emitted}20{
+        Scratch
+            -> Sum(1)
+            -> Emitted
+    }410136020020{Scratch -> Sum(1) -> Emitted}20{Scratch -> Emitted}20{
+        Scratch
+            -> Sum(2)
+            -> Emitted
+    }6a41016b2d000036020420{Scratch -> Sum(1) -> Emitted}054108100221{Scratch -> Sum(1) -> Emitted}20{
+        Scratch
+            -> Sum(1)
+            -> Emitted
+    }410036020020{Scratch -> Sum(1) -> Emitted}0b`
 }
 
 Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind * Tables * Tokens => Callargs {
@@ -1234,8 +1417,7 @@ Made => Codesection {
 }
 
 String => Compiled {
-    String
-        -> Source
+    Source(`Byte = Int None = Unit Option = None + Some Some = Byte {String}`)
         -> Tokens(Fmtdepth(0) * False() -> Intext * Pos(1))
         -> Reported
 }
@@ -1858,9 +2040,9 @@ Nibble => HexByte {
 }
 
 Pos * Text => Hexed {
-    Pos -> Gt(Text -> Length) -> (
-        * False { `{Text -> ByteAt(Pos) -> Octet}{Text -> Hexed(Pos -> Sum(1) -> Pos)}` }
-        * True { "" }
+    Text -> ByteAt(Pos) -> (
+        * None { "" }
+        * Some<Byte> { `{Byte -> Octet}{Text -> Hexed(Pos -> Sum(1) -> Pos)}` }
     )
 }
 
@@ -2151,15 +2333,15 @@ Code * Ender * Kind * Params * Tables * Tokens => Litdispatch {
 }
 
 Acc * Pos * Source => Literal {
-    Pos -> Gt(Source -> Length) -> (
-        * False {
+    Source -> ByteAt(Pos) -> (
+        * None { Acc }
+        * Some<Byte> {
             Acc
                 -> Product(10)
-                -> Sum(Source -> ByteAt(Pos) -> Difference(48))
+                -> Sum(Byte -> Difference(48))
                 -> Acc
                 -> Literal(Pos -> Sum(1) -> Pos * Source)
         }
-        * True { Acc }
     )
 }
 
@@ -2319,12 +2501,17 @@ Text => Manyname {
 }
 
 Pos * Source => Marked {
-    Source -> ByteAt(Pos) -> Eq(61) -> (
-        * False { Source -> ByteAt(Pos) }
-        * True {
-            Source -> ByteAt(Pos -> Sum(1)) -> Eq(62) -> (
-                * False { Source -> ByteAt(Pos) }
-                * True { 62 }
+    Source -> ByteAt(Pos) -> (
+        * None { 0 }
+        * Some<Byte> {
+            Byte -> Eq(61) -> (
+                * False { Byte }
+                * True {
+                    Source -> Widened(Pos) -> Eq(Pos -> Sum(2)) -> (
+                        * False { Byte }
+                        * True { 62 }
+                    )
+                }
             )
         }
     )
@@ -2650,60 +2837,71 @@ Code * Ender * Params * Kind * Tables * Tokens => Opname {
 }
 
 Fmtdepth * Intext * Pos * Source => Ordinary {
-    Source -> ByteAt(Pos) -> IsWord -> (
-        * False {
-            Source -> ByteAt(Pos) -> IsSpace -> (
+    Source -> ByteAt(Pos) -> (
+        * None { Nil() -> Tokens }
+        * Some<Byte> {
+            Byte -> IsWord -> (
                 * False {
-                    Source -> ByteAt(Pos) -> Eq(34) -> (
+                    Byte -> IsSpace -> (
                         * False {
-                            Source
-                                -> Tokens(Fmtdepth * Intext * Source -> Widened(Pos) -> Pos)
-                                -> Cons(Source -> Marked(Pos) -> Punct -> Token -> Head)
-                                -> Tokens
-                        }
-                        * True {
-                            Source
-                                -> Tokens(
-                                    Fmtdepth
-                                    * Intext
-                                    * Source
-                                        -> Quoterun(Pos -> Sum(1) -> Pos)
-                                        -> Sum(1)
-                                        -> Pos
-                                )
-                                -> Cons(
+                            Byte -> Eq(34) -> (
+                                * False {
                                     Source
-                                        -> Substring(
-                                            Pos
-                                                -> Sum(1)
-                                                -> From
+                                        -> Tokens(Fmtdepth * Intext * Source -> Widened(Pos) -> Pos)
+                                        -> Cons(Source -> Marked(Pos) -> Punct -> Token -> Head)
+                                        -> Tokens
+                                }
+                                * True {
+                                    Source
+                                        -> Tokens(
+                                            Fmtdepth
+                                            * Intext
                                             * Source
                                                 -> Quoterun(Pos -> Sum(1) -> Pos)
-                                                -> Difference(1)
-                                                -> To
+                                                -> Sum(1)
+                                                -> Pos
                                         )
-                                        -> Quoted
-                                        -> Token
-                                        -> Head
-                                )
-                                -> Tokens
+                                        -> Cons(
+                                            Source
+                                                -> Substring(
+                                                    Pos
+                                                        -> Sum(1)
+                                                        -> From
+                                                    * Source
+                                                        -> Quoterun(Pos -> Sum(1) -> Pos)
+                                                        -> Difference(1)
+                                                        -> To
+                                                )
+                                                -> Quoted
+                                                -> Token
+                                                -> Head
+                                        )
+                                        -> Tokens
+                                }
+                            )
                         }
+                        * True { Source -> Tokens(Fmtdepth * Intext * Pos -> Sum(1) -> Pos) }
                     )
                 }
-                * True { Source -> Tokens(Fmtdepth * Intext * Pos -> Sum(1) -> Pos) }
-            )
-        }
-        * True {
-            Source
-                -> Tokens(Fmtdepth * Intext * Source -> Run(Pos) -> Pos)
-                -> Cons(
+                * True {
                     Source
-                        -> Substring(Pos -> From * Source -> Run(Pos) -> Difference(1) -> To)
-                        -> Text
-                        -> Token
-                        -> Head
-                )
-                -> Tokens
+                        -> Tokens(Fmtdepth * Intext * Source -> Run(Pos) -> Pos)
+                        -> Cons(
+                            Source
+                                -> Substring(
+                                    Pos -> From
+                                    * Source
+                                        -> Run(Pos)
+                                        -> Difference(1)
+                                        -> To
+                                )
+                                -> Text
+                                -> Token
+                                -> Head
+                        )
+                        -> Tokens
+                }
+            )
         }
     )
 }
@@ -3007,14 +3205,14 @@ Tables => Pushed {
 }
 
 Pos * Source => Quoterun {
-    Pos -> Gt(Source -> Length) -> (
-        * False {
-            Source -> ByteAt(Pos) -> Eq(34) -> (
+    Source -> ByteAt(Pos) -> (
+        * None { Pos }
+        * Some<Byte> {
+            Byte -> Eq(34) -> (
                 * False { Source -> Quoterun(Pos -> Sum(1) -> Pos) }
                 * True { Pos }
             )
         }
-        * True { Pos }
     )
 }
 
@@ -3185,14 +3383,14 @@ Depthleft * Rhstokens * Tokens * Wanted => Rootstep {
 }
 
 Pos * Source => Run {
-    Pos -> Gt(Source -> Length) -> (
-        * False {
-            Source -> ByteAt(Pos) -> IsWord -> (
+    Source -> ByteAt(Pos) -> (
+        * None { Pos }
+        * Some<Byte> {
+            Byte -> IsWord -> (
                 * False { Pos }
                 * True { Source -> Run(Pos -> Sum(1) -> Pos) }
             )
         }
-        * True { Pos }
     )
 }
 
@@ -3456,7 +3654,7 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Strop {
                         -> Byteat
                         -> Opcode
                     * Params
-                    * Kind("")
+                    * Kind("Option")
                     * Tables
                 )
         }
@@ -3502,11 +3700,12 @@ Callparams * Kind * Tables => Takes {
 }
 
 Pos * Source => Textrun {
-    Pos -> Gt(Source -> Length) -> (
-        * False {
-            Source -> ByteAt(Pos) -> Eq(96) -> (
+    Source -> ByteAt(Pos) -> (
+        * None { Pos }
+        * Some<Byte> {
+            Byte -> Eq(96) -> (
                 * False {
-                    Source -> ByteAt(Pos) -> Eq(123) -> (
+                    Byte -> Eq(123) -> (
                         * False { Source -> Textrun(Pos -> Sum(1) -> Pos) }
                         * True { Pos }
                     )
@@ -3514,25 +3713,30 @@ Pos * Source => Textrun {
                 * True { Pos }
             )
         }
-        * True { Pos }
     )
 }
 
 Text => Token {
-    Text -> ByteAt(1) -> IsDigit -> (
-        * False { Text -> Name -> Token }
-        * True { Text -> Number -> Token }
+    Text -> ByteAt(1) -> (
+        * None { Text -> Name -> Token }
+        * Some<Byte> {
+            Byte -> IsDigit -> (
+                * False { Text -> Name -> Token }
+                * True { Text -> Number -> Token }
+            )
+        }
     )
 }
 
 Fmtdepth * Intext * Pos * Source => Tokens {
-    Pos -> Gt(Source -> Length) -> (
-        * False {
+    Source -> ByteAt(Pos) -> (
+        * None { Nil() -> Tokens }
+        * Some<Byte> {
             Intext -> (
                 * False {
-                    Source -> ByteAt(Pos) -> Eq(96) -> (
+                    Byte -> Eq(96) -> (
                         * False {
-                            Source -> ByteAt(Pos) -> Eq(125) -> (
+                            Byte -> Eq(125) -> (
                                 * False { Source -> Ordinary(Fmtdepth * Intext * Pos) }
                                 * True {
                                     Fmtdepth -> Le(0) -> (
@@ -3570,9 +3774,9 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                     )
                 }
                 * True {
-                    Source -> ByteAt(Pos) -> Eq(96) -> (
+                    Byte -> Eq(96) -> (
                         * False {
-                            Source -> ByteAt(Pos) -> Eq(123) -> (
+                            Byte -> Eq(123) -> (
                                 * False {
                                     Source
                                         -> Tokens(
@@ -3631,7 +3835,6 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                 }
             )
         }
-        * True { Nil() -> Tokens }
     )
 }
 
@@ -3851,11 +4054,9 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Usercall {
 }
 
 Export * Pos => Utf8 {
-    Pos -> Gt(Export -> Length) -> (
-        * False {
-            `{Export -> ByteAt(Pos) -> Lowered -> Octet}{Export -> Utf8(Pos -> Sum(1) -> Pos)}`
-        }
-        * True { "" }
+    Export -> ByteAt(Pos) -> (
+        * None { "" }
+        * Some<Byte> { `{Byte -> Lowered -> Octet}{Export -> Utf8(Pos -> Sum(1) -> Pos)}` }
     )
 }
 
@@ -3924,9 +4125,14 @@ Ender => Wantsstep {
 }
 
 Pos * Source => Widened {
-    Source -> ByteAt(Pos -> Sum(1)) -> Eq(62) -> (
-        * False { Pos -> Sum(1) }
-        * True { Pos -> Sum(2) }
+    Source -> ByteAt(Pos -> Sum(1)) -> (
+        * None { Pos -> Sum(1) }
+        * Some<Byte> {
+            Byte -> Eq(62) -> (
+                * False { Pos -> Sum(1) }
+                * True { Pos -> Sum(2) }
+            )
+        }
     )
 }
 

@@ -61,9 +61,9 @@ String => HexEncoded {
 }
 
 Int * String => HexTail {
-    Int -> Gt(String -> Length) -> (
-        * False { String -> ByteAt(Int) -> HexByte -> Joined(Int -> Sum(1) -> HexTail(String)) }
-        * True { "" }
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> { Byte -> HexByte -> Joined(Int -> Sum(1) -> HexTail(String)) }
     )
 }
 
@@ -91,5 +91,12 @@ Int => Result<Nibble, MalformedHex> {
             )
         }
         * True { Int -> Difference(48) -> Ok }
+    )
+}
+
+(Option<Byte>) => Result<Nibble, MalformedHex> {
+    Option -> (
+        * None { MalformedHex("missing hex digit") -> Err }
+        * Some<Byte> { Byte -> Nibble }
     )
 }

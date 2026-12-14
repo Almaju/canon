@@ -56,6 +56,8 @@ Markdown = String
 
 NextPipe = Int
 
+Opens = Bool
+
 OrderedEnd = Int
 
 OrderedItems = Frag
@@ -89,9 +91,10 @@ RenderedOrdered = Frag
 RenderedParagraph = Frag
 
 Int * String => BodyCells {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False {
                     `<td>{
                         1
@@ -110,14 +113,14 @@ Int * String => BodyCells {
                 * True { "" }
             )
         }
-        * True { "" }
     )
 }
 
 Int * String => BodyRows {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(124) -> (
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Eq(124) -> (
                 * False { "" }
                 * True {
                     `<tr>{Int -> Sum(1) -> BodyCells(String)}</tr>{
@@ -129,31 +132,30 @@ Int * String => BodyRows {
                 }
             )
         }
-        * True { "" }
     )
 }
 
 Int * String => BracketClose {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(93) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(93) -> (
                 * False { Int -> Sum(1) -> BracketClose(String) }
                 * True { Int }
             )
         }
-        * True { Int }
     )
 }
 
 Int * String => DigitRun {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Ge(48) -> And(String -> ByteAt(Int) -> Le(57)) -> (
+    String -> ByteAt(Int) -> (
+        * None { 0 }
+        * Some<Byte> {
+            Byte -> Ge(48) -> And(Byte -> Le(57)) -> (
                 * False { 0 }
                 * True { Int -> Sum(1) -> DigitRun(String) -> Sum(1) }
             )
         }
-        * True { 0 }
     )
 }
 
@@ -210,21 +212,22 @@ Int * String => FenceInfo {
 }
 
 Int * String => HashCount {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(35) -> (
+    String -> ByteAt(Int) -> (
+        * None { 0 }
+        * Some<Byte> {
+            Byte -> Eq(35) -> (
                 * False { 0 }
                 * True { Int -> Sum(1) -> HashCount(String) -> Sum(1) }
             )
         }
-        * True { 0 }
     )
 }
 
 Int * String => HeadCells {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False {
                     `<th>{
                         1
@@ -243,7 +246,6 @@ Int * String => HeadCells {
                 * True { "" }
             )
         }
-        * True { "" }
     )
 }
 
@@ -266,13 +268,14 @@ Markdown => Html {
 }
 
 Int * String => Inline {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(96) -> (
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Eq(96) -> (
                 * False {
-                    String -> ByteAt(Int) -> Eq(42) -> (
+                    Byte -> Eq(42) -> (
                         * False {
-                            String -> ByteAt(Int) -> Eq(91) -> (
+                            Byte -> Eq(91) -> (
                                 * False {
                                     String
                                         -> Substring(Int -> From * Int -> To)
@@ -286,14 +289,11 @@ Int * String => Inline {
                                         -> Sum(1)
                                         -> Gt(String -> Length) -> (
                                         * False {
-                                            String
-                                                -> ByteAt(
-                                                    Int
-                                                        -> Sum(1)
-                                                        -> BracketClose(String)
-                                                        -> Sum(1)
-                                                )
-                                                -> Eq(40) -> (
+                                            Int
+                                                -> Sum(1)
+                                                -> BracketClose(String)
+                                                -> Sum(1)
+                                                -> Opens(Pattern("(") * String) -> (
                                                 * False { `[{Int -> Sum(1) -> Inline(String)}` }
                                                 * True {
                                                     `<a href="{
@@ -348,7 +348,7 @@ Int * String => Inline {
                         * True {
                             Int -> Sum(1) -> Gt(String -> Length) -> (
                                 * False {
-                                    String -> ByteAt(Int -> Sum(1)) -> Eq(42) -> (
+                                    Int -> Sum(1) -> Opens(Pattern("*") * String) -> (
                                         * False {
                                             Int
                                                 -> Sum(1)
@@ -430,7 +430,6 @@ Int * String => Inline {
                 }
             )
         }
-        * True { "" }
     )
 }
 
@@ -447,107 +446,74 @@ Int * String => IsBlockStart {
 }
 
 Int * String => IsFence {
-    Int -> Sum(2) -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(96) -> (
-                * False { False() }
-                * True {
-                    String -> ByteAt(Int -> Sum(1)) -> Eq(96) -> (
-                        * False { False() }
-                        * True { String -> ByteAt(Int -> Sum(2)) -> Eq(96) }
-                    )
-                }
-            )
-        }
-        * True { False() }
-    )
+    Int
+        -> Opens(Pattern("```") * String)
+        -> IsFence
 }
 
 Int * String => IsHeading {
-    String -> ByteAt(Int) -> Eq(35) -> (
+    Int -> Opens(Pattern("#") * String) -> (
         * False { False() }
-        * True {
-            Int -> Sum(Int -> HashCount(String)) -> Gt(String -> Length) -> (
-                * False { String -> ByteAt(Int -> Sum(Int -> HashCount(String))) -> Eq(32) }
-                * True { False() }
-            )
-        }
+        * True { Int -> Sum(Int -> HashCount(String)) -> Opens(Pattern(" ") * String) }
     )
 }
 
 Int * String => IsItem {
-    Int -> Sum(1) -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(45) -> (
-                * False { False() }
-                * True { String -> ByteAt(Int -> Sum(1)) -> Eq(32) }
-            )
-        }
-        * True { False() }
-    )
+    Int
+        -> Opens(Pattern("- ") * String)
+        -> IsItem
 }
 
 Int * String => IsOrdered {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Ge(48) -> And(String -> ByteAt(Int) -> Le(57)) -> (
+    String -> ByteAt(Int) -> (
+        * None { False() }
+        * Some<Byte> {
+            Byte -> Ge(48) -> And(Byte -> Le(57)) -> (
                 * False { False() }
                 * True {
                     Int -> Sum(Int -> DigitRun(String)) -> Sum(1) -> Gt(String -> Length) -> (
                         * False {
-                            String -> ByteAt(Int -> Sum(Int -> DigitRun(String))) -> Eq(46) -> (
-                                * False { False() }
-                                * True {
-                                    String
-                                        -> ByteAt(Int -> Sum(Int -> DigitRun(String)) -> Sum(1))
-                                        -> Eq(32)
-                                }
-                            )
+                            Int
+                                -> Sum(Int -> DigitRun(String))
+                                -> Opens(Pattern(". ") * String)
                         }
                         * True { False() }
                     )
                 }
             )
         }
-        * True { False() }
     )
 }
 
 Int * String => IsPara {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { False() }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False { Int -> IsBlockStart(String) -> Not }
                 * True { False() }
             )
         }
-        * True { False() }
     )
 }
 
 Int * String => IsQuote {
-    Int -> Sum(1) -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(62) -> (
-                * False { False() }
-                * True { String -> ByteAt(Int -> Sum(1)) -> Eq(32) }
-            )
-        }
-        * True { False() }
-    )
+    Int
+        -> Opens(Pattern("> ") * String)
+        -> IsQuote
 }
 
 Int * String => IsSepLine {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { True() }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False {
-                    String
-                        -> ByteAt(Int)
+                    Byte
                         -> Eq(45)
-                        -> Or(String -> ByteAt(Int) -> Eq(58))
-                        -> Or(String -> ByteAt(Int) -> Eq(124))
-                        -> Or(String -> ByteAt(Int) -> Eq(32)) -> (
+                        -> Or(Byte -> Eq(58))
+                        -> Or(Byte -> Eq(124))
+                        -> Or(Byte -> Eq(32)) -> (
                         * False { False() }
                         * True { Int -> Sum(1) -> IsSepLine(String) }
                     )
@@ -555,37 +521,24 @@ Int * String => IsSepLine {
                 * True { True() }
             )
         }
-        * True { True() }
     )
 }
 
 Int * String => IsSubItem {
-    Int -> Sum(3) -> Gt(String -> Length) -> (
-        * False {
-            String
-                -> ByteAt(Int)
-                -> Eq(32)
-                -> And(String -> ByteAt(Int -> Sum(1)) -> Eq(32))
-                -> And(String -> ByteAt(Int -> Sum(2)) -> Eq(45))
-                -> And(String -> ByteAt(Int -> Sum(3)) -> Eq(32))
-        }
-        * True { False() }
-    )
+    Int
+        -> Opens(Pattern("  - ") * String)
+        -> IsSubItem
 }
 
 Int * String => IsTable {
-    String -> ByteAt(Int) -> Eq(124) -> (
+    Int -> Opens(Pattern("|") * String) -> (
         * False { False() }
         * True {
-            Int -> LineEnd(String) -> Sum(1) -> Gt(String -> Length) -> (
-                * False {
-                    String
-                        -> ByteAt(Int -> LineEnd(String) -> Sum(1))
-                        -> Eq(124)
-                        -> And(Int -> LineEnd(String) -> Sum(1) -> IsSepLine(String))
-                }
-                * True { False() }
-            )
+            Int
+                -> LineEnd(String)
+                -> Sum(1)
+                -> Opens(Pattern("|") * String)
+                -> And(Int -> LineEnd(String) -> Sum(1) -> IsSepLine(String))
         }
     )
 }
@@ -609,14 +562,14 @@ Int * String => ItemText {
 }
 
 Int * String => LineEnd {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False { Int -> Sum(1) -> LineEnd(String) }
                 * True { Int }
             )
         }
-        * True { Int }
     )
 }
 
@@ -659,11 +612,12 @@ Int * String => ListItems {
 }
 
 Int * String => NextPipe {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(124) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(124) -> (
                 * False {
-                    String -> ByteAt(Int) -> Eq(10) -> (
+                    Byte -> Eq(10) -> (
                         * False { Int -> Sum(1) -> NextPipe(String) }
                         * True { Int }
                     )
@@ -671,8 +625,13 @@ Int * String => NextPipe {
                 * True { Int }
             )
         }
-        * True { Int }
     )
+}
+
+Int * Pattern * String => Opens {
+    Checked(0)
+        -> Matches(Pattern * Int -> Position * String)
+        -> Opens
 }
 
 Int * String => OrderedEnd {
@@ -733,14 +692,14 @@ Int * String => ParaText {
 }
 
 Int * String => ParenClose {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(41) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(41) -> (
                 * False { Int -> Sum(1) -> ParenClose(String) }
                 * True { Int }
             )
         }
-        * True { Int }
     )
 }
 
@@ -781,9 +740,10 @@ Int * String => QuoteText {
 }
 
 Int * String => RenderedBlocks {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(10) -> (
+    String -> ByteAt(Int) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False {
                     Int -> IsFence(String) -> (
                         * False {
@@ -813,7 +773,6 @@ Int * String => RenderedBlocks {
                 * True { Int -> Sum(1) -> RenderedBlocks(String) }
             )
         }
-        * True { "" }
     )
 }
 
@@ -863,12 +822,12 @@ Int * String => RenderedList {
 }
 
 Int * String => RenderedNonList {
-    String -> ByteAt(Int) -> Eq(35) -> (
+    Int -> Opens(Pattern("#") * String) -> (
         * False { Int -> RenderedParagraph(String) }
         * True {
             Int -> Sum(Int -> HashCount(String)) -> Gt(String -> Length) -> (
                 * False {
-                    String -> ByteAt(Int -> Sum(Int -> HashCount(String))) -> Eq(32) -> (
+                    Int -> Sum(Int -> HashCount(String)) -> Opens(Pattern(" ") * String) -> (
                         * False { Int -> RenderedParagraph(String) }
                         * True { Int -> RenderedHeading(String) }
                     )
@@ -931,31 +890,27 @@ Int * String => RenderedTable {
 }
 
 Int * String => StarClose {
-    Int -> Sum(1) -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(42) -> (
+    String -> ByteAt(Int -> Sum(1)) -> (
+        * None { Int }
+        * Some<Byte> {
+            Int -> Opens(Pattern("**") * String) -> (
                 * False { Int -> Sum(1) -> StarClose(String) }
-                * True {
-                    String -> ByteAt(Int -> Sum(1)) -> Eq(42) -> (
-                        * False { Int -> Sum(1) -> StarClose(String) }
-                        * True { Int }
-                    )
-                }
+                * True { Int }
             )
         }
-        * True { Int }
     )
 }
 
 Int * String => StarOneClose {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(42) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(42) -> (
                 * False { Int -> Sum(1) -> StarOneClose(String) }
                 * True {
                     Int -> Sum(1) -> Gt(String -> Length) -> (
                         * False {
-                            String -> ByteAt(Int -> Sum(1)) -> Eq(42) -> (
+                            Int -> Sum(1) -> Opens(Pattern("*") * String) -> (
                                 * False { Int }
                                 * True {
                                     Int
@@ -971,7 +926,6 @@ Int * String => StarOneClose {
                 }
             )
         }
-        * True { Int }
     )
 }
 
@@ -1001,25 +955,25 @@ Int * String => SubItems {
 }
 
 Int * String => TableEnd {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(124) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(124) -> (
                 * False { Int }
                 * True { Int -> LineEnd(String) -> Sum(1) -> TableEnd(String) }
             )
         }
-        * True { Int }
     )
 }
 
 Int * String => TickClose {
-    Int -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Int) -> Eq(96) -> (
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(96) -> (
                 * False { Int -> Sum(1) -> TickClose(String) }
                 * True { Int }
             )
         }
-        * True { Int }
     )
 }
