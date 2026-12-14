@@ -1,3 +1,5 @@
+Decimal = String
+
 End = Unit
 
 Number = Int
@@ -6,7 +8,8 @@ Punct = String
 
 Quoted = String
 
-Token = End
+Token = Decimal
+  + End
   + Number
   + Punct
   + Quoted

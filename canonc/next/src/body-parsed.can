@@ -28,6 +28,14 @@ OperandAt = Cursor * Operand
 
 OperandParsed = Failure + OperandAt
 
+PatternAt = Cursor * Pattern
+
+PatternParsed = Failure + PatternAt
+
+PatternsAt = Cursor * Patterns
+
+PatternsParsed = Failure + PatternsAt
+
 PiecesAt = Cursor * Pieces
 
 PiecesParsed = Failure + PiecesAt
@@ -79,39 +87,20 @@ ExprAt * Source => ArgumentsParsed {
 }
 
 Cursor * Source => ArmParsed {
-    Cursor -> Offset -> Lexed(Source) -> (
-        * Lexeme {
-            Lexeme.Token -> (
-                * End { Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
-                * Number { Number -> Pattern -> ArmParsed(Source * Lexeme.Cursor -> Start) }
-                * Punct { Cursor -> Failure(Source * Wanted("a pattern")) -> ArmParsed }
-                * Quoted { Quoted -> Pattern -> ArmParsed(Source * Lexeme.Cursor -> Start) }
-                * Word {
-                    Cursor -> TypeParsed(Source) -> (
-                        * Failure { Failure -> ArmParsed }
-                        * TypeAt {
-                            TypeAt.Type
-                                -> Variant
-                                -> Pattern
-                                -> ArmParsed(Source * TypeAt.Cursor -> Start)
-                        }
-                    )
-                }
-            )
-        }
-        * Unexpected { Unexpected -> Failure -> ArmParsed }
-    )
+    Cursor
+        -> PatternsParsed(Source)?
+        -> ArmParsed(Source)
 }
 
-Pattern * Source * Start => ArmParsed {
-    Start -> Cursor -> Spelled(Source) -> (
+PatternsAt * Source => ArmParsed {
+    PatternsAt.Cursor -> Spelled(Source) -> (
         * "=>" {
-            Start -> Cursor -> Next(Source) -> Cursor -> TypeParsed(Source) -> (
+            PatternsAt.Cursor -> Next(Source) -> Cursor -> TypeParsed(Source) -> (
                 * Failure { Failure -> ArmParsed }
                 * TypeAt {
                     List()
                         -> Body
-                        -> Arm(Pattern * TypeAt.Type -> Some -> Returned)
+                        -> Arm(PatternsAt.Patterns * TypeAt.Type -> Some -> Returned)
                         -> ArmParsed(Source * TypeAt.Cursor -> Start)
                 }
             )
@@ -119,8 +108,8 @@ Pattern * Source * Start => ArmParsed {
         * String {
             List()
                 -> Body
-                -> Arm(Pattern * None() -> Returned)
-                -> ArmParsed(Source * Start)
+                -> Arm(PatternsAt.Patterns * None() -> Returned)
+                -> ArmParsed(Source * PatternsAt.Cursor -> Start)
         }
     )
 }
@@ -179,32 +168,30 @@ ExprAt * Source => BodyParsed {
     )
 }
 
-ArgumentsAt * Callee => CallParsed {
+ArgumentsAt * Type => CallParsed {
     ArgumentsAt.Arguments
-        -> Call(Callee)
+        -> Call(Type)
         -> CallAt(ArgumentsAt.Cursor)
         -> CallParsed
 }
 
 Cursor * Source => CallParsed {
-    Cursor -> IsName(Source) -> (
-        * False { Cursor -> Failure(Source * Wanted("a name")) -> CallParsed }
-        * True {
-            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+    Cursor -> TypeParsed(Source) -> (
+        * Failure { Failure -> CallParsed }
+        * TypeAt {
+            TypeAt.Cursor -> Glued(Source) -> (
                 * "(" {
-                    Cursor
-                        -> Next(Source)
-                        -> Cursor
+                    TypeAt.Cursor
                         -> Next(Source)
                         -> Cursor
                         -> ArgumentsParsed(Source)?
-                        -> CallParsed(Cursor -> Spelled(Source) -> Callee)
+                        -> CallParsed(TypeAt.Type)
                 }
                 * String {
                     List()
                         -> Arguments
-                        -> Call(Cursor -> Spelled(Source) -> Callee)
-                        -> CallAt(Cursor -> Next(Source) -> Cursor)
+                        -> Call(TypeAt.Type)
+                        -> CallAt(TypeAt.Cursor)
                         -> CallParsed
                 }
             )
@@ -237,6 +224,24 @@ OperandAt * Source => ExprParsed {
     )
 }
 
+DatumAt => OperandParsed {
+    DatumAt.Datum -> (
+        * Array { Array -> Operand -> OperandAt(DatumAt.Cursor) -> OperandParsed }
+        * Hole { DatumAt.Cursor -> Failure(Source("") * Wanted("[ or {")) -> OperandParsed }
+        * Keyword { DatumAt.Cursor -> Failure(Source("") * Wanted("[ or {")) -> OperandParsed }
+        * Negative { DatumAt.Cursor -> Failure(Source("") * Wanted("[ or {")) -> OperandParsed }
+        * Object { Object -> Operand -> OperandAt(DatumAt.Cursor) -> OperandParsed }
+    )
+}
+
+MarkupAt => OperandParsed {
+    MarkupAt.Pieces
+        -> Markup
+        -> Operand
+        -> OperandAt(MarkupAt.Cursor)
+        -> OperandParsed
+}
+
 CallAt => OperandParsed {
     CallAt.Call
         -> Operand
@@ -248,11 +253,24 @@ Cursor * Source => OperandParsed {
     Cursor -> Offset -> Lexed(Source) -> (
         * Lexeme {
             Lexeme.Token -> (
+                * Decimal { Decimal -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                 * End { Cursor -> Failure(Source * Wanted("an operand")) -> OperandParsed }
                 * Number { Number -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                 * Punct {
                     Punct -> (
-                        * "(" { Cursor -> ArrowParsed(Source)? -> OperandParsed }
+                        * "(" {
+                            Cursor
+                                -> ArrowParsed(List() -> Parameters * Source)?
+                                -> OperandParsed
+                        }
+                        * "<" {
+                            Cursor
+                                -> Start(Source)
+                                -> Cursor
+                                -> MarkupParsed(Depth(0) * Quote(0) * Source * Tagged(0))?
+                                -> OperandParsed
+                        }
+                        * "[" { Cursor -> DatumParsed(Source)? -> OperandParsed }
                         * "`" {
                             Lexeme.Cursor -> PiecesParsed(Source) -> (
                                 * Failure { Failure -> OperandParsed }
@@ -265,6 +283,7 @@ Cursor * Source => OperandParsed {
                                 }
                             )
                         }
+                        * "{" { Cursor -> DatumParsed(Source)? -> OperandParsed }
                         * String {
                             Cursor
                                 -> Failure(Source * Wanted("an operand"))
@@ -274,8 +293,9 @@ Cursor * Source => OperandParsed {
                 }
                 * Quoted { Quoted -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                 * Word {
-                    Lexeme.Cursor -> Spelled(Source) -> (
+                    Lexeme.Cursor -> Glued(Source) -> (
                         * "(" { Cursor -> CallParsed(Source)? -> OperandParsed }
+                        * "<" { Cursor -> CallParsed(Source)? -> OperandParsed }
                         * String { Word -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                     )
                 }
@@ -290,6 +310,62 @@ ArrowAt => OperandParsed {
         -> Operand
         -> OperandAt(ArrowAt.Cursor)
         -> OperandParsed
+}
+
+Cursor * Source => PatternParsed {
+    Cursor -> Offset -> Lexed(Source) -> (
+        * Lexeme {
+            Lexeme.Token -> (
+                * Decimal { Cursor -> Failure(Source * Wanted("a pattern")) -> PatternParsed }
+                * End { Cursor -> Failure(Source * Wanted("a pattern")) -> PatternParsed }
+                * Number { Number -> Pattern -> PatternAt(Lexeme.Cursor) -> PatternParsed }
+                * Punct { Cursor -> Failure(Source * Wanted("a pattern")) -> PatternParsed }
+                * Quoted { Quoted -> Pattern -> PatternAt(Lexeme.Cursor) -> PatternParsed }
+                * Word {
+                    Cursor -> TypeParsed(Source) -> (
+                        * Failure { Failure -> PatternParsed }
+                        * TypeAt {
+                            TypeAt.Type
+                                -> Variant
+                                -> Pattern
+                                -> PatternAt(TypeAt.Cursor)
+                                -> PatternParsed
+                        }
+                    )
+                }
+            )
+        }
+        * Unexpected { Unexpected -> Failure -> PatternParsed }
+    )
+}
+
+Cursor * Source => PatternsParsed {
+    Cursor
+        -> PatternParsed(Source)?
+        -> PatternsParsed(Source)
+}
+
+PatternAt * Source => PatternsParsed {
+    PatternAt.Cursor -> Spelled(Source) -> (
+        * "+" {
+            PatternAt.Cursor -> Next(Source) -> Cursor -> PatternsParsed(Source) -> (
+                * Failure { Failure -> PatternsParsed }
+                * PatternsAt {
+                    List(PatternAt.Pattern)
+                        -> Joined(PatternsAt.Patterns)
+                        -> Patterns
+                        -> PatternsAt(PatternsAt.Cursor)
+                        -> PatternsParsed
+                }
+            )
+        }
+        * String {
+            List(PatternAt.Pattern)
+                -> Patterns
+                -> PatternsAt(PatternAt.Cursor)
+                -> PatternsParsed
+        }
+    )
 }
 
 Cursor * Source => PiecesParsed {
@@ -352,6 +428,7 @@ Cursor * Source => Plain {
         * None { Cursor }
         * Some<Byte> {
             Byte -> (
+                * 92 { Cursor -> Sum(2) -> Cursor -> Plain(Source) }
                 * 96 { Cursor }
                 * 123 {
                     Cursor -> Escaped(Source) -> (
@@ -363,6 +440,14 @@ Cursor * Source => Plain {
             )
         }
     )
+}
+
+ArgumentsAt * Named => StepParsed {
+    ArgumentsAt.Arguments
+        -> Method(Named)
+        -> Step
+        -> StepAt(ArgumentsAt.Cursor)
+        -> StepParsed
 }
 
 ArmsAt => StepParsed {
@@ -397,14 +482,29 @@ Cursor * Source => StepParsed {
             )
         }
         * "." {
-            Cursor
-                -> Next(Source)
-                -> Cursor
-                -> Spelled(Source)
-                -> Field
-                -> Step
-                -> StepAt(Cursor -> Next(Source) -> Cursor -> Next(Source) -> Cursor)
-                -> StepParsed
+            Cursor -> Next(Source) -> Cursor -> Next(Source) -> Cursor -> Glued(Source) -> (
+                * "(" {
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> ArgumentsParsed(Source)?
+                        -> StepParsed(Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> Named)
+                }
+                * String {
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Spelled(Source)
+                        -> Field
+                        -> Step
+                        -> StepAt(Cursor -> Next(Source) -> Cursor -> Next(Source) -> Cursor)
+                        -> StepParsed
+                }
+            )
         }
         * "?" { Try() -> Step -> StepAt(Cursor -> Next(Source) -> Cursor) -> StepParsed }
         * String { Cursor -> Failure(Source * Wanted("a step")) -> StepParsed }

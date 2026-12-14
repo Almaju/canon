@@ -31,20 +31,54 @@ Arguments => Rendered {
 Arrow * Parenthesized => Rendered {
     Parenthesized -> (
         * False {
-            `{Arrow.Inputs -> Names -> Rendered(Separator("*"))}=> {Arrow.Type -> Rendered}{{ {
-                Arrow.Body -> Rendered
-            }}} `
+            `{Arrow.Parameters -> Rendered}{Arrow.Inputs -> Names -> Rendered(Separator("*"))}=> {
+                Arrow.Type -> Rendered
+            }{{ {Arrow.Body -> Rendered}}} `
         }
         * True {
-            `( {Arrow.Inputs -> Names -> Rendered(Separator("*"))}) => {Arrow.Type -> Rendered}{{ {
-                Arrow.Body -> Rendered
-            }}} `
+            `{Arrow.Parameters -> Rendered}( {Arrow.Inputs -> Names -> Rendered(Separator("*"))}) => {
+                Arrow.Type -> Rendered
+            }{{ {Arrow.Body -> Rendered}}} `
         }
     )
 }
 
 Body => Rendered {
     Body -> Folded(Rendered("") * (Expr * Rendered) => Rendered { `{Rendered}{Expr -> Rendered}` })
+}
+
+Array => Rendered {
+    Array -> First -> (
+        * None { "" }
+        * Some<Datum> {
+            Array -> Skipped(1) -> Length -> Eq(0) -> (
+                * False { `{Datum -> Rendered}, {Array -> Skipped(1) -> Array -> Rendered}` }
+                * True { Datum -> Rendered }
+            )
+        }
+    )
+}
+
+Datum => Rendered {
+    Datum -> (
+        * Array { `[ {Array -> Rendered}] ` }
+        * Hole { Hole.Expr -> Rendered }
+        * Keyword { `{Keyword} ` }
+        * Negative { `- {Negative.Expr -> Rendered}` }
+        * Object { `{{ {Object -> Rendered}}} ` }
+    )
+}
+
+Object => Rendered {
+    Object -> First -> (
+        * None { "" }
+        * Some<Member> {
+            Object -> Skipped(1) -> Length -> Eq(0) -> (
+                * False { `{Member -> Rendered}, {Object -> Skipped(1) -> Object -> Rendered}` }
+                * True { Member -> Rendered }
+            )
+        }
+    )
 }
 
 Expr => Rendered {
@@ -61,11 +95,19 @@ Item => Rendered {
             Arrow
                 -> Rendered(
                     Arrow.Inputs
+                        -> Taken(1)
                         -> Filtered((Type) => Bool { Type.Types -> Length -> Gt(0) })
                         -> Length
                         -> Gt(0)
+                        -> Or(Arrow.Parameters -> Length -> Gt(0))
                         -> Parenthesized
                 )
+        }
+        * Import { `{Import.Named} <- {Import.Path} ` }
+        * Signature {
+            `{Signature.Named} = ( {Signature.Inputs -> Names -> Rendered(Separator("*"))}) => {
+                Signature.Type -> Rendered
+            }`
         }
         * Typedef {
             Typedef.Shape -> (
@@ -82,6 +124,10 @@ Item => Rendered {
 
 Items => Rendered {
     Items -> Folded(Rendered("") * (Item * Rendered) => Rendered { `{Rendered}{Item -> Rendered}` })
+}
+
+Member => Rendered {
+    `"{Member.Label}" : {Member.Datum -> Rendered}`
 }
 
 Names * Separator => Rendered {
@@ -105,24 +151,15 @@ Names * Separator => Rendered {
 
 Operand => Rendered {
     Operand -> (
+        * Array { `[ {Array -> Rendered}] ` }
         * Arrow { Arrow -> Rendered(True() -> Parenthesized) }
-        * Call { `{Call.Callee} ( {Call.Arguments -> Rendered}) ` }
+        * Call { `{Call.Type -> Rendered}( {Call.Arguments -> Rendered}) ` }
+        * Decimal { `{Decimal} ` }
+        * Markup { `{Markup -> Pieces -> Rendered} ` }
         * Number { `{Number} ` }
+        * Object { `{{ {Object -> Rendered}}} ` }
         * Quoted { `"{Quoted}" ` }
-        * Template {
-            `{
-                Template
-                    -> Folded(
-                        Rendered("`")
-                        * (Piece * Rendered) => Rendered {
-                            Piece -> (
-                                * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` }
-                                * Text { `{Rendered}{Text}` }
-                            )
-                        }
-                    )
-            }\` `
-        }
+        * Template { `\`{Template -> Pieces -> Rendered}\` ` }
         * Word { `{Word} ` }
     )
 }
@@ -142,6 +179,56 @@ Returned => Rendered {
     )
 }
 
+Parameter => Rendered {
+    Parameter.Bound -> (
+        * None { `{Parameter.Named} ` }
+        * Some<Type> { `{Parameter.Named} : {Type -> Rendered}` }
+    )
+}
+
+Parameters => Rendered {
+    Parameters -> First -> (
+        * None { "" }
+        * Some<Parameter> {
+            `< {
+                Parameters
+                    -> Skipped(1)
+                    -> Folded(
+                        Parameter -> Rendered
+                        * (Parameter * Rendered) => Rendered { `{Rendered}, {Parameter -> Rendered}` }
+                    )
+            }> `
+        }
+    )
+}
+
+Pieces => Rendered {
+    Pieces
+        -> Folded(
+            Rendered("")
+            * (Piece * Rendered) => Rendered {
+                Piece -> (
+                    * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` }
+                    * Text { `{Rendered}{Text}` }
+                )
+            }
+        )
+}
+
+Patterns => Rendered {
+    Patterns -> First -> (
+        * None { "" }
+        * Some<Pattern> {
+            Patterns -> Skipped(1) -> Length -> Eq(0) -> (
+                * False {
+                    `{Pattern -> Rendered}+ {Patterns -> Skipped(1) -> Patterns -> Rendered}`
+                }
+                * True { Pattern -> Rendered }
+            )
+        }
+    )
+}
+
 Raised = String
 
 Rendered = String
@@ -150,8 +237,8 @@ Step => Rendered {
     Step -> (
         * Call {
             Call.Arguments -> Length -> Eq(0) -> (
-                * False { `-> {Call.Callee} ( {Call.Arguments -> Rendered}) ` }
-                * True { `-> {Call.Callee} ` }
+                * False { `-> {Call.Type -> Rendered}( {Call.Arguments -> Rendered}) ` }
+                * True { `-> {Call.Type -> Rendered}` }
             )
         }
         * Field { `. {Field} ` }
@@ -161,13 +248,14 @@ Step => Rendered {
                     -> Folded(
                         Rendered("-> ( ")
                         * (Arm * Rendered) => Rendered {
-                            `{Rendered}* {Arm.Pattern -> Rendered}{Arm.Returned -> Rendered}{{ {
+                            `{Rendered}* {Arm.Patterns -> Rendered}{Arm.Returned -> Rendered}{{ {
                                 Arm.Body -> Rendered
                             }}} `
                         }
                     )
             }) `
         }
+        * Method { `. {Method.Named} ( {Method.Arguments -> Rendered}) ` }
         * Try { "? " }
     )
 }

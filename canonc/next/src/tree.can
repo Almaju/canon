@@ -4,6 +4,8 @@ ArrowParsed = ArrowAt + Failure
 
 Consumed = Failure + Past
 
+Ended = Int
+
 Failure = String
 
 IsName = Bool
@@ -20,6 +22,12 @@ NamesParsed = Failure + NamesAt
 
 Next = Int
 
+ParameterAt = Cursor * Parameter
+
+ParametersAt = Cursor * Parameters
+
+ParametersParsed = Failure + ParametersAt
+
 Past = Int
 
 Separator = String
@@ -30,7 +38,7 @@ Tree = Failure + Items
 
 Wanted = String
 
-Cursor * Source => ArrowParsed {
+Cursor * Parameters * Source => ArrowParsed {
     Cursor -> Spelled(Source) -> (
         * "(" {
             Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
@@ -38,7 +46,11 @@ Cursor * Source => ArrowParsed {
                 * NamesAt {
                     NamesAt.Cursor -> Consumed(Source * Wanted(")")) -> (
                         * Failure { Failure -> ArrowParsed }
-                        * Past { NamesAt.Names -> Inputs -> ArrowParsed(Source * Past -> Start) }
+                        * Past {
+                            NamesAt.Names
+                                -> Inputs
+                                -> ArrowParsed(Parameters * Source * Past -> Start)
+                        }
                     )
                 }
             )
@@ -49,14 +61,14 @@ Cursor * Source => ArrowParsed {
                 * NamesAt {
                     NamesAt.Names
                         -> Inputs
-                        -> ArrowParsed(Source * NamesAt.Cursor -> Start)
+                        -> ArrowParsed(Parameters * Source * NamesAt.Cursor -> Start)
                 }
             )
         }
     )
 }
 
-Inputs * Source * Start => ArrowParsed {
+Inputs * Parameters * Source * Start => ArrowParsed {
     Start -> Cursor -> Consumed(Source * Wanted("=>")) -> (
         * Failure { Failure -> ArrowParsed }
         * Past {
@@ -69,7 +81,7 @@ Inputs * Source * Start => ArrowParsed {
                             Past -> Cursor -> BodyParsed(Source) -> (
                                 * BodyAt {
                                     BodyAt.Body
-                                        -> Arrow(Inputs * TypeAt.Type)
+                                        -> Arrow(Inputs * Parameters * TypeAt.Type)
                                         -> ArrowAt(BodyAt.Cursor)
                                         -> ArrowParsed
                                 }
@@ -90,6 +102,18 @@ Cursor * Source * Wanted => Consumed {
     )
 }
 
+Cursor * Source => Ended {
+    Source -> ByteAt(Cursor) -> (
+        * None { Cursor }
+        * Some<Byte> {
+            Byte -> Le(32) -> (
+                * False { Cursor -> Sum(1) -> Cursor -> Ended(Source) }
+                * True { Cursor }
+            )
+        }
+    )
+}
+
 Cursor * Source * Wanted => Failure {
     `expected {Wanted} at byte {Cursor}, found {Cursor -> Spelled(Source)}`
 }
@@ -98,6 +122,7 @@ Cursor * Source => IsName {
     Cursor -> Offset -> Lexed(Source) -> (
         * Lexeme {
             Lexeme.Token -> (
+                * Decimal { False() }
                 * End { False() }
                 * Number { False() }
                 * Punct { False() }
@@ -118,14 +143,44 @@ ArrowAt => ItemParsed {
 
 Cursor * Source => ItemParsed {
     Cursor -> Spelled(Source) -> (
-        * "(" { Cursor -> ArrowParsed(Source)? -> ItemParsed }
+        * "(" { Cursor -> ArrowParsed(List() -> Parameters * Source)? -> ItemParsed }
+        * "<" {
+            Cursor
+                -> Next(Source)
+                -> Cursor
+                -> ParametersParsed(Source)?
+                -> ItemParsed(Source)
+        }
         * String {
             Cursor -> TypeParsed(Source) -> (
                 * Failure { Failure -> ItemParsed }
                 * TypeAt {
                     TypeAt.Cursor -> Spelled(Source) -> (
+                        * "<-" {
+                            TypeAt.Cursor
+                                -> Next(Source)
+                                -> Cursor
+                                -> Start(Source)
+                                -> Path(Source)
+                                -> Import(TypeAt.Type.Named)
+                                -> Item
+                                -> ItemAt(
+                                    TypeAt.Cursor
+                                        -> Next(Source)
+                                        -> Cursor
+                                        -> Start(Source)
+                                        -> Cursor
+                                        -> Ended(Source)
+                                        -> Cursor
+                                )
+                                -> ItemParsed
+                        }
                         * "=" { TypeAt -> ItemParsed(Source) }
-                        * String { Cursor -> ArrowParsed(Source)? -> ItemParsed }
+                        * String {
+                            Cursor
+                                -> ArrowParsed(List() -> Parameters * Source)?
+                                -> ItemParsed
+                        }
                     )
                 }
             )
@@ -134,31 +189,98 @@ Cursor * Source => ItemParsed {
 }
 
 Source * TypeAt => ItemParsed {
-    TypeAt.Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
-        * Failure { Failure -> ItemParsed }
-        * NamesAt {
-            NamesAt.Separator -> (
-                * "+" {
-                    NamesAt.Names
-                        -> Variants
-                        -> Shape
-                        -> Typedef(TypeAt.Type)
-                        -> Item
-                        -> ItemAt(NamesAt.Cursor)
-                        -> ItemParsed
+    TypeAt.Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+        * "(" {
+            TypeAt.Cursor -> Next(Source) -> Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+                * ")" {
+                    List()
+                        -> Inputs
+                        -> ItemParsed(
+                            TypeAt.Type.Named
+                            * Source
+                            * TypeAt.Cursor
+                                -> Next(Source)
+                                -> Cursor
+                                -> Next(Source)
+                                -> Cursor
+                                -> Next(Source)
+                                -> Start
+                        )
                 }
                 * String {
-                    NamesAt.Names
-                        -> Factors
-                        -> Shape
-                        -> Typedef(TypeAt.Type)
+                    TypeAt.Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> NamesParsed(Source) -> (
+                        * Failure { Failure -> ItemParsed }
+                        * NamesAt {
+                            NamesAt.Cursor -> Consumed(Source * Wanted(")")) -> (
+                                * Failure { Failure -> ItemParsed }
+                                * Past {
+                                    NamesAt.Names
+                                        -> Inputs
+                                        -> ItemParsed(TypeAt.Type.Named * Source * Past -> Start)
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+        * String {
+            TypeAt.Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
+                * Failure { Failure -> ItemParsed }
+                * NamesAt {
+                    NamesAt.Separator -> (
+                        * "+" {
+                            NamesAt.Names
+                                -> Variants
+                                -> Shape
+                                -> Typedef(TypeAt.Type)
+                                -> Item
+                                -> ItemAt(NamesAt.Cursor)
+                                -> ItemParsed
+                        }
+                        * String {
+                            NamesAt.Names
+                                -> Factors
+                                -> Shape
+                                -> Typedef(TypeAt.Type)
+                                -> Item
+                                -> ItemAt(NamesAt.Cursor)
+                                -> ItemParsed
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Inputs * Named * Source * Start => ItemParsed {
+    Start -> Cursor -> Consumed(Source * Wanted("=>")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past {
+            Past -> Cursor -> TypeParsed(Source) -> (
+                * Failure { Failure -> ItemParsed }
+                * TypeAt {
+                    TypeAt.Type
+                        -> Signature(Inputs * Named)
                         -> Item
-                        -> ItemAt(NamesAt.Cursor)
+                        -> ItemAt(TypeAt.Cursor)
                         -> ItemParsed
                 }
             )
         }
     )
+}
+
+ParametersAt * Source => ItemParsed {
+    ParametersAt.Cursor
+        -> ArrowParsed(ParametersAt.Parameters * Source)?
+        -> ItemParsed
 }
 
 Cursor * Source => NamesParsed {
@@ -199,10 +321,74 @@ Cursor * Source => Next {
     )
 }
 
+Cursor * Source => ParametersParsed {
+    Cursor -> IsName(Source) -> (
+        * False { Cursor -> Failure(Source * Wanted("a parameter")) -> ParametersParsed }
+        * True {
+            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+                * ":" {
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> TypeParsed(Source) -> (
+                        * Failure { Failure -> ParametersParsed }
+                        * TypeAt {
+                            TypeAt.Type
+                                -> Some
+                                -> Bound
+                                -> Parameter(Cursor -> Spelled(Source) -> Named)
+                                -> ParameterAt(TypeAt.Cursor)
+                                -> ParametersParsed(Source)
+                        }
+                    )
+                }
+                * String {
+                    None()
+                        -> Bound
+                        -> Parameter(Cursor -> Spelled(Source) -> Named)
+                        -> ParameterAt(Cursor -> Next(Source) -> Cursor)
+                        -> ParametersParsed(Source)
+                }
+            )
+        }
+    )
+}
+
+ParameterAt * Source => ParametersParsed {
+    ParameterAt.Cursor -> Spelled(Source) -> (
+        * "," {
+            ParameterAt.Cursor -> Next(Source) -> Cursor -> ParametersParsed(Source) -> (
+                * Failure { Failure -> ParametersParsed }
+                * ParametersAt {
+                    List(ParameterAt.Parameter)
+                        -> Joined(ParametersAt.Parameters)
+                        -> Parameters
+                        -> ParametersAt(ParametersAt.Cursor)
+                        -> ParametersParsed
+                }
+            )
+        }
+        * ">" {
+            List(ParameterAt.Parameter)
+                -> Parameters
+                -> ParametersAt(ParameterAt.Cursor -> Next(Source) -> Cursor)
+                -> ParametersParsed
+        }
+        * String { ParameterAt.Cursor -> Failure(Source * Wanted(", or >")) -> ParametersParsed }
+    )
+}
+
+Source * Start => Path {
+    Source -> Substring(Start -> From * Start -> Cursor -> Ended(Source) -> Difference(1) -> To)
+}
+
 Cursor * Source => Spelled {
     Cursor -> Offset -> Lexed(Source) -> (
         * Lexeme {
             Lexeme.Token -> (
+                * Decimal { Decimal }
                 * End { "" }
                 * Number { Number -> String }
                 * Punct { Punct }

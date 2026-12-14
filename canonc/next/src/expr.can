@@ -1,14 +1,20 @@
 Arguments = List<Expr>
 
-Arm = Body * Pattern * Returned
+Arm = Body * Patterns * Returned
 
 Arms = List<Arm>
 
+Array = List<Datum>
+
 Body = List<Expr>
 
-Call = Arguments * Callee
+Call = Arguments * Type
 
-Callee = String
+Datum = Array
+  + Hole
+  + Keyword
+  + Negative
+  + Object
 
 Expr = Operand * Steps
 
@@ -16,11 +22,29 @@ Field = String
 
 Hole = Expr
 
+Keyword = String
+
+Label = String
+
+Markup = Pieces
+
 Match = Arms
 
-Operand = Arrow
+Member = Datum * Label
+
+Method = Arguments * Named
+
+Negative = Expr
+
+Object = List<Member>
+
+Operand = Array
+  + Arrow
   + Call
+  + Decimal
+  + Markup
   + Number
+  + Object
   + Quoted
   + Template
   + Word
@@ -28,6 +52,8 @@ Operand = Arrow
 Pattern = Number
   + Quoted
   + Variant
+
+Patterns = List<Pattern>
 
 Piece = Hole + Text
 
@@ -38,6 +64,7 @@ Returned = Option<Type>
 Step = Call
   + Field
   + Match
+  + Method
   + Try
 
 Steps = List<Step>
