@@ -83,7 +83,10 @@ Month * Doy * Era * Mp * Yoe => Date {
                 -> Year
                 -> Civil(
                     Month
-                    * Doy -> Difference(Mp -> Product(153) -> Sum(2) -> Quotient(5)) -> Sum(1) -> Day
+                    * Doy
+                        -> Difference(Mp -> Product(153) -> Sum(2) -> Quotient(5))
+                        -> Sum(1)
+                        -> Day
                 )
         }
         * True {
@@ -93,7 +96,10 @@ Month * Doy * Era * Mp * Yoe => Date {
                 -> Year
                 -> Civil(
                     Month
-                    * Doy -> Difference(Mp -> Product(153) -> Sum(2) -> Quotient(5)) -> Sum(1) -> Day
+                    * Doy
+                        -> Difference(Mp -> Product(153) -> Sum(2) -> Quotient(5))
+                        -> Sum(1)
+                        -> Day
                 )
         }
     )

@@ -37,7 +37,14 @@ From * String * To => EscapedHtmlSpan {
                 * False {
                     From
                         -> EscapedHtmlSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> EscapedHtmlSpan(String * To))
+                        -> Joined(
+                            From
+                                -> Sum(To)
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                                -> EscapedHtmlSpan(String * To)
+                        )
                         -> Html
                 }
                 * True { String -> ByteAt(From) -> EscapedHtmlByte }

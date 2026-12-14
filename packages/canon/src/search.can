@@ -23,7 +23,11 @@ String^2 => EndsWith {
             Checked(0)
                 -> Matches(
                     String.2 -> Pattern
-                    * String.1 -> Length -> Difference(String.2 -> Length) -> Sum(1) -> Position
+                    * String.1
+                        -> Length
+                        -> Difference(String.2 -> Length)
+                        -> Sum(1)
+                        -> Position
                     * String.1
                 )
                 -> EndsWith

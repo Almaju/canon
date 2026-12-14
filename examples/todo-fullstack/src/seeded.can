@@ -1,7 +1,10 @@
 Seeded = Wire
 
 Unit => Seeded {
-    List(False() -> Todo(Title("load todos from the canon server")) * False() -> Todo(Title("write a todo of your own")))
+    List(
+        False() -> Todo(Title("load todos from the canon server"))
+        * False() -> Todo(Title("write a todo of your own"))
+    )
         -> Todos
         -> Wire
 }

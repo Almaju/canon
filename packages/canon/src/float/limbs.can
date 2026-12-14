@@ -69,13 +69,43 @@ Limbs * LimbsAdd => Limbs {
                 * None { LimbsAdd.LimbCarry -> Limbs }
                 * Some<Int> {
                     List(Int -> Sum(LimbsAdd.LimbCarry) -> Remainder(LimbBase()))
-                        -> Joined(Limbs -> LimbsAdd(Int -> Sum(LimbsAdd.LimbCarry) -> Quotient(LimbBase()) -> LimbCarry * LimbsAdd.LimbIndex -> Sum(1) -> LimbIndex * LimbsAdd.LimbsPlus))
+                        -> Joined(
+                            Limbs
+                                -> LimbsAdd(
+                                    Int
+                                        -> Sum(LimbsAdd.LimbCarry)
+                                        -> Quotient(LimbBase())
+                                        -> LimbCarry
+                                    * LimbsAdd.LimbIndex
+                                        -> Sum(1)
+                                        -> LimbIndex
+                                    * LimbsAdd.LimbsPlus
+                                )
+                        )
                 }
             )
         }
         * Some<Int> {
-            List(Int -> Sum(LimbsAdd.LimbIndex -> Limb(LimbsAdd.LimbsPlus)) -> Sum(LimbsAdd.LimbCarry) -> Remainder(LimbBase()))
-                -> Joined(Limbs -> LimbsAdd(Int -> Sum(LimbsAdd.LimbIndex -> Limb(LimbsAdd.LimbsPlus)) -> Sum(LimbsAdd.LimbCarry) -> Quotient(LimbBase()) -> LimbCarry * LimbsAdd.LimbIndex -> Sum(1) -> LimbIndex * LimbsAdd.LimbsPlus))
+            List(
+                Int
+                    -> Sum(LimbsAdd.LimbIndex -> Limb(LimbsAdd.LimbsPlus))
+                    -> Sum(LimbsAdd.LimbCarry)
+                    -> Remainder(LimbBase())
+            )
+                -> Joined(
+                    Limbs
+                        -> LimbsAdd(
+                            Int
+                                -> Sum(LimbsAdd.LimbIndex -> Limb(LimbsAdd.LimbsPlus))
+                                -> Sum(LimbsAdd.LimbCarry)
+                                -> Quotient(LimbBase())
+                                -> LimbCarry
+                            * LimbsAdd.LimbIndex
+                                -> Sum(1)
+                                -> LimbIndex
+                            * LimbsAdd.LimbsPlus
+                        )
+                )
         }
     )
 }
@@ -88,8 +118,26 @@ Limbs * LimbsMultiply => Limbs {
     Limbs -> At(LimbsMultiply.LimbIndex) -> (
         * None { LimbsMultiply.LimbCarry -> Limbs }
         * Some<Int> {
-            List(Int -> Product(LimbsMultiply.LimbFactor) -> Sum(LimbsMultiply.LimbCarry) -> Remainder(LimbBase()))
-                -> Joined(Limbs -> LimbsMultiply(Int -> Product(LimbsMultiply.LimbFactor) -> Sum(LimbsMultiply.LimbCarry) -> Quotient(LimbBase()) -> LimbCarry * LimbsMultiply.LimbFactor * LimbsMultiply.LimbIndex -> Sum(1) -> LimbIndex))
+            List(
+                Int
+                    -> Product(LimbsMultiply.LimbFactor)
+                    -> Sum(LimbsMultiply.LimbCarry)
+                    -> Remainder(LimbBase())
+            )
+                -> Joined(
+                    Limbs
+                        -> LimbsMultiply(
+                            Int
+                                -> Product(LimbsMultiply.LimbFactor)
+                                -> Sum(LimbsMultiply.LimbCarry)
+                                -> Quotient(LimbBase())
+                                -> LimbCarry
+                            * LimbsMultiply.LimbFactor
+                            * LimbsMultiply.LimbIndex
+                                -> Sum(1)
+                                -> LimbIndex
+                        )
+                )
         }
     )
 }
@@ -107,12 +155,39 @@ Limbs * LimbsReduce => Limbs {
                 -> Difference(LimbsReduce.LimbBorrow)
                 -> Lt(0) -> (
                 * False {
-                    List(Int -> Difference(LimbsReduce.LimbIndex -> Limb(LimbsReduce.LimbsMinus)) -> Difference(LimbsReduce.LimbBorrow))
-                        -> Joined(Limbs -> LimbsReduce(LimbBorrow(0) * LimbsReduce.LimbIndex -> Sum(1) -> LimbIndex * LimbsReduce.LimbsMinus))
+                    List(
+                        Int
+                            -> Difference(LimbsReduce.LimbIndex -> Limb(LimbsReduce.LimbsMinus))
+                            -> Difference(LimbsReduce.LimbBorrow)
+                    )
+                        -> Joined(
+                            Limbs
+                                -> LimbsReduce(
+                                    LimbBorrow(0)
+                                    * LimbsReduce.LimbIndex
+                                        -> Sum(1)
+                                        -> LimbIndex
+                                    * LimbsReduce.LimbsMinus
+                                )
+                        )
                 }
                 * True {
-                    List(Int -> Difference(LimbsReduce.LimbIndex -> Limb(LimbsReduce.LimbsMinus)) -> Difference(LimbsReduce.LimbBorrow) -> Sum(LimbBase()))
-                        -> Joined(Limbs -> LimbsReduce(LimbBorrow(1) * LimbsReduce.LimbIndex -> Sum(1) -> LimbIndex * LimbsReduce.LimbsMinus))
+                    List(
+                        Int
+                            -> Difference(LimbsReduce.LimbIndex -> Limb(LimbsReduce.LimbsMinus))
+                            -> Difference(LimbsReduce.LimbBorrow)
+                            -> Sum(LimbBase())
+                    )
+                        -> Joined(
+                            Limbs
+                                -> LimbsReduce(
+                                    LimbBorrow(1)
+                                    * LimbsReduce.LimbIndex
+                                        -> Sum(1)
+                                        -> LimbIndex
+                                    * LimbsReduce.LimbsMinus
+                                )
+                        )
                 }
             )
         }
@@ -169,7 +244,9 @@ LimbIndex * LimbsBelow * Limbs^2 => LimbsBelowFrom {
                         -> Sum(1)
                         -> LimbIndex
                         -> LimbsBelowFrom(
-                            Int -> Lt(LimbIndex -> Limb(Limbs.2)) -> LimbsBelow
+                            Int
+                                -> Lt(LimbIndex -> Limb(Limbs.2))
+                                -> LimbsBelow
                             * Limbs.1
                             * Limbs.2
                         )

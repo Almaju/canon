@@ -300,7 +300,15 @@ Unit => Notes {
                                     Execute.QueryResult.Rows
                                         -> Folded(
                                             Line("")
-                                            * (Line * RowResult) => Line { RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` }) }
+                                            * (Line * RowResult) => Line {
+                                                RowResult
+                                                    -> Folded(
+                                                        Line
+                                                        * (Line * Value) => Line {
+                                                            `{Line}{Value -> Line};`
+                                                        }
+                                                    )
+                                            }
                                         )
                                 }
                             )

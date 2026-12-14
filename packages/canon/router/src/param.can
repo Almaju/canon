@@ -14,8 +14,13 @@ Pairs * Key<String> => Option<Param> {
                         * True {
                             String
                                 -> Substring(
-                                    Key -> Length -> Sum(2) -> From
-                                    * String -> Length -> To
+                                    Key
+                                        -> Length
+                                        -> Sum(2)
+                                        -> From
+                                    * String
+                                        -> Length
+                                        -> To
                                 )
                                 -> Param
                                 -> Some

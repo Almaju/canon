@@ -83,10 +83,15 @@ The full rule, case by case:
   builtins migrate to stdlib newtypes (`Maximum(3 * 5)` already
   constructs).
 - **Zero-input calls stay prefix** -- `Now()`, `Map<String, Int>()`, `None()`.
-- **A wide product argument wraps, one component per line.** A `*`
+- **Lines hold 100 columns.** Past that, a chain breaks before each
+  `->`, a call's arguments open onto their own lines, a lambda's body
+  breaks like a declaration's, and a dispatch's arms each take a line.
+  A lone literal never moves: there is nothing in it to break at.
+- **A wide argument wraps, one component per line.** A `*`
   continuation may open a line inside a call's parentheses; the
   formatter puts it there when the single line would overflow, and
-  leaves it inline when it fits:
+  leaves it inline when it fits. Each component is formatted as an
+  expression of its own, so a chain or a lambda inside it breaks too:
 
   ```text
   Model.Jobs

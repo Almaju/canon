@@ -153,7 +153,13 @@ Step = Counter * Line
 
 Unit => Program {
     Counter(1)
-        -> Unfolded((Counter) => Option<Step> { Line(`{Counter}`) -> Step(Counter -> Sum(1) -> Counter) -> Some })
+        -> Unfolded(
+            (Counter) => Option<Step> {
+                Line(`{Counter}`)
+                    -> Step(Counter -> Sum(1) -> Counter)
+                    -> Some
+            }
+        )
         -> Taken(3)
         -> String
         -> Print

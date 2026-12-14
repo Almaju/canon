@@ -24,6 +24,11 @@ Parts => Reply {
     Parts
         -> Folded(
             Reply("")
-            * (Part * Reply) => Reply { Part.Text -> ( * None { Reply } * Some<String> { Reply -> Joined(String) }) }
+            * (Part * Reply) => Reply {
+                Part.Text -> (
+                    * None { Reply }
+                    * Some<String> { Reply -> Joined(String) }
+                )
+            }
         )
 }

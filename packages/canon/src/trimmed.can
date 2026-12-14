@@ -18,8 +18,14 @@ String => Trimmed {
         * False {
             String
                 -> Substring(
-                    Position(1) -> TrimmedFrom(String) -> From
-                    * String -> Length -> Position -> TrimmedTo(String) -> To
+                    Position(1)
+                        -> TrimmedFrom(String)
+                        -> From
+                    * String
+                        -> Length
+                        -> Position
+                        -> TrimmedTo(String)
+                        -> To
                 )
         }
         * True { "" }
