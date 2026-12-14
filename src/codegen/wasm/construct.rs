@@ -519,9 +519,21 @@ impl<'m> WasmGen<'m> {
             // produced — read it off the callee's registered result type,
             // so a command applied to an unwrapped value (`box -> Lid(2)?
             // -> Lid(3)?`) still finds its receiver's type.
-            Expr::Try { inner, .. } => match self.callee_info(inner)?.result_ty {
-                Ty::NamedPtrOf(_, ok, _) => Some(ok),
-                _ => None,
+            // A builtin read (`list -> At(2)?`, `text -> ByteAt(1)?`) has
+            // no callee: its payload is the list's element, or a `Byte`.
+            Expr::Try { inner, .. } => match self.callee_info(inner).map(|i| i.result_ty) {
+                Some(Ty::NamedPtrOf(_, ok, _)) => Some(ok),
+                Some(_) => None,
+                None => match inner.as_ref() {
+                    Expr::MethodCall {
+                        receiver, method, ..
+                    } => match method.name.as_str() {
+                        "At" | "First" => self.list_elem_name(receiver),
+                        "ByteAt" => Some("Byte".to_string()),
+                        _ => None,
+                    },
+                    _ => None,
+                },
             },
             _ => self.infer_static_type_name(expr),
         }

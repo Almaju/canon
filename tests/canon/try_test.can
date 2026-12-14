@@ -2,7 +2,11 @@ Even = Bool
 
 Halved = Int
 
+Name = String
+
 NoneExitsThroughTheReturnTypesConstructor = TestResult
+
+ReadUnwrapsIntoTheNextCallsInput = TestResult
 
 SomeContinuesPastTheTry = TestResult
 
@@ -22,9 +26,27 @@ Int => Option<Halved> {
     )
 }
 
+None => Name {
+    ""
+}
+
+String => Name {
+    String
+        -> Split(Separator(" "))
+        -> At(2)?
+        -> Split(Separator("<"))
+        -> First?
+}
+
 Unit => NoneExitsThroughTheReturnTypesConstructor {
     Even(3)
         -> Not
+        -> TestResult
+}
+
+Unit => ReadUnwrapsIntoTheNextCallsInput {
+    Name("struct Pair<T> {")
+        -> Eq("Pair")
         -> TestResult
 }
 
