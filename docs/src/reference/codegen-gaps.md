@@ -18,13 +18,14 @@ pin both to this page, so the list stays in one place.
 
 A binding's result is read back from its WIT, whatever it nests:
 scalars of every width, strings, resource handles, lists, options,
-results, records, variants and enums land in Canon's own layout, so
+results, records, variants, enums, and lists of tuples whose parts
+share one type (each a named `T^N`) land in Canon's own layout, so
 `Result<List<Row>, Error>` from a database interface dispatches like any
 Canon value. Its parameters are a scalar, a string, a handle, or a list
 of any value a result can be, written out in the WIT's layout (a
 statement's `list<value>` of a variant, a `list<u8>`). A binding past
-either — a record, option or variant parameter outside a list, a tuple,
-flags or `char` anywhere — is rejected.
+either — a record, option or variant parameter outside a list, a tuple
+of mixed types, flags or `char` anywhere — is rejected.
 
 ## fused and stream-carrying bindings in the `wasi:http/service` world
 

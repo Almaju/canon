@@ -865,7 +865,7 @@ pub struct CodegenGap {
 
 /// A binding whose WIT parameter the extern lowering can't pass (a
 /// record, option or variant, a list of narrow elements) or whose result
-/// it can't read back (a tuple, flags, `char`).
+/// it can't read back (a tuple of mixed types, flags, `char`).
 pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
     title: "binding parameters and results beyond the lowered shapes",
 };

@@ -29,6 +29,7 @@ const HOSTED: &[&str] = &[
     "$root.[waitable-set-wait]",
     "[export]wasi:cli/run@0.3.3.[task-return]run",
     "wasi:cli/environment@0.3.3.get-arguments",
+    "wasi:cli/environment@0.3.3.get-environment",
     "wasi:cli/environment@0.3.3.get-initial-cwd",
     "wasi:cli/exit@0.3.3.exit-with-code",
     "wasi:cli/stdin@0.3.3.[future-drop-readable-1]read-via-stream",

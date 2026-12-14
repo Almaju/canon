@@ -1,0 +1,20 @@
+EnvironmentVariable = String
+
+EnvironmentVariableName = String
+
+GetEnvironmentItem => EnvironmentVariable {
+    GetEnvironmentItem.2
+}
+
+String => Option<EnvironmentVariable> {
+    GetEnvironment()
+        -> Filtered((GetEnvironmentItem) => Bool { GetEnvironmentItem -> EnvironmentVariableName -> Eq(String) })
+        -> At(1) -> (
+        * None { None() }
+        * Some<GetEnvironmentItem> { GetEnvironmentItem -> EnvironmentVariable -> Some }
+    )
+}
+
+GetEnvironmentItem => EnvironmentVariableName {
+    GetEnvironmentItem.1
+}

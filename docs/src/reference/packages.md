@@ -46,32 +46,24 @@ canon add canon/anthropic
 ```
 
 ```canon
-ApiKey <- anthropic
 Claude <- anthropic
 Prompt <- anthropic
 Reply <- anthropic
 
 Unit => Program {
-    GetArguments() -> At(1) -> (
-        * None { Err("usage: canon run . <api-key>") }
-        * Some<String> {
-            String
-                -> ApiKey
-                -> Reply(Claude("claude-opus-5-5") * Prompt("Write a haiku about WebAssembly"))?
-                -> Print
-            Ok()
-        }
-    )
+    Claude("claude-opus-5-5")
+        -> Reply(Prompt("Write a haiku about WebAssembly"))?
+        -> Print
+    Ok()
 }
 ```
 
-`apiKey -> Reply(Claude(model) * Prompt(text))?` sends one user message
-to the [Messages API](https://platform.claude.com/docs/en/api/messages) and
-answers with the text of the reply, every text block joined. A failed
-request is the `HttpError` text (`HTTP 401: …` with the API's error
-body), and a refused answer is an error too. The key comes in as a
-value: Canon cannot read environment variables yet, so the example
-takes it as the program's first argument.
+`Claude(model) -> Reply(Prompt(text))?` sends one user message to the
+[Messages API](https://platform.claude.com/docs/en/api/messages) with
+the key in `ANTHROPIC_API_KEY`, and answers with the text of the reply,
+every text block joined. An unset key, a failed request (the
+`HttpError` text, `HTTP 401: …` with the API's error body) and a
+refused answer are errors.
 
 ## `canon/encoding` — Base64 and hex
 
@@ -102,6 +94,31 @@ the validating direction: tag the received text (`Base64(s)` /
 characters outside the alphabet, or padding before the end are the
 module's `MalformedBase64` / `MalformedHex` error. Uppercase hex
 digits decode fine; encoding always emits lowercase.
+
+## `canon/openai` — OpenAI
+
+```sh
+canon add canon/openai
+```
+
+```canon
+Gpt <- openai
+Prompt <- openai
+Reply <- openai
+
+Unit => Program {
+    Gpt("gpt-6.3-astra")
+        -> Reply(Prompt("Write a haiku about WebAssembly"))?
+        -> Print
+    Ok()
+}
+```
+
+`Gpt(model) -> Reply(Prompt(text))?` sends the text to the
+[Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+with the key in `OPENAI_API_KEY`, and answers with every `output_text`
+joined. An unset key, a failed request, a refusal (its text is the
+error) and a response that did not complete are errors.
 
 ## `canon/prng` — seeded pseudo-random numbers
 

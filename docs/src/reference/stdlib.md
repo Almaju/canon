@@ -73,6 +73,20 @@ fields. `Weekday` is ISO — Monday is `1`, Sunday is `7`. `Hour` /
 `Minute` / `Second` are the wall-clock time of day, in UTC like
 everything else here.
 
+## Environment: `EnvironmentVariable`
+
+```canon
+Unit => Program {
+    EnvironmentVariable("HOME")
+        -> Required("HOME is not set")?
+        -> Print
+    Ok()
+}
+```
+
+`EnvironmentVariable(name)` is the variable's value, or `None` when it
+is unset, read from `wasi:cli/environment`'s `get-environment`.
+
 ## Standard input: `Stdin`
 
 ```canon

@@ -1,0 +1,13 @@
+Parts = List<Part>
+
+Answer => Parts {
+    Answer.Output
+        -> Folded(List() -> Parts * (Item * Parts) => Parts { Parts -> Joined(Item -> Parts) })
+}
+
+Item => Parts {
+    Item.Content -> (
+        * None { List() }
+        * Some<Parts> { Parts }
+    )
+}
