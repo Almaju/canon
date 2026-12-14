@@ -36,6 +36,47 @@ struct State {
     table: ResourceTable,
     http: WasiHttpCtx,
     http_hooks: CanonHttpHooks,
+    heap: Heap,
+}
+
+/// The limit on a store's memory, and the one error for passing it:
+/// a heap that cannot grow is "out of memory", not the out-of-bounds
+/// access the failed growth would otherwise end in. Without a `limit`,
+/// the ceiling is what wasm32 can address, 4 GiB.
+struct Heap {
+    limit: Option<usize>,
+}
+
+impl wasmtime::ResourceLimiter for Heap {
+    fn memory_growing(
+        &mut self,
+        _current: usize,
+        desired: usize,
+        maximum: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        match self.limit.or(maximum) {
+            Some(limit) if desired > limit => {
+                wasmtime::bail!(
+                    "out of memory: the heap would grow past {} MiB",
+                    limit >> 20
+                )
+            }
+            _ => Ok(true),
+        }
+    }
+
+    fn memory_grow_failed(&mut self, _error: wasmtime::Error) -> wasmtime::Result<()> {
+        wasmtime::bail!("out of memory: the heap would grow past 4096 MiB")
+    }
+
+    fn table_growing(
+        &mut self,
+        _current: usize,
+        desired: usize,
+        maximum: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        Ok(maximum.is_none_or(|max| desired <= max))
+    }
 }
 
 impl WasiView for State {
@@ -70,6 +111,7 @@ impl State {
             table: ResourceTable::new(),
             http: WasiHttpCtx::new(),
             http_hooks: CanonHttpHooks,
+            heap: Heap { limit: None },
         }
     }
 }
@@ -189,6 +231,7 @@ async fn run_cli_component(
     args: &[&str],
 ) -> wasmtime::Result<i32> {
     let mut store = Store::new(engine, build_state(args));
+    store.limiter(|state| &mut state.heap);
     let component = Component::new(engine, bytes)
         .map_err(|e| wasmtime::Error::msg(format!("invalid wasm component: {e:?}")))?;
 
@@ -410,6 +453,7 @@ async fn serve_connection(
     // semantics wasi:http components expect (request resource owned by
     // a single invocation).
     let mut store = Store::new(&engine, build_state(&[]));
+    store.limiter(|state| &mut state.heap);
     // `Service` is not `Clone`, but its methods take `&self` and the
     // hyper service closure needs to be reusable across keep-alive
     // requests, so we own it through an `Arc`.

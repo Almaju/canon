@@ -1,0 +1,11 @@
+Segment = String
+
+Unit => Program {
+    Segment("a") -> Eq("a") -> (
+        * False => Segment { Segment("no") }
+        * True => Segment { Segment("yes") }
+    ) -> (
+        * Segment => Segment { `{Segment}!` }
+    ) -> Print
+    Ok()
+}

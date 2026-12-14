@@ -1,0 +1,20 @@
+Dedent = Indent
+
+Indent = Int
+
+Shown = String
+
+Dedent => Shown {
+    Dedent.Indent
+        -> Sum(1)
+        -> String
+}
+
+Unit => Program {
+    Indent(4)
+        -> Dedent
+        -> Shown
+        -> Print
+    "after" -> Print
+    Ok()
+}

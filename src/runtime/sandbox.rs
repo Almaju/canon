@@ -6,8 +6,8 @@
 //! arguments, and a stdout captured for the caller. The limits are
 //! Canon's, fixed: 256 MiB of memory, 4 MiB of output, five seconds, a
 //! 64 MiB stack (a Canon command recurses where others loop). A trap,
-//! the time running out or an output past its limit is the run's `Err`,
-//! never the caller's.
+//! the time or the memory running out, or an output past its limit is
+//! the run's `Err`, never the caller's.
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -15,11 +15,11 @@ use std::time::Duration;
 use wasmtime::component::{
     Component, ComponentType, Lift, Linker, Lower, Resource, ResourceTable, ResourceType,
 };
-use wasmtime::{Config, Engine, Store, StoreLimits, StoreLimitsBuilder, Trap};
+use wasmtime::{Config, Engine, Store, Trap};
 use wasmtime_wasi::p2::pipe::MemoryOutputPipe;
 use wasmtime_wasi::{I32Exit, WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
-use super::State;
+use super::{Heap, State};
 
 const INTERFACE: &str = "canon:sandbox/command@0.1.0";
 const MEMORY: usize = 256 << 20;
@@ -41,7 +41,7 @@ struct Output {
 struct Sandboxed {
     ctx: WasiCtx,
     table: ResourceTable,
-    limits: StoreLimits,
+    heap: Heap,
 }
 
 impl WasiView for Sandboxed {
@@ -104,10 +104,12 @@ async fn run(component: Component, args: Vec<String>) -> Result<Output, String> 
         Sandboxed {
             ctx,
             table: ResourceTable::new(),
-            limits: StoreLimitsBuilder::new().memory_size(MEMORY).build(),
+            heap: Heap {
+                limit: Some(MEMORY),
+            },
         },
     );
-    store.limiter(|sandboxed| &mut sandboxed.limits);
+    store.limiter(|sandboxed| &mut sandboxed.heap);
     store.set_epoch_deadline(DEADLINE);
     let outcome = match run_export(&component) {
         Some(name) if name.starts_with("wasi:cli/run@0.3") => {
@@ -126,7 +128,7 @@ async fn run(component: Component, args: Vec<String>) -> Result<Output, String> 
                     return Err("out of time: a run may last five seconds".to_string());
                 }
                 Some(trap) => return Err(trap.to_string()),
-                None => return Err(err.to_string()),
+                None => return Err(err.root_cause().to_string()),
             },
         },
     };

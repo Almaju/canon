@@ -1134,25 +1134,21 @@ fn emit_chain_multi(chain: &[ChainPart], indent: usize) -> String {
             out.push_str(&before_str);
         }
 
-        // ── Dispatch ──
-        if let ChainPart::Dispatch { arms } = &chain[dpos] {
-            let arm_pad = "    ".repeat(indent + 1);
-            let close_pad = "    ".repeat(indent);
-            out.push_str(" -> (\n");
-            for arm in arms.iter() {
-                out.push_str(&arm_pad);
-                out.push_str("* ");
-                out.push_str(&emit_arm(arm, indent + 1));
-                out.push('\n');
-            }
-            out.push_str(&close_pad);
-            out.push(')');
-        }
-
-        // ── Post-dispatch ──
-        let after = &chain[dpos + 1..];
-        for part in after {
+        // ── Dispatch, then what follows it, a further dispatch included ──
+        for part in &chain[dpos..] {
             match part {
+                ChainPart::Dispatch { arms } => {
+                    let arm_pad = "    ".repeat(indent + 1);
+                    out.push_str(" -> (\n");
+                    for arm in arms.iter() {
+                        out.push_str(&arm_pad);
+                        out.push_str("* ");
+                        out.push_str(&emit_arm(arm, indent + 1));
+                        out.push('\n');
+                    }
+                    out.push_str(&"    ".repeat(indent));
+                    out.push(')');
+                }
                 ChainPart::Method {
                     method,
                     type_args,
@@ -1161,7 +1157,7 @@ fn emit_chain_multi(chain: &[ChainPart], indent: usize) -> String {
                     emit_method(&mut out, method, type_args, args, false, indent);
                 }
                 ChainPart::Try => out.push('?'),
-                _ => {}
+                ChainPart::Base(_) => unreachable!("a chain's base comes first"),
             }
         }
     } else {

@@ -252,9 +252,9 @@ Unit => Program {
 `List<String>` (both `= String`, so the separator is tagged); adjacent
 separators leave an empty element, and a string with no separator is a
 one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`ByteAt` and `Substring`; a long input is halved at a separator near its middle and
-each half split on its own, so a 600 KB source file costs a few
-`O(n log n)` copies rather than a quadratic one.
+`ByteAt` and `Substring`, and linear: a `Substring` is a view of the
+bytes it slices, and a list appended to where it ends grows in place,
+so a split allocates each piece once and copies no text.
 
 ## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
 

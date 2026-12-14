@@ -318,14 +318,12 @@ impl<'m> WasmGen<'m> {
             // ── String substring ────────────────────────────────────
             //
             // `s.substring(start, end)` returns the 1-based, inclusive
-            // slice `[start, end]` as a fresh String — `substring(1, 4)`
+            // slice `[start, end]` — `substring(1, 4)`
             // is the first four bytes, pairing with 1-based `byteAt`.
             // Internally start is shifted down once and the old
             // half-open arithmetic does the rest (`len = end - (start-1)`).
-            // Allocates a new buffer and copies the bytes — the result
-            // is independent of the receiver's lifetime (heap is
-            // bump-allocated, so neither outlives the other; copying
-            // makes mutation safe if it ever lands).
+            // The slice is a view into the receiver's bytes: strings are
+            // immutable and the arena frees nothing, so nothing is copied.
             ("substring", _) if recv_ty.is_str_like() && substring_bounds(args).is_some() => {
                 // The bounds arrive either as a `From * To` product (the
                 // canonical, positionless form — alphabetical order puts
@@ -374,33 +372,12 @@ impl<'m> WasmGen<'m> {
                     f.instruction(&Instruction::Select);
                     f.instruction(&Instruction::LocalSet(value));
                 }
-                // src = ptr + start
+                // Return (ptr + start, end - start).
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
                 f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.rbool())); // src
-                                                                      // new_len = end - start (preserved in str_scratch_ptr for
-                                                                      // the final return push; the copy loop will clobber rlen).
-                                                                      // Uses `str_scratch_ptr` (not `arm_payload_ptr`) so a
-                                                                      // `substring` call inside a dispatch arm body doesn't
-                                                                      // corrupt the bound payload.
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
                 f.instruction(&Instruction::I32Sub);
-                f.instruction(&Instruction::LocalSet(scope.str_scratch_ptr()));
-                // result_ptr = alloc(new_len)
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr()));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
-                // Copy loop locals: dst → rptr, src → rbool (already set),
-                // n → rlen (decremented to 0 by the loop).
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalSet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr()));
-                f.instruction(&Instruction::LocalSet(scope.rlen()));
-                self.emit_byte_copy_loop(scope, f);
-                // Return (result_ptr, new_len).
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr()));
                 Ty::Str
             }
             // ── String eq ───────────────────────────────────────────────────────────────
