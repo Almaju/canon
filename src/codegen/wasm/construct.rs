@@ -270,7 +270,9 @@ impl<'m> WasmGen<'m> {
                         let builds_itself = |info: &FuncInfo| {
                             info.input_types.len() != flat.len()
                                 && match self.type_defs.get(name) {
-                                    Some(TypeExpr::Repeat { count, .. }) => *count as usize == flat.len(),
+                                    Some(TypeExpr::Repeat { count, .. }) => {
+                                        *count as usize == flat.len()
+                                    }
                                     Some(TypeExpr::Product { .. }) => {
                                         self.product_field_layout(name).len() == flat.len()
                                     }
