@@ -15,9 +15,9 @@ Database * Host * Password * Port * User => Result<Postgres, PostgresError> {
             Socket
                 -> Postgres
                 -> Frames(
-                    Startup(`{Encoded32(196608)}user{Nul()}{User}{Nul()}database{Nul()}{Database}{
-                        Nul()
-                    }{Nul()}`)
+                    Startup(`{Encoded32(196608)}user{NulByte()}{User}{NulByte()}database{NulByte()}{Database}{
+                        NulByte()
+                    }{NulByte()}`)
                         -> Frames
                 )?
                 -> Reply?

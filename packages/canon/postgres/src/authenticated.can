@@ -8,7 +8,7 @@ Backend * Password => Result<Authenticated, PostgresError> {
                 * 0 { Backend.Postgres -> Reply? -> Ready }
                 * 3 {
                     Backend.Postgres
-                        -> Frames(Payload(`{Password}{Nul()}`) -> Frame(Tag(112)) -> Frames)?
+                        -> Frames(Payload(`{Password}{NulByte()}`) -> Frame(Tag(112)) -> Frames)?
                         -> Reply?
                         -> Authenticated(Password)
                 }

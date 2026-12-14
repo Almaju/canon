@@ -40,7 +40,7 @@ Unit => ClientProofAnswersTheChallenge {
 FailureReadsTheMessageField = TestResult
 
 Unit => FailureReadsTheMessageField {
-    Payload(`SERROR{Nul()}C42601{Nul()}Mboom{Nul()}{Nul()}`)
+    Payload(`SERROR{NulByte()}C42601{NulByte()}Mboom{NulByte()}{NulByte()}`)
         -> Failure
         -> Eq("boom")
         -> TestResult
