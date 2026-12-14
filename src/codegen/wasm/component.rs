@@ -355,11 +355,12 @@ fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId)
 /// The self-contained core module codegen emits (own memory, own
 /// `cabi_realloc`, `wit-component` import naming, the entry exported as
 /// `[async-lift-stackful]wasi:cli/run@…#run` or `…handler@…#handle`)
-/// gets the program's world: lowered by `mvp::lower`, embedded as
+/// gets the program's world: its tail calls made `return_call`s by
+/// `tail::calls`, lowered by `mvp::lower`, embedded as
 /// component-type metadata, and `wit-component` emits every lift and lower.
 pub(super) fn wrap(module: &OModule, core: &[u8]) -> Vec<u8> {
     let (resolve, world) = program_world(module);
-    let mut core = super::mvp::lower(core);
+    let mut core = super::mvp::lower(&super::tail::calls(core));
     wit_component::embed_component_metadata(
         &mut core,
         &resolve,

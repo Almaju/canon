@@ -9,7 +9,9 @@ plain **recursion**, with dispatch supplying the base case.
 `Chain` is a union that contains itself, so `Len` calls itself on the
 rest of the chain until dispatch reaches the `Stop` arm. Base case,
 recursive case, and branch are one construct; there is no counter and
-no exit condition to get wrong. Recursive types are boxed for you.
+no exit condition to get wrong. Recursive types are boxed for you, and a
+recursion whose last step is the call itself runs in constant stack:
+counting down from ten million costs no more stack than from ten.
 
 The standard library's `Map` and `Set` are built exactly this way.
 

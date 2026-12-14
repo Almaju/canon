@@ -1,0 +1,17 @@
+Done = Int
+
+Remaining = Int
+
+Remaining => Done {
+    Remaining -> Eq(0) -> (
+        * False { Remaining -> Difference(1) -> Remaining -> Done }
+        * True { 0 }
+    )
+}
+
+Unit => Program {
+    Remaining(10000000)
+        -> Done
+        -> Print
+    Ok()
+}
