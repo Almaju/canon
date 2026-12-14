@@ -14,16 +14,23 @@ Expr = Operand * Steps
 
 Field = String
 
+Hole = Expr
+
 Match = Arms
 
 Operand = Call
   + Number
   + Quoted
+  + Template
   + Word
 
 Pattern = Number
   + Quoted
   + Word
+
+Piece = Hole + Text
+
+Pieces = List<Piece>
 
 Step = Call
   + Field
@@ -31,5 +38,9 @@ Step = Call
   + Try
 
 Steps = List<Step>
+
+Template = Pieces
+
+Text = String
 
 Try = Unit

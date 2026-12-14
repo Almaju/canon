@@ -63,6 +63,15 @@ Operand => Rendered {
         * Call { `{Call.Callee} ( {Call.Arguments -> Rendered}) ` }
         * Number { `{Number} ` }
         * Quoted { `"{Quoted}" ` }
+        * Template {
+            `{
+                Template
+                    -> Folded(
+                        Rendered("`")
+                        * (Piece * Rendered) => Rendered { Piece -> ( * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` } * Text { `{Rendered}{Text}` }) }
+                    )
+            }\` `
+        }
         * Word { `{Word} ` }
     )
 }

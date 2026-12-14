@@ -71,34 +71,34 @@ Cursor * Source => ItemParsed {
                         -> Cursor
                         -> Next(Source)
                         -> Cursor
-                        -> NamesParsed(Source)?
-                        -> ItemParsed(Cursor -> Spelled(Source) -> Defined)
+                        -> NamesParsed(Source) -> (
+                        * Failure { Failure -> ItemParsed }
+                        * NamesAt {
+                            NamesAt.Separator -> (
+                                * "+" {
+                                    NamesAt.Names
+                                        -> Variants
+                                        -> Shape
+                                        -> Typedef(Cursor -> Spelled(Source) -> Defined)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                                * String {
+                                    NamesAt.Names
+                                        -> Factors
+                                        -> Shape
+                                        -> Typedef(Cursor -> Spelled(Source) -> Defined)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                            )
+                        }
+                    )
                 }
                 * String { Cursor -> NamesParsed(Source)? -> ItemParsed(Source) }
             )
-        }
-    )
-}
-
-Defined * NamesAt => ItemParsed {
-    NamesAt.Separator -> (
-        * "+" {
-            NamesAt.Names
-                -> Variants
-                -> Shape
-                -> Typedef(Defined)
-                -> Item
-                -> ItemAt(NamesAt.Cursor)
-                -> ItemParsed
-        }
-        * String {
-            NamesAt.Names
-                -> Factors
-                -> Shape
-                -> Typedef(Defined)
-                -> Item
-                -> ItemAt(NamesAt.Cursor)
-                -> ItemParsed
         }
     )
 }
@@ -120,10 +120,10 @@ Inputs * Source * Start => ItemParsed {
 }
 
 NamesAt * Source => ItemParsed {
-    NamesAt.Cursor
-        -> Consumed(Source * Wanted("=>"))?
-        -> Start
-        -> ItemParsed(NamesAt.Names -> Inputs * Source)
+    NamesAt.Cursor -> Consumed(Source * Wanted("=>")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past { NamesAt.Names -> Inputs -> ItemParsed(Source * Past -> Start) }
+    )
 }
 
 Cursor * Source => NamesParsed {

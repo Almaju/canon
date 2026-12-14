@@ -26,6 +26,12 @@ OperandAt = Cursor * Operand
 
 OperandParsed = Failure + OperandAt
 
+PiecesAt = Cursor * Pieces
+
+PiecesParsed = Failure + PiecesAt
+
+Plain = Int
+
 StepAt = Cursor * Step
 
 StepParsed = Failure + StepAt
@@ -189,17 +195,16 @@ Cursor * Source => ExprParsed {
         -> ExprParsed(Source)
 }
 
-Operand * StepsAt => ExprParsed {
-    StepsAt.Steps
-        -> Expr(Operand)
-        -> ExprAt(StepsAt.Cursor)
-        -> ExprParsed
-}
-
 OperandAt * Source => ExprParsed {
-    OperandAt.Cursor
-        -> StepsParsed(Source)?
-        -> ExprParsed(OperandAt.Operand)
+    OperandAt.Cursor -> StepsParsed(Source) -> (
+        * Failure { Failure -> ExprParsed }
+        * StepsAt {
+            StepsAt.Steps
+                -> Expr(OperandAt.Operand)
+                -> ExprAt(StepsAt.Cursor)
+                -> ExprParsed
+        }
+    )
 }
 
 CallAt => OperandParsed {
@@ -215,7 +220,27 @@ Cursor * Source => OperandParsed {
             Lexeme.Token -> (
                 * End { Cursor -> Failure(Source * Wanted("an operand")) -> OperandParsed }
                 * Number { Number -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
-                * Punct { Cursor -> Failure(Source * Wanted("an operand")) -> OperandParsed }
+                * Punct {
+                    Punct -> (
+                        * "`" {
+                            Lexeme.Cursor -> PiecesParsed(Source) -> (
+                                * Failure { Failure -> OperandParsed }
+                                * PiecesAt {
+                                    PiecesAt.Pieces
+                                        -> Template
+                                        -> Operand
+                                        -> OperandAt(PiecesAt.Cursor)
+                                        -> OperandParsed
+                                }
+                            )
+                        }
+                        * String {
+                            Cursor
+                                -> Failure(Source * Wanted("an operand"))
+                                -> OperandParsed
+                        }
+                    )
+                }
                 * Quoted { Quoted -> Operand -> OperandAt(Lexeme.Cursor) -> OperandParsed }
                 * Word {
                     Lexeme.Cursor -> Spelled(Source) -> (
@@ -226,6 +251,79 @@ Cursor * Source => OperandParsed {
             )
         }
         * Unexpected { Unexpected -> Failure -> OperandParsed }
+    )
+}
+
+Cursor * Source => PiecesParsed {
+    Cursor -> Gt(Source -> Length) -> (
+        * False {
+            Source -> ByteAt(Cursor) -> (
+                * 96 { List() -> Pieces -> PiecesAt(Cursor -> Sum(1) -> Cursor) -> PiecesParsed }
+                * 123 {
+                    Source -> ByteAt(Cursor -> Sum(1)) -> Eq(123) -> (
+                        * False {
+                            Cursor
+                                -> Sum(1)
+                                -> Cursor
+                                -> ExprParsed(Source)?
+                                -> PiecesParsed(Source)
+                        }
+                        * True { Cursor -> Plain(Source) -> PiecesParsed(Source * Cursor -> Start) }
+                    )
+                }
+                * Int { Cursor -> Plain(Source) -> PiecesParsed(Source * Cursor -> Start) }
+            )
+        }
+        * True { Cursor -> Failure(Source * Wanted("`")) -> PiecesParsed }
+    )
+}
+
+ExprAt * Source => PiecesParsed {
+    ExprAt.Cursor -> Consumed(Source * Wanted("}")) -> (
+        * Failure { Failure -> PiecesParsed }
+        * Past {
+            Past -> Cursor -> PiecesParsed(Source) -> (
+                * Failure { Failure -> PiecesParsed }
+                * PiecesAt {
+                    List(ExprAt.Expr -> Hole -> Piece)
+                        -> Joined(PiecesAt.Pieces)
+                        -> Pieces
+                        -> PiecesAt(PiecesAt.Cursor)
+                        -> PiecesParsed
+                }
+            )
+        }
+    )
+}
+
+Plain * Source * Start => PiecesParsed {
+    Plain -> Cursor -> PiecesParsed(Source) -> (
+        * Failure { Failure -> PiecesParsed }
+        * PiecesAt {
+            List(Source -> Substring(Start -> From * Plain -> Difference(1) -> To) -> Text -> Piece)
+                -> Joined(PiecesAt.Pieces)
+                -> Pieces
+                -> PiecesAt(PiecesAt.Cursor)
+                -> PiecesParsed
+        }
+    )
+}
+
+Cursor * Source => Plain {
+    Cursor -> Gt(Source -> Length) -> (
+        * False {
+            Source -> ByteAt(Cursor) -> (
+                * 96 { Cursor }
+                * 123 {
+                    Source -> ByteAt(Cursor -> Sum(1)) -> Eq(123) -> (
+                        * False { Cursor }
+                        * True { Cursor -> Sum(2) -> Cursor -> Plain(Source) }
+                    )
+                }
+                * Int { Cursor -> Sum(1) -> Cursor -> Plain(Source) }
+            )
+        }
+        * True { Cursor }
     )
 }
 
