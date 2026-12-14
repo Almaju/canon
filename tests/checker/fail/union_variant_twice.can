@@ -1,0 +1,24 @@
+Empty = Unit
+
+Name = String
+
+Shape = Empty
+  + Empty
+  + Name
+
+Unit => Program {
+    Name("alex")
+        -> Shape
+        -> Shown
+        -> Print
+    Ok()
+}
+
+Shown = String
+
+Shape => Shown {
+    Shape -> (
+        * Empty { Shown("empty") }
+        * Name { Name -> Shown }
+    )
+}

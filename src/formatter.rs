@@ -1343,7 +1343,7 @@ fn emit_literal_at(lit: &Expr, indent: usize, col: usize) -> String {
             for p in parts {
                 match p {
                     JsonLitPart::Static(s) => w.push_static(s),
-                    JsonLitPart::Interp(e) => w.push_hole(e),
+                    JsonLitPart::Interp(e) => w.push_static(&emit_inline(e)),
                 }
             }
         }

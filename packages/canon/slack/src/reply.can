@@ -1,0 +1,18 @@
+Reply = Json
+
+Body * Endpoint => Result<Reply, String> {
+    Body
+        -> Fetched(
+            Method("POST")
+            * EnvironmentVariable("SLACK_TOKEN")
+                -> Required("SLACK_TOKEN is not set")?
+                -> Token
+                -> Authorization
+                -> RequestHeaders
+            * Url(`https://slack.com/api/{Endpoint}`)?
+        )?
+        -> Reply
+        -> Accepted?
+        -> Reply
+        -> Ok
+}

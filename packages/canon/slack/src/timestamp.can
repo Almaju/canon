@@ -1,0 +1,5 @@
+Timestamp = String
+
+Timestamp => JsonKey {
+    "ts"
+}

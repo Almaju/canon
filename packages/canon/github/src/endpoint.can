@@ -1,0 +1,5 @@
+Endpoint = String
+
+Endpoint => JsonKey {
+    "url"
+}

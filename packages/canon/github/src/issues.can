@@ -1,0 +1,7 @@
+Issues = List<Issue>
+
+Repository => Result<Issues, String> {
+    Body("")
+        -> Answer(Endpoint(`https://api.github.com/repos/{Repository}/issues`) * Method("GET"))?
+        -> Issues
+}
