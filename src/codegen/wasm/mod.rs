@@ -50,6 +50,7 @@ mod literals;
 mod mvp;
 mod stream;
 mod strings;
+mod tail;
 mod ty;
 mod web;
 
@@ -941,7 +942,7 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     // Web-app entries (the `init`/`update`/`view` triple) emit a raw
     // core module — the JS host is the wrapper. See the web target, docs/src/reference/web-target.md.
     if crate::ast::find_web_entry(&module.items).is_some() {
-        let bytes = generate_web_core_module(module);
+        let bytes = tail::calls(&generate_web_core_module(module));
         validate(&bytes);
         return bytes;
     }
