@@ -1,0 +1,3 @@
+PaymentStatus = NoPaymentRequired
+  + Paid
+  + Unpaid

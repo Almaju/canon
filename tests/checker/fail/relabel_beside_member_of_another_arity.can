@@ -1,0 +1,17 @@
+Endpoint = String
+
+Reply = Json
+
+Body * Endpoint => Result<Reply, String> {
+    Body
+        -> Joined(Endpoint)
+        -> Fetched
+        -> Reply
+}
+
+Unit => Program {
+    Body("{")
+        -> Reply(Endpoint("}"))?
+        -> Print
+    Ok()
+}

@@ -1,0 +1,1 @@
+error[tests/checker/fail/relabel_beside_member_of_another_arity.can:6:5]: function returns `Result` but last expression has type `Reply`

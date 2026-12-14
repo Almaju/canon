@@ -1,0 +1,1 @@
+error[tests/checker/fail/union_variant_twice.can:6:5]: union variant `Empty` is listed twice

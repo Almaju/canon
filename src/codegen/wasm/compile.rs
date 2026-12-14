@@ -1607,20 +1607,27 @@ impl<'m> WasmGen<'m> {
             _ => args.len(),
         };
         let member_fits = |info: &FuncInfo| info.input_types.len() == 1 + arg_count;
-        let member_takes = match syntactic_type_name(receiver)
-            .map(str::to_string)
-            .or_else(|| self.infer_ctor_arg_type_name(receiver))
-        {
-            Some(recv) => self.dispatch_candidates(&recv).into_iter().any(|c| {
-                self.func_table
-                    .get(&(Some(c), method.to_string()))
-                    .is_some_and(member_fits)
-            }),
-            None => self
-                .func_table
-                .iter()
-                .any(|((_, m), info)| m == method && member_fits(info)),
-        };
+        let handed: Vec<Expr> = std::iter::once(receiver.clone())
+            .chain(match args {
+                [Expr::ProductValue { fields, .. }] => fields.clone(),
+                _ => args.to_vec(),
+            })
+            .collect();
+        let member_takes = !self.fills_product(method, &handed)
+            && match syntactic_type_name(receiver)
+                .map(str::to_string)
+                .or_else(|| self.infer_ctor_arg_type_name(receiver))
+            {
+                Some(recv) => self.dispatch_candidates(&recv).into_iter().any(|c| {
+                    self.func_table
+                        .get(&(Some(c), method.to_string()))
+                        .is_some_and(member_fits)
+                }),
+                None => self
+                    .func_table
+                    .iter()
+                    .any(|((_, m), info)| m == method && member_fits(info)),
+            };
         let builds_product = matches!(
             self.type_defs.get(method),
             Some(TypeExpr::Product { .. } | TypeExpr::Repeat { .. })

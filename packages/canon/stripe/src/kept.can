@@ -1,0 +1,14 @@
+Kept = Bool
+
+Byte => Kept {
+    Byte
+        -> Ge(97)
+        -> And(Byte -> Le(122))
+        -> Or(Byte -> Ge(65) -> And(Byte -> Le(90)))
+        -> Or(Byte -> Ge(48) -> And(Byte -> Le(57)))
+        -> Or(Byte -> Eq(45))
+        -> Or(Byte -> Eq(46))
+        -> Or(Byte -> Eq(95))
+        -> Or(Byte -> Eq(126))
+        -> Kept
+}

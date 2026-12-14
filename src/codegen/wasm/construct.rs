@@ -268,16 +268,17 @@ impl<'m> WasmGen<'m> {
                         // (`Seed -> Pair(seed)` inside `Seed => Pair`,
                         // `sql -> Query(parameters)` beside `Sql => Query`).
                         let builds_itself = |info: &FuncInfo| {
-                            info.input_types.len() != flat.len()
-                                && match self.type_defs.get(name) {
-                                    Some(TypeExpr::Repeat { count, .. }) => {
-                                        *count as usize == flat.len()
+                            self.fills_product(name, &flat)
+                                || info.input_types.len() != flat.len()
+                                    && match self.type_defs.get(name) {
+                                        Some(TypeExpr::Repeat { count, .. }) => {
+                                            *count as usize == flat.len()
+                                        }
+                                        Some(TypeExpr::Product { .. }) => {
+                                            self.product_field_layout(name).len() == flat.len()
+                                        }
+                                        _ => false,
                                     }
-                                    Some(TypeExpr::Product { .. }) => {
-                                        self.product_field_layout(name).len() == flat.len()
-                                    }
-                                    _ => false,
-                                }
                         };
                         if let Some(info) = info.filter(|i| !builds_itself(i)) {
                             // Compile the first arg (this becomes the
@@ -1071,6 +1072,27 @@ impl<'m> WasmGen<'m> {
                 self.commands
                     .get(&(candidate.clone(), message.to_string()))
                     .map(|info| (candidate, info.clone()))
+            })
+    }
+
+    /// Whether `values` are a product's fields, each one fitting a field
+    /// by type: they build `name` even beside a family member of the
+    /// same arity (`description -> Comment(link)` beside `Description *
+    /// Issue => Comment`).
+    pub(super) fn fills_product(&self, name: &str, values: &[Expr]) -> bool {
+        let Some(TypeExpr::Product { .. }) = self.type_defs.get(name) else {
+            return false;
+        };
+        let fields = self.product_field_layout(name);
+        fields.len() == values.len()
+            && values.iter().all(|v| {
+                self.infer_ctor_arg_type_name(v).is_some_and(|handed| {
+                    fields.iter().any(|(field, _, _)| {
+                        self.collect_alias_chain(&handed).contains(field)
+                            || handed == *field
+                            || self.collect_alias_chain(field).contains(&handed)
+                    })
+                })
             })
     }
 

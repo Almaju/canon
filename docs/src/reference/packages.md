@@ -95,6 +95,46 @@ characters outside the alphabet, or padding before the end are the
 module's `MalformedBase64` / `MalformedHex` error. Uppercase hex
 digits decode fine; encoding always emits lowercase.
 
+## `canon/github` — GitHub
+
+```sh
+canon add canon/github
+```
+
+```canon
+Comment <- github
+Description <- github
+Issue <- github
+Issues <- github
+Repository <- github
+Title <- github
+
+Unit => Program {
+    Repository("acme/app")
+        -> Issue(
+            Description("`canon run` stops on an empty file")
+            * Title("Crash on an empty file")
+        )?
+        -> Comment(Description("Looking into it"))?
+    Repository("acme/app")
+        -> Issues?
+        -> Mapped((Issue) => String { Issue.Title })
+        -> Length
+        -> String
+        -> Print
+    Ok()
+}
+```
+
+A client for GitHub's REST API, written in Canon over the prelude's
+HTTP client and JSON reading. It signs in with the token in
+`GITHUB_TOKEN`. `Repository("owner/name") -> Issues?` lists the open
+issues, `-> Issue(Description(..) * Title(..))?` opens one, and
+`issue -> Comment(Description(..))?` comments on it. An `Issue` carries
+its `Title`, its `State` (`Closed` or `Open`), its `Link` on github.com
+and its API `Endpoint`; a `Comment` its `Description` and `Link`. A
+status other than 2xx is the error, with GitHub's message.
+
 ## `canon/openai` — OpenAI
 
 ```sh
@@ -217,6 +257,77 @@ answer is a `Reply`: `Array`, `Bulk`, `Integer`, `Nil` or `Simple`.
 with `Key <- redis`; without it the checker reports the ambiguity. An
 error reply (`WRONGTYPE …`, `WRONGPASS …`) and a refused connection
 (`connection-refused`) are the errors. No TLS yet.
+
+## `canon/slack` — Slack
+
+```sh
+canon add canon/slack
+```
+
+```canon
+Channel <- slack
+Posted <- slack
+Text <- slack
+
+Unit => Program {
+    Channel("C0123456789") -> Posted(Text("Deployment done"))?
+    Ok()
+}
+```
+
+A client for Slack's Web API, written in Canon over the prelude's HTTP
+client and JSON reading. It signs in with the bot token in
+`SLACK_TOKEN`. `Channel(..) -> Posted(Text(..))?` posts a message
+(`chat.postMessage`) and answers the `Posted` message's `Channel` and
+`Timestamp`, Slack's id for it. Slack answers a refused call with
+`"ok": false`; its error code (`channel_not_found`, `not_in_channel`,
+…) is the error.
+
+## `canon/stripe` — Stripe payments
+
+```sh
+canon add canon/stripe
+```
+
+```canon
+Amount <- stripe
+Article <- stripe
+Checkout <- stripe
+Currency <- stripe
+Id <- stripe
+NoPaymentRequired <- stripe
+Paid <- stripe
+Success <- stripe
+Unpaid <- stripe
+
+Unit => Program {
+    Article("Blue T-shirt")
+        -> Checkout(Amount(2000) * Currency("eur") * Success("https://shop.example/thanks"))?
+    Id("cs_test_a1b2c3") -> Checkout -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checkout> => Unit {
+            Checkout.PaymentStatus -> (
+                * NoPaymentRequired { "free" -> Print }
+                * Paid { "paid" -> Print }
+                * Unpaid { "not paid yet" -> Print }
+            )
+        }
+    )
+    Ok()
+}
+```
+
+A client for Stripe Checkout, written in Canon over the prelude's HTTP
+client and JSON reading; it form-encodes its requests itself. It signs
+in with the secret key in `STRIPE_SECRET_KEY`.
+`Article(..) -> Checkout(Amount(..) * Currency(..) * Success(..))?`
+opens a payment page for one article (`Amount` in the currency's
+smallest unit, cents for `"eur"`), and `Success` is where Stripe sends
+the buyer once paid. `Id(..) -> Checkout?` reads a session back. A
+`Checkout` carries its `Id`, its `Link` (the page to send the buyer to,
+`None` once the session is over) and its `PaymentStatus`:
+`NoPaymentRequired`, `Paid` or `Unpaid`. A status other than 2xx is the
+error, with Stripe's message.
 
 ## `canon/prng` — seeded pseudo-random numbers
 

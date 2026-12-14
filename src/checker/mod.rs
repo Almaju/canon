@@ -63,6 +63,9 @@ pub struct SymbolTable {
     /// (`Missing` in `Report` and `Shape`); membership asks this.
     pub union_members: HashMap<String, Vec<String>>,
     pub methods: HashMap<(String, String), MethodSig>,
+    /// Every arity a member of `(input, name)` takes, where `methods`
+    /// keeps one member per key.
+    pub member_arities: HashMap<(String, String), HashSet<usize>>,
     /// For each product TypeDef `T = A * B * ...`, the names of its
     /// component types (in declaration order). Used to validate
     /// `value.Field` access.
@@ -1434,6 +1437,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     }
 
     let mut methods: HashMap<(String, String), MethodSig> = HashMap::new();
+    let mut member_arities: HashMap<(String, String), HashSet<usize>> = HashMap::new();
     let mut messages: HashMap<(String, String), MethodSig> = HashMap::new();
     for item in &module.items {
         if let Item::Function(func) = item {
@@ -1470,6 +1474,10 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 // parameterized members are typed through the per-param
                 // commutative entries below. Mirrors codegen's
                 // `assign_func_indices` keying.
+                member_arities
+                    .entry(primary_key.clone())
+                    .or_default()
+                    .insert(arity);
                 if func.name.name == "Self" && !func.params.is_empty() {
                     methods.entry(primary_key).or_insert(primary_sig);
                 } else {
@@ -1519,6 +1527,16 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     }
                 }
                 for param_name in &components {
+                    member_arities
+                        .entry((param_name.clone(), func.name.name.clone()))
+                        .or_default()
+                        .insert(arity);
+                    if func.name.name == "Self" {
+                        member_arities
+                            .entry((param_name.clone(), recv.name.clone()))
+                            .or_default()
+                            .insert(ctor_arity);
+                    }
                     methods
                         .entry((param_name.clone(), func.name.name.clone()))
                         .or_insert(MethodSig {
@@ -1703,6 +1721,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         variant_of,
         union_members,
         methods,
+        member_arities,
         product_fields,
         ctor_components,
         standalone_types,
@@ -2505,6 +2524,14 @@ fn check_type_expr(
                 })
                 .collect();
             check_sorted_named("union variant", &names, errors);
+            for window in names.windows(2) {
+                if window[0].0 == window[1].0 {
+                    errors.push(CanonError::CheckError {
+                        message: format!("union variant `{}` is listed twice", window[1].0),
+                        span: window[1].1,
+                    });
+                }
+            }
             for v in variants {
                 check_type_expr(v, symbols, generic_scope, errors);
             }
@@ -3686,12 +3713,34 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 // call, not the product's construction (`host ->
                 // Redis(port)` beside `Redis = Pending * Socket`), as
                 // codegen routes it.
-                let member_takes = symbols.alias_chain(&recv_ty).iter().any(|r| {
-                    symbols
-                        .methods
-                        .get(&(r.clone(), method.name.clone()))
-                        .is_some_and(|sig| sig.arity == effective_call_arity(args))
-                });
+                // Values that each fit a field of the product build it
+                // even so (`description -> Comment(link)` beside
+                // `Description * Issue => Comment`).
+                let fits = |handed: &str, field: &str| {
+                    symbols.alias_chain(handed).iter().any(|t| t == field)
+                        || symbols.alias_chain(field).iter().any(|t| t == handed)
+                };
+                let fills_fields = symbols
+                    .product_fields
+                    .get(&method.name)
+                    .is_some_and(|fields| {
+                        let handed: Vec<String> = std::iter::once(recv_ty.clone())
+                            .chain(
+                                flatten_product_args(args)
+                                    .iter()
+                                    .map(|a| expr_type_name_in_scope(a, symbols)),
+                            )
+                            .collect();
+                        handed.len() == fields.len()
+                            && handed.iter().all(|h| fields.iter().any(|f| fits(h, f)))
+                    });
+                let member_takes = !fills_fields
+                    && symbols.alias_chain(&recv_ty).iter().any(|r| {
+                        symbols
+                            .methods
+                            .get(&(r.clone(), method.name.clone()))
+                            .is_some_and(|sig| sig.arity == effective_call_arity(args))
+                    });
                 let (noun, components) = match symbols
                     .product_fields
                     .get(&method.name)
@@ -5273,10 +5322,19 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 if let Some(sig) = symbols.message_sig(current, &method.name) {
                     return sig.return_ty.clone();
                 }
-                if let Some(sig) = symbols
-                    .methods
-                    .get(&(current.to_string(), method.name.clone()))
+                // A member taking more or fewer inputs doesn't take this
+                // call: `body -> Reply` beside `Body * Endpoint => Reply`
+                // relabels (or builds the product), as codegen compiles it.
+                let key = (current.to_string(), method.name.clone());
+                if symbols.types.contains(&method.name)
+                    && symbols
+                        .member_arities
+                        .get(&key)
+                        .is_some_and(|arities| !arities.contains(&effective_call_arity(args)))
                 {
+                    return method.name.clone();
+                }
+                if let Some(sig) = symbols.methods.get(&key) {
                     return sig.return_ty.clone();
                 }
                 if let Some(sig) = canonical

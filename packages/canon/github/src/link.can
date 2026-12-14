@@ -1,0 +1,5 @@
+Link = String
+
+Link => JsonKey {
+    "html_url"
+}
