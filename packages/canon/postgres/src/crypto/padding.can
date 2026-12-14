@@ -1,13 +1,17 @@
 Padding = Int
 
 Base64 => Padding {
-    Base64 -> ByteAt(4) -> Eq(61) -> (
+    Base64 -> ByteAt(4)? -> Eq(61) -> (
         * False { 0 }
         * True {
-            Base64 -> ByteAt(3) -> Eq(61) -> (
+            Base64 -> ByteAt(3)? -> Eq(61) -> (
                 * False { 1 }
                 * True { 2 }
             )
         }
     )
+}
+
+None => Padding {
+    0
 }

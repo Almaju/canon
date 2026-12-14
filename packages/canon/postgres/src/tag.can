@@ -1,1 +1,8 @@
 Tag = Int
+
+(Option<Byte>) => Tag {
+    Option -> (
+        * None { 0 }
+        * Some<Byte> { Byte }
+    )
+}

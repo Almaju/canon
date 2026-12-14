@@ -576,7 +576,10 @@ Argbase * Callparams * Tables => Argsget {
                 Paramcons.Paramhead
                     -> Argget(
                         Argbase
-                        * Paramcons.Paramtail -> Params -> Paramcount(Seen(0)) -> Position
+                        * Paramcons.Paramtail
+                            -> Params
+                            -> Paramcount(Seen(0))
+                            -> Position
                         * Tables
                     )
             }`
@@ -605,7 +608,27 @@ Argindex * Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind 
                         * False {
                             Good.After
                                 -> Chain(
-                                    Code(`{Code}{Good.Code}{Good.Kind -> Kind -> Argpark(Params -> Argslot(Outer) -> Argbase -> Parkslot(Argindex * Callparams * Good.Kind -> Kind * Outer) * Outer)}{Params -> Argslot(Outer) -> Argbase -> Argsget(Callparams * Outer)}{Opcode}`)
+                                    Code(`{Code}{Good.Code}{
+                                        Good.Kind
+                                            -> Kind
+                                            -> Argpark(
+                                                Params
+                                                    -> Argslot(Outer)
+                                                    -> Argbase
+                                                    -> Parkslot(
+                                                        Argindex
+                                                        * Callparams
+                                                        * Good.Kind -> Kind
+                                                        * Outer
+                                                    )
+                                                * Outer
+                                            )
+                                    }{
+                                        Params
+                                            -> Argslot(Outer)
+                                            -> Argbase
+                                            -> Argsget(Callparams * Outer)
+                                    }{Opcode}`)
                                     * Ender
                                     * Params
                                     * Kind
@@ -618,10 +641,27 @@ Argindex * Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind 
                 * True {
                     Good.After
                         -> Argument(
-                            Argindex -> Sum(1) -> Argindex
+                            Argindex
+                                -> Sum(1)
+                                -> Argindex
                             * Argkind
                             * Callparams
-                            * Code(`{Code}{Good.Code}{Good.Kind -> Kind -> Argpark(Params -> Argslot(Outer) -> Argbase -> Parkslot(Argindex * Callparams * Good.Kind -> Kind * Outer) * Outer)}`)
+                            * Code(`{Code}{Good.Code}{
+                                Good.Kind
+                                    -> Kind
+                                    -> Argpark(
+                                        Params
+                                            -> Argslot(Outer)
+                                            -> Argbase
+                                            -> Parkslot(
+                                                Argindex
+                                                * Callparams
+                                                * Good.Kind -> Kind
+                                                * Outer
+                                            )
+                                        * Outer
+                                    )
+                            }`)
                             * Ender
                             * Opcode
                             * Outer
@@ -662,7 +702,10 @@ Armbound * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutine
                                 -> Body(
                                     Ender(125)
                                     * Params
-                                    * Tables.Binds -> Bindcons(Armdepth -> Binddepth * Armbound -> Bindhead) -> Binds -> Tables(Tables.Literals * Tables.Names * Tables.Whole)
+                                    * Tables.Binds
+                                        -> Bindcons(Armdepth -> Binddepth * Armbound -> Bindhead)
+                                        -> Binds
+                                        -> Tables(Tables.Literals * Tables.Names * Tables.Whole)
                                 ) -> (
                                 * Bad { Bad -> Parsed }
                                 * Good {
@@ -766,7 +809,14 @@ Armdepth * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens 
                                 -> Armpattern(
                                     Name -> Armbound
                                     * Armdepth
-                                    * Tables -> Rootrhs(Scrutinee -> Wanted) -> Variantindex(Seen(0) * Name -> Wanted * False() -> Wasname) -> Armtag
+                                    * Tables
+                                        -> Rootrhs(Scrutinee -> Wanted)
+                                        -> Variantindex(
+                                            Seen(0)
+                                            * Name -> Wanted
+                                            * False() -> Wasname
+                                        )
+                                        -> Armtag
                                     * Closers
                                     * Code
                                     * Ender
@@ -803,8 +853,18 @@ Armcode * Armdepth * Armtag * Closers * Code * Ender * Kind * Params * Scrutinee
                                     Tokens
                                         -> Unionarm(
                                             Armdepth
-                                            * Closers -> Sum(1) -> Closers
-                                            * Code(`{Code}20{Params -> Scratch(Tables) -> Sum(5) -> Sum(Armdepth -> Product(36)) -> Emitted}28020041{Armtag -> Emitted}46{Kind -> Blocktype(Tables)}{Armcode}05`)
+                                            * Closers
+                                                -> Sum(1)
+                                                -> Closers
+                                            * Code(`{Code}20{
+                                                Params
+                                                    -> Scratch(Tables)
+                                                    -> Sum(5)
+                                                    -> Sum(Armdepth -> Product(36))
+                                                    -> Emitted
+                                            }28020041{Armtag -> Emitted}46{
+                                                Kind -> Blocktype(Tables)
+                                            }{Armcode}05`)
                                             * Ender
                                             * Kind
                                             * Params
@@ -946,9 +1006,15 @@ Index * Tables * Tokens => Assembly {
                         * Made {
                             Codes(`{Good.Code -> BodySize -> Emitted}01e5067f{Good.Code}0b{Made.Codes}`)
                                 -> Made(
-                                    Exports(`{Tokens -> Export(Prev("")) -> Length -> Emitted}{Tokens -> Export(Prev("")) -> Utf8(Pos(1))}00{Index -> Sum(3) -> Emitted}{Made.Exports}`)
+                                    Exports(`{Tokens -> Export(Prev("")) -> Length -> Emitted}{
+                                        Tokens
+                                            -> Export(Prev(""))
+                                            -> Utf8(Pos(1))
+                                    }00{Index -> Sum(3) -> Emitted}{Made.Exports}`)
                                     * Funcs(`{Index -> Sum(4) -> Emitted}{Made.Funcs}`)
-                                    * Made.Count -> Sum(1) -> Count
+                                    * Made.Count
+                                        -> Sum(1)
+                                        -> Count
                                     * Types(`{Tokens -> Header -> TypeEntry(Good.Kind * Tables)}{Made.Types}`)
                                 )
                                 -> Assembly
@@ -998,7 +1064,10 @@ Ender * Params * Tables * Tokens => Body {
                                 * False {
                                     Cons.Tail
                                         -> Field(
-                                            Tables.Binds -> Bindslot(Name -> Wanted) -> Payloadget(Params * Tables * Name -> Wanted) -> Code
+                                            Tables.Binds
+                                                -> Bindslot(Name -> Wanted)
+                                                -> Payloadget(Params * Tables * Name -> Wanted)
+                                                -> Code
                                             * Ender
                                             * Params
                                             * Name -> Kind
@@ -1033,7 +1102,11 @@ Ender * Params * Tables * Tokens => Body {
                 * Quoted {
                     Cons.Tail
                         -> Chain(
-                            Code(`41{Tables.Literals -> Dataoffset(Dataat(0) * Quoted -> Wanted) -> Emitted}41{Quoted -> Length -> Emitted}`)
+                            Code(`41{
+                                Tables.Literals
+                                    -> Dataoffset(Dataat(0) * Quoted -> Wanted)
+                                    -> Emitted
+                            }41{Quoted -> Length -> Emitted}`)
                             * Ender
                             * Params
                             * Kind("String")
@@ -1080,7 +1153,12 @@ Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind * Tables * 
                 * Name {
                     Tokens
                         -> Chain(
-                            Code(`{Code}{Params -> Argslot(Outer) -> Argbase -> Argsget(Callparams * Outer)}{Opcode}`)
+                            Code(`{Code}{
+                                Params
+                                    -> Argslot(Outer)
+                                    -> Argbase
+                                    -> Argsget(Callparams * Outer)
+                            }{Opcode}`)
                             * Ender
                             * Params
                             * Kind
@@ -1090,7 +1168,12 @@ Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind * Tables * 
                 * Number {
                     Tokens
                         -> Chain(
-                            Code(`{Code}{Params -> Argslot(Outer) -> Argbase -> Argsget(Callparams * Outer)}{Opcode}`)
+                            Code(`{Code}{
+                                Params
+                                    -> Argslot(Outer)
+                                    -> Argbase
+                                    -> Argsget(Callparams * Outer)
+                            }{Opcode}`)
                             * Ender
                             * Params
                             * Kind
@@ -1102,7 +1185,12 @@ Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind * Tables * 
                         * False {
                             Tokens
                                 -> Chain(
-                                    Code(`{Code}{Params -> Argslot(Outer) -> Argbase -> Argsget(Callparams * Outer)}{Opcode}`)
+                                    Code(`{Code}{
+                                        Params
+                                            -> Argslot(Outer)
+                                            -> Argbase
+                                            -> Argsget(Callparams * Outer)
+                                    }{Opcode}`)
                                     * Ender
                                     * Params
                                     * Kind
@@ -1129,7 +1217,12 @@ Argkind * Callparams * Code * Ender * Opcode * Outer * Params * Kind * Tables * 
                 * Quoted {
                     Tokens
                         -> Chain(
-                            Code(`{Code}{Params -> Argslot(Outer) -> Argbase -> Argsget(Callparams * Outer)}{Opcode}`)
+                            Code(`{Code}{
+                                Params
+                                    -> Argslot(Outer)
+                                    -> Argbase
+                                    -> Argsget(Callparams * Outer)
+                            }{Opcode}`)
                             * Ender
                             * Params
                             * Kind
@@ -1156,7 +1249,9 @@ Code * Ender * Kind * Name * Params * Tables * Tokens * Wanted => Callslot {
         * False {
             Kind
                 -> Takes(
-                    Tables.Names -> Paramsat(Tables.Names -> Slot(Seen(0) * Wanted) -> Seen) -> Callparams
+                    Tables.Names
+                        -> Paramsat(Tables.Names -> Slot(Seen(0) * Wanted) -> Seen)
+                        -> Callparams
                     * Tables
                 ) -> (
                 * False { Tokens -> Relabel(Code * Ender * Kind * Name * Params * Tables) }
@@ -1164,8 +1259,30 @@ Code * Ender * Kind * Name * Params * Tables * Tokens * Wanted => Callslot {
                     Tokens
                         -> Callargs(
                             Argkind(2)
-                            * Tables.Names -> Paramsat(Tables.Names -> Slot(Seen(0) * Wanted) -> Seen) -> Callparams
-                            * Code(`{Code}{Kind -> Argpark(Params -> Argslot(Tables) -> Argbase -> Parkslot(Argindex(0) * Tables.Names -> Paramsat(Tables.Names -> Slot(Seen(0) * Wanted) -> Seen) -> Callparams * Kind * Tables) * Tables)}`)
+                            * Tables.Names
+                                -> Paramsat(Tables.Names -> Slot(Seen(0) * Wanted) -> Seen)
+                                -> Callparams
+                            * Code(`{Code}{
+                                Kind
+                                    -> Argpark(
+                                        Params
+                                            -> Argslot(Tables)
+                                            -> Argbase
+                                            -> Parkslot(
+                                                Argindex(0)
+                                                * Tables.Names
+                                                    -> Paramsat(
+                                                        Tables.Names
+                                                            -> Slot(Seen(0) * Wanted)
+                                                            -> Seen
+                                                    )
+                                                    -> Callparams
+                                                * Kind
+                                                * Tables
+                                            )
+                                        * Tables
+                                    )
+                            }`)
                             * Ender
                             * Opcode(`10{Tables.Names -> Slot(Seen(0) * Wanted) -> Sum(3) -> Emitted}`)
                             * Tables -> Outer
@@ -1582,7 +1699,12 @@ Code * Ender * Kind * Params * Tables * Tokens => Fieldname {
                         * False {
                             Cons.Tail
                                 -> Chain(
-                                    Code(`{Code}{Tables -> Rootrhs(Kind -> Wanted) -> Fieldat(Name -> Wantedfield * Tables) -> Fieldget(Params * Tables * Name -> Wanted)}`)
+                                    Code(`{Code}{
+                                        Tables
+                                            -> Rootrhs(Kind -> Wanted)
+                                            -> Fieldat(Name -> Wantedfield * Tables)
+                                            -> Fieldget(Params * Tables * Name -> Wanted)
+                                    }`)
                                     * Ender
                                     * Name -> Kind
                                     * Params
@@ -1613,7 +1735,9 @@ Loose * Seen * Tables * Tokens * Wantedfield * Wasname => Fieldoffset {
                                     Cons.Tail
                                         -> Fieldoffset(
                                             Loose
-                                            * Seen -> Sum(Tables.Whole -> Fieldwidth(Name -> Wanted)) -> Seen
+                                            * Seen
+                                                -> Sum(Tables.Whole -> Fieldwidth(Name -> Wanted))
+                                                -> Seen
                                             * Tables
                                             * Wantedfield
                                             * True() -> Wasname
@@ -1689,7 +1813,9 @@ Seen * Tables * Tokens * Wantedfield * Wasname => Fieldtally {
                                 * True {
                                     Cons.Tail
                                         -> Fieldtally(
-                                            Seen -> Sum(1) -> Seen
+                                            Seen
+                                                -> Sum(1)
+                                                -> Seen
                                             * Tables
                                             * Wantedfield
                                             * True() -> Wasname
@@ -1776,7 +1902,9 @@ Code * Ender * Params * Started * Tables * Tokens => Fmthole {
         * Good {
             Good.After
                 -> Fmtpiece(
-                    Code(`{Code}{Good.Code}{Good.Kind -> Rendered(Tables)}{Params -> Joiner(Started * Tables)}`)
+                    Code(`{Code}{Good.Code}{Good.Kind -> Rendered(Tables)}{
+                        Params -> Joiner(Started * Tables)
+                    }`)
                     * Ender
                     * Params
                     * True() -> Started
@@ -1825,7 +1953,11 @@ Code * Ender * Params * Started * Tables * Tokens => Fmtpiece {
                 * Quoted {
                     Cons.Tail
                         -> Fmtpiece(
-                            Code(`{Code}41{Tables.Literals -> Dataoffset(Dataat(0) * Quoted -> Wanted) -> Emitted}41{Quoted -> Length -> Emitted}{Params -> Joiner(Started * Tables)}`)
+                            Code(`{Code}41{
+                                Tables.Literals
+                                    -> Dataoffset(Dataat(0) * Quoted -> Wanted)
+                                    -> Emitted
+                            }41{Quoted -> Length -> Emitted}{Params -> Joiner(Started * Tables)}`)
                             * Ender
                             * Params
                             * True() -> Started
@@ -1853,14 +1985,19 @@ Params * Tokens * Wasname => Gathered {
                                 * False {
                                     Cons.Tail
                                         -> Gathered(
-                                            Params -> Paramcons(Name -> Paramhead) -> Params
+                                            Params
+                                                -> Paramcons(Name -> Paramhead)
+                                                -> Params
                                             * True() -> Wasname
                                         )
                                 }
                                 * True {
                                     Cons.Tail
                                         -> Gathered(
-                                            Paramnil() -> Params -> Paramcons(Name -> Paramhead) -> Params
+                                            Paramnil()
+                                                -> Params
+                                                -> Paramcons(Name -> Paramhead)
+                                                -> Params
                                             * True() -> Wasname
                                         )
                                 }
@@ -1917,7 +2054,28 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Inject {
         * False {
             Tokens
                 -> Chain(
-                    Code(`{Code}{Params -> Scratch(Tables) -> Tagging(Tables -> Rootrhs(Name -> Wanted) -> Unionsize(Seen(0) * Tables * Name -> Wanted * False() -> Wasname) -> Unionsize * Tables -> Rootrhs(Name -> Wanted) -> Variantindex(Seen(0) * Kind -> Wanted * False() -> Wasname) -> Variantindex * Tables.Whole -> Fieldwidth(Kind -> Wanted) -> Wide)}`)
+                    Code(`{Code}{
+                        Params
+                            -> Scratch(Tables)
+                            -> Tagging(
+                                Tables
+                                    -> Rootrhs(Name -> Wanted)
+                                    -> Unionsize(
+                                        Seen(0)
+                                        * Tables
+                                        * Name -> Wanted
+                                        * False() -> Wasname
+                                    )
+                                    -> Unionsize
+                                * Tables
+                                    -> Rootrhs(Name -> Wanted)
+                                    -> Variantindex(Seen(0) * Kind -> Wanted * False() -> Wasname)
+                                    -> Variantindex
+                                * Tables.Whole
+                                    -> Fieldwidth(Kind -> Wanted)
+                                    -> Wide
+                            )
+                    }`)
                     * Ender
                     * Params
                     * Name -> Kind
@@ -2065,8 +2223,19 @@ Armdepth * Closers * Code * Ender * Kind * Litmatch * Params * Scrutinee * Table
                                     Good.After
                                         -> Litarm(
                                             Armdepth
-                                            * Closers -> Sum(1) -> Closers
-                                            * Code(`{Code}{Scrutinee -> Kind -> Litcompare(Armdepth * Litmatch * Params * Tables)}{Good.Kind -> Blocktype(Tables)}{Good.Code}05`)
+                                            * Closers
+                                                -> Sum(1)
+                                                -> Closers
+                                            * Code(`{Code}{
+                                                Scrutinee
+                                                    -> Kind
+                                                    -> Litcompare(
+                                                        Armdepth
+                                                        * Litmatch
+                                                        * Params
+                                                        * Tables
+                                                    )
+                                            }{Good.Kind -> Blocktype(Tables)}{Good.Code}05`)
                                             * Ender
                                             * Good.Kind -> Kind
                                             * Params
@@ -2141,9 +2310,20 @@ Armdepth * Kind * Litmatch * Params * Tables => Litcompare {
 Code * Ender * Kind * Params * Tables * Tokens => Litdispatch {
     Tokens
         -> Litarm(
-            Tables.Binds -> Bindsdepth(Sofardeep(0)) -> Armdepth
+            Tables.Binds
+                -> Bindsdepth(Sofardeep(0))
+                -> Armdepth
             * Closers(0)
-            * Code(`{Code}{Kind -> Litpark(Tables.Binds -> Bindsdepth(Sofardeep(0)) -> Armdepth * Params * Tables)}`)
+            * Code(`{Code}{
+                Kind
+                    -> Litpark(
+                        Tables.Binds
+                            -> Bindsdepth(Sofardeep(0))
+                            -> Armdepth
+                        * Params
+                        * Tables
+                    )
+            }`)
             * Ender
             * Kind
             * Params
@@ -2295,7 +2475,9 @@ Argkind * Code * Ender * Opcode * Params * Kind * Tables * Tokens => Lparen {
                                 -> Argument(
                                     Argindex(1)
                                     * Argkind
-                                    * Paramnil() -> Params -> Callparams
+                                    * Paramnil()
+                                        -> Params
+                                        -> Callparams
                                     * Code
                                     * Ender
                                     * Opcode
@@ -2377,7 +2559,9 @@ Ender * Name * Params * Tables * Tokens => Nonbind {
                 * False {
                     Tokens
                         -> Field(
-                            Params -> Localget(Tables * Name -> Wanted) -> Code
+                            Params
+                                -> Localget(Tables * Name -> Wanted)
+                                -> Code
                             * Ender
                             * Params
                             * Name -> Kind
@@ -2410,7 +2594,12 @@ Ender * Name * Params * Tables * Tokens => Nullary {
                         * False {
                             Tokens
                                 -> Nullcall(
-                                    Code(`10{Tables.Names -> Slot(Seen(0) * Name -> Nullname -> Wanted) -> Sum(3) -> Emitted}`)
+                                    Code(`10{
+                                        Tables.Names
+                                            -> Slot(Seen(0) * Name -> Nullname -> Wanted)
+                                            -> Sum(3)
+                                            -> Emitted
+                                    }`)
                                     * Ender
                                     * Name -> Kind
                                     * Params
@@ -2479,7 +2668,9 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Numop {
                             Argkind(0)
                             * Code
                             * Ender
-                            * Name -> Opbyte -> Opcode
+                            * Name
+                                -> Opbyte
+                                -> Opcode
                             * Params
                             * Kind("")
                             * Tables
@@ -2665,9 +2856,26 @@ Fmtdepth * Intext * Pos * Source => Ordinary {
                                         -> Tokens(
                                             Fmtdepth
                                             * Intext
-                                            * Source -> Quoterun(Pos -> Sum(1) -> Pos) -> Sum(1) -> Pos
+                                            * Source
+                                                -> Quoterun(Pos -> Sum(1) -> Pos)
+                                                -> Sum(1)
+                                                -> Pos
                                         )
-                                        -> Cons(Source -> Substring(Pos -> Sum(1) -> From * Source -> Quoterun(Pos -> Sum(1) -> Pos) -> Difference(1) -> To) -> Quoted -> Token -> Head)
+                                        -> Cons(
+                                            Source
+                                                -> Substring(
+                                                    Pos
+                                                        -> Sum(1)
+                                                        -> From
+                                                    * Source
+                                                        -> Quoterun(Pos -> Sum(1) -> Pos)
+                                                        -> Difference(1)
+                                                        -> To
+                                                )
+                                                -> Quoted
+                                                -> Token
+                                                -> Head
+                                        )
                                         -> Tokens
                                 }
                             )
@@ -2678,7 +2886,19 @@ Fmtdepth * Intext * Pos * Source => Ordinary {
                 * True {
                     Source
                         -> Tokens(Fmtdepth * Intext * Source -> Run(Pos) -> Pos)
-                        -> Cons(Source -> Substring(Pos -> From * Source -> Run(Pos) -> Difference(1) -> To) -> Text -> Token -> Head)
+                        -> Cons(
+                            Source
+                                -> Substring(
+                                    Pos -> From
+                                    * Source
+                                        -> Run(Pos)
+                                        -> Difference(1)
+                                        -> To
+                                )
+                                -> Text
+                                -> Token
+                                -> Head
+                        )
                         -> Tokens
                 }
             )
@@ -2831,7 +3051,20 @@ Code * Ender * Kind * Name * Outer * Params * Tables * Tokens => Prodarg {
                         * False {
                             Good.After
                                 -> Chain(
-                                    Code(`{Code}{Good.Code}{Params -> Scratch(Tables) -> Fieldstore(Params -> Cellslot(Outer) * Tables -> Rootrhs(Name -> Wanted) -> Fieldat(Good.Kind -> Wantedfield * Tables) -> Argoffset * Tables.Whole -> Fieldwidth(Good.Kind -> Wanted) -> Wide)}20{Params -> Cellslot(Outer) -> Emitted}`)
+                                    Code(`{Code}{Good.Code}{
+                                        Params
+                                            -> Scratch(Tables)
+                                            -> Fieldstore(
+                                                Params -> Cellslot(Outer)
+                                                * Tables
+                                                    -> Rootrhs(Name -> Wanted)
+                                                    -> Fieldat(Good.Kind -> Wantedfield * Tables)
+                                                    -> Argoffset
+                                                * Tables.Whole
+                                                    -> Fieldwidth(Good.Kind -> Wanted)
+                                                    -> Wide
+                                            )
+                                    }20{Params -> Cellslot(Outer) -> Emitted}`)
                                     * Ender
                                     * Name -> Kind
                                     * Params
@@ -2841,7 +3074,20 @@ Code * Ender * Kind * Name * Outer * Params * Tables * Tokens => Prodarg {
                         * True {
                             Good.After
                                 -> Prodarg(
-                                    Code(`{Code}{Good.Code}{Params -> Scratch(Tables) -> Fieldstore(Params -> Cellslot(Outer) * Tables -> Rootrhs(Name -> Wanted) -> Fieldat(Good.Kind -> Wantedfield * Tables) -> Argoffset * Tables.Whole -> Fieldwidth(Good.Kind -> Wanted) -> Wide)}`)
+                                    Code(`{Code}{Good.Code}{
+                                        Params
+                                            -> Scratch(Tables)
+                                            -> Fieldstore(
+                                                Params -> Cellslot(Outer)
+                                                * Tables
+                                                    -> Rootrhs(Name -> Wanted)
+                                                    -> Fieldat(Good.Kind -> Wantedfield * Tables)
+                                                    -> Argoffset
+                                                * Tables.Whole
+                                                    -> Fieldwidth(Good.Kind -> Wanted)
+                                                    -> Wide
+                                            )
+                                    }`)
                                     * Ender
                                     * Kind
                                     * Name
@@ -2875,7 +3121,29 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Prodlparen {
                                 * False {
                                     Cons.Tail
                                         -> Prodarg(
-                                            Code(`{Code}41{Tables -> Rootrhs(Name -> Wanted) -> Productsize(Seen(0) * Tables * False() -> Wasname) -> Emitted}100221{Params -> Cellslot(Tables) -> Emitted}{Params -> Scratch(Tables) -> Fieldstore(Params -> Cellslot(Tables) * Tables -> Rootrhs(Name -> Wanted) -> Fieldat(Kind -> Wantedfield * Tables) -> Argoffset * Tables.Whole -> Fieldwidth(Kind -> Wanted) -> Wide)}`)
+                                            Code(`{Code}41{
+                                                Tables
+                                                    -> Rootrhs(Name -> Wanted)
+                                                    -> Productsize(
+                                                        Seen(0)
+                                                        * Tables
+                                                        * False() -> Wasname
+                                                    )
+                                                    -> Emitted
+                                            }100221{Params -> Cellslot(Tables) -> Emitted}{
+                                                Params
+                                                    -> Scratch(Tables)
+                                                    -> Fieldstore(
+                                                        Params -> Cellslot(Tables)
+                                                        * Tables
+                                                            -> Rootrhs(Name -> Wanted)
+                                                            -> Fieldat(Kind -> Wantedfield * Tables)
+                                                            -> Argoffset
+                                                        * Tables.Whole
+                                                            -> Fieldwidth(Kind -> Wanted)
+                                                            -> Wide
+                                                    )
+                                            }`)
                                             * Ender
                                             * Kind
                                             * Name
@@ -2905,7 +3173,9 @@ Seen * Tables * Tokens * Wasname => Productsize {
                         * False {
                             Cons.Tail
                                 -> Productsize(
-                                    Seen -> Sum(Tables.Whole -> Fieldwidth(Name -> Wanted)) -> Seen
+                                    Seen
+                                        -> Sum(Tables.Whole -> Fieldwidth(Name -> Wanted))
+                                        -> Seen
                                     * Tables
                                     * True() -> Wasname
                                 )
@@ -3004,7 +3274,9 @@ Tokens => Reported {
     Tokens
         -> Assembly(
             Index(0)
-            * Tokens -> Literals(Litnil() -> Sofar) -> Tables(Bindnil() -> Binds * Tokens -> Names * Tokens -> Whole)
+            * Tokens
+                -> Literals(Litnil() -> Sofar)
+                -> Tables(Bindnil() -> Binds * Tokens -> Names * Tokens -> Whole)
         ) -> (
         * Broken { Broken }
         * Made { Made -> Module(Tokens -> Literals(Litnil() -> Sofar) -> Data) }
@@ -3096,8 +3368,12 @@ Depthleft * Rhstokens * Tokens * Wanted => Rootstep {
                 * False {
                     Tokens
                         -> Rootname(
-                            Depthleft -> Difference(1) -> Depthleft
-                            * Rhstokens -> Firstname -> Wanted
+                            Depthleft
+                                -> Difference(1)
+                                -> Depthleft
+                            * Rhstokens
+                                -> Firstname
+                                -> Wanted
                         )
                 }
                 * True { Wanted }
@@ -3323,7 +3599,11 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Strop {
                                 * True {
                                     Tokens
                                         -> Chain(
-                                            Code(`{Code}21{Params -> Scratch(Tables) -> Emitted}1a20{Params -> Scratch(Tables) -> Emitted}`)
+                                            Code(`{Code}21{Params -> Scratch(Tables) -> Emitted}1a20{
+                                                Params
+                                                    -> Scratch(Tables)
+                                                    -> Emitted
+                                            }`)
                                             * Ender
                                             * Params
                                             * Kind("")
@@ -3338,7 +3618,10 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Strop {
                                     Argkind(1)
                                     * Code
                                     * Ender
-                                    * Params -> Scratch(Tables) -> Concat -> Opcode
+                                    * Params
+                                        -> Scratch(Tables)
+                                        -> Concat
+                                        -> Opcode
                                     * Params
                                     * Kind("String")
                                     * Tables
@@ -3366,7 +3649,10 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Strop {
                     Argkind(0)
                     * Code
                     * Ender
-                    * Params -> Scratch(Tables) -> Byteat -> Opcode
+                    * Params
+                        -> Scratch(Tables)
+                        -> Byteat
+                        -> Opcode
                     * Params
                     * Kind("Option")
                     * Tables
@@ -3459,7 +3745,9 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                                                 -> Tokens(
                                                     Fmtdepth
                                                     * True() -> Intext
-                                                    * Pos -> Sum(1) -> Pos
+                                                    * Pos
+                                                        -> Sum(1)
+                                                        -> Pos
                                                 )
                                                 -> Cons(Punct(125) -> Token -> Head)
                                                 -> Tokens
@@ -3472,9 +3760,13 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                         * True {
                             Source
                                 -> Tokens(
-                                    Fmtdepth -> Sum(1) -> Fmtdepth
+                                    Fmtdepth
+                                        -> Sum(1)
+                                        -> Fmtdepth
                                     * True() -> Intext
-                                    * Pos -> Sum(1) -> Pos
+                                    * Pos
+                                        -> Sum(1)
+                                        -> Pos
                                 )
                                 -> Cons(Punct(96) -> Token -> Head)
                                 -> Tokens
@@ -3490,9 +3782,23 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                                         -> Tokens(
                                             Fmtdepth
                                             * True() -> Intext
-                                            * Source -> Textrun(Pos) -> Pos
+                                            * Source
+                                                -> Textrun(Pos)
+                                                -> Pos
                                         )
-                                        -> Cons(Source -> Substring(Pos -> From * Source -> Textrun(Pos) -> Difference(1) -> To) -> Quoted -> Token -> Head)
+                                        -> Cons(
+                                            Source
+                                                -> Substring(
+                                                    Pos -> From
+                                                    * Source
+                                                        -> Textrun(Pos)
+                                                        -> Difference(1)
+                                                        -> To
+                                                )
+                                                -> Quoted
+                                                -> Token
+                                                -> Head
+                                        )
                                         -> Tokens
                                 }
                                 * True {
@@ -3500,7 +3806,9 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                                         -> Tokens(
                                             Fmtdepth
                                             * False() -> Intext
-                                            * Pos -> Sum(1) -> Pos
+                                            * Pos
+                                                -> Sum(1)
+                                                -> Pos
                                         )
                                         -> Cons(Punct(123) -> Token -> Head)
                                         -> Tokens
@@ -3510,9 +3818,15 @@ Fmtdepth * Intext * Pos * Source => Tokens {
                         * True {
                             Source
                                 -> Tokens(
-                                    Fmtdepth -> Difference(1) -> Fmtdepth
-                                    * Fmtdepth -> Gt(1) -> Intext
-                                    * Pos -> Sum(1) -> Pos
+                                    Fmtdepth
+                                        -> Difference(1)
+                                        -> Fmtdepth
+                                    * Fmtdepth
+                                        -> Gt(1)
+                                        -> Intext
+                                    * Pos
+                                        -> Sum(1)
+                                        -> Pos
                                 )
                                 -> Cons(Punct(96) -> Token -> Head)
                                 -> Tokens
@@ -3656,9 +3970,17 @@ Armdepth * Closers * Code * Ender * Kind * Params * Scrutinee * Tables * Tokens 
 Code * Ender * Kind * Params * Tables * Tokens => Uniondispatch {
     Tokens
         -> Unionarm(
-            Tables.Binds -> Bindsdepth(Sofardeep(0)) -> Armdepth
+            Tables.Binds
+                -> Bindsdepth(Sofardeep(0))
+                -> Armdepth
             * Closers(0)
-            * Code(`{Code}21{Params -> Scratch(Tables) -> Sum(5) -> Sum(Tables.Binds -> Bindsdepth(Sofardeep(0)) -> Product(36)) -> Emitted}`)
+            * Code(`{Code}21{
+                Params
+                    -> Scratch(Tables)
+                    -> Sum(5)
+                    -> Sum(Tables.Binds -> Bindsdepth(Sofardeep(0)) -> Product(36))
+                    -> Emitted
+            }`)
             * Ender
             * Kind
             * Params
@@ -3676,7 +3998,9 @@ Seen * Tables * Tokens * Wanted * Wasname => Unionsize {
                         * False {
                             Cons.Tail
                                 -> Unionsize(
-                                    Seen -> Widest(Tables.Whole -> Fieldwidth(Name -> Wanted)) -> Seen
+                                    Seen
+                                        -> Widest(Tables.Whole -> Fieldwidth(Name -> Wanted))
+                                        -> Seen
                                     * Tables
                                     * Wanted
                                     * True() -> Wasname
@@ -3721,7 +4045,9 @@ Code * Ender * Kind * Name * Params * Tables * Tokens => Usercall {
                     * Name
                     * Params
                     * Tables
-                    * Name -> Manyname -> Wanted
+                    * Name
+                        -> Manyname
+                        -> Wanted
                 )
         }
     )
@@ -3745,7 +4071,9 @@ Seen * Tokens * Wanted * Wasname => Variantindex {
                                 * False {
                                     Cons.Tail
                                         -> Variantindex(
-                                            Seen -> Sum(1) -> Seen
+                                            Seen
+                                                -> Sum(1)
+                                                -> Seen
                                             * Wanted
                                             * True() -> Wasname
                                         )

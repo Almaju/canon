@@ -8,7 +8,9 @@ Backend * Scram => Result<Challenged, PostgresError> {
                 -> Challenge(
                     Scram.Nonce
                     * Scram.Password
-                    * Backend.Payload -> Substring(From(5) * Backend.Payload -> Length -> To) -> ServerFirst
+                    * Backend.Payload
+                        -> Substring(From(5) * Backend.Payload -> Length -> To)
+                        -> ServerFirst
                 )?
                 -> Challenged
                 -> Ok

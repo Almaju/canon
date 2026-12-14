@@ -25,8 +25,14 @@ ClientProofAnswersTheChallenge = TestResult
 
 Unit => ClientProofAnswersTheChallenge {
     Nonce("rOprNGfwEbeRWgbNEkqO")
-        -> AuthMessage(ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"))
-        -> ClientProof(Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=") -> Octets -> SaltedPassword)
+        -> AuthMessage(
+            ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096")
+        )
+        -> ClientProof(
+            Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=")
+                -> Octets
+                -> SaltedPassword
+        )
         -> Eq("qvT2SWdEH5Q06albL+hjSYuUhCG7VndFyzIb7CK4n9k=")
         -> TestResult
 }
@@ -88,8 +94,14 @@ ServerSignatureProvesTheServer = TestResult
 
 Unit => ServerSignatureProvesTheServer {
     Nonce("rOprNGfwEbeRWgbNEkqO")
-        -> AuthMessage(ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"))
-        -> ServerSignature(Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=") -> Octets -> SaltedPassword)
+        -> AuthMessage(
+            ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096")
+        )
+        -> ServerSignature(
+            Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=")
+                -> Octets
+                -> SaltedPassword
+        )
         -> Eq("3HO6Qt1M4MKJrmlKaoOqLAI0/0TV0HZe7J9H3MBtSOg=")
         -> TestResult
 }

@@ -8,7 +8,12 @@ Line * Board * Piece => Filled {
         * Some<Byte> {
             Checked(0)
                 -> Matches(Piece -> Pattern * Byte -> Difference(48) -> Position * Board)
-                -> And(Line -> Substring(From(2) * Line -> Length -> To) -> Line -> Filled(Board * Piece))
+                -> And(
+                    Line
+                        -> Substring(From(2) * Line -> Length -> To)
+                        -> Line
+                        -> Filled(Board * Piece)
+                )
                 -> Filled
         }
     )

@@ -456,7 +456,14 @@ From * String * To => EscapedSpan {
                 * False {
                     From
                         -> EscapedSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> EscapedSpan(String * To))
+                        -> Joined(
+                            From
+                                -> Sum(To)
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                                -> EscapedSpan(String * To)
+                        )
                 }
                 * True {
                     String -> ByteAt(From) -> (
@@ -578,7 +585,17 @@ ParseStep * KeyStart * Json * String => Result<KeyParsed, MalformedJson> {
             ParsePos.Int
                 -> AfterWs(Json)
                 -> ColonChecked(
-                    Json -> Substring(KeyStart -> Sum(1) -> From * ParsePos.Int -> Difference(2) -> To) -> Eq(String) -> KeyEq
+                    Json
+                        -> Substring(
+                            KeyStart
+                                -> Sum(1)
+                                -> From
+                            * ParsePos.Int
+                                -> Difference(2)
+                                -> To
+                        )
+                        -> Eq(String)
+                        -> KeyEq
                     * Json
                     * String
                 )

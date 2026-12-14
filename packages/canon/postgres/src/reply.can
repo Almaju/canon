@@ -9,12 +9,28 @@ Postgres => Result<Reply, PostgresError> {
                     Postgres.Pending
                         -> Substring(
                             From(6)
-                            * Offset(2) -> Decoded32(Postgres.Pending) -> Sum(1) -> To
+                            * Offset(2)
+                                -> Decoded32(Postgres.Pending)
+                                -> Sum(1)
+                                -> To
                         )
                         -> Payload
                         -> Backend(
-                            Postgres.Pending -> Substring(Offset(2) -> Decoded32(Postgres.Pending) -> Sum(2) -> From * Postgres.Pending -> Length -> To) -> Pending -> Postgres(Postgres.Socket)
-                            * Postgres.Pending -> ByteAt(1) -> Tag
+                            Postgres.Pending
+                                -> Substring(
+                                    Offset(2)
+                                        -> Decoded32(Postgres.Pending)
+                                        -> Sum(2)
+                                        -> From
+                                    * Postgres.Pending
+                                        -> Length
+                                        -> To
+                                )
+                                -> Pending
+                                -> Postgres(Postgres.Socket)
+                            * Postgres.Pending
+                                -> ByteAt(1)
+                                -> Tag
                         )
                         -> Ok
                 }

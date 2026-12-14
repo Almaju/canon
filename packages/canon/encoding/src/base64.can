@@ -92,8 +92,18 @@ Int * Base64 => Result<DecodedBlocks, MalformedBase64> {
                                         -> ByteAt(Int)
                                         -> Sextet?
                                         -> Product(262144)
-                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
-                                        -> Sum(Base64 -> ByteAt(Int -> Sum(2)) -> Sextet? -> Product(64))
+                                        -> Sum(
+                                            Base64
+                                                -> ByteAt(Int -> Sum(1))
+                                                -> Sextet?
+                                                -> Product(4096)
+                                        )
+                                        -> Sum(
+                                            Base64
+                                                -> ByteAt(Int -> Sum(2))
+                                                -> Sextet?
+                                                -> Product(64)
+                                        )
                                         -> Sum(Base64 -> ByteAt(Int -> Sum(3)) -> Sextet?)
                                         -> DecodedThree
                                         -> Joined(DecodedBlocks)
@@ -114,8 +124,18 @@ Int * Base64 => Result<DecodedBlocks, MalformedBase64> {
                                                         -> ByteAt(Int)
                                                         -> Sextet?
                                                         -> Product(262144)
-                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
-                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(2)) -> Sextet? -> Product(64))
+                                                        -> Sum(
+                                                            Base64
+                                                                -> ByteAt(Int -> Sum(1))
+                                                                -> Sextet?
+                                                                -> Product(4096)
+                                                        )
+                                                        -> Sum(
+                                                            Base64
+                                                                -> ByteAt(Int -> Sum(2))
+                                                                -> Sextet?
+                                                                -> Product(64)
+                                                        )
                                                         -> DecodedTwo
                                                         -> Ok
                                                 }
@@ -124,7 +144,12 @@ Int * Base64 => Result<DecodedBlocks, MalformedBase64> {
                                                         -> ByteAt(Int)
                                                         -> Sextet?
                                                         -> Product(262144)
-                                                        -> Sum(Base64 -> ByteAt(Int -> Sum(1)) -> Sextet? -> Product(4096))
+                                                        -> Sum(
+                                                            Base64
+                                                                -> ByteAt(Int -> Sum(1))
+                                                                -> Sextet?
+                                                                -> Product(4096)
+                                                        )
                                                         -> DecodedOne
                                                         -> Ok
                                                 }
