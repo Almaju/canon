@@ -1442,6 +1442,7 @@ impl<'m> WasmGen<'m> {
                 | "Joined" => {
                     return self.list_elem_name(inner);
                 }
+                "Lines" | "Split" => return Some("String".into()),
                 _ => {}
             }
         }
