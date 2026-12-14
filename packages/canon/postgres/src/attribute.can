@@ -1,0 +1,10 @@
+Attribute = String
+
+AttributeName * ServerFirst => Attribute {
+    ServerFirst
+        -> Split(Separator(","))
+        -> Folded(
+            Attribute("")
+            * (Attribute * String) => Attribute { String -> Substring(From(1) * To(2)) -> Eq(AttributeName) -> ( * False { Attribute } * True { String -> Substring(From(3) * String -> Length -> To) -> Attribute }) }
+        )
+}

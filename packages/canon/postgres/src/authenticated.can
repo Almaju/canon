@@ -1,0 +1,21 @@
+Authenticated = Postgres
+
+Backend * Password => Result<Authenticated, PostgresError> {
+    Backend.Tag -> (
+        * 69 { Backend.Payload -> Failure -> Err }
+        * 82 {
+            Offset(1) -> Decoded32(Backend.Payload) -> (
+                * 0 { Backend.Postgres -> Reply? -> Ready }
+                * 3 {
+                    Backend.Postgres
+                        -> Frames(Payload(`{Password}{Nul()}`) -> Frame(Tag(112)) -> Frames)?
+                        -> Reply?
+                        -> Authenticated(Password)
+                }
+                * 10 { Backend.Postgres -> Scram(Nonce() * Password)? -> Authenticated -> Ok }
+                * Int { PostgresError(`unsupported authentication method {Int}`) -> Err }
+            )
+        }
+        * Int { PostgresError(`unexpected message {Backend.Tag} during authentication`) -> Err }
+    )
+}

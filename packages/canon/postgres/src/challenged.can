@@ -1,0 +1,17 @@
+Challenged = Postgres
+
+Backend * Scram => Result<Challenged, PostgresError> {
+    Backend.Tag -> (
+        * 69 { Backend.Payload -> Failure -> Err }
+        * Int {
+            Backend.Postgres
+                -> Challenge(
+                    Scram.Nonce
+                    * Scram.Password
+                    * Backend.Payload -> Substring(From(5) * Backend.Payload -> Length -> To) -> ServerFirst
+                )?
+                -> Challenged
+                -> Ok
+        }
+    )
+}

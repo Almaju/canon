@@ -1,0 +1,108 @@
+Base64 <- crypto
+Digest <- crypto
+Hmac <- crypto
+HmacKey <- crypto
+HmacMessage <- crypto
+Iterations <- crypto
+Octets <- crypto
+Salt <- crypto
+SaltedPassword <- crypto
+Secret <- crypto
+Sha256 <- crypto
+Text <- crypto
+
+Base64RoundTrips = TestResult
+
+Unit => Base64RoundTrips {
+    Text("Many hands make light work.")
+        -> Octets
+        -> Base64
+        -> Eq("TWFueSBoYW5kcyBtYWtlIGxpZ2h0IHdvcmsu")
+        -> TestResult
+}
+
+ClientProofAnswersTheChallenge = TestResult
+
+Unit => ClientProofAnswersTheChallenge {
+    Nonce("rOprNGfwEbeRWgbNEkqO")
+        -> AuthMessage(ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"))
+        -> ClientProof(Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=") -> Octets -> SaltedPassword)
+        -> Eq("qvT2SWdEH5Q06albL+hjSYuUhCG7VndFyzIb7CK4n9k=")
+        -> TestResult
+}
+
+FailureReadsTheMessageField = TestResult
+
+Unit => FailureReadsTheMessageField {
+    Payload(`SERROR{Nul()}C42601{Nul()}Mboom{Nul()}{Nul()}`)
+        -> Failure
+        -> Eq("boom")
+        -> TestResult
+}
+
+HmacSignsAMessage = TestResult
+
+Unit => HmacSignsAMessage {
+    Text("key")
+        -> Octets
+        -> HmacKey
+        -> Hmac(Text("The quick brown fox jumps over the lazy dog") -> Octets -> HmacMessage)
+        -> Octets
+        -> Base64
+        -> Eq("97yD9DBThCSxMpjmqm+xQ+9NWaFJRhdZl0edvC0aPNg=")
+        -> TestResult
+}
+
+RenderedQuotesText = TestResult
+
+Unit => RenderedQuotesText {
+    Oid(25)
+        -> Rendered(Text("a\"b"))
+        -> Eq("\"a\\\"b\"")
+        -> TestResult
+}
+
+RenderedSpellsABoolean = TestResult
+
+Unit => RenderedSpellsABoolean {
+    Oid(16)
+        -> Rendered(Text("t"))
+        -> Eq("true")
+        -> TestResult
+}
+
+SaltedPasswordStretchesAPassword = TestResult
+
+Unit => SaltedPasswordStretchesAPassword {
+    Text("pencil")
+        -> Octets
+        -> Secret
+        -> SaltedPassword(Iterations(4096) * Base64("W22ZaJ0SNY7soEsUEjb6gQ==") -> Octets -> Salt)
+        -> Octets
+        -> Base64
+        -> Eq("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=")
+        -> TestResult
+}
+
+ServerSignatureProvesTheServer = TestResult
+
+Unit => ServerSignatureProvesTheServer {
+    Nonce("rOprNGfwEbeRWgbNEkqO")
+        -> AuthMessage(ServerFirst("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"))
+        -> ServerSignature(Base64("xKSVEDI6tPlSysH6mUQZOeeOp01r6B3fcJbodRPcYV0=") -> Octets -> SaltedPassword)
+        -> Eq("3HO6Qt1M4MKJrmlKaoOqLAI0/0TV0HZe7J9H3MBtSOg=")
+        -> TestResult
+}
+
+Sha256DigestsAbc = TestResult
+
+Unit => Sha256DigestsAbc {
+    Text("abc")
+        -> Octets
+        -> Digest
+        -> Sha256
+        -> Octets
+        -> Base64
+        -> Eq("ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=")
+        -> TestResult
+}

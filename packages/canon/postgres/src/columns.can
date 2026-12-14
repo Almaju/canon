@@ -1,0 +1,18 @@
+IterationsLeft <- crypto
+
+Payload => Columns {
+    Offset(3) -> Columns(Payload * Offset(1) -> Decoded16(Payload) -> IterationsLeft)
+}
+
+Offset * Payload * IterationsLeft => Columns {
+    IterationsLeft -> (
+        * 0 { List() }
+        * Int {
+            List(Payload -> Substring(Offset -> From * Offset -> Terminated(Payload) -> Difference(1) -> To) -> ColumnName -> Column(Offset -> Terminated(Payload) -> Sum(7) -> Offset -> Decoded32(Payload) -> Oid))
+                -> Joined(Offset -> Terminated(Payload) -> Sum(19) -> Offset -> Columns(Payload * IterationsLeft -> Difference(1) -> IterationsLeft))
+                -> Columns
+        }
+    )
+}
+
+Columns = List<Column>

@@ -1,0 +1,16 @@
+Failure = PostgresError
+
+Payload => Failure {
+    Offset(2) -> Failure(Payload)
+}
+
+Offset * Payload => Failure {
+    Payload -> ByteAt(Offset -> Difference(1)) -> (
+        * 0 { PostgresError("unknown error") }
+        * 77 {
+            Payload
+                -> Substring(Offset -> From * Offset -> Terminated(Payload) -> Difference(1) -> To)
+        }
+        * Int { Offset -> Terminated(Payload) -> Sum(2) -> Offset -> Failure(Payload) }
+    )
+}

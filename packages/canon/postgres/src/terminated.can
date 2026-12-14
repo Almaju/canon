@@ -1,0 +1,8 @@
+Terminated = Int
+
+Offset * String => Terminated {
+    String -> ByteAt(Offset) -> (
+        * 0 { Offset }
+        * Int { Offset -> Sum(1) -> Offset -> Terminated(String) }
+    )
+}

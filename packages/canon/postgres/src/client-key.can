@@ -1,0 +1,15 @@
+Hmac <- crypto
+HmacKey <- crypto
+HmacMessage <- crypto
+Octets <- crypto
+SaltedPassword <- crypto
+Text <- crypto
+
+SaltedPassword => ClientKey {
+    SaltedPassword
+        -> HmacKey
+        -> Hmac(Text("Client Key") -> Octets -> HmacMessage)
+        -> ClientKey
+}
+
+ClientKey = Hmac

@@ -263,17 +263,21 @@ impl<'m> WasmGen<'m> {
                                         .get(&(Some(cand), name.to_string()))
                                         .cloned()
                                 });
-                        // A repetition given all its components builds
-                        // itself, beside a member of another arity
-                        // (`Seed -> Pair(seed)` inside `Seed => Pair`).
-                        let builds_repeat = |info: &FuncInfo| {
+                        // A product or repetition given all its fields
+                        // builds itself, beside a member of another arity
+                        // (`Seed -> Pair(seed)` inside `Seed => Pair`,
+                        // `sql -> Query(parameters)` beside `Sql => Query`).
+                        let builds_itself = |info: &FuncInfo| {
                             info.input_types.len() != flat.len()
-                                && matches!(
-                                    self.type_defs.get(name),
-                                    Some(TypeExpr::Repeat { count, .. }) if *count as usize == flat.len()
-                                )
+                                && match self.type_defs.get(name) {
+                                    Some(TypeExpr::Repeat { count, .. }) => *count as usize == flat.len(),
+                                    Some(TypeExpr::Product { .. }) => {
+                                        self.product_field_layout(name).len() == flat.len()
+                                    }
+                                    _ => false,
+                                }
                         };
-                        if let Some(info) = info.filter(|i| !builds_repeat(i)) {
+                        if let Some(info) = info.filter(|i| !builds_itself(i)) {
                             // Compile the first arg (this becomes the
                             // receiver) and dispatch with the rest.
                             let _ = self.compile_expr(&flat[0], scope, f);

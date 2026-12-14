@@ -1,0 +1,6 @@
+Base64Char = String
+
+Int => Base64Char {
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        -> Substring(Int -> BitAnd(63) -> Sum(1) -> From * Int -> BitAnd(63) -> Sum(1) -> To)
+}

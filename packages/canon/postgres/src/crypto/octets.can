@@ -1,0 +1,47 @@
+Base64 => Octets {
+    Base64 -> Length -> Lt(4) -> (
+        * False {
+            Base64
+                -> ByteAt(1)
+                -> Base64Value
+                -> ShiftedLeft(18)
+                -> BitOr(Base64 -> ByteAt(2) -> Base64Value -> ShiftedLeft(12))
+                -> BitOr(Base64 -> ByteAt(3) -> Base64Value -> ShiftedLeft(6))
+                -> BitOr(Base64 -> ByteAt(4) -> Base64Value)
+                -> Sextet
+                -> Triplet(Base64 -> Padding)
+                -> Joined(Base64 -> Substring(From(5) * Base64 -> Length -> To) -> Base64 -> Octets)
+        }
+        * True { List() }
+    )
+}
+
+Octets = List<Int>
+
+Count => Octets {
+    List(56 * 48 * 40 * 32 * 24 * 16 * 8 * 0)
+        -> Mapped((Int) => Int { Count -> ShiftedRight(Int) -> BitAnd(255) })
+}
+
+Zeros => Octets {
+    Zeros -> (
+        * 0 { List() }
+        * Int { List(0) -> Joined(Zeros -> Difference(1) -> Zeros -> Octets) }
+    )
+}
+
+Text => Octets {
+    Text
+        -> Length
+        -> Zeros
+        -> Octets
+        -> Folded(
+            List() -> Octets
+            * (Int * Octets) => Octets { Octets -> Appended(Text -> ByteAt(Octets -> Length -> Sum(1))) }
+        )
+}
+
+Random => Octets {
+    List(40 * 32 * 24 * 16 * 8 * 0)
+        -> Mapped((Shift) => Int { Random -> ShiftedRight(Shift) -> BitAnd(255) })
+}

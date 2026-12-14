@@ -1,0 +1,34 @@
+Unit => Program {
+    Sql("a")
+        -> Query(List("3") -> Parameters)
+        -> Shown
+        -> Print
+    Other() -> Print
+    Ok()
+}
+
+Other = Shown
+
+Parameters = List<String>
+
+Query = Parameters * Sql
+
+Shown = String
+
+Unit => Other {
+    Sql("b")
+        -> Query
+        -> Shown
+}
+
+Sql => Query {
+    List()
+        -> Parameters
+        -> Query(Sql)
+}
+
+Query => Shown {
+    `{Query.Sql}{Query.Parameters -> Length -> String}`
+}
+
+Sql = String

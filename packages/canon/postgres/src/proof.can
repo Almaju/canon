@@ -1,0 +1,3 @@
+SaltedPassword <- crypto
+
+Proof = Nonce * SaltedPassword * ServerFirst

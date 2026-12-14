@@ -1,0 +1,16 @@
+Base64 = String
+
+Octets => Base64 {
+    Octets -> Length -> (
+        * 0 { "" }
+        * Int {
+            Octets
+                -> Joined(List(0 * 0))
+                -> Taken(3)
+                -> Folded(0 * (Int * Sextet) => Sextet { Sextet -> ShiftedLeft(8) -> BitOr(Int) })
+                -> Sextet
+                -> Quartet(Octets -> Length -> Minimum(3) -> Filled)
+                -> Joined(Octets -> Skipped(3) -> Octets -> Base64)
+        }
+    )
+}

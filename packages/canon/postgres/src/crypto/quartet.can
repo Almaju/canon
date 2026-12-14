@@ -1,0 +1,10 @@
+Quartet = String
+
+Filled * Sextet => Quartet {
+    `{Sextet -> ShiftedRight(18) -> Base64Char}{Sextet -> ShiftedRight(12) -> Base64Char}{
+        Filled -> Gt(1) -> (
+            * False => String { "=" }
+            * True => String { Sextet -> ShiftedRight(6) -> Base64Char }
+        )
+    }{Filled -> Gt(2) -> ( * False => String { "=" } * True => String { Sextet -> Base64Char })}`
+}
