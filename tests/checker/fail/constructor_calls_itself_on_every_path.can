@@ -1,0 +1,12 @@
+Escaped = String
+
+Glued = String
+
+String => Escaped {
+    Glued(`{String}!`) -> Escaped
+}
+
+Unit => Program {
+    Escaped("a") -> Print
+    Ok()
+}

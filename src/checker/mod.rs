@@ -2127,9 +2127,151 @@ fn check_function(
         return;
     }
 
+    check_unconditional_self_call(func, symbols, errors);
     let scope = ExprScope::from_function(func, symbols);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
+}
+
+/// A one-input constructor that calls itself on every path never
+/// returns: `String => Escaped { … -> Glued -> Escaped }`, with `Glued =
+/// String`, reads as a relabel but selects the same member again. The
+/// call is unconditional when it sits outside every dispatch arm and
+/// lambda of a body with no `?` (which could leave first).
+fn check_unconditional_self_call(
+    func: &FunctionDef,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let (Some(constructed), [input]) = (&func.receiver, func.params.as_slice()) else {
+        return;
+    };
+    let Some(input) = input.ty.simple_name() else {
+        return;
+    };
+    if func.name.name != "Self" || func.body.exprs.iter().any(may_leave) {
+        return;
+    }
+    let mut calls = Vec::new();
+    for expr in &func.body.exprs {
+        unconditional_calls(expr, &constructed.name, &mut calls);
+    }
+    for (value, span) in calls {
+        // The member a pipe selects: the first along the value's alias
+        // chain that the family declares.
+        let mut current = expr_type_name_in_scope(value, symbols);
+        for _ in 0..20 {
+            if symbols
+                .methods
+                .get(&(current.clone(), constructed.name.clone()))
+                .is_some_and(|m| m.arity == 0)
+            {
+                break;
+            }
+            match symbols.aliases.get(&current) {
+                Some(next) => current = next.clone(),
+                None => break,
+            }
+        }
+        if current == input {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "this `-> {name}` calls the `{input} => {name}` it sits in, on every path, \
+                     so it never returns: a pipe into a type is a call whenever a member of its \
+                     family takes the value — give the input a type of its own (`Raw => {name}`), \
+                     or end the recursion in a dispatch arm",
+                    name = constructed.name,
+                ),
+                span,
+            });
+        }
+    }
+}
+
+/// Whether evaluating `expr` can leave the declaration early: a `?`
+/// anywhere outside a lambda.
+fn may_leave(expr: &Expr) -> bool {
+    match expr {
+        Expr::Try { .. } => true,
+        Expr::Lambda { .. } => false,
+        Expr::MethodCall { receiver, args, .. } => {
+            may_leave(receiver) || args.iter().any(may_leave)
+        }
+        Expr::Constructor { args, .. } => args.iter().any(may_leave),
+        Expr::Match {
+            scrutinee, arms, ..
+        } => may_leave(scrutinee) || arms.iter().any(|a| a.body.exprs.iter().any(may_leave)),
+        Expr::ProductValue { fields, .. } => fields.iter().any(may_leave),
+        Expr::FieldAccess { receiver, .. }
+        | Expr::Await {
+            inner: receiver, ..
+        } => may_leave(receiver),
+        Expr::FormatLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, FormatLitPart::Interp(e) if may_leave(e))),
+        Expr::JsonLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, JsonLitPart::Interp(e) if may_leave(e))),
+        Expr::HtmlLit { parts, .. } => parts
+            .iter()
+            .any(|p| matches!(p, HtmlLitPart::Interp(e) if may_leave(e))),
+        Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {
+            false
+        }
+    }
+}
+
+/// Every one-value call of `name` that `expr` always evaluates — outside
+/// dispatch arms and lambdas — with the value it is handed.
+fn unconditional_calls<'e>(expr: &'e Expr, name: &str, out: &mut Vec<(&'e Expr, Span)>) {
+    match expr {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            span,
+            ..
+        } => {
+            if method.name == name && args.is_empty() {
+                out.push((receiver, *span));
+            }
+            unconditional_calls(receiver, name, out);
+            for a in args {
+                unconditional_calls(a, name, out);
+            }
+        }
+        Expr::Constructor {
+            name: ctor,
+            args,
+            span,
+            ..
+        } => {
+            if ctor.name == name && args.len() == 1 {
+                out.push((&args[0], *span));
+            }
+            for a in args {
+                unconditional_calls(a, name, out);
+            }
+        }
+        Expr::Match { scrutinee, .. } => unconditional_calls(scrutinee, name, out),
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                unconditional_calls(f, name, out);
+            }
+        }
+        Expr::FieldAccess { receiver, .. }
+        | Expr::Await {
+            inner: receiver, ..
+        } => unconditional_calls(receiver, name, out),
+        Expr::FormatLit { parts, .. } => {
+            for p in parts {
+                if let FormatLitPart::Interp(e) = p {
+                    unconditional_calls(e, name, out);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn starts_lowercase(name: &str) -> bool {

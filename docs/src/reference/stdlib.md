@@ -109,7 +109,7 @@ them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 `write-via-stream`) — see
 [Streams](../spec/effects-and-async.md#streams).
 
-## Files: `File`, `Path`, `Contents`, `IoError`
+## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
 Unit => Program {
@@ -134,6 +134,12 @@ File => Result<Read, IoError>
 Written = Path
 
 Contents * Path => Result<Written, IoError>
+
+Folder = String
+
+Listed = Files * Folders
+
+Folder => Result<Listed, IoError>
 ```
 
 `path -> File` names the file; `file -> Read?` opens it through
@@ -143,6 +149,11 @@ which `-> String` drains whole (an `IoError` is the interface's
 is relative to the working directory);
 `contents -> Written(path)?` creates or truncates and returns the path
 as evidence — so a write chains straight into a re-open, as above.
+`folder -> Listed?` reads a folder: its `Files` (a `List<File>`) and
+its `Folders` (a `List<Folder>`), each the folder's path, `/`, then
+the entry's name, in alphabetical order — so each entry pipes straight
+back into `-> Read` or `-> Listed`. Anything that is neither a regular
+file nor a folder (a symbolic link, a device) is left out.
 
 ## Map and Set
 

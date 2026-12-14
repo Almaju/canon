@@ -143,6 +143,8 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
                 Some(IndirectReturnShape::FileRead { ok_name, err_name })
             } else if ext.path == component::WASI_FS_WRITE {
                 Some(IndirectReturnShape::FileWrite { ok_name, err_name })
+            } else if ext.path == component::WASI_FS_LIST {
+                Some(IndirectReturnShape::FolderList { ok_name, err_name })
             } else if ext.path == component::WASI_CLI_STDOUT_WRITE
                 && func
                     .params
@@ -228,6 +230,10 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             Some(IndirectReturnShape::FileWrite { .. }) => {
                 params = vec![ValType::I32, ValType::I32, ValType::I64];
                 results = vec![ValType::I32];
+            }
+            Some(IndirectReturnShape::FolderList { .. }) => {
+                params = vec![ValType::I32, ValType::I32];
+                results = vec![];
             }
             _ => {}
         }
@@ -321,6 +327,7 @@ pub(super) fn fused_imports(shape: &IndirectReturnShape) -> &'static [FusedImpor
         IndirectReturnShape::HttpSend { .. } => HTTP_SEND_IMPORTS,
         IndirectReturnShape::FileRead { .. } => FILE_READ_IMPORTS,
         IndirectReturnShape::FileWrite { .. } => FILE_WRITE_IMPORTS,
+        IndirectReturnShape::FolderList { .. } => FOLDER_LIST_IMPORTS,
         _ => &[],
     }
 }
@@ -507,8 +514,35 @@ const FILE_WRITE_IMPORTS: &[FusedImport] = &[
     ),
 ];
 
-/// Offsets into `FILE_READ_IMPORTS` / `FILE_WRITE_IMPORTS` (the first
-/// three are shared), from the extern's own index + 1.
+/// `FILE_READ_IMPORTS`'s shape over `read-directory`: its stream
+/// carries `directory-entry` records instead of bytes.
+const FOLDER_LIST_IMPORTS: &[FusedImport] = &[
+    FILE_OPEN_IMPORTS[0],
+    FILE_OPEN_IMPORTS[1],
+    FILE_OPEN_IMPORTS[2],
+    fused(
+        FS_TYPES,
+        "[stream-read-0][method]descriptor.read-directory",
+        I32X3,
+        I32X1,
+    ),
+    fused(
+        FS_TYPES,
+        "[stream-drop-readable-0][method]descriptor.read-directory",
+        I32X1,
+        &[],
+    ),
+    fused(
+        FS_TYPES,
+        "[future-drop-readable-1][method]descriptor.read-directory",
+        I32X1,
+        &[],
+    ),
+];
+
+/// Offsets into `FILE_READ_IMPORTS` / `FILE_WRITE_IMPORTS` /
+/// `FOLDER_LIST_IMPORTS` (the first three are shared, and the read
+/// and the listing share the rest), from the extern's own index + 1.
 #[derive(Clone, Copy)]
 pub(super) enum FileImport {
     GetDirectories = 0,
@@ -850,6 +884,13 @@ pub(super) enum IndirectReturnShape {
     /// the completion future. `Ok` carries the path back; `Err` is
     /// spelled as for `FileRead`.
     FileWrite { ok_name: String, err_name: String },
+    /// `wasi:filesystem`'s `read-directory`, fused: the extern takes
+    /// the folder's path, codegen opens it as a directory and drains
+    /// the entries into one string — per entry, the `descriptor-type`
+    /// case as a digit, the name, then `/` (which no name holds). The
+    /// stdlib sorts that into files and folders in Canon; `Err` is
+    /// spelled as for `FileRead`. Return area: `open-at`'s, 24 bytes.
+    FolderList { ok_name: String, err_name: String },
     /// `wasi:cli/stdout`'s `write-via-stream`, pumped: the extern takes
     /// a `Stream<String>`, codegen makes a fresh byte stream through
     /// the stdout builtins it already imports, writes each chunk
@@ -866,7 +907,9 @@ impl IndirectReturnShape {
             IndirectReturnShape::Decoded { size, .. } => *size,
             IndirectReturnShape::ByteStream { .. } => 8,
             IndirectReturnShape::HttpSend { .. } => 32,
-            IndirectReturnShape::FileRead { .. } | IndirectReturnShape::FileWrite { .. } => 24,
+            IndirectReturnShape::FileRead { .. }
+            | IndirectReturnShape::FileWrite { .. }
+            | IndirectReturnShape::FolderList { .. } => 24,
             IndirectReturnShape::StreamWrite { .. } => 8,
         }
     }

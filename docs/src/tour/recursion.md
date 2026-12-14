@@ -12,6 +12,10 @@ recursive case, and branch are one construct; there is no counter and
 no exit condition to get wrong. Recursive types are boxed for you, and a
 recursion whose last step is the call itself runs in constant stack:
 counting down from ten million costs no more stack than from ten.
+A constructor that calls itself outside every dispatch arm has no base
+case, so it is a checker error — the usual slip is a pipe meant as a
+relabel (`… -> Glued -> Escaped` inside `String => Escaped`, with
+`Glued = String`), which selects the same constructor again.
 
 The standard library's `Map` and `Set` are built exactly this way.
 

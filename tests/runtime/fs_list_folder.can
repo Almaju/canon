@@ -1,0 +1,25 @@
+Shown = String
+
+Listed => Shown {
+    Listed.Folders
+        -> Folded(
+            `{Listed.Files -> Folded(Shown("files:") * (File * Shown) => Shown { `{Shown} {File}` })} folders:`
+            * (Folder * Shown) => Shown { `{Shown} {Folder}` }
+        )
+}
+
+Unit => Program {
+    Folder("packages/canon/src/fs")
+        -> Listed?
+        -> Shown
+        -> Print
+    Folder("packages/canon/src/wasi")
+        -> Listed?
+        -> Shown
+        -> Print
+    Folder("packages/canon/src/missing") -> Listed -> (
+        * Err<IoError> => Unit { IoError -> Print }
+        * Ok<Listed> => Unit { "listed" -> Print }
+    )
+    Ok()
+}

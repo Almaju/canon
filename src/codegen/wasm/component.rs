@@ -66,11 +66,14 @@ pub(super) const WASI_HTTP_CLIENT_SEND: &str = "wasi:http/client@0.3.3#send";
 /// builtins it already imports (`emit_stream_write`).
 pub(super) const WASI_CLI_STDOUT_WRITE: &str = "wasi:cli/stdout@0.3.3#write-via-stream";
 /// The `wasi:filesystem` stream functions codegen fuses with opening
-/// the file (`IndirectReturnShape::FileRead` / `FileWrite`).
+/// the file or folder (`IndirectReturnShape::FileRead` / `FileWrite` /
+/// `FolderList`).
 pub(super) const WASI_FS_READ: &str =
     "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream";
 pub(super) const WASI_FS_WRITE: &str =
     "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream";
+pub(super) const WASI_FS_LIST: &str =
+    "wasi:filesystem/types@0.3.3#[method]descriptor.read-directory";
 pub(super) const WASI_FS_TYPES_MODULE: &str = "wasi:filesystem/types@0.3.3";
 pub(super) const WASI_FS_PREOPENS_MODULE: &str = "wasi:filesystem/preopens@0.3.3";
 
@@ -82,6 +85,7 @@ pub fn extern_is_fused(urn: &str) -> bool {
         || urn == WASI_HTTP_CLIENT_SEND
         || urn == WASI_FS_READ
         || urn == WASI_FS_WRITE
+        || urn == WASI_FS_LIST
         || urn == WASI_CLI_STDOUT_WRITE
 }
 

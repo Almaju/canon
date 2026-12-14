@@ -375,6 +375,133 @@ impl<'m> WasmGen<'m> {
         self.emit_result_string(scope.par_seen_a(), ok_name, err_name, scope, f)
     }
 
+    /// The fused folder listing — see `IndirectReturnShape::FolderList`.
+    /// On entry the path sits on the stack; no user code runs from here
+    /// on. Entries are read one at a time into a 24-byte record (the
+    /// `descriptor-type` case at +0, the name at +16 / +20); with the
+    /// bump pointer reset past the text so far, each name is lifted
+    /// above it and copied down behind its case digit.
+    pub(super) fn emit_folder_list(
+        &mut self,
+        list_fn: u32,
+        ok_name: String,
+        err_name: String,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let imp = |i: FileImport| list_fn + 1 + i as u32;
+        let mem32 = |offset: u64| mem_arg(offset, 2);
+        let mem8 = |offset: u64| mem_arg(offset, 0);
+        let path = scope.arm_payload_ptr();
+        let (entry, status) = (scope.par_set(), scope.par_seen_b());
+        f.instruction(&Instruction::LocalSet(path + 1));
+        f.instruction(&Instruction::LocalSet(path));
+        self.emit_open_at(list_fn, 2, 1, path, scope, f);
+        // The tag: 1 on Ok.
+        f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+        f.instruction(&Instruction::I32Load8U(mem8(0)));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::LocalSet(scope.par_seen_a()));
+        f.instruction(&Instruction::LocalGet(scope.par_seen_a()));
+        f.instruction(&Instruction::If(BlockType::Empty));
+        // read-directory(descriptor, ret) → stream at +0, completion
+        // future at +4.
+        f.instruction(&Instruction::I32Const(8));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(entry));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::Call(list_fn));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(0)));
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(4)));
+        f.instruction(&Instruction::LocalSet(scope.par_event_ptr()));
+        f.instruction(&Instruction::I32Const(24));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(entry));
+        // The text starts at the bump pointer; `rptr` writes it.
+        f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalTee(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::Call(imp(FileImport::BodyRead)));
+        f.instruction(&Instruction::LocalTee(status));
+        f.instruction(&Instruction::I32Const(-1));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::BrIf(1));
+        // One entry arrived: its case digit, its name, `/`.
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load8U(mem8(0)));
+        f.instruction(&Instruction::I32Const(b'0' as i32));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::I32Store8(mem8(0)));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(16)));
+        f.instruction(&Instruction::LocalSet(scope.rbool()));
+        f.instruction(&Instruction::LocalGet(entry));
+        f.instruction(&Instruction::I32Load(mem32(20)));
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        self.emit_byte_copy_loop(scope, f);
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(b'/' as i32));
+        f.instruction(&Instruction::I32Store8(mem8(0)));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(scope.rptr()));
+        f.instruction(&Instruction::End);
+        // The end: a closed stream, or an empty read.
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(15));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::Br(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalGet(scope.rptr()));
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Sub);
+        f.instruction(&Instruction::LocalSet(scope.rlen()));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::Call(imp(FileImport::BodyDropReadable)));
+        f.instruction(&Instruction::LocalGet(scope.par_event_ptr()));
+        f.instruction(&Instruction::Call(imp(
+            FileImport::BodyTrailersDropReadable,
+        )));
+        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+        f.instruction(&Instruction::Call(imp(FileImport::DescriptorDrop)));
+        f.instruction(&Instruction::Else);
+        self.emit_file_error(scope, f);
+        f.instruction(&Instruction::End);
+        self.emit_result_string(scope.par_seen_a(), ok_name, err_name, scope, f)
+    }
+
     /// The pumped stream write — see `IndirectReturnShape::StreamWrite`.
     /// On entry the stream's stage sits on the stack; no user code runs
     /// from here on. The completion is read once the writer is dropped:

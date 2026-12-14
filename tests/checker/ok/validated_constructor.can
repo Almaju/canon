@@ -1,15 +1,18 @@
 InvalidUrl = String
 
+Raw = String
+
 Url = String
 
-String => Result<Url, InvalidUrl> {
-    String
+Raw => Result<Url, InvalidUrl> {
+    Raw
+        -> String
         -> Url
         -> Ok
 }
 
 Unit => Program {
-    Url("https://example.com")
+    Raw("https://example.com") -> Url
     "validated ctor declared" -> Print
     Ok()
 }
