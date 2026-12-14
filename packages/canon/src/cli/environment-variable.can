@@ -8,7 +8,13 @@ GetEnvironmentItem => EnvironmentVariable {
 
 String => Option<EnvironmentVariable> {
     GetEnvironment()
-        -> Filtered((GetEnvironmentItem) => Bool { GetEnvironmentItem -> EnvironmentVariableName -> Eq(String) })
+        -> Filtered(
+            (GetEnvironmentItem) => Bool {
+                GetEnvironmentItem
+                    -> EnvironmentVariableName
+                    -> Eq(String)
+            }
+        )
         -> At(1) -> (
         * None { None() }
         * Some<GetEnvironmentItem> { GetEnvironmentItem -> EnvironmentVariable -> Some }

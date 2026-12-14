@@ -1252,8 +1252,59 @@ fn emit_base_at(expr: &Expr, indent: usize) -> String {
                 let inner = emit_literal_at(lit, indent, indent * 4 + head.len() + 1);
                 format!("{}({})", head, inner)
             }
-            _ => emit_base_inline(expr),
+            [_, ..] => {
+                let inline = emit_base_inline(expr);
+                if indent * 4 + inline.len() <= MAX_WIDTH || is_unbreakable(args) {
+                    return inline;
+                }
+                let mut parts: Vec<&Expr> = match args.as_slice() {
+                    [Expr::ProductValue { fields, .. }] => fields.iter().collect(),
+                    _ => args.iter().collect(),
+                };
+                if name.name != "List" && matches!(args.as_slice(), [Expr::ProductValue { .. }]) {
+                    parts.sort_by_key(|e| emit_inline(e));
+                }
+                let mut out = format!("{}{}(", name.name, emit_expr_type_args(type_args));
+                emit_broken_args(&mut out, &parts, indent);
+                out.push(')');
+                out
+            }
+            [] => emit_base_inline(expr),
         },
+        Expr::Lambda {
+            params,
+            return_ty,
+            body,
+            ..
+        } => {
+            let inline = emit_base_inline(expr);
+            if body.exprs.len() <= 1 && indent * 4 + inline.len() <= MAX_WIDTH {
+                return inline;
+            }
+            let body_pad = "    ".repeat(indent + 1);
+            let lines = body
+                .exprs
+                .iter()
+                .map(|e| format!("{}{}", body_pad, emit_expr(e, indent + 1)))
+                .collect::<Vec<_>>()
+                .join("\n");
+            format!(
+                "({}) => {} {{\n{}\n{}}}",
+                emit_param_list(params),
+                emit_type_expr(return_ty),
+                lines,
+                "    ".repeat(indent)
+            )
+        }
+        Expr::FieldAccess {
+            receiver, field, ..
+        } => {
+            let inline = emit_base_inline(expr);
+            if indent * 4 + inline.len() <= MAX_WIDTH {
+                return inline;
+            }
+            format!("{}.{}", emit_expr(receiver, indent), field.name)
+        }
         _ => emit_base_inline(expr),
     }
 }
@@ -1495,33 +1546,45 @@ fn emit_call_args(out: &mut String, args: &[Expr], broken: bool, indent: usize) 
     let col = out.rsplit('\n').next().map_or(0, str::len);
     // `+ 1` for the closing paren the caller appends.
     let fits = col + inline.len() < MAX_WIDTH;
-    let fields = match args {
-        [Expr::ProductValue { fields, .. }] if fields.len() >= 2 => fields,
-        _ => {
-            out.push_str(&inline);
-            return;
-        }
-    };
-    if fits || !broken {
+    if fits || !broken || args.len() > 1 || is_unbreakable(args) {
         out.push_str(&inline);
         return;
     }
     // Written order, exactly as the inline form renders it: the
     // formatter never reorders a method or pipe argument, and wrapping
     // must not be the one place it does.
-    let parts: Vec<String> = fields.iter().map(emit_inline).collect();
+    let parts: Vec<&Expr> = match args {
+        [Expr::ProductValue { fields, .. }] => fields.iter().collect(),
+        _ => args.iter().collect(),
+    };
+    emit_broken_args(out, &parts, indent);
+}
+
+/// A lone argument with nothing inside to break at: wrapping it only
+/// moves it to the next line.
+fn is_unbreakable(args: &[Expr]) -> bool {
+    matches!(
+        args,
+        [Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } | Expr::Ident(_)]
+    )
+}
+
+/// Arguments one component per line, each formatted as a full
+/// expression at the next indent — so a chain, a lambda or a dispatch
+/// inside an argument breaks the way it would at the top of a body —
+/// and the closing paren's indent left for the caller.
+fn emit_broken_args(out: &mut String, parts: &[&Expr], indent: usize) {
     let field_pad = "    ".repeat(indent + 1);
-    let close_pad = "    ".repeat(indent);
     out.push('\n');
     for (i, part) in parts.iter().enumerate() {
         out.push_str(&field_pad);
         if i > 0 {
             out.push_str("* ");
         }
-        out.push_str(part);
+        out.push_str(&emit_expr(part, indent + 1));
         out.push('\n');
     }
-    out.push_str(&close_pad);
+    out.push_str(&"    ".repeat(indent));
 }
 
 fn emit_args_inline(out: &mut String, args: &[Expr]) {

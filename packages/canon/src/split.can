@@ -38,10 +38,31 @@ Separator * String => Split {
                     String
                         -> Substring(
                             From(1)
-                            * String -> Length -> Quotient(2) -> Position -> Cut(Separator * String) -> Difference(1) -> To
+                            * String
+                                -> Length
+                                -> Quotient(2)
+                                -> Position
+                                -> Cut(Separator * String)
+                                -> Difference(1)
+                                -> To
                         )
                         -> Split(Separator)
-                        -> Joined(String -> Substring(String -> Length -> Quotient(2) -> Position -> Cut(Separator * String) -> Sum(Separator -> Length) -> From * String -> Length -> To) -> Split(Separator))
+                        -> Joined(
+                            String
+                                -> Substring(
+                                    String
+                                        -> Length
+                                        -> Quotient(2)
+                                        -> Position
+                                        -> Cut(Separator * String)
+                                        -> Sum(Separator -> Length)
+                                        -> From
+                                    * String
+                                        -> Length
+                                        -> To
+                                )
+                                -> Split(Separator)
+                        )
                         -> Split
                 }
                 * True { String -> Unhalved(Separator) }
@@ -62,8 +83,29 @@ Separator * String => Unhalved {
         * False {
             String -> SplitAt(Separator) -> Eq(0) -> (
                 * False {
-                    List(String -> Substring(From(1) * String -> SplitAt(Separator) -> Difference(1) -> To))
-                        -> Joined(String -> Substring(String -> SplitAt(Separator) -> Sum(Separator -> Length) -> From * String -> Length -> To) -> Unhalved(Separator))
+                    List(
+                        String
+                            -> Substring(
+                                From(1)
+                                * String
+                                    -> SplitAt(Separator)
+                                    -> Difference(1)
+                                    -> To
+                            )
+                    )
+                        -> Joined(
+                            String
+                                -> Substring(
+                                    String
+                                        -> SplitAt(Separator)
+                                        -> Sum(Separator -> Length)
+                                        -> From
+                                    * String
+                                        -> Length
+                                        -> To
+                                )
+                                -> Unhalved(Separator)
+                        )
                         -> Unhalved
                 }
                 * True { List(String) -> Unhalved }

@@ -9,7 +9,14 @@ Board * Reply => Board {
             Board
                 -> Place(
                     Piece("O")
-                    * Board -> Seed -> Next -> Below(Board -> Free -> Bound) -> Sum(1) -> Nth -> Index(Board * Cursor(1)) -> Square
+                    * Board
+                        -> Seed
+                        -> Next
+                        -> Below(Board -> Free -> Bound)
+                        -> Sum(1)
+                        -> Nth
+                        -> Index(Board * Cursor(1))
+                        -> Square
                 )
         }
         * True { Board }

@@ -429,7 +429,14 @@ From * String * To => EscapedSpan {
                 * False {
                     From
                         -> EscapedSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> EscapedSpan(String * To))
+                        -> Joined(
+                            From
+                                -> Sum(To)
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                                -> EscapedSpan(String * To)
+                        )
                 }
                 * True { String -> ByteAt(From) -> EscapedByte }
             )
@@ -546,7 +553,17 @@ ParseStep * KeyStart * Json * String => Result<KeyParsed, MalformedJson> {
             ParsePos.Int
                 -> AfterWs(Json)
                 -> ColonChecked(
-                    Json -> Substring(KeyStart -> Sum(1) -> From * ParsePos.Int -> Difference(2) -> To) -> Eq(String) -> KeyEq
+                    Json
+                        -> Substring(
+                            KeyStart
+                                -> Sum(1)
+                                -> From
+                            * ParsePos.Int
+                                -> Difference(2)
+                                -> To
+                        )
+                        -> Eq(String)
+                        -> KeyEq
                     * Json
                     * String
                 )
@@ -919,7 +936,31 @@ Int * Json => Result<UnescapedUnicode, MalformedJson> {
                                             Int
                                                 -> Sum(4)
                                                 -> UnescapedTail(Json)
-                                                -> Prefixed(Json -> ByteAt(Int) -> HexVal -> Product(4096) -> Sum(Json -> ByteAt(Int -> Sum(1)) -> HexVal -> Product(256)) -> Sum(Json -> ByteAt(Int -> Sum(2)) -> HexVal -> Product(16)) -> Sum(Json -> ByteAt(Int -> Sum(3)) -> HexVal) -> Utf8 -> Prefix)
+                                                -> Prefixed(
+                                                    Json
+                                                        -> ByteAt(Int)
+                                                        -> HexVal
+                                                        -> Product(4096)
+                                                        -> Sum(
+                                                            Json
+                                                                -> ByteAt(Int -> Sum(1))
+                                                                -> HexVal
+                                                                -> Product(256)
+                                                        )
+                                                        -> Sum(
+                                                            Json
+                                                                -> ByteAt(Int -> Sum(2))
+                                                                -> HexVal
+                                                                -> Product(16)
+                                                        )
+                                                        -> Sum(
+                                                            Json
+                                                                -> ByteAt(Int -> Sum(3))
+                                                                -> HexVal
+                                                        )
+                                                        -> Utf8
+                                                        -> Prefix
+                                                )
                                         }
                                     )
                                 }

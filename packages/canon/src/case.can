@@ -33,7 +33,14 @@ From * String * To => LowercasedSpan {
                 * False {
                     From
                         -> LowercasedSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> LowercasedSpan(String * To))
+                        -> Joined(
+                            From
+                                -> Sum(To)
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                                -> LowercasedSpan(String * To)
+                        )
                 }
                 * True { String -> ByteAt(From) -> LowercasedByte }
             )
@@ -65,7 +72,14 @@ From * String * To => UppercasedSpan {
                 * False {
                     From
                         -> UppercasedSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> UppercasedSpan(String * To))
+                        -> Joined(
+                            From
+                                -> Sum(To)
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                                -> UppercasedSpan(String * To)
+                        )
                 }
                 * True { String -> ByteAt(From) -> UppercasedByte }
             )

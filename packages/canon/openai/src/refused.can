@@ -4,6 +4,11 @@ Parts => Refused {
     Parts
         -> Folded(
             Refused("")
-            * (Part * Refused) => Refused { Part.Refusal -> ( * None { Refused } * Some<String> { Refused -> Joined(String) }) }
+            * (Part * Refused) => Refused {
+                Part.Refusal -> (
+                    * None { Refused }
+                    * Some<String> { Refused -> Joined(String) }
+                )
+            }
         )
 }

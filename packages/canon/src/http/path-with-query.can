@@ -6,8 +6,14 @@ Url => PathWithQuery {
             Url
                 -> AfterScheme
                 -> Substring(
-                    Url -> AfterScheme -> SplitAt(Separator("/")) -> From
-                    * Url -> AfterScheme -> Length -> To
+                    Url
+                        -> AfterScheme
+                        -> SplitAt(Separator("/"))
+                        -> From
+                    * Url
+                        -> AfterScheme
+                        -> Length
+                        -> To
                 )
                 -> PathWithQuery
         }

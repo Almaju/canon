@@ -33,7 +33,10 @@ Todos => Html {
 }
 
 Unit => Init {
-    List(False() -> Todo(Title("build the canon frontend")) * False() -> Todo(Title("check the canon backend")))
+    List(
+        False() -> Todo(Title("build the canon frontend"))
+        * False() -> Todo(Title("check the canon backend"))
+    )
         -> Todos
 }
 

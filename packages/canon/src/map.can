@@ -179,7 +179,9 @@ Values<V> = List<Value<V>>
                     Key
                         -> RotatedLeft(
                             Left
-                            * Node.Key -> RotatedRight(Node.Left * Node.Right * Node.Value) -> Right
+                            * Node.Key
+                                -> RotatedRight(Node.Left * Node.Right * Node.Value)
+                                -> Right
                             * Value
                         )
                 }
@@ -202,7 +204,9 @@ Values<V> = List<Value<V>>
                 * True {
                     Key
                         -> RotatedRight(
-                            Node.Key -> RotatedLeft(Node.Left * Node.Right * Node.Value) -> Left
+                            Node.Key
+                                -> RotatedLeft(Node.Left * Node.Right * Node.Value)
+                                -> Left
                             * Right
                             * Value
                         )

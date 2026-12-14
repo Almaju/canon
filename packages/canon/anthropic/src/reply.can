@@ -14,7 +14,12 @@ Message => Result<Reply, String> {
             Message.Content
                 -> Folded(
                     Reply("")
-                    * (Block * Reply) => Reply { Block.Text -> ( * None { Reply } * Some<String> { Reply -> Joined(String) }) }
+                    * (Block * Reply) => Reply {
+                        Block.Text -> (
+                            * None { Reply }
+                            * Some<String> { Reply -> Joined(String) }
+                        )
+                    }
                 )
                 -> Ok
         }
