@@ -1,0 +1,112 @@
+After = Int
+
+TypeAt = Cursor * Type
+
+TypeParsed = Failure + TypeAt
+
+TypesAt = Cursor * Types
+
+TypesParsed = Failure + TypesAt
+
+Cursor * Source => TypeParsed {
+    Cursor -> IsName(Source) -> (
+        * False { Cursor -> Failure(Source * Wanted("a type")) -> TypeParsed }
+        * True {
+            Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> (
+                * "<" {
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> TypesParsed(Source) -> (
+                        * Failure { Failure -> TypeParsed }
+                        * TypesAt {
+                            TypesAt.Cursor
+                                -> After
+                                -> TypeParsed(
+                                    Cursor
+                                        -> Spelled(Source)
+                                        -> Named
+                                    * Source
+                                    * TypesAt.Types
+                                )
+                        }
+                    )
+                }
+                * String {
+                    Cursor
+                        -> Next(Source)
+                        -> After
+                        -> TypeParsed(Cursor -> Spelled(Source) -> Named * Source * List() -> Types)
+                }
+            )
+        }
+    )
+}
+
+After * Named * Source * Types => TypeParsed {
+    After -> Cursor -> Spelled(Source) -> (
+        * "^" {
+            After -> Cursor -> Next(Source) -> Cursor -> Offset -> Lexed(Source) -> (
+                * Lexeme {
+                    Lexeme.Token -> (
+                        * End { Lexeme.Cursor -> Failure(Source * Wanted("a count")) -> TypeParsed }
+                        * Number {
+                            Types
+                                -> Type(Named * Number -> Exponent)
+                                -> TypeAt(Lexeme.Cursor)
+                                -> TypeParsed
+                        }
+                        * Punct {
+                            Lexeme.Cursor
+                                -> Failure(Source * Wanted("a count"))
+                                -> TypeParsed
+                        }
+                        * Quoted {
+                            Lexeme.Cursor
+                                -> Failure(Source * Wanted("a count"))
+                                -> TypeParsed
+                        }
+                        * Word {
+                            Lexeme.Cursor
+                                -> Failure(Source * Wanted("a count"))
+                                -> TypeParsed
+                        }
+                    )
+                }
+                * Unexpected { Unexpected -> Failure -> TypeParsed }
+            )
+        }
+        * String { Types -> Type(Named * Exponent(1)) -> TypeAt(After -> Cursor) -> TypeParsed }
+    )
+}
+
+Cursor * Source => TypesParsed {
+    Cursor -> TypeParsed(Source) -> (
+        * Failure { Failure -> TypesParsed }
+        * TypeAt {
+            TypeAt.Cursor -> Spelled(Source) -> (
+                * "," {
+                    TypeAt.Cursor -> Next(Source) -> Cursor -> TypesParsed(Source) -> (
+                        * Failure { Failure -> TypesParsed }
+                        * TypesAt {
+                            List(TypeAt.Type)
+                                -> Joined(TypesAt.Types)
+                                -> Types
+                                -> TypesAt(TypesAt.Cursor)
+                                -> TypesParsed
+                        }
+                    )
+                }
+                * ">" {
+                    List(TypeAt.Type)
+                        -> Types
+                        -> TypesAt(TypeAt.Cursor -> Next(Source) -> Cursor)
+                        -> TypesParsed
+                }
+                * String { TypeAt.Cursor -> Failure(Source * Wanted(", or >")) -> TypesParsed }
+            )
+        }
+    )
+}

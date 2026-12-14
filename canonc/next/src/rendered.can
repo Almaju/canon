@@ -1,4 +1,20 @@
-Rendered = String
+Angled = String
+
+Parenthesized = Bool
+
+Rendered => Angled {
+    Rendered -> Eq("") -> (
+        * False { `< {Rendered}> ` }
+        * True { "" }
+    )
+}
+
+Bool * Exponent => Raised {
+    Bool -> (
+        * False { `^ {Exponent} ` }
+        * True { "" }
+    )
+}
 
 Arguments => Rendered {
     Arguments -> First -> (
@@ -8,6 +24,21 @@ Arguments => Rendered {
                 * False { `{Expr -> Rendered}* {Arguments -> Skipped(1) -> Arguments -> Rendered}` }
                 * True { Expr -> Rendered }
             )
+        }
+    )
+}
+
+Arrow * Parenthesized => Rendered {
+    Parenthesized -> (
+        * False {
+            `{Arrow.Inputs -> Names -> Rendered(Separator("*"))}=> {Arrow.Type -> Rendered}{{ {
+                Arrow.Body -> Rendered
+            }}} `
+        }
+        * True {
+            `( {Arrow.Inputs -> Names -> Rendered(Separator("*"))}) => {Arrow.Type -> Rendered}{{ {
+                Arrow.Body -> Rendered
+            }}} `
         }
     )
 }
@@ -27,14 +58,23 @@ Expr => Rendered {
 Item => Rendered {
     Item -> (
         * Arrow {
-            `{Arrow.Inputs -> Names -> Rendered(Separator("*"))}=> {Arrow.Output} {{ {
-                Arrow.Body -> Rendered
-            }}} `
+            Arrow
+                -> Rendered(
+                    Arrow.Inputs
+                        -> Filtered((Type) => Bool { Type.Types -> Length -> Gt(0) })
+                        -> Length
+                        -> Gt(0)
+                        -> Parenthesized
+                )
         }
         * Typedef {
             Typedef.Shape -> (
-                * Factors { `{Typedef.Defined} = {Factors -> Names -> Rendered(Separator("*"))}` }
-                * Variants { `{Typedef.Defined} = {Variants -> Names -> Rendered(Separator("+"))}` }
+                * Factors {
+                    `{Typedef.Type -> Rendered}= {Factors -> Names -> Rendered(Separator("*"))}`
+                }
+                * Variants {
+                    `{Typedef.Type -> Rendered}= {Variants -> Names -> Rendered(Separator("+"))}`
+                }
             )
         }
     )
@@ -47,12 +87,17 @@ Items => Rendered {
 Names * Separator => Rendered {
     Names -> First -> (
         * None { "" }
-        * Some<String> {
+        * Some<Type> {
             Names -> Skipped(1) -> Length -> Eq(0) -> (
                 * False {
-                    `{String} {Separator} {Names -> Skipped(1) -> Names -> Rendered(Separator)}`
+                    `{Type -> Rendered}{Separator} {
+                        Names
+                            -> Skipped(1)
+                            -> Names
+                            -> Rendered(Separator)
+                    }`
                 }
-                * True { `{String} ` }
+                * True { Type -> Rendered }
             )
         }
     )
@@ -60,6 +105,7 @@ Names * Separator => Rendered {
 
 Operand => Rendered {
     Operand -> (
+        * Arrow { Arrow -> Rendered(True() -> Parenthesized) }
         * Call { `{Call.Callee} ( {Call.Arguments -> Rendered}) ` }
         * Number { `{Number} ` }
         * Quoted { `"{Quoted}" ` }
@@ -68,7 +114,12 @@ Operand => Rendered {
                 Template
                     -> Folded(
                         Rendered("`")
-                        * (Piece * Rendered) => Rendered { Piece -> ( * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` } * Text { `{Rendered}{Text}` }) }
+                        * (Piece * Rendered) => Rendered {
+                            Piece -> (
+                                * Hole { `{Rendered}{{{Hole.Expr -> Rendered}}}` }
+                                * Text { `{Rendered}{Text}` }
+                            )
+                        }
                     )
             }\` `
         }
@@ -80,9 +131,20 @@ Pattern => Rendered {
     Pattern -> (
         * Number { `{Number} ` }
         * Quoted { `"{Quoted}" ` }
-        * Word { `{Word} ` }
+        * Variant { Variant.Type -> Rendered }
     )
 }
+
+Returned => Rendered {
+    Returned -> (
+        * None { "" }
+        * Some<Type> { `=> {Type -> Rendered}` }
+    )
+}
+
+Raised = String
+
+Rendered = String
 
 Step => Rendered {
     Step -> (
@@ -98,10 +160,22 @@ Step => Rendered {
                 Match
                     -> Folded(
                         Rendered("-> ( ")
-                        * (Arm * Rendered) => Rendered { `{Rendered}* {Arm.Pattern -> Rendered}{{ {Arm.Body -> Rendered}}} ` }
+                        * (Arm * Rendered) => Rendered {
+                            `{Rendered}* {Arm.Pattern -> Rendered}{Arm.Returned -> Rendered}{{ {
+                                Arm.Body -> Rendered
+                            }}} `
+                        }
                     )
             }) `
         }
         * Try { "? " }
     )
+}
+
+Type => Rendered {
+    `{Type.Named} {Type.Types -> Names -> Rendered(Separator(",")) -> Angled}{
+        Type.Exponent
+            -> Eq(1)
+            -> Raised(Type.Exponent)
+    }`
 }
