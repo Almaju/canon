@@ -1,0 +1,11 @@
+Ipv6Address <- wasi.sockets.types
+
+Address = Ipv6Address
+
+FlowInfo = Int
+
+Ipv6SocketAddress = Address * FlowInfo * Port * ScopeId
+
+Port = Int
+
+ScopeId = Int

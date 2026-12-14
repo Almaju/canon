@@ -18,7 +18,12 @@ use std::path::PathBuf;
 use std::process::Command;
 use wasmtime::{Engine, Instance, Linker, Module, Store, TypedFunc};
 
-const COUNTER_SRC: &str = r#"Init = Model
+const COUNTER_SRC: &str = r#"Button <- ui
+Div <- ui
+H1 <- ui
+Span <- ui
+
+Init = Model
 
 Model = Int
 

@@ -1,0 +1,30 @@
+Connect = Unit
+
+Delete = Unit
+
+Get = Unit
+
+Head = Unit
+
+Method = Connect
+  + Delete
+  + Get
+  + Head
+  + Options
+  + Other
+  + Patch
+  + Post
+  + Put
+  + Trace
+
+Options = Unit
+
+Other = String
+
+Patch = Unit
+
+Post = Unit
+
+Put = Unit
+
+Trace = Unit

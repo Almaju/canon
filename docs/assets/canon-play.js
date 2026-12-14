@@ -199,10 +199,11 @@
       "[stream-drop-readable-0]read-via-stream": function () { return 0; },
       "[future-drop-readable-1]read-via-stream": function () { return 0; },
     };
-    // A playground program has no command line and no working
-    // directory; both lower to an empty list.
+    // A playground program has no command line, no environment and no
+    // working directory; each lowers to an empty list.
     imports["wasi:cli/environment" + VERSION] = {
       "get-arguments": function () { return 0; },
+      "get-environment": function () { return 0; },
       "get-initial-cwd": function () { return 0; },
     };
     imports["wasi:cli/exit" + VERSION] = {

@@ -1,3 +1,5 @@
+Duration <- wasi.clocks.types
+
 GetResolution = Duration
 
 Mark = Int

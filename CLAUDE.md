@@ -29,8 +29,8 @@ concept.* Apply that to the code, the docs, and this file.
 
 Canon is a programming language whose reference compiler (written in Rust)
 emits **WebAssembly components** directly. Small surface area — no `let`, no
-`if`/`else`, no comments, no local variables, no import statement (references
-resolve to files automatically). Branching is dispatch on a union; effects are
+`if`/`else`, no comments, no local variables; imports are one derived line per
+name (`Id <- user`) that `canon check --fix` writes. Branching is dispatch on a union; effects are
 passed as capabilities. Guiding rule: **wherever ordering is discretionary, the
 compiler enforces alphabetical order.**
 
@@ -99,22 +99,25 @@ same PR; never open standalone docs-sync PRs.
 | `src/lexer/` | Tokenization (`scanner.rs`, `token.rs`) |
 | `src/parser/` | AST construction (`parser.rs`) |
 | `src/checker/` | Type checker + sort-order validation |
-| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
+| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
 | `src/ast.rs` | AST node definitions |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs` | File/module loading + reference resolution |
 | `src/bindgen/` | WIT → Canon source emitter (`naming.rs`, `emit.rs`, `mod.rs`) |
 | `src/main.rs` | CLI entry (`run`, `build`, `check` (`--fix`), `doc`, `test`, `inspect`, `bindgen`, `install`, `add`, `publish`, `lsp`, `upgrade`, `use`) |
-| `src/add.rs` | `canon add` — vendors a package to `deps/<ns>/<name>@<version>/`, replacing another version: a bundled `<ns>/<name>` at the toolchain's version, or `<git-url>@<tag>` cloned at the tag. |
+| `src/add.rs` | `canon add` — vendors a package to `deps/<ns>/<name>@<version>/`, replacing another version: a bundled `<ns>/<name>` at the toolchain's version, or `<git-url>@<tag>` cloned at the tag (its `src/`, and its `wit/` and `components/` beside it). |
+| `src/compose.rs` | Links every component the project and its deps ship under `components/` into the built program (`wasm-compose`); `canon build`/`run`/`test` go through it, and the `.wit` beside the `.wasm` is read back from the linked bytes. |
+| `src/derive.rs` | The JSON readers and writers derived from a type's shape (spec § Reading and Writing JSON): for each product, list, payload-less union or `Option` newtype a program reads (`json -> T`) or writes (`t -> Encoded`, a `{"t":T}` hole) without a `Json => T` / `T => Encoded` of its own, Canon source over the prelude's `Field`/`Elements`/`Decoded`/`Number`/`Bool`/`Encoded`, keyed by the type's snake-case name or its `T => JsonKey { "…" }`; the loader parses it and loads it beside the type ahead of the entry's items. |
 | `src/doc.rs` | `canon doc` — the generated API reference. Parses a package's `src/` raw (not through `resolve_new_syntax`, which rewrites declarations into their codegen shape) and renders a static site: a page per type with its definition, its constructors, and every constructor accepting it; a page per module with its declarations. A directory of packages renders as one site with an index (`canon doc packages`, deployed at `/doc/api/`). |
 | `src/playground.rs` | The compiler's own browser entry (`wasm32-unknown-unknown`, `[profile.playground]`) — `canon_format`/`canon_compile` over a byte buffer, driven by `docs/assets/canon-play.js`. No imports; the stdlib is already in the binary |
 | `src/webhost.rs` | Web target's browser side — generated JS host, `index.html` shell, static server for `canon run` |
 | `src/lib.rs` | Public crate modules |
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/ansi/` → `canon/ansi`). |
 | `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
-| `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/`. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
-| `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface), from `just regen-bindings`. Derived — never hand-edit. A same-`rel_path` file under `src/` shadows its `bindgen/` twin. |
+| `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/` — or a `wit/` and the `components/` that export it (`canon/sqlite`: `spin:sqlite` and a SQLite built for WASI), which `build.rs` bundles as assets and `canon add` vendors. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
+| `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
+| `components/` | Rust sources of the components bundled packages ship (`components/sqlite/` → `packages/canon/sqlite/components/sqlite.wasm`), built for `wasm32-wasip2` by `just component <name>` (needs wasi-sdk). The `.wasm` is committed: derived, never hand-edited. |
 | `canonc/` | The self-hosted compiler, written in Canon. `src/main.can` is the entry and the only host boundary — it reads the path named on the command line and prints what `src/compiled.can` gives back. `src/compiled.can` is the compiler proper, one self-contained file with no imports, which is what `canonc` reads when it reads itself (`tests/canonc_self_hosts.rs`). It tokenizes the source into a cons-list (`Name` / `Number` / `Punct` / `Quoted`, the scanner carrying a mode so a backtick literal's text is text until a `{` and a hole's contents are scanned by the ordinary rules, with `=>` its own punctuation so a declaration head can be told from the type declarations that precede it), parses a brace body as an operand followed by a chain of steps — `-> Op(operand)` for the arithmetic and comparison operators, `-> Name` or `-> Name(operand)` for a call to another declaration (resolved through a table of every declared name built before any body is parsed, so calls may point forward, and recursion and mutual recursion both compile), or `-> ( * False { … } * True { … } )` for a dispatch, which is wasm's `if` — where an operand is a literal, a parameter, `Name()` for a `Unit` declaration or a payload-less variant, a prefix construction `Name(operand)`, or a parenthesised body, and an argument list takes as many components as the callee has, separated by `*`; a type is read through its aliases to the declaration that gives it a shape — or a string literal, which lowers to the reference compiler's `(ptr, len)` pair into a data segment, so the module carries a memory it exports — the value in hand carries the name of its type through the chain, so the operations in reach are the ones that type has (`ByteAt`, `Eq`, `Joined`, `Length` and `Substring` on a string, a pipe into a declared type is a call when the name has a body that takes the value's type (a number literal takes any `Int`- or `Bool`-rooted input, a string literal any `String`-rooted one) and a relabel otherwise, whichever side of the chain the value came from, and a prefix `Name(x)` in operand position follows the same rule, a product is a pointer to its fields laid out in declaration order (four bytes a scalar, eight a string), `.` reads one back and a pipe into the type builds one, each value landing in the field whose type it carries; a union is a pointer to a tag and a payload as wide as its widest variant needs, a pipe into it tags the value — unless the value already roots at that union, which is a relabel — and a dispatch on one tests that tag arm by arm and binds the payload under the arm's name; a dispatch on a literal tests each arm — the equality helper for a string, `i32.eq` for a number — and takes the catch-all last; a body is expressions, and every one but the last is dropped, and a backtick literal folds into a `Joined` chain over its text chunks and holes; every allocation goes through a helper that bumps a global starting past the data segment and grows memory to fit — nothing is freed, matching the spec's arena — and `Eq`, `Int -> String` and that allocator are prepended at indices 0, 1 and 2 so a call's target is knowable before the file's declarations are counted), and a declaration returning one has two results — since one parse step reads every body and takes its terminator (`}` or `)`) as an input, and emits a WebAssembly core module exporting each declared type, lowercased, as a function evaluating it — taking one `i32` per name the head puts before `=>`, or two for a name whose type declaration roots at `String`; anything the grammar doesn't accept is a diagnostic naming the token it wanted, prefixed with the declaration it came from. A call's arguments are routed by type, not position: each is parked in a scratch local at the offset its type names among the callee's inputs and read back in declaration order, so the piped receiver lands wherever its own type sits in the head. Scratch is a window per nesting depth — the dispatch scrutinee, the product cell being filled, the parked arguments — and an argument list pushes a depth so a call inside one cannot tread on the call it sits in. Emits hex, since Canon cannot write binary yet; `tests/canonc_emits_wasm.rs` decodes it, runs it on wasmtime and checks the result. **It self-hosts** (`tests/canonc_self_hosts.rs`): the module `canonc` emits for `src/compiled.can`, handed that same source, emits the same bytes. The Rust compiler is the bootstrap host, no longer a dependency. Not yet in its subset: constructor families (it exports one body per type) and `T^N` heads. |
 | `examples/` | Example `.can` programs |
 | `githooks/` | Git hooks (`pre-commit`) |
@@ -137,6 +140,7 @@ just example <name>     # run a single example
 just bench              # benchmark codegen::generate()
 just docs               # build + serve docs (incl. the stdlib API reference) on 127.0.0.1:8080
 just regen-bindings     # regenerate packages/canon/bindgen/ from wit/
+just component <name>   # rebuild a bundled package's component from components/<name>/
 just fmt / fmt-can      # rustfmt / canonicalize every corpus .can file
 just clippy             # cargo clippy -- -W warnings
 just ci                 # fmt + clippy + test (mirrors CI)
@@ -391,19 +395,21 @@ treatment in `docs/src/spec/types-only.md`.
   dispatch (String/Int) requires a trailing catch-all. Dead code (declarations
   unreachable from the entry) is a hard error, and `tests/format_corpus.rs` fails
   if any checked-in `.can` drifts from canonical format.
-- **No `use` keyword — imports are automatic.** A reference resolves name → file:
-  the file's own directory tree (`kebab(Name).can` or `kebab(name)/main.can`,
-  recursive, skipping `deps/`/`bindgen/`), then the project `bindgen/`, `deps/`,
-  and bundled packages by declared name. A **module is a folder**: a name
-  resolves in the file's own module, then the rest of its package, then other
-  packages; two declarations (with differing bodies) in one circle are an
-  ambiguity error. A contested one is reached by its **qualified name** — the
-  shortest run of folders ending at its own that tells it apart, behind its
-  package's name when another package declares it too (`user.Id`,
-  `monotonic-clock.Now`, `canon.Key`; one lexer token) — the only spelling of a
-  contested name (any other qualifier is an error). The loader gives each
-  declaration that spelling internally (`qualify_names`), so the checker never
-  sees two types under one name. Machinery: `src/loader.rs`.
+- **Imports: `Name <- path`, derived.** A **module is a folder**. A file names
+  its own folder's declarations by the name → file rule (`kebab(Name).can` or
+  `.md` beside it, non-recursive) and the prelude's (`canon`) bare; every other
+  name — another folder, `deps/`, the project `bindgen/` — needs one import line
+  at the top of the file, sorted by name. The path is the folder from its
+  package's root, `@version`s dropped (`user`, `wasi.clocks.monotonic-clock`),
+  behind the package's name for another package (`greet`, `canon.time`). The
+  loader finds what each file needs (`LoadedSource::imports`); the format phase
+  reports a difference from what is written (`import_error` in
+  `src/checker/mod.rs`) and `--fix` writes it (`formatter::format_with_imports`).
+  An unimported name two modules declare is an ambiguity error. Same-named
+  declarations from different modules get internal spellings
+  (`canon.time.Now`, `qualify_names`), each reference the one its file
+  imports, so the checker never sees two types under one name. Machinery:
+  `src/loader.rs`.
 - **Indexing is 1-based** everywhere (`ByteAt(1)`, `-> At(1)`, `.1`);
   `substring(a, b)` is inclusive both ends. Deliberate — don't "fix" to 0-based.
 - **Pipeline:** source → lexer → parser → checker (format phase + semantics) →
@@ -431,13 +437,18 @@ treatment in `docs/src/spec/types-only.md`.
   `extern_wasm.path = "<urn>#<string>"`, unwraps `Future<T>` for async, and mints
   a `Self`-constructor. Each binding is discovered by the type it constructs, so
   `canon install` mints a result newtype per function (`Now = Instant`), named as
-  WIT names it — the interface's folder is its module, so two `now`s are
-  `monotonic-clock.Now`/`system-clock.Now`; a no-result function mints a `Unit`
-  newtype. The camelCase alias form survives only
-  in hand-written binding files for the one shape the string form can't cover
-  yet: resource methods (`wasi/http`'s `types/main.can`), whose first input is a
-  resource declared in the same file. Any other camelCase alias is a checker
-  error. Scalar-newtype receivers are declared as bare `Int`.
+  WIT names it — the interface's folder is its module, so two `now`s are both
+  `Now`, imported from `wasi.clocks.monotonic-clock` or `…system-clock`
+  (bindgen writes a file's imports of sibling interfaces); a record, enum, variant or flags type is a module of its own beside its interface, its parts named as WIT names them (`Instant = Nanoseconds * Seconds`), and a field read through its record (`Now.Instant.Seconds`) needs no import; a no-result function mints a `Unit`
+  newtype. A resource's constructor, statics and methods bind the same way under
+  their bare WIT name (`Error => Trace { "[method]error.trace" }`), the handle
+  one more input; two in one interface that would mint one name are skipped by
+  `canon install`. The extern lowering passes inputs in the WIT's order
+  (`in_wit_order`) and reads any result back through a generated decoder
+  (`codegen/wasm/decode.rs`). The camelCase alias form survives only in the
+  hand-written `wasi/http` `types/main.can`, whose calls the HTTP world emits
+  inline. Any other camelCase alias is a checker error. Scalar-newtype receivers
+  are declared as bare `Int`.
 - **No package manifest, no reserved filenames** — file structure is the whole
   declaration. A **package** is a dir with `.can` files under `src/` (name = dir
   name; artifacts in its `build/`); its **entry file is found by shape**
@@ -447,7 +458,7 @@ treatment in `docs/src/spec/types-only.md`.
   triple (two files) is a **fullstack package**: `canon run` serves bundle +
   handler from one process/origin, `canon build` writes both into `build/`. A
   **workspace** is a dir whose immediate subdirs include packages. **External
-  imports** = the `wit/` dir; **dependencies** = `deps/<ns>/<name>@<ver>/`, vendored by `canon add` — a bundled `<ns>/<name>` at the toolchain's version, or `<git-url>@<tag>` (the tag is the version); the directory is the lockfile. The
+  imports** = the `wit/` dir; **dependencies** = `deps/<ns>/<name>@<ver>/`, vendored by `canon add` — a bundled `<ns>/<name>` at the toolchain's version, or `<git-url>@<tag>` (the tag is the version); the directory is the lockfile. A dependency's `wit/` installs into its own `bindgen/` (`src/install.rs`), so it imports its bindings as in its own repository. The
   **project root** is the nearest ancestor with a structural marker (`src/` with
   `.can` files, `wit/`, `bindgen/`, `deps/`) — `src/install.rs`. Each `bindgen/`
   has an `_install.toml` sidecar (staleness detection only; committed for
@@ -460,7 +471,8 @@ treatment in `docs/src/spec/types-only.md`.
 
 - Rust follows `rustfmt` (`just fmt`); keep `clippy` clean (`just clippy`).
 - Dependencies are limited to the Bytecode Alliance wasm toolchain
-  (`wasm-encoder`, `wit-parser`, `wit-component`, `wasmparser`), the embedded
+  (`wasm-encoder`, `wit-parser`, `wit-component`, `wasmparser`,
+  `wasm-compose`), the embedded
   runtime (`wasmtime`, `wasmtime-wasi`, `wasmtime-wasi-http`, `tokio`), and the
   hyper HTTP stack for `canon run --addr`. Don't add dependencies outside that
   orbit.
@@ -505,9 +517,9 @@ Model => Html {                                # HTML literal ({…} interpolate
 ```
 
 - No local variables, no `let`, no `if`/`else`, no comments in the language.
-- No imports: referencing `Foo` loads `foo.can` from the file's directory tree,
-  then `bindgen/`, `deps/`, and the bundled stdlib by declared name. Ambiguity is
-  a hard error.
+- Imports: `Foo` from the file's own folder (`foo.can`) or the stdlib needs
+  none; any other gets `Foo <- folder.path` at the top, written by
+  `canon check --fix`.
 - See the language spec under `docs/src/spec/` for the complete specification.
 </content>
 </invoke>

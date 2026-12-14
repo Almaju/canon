@@ -63,10 +63,35 @@ impl Parser {
     /// for; `parse` is the single-error wrapper over it.
     pub fn parse_recover(&mut self) -> (Module, Vec<CanonError>) {
         let start = self.current_span();
+        let mut imports = Vec::new();
         let mut items = Vec::new();
 
         self.skip_newlines();
         while !self.is_at_end() {
+            if self.check(TokenKind::Ident)
+                && self.tokens.get(self.pos + 1).map(|t| t.kind) == Some(TokenKind::From)
+            {
+                let name = self.advance().clone();
+                let path = self.advance().clone();
+                if !items.is_empty() {
+                    self.errors.push(CanonError::ParseError {
+                        message: format!(
+                            "`{} <- {}`: a file's imports come before its declarations",
+                            name.lexeme, path.lexeme
+                        ),
+                        span: name.span,
+                    });
+                }
+                imports.push(Import {
+                    name: Ident {
+                        name: name.lexeme,
+                        span: name.span,
+                    },
+                    path: path.lexeme,
+                });
+                self.skip_newlines();
+                continue;
+            }
             match self.parse_item() {
                 Ok(item) => items.push(item),
                 Err(err) => {
@@ -79,6 +104,7 @@ impl Parser {
 
         let end = self.previous_span();
         let module = Module {
+            imports,
             items,
             span: span_join(start, end),
             wit: None,
@@ -132,19 +158,6 @@ impl Parser {
             name: first.lexeme.clone(),
             span: first.span,
         };
-        // `canon.Key = …` would declare into another module: a
-        // qualified name only ever *reaches* a declaration.
-        if first.lexeme.contains('.') && self.check(TokenKind::Eq) {
-            return Err(CanonError::ParseError {
-                message: format!(
-                    "`{}` is qualified: a declaration takes a plain name — \
-                     the qualified spelling reaches a declaration, never makes one",
-                    first.lexeme
-                ),
-                span: first.span,
-            });
-        }
-
         // Parens-free single-input anonymous constructor: `Request =>
         // Response { … }`. A bare type name followed directly by the
         // declaration arrow (no `=`, no generic params) is the

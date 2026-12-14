@@ -33,6 +33,7 @@ const BODY_TEST_PORT: u16 = 38435;
 const REQUEST_HEADER_TEST_PORT: u16 = 38436;
 const STREAMED_BODY_TEST_PORT: u16 = 38437;
 const NOTES_API_TEST_PORT: u16 = 38438;
+const IMPORTS_TEST_PORT: u16 = 38439;
 
 #[test]
 fn wasi_http_service_smoke() {
@@ -187,7 +188,11 @@ fn wasi_http_service_router_package() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
+        r#"HtmlResponse <- router
+NotFound <- router
+Segments <- router
+
+Request => Response {
     Request.path() -> (
         * None { NotFound() }
         * Some<String> {
@@ -393,6 +398,40 @@ fn wasi_http_service_notes_api_example() {
     );
     let missing = missing.expect("GET /notes/9");
     assert!(missing.starts_with("HTTP/1.1 404"), "got:\n{missing}");
+}
+
+/// A handler reaches WASI beyond `wasi:http/types`: an async import
+/// (`wait-for`, through the waitable intrinsics) and a clock read whose
+/// result is decoded, both imported after the handler's fixed block.
+#[test]
+fn wasi_http_service_imports() {
+    let workdir =
+        std::env::temp_dir().join(format!("canon_wasi_http_imports_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("service.can");
+    std::fs::write(
+        &src_path,
+        r#"Request => Response {
+    Slept(1)
+    Status(200) -> Response(Body(`now {Now() -> String}`) * Headers())
+}
+"#,
+    )
+    .unwrap();
+
+    let addr = format!("127.0.0.1:{IMPORTS_TEST_PORT}");
+    let mut child = serve(&src_path, &addr);
+    let response = send_request(&addr).unwrap_or_else(|e| {
+        let _ = child.kill();
+        panic!("request failed: {e}");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&workdir);
+    assert!(
+        response.starts_with("HTTP/1.1 200") && response.contains("\r\n\r\nnow 2"),
+        "expected the clock's RFC 3339 time in the body, got:\n{response}"
+    );
 }
 
 /// `canon run --addr` on `target` (a file or a package directory);

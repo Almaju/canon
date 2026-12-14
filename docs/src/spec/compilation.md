@@ -78,6 +78,14 @@ Unit => GetArguments {
     "get-arguments"
 }
 
+GetEnvironment = List<GetEnvironmentItem>
+
+GetEnvironmentItem = String^2
+
+Unit => GetEnvironment {
+    "get-environment"
+}
+
 GetInitialCwd = Option<String>
 
 Unit => GetInitialCwd {
@@ -88,18 +96,26 @@ Unit => GetInitialCwd {
 The loader lifts each constructor into an external function bound to
 `<urn>#<fragment>`, deriving the URN from the file's vendored path. The
 mint aliases the WIT return wholesale (`Option<String>`, a record's
-product, `Unit` for a pure effect); a `result` return is the one
+product, `Unit` for a pure effect; a list of tuples whose parts share
+one type names its element `Item`, the repetition `T^N`, since a
+repetition only exists by name); a `result` return is the one
 unwrapped shape -- the mint aliases the `ok` payload and the constructor
 returns `Result<Mint, Err>`, so a wrapper's `?` still sees a `Result`.
 The extern lowering resolves the alias chain to decode the return, and
 call sites are ordinary construction (`GetArguments() -> Args`).
 
+A resource's functions bind the same way, under their bare WIT name:
+a constructor constructs the resource (`Unit => Counter {
+"[constructor]counter" }`), a static is a function like any other, and
+a method takes the resource handle as one more input (`Error => Trace {
+"[method]error.trace" }`). Inputs are written alphabetically like every
+product; the extern lowering passes them in the WIT's order.
+
 One boundary remainder: a **camelCase body-less alias** whose first
 input is a resource declared in the same file
-(`method = (Request) => String`) survives in *hand-written* binding
-files for the one shape the string-anchored lowering doesn't cover yet
--- resource methods (pending resource lowering), whose receiver has no
-constructed-type identity to anchor on. The loader rewrites those to
+(`method = (Request) => String`) survives in the hand-written
+`wasi:http/types` binding file, whose calls the HTTP world emits
+inline. The loader rewrites those to
 `<urn>#[method]<resource>.<kebab-case-name>`. Any other camelCase
 declaration -- in a binding file or anywhere else -- is a checker
 error. Bound functions are first-class values like any other function.
@@ -108,10 +124,10 @@ Bindings are produced mechanically:
 
 - `canon bindgen <wit-or-wasm>` emits one binding file per WIT
   interface (deterministic, alphabetical, `canon check --fix`-clean).
-  Each interface is its own [module](./modules.md#qualified-names), so
+  Each interface is its own [module](./modules.md#imports), so
   names keep their WIT spelling: the two `now` functions of
-  `wasi:clocks` both mint `Now`, reached as `monotonic-clock.Now` and
-  `system-clock.Now`.
+  `wasi:clocks` both mint `Now`, imported as
+  `Now <- wasi.clocks.monotonic-clock` or `Now <- wasi.clocks.system-clock`.
 - `canon install` reads the WIT sources under the project's `wit/`
   directory and
   materializes bindings into `bindgen/` in the same versioned layout.

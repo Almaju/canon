@@ -65,134 +65,32 @@ fn http_gap_errors(module: &Module) -> Vec<String> {
 }
 
 #[test]
-fn rejects_reachable_compound_list_binding() {
-    // `readPairs` is a binding returning `List<Pair>` where `Pair` is a
-    // product — a compound payload — and `main` reaches it, so codegen
-    // would fail.
+fn rejects_reachable_binding_codegen_cannot_read_back() {
+    // `get-insecure-seed` returns `tuple<u64, u64>`, which only a named
+    // `Int^2` reads back: spelled `Int`, a binding to it that `main`
+    // reaches is rejected.
     let source = r#"
-Pair = Left * Right
-
-Left = Int
-
-Right = Int
-
-readPairs = () => List<Pair> {
-    List()
+getInsecureSeed = () => Int {
+    0
 }
 
 main = () => Unit {
-    readPairs()
+    getInsecureSeed()
 }
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "readPairs", "wasi:example/x#read");
+    mark_extern(
+        &mut module,
+        "getInsecureSeed",
+        "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
+    );
 
     let errors = gap_errors(&module, 0);
-    assert_eq!(
-        errors.len(),
-        1,
-        "expected exactly one gap error, got: {:?}",
-        errors
-    );
+    assert_eq!(errors.len(), 1, "expected one gap error, got: {errors:?}");
     assert!(
-        errors[0].contains("`List<Pair>`") && errors[0].contains("codegen-gaps.md"),
-        "error should name the payload and point to the doc page: {}",
+        errors[0].contains("get-insecure-seed") && errors[0].contains("codegen-gaps.md"),
+        "error should name the binding and point to the doc page: {}",
         errors[0]
-    );
-}
-
-#[test]
-fn scalar_list_binding_is_fine() {
-    // `List<Int>` returns decode (per-width read-back) — no error. The
-    // alias hop (`Duration = Int`) exercises the payload check's alias
-    // chase.
-    let source = r#"
-Duration = Int
-
-readBytes = () => List<Duration> {
-    List()
-}
-
-main = () => Unit {
-    readBytes()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(&mut module, "readBytes", "wasi:example/x#read");
-
-    let errors = gap_errors(&module, 0);
-    assert!(
-        errors.is_empty(),
-        "a scalar list return should not error, got: {:?}",
-        errors
-    );
-}
-
-#[test]
-fn rejects_reachable_compound_option_binding() {
-    let source = r#"
-Pair = Left * Right
-
-Left = Int
-
-Right = Int
-
-readPair = () => Option<Pair> {
-    List()
-}
-
-main = () => Unit {
-    readPair()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(&mut module, "readPair", "wasi:example/x#read");
-
-    let errors = gap_errors(&module, 0);
-    assert_eq!(
-        errors.len(),
-        1,
-        "expected exactly one option gap error, got: {:?}",
-        errors
-    );
-    assert!(
-        errors[0].contains("`Option<Pair>`"),
-        "error should name the option payload: {}",
-        errors[0]
-    );
-}
-
-#[test]
-fn compound_payload_behind_return_alias_is_rejected() {
-    // Bindings minted by `canon install` return a named result newtype
-    // (`ReadPairs = List<Pair>`), not a literal `List<…>` — the payload
-    // check must chase the alias to see the compound element.
-    let source = r#"
-Pair = Left * Right
-
-Left = Int
-
-Right = Int
-
-ReadPairs = List<Pair>
-
-readPairs = () => ReadPairs {
-    List()
-}
-
-main = () => Unit {
-    readPairs()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(&mut module, "readPairs", "wasi:example/x#read");
-
-    let errors = gap_errors(&module, 0);
-    assert_eq!(
-        errors.len(),
-        1,
-        "expected one gap error through the alias, got: {:?}",
-        errors
     );
 }
 
@@ -225,14 +123,8 @@ fn no_error_for_unreachable_binding() {
     // siblings in wholesale, and they must not error: a build compiles
     // only the reachable set.
     let source = r#"
-Pair = Left * Right
-
-Left = Int
-
-Right = Int
-
-readPairs = () => List<Pair> {
-    List()
+getInsecureSeed = () => Int {
+    0
 }
 
 main = () => Unit {
@@ -240,7 +132,11 @@ main = () => Unit {
 }
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "readPairs", "wasi:example/x#read");
+    mark_extern(
+        &mut module,
+        "getInsecureSeed",
+        "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
+    );
 
     // Treat everything before `main` as imported; only `main` is entry.
     let entry_start = module.items.len() - 1;
@@ -304,23 +200,25 @@ main = () => Unit {
 }
 
 #[test]
-fn http_world_rejects_loaded_non_http_externs() {
-    // The `wasi:http/service` world links every *loaded* extern into the
-    // fixed import block — `WasmGen::new_http` exits on anything beyond
-    // `wasi:http/types`, reachable or not, so the checker rejects at the
-    // same granularity. `now` is loaded but never called; it must still
-    // be named.
+fn http_world_rejects_reached_fused_externs() {
+    // A fused sequence leans on imports only the CLI world has, so
+    // `WasmGen::new_http` exits on one; the checker names it first.
     let source = r#"
-now = () => Int {
-    0
+read = (String) => String {
+    ""
 }
 
 handler = (Request) => Response {
+    read("x")
     Response()
 }
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "now", "wasi:clocks/system-clock@0.3.0#now");
+    mark_extern(
+        &mut module,
+        "read",
+        "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream",
+    );
 
     let errors = http_gap_errors(&module);
     assert_eq!(
@@ -330,10 +228,32 @@ handler = (Request) => Response {
         errors
     );
     assert!(
-        errors[0].contains("wasi:clocks/system-clock@0.3.0#now")
-            && errors[0].contains("wasi:http/types"),
+        errors[0].contains("descriptor.read-via-stream"),
         "error should name the offending import: {}",
         errors[0]
+    );
+}
+
+#[test]
+fn http_world_allows_plain_externs() {
+    let source = r#"
+now = () => Int {
+    0
+}
+
+handler = (Request) => Response {
+    now()
+    Response()
+}
+"#;
+    let mut module = parse(source);
+    mark_extern(&mut module, "now", "wasi:clocks/monotonic-clock@0.3.3#now");
+
+    let errors = http_gap_errors(&module);
+    assert!(
+        errors.is_empty(),
+        "a plain import links in the http world, got: {:?}",
+        errors
     );
 }
 
@@ -387,12 +307,7 @@ fn every_gap_is_documented() {
 fn every_install_skip_is_documented() {
     let doc = std::fs::read_to_string("docs/src/reference/codegen-gaps.md")
         .expect("codegen-gaps.md should exist");
-    for skip in [
-        "resource method",
-        "handle in signature",
-        "bare `result` parameter",
-        "sub-u64 integer inside a compound shape",
-    ] {
+    for skip in ["async", "parameter", "already names another declaration"] {
         assert!(
             doc.contains(skip),
             "`canon install` skip reason `{skip}` is missing from \

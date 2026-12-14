@@ -1,0 +1,152 @@
+AbsentOptionIsNone = TestResult
+
+Admin = Bool
+
+Age = Int
+
+ArrayReadsInOrder = TestResult
+
+Flags = FooBarCamel * FooBarDashed
+
+FooBarCamel = Bool
+
+FooBarDashed = Bool
+
+JsonKeyNamesAKeyBothWays = TestResult
+
+KeysAreTheFieldTypesInSnakeCase = TestResult
+
+ListOfStringsWritesQuoted = TestResult
+
+MissingKeyIsAnError = TestResult
+
+Name = String
+
+Names = List<Name>
+
+Unit => AbsentOptionIsNone {
+    {"admin":false,"age":7,"role":"viewer","user":"Bo"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Err }
+        * Ok<Person> {
+            Person.Note -> (
+                * None { Ok() }
+                * Some<String> { Err("no note was given") }
+            )
+        }
+    )
+}
+
+Note = Option<String>
+
+Unit => ArrayReadsInOrder {
+    [{"admin":true,"age":36,"note":null,"role":"owner","user":"Ada"},{"admin":false,"age":7,"role":"viewer","user":"Bo"}]
+        -> People?
+        -> Folded(User("") * (Person * User) => User { User -> Joined(Person.User) })
+        -> Eq("AdaBo")
+        -> TestResult
+}
+
+NullOptionIsNone = TestResult
+
+FooBarCamel => JsonKey {
+    "fooBar"
+}
+
+People = List<Person>
+
+FooBarDashed => JsonKey {
+    "foo-bar"
+}
+
+Person = Admin * Age * Note * Role * User
+
+Unit => JsonKeyNamesAKeyBothWays {
+    {"foo-bar":false,"fooBar":true}
+        -> Flags?
+        -> Encoded
+        -> Eq("{\"fooBar\":true,\"foo-bar\":false}")
+        -> TestResult
+}
+
+ProductWritesItsKeys = TestResult
+
+Unit => KeysAreTheFieldTypesInSnakeCase {
+    {"admin":true,"age":36,"note":"hi","role":"owner","user":"Ada"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Err }
+        * Ok<Person> { Person.Age -> Eq(36) -> TestResult }
+    )
+}
+
+Role = Owner + Viewer
+
+Unit => ListOfStringsWritesQuoted {
+    List(Name("a") * Name("b"))
+        -> Names
+        -> Encoded
+        -> Eq("[\"a\",\"b\"]")
+        -> TestResult
+}
+
+Unit => MissingKeyIsAnError {
+    {"age":7,"role":"viewer","user":"Bo"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Eq("field `admin` not found") -> TestResult }
+        * Ok<Person> { Err("admin is required") }
+    )
+}
+
+Unit => NullOptionIsNone {
+    {"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Err }
+        * Ok<Person> {
+            Person.Note -> (
+                * None { Ok() }
+                * Some<String> { Err("a null note is none") }
+            )
+        }
+    )
+}
+
+UnionReadsFromItsVariantName = TestResult
+
+Unit => ProductWritesItsKeys {
+    {"admin":true,"age":36,"role":"owner","user":"Ada"}
+        -> Person?
+        -> Encoded
+        -> Eq("{\"admin\":true,\"age\":36,\"note\":null,\"role\":\"owner\",\"user\":\"Ada\"}")
+        -> TestResult
+}
+
+UnknownVariantIsAnError = TestResult
+
+Unit => UnionReadsFromItsVariantName {
+    {"admin":true,"age":36,"role":"owner","user":"Ada"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Err }
+        * Ok<Person> {
+            Person.Role -> (
+                * Owner { Ok() }
+                * Viewer { Err("ada owns") }
+            )
+        }
+    )
+}
+
+User = String
+
+Unit => UnknownVariantIsAnError {
+    {"admin":true,"age":36,"role":"guest","user":"Ada"} -> Person -> (
+        * Err<MalformedJson> { MalformedJson -> Eq("no Role is `guest`") -> TestResult }
+        * Ok<Person> { Err("guest is no Role") }
+    )
+}
+
+WrittenJsonReadsBack = TestResult
+
+Unit => WrittenJsonReadsBack {
+    [{"admin":false,"age":7,"note":"hi","role":"viewer","user":"Bo"}]
+        -> People?
+        -> Encoded
+        -> People?
+        -> Folded(User("") * (Person * User) => User { User -> Joined(Person.User) })
+        -> Eq("Bo")
+        -> TestResult
+}

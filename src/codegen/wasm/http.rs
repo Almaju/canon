@@ -6,7 +6,7 @@ use super::mem_arg;
 use super::*;
 
 /// Builds the self-contained HTTP core module for
-/// `component::wrap_http_service`.
+/// `component::wrap`.
 pub(super) fn generate_http_core_module(module: &OModule) -> Vec<u8> {
     let mut gen = WasmGen::new_http(module);
     gen.compile_http()
@@ -16,11 +16,12 @@ impl<'m> WasmGen<'m> {
     /// Constructor for HTTP encoder mode. The `wasi:http/types`
     /// binding declarations from `canon/http` are consumed by the
     /// mode's own constructor special-cases, not the generic extern
-    /// machinery, so they're filtered out here. Any *other* extern
-    /// import can't be satisfied by the `wasi:http/service` world and
-    /// is a hard error at this stage of the migration — the checker
-    /// mirrors this rejection (`GAP_HTTP_WORLD_IMPORTS`), so a checked
-    /// program never reaches it; this exit backstops unchecked callers.
+    /// machinery, so they're filtered out here. Every other extern
+    /// imports after the fixed block, as in CLI mode — except the fused
+    /// sequences and stream-carrying shapes, which lean on CLI-mode
+    /// imports this block doesn't have. The checker mirrors that
+    /// rejection (`GAP_HTTP_WORLD_IMPORTS`), so a checked program never
+    /// reaches the exit; it backstops unchecked callers.
     pub(super) fn new_http(ast: &'m OModule) -> Self {
         let mut gen = Self::new(ast);
         gen.http_mode = true;
@@ -29,39 +30,49 @@ impl<'m> WasmGen<'m> {
                 .iter()
                 .any(|p| ext.component_namespace.starts_with(p))
         });
-        if !gen.extern_imports.is_empty() {
-            let names: Vec<String> = gen
-                .extern_imports
-                .iter()
-                .map(|e| e.full_path.clone())
-                .collect();
+        let unlowered: Vec<&str> = gen
+            .extern_imports
+            .iter()
+            .filter(|e| {
+                !matches!(
+                    e.indirect_return,
+                    None | Some(IndirectReturnShape::Decoded { .. })
+                )
+            })
+            .map(|e| e.full_path.as_str())
+            .collect();
+        if !unlowered.is_empty() {
             eprintln!(
-                "error: HTTP handler programs can only import `wasi:http/types` for now: \
-                 found extern imports the `wasi:http/service` world can't satisfy: {}. \
-                 (Lifting the remaining WASI surface into HTTP handlers is not yet implemented.)",
-                names.join(", ")
+                "error: HTTP handler programs can't import {}: a fused or stream-carrying \
+                 binding has no lowering in the `wasi:http/service` world yet",
+                unlowered.join(", ")
             );
             std::process::exit(1);
         }
-        // No extern or waitable imports in this mode: defined functions
-        // start right after the fixed import block. Poison the waitable
-        // indices so an accidental call fails validation loudly instead
-        // of silently calling the wrong import.
-        gen.fn_print_str = HTTP_BASE_DEFINED;
-        gen.fn_alloc = HTTP_BASE_DEFINED + 1;
-        gen.fn_start = HTTP_BASE_DEFINED + 2; // the `handle` wrapper slot
-        gen.fn_list_to_json_array = HTTP_BASE_DEFINED + 3;
-        gen.fn_str_cmp = HTTP_BASE_DEFINED + 4;
-        gen.fn_list_append = HTTP_BASE_DEFINED + 5;
-        gen.fn_list_concat = HTTP_BASE_DEFINED + 6;
-        gen.fn_user_start = HTTP_BASE_DEFINED + 7;
-        gen.fn_waitable_set_new = u32::MAX;
-        gen.fn_waitable_join = u32::MAX;
-        gen.fn_waitable_set_wait = u32::MAX;
-        gen.fn_waitable_set_drop = u32::MAX;
-        gen.fn_subtask_drop = u32::MAX;
+        let shift = HTTP_FIRST_EXTERN_IMPORT_FN - FIRST_EXTERN_IMPORT_FN;
+        for ext in &mut gen.extern_imports {
+            ext.func_idx += shift;
+        }
+        // The externs, then the six waitable intrinsics `import_externs`
+        // adds (`handle`'s task-return is in the fixed block), then the
+        // defined functions.
+        let base_waitable = HTTP_FIRST_EXTERN_IMPORT_FN + gen.extern_imports.len() as u32;
+        gen.fn_waitable_set_new = base_waitable;
+        gen.fn_waitable_join = base_waitable + 1;
+        gen.fn_waitable_set_wait = base_waitable + 2;
+        gen.fn_waitable_set_drop = base_waitable + 3;
+        gen.fn_subtask_drop = base_waitable + 4;
+        gen.fn_subtask_cancel = base_waitable + 5;
         gen.fn_task_return = u32::MAX;
-        gen.fn_subtask_cancel = u32::MAX;
+        let base_defined = base_waitable + 6;
+        gen.fn_print_str = base_defined;
+        gen.fn_alloc = base_defined + 1;
+        gen.fn_start = base_defined + 2; // the `handle` wrapper slot
+        gen.fn_list_to_json_array = base_defined + 3;
+        gen.fn_str_cmp = base_defined + 4;
+        gen.fn_list_append = base_defined + 5;
+        gen.fn_list_concat = base_defined + 6;
+        gen.fn_user_start = base_defined + 7;
         gen
     }
 
@@ -479,7 +490,9 @@ impl<'m> WasmGen<'m> {
         let ty_get_headers = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         let ty_fields_get = self.get_or_add_wasm_type(&[ValType::I32; 4], &[]);
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
-        self.fn_stream_next = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
+        let decoder_tys = self.decoder_types();
 
         // The entry function: the free `(Request) -> Response` the
         // checker validated. Its compiled index feeds the wrapper.
@@ -524,6 +537,9 @@ impl<'m> WasmGen<'m> {
             codes.function(&compiled);
         }
         codes.function(&self.build_cabi_realloc());
+        for decoder in self.build_decoders() {
+            codes.function(&decoder);
+        }
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
@@ -710,6 +726,7 @@ impl<'m> WasmGen<'m> {
             "[resource-drop]fields",
             EntityType::Function(TY_PRINT_BOOL),
         );
+        self.import_externs(&mut imports);
         m.section(&imports);
 
         // ── Function section ─────────────────────────────────────────
@@ -725,6 +742,9 @@ impl<'m> WasmGen<'m> {
             funcs.function(*type_idx);
         }
         funcs.function(ty_cabi_realloc); // cabi_realloc
+        for ty in &decoder_tys {
+            funcs.function(*ty);
+        }
         funcs.function(stage_ty); // $stream_next, then the stages
         for _ in &self.stream_stages {
             funcs.function(stage_ty);

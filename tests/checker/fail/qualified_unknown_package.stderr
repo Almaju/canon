@@ -1,1 +1,0 @@
-error[tests/checker/fail/qualified_unknown_package.can:2:5]: `acme.Greeting`: nothing declares `Greeting` in a module or package called `acme` — neither a folder, the standard library (`canon`), nor a `deps/<ns>/acme@<version>/`

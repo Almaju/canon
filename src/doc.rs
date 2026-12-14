@@ -28,6 +28,7 @@ use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, MatchArm, 
 use crate::error::CanonError;
 use crate::formatter::emit_type_expr;
 use crate::lexer::Scanner;
+use crate::loader::PRELUDE;
 use crate::parser::Parser;
 
 // ── Model ───────────────────────────────────────────────────────────────────
@@ -847,11 +848,12 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
          <p class=\"meta\">{} types across {} modules, with {} examples from the \
          package's tests. Canon has no comments, so this reference is the \
          declaration surface: every type, what constructs it, and what it pipes \
-         into.</p>\n",
+         into.</p>\n<p>{}</p>\n",
         escape(&api.package),
         api.types.len(),
         api.modules.len(),
-        api.examples.len()
+        api.examples.len(),
+        install(&api.package)
     );
 
     body.push_str("<h2>Modules</h2>\n<ul class=\"index\">");
@@ -1008,6 +1010,16 @@ fn search_js(api: &Api) -> String {
     )
 }
 
+/// How a program gets `package`: the prelude is always there, any
+/// other package is one `canon add` away.
+fn install(package: &str) -> String {
+    if package == PRELUDE {
+        "<span class=\"meta\">the prelude — every program has it</span>".to_string()
+    } else {
+        format!("<code class=\"sig\">canon add {}</code>", escape(package))
+    }
+}
+
 /// Render `api` into `out_dir`, returning the number of pages written.
 pub fn render(api: &Api, out_dir: &Path) -> std::io::Result<usize> {
     // A stale page for a since-deleted type would linger and stay
@@ -1069,8 +1081,9 @@ fn site_index_page(apis: &[Api]) -> String {
     let mut list = String::new();
     for api in apis {
         list.push_str(&format!(
-            "<li><a href=\"{p}/index.html\">{p}</a> <span class=\"meta\">{t} type{ts}, {m} module{ms}</span></li>",
+            "<li><a href=\"{p}/index.html\">{p}</a> <span class=\"meta\">{t} type{ts}, {m} module{ms}</span> {i}</li>",
             p = escape(&api.package),
+            i = install(&api.package),
             t = api.types.len(),
             ts = if api.types.len() == 1 { "" } else { "s" },
             m = api.modules.len(),

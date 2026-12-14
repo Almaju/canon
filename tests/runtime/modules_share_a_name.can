@@ -1,9 +1,10 @@
+Id <- billing
+Mention <- user
+
 Unit => Program {
-    billing.Id(42)
+    Id(42)
         -> String
         -> Print
-    user.Id("ada")
-        -> Mention
-        -> Print
+    Mention() -> Print
     Ok()
 }

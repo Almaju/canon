@@ -1154,7 +1154,10 @@ impl<'m> WasmGen<'m> {
         let has_result = !matches!(info.result_ty, Ty::Unit);
         if has_result {
             // Allocate ret-area, save its ptr, and push it as the last arg.
-            let size = ret_area_size_for(&info.result_ty);
+            let size = match &info.indirect_return {
+                Some(shape) => shape.return_area_size(),
+                None => ret_area_size_for(&info.result_ty),
+            };
             f.instruction(&Instruction::I32Const(size as i32));
             f.instruction(&Instruction::Call(self.fn_alloc));
             f.instruction(&Instruction::LocalTee(scope.alloc_ptr()));
@@ -1170,15 +1173,11 @@ impl<'m> WasmGen<'m> {
         if !has_result {
             return Ty::Unit;
         }
+        if let Some(IndirectReturnShape::Decoded { decoder, .. }) = info.indirect_return {
+            self.emit_decode(decoder, scope.alloc_ptr(), f);
+            return info.result_ty.clone();
+        }
         match &info.result_ty {
-            Ty::Str | Ty::NamedStr(_) => {
-                // String result: (ptr i32 at +0, len i32 at +4).
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                info.result_ty.clone()
-            }
             Ty::I64 | Ty::F64 => {
                 // 8-byte scalar at +0.
                 f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
@@ -1195,10 +1194,8 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
                 info.result_ty.clone()
             }
-            // List / NamedPtrOf / Unit fall here. The current codegen
-            // doesn't synthesise async externs returning these shapes —
-            // they'd need their own ret-area decoders. Trap so the gap is
-            // visible if we ever do.
+            // A wider result went through its decoder above. Trap so a
+            // gap is visible.
             _ => {
                 f.instruction(&Instruction::Unreachable);
                 info.result_ty.clone()
@@ -1311,7 +1308,10 @@ impl<'m> WasmGen<'m> {
         // ptr on the stack as the last param to the import).
         let has_result = !matches!(info.result_ty, Ty::Unit);
         if has_result {
-            let size = ret_area_size_for(&info.result_ty);
+            let size = match &info.indirect_return {
+                Some(shape) => shape.return_area_size(),
+                None => ret_area_size_for(&info.result_ty),
+            };
             f.instruction(&Instruction::I32Const(size as i32));
             f.instruction(&Instruction::Call(self.fn_alloc));
             f.instruction(&Instruction::LocalTee(retarea_local));

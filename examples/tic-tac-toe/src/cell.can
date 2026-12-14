@@ -1,3 +1,6 @@
+Button <- ui
+Class <- ui
+
 Cell = Html
 
 Cursor * Board => Cell {

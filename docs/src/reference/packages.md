@@ -20,6 +20,8 @@ canon add canon/ansi
 ```
 
 ```canon
+Styled <- ansi
+
 Unit => Program {
     "ok"
         -> Styled(Green())
@@ -37,6 +39,32 @@ attributes `Bold`, `Dim`, `Italic`, `Underline`; `text -> Styled(style)`
 wraps the text in the SGR escape sequence and its reset. Styles
 compose by nesting, as above.
 
+## `canon/anthropic` — Claude
+
+```sh
+canon add canon/anthropic
+```
+
+```canon
+Claude <- anthropic
+Prompt <- anthropic
+Reply <- anthropic
+
+Unit => Program {
+    Claude("claude-opus-5-5")
+        -> Reply(Prompt("Write a haiku about WebAssembly"))?
+        -> Print
+    Ok()
+}
+```
+
+`Claude(model) -> Reply(Prompt(text))?` sends one user message to the
+[Messages API](https://platform.claude.com/docs/en/api/messages) with
+the key in `ANTHROPIC_API_KEY`, and answers with the text of the reply,
+every text block joined. An unset key, a failed request (the
+`HttpError` text, `HTTP 401: …` with the API's error body) and a
+refused answer are errors.
+
 ## `canon/encoding` — Base64 and hex
 
 ```sh
@@ -44,6 +72,11 @@ canon add canon/encoding
 ```
 
 ```canon
+Base64 <- encoding
+Base64Decoded <- encoding
+Base64Encoded <- encoding
+HexEncoded <- encoding
+
 Unit => Program {
     Base64Encoded("Canon") -> Print
     Base64("Q2Fub24=")
@@ -62,6 +95,31 @@ characters outside the alphabet, or padding before the end are the
 module's `MalformedBase64` / `MalformedHex` error. Uppercase hex
 digits decode fine; encoding always emits lowercase.
 
+## `canon/openai` — OpenAI
+
+```sh
+canon add canon/openai
+```
+
+```canon
+Gpt <- openai
+Prompt <- openai
+Reply <- openai
+
+Unit => Program {
+    Gpt("gpt-6.3-astra")
+        -> Reply(Prompt("Write a haiku about WebAssembly"))?
+        -> Print
+    Ok()
+}
+```
+
+`Gpt(model) -> Reply(Prompt(text))?` sends the text to the
+[Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+with the key in `OPENAI_API_KEY`, and answers with every `output_text`
+joined. An unset key, a failed request, a refusal (its text is the
+error) and a response that did not complete are errors.
+
 ## `canon/prng` — seeded pseudo-random numbers
 
 ```sh
@@ -69,6 +127,11 @@ canon add canon/prng
 ```
 
 ```canon
+Below <- prng
+Bound <- prng
+Next <- prng
+Seed <- prng
+
 Unit => Program {
     Seed("any text")
         -> Next
@@ -96,6 +159,12 @@ canon add canon/router
 ```
 
 ```canon
+JsonResponse <- router
+Location <- router
+NotFound <- router
+Redirect <- router
+Segments <- router
+
 Request => Response {
     Request.path() -> (
         * None { NotFound() }
@@ -133,6 +202,13 @@ canon add canon/ui
 ```
 
 ```canon
+A <- ui
+Class <- ui
+Div <- ui
+H2 <- ui
+Href <- ui
+P <- ui
+
 Card = Html
 
 String => Card {

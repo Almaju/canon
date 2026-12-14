@@ -20,6 +20,22 @@ Decoded = String
 
 DispatchedValue = ParseStep
 
+Element = Json
+
+ElementTail = Int
+
+Elements = List<Json>
+
+ElementsAfter = List<Element>
+
+ElementsBody = List<Element>
+
+ElementsFrom = List<Element>
+
+ElementsOpen = List<Element>
+
+ElementsTail = List<Element>
+
 Encoded = Json
 
 EscapeChar = EscapeOther
@@ -56,6 +72,8 @@ IsWs = Bool
 
 Json = String
 
+JsonKey = String
+
 KeyEq = Bool
 
 KeyExpected = Json
@@ -63,6 +81,8 @@ KeyExpected = Json
 KeyParsed = Json
 
 KeyStart = Int
+
+Number = Int
 
 OpenedObject = Json
 
@@ -82,26 +102,6 @@ ParsedFrac = ParseStep
 
 ParsedFracExp = ParseStep
 
-ParsedIntPart = ParseStep
-
-ParsedNull = ParseStep
-
-ParsedNumber = ParseStep
-
-ParsedObject = ParseStep
-
-ParsedObjectColon = ParseStep
-
-ParsedObjectItems = ParseStep
-
-ParsedObjectTail = ParseStep
-
-ParsedString = ParseStep
-
-ParsedStringBody = ParseStep
-
-ParsedTrue = ParseStep
-
 Int * String => AfterDigits {
     Int -> Gt(String -> Length) -> (
         * False {
@@ -114,7 +114,7 @@ Int * String => AfterDigits {
     )
 }
 
-ParsedValue = ParseStep
+ParsedIntPart = ParseStep
 
 Int * String => AfterSign {
     Int -> Gt(String -> Length) -> (
@@ -137,6 +137,14 @@ Int * String => AfterWs {
             )
         }
         * True { Int }
+    )
+}
+
+Json => Result<Bool, MalformedJson> {
+    Json -> String -> (
+        * "false" { False() -> Ok }
+        * "true" { True() -> Ok }
+        * String { MalformedJson(`expected true or false, got {String}`) -> Err }
     )
 }
 
@@ -274,6 +282,70 @@ Int * String => DispatchedValue {
             )
         }
         * True { ParseFail("unexpected end of input") }
+    )
+}
+
+Json => Result<Elements, MalformedJson> {
+    1
+        -> AfterWs(Json)
+        -> ElementsOpen(Json)?
+        -> Elements
+        -> Ok
+}
+
+Int * Json * ParseStep => Result<ElementsAfter, MalformedJson> {
+    ParseStep -> (
+        * ParseFail { ParseFail -> MalformedJson -> Err }
+        * ParsePos {
+            ParsePos
+                -> AfterWs(Json)
+                -> ElementTail
+                -> ElementsTail(
+                    Json
+                    * Json -> Substring(Int -> From * ParsePos -> Difference(1) -> To)
+                )?
+                -> ElementsAfter
+                -> Ok
+        }
+    )
+}
+
+AfterWs * Json => Result<ElementsBody, MalformedJson> {
+    Json -> ByteAt(AfterWs) -> Eq(93) -> (
+        * False { AfterWs -> ElementsFrom(Json)? -> ElementsBody -> Ok }
+        * True { List() -> ElementsBody -> Ok }
+    )
+}
+
+Int * Json => Result<ElementsFrom, MalformedJson> {
+    Int
+        -> ParsedValue(Json)
+        -> ElementsAfter(Int * Json)?
+        -> ElementsFrom
+        -> Ok
+}
+
+AfterWs * Json => Result<ElementsOpen, MalformedJson> {
+    Json -> ByteAt(AfterWs) -> Eq(91) -> (
+        * False { MalformedJson("expected an array") -> Err }
+        * True { AfterWs -> Sum(1) -> AfterWs(Json) -> ElementsBody(Json)? -> ElementsOpen -> Ok }
+    )
+}
+
+ElementTail * Json * String => Result<ElementsTail, MalformedJson> {
+    Json -> ByteAt(ElementTail) -> Eq(44) -> (
+        * False {
+            Json -> ByteAt(ElementTail) -> Eq(93) -> (
+                * False { MalformedJson("expected comma or closing bracket in array") -> Err }
+                * True { List(String -> Element) -> ElementsTail -> Ok }
+            )
+        }
+        * True {
+            List(String -> Element)
+                -> Joined(ElementTail -> Sum(1) -> AfterWs(Json) -> ElementsFrom(Json)?)
+                -> ElementsTail
+                -> Ok
+        }
     )
 }
 
@@ -482,6 +554,13 @@ ParseStep * KeyStart * Json * String => Result<KeyParsed, MalformedJson> {
     )
 }
 
+Json => Result<Number, MalformedJson> {
+    Json -> String -> Int -> (
+        * Err<MalformedInt> { MalformedInt -> MalformedJson -> Err }
+        * Ok<Int> { Int -> Number -> Ok }
+    )
+}
+
 Int * Json * String => Result<OpenedObject, MalformedJson> {
     Int -> Gt(Json -> Length) -> (
         * False {
@@ -513,6 +592,24 @@ Int * String => ParsedArrayItems {
         * True { ParseFail("unterminated array") }
     )
 }
+
+ParsedNull = ParseStep
+
+ParsedNumber = ParseStep
+
+ParsedObject = ParseStep
+
+ParsedObjectColon = ParseStep
+
+ParsedObjectItems = ParseStep
+
+ParsedObjectTail = ParseStep
+
+ParsedString = ParseStep
+
+ParsedStringBody = ParseStep
+
+ParsedTrue = ParseStep
 
 ParseStep * String => ParsedArrayTail {
     ParseStep -> (
@@ -599,24 +696,6 @@ Int * String => ParsedNull {
         }
     )
 }
-
-Prefix = String
-
-Prefixed = Decoded
-
-QuoteChecked = Decoded
-
-RequiredDigits = ParseStep
-
-TailChecked = Json
-
-UnescapedEscape = Decoded
-
-UnescapedTail = Decoded
-
-UnescapedUnicode = Decoded
-
-Utf8 = String
 
 Int * String => ParsedNumber {
     String -> ByteAt(Int) -> Eq(45) -> (
@@ -731,6 +810,16 @@ Int * Json => Result<QuoteChecked, MalformedJson> {
     )
 }
 
+ParsedValue = ParseStep
+
+Prefix = String
+
+Prefixed = Decoded
+
+QuoteChecked = Decoded
+
+RequiredDigits = ParseStep
+
 Int * String => RequiredDigits {
     Int -> Gt(String -> Length) -> (
         * False {
@@ -762,6 +851,14 @@ Int * Json * String => Result<TailChecked, MalformedJson> {
     )
 }
 
+TailChecked = Json
+
+UnescapedEscape = Decoded
+
+UnescapedTail = Decoded
+
+UnescapedUnicode = Decoded
+
 Int * Json => Result<UnescapedEscape, MalformedJson> {
     Int -> Gt(Json -> Length) -> (
         * False {
@@ -779,6 +876,8 @@ Int * Json => Result<UnescapedEscape, MalformedJson> {
         * True { MalformedJson("truncated escape") -> Err }
     )
 }
+
+Utf8 = String
 
 Int * Json => Result<UnescapedTail, MalformedJson> {
     Int -> Gt(Json -> Length) -> (
@@ -834,6 +933,8 @@ Int * Json => Result<UnescapedUnicode, MalformedJson> {
     )
 }
 
+Utf8Three = Utf8
+
 Int => Utf8 {
     Int -> Lt(128) -> (
         * False {
@@ -862,6 +963,8 @@ Int => Utf8 {
     )
 }
 
+Validated = ParseStep
+
 Int => Utf8Three {
     224
         -> Sum(Int -> Quotient(4096))
@@ -871,22 +974,14 @@ Int => Utf8Three {
         -> Joined(128 -> Sum(Int -> Remainder(64)) -> Byte -> String)
 }
 
+ValueEnded = Json
+
 String => Validated {
     1
         -> ParsedValue(String)
         -> CheckedTrailing(String)
         -> Validated
 }
-
-Utf8Three = Utf8
-
-Validated = ParseStep
-
-ValueEnded = Json
-
-ValueParsed = Json
-
-ValueStart = Int
 
 ParseStep * ValueStart * KeyEq * Json * String => Result<ValueEnded, MalformedJson> {
     ParseStep -> (
@@ -904,8 +999,12 @@ ParseStep * ValueStart * KeyEq * Json * String => Result<ValueEnded, MalformedJs
     )
 }
 
+ValueParsed = Json
+
 Int * KeyEq * Json * String => Result<ValueParsed, MalformedJson> {
     Int
         -> DispatchedValue(Json)
         -> ValueEnded(Int -> ValueStart * KeyEq * Json * String)
 }
+
+ValueStart = Int

@@ -1,0 +1,548 @@
+//! Reading a type from JSON and writing it back, derived from its shape.
+//!
+//! A type's name is its JSON key, so a product, a list or a union of
+//! payload-less variants already says how it reads and writes: `Message =
+//! Content * StopReason` is an object with `"content"` and
+//! `"stop_reason"`, `Content = List<Block>` an array, `Type = Text +
+//! Thinking` the string `"text"` or `"thinking"`. A key the name can't
+//! spell is declared beside the type, `FooBar => JsonKey { "fooBar" }`.
+//! For every such type a program reads (`json -> Message?`) or writes
+//! (`message -> Encoded`, a `{"m":Message}` hole) without a `Json =>
+//! Message` or `Message => Encoded` of its own, the loader writes that
+//! constructor in Canon over the prelude's `Field`, `Elements`,
+//! `Decoded`, `Number`, `Bool` and `Encoded`, and loads it beside the
+//! type as if the type's file had declared it.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, TypeExpr};
+
+/// One derived reader or writer: the index of the type's declaration
+/// among `items`, and the Canon source of its constructors.
+pub struct Derived {
+    pub type_index: usize,
+    pub source: String,
+}
+
+/// The readers and writers `items` need: one per type a declaration
+/// `written` admits (the program's own, not the toolchain's) reads from
+/// or writes to JSON, and per type such a shape reaches.
+pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Derived> {
+    let defs: HashMap<&str, (usize, &TypeExpr)> = items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, item)| match item {
+            Item::TypeDef(td) => Some((td.name.name.as_str(), (i, &td.body))),
+            Item::Function(_) => None,
+        })
+        .collect();
+    let mut readers_declared = BTreeSet::new();
+    let mut writers_declared = BTreeSet::new();
+    let mut keys = HashMap::new();
+    for item in items {
+        let Item::Function(f) = item else { continue };
+        // A constructor taking one input carries it as its receiver; an
+        // anonymous one returning a `Result` is named `Self` on its type.
+        let (built, input) = match (&f.receiver, f.params.first().map(|p| &p.ty)) {
+            (Some(r), Some(TypeExpr::Named { name, .. })) if f.name.name == "Self" => {
+                (r.name.as_str(), name.as_str())
+            }
+            (Some(r), None) => (f.name.name.as_str(), r.name.as_str()),
+            _ => continue,
+        };
+        match built {
+            "Encoded" => {
+                writers_declared.insert(input);
+            }
+            "JsonKey" => {
+                if let [Expr::StringLit { value, .. }] = f.body.exprs.as_slice() {
+                    keys.insert(input, value.clone());
+                }
+            }
+            _ if input == "Json" => {
+                readers_declared.insert(built);
+            }
+            _ => {}
+        }
+    }
+    let shapes = Shapes {
+        defs: &defs,
+        keys: &keys,
+    };
+    let mut targets = Targets::default();
+    for (i, item) in items.iter().enumerate() {
+        if let Item::Function(f) = item {
+            if written(i) {
+                for e in &f.body.exprs {
+                    targets.collect(e, &shapes);
+                }
+            }
+        }
+    }
+    let mut derived: BTreeMap<(&str, bool), String> = BTreeMap::new();
+    let mut queue: Vec<(&str, bool)> = targets
+        .read
+        .iter()
+        .filter(|t| shapes.reads(t))
+        .map(|t| (t.as_str(), false))
+        .chain(
+            targets
+                .written
+                .iter()
+                .filter(|t| shapes.writes(t))
+                .map(|t| (t.as_str(), true)),
+        )
+        .filter_map(|(t, w)| defs.get_key_value(t).map(|(k, _)| (*k, w)))
+        .collect();
+    while let Some((name, writes)) = queue.pop() {
+        let declared = match writes {
+            true => &writers_declared,
+            false => &readers_declared,
+        };
+        if declared.contains(name) || derived.contains_key(&(name, writes)) {
+            continue;
+        }
+        let (source, reached) = match writes {
+            true => shapes.writer(name),
+            false => shapes.reader(name),
+        };
+        derived.insert((name, writes), source);
+        queue.extend(reached.into_iter().map(|r| (r, writes)));
+    }
+    derived
+        .into_iter()
+        .map(|((name, _), source)| Derived {
+            type_index: defs[name].0,
+            source,
+        })
+        .collect()
+}
+
+struct Shapes<'a> {
+    defs: &'a HashMap<&'a str, (usize, &'a TypeExpr)>,
+    /// The keys declared with `T => JsonKey { "…" }`.
+    keys: &'a HashMap<&'a str, String>,
+}
+
+/// How a part of a shape reads from the JSON value in hand.
+enum Part<'a> {
+    /// The value itself, unread (`Json` and its newtypes).
+    Raw,
+    /// A string, unquoted and unescaped.
+    Text,
+    /// A number, read as an `Int`.
+    Number,
+    /// `true` or `false`.
+    Truth,
+    /// A type with a derived reader of its own.
+    Shape(&'a str),
+    /// A newtype of `Option<T>`, read from the enclosing object under
+    /// its own key: absent or `null` is `None`.
+    Optional(&'a str),
+}
+
+impl<'a> Shapes<'a> {
+    /// Whether `name` is a product, a list or a payload-less union whose
+    /// every part reads.
+    fn reads(&self, name: &str) -> bool {
+        self.reads_within(name, false, &mut Vec::new())
+    }
+
+    /// Whether `name` reads, and has no unread `Json` part to write.
+    fn writes(&self, name: &str) -> bool {
+        self.reads_within(name, true, &mut Vec::new())
+    }
+
+    fn reads_within(&self, name: &str, writing: bool, seen: &mut Vec<String>) -> bool {
+        if seen.iter().any(|s| s == name) {
+            return true;
+        }
+        seen.push(name.to_string());
+        match self.defs.get(name).map(|(_, body)| *body) {
+            Some(TypeExpr::Product { fields, .. }) => {
+                fields.iter().all(|f| self.part_reads(f, writing, seen))
+            }
+            Some(TypeExpr::Named {
+                name: list,
+                generics,
+                ..
+            }) if list == "List" && generics.len() == 1 => {
+                !matches!(self.part(&generics[0]), Some(Part::Optional(_)))
+                    && self.part_reads(&generics[0], writing, seen)
+            }
+            Some(TypeExpr::Named {
+                name: option,
+                generics,
+                ..
+            }) if option == "Option" && generics.len() == 1 => {
+                !matches!(self.part(&generics[0]), Some(Part::Optional(_)))
+                    && self.part_reads(&generics[0], writing, seen)
+            }
+            Some(TypeExpr::Union { variants, .. }) => self.unit_variants(variants).is_some(),
+            _ => false,
+        }
+    }
+
+    fn part_reads(&self, ty: &TypeExpr, writing: bool, seen: &mut Vec<String>) -> bool {
+        match self.part(ty) {
+            Some(Part::Shape(name) | Part::Optional(name)) => {
+                self.reads_within(name, writing, seen)
+            }
+            Some(Part::Raw) => !writing,
+            Some(_) => true,
+            None => false,
+        }
+    }
+
+    /// The part a field or element type is, following newtypes to a
+    /// primitive or to a shape.
+    fn part(&self, ty: &'a TypeExpr) -> Option<Part<'a>> {
+        let TypeExpr::Named { name, generics, .. } = ty else {
+            return None;
+        };
+        if !generics.is_empty() {
+            return None;
+        }
+        let mut current: &str = name;
+        for _ in 0..32 {
+            match current {
+                "Json" => return Some(Part::Raw),
+                "String" => return Some(Part::Text),
+                "Int" => return Some(Part::Number),
+                "Bool" => return Some(Part::Truth),
+                _ => {}
+            }
+            match self.defs.get(current).map(|(_, body)| *body) {
+                Some(TypeExpr::Named {
+                    name: next,
+                    generics,
+                    ..
+                }) if generics.is_empty() => current = next,
+                Some(TypeExpr::Named { name: option, .. }) if option == "Option" => {
+                    return Some(Part::Optional(name))
+                }
+                Some(_) => return Some(Part::Shape(name)),
+                None => return None,
+            }
+        }
+        None
+    }
+
+    /// The variants of a union whose every variant carries nothing —
+    /// declared `= Unit`, or not declared at all.
+    fn unit_variants(&self, variants: &'a [TypeExpr]) -> Option<Vec<&'a str>> {
+        variants
+            .iter()
+            .map(|v| match v {
+                TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
+                    match self.defs.get(name.as_str()).map(|(_, body)| *body) {
+                        None => Some(name.as_str()),
+                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => {
+                            Some(name.as_str())
+                        }
+                        Some(_) => None,
+                    }
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The Canon source of `name`'s reader, and the shapes it reaches.
+    fn reader(&self, name: &'a str) -> (String, Vec<&'a str>) {
+        let mut reached = Vec::new();
+        let mut read = |ty: &'a TypeExpr, from: String| -> String {
+            let part = self.part(ty).expect("a reading shape's parts read");
+            let TypeExpr::Named { name: ty_name, .. } = ty else {
+                unreachable!("parts are named")
+            };
+            match part {
+                Part::Raw => format!("{from} -> {ty_name}"),
+                Part::Text => format!("{from} -> Decoded? -> {ty_name}"),
+                Part::Number => format!("{from} -> Number? -> {ty_name}"),
+                Part::Truth => format!("{from} -> Bool? -> {ty_name}"),
+                Part::Shape(shape) => {
+                    reached.push(shape);
+                    format!("{from} -> {shape}?")
+                }
+                Part::Optional(shape) => {
+                    reached.push(shape);
+                    format!("Json -> {shape}?")
+                }
+            }
+        };
+        let source = match self.defs[name].1 {
+            TypeExpr::Product { fields, .. } => {
+                let parts: Vec<String> = fields
+                    .iter()
+                    .map(|f| {
+                        let TypeExpr::Named { name: key, .. } = f else {
+                            unreachable!("parts are named")
+                        };
+                        read(
+                            f,
+                            format!("Json -> Field(\"{}\")?", escaped(&self.key(key))),
+                        )
+                    })
+                    .collect();
+                format!(
+                    "Json => Result<{name}, MalformedJson> {{\n    {name}({}) -> Ok\n}}\n",
+                    parts.join(" * ")
+                )
+            }
+            TypeExpr::Named {
+                name: option,
+                generics,
+                ..
+            } if option == "Option" => {
+                let value = read(&generics[0], "Field".to_string());
+                format!(
+                    "Json => Result<{name}, MalformedJson> {{\n    \
+                     Json -> Field(\"{}\") -> (\n        \
+                     * Err<MalformedJson> {{ None() -> Ok }}\n        \
+                     * Ok<Field> {{\n            Field -> Eq(\"null\") -> (\n                \
+                     * False {{ {value} -> Some -> Ok }}\n                \
+                     * True {{ None() -> Ok }}\n            )\n        }}\n    )\n}}\n",
+                    escaped(&self.key(name))
+                )
+            }
+            TypeExpr::Named { generics, .. } => {
+                let element = read(&generics[0], "Json".to_string());
+                format!(
+                    "Json => Result<{name}, MalformedJson> {{\n    \
+                     Json -> Elements? -> Reversed -> Elements -> {name}\n}}\n\n\
+                     Elements => Result<{name}, MalformedJson> {{\n    \
+                     Elements -> First -> (\n        \
+                     * None {{ List() -> {name} -> Ok }}\n        \
+                     * Some<Json> {{ Elements -> Skipped(1) -> Elements -> {name}? \
+                     -> Appended({element}) -> {name} -> Ok }}\n    )\n}}\n"
+                )
+            }
+            TypeExpr::Union { variants, .. } => {
+                let arms: String = self
+                    .unit_variants(variants)
+                    .expect("a reading union's variants carry nothing")
+                    .iter()
+                    .map(|v| {
+                        format!(
+                            "        * \"{}\" {{ {v}() -> {name} -> Ok }}\n",
+                            escaped(&self.key(v))
+                        )
+                    })
+                    .collect();
+                format!(
+                    "Json => Result<{name}, MalformedJson> {{\n    Json -> Decoded? -> (\n{arms}        \
+                     * String {{ MalformedJson(`no {name} is \\`{{String}}\\``) -> Err }}\n    )\n}}\n"
+                )
+            }
+            _ => unreachable!("only reading shapes get a reader"),
+        };
+        (source, reached)
+    }
+}
+
+/// A type's JSON key spelled by its name: snake case (`StopReason` →
+/// `stop_reason`).
+fn snake_case(name: &str) -> String {
+    let mut out = String::new();
+    for (i, c) in name.chars().enumerate() {
+        if c.is_ascii_uppercase() {
+            if i > 0 {
+                out.push('_');
+            }
+            out.push(c.to_ascii_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// `text` inside a string literal, Canon's or JSON's.
+fn escaped(text: &str) -> String {
+    text.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+impl<'a> Shapes<'a> {
+    /// A type's JSON key: the one its `JsonKey` declares, or its name in
+    /// snake case.
+    fn key(&self, name: &str) -> String {
+        self.keys
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| snake_case(name))
+    }
+
+    /// The type a value's spelling names: a parameter or arm binding, a
+    /// field, or the type a pipe constructs.
+    fn spelled(&self, expr: &'a Expr) -> Option<&'a str> {
+        match expr {
+            Expr::Try { inner, .. } => self.spelled(inner),
+            Expr::Ident(id) => Some(&id.name),
+            Expr::Constructor { name, .. } => Some(&name.name),
+            Expr::FieldAccess { field, .. } => Some(&field.name),
+            Expr::MethodCall { method, .. } => Some(&method.name),
+            _ => None,
+        }
+    }
+
+    /// Whether `expr` is written as JSON: a JSON literal, or a value
+    /// whose type, as its spelling names it, is `Json` or a newtype of it
+    /// (`Field`, `MessageBody`).
+    fn is_json(&self, expr: &'a Expr) -> bool {
+        if let Expr::JsonLit { .. } = expr {
+            return true;
+        }
+        let Some(mut current) = self.spelled(expr) else {
+            return false;
+        };
+        for _ in 0..32 {
+            if current == "Json" {
+                return true;
+            }
+            match self.defs.get(current).map(|(_, body)| *body) {
+                Some(TypeExpr::Named { name, generics, .. }) if generics.is_empty() => {
+                    current = name
+                }
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// The Canon source of `name`'s writer, and the shapes it reaches.
+    fn writer(&self, name: &'a str) -> (String, Vec<&'a str>) {
+        let mut reached = Vec::new();
+        let mut reach = |ty: &'a TypeExpr| {
+            if let Some(Part::Shape(shape) | Part::Optional(shape)) = self.part(ty) {
+                reached.push(shape);
+            }
+        };
+        let body = match self.defs[name].1 {
+            TypeExpr::Product { fields, .. } => {
+                let members: Vec<String> = fields
+                    .iter()
+                    .map(|f| {
+                        reach(f);
+                        let TypeExpr::Named { name: field, .. } = f else {
+                            unreachable!("parts are named")
+                        };
+                        format!("\"{}\":{name}.{field}", escaped(&self.key(field)))
+                    })
+                    .collect();
+                format!("{{{}}}", members.join(","))
+            }
+            TypeExpr::Named {
+                name: option,
+                generics,
+                ..
+            } if option == "Option" => {
+                reach(&generics[0]);
+                let TypeExpr::Named { name: value, .. } = &generics[0] else {
+                    unreachable!("parts are named")
+                };
+                format!(
+                    "{name} -> (\n        * None {{ \"null\" }}\n        \
+                     * Some<{value}> {{ {value} -> Encoded }}\n    )"
+                )
+            }
+            TypeExpr::Named { generics, .. } => {
+                reach(&generics[0]);
+                let TypeExpr::Named { name: element, .. } = &generics[0] else {
+                    unreachable!("parts are named")
+                };
+                format!("{name} -> Mapped(({element}) => Json {{ {element} -> Encoded }}) -> Json")
+            }
+            TypeExpr::Union { variants, .. } => {
+                let arms: String = self
+                    .unit_variants(variants)
+                    .expect("a writing union's variants carry nothing")
+                    .iter()
+                    .map(|v| {
+                        let key = escaped(&escaped(&self.key(v)));
+                        format!("        * {v} {{ \"\\\"{key}\\\"\" }}\n")
+                    })
+                    .collect();
+                format!("{name} -> (\n{arms}    )")
+            }
+            _ => unreachable!("only writing shapes get a writer"),
+        };
+        (format!("{name} => Encoded {{\n    {body}\n}}\n"), reached)
+    }
+}
+
+/// The types a program reads from JSON (`json -> Message`, `-> Json? ->
+/// Message?`) and writes to it (`message -> Encoded`, a `{"m":Message}`
+/// hole).
+#[derive(Default)]
+struct Targets {
+    read: BTreeSet<String>,
+    written: BTreeSet<String>,
+}
+
+impl Targets {
+    fn collect<'a>(&mut self, expr: &'a Expr, shapes: &Shapes<'a>) {
+        match expr {
+            Expr::MethodCall {
+                receiver,
+                method,
+                args,
+                piped,
+                ..
+            } => {
+                if *piped && args.is_empty() {
+                    if shapes.is_json(receiver) {
+                        self.read.insert(method.name.clone());
+                    }
+                    if method.name == "Encoded" {
+                        self.written
+                            .extend(shapes.spelled(receiver).map(str::to_string));
+                    }
+                }
+                self.collect(receiver, shapes);
+                args.iter().for_each(|a| self.collect(a, shapes));
+            }
+            Expr::Constructor { args, .. } => args.iter().for_each(|a| self.collect(a, shapes)),
+            Expr::Match {
+                scrutinee, arms, ..
+            } => {
+                self.collect(scrutinee, shapes);
+                for arm in arms {
+                    arm.body.exprs.iter().for_each(|e| self.collect(e, shapes));
+                }
+            }
+            Expr::Try { inner, .. } | Expr::Await { inner, .. } => self.collect(inner, shapes),
+            Expr::Lambda { body, .. } => body.exprs.iter().for_each(|e| self.collect(e, shapes)),
+            Expr::ProductValue { fields, .. } => {
+                fields.iter().for_each(|f| self.collect(f, shapes))
+            }
+            Expr::FieldAccess { receiver, .. } => self.collect(receiver, shapes),
+            Expr::JsonLit { parts, .. } => {
+                for p in parts {
+                    if let JsonLitPart::Interp(e) = p {
+                        self.written.extend(shapes.spelled(e).map(str::to_string));
+                        self.collect(e, shapes);
+                    }
+                }
+            }
+            Expr::HtmlLit { parts, .. } => {
+                for p in parts {
+                    if let HtmlLitPart::Interp(e) = p {
+                        self.collect(e, shapes);
+                    }
+                }
+            }
+            Expr::FormatLit { parts, .. } => {
+                for p in parts {
+                    if let FormatLitPart::Interp(e) = p {
+                        self.collect(e, shapes);
+                    }
+                }
+            }
+            Expr::Ident(_)
+            | Expr::StringLit { .. }
+            | Expr::IntLit { .. }
+            | Expr::FloatLit { .. } => {}
+        }
+    }
+}

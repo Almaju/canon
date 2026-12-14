@@ -11,9 +11,9 @@ standard [WASI](https://github.com/WebAssembly/WASI) interfaces — see
 [Using WASI Interfaces](./wasi.md) for the layering. Idiomatic code
 only ever reaches the wrappers below.
 
-Every type name `canon` declares is in scope without an import. Your
-own declaration of the same name shadows it, and the prelude's is then
-reached as `canon.Name` ([qualified names](../spec/modules.md#qualified-names)).
+Every type name `canon` declares is in scope without an import. A
+declaration of the same name in a file's own folder shadows it there
+([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the
 [generated API reference](api/canon/index.html), which `canon doc`
 derives from the stdlib source itself and therefore cannot drift from
@@ -72,6 +72,20 @@ formats with); declare a `Civil` receiver to read the parts back as
 fields. `Weekday` is ISO — Monday is `1`, Sunday is `7`. `Hour` /
 `Minute` / `Second` are the wall-clock time of day, in UTC like
 everything else here.
+
+## Environment: `EnvironmentVariable`
+
+```canon
+Unit => Program {
+    EnvironmentVariable("HOME")
+        -> Required("HOME is not set")?
+        -> Print
+    Ok()
+}
+```
+
+`EnvironmentVariable(name)` is the variable's value, or `None` when it
+is unset, read from `wasi:cli/environment`'s `get-environment`.
 
 ## Standard input: `Stdin`
 
@@ -325,6 +339,12 @@ Unit => Program {
 - `Json("…")` validates a *runtime-built* string (full JSON grammar,
   pure Canon); feeding it a static literal the literal form can
   express is a checker error — the literal is the one spelling.
-- Read back with `json -> Field("key")` (the raw text of an object
-  field) and `json -> Decoded` (a JSON string's contents, escapes
-  handled).
+- Read and write a whole type by its shape — `json -> Person?` for
+  `Person = Age * Role * User` reads `{"age":…,"role":…,"user":…}`,
+  and `person -> Encoded` writes it back; `FooBar => JsonKey {
+  "fooBar" }` names a key the type's name can't spell (see [Reading and
+  Writing JSON](../spec/types.md#reading-and-writing-json)). Underneath are
+  `json -> Field("key")` (the raw text of an object field),
+  `json -> Elements` (an array's values, each one's raw text),
+  `json -> Decoded` (a JSON string's contents, escapes handled),
+  `json -> Number` (a number, as an `Int`) and `json -> Bool`.

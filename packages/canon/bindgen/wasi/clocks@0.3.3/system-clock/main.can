@@ -1,10 +1,7 @@
+Duration <- wasi.clocks.types
+Instant <- wasi.clocks.system-clock.instant
+
 GetResolution = Duration
-
-Instant = InstantNanoseconds * InstantSeconds
-
-InstantNanoseconds = Int
-
-InstantSeconds = Int
 
 Now = Instant
 

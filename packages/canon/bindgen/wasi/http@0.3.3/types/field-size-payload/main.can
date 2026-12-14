@@ -1,0 +1,5 @@
+FieldName = Option<String>
+
+FieldSize = Option<Int>
+
+FieldSizePayload = FieldName * FieldSize

@@ -234,11 +234,12 @@ fn declaration_universe(source: &str, file_path: &str) -> (Vec<Item>, SymbolTabl
             .parent()
             .map(|p| p.to_path_buf())
             .unwrap_or_else(|| PathBuf::from("."));
-        items.extend(crate::loader::load_import_closure(&module.items, &dir));
+        items.extend(crate::loader::load_import_closure(&module, &dir));
         items.extend(module.items);
     }
     items.extend(crate::loader::bundled_wrapper_items().iter().cloned());
     let module = Module {
+        imports: Vec::new(),
         items,
         span: crate::error::Span::new(0, 0, 1, 1),
         wit: None,

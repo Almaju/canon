@@ -1,0 +1,23 @@
+Reply = String
+
+Claude * Prompt => Result<Reply, String> {
+    EnvironmentVariable("ANTHROPIC_API_KEY")
+        -> Required("ANTHROPIC_API_KEY is not set")?
+        -> ApiKey
+        -> Message(Claude * Prompt)?
+        -> Reply
+}
+
+Message => Result<Reply, String> {
+    Message.StopReason -> Eq("refusal") -> (
+        * False {
+            Message.Content
+                -> Folded(
+                    Reply("")
+                    * (Block * Reply) => Reply { Block.Text -> ( * None { Reply } * Some<String> { Reply -> Joined(String) }) }
+                )
+                -> Ok
+        }
+        * True { Err("Claude declined to answer") }
+    )
+}

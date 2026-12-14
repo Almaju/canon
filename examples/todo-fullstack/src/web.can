@@ -1,3 +1,9 @@
+Attr <- ui
+Button <- ui
+Div <- ui
+ElAttr <- ui
+Ul <- ui
+
 AddForm = ElAttr
 
 ClearButton = Button

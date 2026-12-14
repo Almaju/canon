@@ -1,4 +1,0 @@
-Unit => Program {
-    acme.Greeting("hi") -> Print
-    Ok()
-}

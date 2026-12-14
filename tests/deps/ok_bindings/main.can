@@ -1,3 +1,5 @@
+Seed <- random.random
+
 Unit => Program {
     Seed()
         -> Product(0)

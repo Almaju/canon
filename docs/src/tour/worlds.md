@@ -3,13 +3,10 @@
 You have now seen the whole language. What is left is how a file
 becomes a program.
 
-A **reference is an import**: mentioning a name the file doesn't define
-loads the file that does — the project tree first, then bindings,
-dependencies, and the bundled standard library. A **folder is a
-module**: your module's own declaration shadows the rest of your
-package's, and your package's shadows other packages', which
-`canon.Name` still reaches; two modules or two packages declaring the
-same type is a hard error until you qualify it (`user.Id`). A
+A **folder is a module**: a file names its own folder's declarations
+and the standard library's as they are, and imports everything else,
+one line per name at its top — `Id <- user`, `Shouted <- greet` —
+which `canon check --fix` writes for you. A
 **directory is a package**, `wit/` its external imports, `deps/` its
 dependencies. There is no manifest and no reserved filename.
 

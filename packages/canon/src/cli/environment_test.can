@@ -1,0 +1,8 @@
+EnvironmentVariableOfAnUnsetNameIsNone = TestResult
+
+Unit => EnvironmentVariableOfAnUnsetNameIsNone {
+    EnvironmentVariable("CANON_NEVER_SET") -> (
+        * None { Ok() }
+        * Some<EnvironmentVariable> { Err("an unset variable has no value") }
+    )
+}

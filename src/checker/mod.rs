@@ -1,6 +1,6 @@
 use crate::ast::*;
 use crate::error::{CanonError, Span};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub mod auto_await;
 pub mod try_plan;
@@ -213,12 +213,45 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
         .iter()
         .filter(|src| src.path.extension().and_then(|e| e.to_str()) != Some("md"))
         .filter_map(|src| {
-            crate::formatter::format_error(&src.source, crate::loader::file_id_of(&src.path))
+            let file = crate::loader::file_id_of(&src.path);
+            import_error(src, file).or_else(|| crate::formatter::format_error(&src.source, file))
         })
         .collect();
     errors.extend(loaded.expand_errors.iter().cloned());
     errors.extend(check_with_entry(&loaded.module, loaded.entry_items_start));
     errors
+}
+
+/// A file whose import lines differ from the ones it needs: one per
+/// name it takes from outside its own folder and the prelude.
+fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonError> {
+    let written: BTreeSet<&String> = src.written_imports.iter().collect();
+    let needed: BTreeSet<&String> = src.imports.iter().collect();
+    if written == needed {
+        return None;
+    }
+    let mut fixes: Vec<String> = needed
+        .difference(&written)
+        .map(|line| format!("add `{line}`"))
+        .collect();
+    fixes.extend(
+        written
+            .difference(&needed)
+            .map(|line| format!("remove `{line}`")),
+    );
+    Some(CanonError::FormatError {
+        message: format!(
+            "imports: {} — a file imports each name it takes from outside its folder and the \
+             prelude, and nothing else; run `canon check --fix`",
+            fixes.join(", ")
+        ),
+        span: Span {
+            line: 1,
+            column: 1,
+            file,
+            ..Span::default()
+        },
+    })
 }
 
 /// Variant of `check` that limits per-file ordering rules (free-function
@@ -340,7 +373,7 @@ pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonE
             span: http_entries[1].span,
         }),
         // Exactly one HTTP entry: a well-formed `wasi:http/service`
-        // program. Codegen routes it through `wrap_http_service`.
+        // program. Codegen routes it through `compile_http`.
         (false, 1, false) => {}
         // Web app: the triple is present and no other world competes.
         // Codegen routes it through `compile_web`.
@@ -571,6 +604,16 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
                 collect_type_names(&func.return_ty, &mut out);
                 for e in &func.body.exprs {
                     collect_expr_names(e, &mut out);
+                }
+                // A type's JSON key (`FooBar => JsonKey { "fooBar" }`)
+                // lives with the type: the derived reader and writer
+                // that spell it are no declaration of the entry's.
+                if func.name.name == "JsonKey" {
+                    if let Some(input) = &func.receiver {
+                        refs.entry(input.name.clone())
+                            .or_default()
+                            .insert("JsonKey".to_string());
+                    }
                 }
                 // A self-constructor (`() => IndexBody { … }`, rewritten
                 // to name `Self` with receiver `IndexBody`) is reached
@@ -820,21 +863,19 @@ pub struct CodegenGap {
     pub title: &'static str,
 }
 
-/// Compound payloads (products, unions, nested containers) inside a
-/// binding's `List<T>` / `Option<T>`. Scalar and `String` payloads cross
-/// the WIT boundary; a compound one has no canonical-ABI lowering yet, so
-/// a binding whose signature carries one is rejected. Canon values are
-/// unaffected — a product is one pointer in the 8-byte slot.
-pub const GAP_COMPOUND_PAYLOAD: CodegenGap = CodegenGap {
-    title: "compound `List<T>` / `Option<T>` payloads in bindings",
+/// A binding whose WIT parameter the extern lowering can't pass (a
+/// record, option or variant, a list of narrow elements) or whose result
+/// it can't read back (a tuple of mixed types, flags, `char`).
+pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
+    title: "binding parameters and results beyond the lowered shapes",
 };
 
-/// Extern imports the `wasi:http/service` world can't satisfy. A handler
-/// program may import only `wasi:http/types`; any other loaded binding —
-/// reached by a call — has no
-/// host to link against.
+/// Bindings the `wasi:http/service` world can't lower: the fused
+/// sequences (fetch, file read and write, stdout's stream) and any binding
+/// whose WIT carries a `stream` or `future`, which lean on imports only the
+/// CLI world has.
 pub const GAP_HTTP_WORLD_IMPORTS: CodegenGap = CodegenGap {
-    title: "extern imports in the `wasi:http/service` world",
+    title: "fused and stream-carrying bindings in the `wasi:http/service` world",
 };
 
 /// `Stream<T>` beyond `Stream<String>`.
@@ -846,7 +887,7 @@ pub const GAP_STREAM: CodegenGap = CodegenGap {
 
 /// Every codegen gap the checker rejects, in the same order as the doc page.
 /// Single source of truth for the list.
-pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_COMPOUND_PAYLOAD, GAP_HTTP_WORLD_IMPORTS, GAP_STREAM];
+pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_BINDING_SHAPE, GAP_HTTP_WORLD_IMPORTS, GAP_STREAM];
 
 fn gap_error(gap: &CodegenGap, detail: &str, span: crate::error::Span) -> CanonError {
     CanonError::CheckError {
@@ -882,6 +923,7 @@ pub fn codegen_gap_errors(
         }
     }
 
+    let lowered = crate::codegen::lowered_externs(module);
     let mut errors = Vec::new();
     for item in &module.items {
         let Item::Function(func) = item else { continue };
@@ -936,28 +978,36 @@ pub fn codegen_gap_errors(
                 ));
             }
         }
-        // Canon values carry compound payloads (a product is one pointer
-        // in the slot); only the canonical-ABI lowering at the WIT
-        // boundary does not.
-        if func.extern_wasm.is_some() {
-            for ty in func.params.iter().map(|p| &p.ty).chain([&func.return_ty]) {
-                if let Some(offender) = compound_payload_in_type(ty, &type_defs) {
-                    errors.push(gap_error(&GAP_COMPOUND_PAYLOAD, &offender, func.name.span));
-                    break;
-                }
+        // A binding its WIT declares lowers unless a parameter is one
+        // the extern lowering can't pass or the result one it can't
+        // read back; a stream or future is reported above.
+        if let Some(ext) = &func.extern_wasm {
+            if !crate::codegen::extern_is_fused(&ext.path)
+                && !crate::codegen::extern_uses_async_value(wit(module), &ext.path)
+                && crate::codegen::wit_func(wit(module), &ext.path).is_some()
+                && !lowered.contains(&ext.path)
+            {
+                errors.push(gap_error(
+                    &GAP_BINDING_SHAPE,
+                    &format!("`{}`", ext.path),
+                    func.name.span,
+                ));
             }
         }
     }
 
-    // `wasi:http/service` world: mirror `WasmGen::new_http`, which links the
-    // import block and rejects anything the world can't satisfy. Codegen is
-    // handed the pruned module (`prune_to_reachable`), so an unreached
-    // sibling binding is not in that block and must not be reported here.
+    // `wasi:http/service` world: mirror `WasmGen::new_http`, which imports
+    // every extern after its fixed block but a fused or stream-carrying
+    // one. Codegen is handed the pruned module (`prune_to_reachable`), so
+    // an unreached sibling binding is not in that block and must not be
+    // reported here.
     if let Some(entry) = http_entry {
-        let allowed = |path: &str| {
-            crate::ast::HTTP_WORLD_IMPORT_PREFIXES
+        let unlowered = |path: &str| {
+            !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
                 .iter()
                 .any(|p| path.starts_with(p))
+                && (crate::codegen::extern_is_fused(path)
+                    || crate::codegen::extern_uses_async_value(wit(module), path))
         };
         let mut offending: Vec<&str> = module
             .items
@@ -967,7 +1017,7 @@ pub fn codegen_gap_errors(
                     .extern_wasm
                     .as_ref()
                     .map(|e| e.path.as_str())
-                    .filter(|p| !allowed(p)),
+                    .filter(|p| unlowered(p)),
                 _ => None,
             })
             .collect();
@@ -977,8 +1027,8 @@ pub fn codegen_gap_errors(
             errors.push(gap_error(
                 &GAP_HTTP_WORLD_IMPORTS,
                 &format!(
-                    "HTTP handler programs can only import `wasi:http/types` for now, but \
-                     this program loads {}",
+                    "an HTTP handler can't call a fused or stream-carrying binding, \
+                     and this program reaches {}",
                     offending.join(", ")
                 ),
                 entry.name.span,
@@ -986,84 +1036,6 @@ pub fn codegen_gap_errors(
         }
     }
     errors
-}
-
-/// The first `List<T>` / `Option<T>` with a compound payload nested anywhere
-/// in `ty` (chasing named aliases through `type_defs`), rendered for the
-/// error message. `Some<T>` counts as `Option<T>` — dispatch arms carry it.
-fn compound_payload_in_type(ty: &TypeExpr, type_defs: &HashMap<&str, &TypeExpr>) -> Option<String> {
-    let mut visited = HashSet::new();
-    compound_payload_walk(ty, type_defs, &mut visited)
-}
-
-fn compound_payload_walk<'a>(
-    ty: &'a TypeExpr,
-    type_defs: &HashMap<&str, &'a TypeExpr>,
-    visited: &mut HashSet<&'a str>,
-) -> Option<String> {
-    match ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if matches!(name.as_str(), "List" | "Option" | "Some") && generics.len() == 1 {
-                if !is_scalar_or_string_payload(&generics[0], type_defs) {
-                    let container = if name == "Some" { "Option" } else { name };
-                    return Some(format!(
-                        "`{}<{}>` has a compound payload",
-                        container,
-                        crate::ast::type_expr_canonical(&generics[0])
-                    ));
-                }
-                return None;
-            }
-            for g in generics {
-                if let Some(hit) = compound_payload_walk(g, type_defs, visited) {
-                    return Some(hit);
-                }
-            }
-            if generics.is_empty() && visited.insert(name.as_str()) {
-                if let Some(body) = type_defs.get(name.as_str()) {
-                    return compound_payload_walk(body, type_defs, visited);
-                }
-            }
-            None
-        }
-        TypeExpr::Union { variants: tys, .. } | TypeExpr::Product { fields: tys, .. } => tys
-            .iter()
-            .find_map(|t| compound_payload_walk(t, type_defs, visited)),
-        TypeExpr::Repeat { ty, .. } => compound_payload_walk(ty, type_defs, visited),
-        TypeExpr::Function {
-            params, return_ty, ..
-        } => params
-            .iter()
-            .chain([return_ty.as_ref()])
-            .find_map(|t| compound_payload_walk(t, type_defs, visited)),
-    }
-}
-
-/// True when a `List<T>` / `Option<T>` payload is a shape the codegen
-/// lowering implements: `String`, a scalar (`Int` / `Float` / `Bool` and
-/// the prelude aliases), or a user alias chain ending in one of those.
-/// Compound payloads (products, unions, nested generics) are the gap.
-fn is_scalar_or_string_payload(ty: &TypeExpr, type_defs: &HashMap<&str, &TypeExpr>) -> bool {
-    let mut cur = ty;
-    for _ in 0..20 {
-        let TypeExpr::Named { name, generics, .. } = cur else {
-            return false;
-        };
-        if !generics.is_empty() {
-            return false;
-        }
-        if matches!(
-            name.as_str(),
-            "String" | "Int" | "Float" | "Bool" | "Byte" | "Hex" | "Json" | "Html"
-        ) {
-            return true;
-        }
-        match type_defs.get(name.as_str()) {
-            Some(body) => cur = body,
-            None => return false,
-        }
-    }
-    false
 }
 
 /// Whether any type in the function's signature (parameters or return)
@@ -1209,6 +1181,7 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
         .map(|(_, item)| item.clone())
         .collect();
     Module {
+        imports: Vec::new(),
         items,
         span: module.span,
         wit: module.wit.clone(),
@@ -3322,7 +3295,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     },
                     span: *span,
                 });
-            } else if is_piped_construction {
+            } else if is_piped_construction
+                && (!has_alias_method || widens_to(&recv_ty, &method.name, symbols))
+            {
                 // The canonical call form pipes the first arg (`A -> B(rest)`
                 // for `B(A * rest)`), so a multi-field product's construction
                 // reaches the checker as a `MethodCall`, not an

@@ -1,0 +1,9 @@
+Pairs = Json
+
+Unit => Pairs {
+    Map<String, String>()
+        -> Insert(Key("a") * Value("1"))
+        -> Insert(Key("b") * Value("2"))
+        -> Keys
+        -> Json
+}

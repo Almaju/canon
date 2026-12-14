@@ -4,5 +4,7 @@ pub use wasm::component::{
     extern_is_fused, extern_returns_byte_stream, extern_takes_stream, extern_uses_async_value,
     vendored_resolve, wit_func,
 };
+pub use wasm::decode::wit_param_passes;
 pub use wasm::generate;
 pub use wasm::generate_wit;
+pub use wasm::lowered_externs;

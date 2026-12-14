@@ -1,0 +1,14 @@
+Message = Content * StopReason
+
+ApiKey * Claude * Prompt => Result<Message, String> {
+    Claude
+        -> MessageBody(Prompt)
+        -> Body
+        -> Fetched(
+            Method("POST")
+            * RequestHeaders(`x-api-key: {ApiKey}\nanthropic-version: 2026-10-21\ncontent-type: application/json`)
+            * Url("https://api.anthropic.com/v1/messages")?
+        )?
+        -> Json?
+        -> Message
+}

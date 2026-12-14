@@ -1,0 +1,15 @@
+Forbidden = Unit
+
+HeaderError = Forbidden
+  + Immutable
+  + InvalidSyntax
+  + Other
+  + SizeExceeded
+
+Immutable = Unit
+
+InvalidSyntax = Unit
+
+Other = Option<String>
+
+SizeExceeded = Unit

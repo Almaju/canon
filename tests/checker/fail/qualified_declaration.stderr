@@ -1,1 +1,0 @@
-error[tests/checker/fail/qualified_declaration.can:1:1]: `canon.Key` is qualified: a declaration takes a plain name — the qualified spelling reaches a declaration, never makes one

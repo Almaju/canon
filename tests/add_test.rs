@@ -27,12 +27,12 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// A fresh project holding one CLI entry with the given body.
-fn project(name: &str, body: &str) -> PathBuf {
+fn project(name: &str, imports: &str, body: &str) -> PathBuf {
     let dir = scratch(name);
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(
         dir.join("src/main.can"),
-        format!("Unit => Program {{\n{body}    Ok()\n}}\n"),
+        format!("{imports}Unit => Program {{\n{body}    Ok()\n}}\n"),
     )
     .expect("write entry");
     dir
@@ -69,6 +69,12 @@ fn upstream(dir: &Path) -> PathBuf {
         "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
     )
     .unwrap();
+    fs::create_dir_all(upstream.join("wit")).unwrap();
+    fs::write(
+        upstream.join("wit").join("echo.wit"),
+        "package acme:echo@0.1.0;\n\ninterface echo {\n    echo: func(s: string) -> string;\n}\n",
+    )
+    .unwrap();
     git(&upstream, &["init", "--quiet", "--initial-branch=main"]);
     git(&upstream, &["add", "."]);
     git(&upstream, &["commit", "--quiet", "-m", "greet"]);
@@ -80,6 +86,7 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
+        "Styled <- ansi\n\n",
         "    \"ok\"\n        -> Styled(Green())\n        -> Print\n",
     );
 
@@ -123,7 +130,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Unit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -136,6 +143,10 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     assert!(
         project.join("deps/acme/greet@1.2.0/shouted.can").is_file(),
         "the tag's `src/` is vendored under the URL's last two segments"
+    );
+    assert!(
+        project.join("deps/acme/greet@1.2.0/wit/echo.wit").is_file(),
+        "the tag's `wit/` is vendored beside its sources"
     );
     assert!(
         String::from_utf8_lossy(&add.stdout).starts_with("added acme/greet@1.2.0 -> "),
@@ -154,7 +165,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
 
 #[test]
 fn adding_replaces_another_vendored_version() {
-    let dir = project("replace", "    Unit()\n");
+    let dir = project("replace", "", "    Unit()\n");
     let stale = dir.join("deps/canon/ansi@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
     fs::write(stale.join("styled.can"), "Styled = String\n").expect("write stale copy");
@@ -179,7 +190,7 @@ fn adding_replaces_another_vendored_version() {
 
 #[test]
 fn unknown_names_missing_tags_and_the_prelude_are_refused() {
-    let dir = project("refused", "    Unit()\n");
+    let dir = project("refused", "", "    Unit()\n");
     let unknown = canon(&["add", "canon/nope"], &dir);
     assert!(!unknown.status.success());
     let stderr = String::from_utf8_lossy(&unknown.stderr);
@@ -216,3 +227,93 @@ fn no_package_lists_what_ships() {
     );
     assert!(stderr.contains("  canon/ansi"), "stderr: {stderr}");
 }
+
+/// A package may ship, beside the WIT its bindings import, a component
+/// that provides it: `canon/sqlite` carries a SQLite build exporting
+/// `spin:sqlite`, and `canon run` links it in, so the program reaches a
+/// real database file with no host support for the interface. Two runs
+/// see one table.
+#[test]
+fn a_package_component_is_linked_into_the_program() {
+    let dir = scratch("component");
+    fs::create_dir_all(dir.join("src")).expect("create src");
+    fs::write(dir.join("src/main.can"), NOTES).expect("write entry");
+    let added = canon(&["add", "canon/sqlite"], &dir);
+    assert!(added.status.success(), "{added:?}");
+    for count in ["1", "2"] {
+        let run = canon(&["run", "."], &dir);
+        assert!(
+            run.status.success(),
+            "run failed:\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout),
+            format!("{count};hello;\n")
+        );
+    }
+    assert!(dir.join("notes.db").is_file());
+}
+
+const NOTES: &str = r#"Blob <- sqlite.spin.sqlite.sqlite.value
+Error <- sqlite.spin.sqlite.sqlite.error
+Execute <- sqlite.spin.sqlite.sqlite
+Integer <- sqlite.spin.sqlite.sqlite.value
+Null <- sqlite.spin.sqlite.sqlite.value
+Open <- sqlite.spin.sqlite.sqlite
+Real <- sqlite.spin.sqlite.sqlite.value
+RowResult <- sqlite.spin.sqlite.sqlite.row-result
+Text <- sqlite.spin.sqlite.sqlite.value
+Value <- sqlite.spin.sqlite.sqlite.value
+
+Line = String
+
+Notes = String
+
+Value => Line {
+    Value -> (
+        * Blob { "blob" }
+        * Integer { `{Integer}` }
+        * Null { "null" }
+        * Real { "real" }
+        * Text { Text }
+    )
+}
+
+Unit => Notes {
+    Open("notes") -> (
+        * Err<Error> { "no database" }
+        * Ok<Open> {
+            Open -> Execute(List() * "CREATE TABLE IF NOT EXISTS notes (body TEXT)") -> (
+                * Err<Error> { "create failed" }
+                * Ok<Execute> {
+                    Open
+                        -> Execute(
+                            List(Text("hello") -> Value)
+                            * "INSERT INTO notes (body) VALUES (?)"
+                        ) -> (
+                        * Err<Error> { "insert failed" }
+                        * Ok<Execute> {
+                            Open -> Execute(List() * "SELECT count(*), max(body) FROM notes") -> (
+                                * Err<Error> { "select failed" }
+                                * Ok<Execute> {
+                                    Execute.QueryResult.Rows
+                                        -> Folded(
+                                            Line("")
+                                            * (Line * RowResult) => Line { RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` }) }
+                                        )
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Unit => Program {
+    Notes() -> Print
+    Ok()
+}
+"#;

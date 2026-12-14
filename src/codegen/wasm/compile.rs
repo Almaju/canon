@@ -1565,8 +1565,32 @@ impl<'m> WasmGen<'m> {
         // would rebuild the receiver and lose handle/repr threading. Only
         // *pure* construction (a product / newtype / variant / primitive
         // with no func body) needs the construction route.
+        // A product's fields fill it unless a family member takes the
+        // receiver: `text -> Block(type)` builds the product, and
+        // `block -> Block` relabels it, beside a `Json => Block` reader.
+        let arg_count = match args {
+            [Expr::ProductValue { fields, .. }] => fields.len(),
+            _ => args.len(),
+        };
+        let member_fits = |info: &FuncInfo| info.input_types.len() == 1 + arg_count;
+        let member_takes = match syntactic_type_name(receiver)
+            .map(str::to_string)
+            .or_else(|| self.infer_ctor_arg_type_name(receiver))
+        {
+            Some(recv) => self.dispatch_candidates(&recv).into_iter().any(|c| {
+                self.func_table
+                    .get(&(Some(c), method.to_string()))
+                    .is_some_and(member_fits)
+            }),
+            None => self
+                .func_table
+                .iter()
+                .any(|((_, m), info)| m == method && member_fits(info)),
+        };
+        let builds_product =
+            matches!(self.type_defs.get(method), Some(TypeExpr::Product { .. })) && !member_takes;
         let is_ctor_name = (!is_builtin_op
-            && !has_func_body
+            && (!has_func_body || builds_product)
             && crate::ast::is_type_name(method)
             && (self.type_defs.contains_key(method)
                 || self.variant_parent.contains_key(method)
@@ -1871,16 +1895,23 @@ impl<'m> WasmGen<'m> {
         // receiver (when present) is already on the stack — component
         // param 0 with everything else still unpushed, so its wrap must
         // happen before the args compile.
-        let recv_count = info.narrow_params.len().saturating_sub(args.len());
-        let narrow_at = |i: usize| info.narrow_params.get(i).copied().unwrap_or(false);
-        if recv_count == 1 && narrow_at(0) {
-            f.instruction(&Instruction::I32WrapI64);
+        let recv_count = info.param_lowering.len().saturating_sub(args.len());
+        let encoders = self.encoder(0);
+        let lower = |i: usize, f: &mut Function| match info.param_lowering.get(i) {
+            Some(ParamLowering::Narrowed) => {
+                f.instruction(&Instruction::I32WrapI64);
+            }
+            Some(ParamLowering::Encoded(n)) => {
+                f.instruction(&Instruction::Call(encoders + n));
+            }
+            _ => {}
+        };
+        if recv_count == 1 {
+            lower(0, f);
         }
         for (i, a) in args.iter().enumerate() {
             let _ = self.compile_expr(a, scope, f);
-            if narrow_at(recv_count + i) {
-                f.instruction(&Instruction::I32WrapI64);
-            }
+            lower(recv_count + i, f);
         }
         match &info.indirect_return {
             Some(IndirectReturnShape::HttpSend { ok_name, err_name }) => {
@@ -1953,196 +1984,9 @@ impl<'m> WasmGen<'m> {
             | IndirectReturnShape::FileRead { .. }
             | IndirectReturnShape::FileWrite { .. }
             | IndirectReturnShape::StreamWrite { .. } => unreachable!("fused above"),
-            IndirectReturnShape::String => {
-                // (i32 ptr at +0, i32 len at +4) — push both as a string
-                // pair. Use `info.result_ty` so the alias name is
-                // preserved (set up by `assign_func_indices`).
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
+            IndirectReturnShape::Decoded { decoder, .. } => {
+                self.emit_decode(decoder, scope.alloc_ptr(), f);
                 info.result_ty.clone()
-            }
-            IndirectReturnShape::OptionString => {
-                // Re-shape the canonical `option<string>` ret area
-                // (disc byte at +0, ptr/len at +4/+8) into a fresh
-                // Canon Option struct (i32 tag at +0, payload at
-                // +4/+8). `$alloc` doesn't touch the `alloc_ptr`
-                // *local*, which still points at the ret area.
-                f.instruction(&Instruction::I32Const(12));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                for off in [4u64, 8] {
-                    f.instruction(&Instruction::LocalGet(scope.rbool()));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(off, 2)));
-                    f.instruction(&Instruction::I32Store(mem_arg(off, 2)));
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr("Option".to_string())
-            }
-            IndirectReturnShape::OptionScalar { prim } => {
-                // Re-shape the canonical `option<T>` ret area (disc byte
-                // at +0, scalar payload at +align(T)) into a fresh Canon
-                // Option struct (i32 tag at +0, 8-byte payload at +4),
-                // widening the payload to Canon's i64/f64 value repr so
-                // `(None, Some<Int>)` dispatch and `?` read it like any
-                // user-constructed Option.
-                use wasm_encoder::PrimitiveValType as P;
-                let payload_off = prim_size_align(prim).1 as u64;
-                f.instruction(&Instruction::I32Const(12));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                // Tag: the WIT discriminant (0=none, 1=some) already
-                // matches Canon's alphabetical (None=0, Some=1)
-                // convention; store the byte as a full i32 so the
-                // host's padding bytes become zero.
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                // Payload. On `none` this copies undefined ret-area
-                // bytes — harmless: the area is sized for the payload
-                // and a tag-0 Option's payload slot is never read.
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                emit_prim_load_widen(f, prim, payload_off);
-                match prim {
-                    P::F32 | P::F64 => {
-                        f.instruction(&Instruction::F64Store(mem_arg(4, 3)));
-                    }
-                    _ => {
-                        f.instruction(&Instruction::I64Store(mem_arg(4, 3)));
-                    }
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr("Option".to_string())
-            }
-            IndirectReturnShape::ListString => {
-                // (i32 list ptr at +0, i32 count at +4). The canonical
-                // element layout matches Canon's `List<String>` exactly
-                // — push the pair as-is.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                Ty::List
-            }
-            IndirectReturnShape::ListScalar { prim } => {
-                use wasm_encoder::PrimitiveValType as P;
-                let (elem_size, _) = prim_size_align(prim);
-                if elem_size == 8 {
-                    // u64 / s64 / f64: the canonical 8-byte element
-                    // stride is byte-identical to Canon's list layout —
-                    // push the (ptr, count) pair as-is, like ListString.
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                    return Ty::List;
-                }
-                // Narrow elements: re-pack the byte-packed canonical
-                // buffer into a fresh 8-byte-stride Canon list, widening
-                // each element per the WIT signedness. No user code
-                // compiles inside this sequence, so the ordinary scratch
-                // locals are safe to use.
-                // src elem ptr → rptr, count → rlen
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-                f.instruction(&Instruction::LocalSet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-                f.instruction(&Instruction::LocalSet(scope.rlen()));
-                // dst = $alloc(count * 8) → rbool
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                // i = 0
-                f.instruction(&Instruction::I32Const(0));
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-                f.instruction(&Instruction::Block(BlockType::Empty));
-                f.instruction(&Instruction::Loop(BlockType::Empty));
-                // if i >= count: break
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                f.instruction(&Instruction::I32GeS);
-                f.instruction(&Instruction::BrIf(1));
-                // dst + i*8
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                // src + i*elem_size
-                f.instruction(&Instruction::LocalGet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(elem_size as i32));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                // dst[i] = widen(src[i])
-                emit_prim_load_widen(f, prim, 0);
-                match prim {
-                    P::F32 => {
-                        f.instruction(&Instruction::F64Store(mem_arg(0, 3)));
-                    }
-                    _ => {
-                        f.instruction(&Instruction::I64Store(mem_arg(0, 3)));
-                    }
-                }
-                // i++
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-                f.instruction(&Instruction::Br(0));
-                f.instruction(&Instruction::End); // end loop
-                f.instruction(&Instruction::End); // end block
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.rlen()));
-                Ty::List
-            }
-            IndirectReturnShape::ScalarRecord {
-                product, fields, ..
-            } => {
-                // Copy each canonical field into a fresh Canon product
-                // struct, widening narrow ints to i64. The ret area is
-                // still in the `alloc_ptr` local ($alloc the function
-                // doesn't touch codegen locals).
-                let layout = self.product_field_layout(&product);
-                let total: u32 = layout
-                    .iter()
-                    .map(|(n, _, _)| self.field_byte_size(n))
-                    .sum::<u32>()
-                    .max(4);
-                f.instruction(&Instruction::I32Const(total as i32));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                for field in &fields {
-                    let Some((_, repr, canon_off)) =
-                        layout.iter().find(|(n, _, _)| n == &field.canon_name)
-                    else {
-                        continue;
-                    };
-                    f.instruction(&Instruction::LocalGet(scope.rbool()));
-                    f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                    emit_prim_load_widen(f, field.prim, field.offset as u64);
-                    match repr {
-                        Ty::F64 => {
-                            f.instruction(&Instruction::F64Store(mem_arg(*canon_off as u64, 3)));
-                        }
-                        _ => {
-                            f.instruction(&Instruction::I64Store(mem_arg(*canon_off as u64, 3)));
-                        }
-                    }
-                }
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                Ty::NamedPtr(product)
             }
             IndirectReturnShape::ByteStream {
                 ok_name, err_name, ..
@@ -2173,21 +2017,6 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
                 self.emit_host_stream(stage, scope.tmp_i32(), scope.tmp_i32_b(), None, scope, f);
                 self.build_result_ok(Ty::NamedPtr("Stream".to_string()), scope, f);
-                Ty::NamedPtrOf("Result".to_string(), ok_name, err_name)
-            }
-            IndirectReturnShape::ResultStringString { ok_name, err_name } => {
-                // Flip the WIT discriminant (byte 0) into Canon's tag
-                // convention by XOR-ing with 1, and store back as a full
-                // i32 so bytes 1–3 (which were undefined padding from the
-                // host) become zero.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Xor);
-                f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
-                // Push area pointer as the Result handle.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
                 Ty::NamedPtrOf("Result".to_string(), ok_name, err_name)
             }
         }
@@ -2423,6 +2252,93 @@ impl<'m> WasmGen<'m> {
 
     // ── Main compile entry ─────────────────────────────────────────────────────
 
+    /// The program's extern imports, then the waitable intrinsics their
+    /// async calls wait through (`fn_waitable_*`, `fn_subtask_*`) — the
+    /// import block CLI and HTTP modes share after their fixed prefix.
+    pub(super) fn import_externs(&mut self, imports: &mut ImportSection) {
+        let ty_waitable_set_wait =
+            self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
+        let ty_subtask_cancel = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
+        for ext in &self.extern_imports.clone() {
+            if matches!(
+                ext.indirect_return,
+                Some(IndirectReturnShape::StreamWrite { .. })
+            ) {
+                continue;
+            }
+            let type_idx = *self
+                .user_type_map
+                .get(&(ext.params.clone(), ext.results.clone()))
+                // invariant: `assign_func_indices` registers every extern
+                // import's (params, results) signature in `user_type_map`.
+                .expect("extern import type was added during assign_func_indices");
+            let name = if ext.is_async {
+                format!("[async-lower]{}", ext.fn_name)
+            } else {
+                ext.fn_name.clone()
+            };
+            imports.import(
+                &ext.component_namespace,
+                &name,
+                EntityType::Function(type_idx),
+            );
+            if ext.stream_read_fn.is_some() {
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[stream-read-0]{}", ext.fn_name),
+                    EntityType::Function(TY_STDOUT_STREAM_WRITE), // (i32, i32, i32) -> (i32)
+                );
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[stream-drop-readable-0]{}", ext.fn_name),
+                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+                );
+                imports.import(
+                    &ext.component_namespace,
+                    &format!("[future-drop-readable-1]{}", ext.fn_name),
+                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+                );
+            }
+            if let Some(shape) = &ext.indirect_return {
+                for import in fused_imports(shape) {
+                    let type_idx = self.get_or_add_wasm_type(import.params, import.results);
+                    imports.import(import.module, import.name, EntityType::Function(type_idx));
+                }
+            }
+        }
+        // Waitable intrinsics — see field doc on `fn_waitable_*`.
+        imports.import(
+            "$root",
+            "[waitable-set-new]",
+            EntityType::Function(TY_HANDLE_RETURN), // () -> i32
+        );
+        imports.import(
+            "$root",
+            "[waitable-join]",
+            EntityType::Function(TY_PRINT_STR), // (i32, i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[waitable-set-wait]",
+            EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
+        );
+        imports.import(
+            "$root",
+            "[waitable-set-drop]",
+            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[subtask-drop]",
+            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+        );
+        imports.import(
+            "$root",
+            "[subtask-cancel]",
+            EntityType::Function(ty_subtask_cancel), // (i32) -> (i32)
+        );
+    }
+
     pub(super) fn compile(&mut self) -> Vec<u8> {
         // Pre-passes
         self.build_type_defs();
@@ -2440,8 +2356,9 @@ impl<'m> WasmGen<'m> {
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
         // `subtask.cancel` has signature `(i32) -> (i32)` — takes a
         // subtask handle, returns the new CallState. Used by `race`'s
-        // loser-cancel path.
-        let ty_subtask_cancel = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
+        // loser-cancel path. Registered here, before the type section;
+        // `import_externs` looks both up.
+        self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         // Reserve the wasm type for the list-to-json-array helper:
         // `(i32, i32) -> (i32, i32)`. Must be registered *before* the
         // type section is emitted below; the function section uses the
@@ -2483,7 +2400,9 @@ impl<'m> WasmGen<'m> {
         // user functions and `cabi_realloc`. Both are needed by the
         // bodies, which compile next.
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
-        self.fn_stream_next = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
+        self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
+        let decoder_tys = self.decoder_types();
 
         // ── Code section ─────────────────────────────────────────────────────────────
         // Built before the module's sections are written: a body
@@ -2509,6 +2428,9 @@ impl<'m> WasmGen<'m> {
             codes.function(&compiled);
         }
         codes.function(&self.build_cabi_realloc());
+        for decoder in self.build_decoders() {
+            codes.function(&decoder);
+        }
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
@@ -2592,90 +2514,13 @@ impl<'m> WasmGen<'m> {
             "[future-read-1]write-via-stream",
             EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
         );
-        for ext in &self.extern_imports.clone() {
-            if matches!(
-                ext.indirect_return,
-                Some(IndirectReturnShape::StreamWrite { .. })
-            ) {
-                continue;
-            }
-            let type_idx = *self
-                .user_type_map
-                .get(&(ext.params.clone(), ext.results.clone()))
-                // invariant: `assign_func_indices` registers every extern
-                // import's (params, results) signature in `user_type_map`.
-                .expect("extern import type was added during assign_func_indices");
-            let name = if ext.is_async {
-                format!("[async-lower]{}", ext.fn_name)
-            } else {
-                ext.fn_name.clone()
-            };
-            imports.import(
-                &ext.component_namespace,
-                &name,
-                EntityType::Function(type_idx),
-            );
-            if ext.stream_read_fn.is_some() {
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[stream-read-0]{}", ext.fn_name),
-                    EntityType::Function(TY_STDOUT_STREAM_WRITE), // (i32, i32, i32) -> (i32)
-                );
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[stream-drop-readable-0]{}", ext.fn_name),
-                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-                );
-                imports.import(
-                    &ext.component_namespace,
-                    &format!("[future-drop-readable-1]{}", ext.fn_name),
-                    EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-                );
-            }
-            if let Some(shape) = &ext.indirect_return {
-                for import in fused_imports(shape) {
-                    let type_idx = self.get_or_add_wasm_type(import.params, import.results);
-                    imports.import(import.module, import.name, EntityType::Function(type_idx));
-                }
-            }
-        }
-        // Waitable intrinsics — see field doc on `fn_waitable_*`.
-        imports.import(
-            "$root",
-            "[waitable-set-new]",
-            EntityType::Function(TY_HANDLE_RETURN), // () -> i32
-        );
-        imports.import(
-            "$root",
-            "[waitable-join]",
-            EntityType::Function(TY_PRINT_STR), // (i32, i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[waitable-set-wait]",
-            EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
-        );
-        imports.import(
-            "$root",
-            "[waitable-set-drop]",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[subtask-drop]",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
+        self.import_externs(&mut imports);
         // `task.return` for the async-stackful `run` lift: the bare
         // `result` discriminant.
         imports.import(
             &format!("[export]{}", component::WASI_CLI_RUN),
             "[task-return]run",
             EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
-        imports.import(
-            "$root",
-            "[subtask-cancel]",
-            EntityType::Function(ty_subtask_cancel), // (i32) -> (i32)
         );
         m.section(&imports);
 
@@ -2700,6 +2545,9 @@ impl<'m> WasmGen<'m> {
             funcs.function(*type_idx);
         }
         funcs.function(ty_cabi_realloc); // cabi_realloc
+        for ty in &decoder_tys {
+            funcs.function(*ty);
+        }
         funcs.function(stage_ty); // $stream_next, then the stages
         for _ in &self.stream_stages {
             funcs.function(stage_ty);
@@ -2787,6 +2635,8 @@ pub(super) fn syntactic_type_name(e: &Expr) -> Option<&str> {
             piped: true,
             ..
         } => Some(&method.name),
+        Expr::JsonLit { .. } => Some("Json"),
+        Expr::Try { inner, .. } => syntactic_type_name(inner),
         _ => None,
     }
 }

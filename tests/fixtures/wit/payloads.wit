@@ -1,7 +1,7 @@
 package wasi:payloads@0.1.0;
 
-/// Exercises the scalar list/option return rules: codegen reads narrow
-/// widths back from the WIT.
+/// Exercises list/option returns, which codegen reads back from the
+/// WIT whatever they nest.
 interface shapes {
     record pair {
         left: u64,
@@ -20,15 +20,12 @@ interface shapes {
     /// Narrow scalar option payload — emitted.
     peek-flag: func() -> option<u8>;
 
-    /// Compound list element — skipped (codegen gap).
+    /// Compound list element — emitted.
     read-pairs: func() -> list<pair>;
 
-    /// Compound option payload — skipped (codegen gap).
+    /// Compound option payload — emitted.
     peek-pair: func() -> option<pair>;
 
     /// Bare `result` return — emitted (decodes into a Canon Result).
     sync-all: func() -> result;
-
-    /// Bare `result` parameter — skipped (codegen gap).
-    abort-with: func(status: result);
 }

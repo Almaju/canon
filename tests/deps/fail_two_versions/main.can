@@ -1,3 +1,5 @@
+Shouted <- greet
+
 Unit => Program {
     Shouted("hello") -> Print
     Ok()

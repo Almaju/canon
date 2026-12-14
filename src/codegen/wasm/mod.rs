@@ -40,6 +40,7 @@ mod builtins;
 mod compile;
 pub(crate) mod component;
 mod construct;
+pub(crate) mod decode;
 mod dispatch;
 mod effects;
 mod extern_imports;
@@ -53,8 +54,8 @@ mod ty;
 mod web;
 
 use extern_imports::{
-    collect_extern_imports, func_input_types, fused_imports, is_self_ctor, ExternImport,
-    FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
+    collect_extern_imports, func_input_types, fused_imports, in_wit_order, is_self_ctor,
+    ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape, ParamLowering,
 };
 use http::generate_http_core_module;
 use strings::{extra_locals_decl, max_arm_depth, FuncInfo, LocalScope, StringTable};
@@ -116,8 +117,9 @@ const FIRST_EXTERN_IMPORT_FN: u32 = 6; // first index of a user `extern Wasm` im
 // space is fixed: the five stdout builtins keep indices 0..4 (under
 // `wit-component` naming conventions), then the `wasi:http/types`
 // functions/intrinsics plus the task-return intrinsic for the
-// async-stackful `handle` lift. No extern-Wasm or waitable imports
-// exist in this mode; defined functions start at `HTTP_BASE_DEFINED`.
+// async-stackful `handle` lift. The program's own extern imports start
+// at `HTTP_FIRST_EXTERN_IMPORT_FN`, then the waitable intrinsics, as in
+// CLI mode.
 const FN_HTTP_FIELDS_CTOR: u32 = 5; // [constructor]fields          () -> i32
 const FN_HTTP_RESPONSE_NEW: u32 = 6; // [static]response.new        (i32 x5) -> ()
 const FN_HTTP_FUTURE_NEW: u32 = 7; // [future-new-1][static]response.new  () -> i64
@@ -148,7 +150,7 @@ const FN_HTTP_BODY_TRAILERS_DROP_READABLE: u32 = 26; // [future-drop-readable-2]
 const FN_HTTP_GET_HEADERS: u32 = 27; // [method]request.get-headers (i32) -> i32
 const FN_HTTP_FIELDS_GET: u32 = 28; // [method]fields.get (i32 x4) -> ()
 const FN_HTTP_FIELDS_DROP: u32 = 29; // [resource-drop]fields (i32) -> ()
-const HTTP_BASE_DEFINED: u32 = 30;
+const HTTP_FIRST_EXTERN_IMPORT_FN: u32 = 30;
 
 // ── Web-mode import indices ──────────────────────────────────────────
 // In web encoder mode (`compile_web`, see the web target, docs/src/reference/web-target.md) the import
@@ -244,6 +246,9 @@ struct WasmGen<'m> {
     /// emitted core module's import section (sorted by `core_namespace`, then
     /// `fn_name`, so the order is deterministic).
     extern_imports: Vec<ExternImport>,
+    /// The decoders the externs' indirect results go through — see
+    /// `decode`.
+    decoders: decode::Decoders,
 
     // Dynamic function indices in the core module's index space. These are
     // computed in `new()` once the extern import slots are known. After
@@ -294,8 +299,10 @@ struct WasmGen<'m> {
     /// with the second list's slots after the first's.
     fn_list_concat: u32,
     fn_user_start: u32,
-    /// `$stream_next`, defined after the user functions (and
-    /// `cabi_realloc` where there is one); the stage functions follow
+    /// The first decoder, defined after the user functions (and
+    /// `cabi_realloc` where there is one), one per `decoders` entry.
+    fn_decoders: u32,
+    /// `$stream_next`, defined after the decoders; the stage functions follow
     /// it in slot order — see `stream`.
     fn_stream_next: u32,
     /// The stream stages the compiled bodies pull through, by table
@@ -318,17 +325,14 @@ struct WasmGen<'m> {
 
 impl<'m> WasmGen<'m> {
     fn new(ast: &'m OModule) -> Self {
-        let extern_imports = collect_extern_imports(ast);
+        let (extern_imports, decoders) = collect_extern_imports(ast);
         let n_externs: u32 = extern_imports.iter().map(ExternImport::import_slots).sum();
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
         // indices 0..5 and the N extern Wasm import slots at 6..6+N, the
-        // next block is the 7 waitable+task intrinsics, then the defined
-        // functions follow.
+        // next block is the 7 waitable+task intrinsics (`run`'s
+        // task-return last), then the defined functions follow.
         let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 6 + N
-        let base_defined = base_waitable + 7; // skip the 7 waitable+task imports
-                                              // (set-new, join, set-wait,
-                                              //  set-drop, subtask-drop,
-                                              //  task-return, subtask-cancel)
+        let base_defined = base_waitable + 7;
         WasmGen {
             ast,
             strings: StringTable::new(),
@@ -343,13 +347,14 @@ impl<'m> WasmGen<'m> {
             user_type_map: HashMap::new(),
 
             extern_imports,
+            decoders,
             fn_waitable_set_new: base_waitable,
             fn_waitable_join: base_waitable + 1,
             fn_waitable_set_wait: base_waitable + 2,
             fn_waitable_set_drop: base_waitable + 3,
             fn_subtask_drop: base_waitable + 4,
-            fn_task_return: base_waitable + 5,
-            fn_subtask_cancel: base_waitable + 6,
+            fn_subtask_cancel: base_waitable + 5,
+            fn_task_return: base_waitable + 6,
             fn_print_str: base_defined,
             fn_alloc: base_defined + 1,
             fn_start: base_defined + 2,
@@ -358,6 +363,7 @@ impl<'m> WasmGen<'m> {
             fn_list_append: base_defined + 5,
             fn_list_concat: base_defined + 6,
             fn_user_start: base_defined + 7,
+            fn_decoders: 0,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],
             cur_fn_return_union: None,
@@ -623,32 +629,9 @@ impl<'m> WasmGen<'m> {
             // dispatch arms can extract the string payload with the right
             // Canon-level type on either branch.
             let surface_result_ty = match &ext.indirect_return {
-                Some(IndirectReturnShape::String) => {
-                    // Preserve any String-alias name (e.g. `HttpServer`,
-                    // `Now`, `Url`) so subsequent method dispatch finds
-                    // the right key. `resolve_return_ty` already wraps
-                    // String-aliased types as `Ty::NamedStr(name)`.
-                    match &result_ty {
-                        Ty::NamedStr(_) => result_ty.clone(),
-                        _ => Ty::Str,
-                    }
+                Some(IndirectReturnShape::Decoded { .. }) => {
+                    self.decoded_surface_ty(&func.return_ty, result_ty)
                 }
-                Some(IndirectReturnShape::ResultStringString { ok_name, err_name }) => {
-                    Ty::NamedPtrOf("Result".to_string(), ok_name.clone(), err_name.clone())
-                }
-                Some(IndirectReturnShape::OptionString) => Ty::NamedPtrOf(
-                    "Option".to_string(),
-                    "String".to_string(),
-                    "String".to_string(),
-                ),
-                // The decode rebuilds a plain Canon `Option` struct (i32
-                // tag at +0, scalar payload at +4), so dispatch and `?`
-                // treat it exactly like a user-constructed `Option`.
-                Some(IndirectReturnShape::OptionScalar { .. }) => {
-                    Ty::NamedPtr("Option".to_string())
-                }
-                Some(IndirectReturnShape::ListString) => Ty::List,
-                Some(IndirectReturnShape::ListScalar { .. }) => Ty::List,
                 Some(
                     IndirectReturnShape::ByteStream { ok_name, err_name }
                     | IndirectReturnShape::HttpSend { ok_name, err_name }
@@ -656,17 +639,18 @@ impl<'m> WasmGen<'m> {
                     | IndirectReturnShape::FileWrite { ok_name, err_name }
                     | IndirectReturnShape::StreamWrite { ok_name, err_name },
                 ) => Ty::NamedPtrOf("Result".to_string(), ok_name.clone(), err_name.clone()),
-                Some(IndirectReturnShape::ScalarRecord { product, .. }) => {
-                    Ty::NamedPtr(product.clone())
-                }
                 None => result_ty,
             };
             let info = FuncInfo {
                 func_idx: ext.func_idx,
                 type_idx,
                 result_ty: surface_result_ty,
-                input_types: func_input_types(func),
-                narrow_params: ext.narrow_params.clone(),
+                input_types: func_input_types(&in_wit_order(
+                    func,
+                    component::program_resolve(self.ast),
+                    &self.type_defs,
+                )),
+                param_lowering: ext.param_lowering.clone(),
                 narrow_result_signed: ext.narrow_result_signed,
                 indirect_return: ext.indirect_return.clone(),
                 bare_result: ext.bare_result,
@@ -755,7 +739,7 @@ impl<'m> WasmGen<'m> {
                     type_idx,
                     result_ty,
                     input_types: func_input_types(func),
-                    narrow_params: Vec::new(),
+                    param_lowering: Vec::new(),
                     narrow_result_signed: None,
                     indirect_return: None,
                     bare_result: false,
@@ -900,7 +884,7 @@ fn generate_core_module(module: &OModule) -> Vec<u8> {
 /// Returns whether the program has a free function returning `Response`
 /// (or `Result<Response, _>`), per the entry-point rule
 /// (docs/src/spec/functions.md). When true, codegen routes through
-/// `component::wrap_http_service` instead of the CLI path.
+/// `compile_http` and the `wasi:http/service` world.
 fn has_http_entry(module: &OModule) -> bool {
     use crate::ast::{entry_world_of, EntryWorld};
     module.items.iter().any(|item| match item {
@@ -909,6 +893,16 @@ fn has_http_entry(module: &OModule) -> bool {
         }
         _ => false,
     })
+}
+
+/// The bindings codegen lowers, by WIT path: every extern whose inputs
+/// it can pass and whose result it can read back.
+pub fn lowered_externs(module: &OModule) -> Vec<String> {
+    collect_extern_imports(module)
+        .0
+        .into_iter()
+        .map(|ext| ext.full_path)
+        .collect()
 }
 
 /// Builds the final Component Model component (`.wasm` bytes).
@@ -921,6 +915,7 @@ fn has_http_entry(module: &OModule) -> bool {
 pub fn generate(module: &OModule) -> Vec<u8> {
     // A generic function is a schema: only its instantiations are code.
     let module = &OModule {
+        imports: Vec::new(),
         items: module
             .items
             .iter()
@@ -932,13 +927,13 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     };
     // Branch on the entry-point's world (see the entry-point rule,
     // docs/src/spec/functions.md): a CLI entry implements the world
-    // synthesized from its imports, an HTTP entry the vendored
-    // `wasi:http/service` world; `wit-component` wraps both.
+    // synthesized from its imports, an HTTP entry that world over
+    // `wasi:http/service`; `wit-component` wraps both.
     //
     // The checker has already validated which entry shape applies;
     // this dispatch is the authoritative entry-world router.
     if has_http_entry(module) {
-        let bytes = component::wrap_http_service(module);
+        let bytes = component::wrap(module, &generate_http_core_module(module));
         validate(&bytes);
         return bytes;
     }
@@ -952,12 +947,19 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     }
 
     let core = generate_core_module(module);
-    let bytes = component::wrap_cli(module, &core);
+    let bytes = component::wrap(module, &core);
     validate(&bytes);
     bytes
 }
 
-/// Returns the WIT world the compiled `.wasm` implements.
-pub fn generate_wit(module: &OModule) -> String {
-    component::world_wit(module)
+/// The WIT world `component` implements, read back from its bytes —
+/// what `canon build` writes beside the `.wasm`, after any component a
+/// package ships is linked in.
+pub fn generate_wit(component: &[u8]) -> String {
+    let decoded = wit_component::decode(component).expect("a component codegen built decodes");
+    let mut printer = wit_component::WitPrinter::default();
+    printer
+        .print(decoded.resolve(), decoded.package(), &[])
+        .expect("print the component's world");
+    printer.output.to_string()
 }

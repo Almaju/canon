@@ -6,10 +6,9 @@
 //! embedded as component-type metadata and `ComponentEncoder` emits
 //! every lift and lower. A CLI program's world is synthesized from the
 //! interfaces its extern imports name (`program_world_wit`) and exports
-//! `wasi:cli/run`; an HTTP program implements the vendored
-//! `wasi:http/service` world. The resulting `.wasm` imports only WASI
-//! interfaces,
-//! so it is portable to any compliant WASI P3 runtime.
+//! `wasi:cli/run`; an HTTP program's extends `wasi:http/service`. A
+//! program importing only WASI interfaces is portable to any compliant
+//! WASI P3 runtime.
 //!
 //! ## Canonical stdout stream sequence
 //!
@@ -128,7 +127,10 @@ pub(super) fn program_resolve(module: &OModule) -> &wit_parser::Resolve {
 
 /// Resolves a WIT type to its primitive value type, following `type
 /// x = y` alias chains. `None` for strings and every compound shape.
-fn wit_prim(resolve: &wit_parser::Resolve, t: &wit_parser::Type) -> Option<PrimitiveValType> {
+pub(super) fn wit_prim(
+    resolve: &wit_parser::Resolve,
+    t: &wit_parser::Type,
+) -> Option<PrimitiveValType> {
     use wit_parser::Type as T;
     match t {
         T::Bool => Some(PrimitiveValType::Bool),
@@ -286,126 +288,29 @@ pub fn wit_func<'r>(
     resolve.interfaces[iface_id].functions.get(fn_name)
 }
 
-/// The scalar payload of an extern's `option<T>` return, from its
-/// WIT. `None` when the URN doesn't resolve or the result
-/// isn't an option of a scalar primitive.
-pub(super) fn extern_option_payload(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<PrimitiveValType> {
-    extern_payload(resolve, urn, |kind| match kind {
-        wit_parser::TypeDefKind::Option(t) => Some(*t),
-        _ => None,
-    })
-}
-
-/// The scalar element of an extern's `list<T>` return, from its
-/// WIT. `None` when the URN doesn't resolve or the result
-/// isn't a list of a scalar primitive.
-pub(super) fn extern_list_elem(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<PrimitiveValType> {
-    extern_payload(resolve, urn, |kind| match kind {
-        wit_parser::TypeDefKind::List(t) => Some(*t),
-        _ => None,
-    })
-}
-
-/// Shared walk for the two helpers above: chase `type x = y` aliases
-/// from the extern's WIT result to its structural kind, pick the inner
-/// type out of it, and resolve that to a primitive.
-fn extern_payload(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-    pick: impl Fn(&wit_parser::TypeDefKind) -> Option<wit_parser::Type>,
-) -> Option<PrimitiveValType> {
-    let func = wit_func(resolve, urn)?;
-    let mut t = *func.result.as_ref()?;
-    for _ in 0..20 {
-        let wit_parser::Type::Id(id) = t else {
-            return None;
-        };
-        match &resolve.types[id].kind {
-            wit_parser::TypeDefKind::Type(inner) => t = *inner,
-            other => return pick(other).and_then(|inner| wit_prim(resolve, &inner)),
-        }
-    }
-    None
-}
-
-/// WIT record-of-scalars return info for an extern: each field's kebab
-/// name and primitive type in declaration order. `None` unless the function returns a named
-/// record whose fields are all primitives.
-pub(super) fn extern_record_return(
-    resolve: &wit_parser::Resolve,
-    urn: &str,
-) -> Option<Vec<(String, PrimitiveValType)>> {
-    let func = wit_func(resolve, urn)?;
-    let wit_parser::Type::Id(id) = func.result.as_ref()? else {
-        return None;
-    };
-    let td = &resolve.types[*id];
-    let wit_parser::TypeDefKind::Record(rec) = &td.kind else {
-        return None;
-    };
-    let mut fields = Vec::new();
-    for field in &rec.fields {
-        fields.push((field.name.clone(), wit_prim(resolve, &field.ty)?));
-    }
-    Some(fields)
-}
-
-/// HTTP-entry programs route here. Unlike the CLI path (which
-/// hand-rolls every component section via `wasm-encoder`), the HTTP
-/// path delegates all canonical-ABI type emission to `wit-component`:
-///
-///   1. `super::generate_http_core_module` compiles the user program
-///      into a self-contained core module (own memory, own
-///      `cabi_realloc`, `wit-component` import naming) whose
-///      `wasi:http/handler@…#handle` export calls the user's compiled
-///      `(Request) -> Response` function — see `WasmGen::compile_http`.
-///   2. Embed the parsed `wasi:http/service` world as component-type
-///      metadata (`wit_component::embed_component_metadata`).
-///   3. Run the result through `wit_component::ComponentEncoder`, which
-///      emits every resource/variant/option lift & lower for us.
-pub(super) fn wrap_http_service(module: &OModule) -> Vec<u8> {
-    let resolve = vendored_resolve();
-    let http_pkg = resolve
-        .package_names
-        .iter()
-        .find_map(|(name, id)| (name.namespace == "wasi" && name.name == "http").then_some(*id))
-        .expect("wasi:http package present in resolve");
-    let world = resolve
-        .select_world(&[http_pkg], Some("service"))
-        .expect("wasi:http declares a `service` world");
-
-    let mut core = super::mvp::lower(&super::generate_http_core_module(module));
-    wit_component::embed_component_metadata(
-        &mut core,
-        resolve,
-        world,
-        wit_component::StringEncoding::UTF8,
-        false,
-    )
-    .expect("embed wasi:http/service metadata");
-
-    wit_component::ComponentEncoder::default()
-        .validate(true)
-        .module(&core)
-        .expect("core module matches the wasi:http/service world")
-        .encode()
-        .expect("component encoding succeeds")
-}
-
-/// The world a CLI program implements, as WIT text: every interface
-/// its extern imports name (always `wasi:cli/stdout`, which `.print`
-/// reaches natively), and the `wasi:cli/run` export.
+/// The world a program implements, as WIT text: every interface its
+/// extern imports name (always `wasi:cli/stdout`, which `.print`
+/// reaches natively), and the `wasi:cli/run` export — or, for an HTTP
+/// entry, the `wasi:http/service` world those imports extend.
 fn program_world_wit(module: &OModule) -> String {
     let mut imports: Vec<String> = collect_extern_imports(module)
+        .0
         .into_iter()
         .map(|ext| ext.component_namespace)
         .collect();
+    if super::has_http_entry(module) {
+        imports.retain(|i| i != WASI_HTTP_TYPES_MODULE);
+        let mut out = format!(
+            "package canon:program;\n\nworld program {{\n    include {WASI_HTTP_SERVICE};\n"
+        );
+        imports.sort();
+        imports.dedup();
+        for iface in imports {
+            out.push_str(&format!("    import {iface};\n"));
+        }
+        out.push_str("}\n");
+        return out;
+    }
     imports.push(STDOUT_INTERFACE.to_string());
     // The fused sequences reach further than their own interface: the
     // request is built through `wasi:http/types`, a file is opened
@@ -432,6 +337,9 @@ fn program_world_wit(module: &OModule) -> String {
 /// The `wasi:cli/stdout` interface every CLI program imports.
 const STDOUT_INTERFACE: &str = "wasi:cli/stdout@0.3.3";
 
+/// The world an HTTP program's imports extend.
+const WASI_HTTP_SERVICE: &str = "wasi:http/service@0.3.3";
+
 /// The program's world resolved against its WIT.
 fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId) {
     let mut resolve = program_resolve(module).clone();
@@ -444,13 +352,12 @@ fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId)
     (resolve, world)
 }
 
-/// CLI-entry programs route here: the self-contained core module
-/// `WasmGen::compile` emits (own memory, own `cabi_realloc`,
-/// `wit-component` import naming, the entry exported as
-/// `[async-lift-stackful]wasi:cli/run@…#run`) gets the program's world
-/// lowered by `mvp::lower`, embedded as component-type metadata, and
-/// `wit-component` emits every lift and lower — the same path `wrap_http_service` takes.
-pub(super) fn wrap_cli(module: &OModule, core: &[u8]) -> Vec<u8> {
+/// The self-contained core module codegen emits (own memory, own
+/// `cabi_realloc`, `wit-component` import naming, the entry exported as
+/// `[async-lift-stackful]wasi:cli/run@…#run` or `…handler@…#handle`)
+/// gets the program's world: lowered by `mvp::lower`, embedded as
+/// component-type metadata, and `wit-component` emits every lift and lower.
+pub(super) fn wrap(module: &OModule, core: &[u8]) -> Vec<u8> {
     let (resolve, world) = program_world(module);
     let mut core = super::mvp::lower(core);
     wit_component::embed_component_metadata(
@@ -467,18 +374,4 @@ pub(super) fn wrap_cli(module: &OModule, core: &[u8]) -> Vec<u8> {
         .expect("core module matches the program world")
         .encode()
         .expect("component encoding succeeds")
-}
-
-/// The WIT text of the world a CLI program implements — what `canon
-/// build` writes beside the `.wasm`.
-pub(super) fn world_wit(module: &OModule) -> String {
-    let (resolve, world) = program_world(module);
-    let pkg = resolve.worlds[world]
-        .package
-        .expect("the program world has a package");
-    let mut printer = wit_component::WitPrinter::default();
-    printer
-        .print(&resolve, pkg, &[])
-        .expect("print the program world");
-    printer.output.to_string()
 }

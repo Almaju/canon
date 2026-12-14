@@ -1,3 +1,6 @@
+Button <- ui
+Class <- ui
+
 Init = Board
 
 Board * Msg => Board {

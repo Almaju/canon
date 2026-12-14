@@ -3,3 +3,7 @@ Mention = String
 Id => Mention {
     `@{Id}`
 }
+
+Unit => Mention {
+    Id("ada") -> Mention
+}

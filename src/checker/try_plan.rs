@@ -10,7 +10,8 @@
 //!
 //! The pass runs on the loaded module before the checker and records
 //! the decision on each `Expr::Try` (`exits`), so the checker and
-//! codegen read one answer. `Result` and `Option` are not named by the
+//! codegen read one answer. On the way it settles each field read on
+//! the field its receiver declares. `Result` and `Option` are not named by the
 //! rule: they are unions like any other, whose shape the compiler
 //! supplies for the canonical ABI.
 
@@ -85,6 +86,24 @@ pub fn plan(module: &mut Module) -> Vec<CanonError> {
 }
 
 impl Planner<'_> {
+    /// A field read names the field its receiver declares. The loader
+    /// spells a contested name as the file imports it, but a field is
+    /// reached through its record, not imported: `Row.Value` reads the
+    /// `Value` that `Row` declares, whichever module that is from.
+    fn settle_field(&self, receiver: &Expr, field: &mut String) {
+        let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+        let recv = expr_type_name_in_scope(receiver, self.symbols);
+        let Some(fields) = self.symbols.product_fields.get(&recv) else {
+            return;
+        };
+        if fields.contains(field) {
+            return;
+        }
+        if let Some(declared) = fields.iter().find(|f| bare(f) == bare(field)) {
+            *field = declared.clone();
+        }
+    }
+
     /// A body whose last expression is a value of `value_ty`, inside a
     /// declaration returning `ret`.
     fn block(&mut self, block: &mut Block, value_ty: &TypeExpr, ret: &TypeExpr) {
@@ -125,7 +144,10 @@ impl Planner<'_> {
             }
             Expr::FieldAccess {
                 receiver, field, ..
-            } => self.expr(receiver, Next::Step(field.name.clone()), ret),
+            } => {
+                self.expr(receiver, Next::Step(field.name.clone()), ret);
+                self.settle_field(receiver, &mut field.name);
+            }
             Expr::Constructor { args, .. } => {
                 for a in args {
                     self.expr(a, Next::Operand, ret);

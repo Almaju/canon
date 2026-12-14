@@ -3,14 +3,17 @@
 //! For each interface in the resolve, this produces one `.can` file
 //! containing:
 //!
-//!   - Type declarations (records → products, variants → unions, etc.),
-//!     emitted in alphabetical order.
+//!   - Type declarations (aliases, lists, resources, etc.), emitted in
+//!     alphabetical order. A record, enum, variant or flags type gets a
+//!     file of its own instead, beside the interface's, declaring it
+//!     with its parts.
 //!   - Function declarations as `extern Wasm("ns:pkg/iface@ver#fn") name = (...) => T`,
 //!     also in alphabetical order.
 //!
-//! V1 scope (per the design doc): no resources, no async, no streams /
-//! futures. When such an item is encountered we emit a `# skipped: …`
-//! comment line and move on. The rest of the interface is still emitted.
+//! Out of scope: async functions, and shapes codegen has no lowering
+//! for (tuples, flags, `char`, streams and futures outside the fused
+//! bindings). Such an item is reported as skipped; the rest of the
+//! interface is still emitted.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -65,8 +68,24 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
         }
     }
     for (qualified_id, (id, iface)) in ifaces {
-        if let Some(emitted) = emit_interface(resolve, id, iface, &qualified_id, &fn_name_uses) {
-            out.push(emitted);
+        out.extend(emit_interface(
+            resolve,
+            id,
+            iface,
+            &qualified_id,
+            &fn_name_uses,
+        ));
+    }
+    // A type another interface declares is imported, like any name from
+    // another folder.
+    let sources: Vec<(&str, &str)> = out
+        .iter()
+        .map(|f| (f.relative_path.as_str(), f.content.as_str()))
+        .collect();
+    let imports = crate::loader::binding_imports(&sources);
+    for (file, lines) in out.iter_mut().zip(imports) {
+        if !lines.is_empty() {
+            file.content = format!("{}\n\n{}", lines.join("\n"), file.content);
         }
     }
     out
@@ -96,9 +115,14 @@ fn emit_interface(
     iface: &Interface,
     qualified_id: &str,
     fn_name_uses: &BTreeMap<String, u32>,
-) -> Option<EmittedFile> {
-    let (ns, pkg, iface_name, ver) = split_interface_id(qualified_id)?;
+) -> Vec<EmittedFile> {
+    let Some((ns, pkg, iface_name, ver)) = split_interface_id(qualified_id) else {
+        return Vec::new();
+    };
     let relative_path = interface_file_path(&ns, &pkg, &iface_name, ver.as_deref());
+    // A record, enum, variant or flags type is a module of its own,
+    // declared with its parts in `<iface>/<type>/main.can`.
+    let mut type_files: Vec<EmittedFile> = Vec::new();
 
     let mut content = String::new();
     let mut skipped: Vec<String> = Vec::new();
@@ -129,8 +153,17 @@ fn emit_interface(
             &mut external_use_paths,
             self_iface_id,
         ) {
-            Ok(Some(decl)) => {
+            Ok(Some((decl, false))) => {
                 type_decls.insert(pascal, decl);
+            }
+            Ok(Some((decl, true))) => {
+                let dir = relative_path.trim_end_matches("main.can");
+                type_files.push(EmittedFile {
+                    relative_path: format!("{dir}{}/main.can", name.to_lowercase()),
+                    content: decl,
+                    urn: qualified_id.to_string(),
+                    skipped: Vec::new(),
+                });
             }
             Ok(None) => {} // pure alias to a local type — nothing to emit
             Err(reason) => {
@@ -157,17 +190,25 @@ fn emit_interface(
             &mut external_use_paths,
             self_iface_id,
         ) {
+            // Two functions of one interface minting one name
+            // (`[method]a.close` and `[method]b.close`) would be one
+            // module's two `Close`s: the second is reported, not renamed.
+            // A constructor constructs the resource declared above.
+            Ok((sort_key, _, _))
+                if (type_decls.contains_key(&sort_key)
+                    && !matches!(func.kind, FunctionKind::Constructor(_)))
+                    || fn_decls.keys().any(|(k, _)| *k == sort_key) =>
+            {
+                skipped.push(format!(
+                    "{qualified_id}: fn {name} (`{sort_key}` already names another declaration)"
+                ));
+            }
             Ok((sort_key, decl, used_capability)) => {
                 needs_capability |= used_capability;
                 fn_decls.insert((sort_key, name.clone()), decl);
             }
             Err(reason) => {
-                skipped.push(format!(
-                    "{}: fn {} ({})",
-                    qualified_id,
-                    kebab_to_camel(name),
-                    reason
-                ));
+                skipped.push(format!("{qualified_id}: fn {name} ({reason})"));
             }
         }
     }
@@ -183,11 +224,10 @@ fn emit_interface(
 
     // Binding files carry no header: the vendored path spells the
     // interface URN, and the loader derives each declaration's binding
-    // from it (a binding file is recognized by shape). Cross-interface
-    // type references need no import lines either — the loader resolves
-    // them by name against the sibling binding files
-    // (`external_use_paths` still gates which type entries are alias
-    // re-exports vs. local declarations).
+    // from it (a binding file is recognized by shape). Its imports are
+    // written once every file of the set is emitted (`emit_all`);
+    // `external_use_paths` gates which type entries are alias re-exports
+    // vs. local declarations.
     for decl in type_decls.values() {
         content.push_str(decl);
         content.push('\n');
@@ -197,12 +237,14 @@ fn emit_interface(
         content.push('\n');
     }
 
-    Some(EmittedFile {
+    let mut files = vec![EmittedFile {
         relative_path,
         content,
         urn: qualified_id.to_string(),
         skipped,
-    })
+    }];
+    files.extend(type_files);
+    files
 }
 
 /// If `type_id` is a transparent alias whose target is owned by a different
@@ -255,8 +297,11 @@ fn interface_use_path(resolve: &Resolve, iface_id: InterfaceId) -> Option<String
     ))
 }
 
-/// Returns `Ok(Some(decl))` if a Canon declaration was produced for this
-/// type, `Ok(None)` if the type is a transparent alias to another local
+/// Returns `Ok(Some((decl, own_module)))` if a Canon declaration was
+/// produced for this type — `own_module` when it declares parts (a
+/// record's fields, an enum's or variant's cases, a flags type's flags),
+/// which then live with it in a module of their own, named as WIT names
+/// them — `Ok(None)` if the type is a transparent alias to another local
 /// type that needs no declaration of its own, or `Err(reason)` if the
 /// type uses a feature we don't yet support (resource, future, stream).
 fn emit_type_decl(
@@ -265,20 +310,19 @@ fn emit_type_decl(
     type_id: TypeId,
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
-) -> Result<Option<String>, String> {
+) -> Result<Option<(String, bool)>, String> {
     let td: &TypeDef = &resolve.types[type_id];
     match &td.kind {
         TypeDefKind::Record(record) => {
-            // Product type. Each field becomes its own newtype prefixed
-            // by the record name (e.g. record `point` with fields `x`/`y`
-            // → `Point = PointX * PointY` + `PointX = Float` + `PointY = Float`).
-            // The prefix prevents collisions when two records in the same
-            // interface share a field name, and — more importantly —
-            // satisfies Canon's "product members are distinct types" rule
-            // even when several fields share a WIT type.
+            // Product type. Each field becomes its own newtype, named as
+            // WIT names it (record `point` with fields `x`/`y` → `Point =
+            // X * Y` + `X = Float` + `Y = Float`), which satisfies Canon's
+            // "product members are distinct types" rule even when several
+            // fields share a WIT type. A field named after its own type is
+            // that type.
             let mut fields: Vec<(String, String)> = Vec::new();
             for f in &record.fields {
-                let fname = format!("{}{}", name, kebab_to_pascal(&f.name));
+                let fname = kebab_to_pascal(&f.name);
                 let fty = render_type(resolve, &f.ty, external_use_paths, self_iface)?;
                 fields.push((fname, fty));
             }
@@ -290,34 +334,29 @@ fn emit_type_decl(
                 .join(" * ");
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, rhs);
-            for (n, ty) in &fields {
+            for (n, ty) in fields.iter().filter(|(n, ty)| n != ty) {
                 let _ = writeln!(s, "{} = {}", n, ty);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Enum(e) => {
-            // Zero-data union. Each tag becomes its own zero-data type,
-            // prefixed by the enum name to avoid collisions across enums.
-            let mut variants: Vec<String> = e
-                .cases
-                .iter()
-                .map(|c| format!("{}{}", name, kebab_to_pascal(&c.name)))
-                .collect();
+            // Zero-data union. Each tag becomes its own zero-data type.
+            let mut variants: Vec<String> =
+                e.cases.iter().map(|c| kebab_to_pascal(&c.name)).collect();
             variants.sort();
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, variants.join(" + "));
             for v in &variants {
                 let _ = writeln!(s, "{} = Unit", v);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Variant(v) => {
             // Variant — like an enum but some arms may carry a payload.
-            // Data-carrying arms become 1-component products. Arms are
-            // prefixed by the variant name (same reason as enum cases).
+            // Data-carrying arms become 1-component products.
             let mut arms: Vec<(String, Option<String>)> = Vec::new();
             for c in &v.cases {
-                let pname = format!("{}{}", name, kebab_to_pascal(&c.name));
+                let pname = kebab_to_pascal(&c.name);
                 let payload = match &c.ty {
                     Some(t) => Some(render_type(resolve, t, external_use_paths, self_iface)?),
                     None => None,
@@ -342,25 +381,19 @@ fn emit_type_decl(
                     }
                 }
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Flags(f) => {
             // Each flag is a Bool field; the whole thing is a product.
-            // Prefix each flag with the parent type's name so two `flags`
-            // declarations in the same interface can both contain e.g.
-            // a `bold` field without colliding at the Canon type level.
-            let mut fields: Vec<String> = f
-                .flags
-                .iter()
-                .map(|fl| format!("{}{}", name, kebab_to_pascal(&fl.name)))
-                .collect();
+            let mut fields: Vec<String> =
+                f.flags.iter().map(|fl| kebab_to_pascal(&fl.name)).collect();
             fields.sort();
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, fields.join(" * "));
             for fl in &fields {
                 let _ = writeln!(s, "{} = Bool", fl);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Tuple(t) => {
             // Anonymous positional product. Use _0, _1, … field names
@@ -387,7 +420,7 @@ fn emit_type_decl(
                     .collect::<Vec<_>>()
                     .join(" * ")
             };
-            Ok(Some(format!("{} = {}\n", name, rhs)))
+            Ok(Some((format!("{} = {}\n", name, rhs), false)))
         }
         TypeDefKind::Type(t) => {
             // Pure alias: `type foo = bar`. Cross-interface aliases are
@@ -395,15 +428,15 @@ fn emit_type_decl(
             // before we get here, so any alias reaching this branch is
             // local-to-local.
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = {}\n", name, r)))
+            Ok(Some((format!("{} = {}\n", name, r), false)))
         }
         TypeDefKind::List(t) => {
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = List<{}>\n", name, r)))
+            Ok(Some((format!("{} = List<{}>\n", name, r), false)))
         }
         TypeDefKind::Option(t) => {
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = Option<{}>\n", name, r)))
+            Ok(Some((format!("{} = Option<{}>\n", name, r), false)))
         }
         TypeDefKind::Result(r) => {
             let ok = match &r.ok {
@@ -414,18 +447,21 @@ fn emit_type_decl(
                 Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
                 None => "Unit".to_string(),
             };
-            Ok(Some(format!("{} = Result<{}, {}>\n", name, ok, err)))
+            Ok(Some((
+                format!("{} = Result<{}, {}>\n", name, ok, err),
+                false,
+            )))
         }
         TypeDefKind::Map(k, v) => {
             let kr = render_type(resolve, k, external_use_paths, self_iface)?;
             let vr = render_type(resolve, v, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = Map<{}, {}>\n", name, kr, vr)))
+            Ok(Some((format!("{} = Map<{}, {}>\n", name, kr, vr), false)))
         }
         TypeDefKind::Resource => {
             // Opaque resource — declare as a `Handle` newtype. Methods
             // (own/borrow consumers) are emitted as ordinary free fns by
             // `emit_function`, gated by codegen support.
-            Ok(Some(format!("{} = Handle\n", name)))
+            Ok(Some((format!("{} = Handle\n", name), false)))
         }
         TypeDefKind::Handle(h) => {
             // A `type foo = own<bar>` (or `borrow<bar>`) alias: render as
@@ -439,7 +475,7 @@ fn emit_type_decl(
                 .as_deref()
                 .map(kebab_to_pascal)
                 .unwrap_or_else(|| "Unknown".into());
-            Ok(Some(format!("{} = {}\n", name, target_name)))
+            Ok(Some((format!("{} = {}\n", name, target_name), false)))
         }
         TypeDefKind::Future(_) => Err("future (v1 skips futures)".into()),
         TypeDefKind::Stream(_) => Err("stream (v1 skips streams)".into()),
@@ -464,85 +500,39 @@ fn emit_function(
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
 ) -> Result<(String, String, bool), String> {
-    // Skip async + resource methods. Resource *types* are emitted as
-    // `Foo = Handle` newtypes; their methods stay skipped until the
-    // codegen learns to lower `own<T>`/`borrow<T>` canonical-ABI shapes
-    // (see CLAUDE.md "Known codegen gaps"). The original WIT function
-    // name in kebab is no longer used here — the loader recovers it
-    // from the Canon camelCase identifier at patch time — so we don't
-    // bind it.
-    match &func.kind {
-        FunctionKind::Freestanding => {}
-        FunctionKind::AsyncFreestanding => return Err("async (v1 skips async)".into()),
-        FunctionKind::Method(_)
-        | FunctionKind::Static(_)
-        | FunctionKind::Constructor(_)
+    // A resource's functions bind like free ones, the resource handle
+    // one more input: `[method]error.trace` is `Error => Trace`,
+    // `[static]connection.open` is `String => Result<Open, Error>`, a
+    // `[constructor]` constructs the resource itself. Their names are
+    // the bare leaf, never interface-qualified.
+    let resource_fn = match &func.kind {
+        FunctionKind::Freestanding => false,
+        FunctionKind::Method(_) | FunctionKind::Static(_) | FunctionKind::Constructor(_) => true,
+        FunctionKind::AsyncFreestanding
         | FunctionKind::AsyncMethod(_)
-        | FunctionKind::AsyncStatic(_) => {
-            return Err("resource method (codegen lowering pending, see CLAUDE.md)".into());
-        }
+        | FunctionKind::AsyncStatic(_) => return Err("async (v1 skips async)".into()),
         FunctionKind::Getter
         | FunctionKind::Setter
         | FunctionKind::MethodGetter(_)
         | FunctionKind::MethodSetter(_)
         | FunctionKind::StaticGetter(_)
         | FunctionKind::StaticSetter(_) => return Err("accessor".into()),
-    }
-
-    // A free-standing function that takes or returns a `Handle`/`own<T>`/
-    // `borrow<T>` somewhere in its signature still can't be lowered yet —
-    // skip with the same reason as resource methods so the gap is reported
-    // uniformly.
-    if mentions_handle(resolve, &func.result)
-        || func
-            .params
-            .iter()
-            .any(|p| mentions_handle_ty(resolve, &p.ty))
+    };
+    if let Some(p) = func
+        .params
+        .iter()
+        .find(|p| !crate::codegen::wit_param_passes(resolve, &p.ty))
     {
-        return Err("handle in signature (codegen lowering pending, see CLAUDE.md)".into());
+        return Err(format!(
+            "parameter `{}` (no Canon value passes as it)",
+            p.name
+        ));
     }
-
-    // `list<T>` / `option<T>` returns: string payloads and 8-byte scalars
-    // (u64/s64/f64) decode directly; narrower scalars (u8..u32, s8..s32,
-    // f32, bool) need the per-width read-back whose true width codegen
-    // reads from the WIT.
-    // Compound payloads (records, variants, nested lists) aren't lowered
-    // yet and stay skipped.
-    check_payload_return(resolve, &func.result)?;
-
-    // Codegen gap: a bare `result` (no `<ok, err>` payloads) as a
-    // *parameter* has no Canon-value lowering yet (see
-    // `wasi:cli/exit#exit`; `exit-with-code` covers the same use case
-    // via plain `u8`). Bare-result *returns* decode into an ordinary
-    // Canon `Result` and are emitted.
-    if func.params.iter().any(|p| is_bare_result(resolve, &p.ty)) {
-        return Err("bare `result` parameter (codegen gap, no ok/err payloads)".into());
-    }
-
-    // Narrow integer widths (u8..u32, s8..s32) are supported when they
-    // appear as *top-level* scalars — the codegen's WIT-informed extern
-    // lowering (see `collect_extern_imports` in
-    // `src/codegen/wasm/mod.rs`) reads the true width from the vendored
-    // WIT and inserts i64↔i32 conversions at call sites. Narrow ints
-    // buried inside compounds (records, options, lists, …) still ride
-    // on the unsupported compound shape and are skipped by the shape
-    // checks around this one; the explicit check left here is only for
-    // compounds that would otherwise slip through.
-    let compound_narrow = |t: &Type| has_narrow_int(resolve, t) && !is_plain_int(resolve, t);
-    if func.params.iter().any(|p| compound_narrow(&p.ty))
-        || func.result.as_ref().is_some_and(|t| {
-            compound_narrow(t)
-                && !is_scalar_record(resolve, t)
-                // Scalar list/option payloads were already vetted by
-                // `check_payload_return` above — a narrow payload that
-                // survived it is WIT-informed and decodable.
-                && list_or_option_payload(resolve, t).is_none()
-        })
-    {
-        return Err("sub-u64 integer inside a compound shape (codegen gap)".into());
-    }
-
-    let camel = kebab_to_camel(name);
+    let leaf = match func.kind {
+        FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(name),
+        _ => func.item_name(),
+    };
+    let camel = kebab_to_camel(leaf);
 
     // Build the param product. Each WIT parameter becomes a component
     // typed by its declared WIT type; we surface the parameter *name*
@@ -566,7 +556,7 @@ fn emit_function(
     // marker; the codegen drops the Unit marker so the WIT call keeps
     // its real arity. The string body carries the WIT fragment verbatim
     // — no camelCase-to-kebab derivation.
-    let collides = ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
+    let collides = !resource_fn && ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
 
     // The binding's return type and its minted result newtype. Every
     // binding is a types-only anonymous constructor keyed by the type it
@@ -577,9 +567,12 @@ fn emit_function(
     // mint is the WIT name, never prefixed: the interface's folder is
     // its module, so the two `now`s are `monotonic-clock.Now` and
     // `system-clock.Now`.
-    let mint_name = kebab_to_pascal(name);
-    let (ctor_return, mint) =
-        binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?;
+    let mint_name = kebab_to_pascal(leaf);
+    let (ctor_return, mints) = if matches!(func.kind, FunctionKind::Constructor(_)) {
+        (mint_name, Vec::new())
+    } else {
+        binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?
+    };
     let used_capability = collides;
     let mut input_components: Vec<String> = Vec::new();
     if collides {
@@ -588,12 +581,14 @@ fn emit_function(
     input_components.extend(params);
     let input_str = match input_components.as_slice() {
         [] => "Unit".to_string(),
+        // A generic input keeps its parens (`(List<String>) => …`).
+        [one] if one.contains('<') => format!("({one})"),
         [one] => one.clone(),
         many => format!("({})", many.join(" * ")),
     };
 
     let mut decl = String::new();
-    if let Some((mint_name, mint_body)) = &mint {
+    for (mint_name, mint_body) in &mints {
         let _ = writeln!(decl, "{mint_name} = {mint_body}\n");
     }
     let _ = writeln!(decl, "{input_str} => {ctor_return} {{\n    \"{name}\"\n}}");
@@ -623,22 +618,23 @@ fn constructed_key(ctor_return: &str) -> String {
 }
 
 /// Computes a binding constructor's return type and the minted result
-/// newtype it declares. The mint always aliases the WIT result (the
+/// newtypes it declares. The mint always aliases the WIT result (the
 /// `ok` payload for a `result`, the inner type for an `option`, the whole
 /// type otherwise), so the constructor's constructed name is `mint_name`
-/// — unique, and never a WIT type name that a wrapper might also declare.
+/// — unique, and never a WIT type name that a wrapper might also declare;
+/// a list of tuples adds the `Item` naming its element.
 fn binding_return(
     resolve: &Resolve,
     func: &Function,
     mint_name: &str,
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
-) -> Result<(String, Option<(String, String)>), String> {
+) -> Result<(String, Vec<(String, String)>), String> {
     let mint = mint_name.to_string();
     let Some(t) = &func.result else {
         // No WIT result — a pure effect. Mint a `Unit` marker so the
         // constructor still has a distinct constructed type.
-        return Ok((mint.clone(), Some((mint, "Unit".to_string()))));
+        return Ok((mint.clone(), vec![(mint, "Unit".to_string())]));
     };
     match structural_kind(resolve, t) {
         StructuralKind::Result { ok, err } => {
@@ -650,12 +646,43 @@ fn binding_return(
                 Some(ok_ty) => render_type(resolve, &ok_ty, external_use_paths, self_iface)?,
                 None => "Unit".to_string(),
             };
-            Ok((format!("Result<{mint}, {err_str}>"), Some((mint, ok_str))))
+            Ok((format!("Result<{mint}, {err_str}>"), vec![(mint, ok_str)]))
         }
         StructuralKind::Plain => {
             let ty_str = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok((mint.clone(), Some((mint, ty_str))))
+            Ok((mint.clone(), vec![(mint, ty_str)]))
         }
+        StructuralKind::Tuples(parts) => {
+            let repeat = repeat(resolve, &parts, external_use_paths, self_iface)?;
+            let item = format!("{mint}Item");
+            Ok((
+                mint.clone(),
+                vec![(mint, format!("List<{item}>")), (item, repeat)],
+            ))
+        }
+    }
+}
+
+/// A tuple whose parts share one type, as the repetition `T^N` — Canon
+/// has no positional product, and a repetition is one only by name.
+fn repeat(
+    resolve: &Resolve,
+    parts: &[Type],
+    external_use_paths: &mut BTreeSet<String>,
+    self_iface: InterfaceId,
+) -> Result<String, String> {
+    let rendered = parts
+        .iter()
+        .map(|p| render_type(resolve, p, external_use_paths, self_iface))
+        .collect::<Result<Vec<_>, _>>()?;
+    match rendered.as_slice() {
+        [first, rest @ ..] if !rest.is_empty() && rest.iter().all(|r| r == first) => {
+            Ok(format!("{first}^{}", rendered.len()))
+        }
+        _ => Err(format!(
+            "inline tuple of arity {} with parts of different types",
+            parts.len()
+        )),
     }
 }
 
@@ -670,6 +697,9 @@ enum StructuralKind {
     /// minting the inner) keeps a zero-arg constructor's result type equal
     /// to its constructed name, which is what call-site inference expects.
     Plain,
+    /// A `list` of an inline `tuple` — the mint is a list of an `Item`
+    /// naming the tuple's repetition.
+    Tuples(Vec<Type>),
 }
 
 /// Classifies a WIT result type for `binding_return`, walking transparent
@@ -689,244 +719,23 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
             err: r.err,
         },
         TypeDefKind::Type(inner) => structural_kind(resolve, inner),
+        TypeDefKind::List(Type::Id(elem)) => match &resolve.types[*elem] {
+            TypeDef {
+                name: None,
+                kind: TypeDefKind::Tuple(t),
+                ..
+            } => StructuralKind::Tuples(t.types.clone()),
+            _ => StructuralKind::Plain,
+        },
         _ => StructuralKind::Plain,
     }
 }
 
-/// Returns true if the function's result type is (or transparently aliases)
-/// a WIT `list<T>`. Used to filter out functions whose extern import the
-/// current core codegen can't lower correctly.
-///
-/// Supported payloads:
-///   - `string` — the canonical element/payload layout matches Canon's
-///     string-shaped decodes (`ListString` / `OptionString`).
-///   - `u64` / `s64` / `f64` — 8-byte scalars share Canon's value layout,
-///     so the decode needs no width information.
-///   - narrow scalars (`u8`..`u32`, `s8`..`s32`, `f32`, `bool`) — decoded
-///     by per-width read-back at the width the WIT gives.
-///
-/// Everything else (records, variants, nested lists, `char`) is skipped.
-fn check_payload_return(resolve: &Resolve, result: &Option<Type>) -> Result<(), String> {
-    let Some(t) = result else { return Ok(()) };
-    let Some((ctor, payload)) = list_or_option_payload_raw(resolve, t) else {
-        return Ok(());
-    };
-    if matches!(payload, Type::String) {
-        return Ok(());
-    }
-    match wit_scalar_prim(resolve, &payload) {
-        None => Err(format!(
-            "{ctor}<T> return with compound payload (codegen gap, see docs/src/reference/codegen-gaps.md)"
-        )),
-        // `char` renders as `String` in Canon, which would misclassify
-        // the decode as string-shaped; no value shape yet.
-        Some(Type::Char) => Err(format!("{ctor}<char> return (no Canon value shape)")),
-        Some(_) => Ok(()),
-    }
-}
-
-/// Resolves a WIT type (walking `type x = y` aliases) to the scalar it
-/// names. `None` for strings and compound shapes.
-fn wit_scalar_prim(resolve: &Resolve, t: &Type) -> Option<Type> {
-    match t {
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => wit_scalar_prim(resolve, inner),
-            _ => None,
-        },
-        Type::String | Type::ErrorContext => None,
-        scalar => Some(*scalar),
-    }
-}
-
-/// If `t` (after walking aliases) is a `list<T>` or `option<T>`, return
-/// the constructor's name and the raw payload type.
-fn list_or_option_payload_raw(resolve: &Resolve, t: &Type) -> Option<(&'static str, Type)> {
-    match t {
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => list_or_option_payload_raw(resolve, inner),
-            TypeDefKind::List(elem) => Some(("list", *elem)),
-            TypeDefKind::Option(payload) => Some(("option", *payload)),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// True when `t` is a `list`/`option` whose payload is a scalar or
-/// string — the shapes `check_payload_return` vets. Used to exempt them
-/// from the narrow-in-compound skip below.
-fn list_or_option_payload(resolve: &Resolve, t: &Type) -> Option<()> {
-    let (_, payload) = list_or_option_payload_raw(resolve, t)?;
-    if matches!(payload, Type::String) || wit_scalar_prim(resolve, &payload).is_some() {
-        return Some(());
-    }
-    None
-}
-
-/// True when `t` is a WIT `result` with neither `ok` nor `err` payloads
-/// (the bare `result;` form). See the parameter skip-rule comment in
-/// `emit_function`.
-fn is_bare_result(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Result(r) => r.ok.is_none() && r.err.is_none(),
-                TypeDefKind::Type(inner) => is_bare_result(resolve, inner),
-                _ => false,
-            }
-        }
-        _ => false,
-    }
-}
-
-/// True when `t` references a WIT integer type narrower than `s64`/`u64`.
-/// Walks aliases and structural types (records, variants, options, lists,
-/// tuples, results) so e.g. `option<u32>` or `record { x: u8 }` are
-/// detected. Resources and futures/streams are already filtered
-/// upstream and treated as terminal misses.
-/// True when `t` is a named record whose fields are all scalar
-/// primitives — the shape the codegen's `ScalarRecord` indirect
-/// return decodes (see `IndirectReturnShape::ScalarRecord`).
-fn is_scalar_record(resolve: &Resolve, t: &Type) -> bool {
-    let Type::Id(id) = t else { return false };
-    match &resolve.types[*id].kind {
-        TypeDefKind::Type(inner) => is_scalar_record(resolve, inner),
-        TypeDefKind::Record(rec) => rec.fields.iter().all(|f| {
-            matches!(
-                f.ty,
-                Type::Bool
-                    | Type::U8
-                    | Type::U16
-                    | Type::U32
-                    | Type::U64
-                    | Type::S8
-                    | Type::S16
-                    | Type::S32
-                    | Type::S64
-                    | Type::F32
-                    | Type::F64
-            )
-        }),
-        _ => false,
-    }
-}
-
-/// True when `t` is (an alias chain to) a plain WIT integer type —
-/// the shape the WIT-informed extern lowering handles directly.
-fn is_plain_int(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::U64
-        | Type::S8
-        | Type::S16
-        | Type::S32
-        | Type::S64 => true,
-        Type::Id(id) => match &resolve.types[*id].kind {
-            TypeDefKind::Type(inner) => is_plain_int(resolve, inner),
-            _ => false,
-        },
-        _ => false,
-    }
-}
-
-fn has_narrow_int(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::U8 | Type::U16 | Type::U32 | Type::S8 | Type::S16 | Type::S32 => true,
-        Type::U64
-        | Type::S64
-        | Type::F32
-        | Type::F64
-        | Type::Bool
-        | Type::Char
-        | Type::String
-        | Type::ErrorContext => false,
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Type(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::List(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::Option(inner) => has_narrow_int(resolve, inner),
-                TypeDefKind::Result(r) => {
-                    r.ok.as_ref().is_some_and(|t| has_narrow_int(resolve, t))
-                        || r.err.as_ref().is_some_and(|t| has_narrow_int(resolve, t))
-                }
-                TypeDefKind::Tuple(t) => t.types.iter().any(|t| has_narrow_int(resolve, t)),
-                TypeDefKind::Record(r) => r.fields.iter().any(|f| has_narrow_int(resolve, &f.ty)),
-                TypeDefKind::Variant(v) => v
-                    .cases
-                    .iter()
-                    .any(|c| c.ty.as_ref().is_some_and(|t| has_narrow_int(resolve, t))),
-                TypeDefKind::Map(k, v) => has_narrow_int(resolve, k) || has_narrow_int(resolve, v),
-                // Resources / futures / streams / flags / enums never
-                // carry a narrow-int themselves; they're filtered earlier
-                // by separate skip rules.
-                _ => false,
-            }
-        }
-    }
-}
-
-/// True when `t` is (or transparently aliases) a WIT `resource`, an
-/// `own<T>`/`borrow<T>` handle, or a structural type that transitively
-/// contains one. Used to filter functions whose signature mentions a
-/// resource so they can be skipped uniformly while codegen support for
-/// handle-typed extern imports is pending.
-fn mentions_handle(resolve: &Resolve, result: &Option<Type>) -> bool {
-    let Some(t) = result else { return false };
-    mentions_handle_ty(resolve, t)
-}
-
-fn mentions_handle_ty(resolve: &Resolve, t: &Type) -> bool {
-    match t {
-        Type::Bool
-        | Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::U64
-        | Type::S8
-        | Type::S16
-        | Type::S32
-        | Type::S64
-        | Type::F32
-        | Type::F64
-        | Type::Char
-        | Type::String
-        | Type::ErrorContext => false,
-        Type::Id(id) => {
-            let td = &resolve.types[*id];
-            match &td.kind {
-                TypeDefKind::Resource | TypeDefKind::Handle(_) => true,
-                TypeDefKind::Type(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::List(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::Option(inner) => mentions_handle_ty(resolve, inner),
-                TypeDefKind::Result(r) => {
-                    r.ok.as_ref()
-                        .is_some_and(|t| mentions_handle_ty(resolve, t))
-                        || r.err
-                            .as_ref()
-                            .is_some_and(|t| mentions_handle_ty(resolve, t))
-                }
-                TypeDefKind::Tuple(t) => t.types.iter().any(|t| mentions_handle_ty(resolve, t)),
-                TypeDefKind::Record(r) => {
-                    r.fields.iter().any(|f| mentions_handle_ty(resolve, &f.ty))
-                }
-                TypeDefKind::Variant(v) => v.cases.iter().any(|c| {
-                    c.ty.as_ref()
-                        .is_some_and(|t| mentions_handle_ty(resolve, t))
-                }),
-                TypeDefKind::Map(k, v) => {
-                    mentions_handle_ty(resolve, k) || mentions_handle_ty(resolve, v)
-                }
-                TypeDefKind::Future(inner) | TypeDefKind::Stream(inner) => inner
-                    .as_ref()
-                    .is_some_and(|t| mentions_handle_ty(resolve, t)),
-                _ => false,
-            }
-        }
-    }
+/// How a binding spells WIT type `t` — what codegen matches a
+/// binding's inputs against to pass them in the WIT's order.
+pub(crate) fn spelling(resolve: &Resolve, t: &Type) -> Option<String> {
+    let (any, _) = resolve.interfaces.iter().next()?;
+    render_type(resolve, t, &mut BTreeSet::new(), any).ok()
 }
 
 /// Render a WIT `Type` as Canon source. Returns `Err` for unsupported

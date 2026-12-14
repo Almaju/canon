@@ -459,6 +459,7 @@ impl<'a> Scanner<'a> {
             b'}' => self.single(TokenKind::RBrace, "}"),
             b'[' => self.single(TokenKind::LBracket, "["),
             b']' => self.single(TokenKind::RBracket, "]"),
+            b'<' if self.peek_byte(1) == Some(b'-') => self.scan_from(),
             b'<' => self.single(TokenKind::Lt, "<"),
             b'>' => self.single(TokenKind::Gt, ">"),
             b'+' => self.single(TokenKind::Plus, "+"),
@@ -522,6 +523,26 @@ impl<'a> Scanner<'a> {
         Ok(Token { kind, lexeme, span })
     }
 
+    /// `<- path`: the arrow, then a module path — folder names as
+    /// written (lowercase, kebab-case), joined by dots.
+    fn scan_from(&mut self) -> (TokenKind, String) {
+        self.pos += 2;
+        self.column += 2;
+        while self.peek_byte(0) == Some(b' ') {
+            self.pos += 1;
+            self.column += 1;
+        }
+        let start = self.pos;
+        while self
+            .peek_byte(0)
+            .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'.')
+        {
+            self.pos += 1;
+            self.column += 1;
+        }
+        (TokenKind::From, self.source[start..self.pos].to_string())
+    }
+
     fn single(&mut self, kind: TokenKind, s: &str) -> (TokenKind, String) {
         self.pos += 1;
         self.column += 1;
@@ -532,39 +553,6 @@ impl<'a> Scanner<'a> {
         while self.pos < self.bytes.len() && is_ident_continue(self.bytes[self.pos]) {
             self.pos += 1;
             self.column += 1;
-        }
-        // A qualified name is one token: one or more module names as
-        // written (lowercase, kebab-case), each followed by a dot, then a
-        // PascalCase type (`canon.Key`, `monotonic-clock.Now`,
-        // `http.types.ErrorCode`). Nothing else puts lowercase words
-        // before `.Upper`, so the shape is the whole test.
-        if self.bytes[start_pos].is_ascii_lowercase() {
-            let b = &self.bytes;
-            let mut p = self.pos;
-            loop {
-                while p + 1 < b.len() && b[p] == b'-' && b[p + 1].is_ascii_lowercase() {
-                    p += 1;
-                    while p < b.len() && (b[p].is_ascii_lowercase() || b[p].is_ascii_digit()) {
-                        p += 1;
-                    }
-                }
-                if p + 1 < b.len() && b[p] == b'.' && b[p + 1].is_ascii_lowercase() {
-                    p += 1;
-                    while p < b.len() && (b[p].is_ascii_lowercase() || b[p].is_ascii_digit()) {
-                        p += 1;
-                    }
-                    continue;
-                }
-                break;
-            }
-            if p + 1 < b.len() && b[p] == b'.' && b[p + 1].is_ascii_uppercase() {
-                p += 1;
-                while p < b.len() && is_ident_continue(b[p]) {
-                    p += 1;
-                }
-                self.column += (p - self.pos) as u32;
-                self.pos = p;
-            }
         }
         let lex = self.source[start_pos..self.pos].to_string();
         (TokenKind::Ident, lex)

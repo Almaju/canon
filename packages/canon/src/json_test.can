@@ -63,6 +63,44 @@ Unit => DecodeUnwrapsString {
         -> TestResult
 }
 
+ElementsCountsTheValues = TestResult
+
+Unit => ElementsCountsTheValues {
+    [1,"a",{"b":[2,3]},[]]
+        -> Elements?
+        -> Length
+        -> Eq(4)
+        -> TestResult
+}
+
+ElementsKeepEachValueWhole = TestResult
+
+ElementsOfAnEmptyArray = TestResult
+
+Unit => ElementsKeepEachValueWhole {
+    [1,"a",{"b":[2,3]},[]] -> Elements? -> At(3) -> (
+        * None { Err("no third element") }
+        * Some<Json> { Json -> Field("b")? -> Eq("[2,3]") -> TestResult }
+    )
+}
+
+Unit => ElementsOfAnEmptyArray {
+    []
+        -> Elements?
+        -> Length
+        -> Eq(0)
+        -> TestResult
+}
+
+ElementsRejectAnObject = TestResult
+
+Unit => ElementsRejectAnObject {
+    {"a":1} -> Elements -> (
+        * Err<MalformedJson> { Ok() }
+        * Ok<Elements> { Err("an object is not an array") }
+    )
+}
+
 EncodedFalse = TestResult
 
 Unit => EncodedFalse {
@@ -74,13 +112,13 @@ Unit => EncodedFalse {
 
 EncodedFloat = TestResult
 
-EncodedInfinityIsNull = TestResult
-
 Unit => EncodedFloat {
     Encoded(1.5)
         -> Eq("1.5")
         -> TestResult
 }
+
+EncodedInfinityIsNull = TestResult
 
 Unit => EncodedInfinityIsNull {
     1.0

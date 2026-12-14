@@ -38,11 +38,21 @@ my-app/
 Then materialize the bindings:
 
 ```sh
-canon install          # writes bindgen/wasi/<pkg>@<version>/<interface>.can
+canon install          # writes bindgen/wasi/<pkg>@<version>/<interface>/main.can
 ```
 
 (`canon build`, `run`, `check`, and `test` do this automatically when
 the bindings are missing or stale.)
+
+A dependency carries the WIT its own bindings import: `canon add`
+vendors its `wit/` beside its sources, and `canon install` writes those
+bindings into the dependency's own `bindgen/`, so its sources import
+them by the path they use in its repository, and a program built on it
+imports the dependency's interfaces. A dependency may also ship a
+component that exports them, under `components/`: the build links it in
+and the interface stops being an import. `canon add canon/sqlite` brings
+`spin:sqlite` with a SQLite built for WASI: a database is a file in the
+program's directory, under `canon run` or a stock `wasmtime run --dir .`.
 
 Each generated file is pure source, no header. The versioned directory
 name carries the interface's package and version, and the loader
@@ -76,12 +86,24 @@ outside any project.
 | `result<O, E>` | `Result<O, E>` |
 | `record` | a product of per-field newtypes |
 | `enum` / `variant` | a union |
-| `resource` | a `Handle` newtype (opaque) |
+| `resource` | a `Handle` newtype (opaque); its constructor, statics and methods bind under their bare names, a method taking the handle as an input |
 
-Functions whose shape the compiler can't lower yet are **skipped with
-a reason** at install time rather than emitted broken, notably
-resource *methods* and streams. The skip list is printed by
-`canon install`.
+A record, enum, variant or flags type is a module of its own: the
+folder named for it beside its interface's declares it with its parts,
+named as the WIT names them. `wasi:clocks/system-clock`'s `instant` is
+`Instant = Nanoseconds * Seconds` in `system-clock/instant/main.can`,
+imported as `Instant <- wasi.clocks.system-clock.instant`; its fields
+are read through it (`Now.Instant.Seconds`) and need no import.
+
+A result comes back whatever it nests: the compiler reads it from the
+WIT into Canon's own layout. Async functions and shapes Canon can't
+spell (streams and futures outside the fused bindings) are **skipped
+with a reason** at install time, and so are a function taking a
+parameter the compiler can't pass (a record, option or variant, a list
+of narrow elements) and a function whose binding would construct a name
+another one already does (`[method]a.close` and `[method]b.close`). The
+skip list is printed by `canon install`; see
+[Known codegen gaps](codegen-gaps.md).
 
 ## What the compiled component imports
 

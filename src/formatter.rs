@@ -19,12 +19,12 @@ const MAX_WIDTH: usize = 100;
 /// so a source that changed is formatted again until it stops changing.
 /// A source already in canonical form costs one pass.
 pub fn format(source: &str) -> Result<String> {
-    let mut out = format_once(source)?;
+    let mut out = format_once(source, None)?;
     if out == source {
         return Ok(out);
     }
     for _ in 0..8 {
-        let again = format_once(&out)?;
+        let again = format_once(&out, None)?;
         if again == out {
             break;
         }
@@ -33,11 +33,32 @@ pub fn format(source: &str) -> Result<String> {
     Ok(out)
 }
 
-fn format_once(source: &str) -> Result<String> {
+/// `source` in canonical form with its import lines replaced by
+/// `imports` (`Name <- path`) — the lines the loader found the file
+/// needs, which `canon check --fix` writes.
+pub fn format_with_imports(source: &str, imports: &[String]) -> Result<String> {
+    let imports: Vec<Import> = imports
+        .iter()
+        .filter_map(|line| line.split_once(" <- "))
+        .map(|(name, path)| Import {
+            name: Ident {
+                name: name.to_string(),
+                span: Span::default(),
+            },
+            path: path.to_string(),
+        })
+        .collect();
+    format_once(&format(source)?, Some(imports))
+}
+
+fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     let mut scanner = Scanner::new(source);
     let tokens = scanner.scan_tokens()?;
     let mut parser = Parser::new(tokens);
-    let module = parser.parse()?;
+    let mut module = parser.parse()?;
+    if let Some(imports) = imports {
+        module.imports = imports;
+    }
     let mut module = canonicalize_module(&module);
     // An arm annotation that merely restates the context type is
     // ceremony; the elided form is canonical
@@ -120,6 +141,7 @@ fn divergence_span(source: &str, canonical: &str) -> Span {
 
 fn canonicalize_module(m: &Module) -> Module {
     Module {
+        imports: m.imports.clone(),
         items: m
             .items
             .iter()
@@ -484,7 +506,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // All-computed inputs bind by type (distinct field types —
             // the product rule), so the order is free: sort for
             // determinism, pipe the first, parens hold the rest.
-            inputs.sort_by_key(|input| crate::ast::plain_name(&emit_inline(input)).to_string());
+            inputs.sort_by_key(emit_inline);
             let subject = inputs.remove(0);
             make_pipe(subject, name.clone(), type_args.clone(), inputs, *span)
         }
@@ -556,6 +578,17 @@ fn canon_expr(e: &Expr) -> Expr {
 fn emit_module(module: &Module) -> String {
     let mut sections: Vec<String> = Vec::new();
 
+    // Imports first, one line each, alphabetical by the name imported.
+    if !module.imports.is_empty() {
+        let mut imports: Vec<&Import> = module.imports.iter().collect();
+        imports.sort_by(|a, b| a.name.name.cmp(&b.name.name));
+        let lines: Vec<String> = imports
+            .iter()
+            .map(|i| format!("{} <- {}", i.name.name, i.path))
+            .collect();
+        sections.push(lines.join("\n"));
+    }
+
     // All items, each separated by a blank line, in canonical
     // declaration order (see `sort_items`).
     let others: Vec<&Item> = module.items.iter().collect();
@@ -595,8 +628,6 @@ fn flush_sorted_segment<'a>(segment: &mut Vec<&'a Item>, out: &mut Vec<&'a Item>
         Item::TypeDef(td) => td.name.name.clone(),
         _ => String::new(),
     });
-    // A qualified name sorts as its plain name would.
-    let plain = |name: &str| crate::ast::plain_name(name).to_string();
     let mut funcs: Vec<&'a Item> = segment
         .iter()
         .copied()
@@ -604,10 +635,10 @@ fn flush_sorted_segment<'a>(segment: &mut Vec<&'a Item>, out: &mut Vec<&'a Item>
         .collect();
     funcs.sort_by_key(|i| match i {
         Item::Function(f) => (
-            plain(&f.name.name),
+            f.name.name.clone(),
             f.receiver
                 .as_ref()
-                .map(|r| plain(&r.name))
+                .map(|r| r.name.clone())
                 .unwrap_or_default(),
         ),
         _ => (String::new(), String::new()),
@@ -1508,7 +1539,7 @@ fn emit_args_inline(out: &mut String, args: &[Expr]) {
 /// stable regardless of the order the author wrote the fields.
 fn emit_product_fields_sorted(out: &mut String, fields: &[Expr]) {
     let mut parts: Vec<String> = fields.iter().map(emit_inline).collect();
-    parts.sort_by_key(|part| crate::ast::plain_name(part).to_string());
+    parts.sort();
     out.push_str(&parts.join(" * "));
 }
 
@@ -1607,11 +1638,7 @@ fn arm_sort_key(arm: &MatchArm) -> (u8, i64, String) {
     match &arm.literal {
         Some(ArmLiteral::Int(v)) => (0, *v, String::new()),
         Some(ArmLiteral::Str(s)) => (0, 0, s.clone()),
-        None => (
-            1,
-            0,
-            crate::ast::plain_name(&emit_type_expr(&arm.param_ty)).to_string(),
-        ),
+        None => (1, 0, emit_type_expr(&arm.param_ty)),
     }
 }
 

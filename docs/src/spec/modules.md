@@ -18,97 +18,64 @@
 
 ## Imports
 
-There is **no import statement**. A reference *is* the import:
-mentioning `User` in a file that doesn't define it loads `user.can`.
-Wherever choice is discretionary, Canon removes the concept -- and an
-import line is pure ceremony once files are named after what they
-declare.
+A file names three kinds of declaration. Its **own folder's** it
+reaches by the name -> file convention: mentioning `User` loads the
+`user.can` beside it. The **prelude's** (`canon`) are global. Every
+other one -- from another folder of its package, a dependency, or the
+project's bindings -- it **imports**, one line per name at the top of
+the file:
 
-For a reference to a name `Z` the current file does not define, the
-loader searches:
-
-| Location | Rule |
-|---|---|
-| the file's own directory tree | name -> file convention: `z.can` or `z/main.can` (kebab-case of `Z`), recursively, skipping `deps/` and `bindgen/` |
-| the project's `bindgen/` tree | by declared name -- binding files declare functions whose names don't kebab back to their file (`getRandomU64` lives in `random.can`) |
-| the project's `deps/` tree | vendored packages, by declared name |
-| the bundled packages (`canon`) | by declared name; the stdlib's hand-written wrappers shadow its internal bindgen substrate |
-
-**A name resolves in three circles: the file's own module, the rest
-of its package, then every other package.** The first circle that
-declares the name wins; two declarations in one circle are ambiguous,
-and the error names the spellings that reach each one. So a module's
-own declaration shadows its sibling modules', and a package's shadows
-every other package's -- a project is free to name its types without
-consulting the standard library's list -- but no module of a package
-outranks another, and no package outranks another: a type two *other*
-packages declare (the prelude and a dependency, or two dependencies) is
-ambiguous. Two declarations with the same body are one type wherever
-they sit (`Length = Int` in two files), so only differing ones contest
-a name. Constructor families are exempt: a file's `Model =>
-Html` constructs whichever `Html` its package resolves to, and members
-load from every package that declares one. A name that resolves
-nowhere is left for the checker, which reports the undefined name with
-full type context -- unless a file in the tree *declares* that name
-without being reachable under it, which the loader reports directly:
-the fix is the file's name, not the call site the checker would point at.
-
-## Qualified Names
-
-A shadowed or ambiguous declaration is reached by its **qualified
-name**: module names as written -- folders in kebab-case, without
-their `@version` -- each followed by a dot, then the type. The
-qualifier is the shortest run of folders, ending at the declaration's
-own, that no other declaration of the name in its package ends with;
-it starts with the package's name when another package declares the
-name too -- `canon` for the standard library, the `<name>` of
-`deps/<ns>/<name>@<version>/` for a dependency, the project
-directory's name for the local package. A declaration at a package's
-root is spelled by the package's name alone.
-
-```canon
-Key = Int
+```text
+Id <- user
+Shouted <- greet
 
 Unit => Program {
-    Key(7) -> Print
-    Map<String, String>()
-        -> Insert(canon.Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> Print
+    Id("ada") -> Print
+    Shouted("hello") -> Print
     Ok()
 }
 ```
 
-Within one package, two modules each declaring `Id` -- `user/id.can`
-and `billing/id.can` -- are `user.Id` and `billing.Id` from anywhere
-but their own folders, where the plain `Id` is the folder's own. Were
-there `north/user/id.can` and `south/user/id.can`, the run would grow
-to `north.user.Id`. The prelude's two clocks are `monotonic-clock.Now`
-and `system-clock.Now`, its five WASI error codes `cli.types.ErrorCode`,
-`filesystem.types.ErrorCode`, `http.types.ErrorCode`,
-`sockets.types.ErrorCode` and `ip-name-lookup.ErrorCode`.
+`Name <- path` reads "`Name` comes from `path`". The path names a
+folder from its package's root: folder names as written, in
+kebab-case and without their `@version`, joined by dots (`north.user`,
+`wasi.clocks.monotonic-clock`), and the root itself by the package's
+name. In another package the path starts with that package's name --
+`canon` for the standard library, the `<name>` of
+`deps/<ns>/<name>@<version>/` for a dependency (`greet`,
+`greet.loud`); the local package's name is its directory's. An import
+loads the files of that folder that declare the name, binding files
+and dependencies included.
 
-The qualified spelling is one token, usable wherever a type name is:
-in a signature, a product, a dispatch pattern, a pipe target, or a
-constructor call. It reaches a declaration and never makes one --
-`canon.Key = Int` is a parse error -- and it is the *only* spelling
-of a contested name: `canon.Padded` when nothing shadows `Padded` is an
-error, because the plain name is the one form, and so is a qualifier
-longer or shorter than the shortest run that tells the declarations
-apart. Alphabetical order places a qualified name where its plain name
-would go.
+The lines are derived, not chosen: a file imports exactly the names
+it takes from outside its folder and the prelude, sorted by name, and
+`canon check --fix` writes them. A missing line, a line nothing uses,
+and a line that restates what resolves without it are each an error
+the fix repairs. A name two modules declare that the file doesn't
+import is ambiguous -- only the author can pick, so the error lists
+the imports that would. After its import a name is written bare
+throughout the file, so a file names one declaration per name: to use
+two `Id`s, split the file.
+A field read needs no import: it is reached through its record, so
+`Row.Value` reads the `Value` that `Row` declares, whichever module
+that is from.
 
-A resolved reference brings the type **with its constructor and
-methods** (no wildcards, no aliasing -- there is nothing to write).
-This is why the naming convention has teeth: files are
-`kebab-case.can` of the PascalCase type they declare, so "which file
-defines `HttpServer`?" has exactly one mechanical answer, and the
-compiler applies it so you never write it down.
+A type the file's own folder declares shadows the prelude's: a project
+is free to name its types without consulting the standard library's
+list. Two declarations with the same body in one package are one type
+wherever they sit (`Length = Int` in two files). Constructor families
+span files: a file's `Model => Html` constructs whichever `Html` the
+file names, and an import brings the name with its constructors and,
+for a union, its variants -- no wildcards, no aliasing. A name that
+resolves nowhere is left for the checker, which reports the undefined
+name with full type context -- unless a file in the folder *declares*
+that name without being named after it, which the loader reports
+directly: the fix is the file's name, not the call site the checker
+would point at.
 
 Version pins live in the filesystem, never in source: a vendored
 package occupies `deps/<ns>/<name>@<version>/`, the directory name is
-the pin, and a reference to `Decoder` carries no `@version`.
+the pin, and an import of `Decoder` carries no `@version`.
 
 ## Visibility
 
@@ -120,8 +87,7 @@ functions in the type's own file can touch the raw representation.
 
 ## No Manifest
 
-There is **no package manifest**. `canon.toml` left the language the
-same way the import statement did: wherever a config file would
+There is **no package manifest**: wherever a config file would
 restate what the file structure already says, Canon keeps the file
 structure and removes the file (the toolchain keeps its `use` registry
 outside the project for the same reason). A project is defined
@@ -132,11 +98,13 @@ entirely by its layout:
 | `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries, or two of the same world, is an error |
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
+| `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |
 | `deps/` | vendored Canon-package dependencies, `deps/<ns>/<name>@<version>/` — the directory name is the pin |
 | `build/` | compiler output (gitignored) |
 
 The nearest ancestor directory carrying one of these markers is the
-project root; `wit/`, `bindgen/`, and `deps/` are resolved there.
+project root; `wit/`, `bindgen/`, and `deps/` are resolved there. A
+vendored dependency keeps its own `wit/` and `bindgen/` at its root.
 
 ## External Imports (`wit/`)
 
@@ -148,7 +116,19 @@ materializes every source into `bindgen/` as binding files
 as `bindgen/<ns>/<pkg>@<version>/<iface>/main.can` — one module per
 interface, so two interfaces may declare the same name; versions come
 from the WIT sources themselves. A `.wasm` component under `wit/` is recorded
-as deferred until build-time composition lands.
+as deferred until build-time composition lands. Each vendored dependency's
+`wit/` is installed the same way into its own `bindgen/`, a module tree of
+its package, so its sources import its bindings by the path they use in its
+own repository; the program imports the WIT of every package it is built
+from.
+
+A package may also ship what it imports: each component under
+`components/`, the project's own or a dependency's, is linked into the
+program by `canon build`, `run` and `test`, so the interfaces it exports
+become part of the built `.wasm` instead of imports a host must provide.
+`canon/sqlite` works this way: its `wit/` declares `spin:sqlite`, and its
+`components/sqlite.wasm`, SQLite built for WASI, exports it. Under any
+WASI runtime, a database is then a file in the program's directory.
 
 ## Dependencies (`deps/`)
 
@@ -159,7 +139,8 @@ the version pin is the directory name. There is no `canon.lock`.
 `canon add` does the copy. `canon add <ns>/<name>` vendors a package
 that ships with the toolchain (`canon add` alone lists them) at the
 toolchain's version; `canon add <git-url>@<tag>` clones a git tag and
-vendors the repository's `src/` (`https://github.com/acme/greet@v1.2.0`
+vendors the repository's `src/`, and its `wit/` and `components/` beside it
+(`https://github.com/acme/greet@v1.2.0`
 lands under `deps/acme/greet@1.2.0/`), so publishing a package is
 pushing a tag. A copy at another version is replaced — the loader
 accepts one version of a package — and removing a dependency is
