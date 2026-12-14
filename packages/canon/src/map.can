@@ -1,4 +1,8 @@
+Balanced<K, V> = Map<K, V>
+
 Contains = Bool
+
+Height = Int
 
 Insert<K, V> = Key<K> * Value<V>
 
@@ -6,61 +10,114 @@ Key<K> = K
 
 Keys<K> = List<Key<K>>
 
+Left<K, V> = Map<K, V>
+
 Length = Int
+
+Lowest<K, V> = Key<K> * Value<V>
 
 Map<K, V> = Empty + Node<K, V>
 
-Node<K, V> = Key<K> * Rest<K, V> * Value<V>
+Merged<K, V> = Map<K, V>
+
+Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
 
 Remove<K> = K
 
-Rest<K, V> = Map<K, V>
+Right<K, V> = Map<K, V>
+
+Rooted<K, V> = Map<K, V>
+
+RotatedLeft<K, V> = Map<K, V>
+
+RotatedRight<K, V> = Map<K, V>
+
+Trimmed<K, V> = Map<K, V>
 
 Value<V> = V
 
 Values<V> = List<Value<V>>
 
-<K, V>(Map<K, V> * Key<K>) => Contains {
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
+    Left -> Height -> Gt(Right -> Height -> Sum(1)) -> (
+        * False {
+            Right -> Height -> Gt(Left -> Height -> Sum(1)) -> (
+                * False { Key -> Rooted(Left * Right * Value) }
+                * True { Key -> RotatedLeft(Left * Right * Value) }
+            )
+        }
+        * True { Key -> RotatedRight(Left * Right * Value) }
+    )
+}
+
+<K: Ord, V>(Map<K, V> * Key<K>) => Contains {
     Map -> Value(Key) -> (
         * None { False() }
         * Some<Value> { True() }
     )
 }
 
+<K, V>(Map<K, V>) => Height {
+    Map -> (
+        * Empty { 0 }
+        * Node { Node.Height }
+    )
+}
+
 <K, V>(Map<K, V>) => Keys<K> {
     Map -> (
         * Empty { List() }
-        * Node { List(Node.Key) -> Joined(Node.Rest -> Keys) }
+        * Node { Node.Left -> Keys -> Joined(List(Node.Key)) -> Joined(Node.Right -> Keys) }
     )
 }
 
 <K, V>(Map<K, V>) => Length {
     Map -> (
         * Empty { 0 }
-        * Node { Node.Rest -> Length -> Sum(1) }
+        * Node { Node.Left -> Length -> Sum(Node.Right -> Length) -> Sum(1) }
+    )
+}
+
+<K, V>(Node<K, V>) => Lowest<K, V> {
+    Node.Left -> (
+        * Empty { Node.Key -> Lowest(Node.Value) }
+        * Node { Node -> Lowest }
     )
 }
 
 <K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> {
     Map -> (
-        * Empty { Empty() -> Node(Insert.Key * Insert.Value) }
+        * Empty { Empty() -> Left -> Rooted(Empty() -> Right * Insert.Key * Insert.Value) }
         * Node {
             Insert.Key -> Ord(Node.Key) -> (
-                * Equal { Node.Rest -> Node(Insert.Key * Insert.Value) }
-                * Greater { Node.Key -> Node(Node.Rest -> Insert(Insert) * Node.Value) }
-                * Less { Map -> Node(Insert.Key * Insert.Value) }
+                * Equal { Insert.Key -> Rooted(Insert.Value * Node.Left * Node.Right) }
+                * Greater {
+                    Node.Key
+                        -> Balanced(Node.Left * Node.Right -> Insert(Insert) -> Right * Node.Value)
+                }
+                * Less {
+                    Node.Key
+                        -> Balanced(Node.Left -> Insert(Insert) -> Left * Node.Right * Node.Value)
+                }
             )
         }
     )
 }
 
-<K, V>(Map<K, V> * Remove<K>) => Map<K, V> {
+<K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V> {
     Map -> (
         * Empty { Empty() }
         * Node {
-            Node.Key -> Eq(Remove) -> (
-                * False { Node.Key -> Node(Node.Rest -> Remove(Remove) * Node.Value) }
-                * True { Node.Rest }
+            Remove -> Ord(Node.Key) -> (
+                * Equal { Node.Left -> Merged(Node.Right) }
+                * Greater {
+                    Node.Key
+                        -> Balanced(Node.Left * Node.Right -> Remove(Remove) -> Right * Node.Value)
+                }
+                * Less {
+                    Node.Key
+                        -> Balanced(Node.Left -> Remove(Remove) -> Left * Node.Right * Node.Value)
+                }
             )
         }
     )
@@ -70,13 +127,98 @@ Values<V> = List<Value<V>>
     Empty()
 }
 
-<K, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
+<K, V>(Left<K, V> * Right<K, V>) => Merged<K, V> {
+    Right -> (
+        * Empty { Left }
+        * Node { Node -> Lowest -> Merged(Left * Right) }
+    )
+}
+
+<K, V>(Lowest<K, V> * Left<K, V> * Right<K, V>) => Merged<K, V> {
+    Left
+        -> Balanced(Lowest.Key * Lowest.Value * Right -> Trimmed -> Right)
+        -> Merged
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Rooted<K, V> {
+    Left
+        -> Height
+        -> Maximum(Right -> Height)
+        -> Sum(1)
+        -> Height
+        -> Node(Key * Left * Right * Value)
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedLeft<K, V> {
+    Right -> (
+        * Empty { Key -> Rooted(Left * Right * Value) }
+        * Node {
+            Node.Left -> Height -> Gt(Node.Right -> Height) -> (
+                * False {
+                    Key
+                        -> Rooted(Left * Node.Left -> Right * Value)
+                        -> Left
+                        -> Rooted(Node.Key * Node.Right * Node.Value)
+                }
+                * True {
+                    Key
+                        -> RotatedLeft(
+                            Left
+                            * Node.Key -> RotatedRight(Node.Left * Node.Right * Node.Value) -> Right
+                            * Value
+                        )
+                }
+            )
+        }
+    )
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedRight<K, V> {
+    Left -> (
+        * Empty { Key -> Rooted(Left * Right * Value) }
+        * Node {
+            Node.Right -> Height -> Gt(Node.Left -> Height) -> (
+                * False {
+                    Key
+                        -> Rooted(Node.Right -> Left * Right * Value)
+                        -> Right
+                        -> Rooted(Node.Key * Node.Left * Node.Value)
+                }
+                * True {
+                    Key
+                        -> RotatedRight(
+                            Node.Key -> RotatedLeft(Node.Left * Node.Right * Node.Value) -> Left
+                            * Right
+                            * Value
+                        )
+                }
+            )
+        }
+    )
+}
+
+<K, V>(Map<K, V>) => Trimmed<K, V> {
+    Map -> (
+        * Empty { Empty() }
+        * Node {
+            Node.Left -> Height -> Eq(0) -> (
+                * False {
+                    Node.Key -> Balanced(Node.Left -> Trimmed -> Left * Node.Right * Node.Value)
+                }
+                * True { Node.Right }
+            )
+        }
+    )
+}
+
+<K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
     Map -> (
         * Empty { None() }
         * Node {
-            Node.Key -> Eq(Key) -> (
-                * False { Node.Rest -> Value(Key) }
-                * True { Node.Value -> Some }
+            Key -> Ord(Node.Key) -> (
+                * Equal { Node.Value -> Some }
+                * Greater { Node.Right -> Value(Key) }
+                * Less { Node.Left -> Value(Key) }
             )
         }
     )
@@ -85,6 +227,6 @@ Values<V> = List<Value<V>>
 <K, V>(Map<K, V>) => Values<V> {
     Map -> (
         * Empty { List() }
-        * Node { List(Node.Value) -> Joined(Node.Rest -> Values) }
+        * Node { Node.Left -> Values -> Joined(List(Node.Value)) -> Joined(Node.Right -> Values) }
     )
 }
