@@ -324,9 +324,11 @@ Unit => Program {
 - `Json("…")` validates a *runtime-built* string (full JSON grammar,
   pure Canon); feeding it a static literal the literal form can
   express is a checker error — the literal is the one spelling.
-- Read back a whole type from its shape — `json -> Person?` for
-  `Person = Age * Role * User` reads `{"age":…,"role":…,"user":…}`
-  (see [Reading JSON](../spec/types.md#reading-json)). Underneath are
+- Read and write a whole type by its shape — `json -> Person?` for
+  `Person = Age * Role * User` reads `{"age":…,"role":…,"user":…}`,
+  and `person -> Encoded` writes it back; `FooBar => JsonKey {
+  "fooBar" }` names a key the type's name can't spell (see [Reading and
+  Writing JSON](../spec/types.md#reading-and-writing-json)). Underneath are
   `json -> Field("key")` (the raw text of an object field),
   `json -> Elements` (an array's values, each one's raw text),
   `json -> Decoded` (a JSON string's contents, escapes handled),

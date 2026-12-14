@@ -311,19 +311,21 @@ constructor arrow from the source type.
 `Fahrenheit => Celsius { ... }` enables both `Celsius(f)` and
 `f -> Celsius`.
 
-### Reading JSON
+### Reading and Writing JSON
 
-A type's shape already says how it reads from JSON, because a type's
-name is its key. `json -> T` reads a `T` without a `Json => T` of its
-own, returning `Result<T, MalformedJson>`, when `T` is one of these:
+A type's shape already says how it reads from JSON and writes to it,
+because a type's name is its key. `json -> T` reads a `T` without a
+`Json => T` of its own, returning `Result<T, MalformedJson>`, and
+`t -> Encoded` (or a `{"t":T}` hole) writes one without a `T => Encoded`
+of its own, when `T` is one of these:
 
 | Shape | JSON |
 |---|---|
 | a product `A * B` | an object, each part under its type's name in snake case (`StopReason` is `"stop_reason"`) |
 | `List<E>` | an array of `E` |
 | a union of payload-less variants `Owner + Viewer` | the string `"owner"` or `"viewer"` |
-| a newtype of `String`, `Int`, `Bool` or `Json` | a string, a number, `true`/`false`, or the value unread |
-| a newtype of `Option<T>`, as a product's part | its key, absent or `null` being `None` |
+| a newtype of `String`, `Int`, `Bool` or `Json` | a string, a number, `true`/`false`, or the value unread (read only) |
+| a newtype of `Option<T>`, as a product's part | its key, absent or `null` read as `None`, `None` written as `null` |
 
 ```canon
 Age = Int
@@ -349,12 +351,25 @@ Person => Greeting {
 User = String
 ```
 
-There is no annotation and no second spelling: a key that does not
-match a type name is a type to rename, and a discriminating field
-(`"type": "text"`) is an ordinary part whose type is a union. The
-loader writes each reader in Canon over the prelude's `Field`,
-`Elements`, `Decoded`, `Number` and `Bool` readers, so declaring
-`Json => T` yourself replaces it.
+A key the type's name cannot spell is declared beside the type, as the
+constructor of the prelude's `JsonKey` whose body is the key:
+
+```canon
+FooBar = Bool
+
+FooBar => JsonKey {
+    "fooBar"
+}
+```
+
+There is no annotation and no option: the key is a fact about the type,
+the same for every product it is part of, and a discriminating field
+(`"type": "text"`) is an ordinary part whose type is a union. Turning
+the wire shape into a domain type is a conversion like any other,
+`PersonDto => Result<Person, String>`. The loader writes each reader and
+writer in Canon over the prelude's `Field`, `Elements`, `Decoded`,
+`Number`, `Bool` and `Encoded`, so declaring `Json => T` or
+`T => Encoded` yourself replaces it.
 
 ## Zero-Data Types
 

@@ -675,7 +675,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
-    derive_json_readers(&mut ctx, &mut entry_items_start)?;
+    derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -750,7 +750,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         imports: Vec::new(),
     });
     let mut entry_items_start = load_entry_source(&source, dir, &mut ctx, file_id_of(&canonical))?;
-    derive_json_readers(&mut ctx, &mut entry_items_start)?;
+    derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -832,14 +832,14 @@ fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> 
     Ok(start)
 }
 
-/// The JSON readers `crate::derive` writes for the types the program
-/// reads from JSON, each loaded with its type's home and file as if
-/// declared beside it, together with the prelude module they read
-/// through. All of it goes ahead of the entry file's own items, like
+/// The JSON readers and writers `crate::derive` writes for the types
+/// the program reads from or writes to JSON, each loaded with its type's
+/// home and file as if declared beside it, together with the prelude
+/// module they go through. All of it goes ahead of the entry file's own items, like
 /// any declaration the program did not write.
-fn derive_json_readers(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
+fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
     let homes = &ctx.homes;
-    let derived = crate::derive::json_readers(&ctx.items, |i| {
+    let derived = crate::derive::json_codecs(&ctx.items, |i| {
         !matches!(homes[i].origin, Origin::Bundled(_))
     });
     if derived.is_empty() {
