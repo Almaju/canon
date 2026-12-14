@@ -1,0 +1,15 @@
+package canon:sandbox@0.1.0;
+
+interface command {
+  type base64 = string;
+
+  record output {
+    exit-code: s32,
+    stdout: string,
+  }
+
+  resource component {
+    compiled: static func(wasm: base64) -> result<component, string>;
+    ran: func(args: list<string>) -> result<output, string>;
+  }
+}

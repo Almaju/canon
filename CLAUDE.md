@@ -62,7 +62,9 @@ in an issue rather than route around it.
   instead of style — the language optimizes for the reader who didn't write it.
 - **The component model is the platform.** Canon emits WebAssembly components
   directly; WIT is the FFI, packaging, and deployment story. No bespoke
-  runtime, no second target.
+  runtime, no second target. The one interface `canon run` serves beyond
+  WASI is `canon:sandbox`, running another component: no component can
+  carry a WebAssembly engine.
 - **Accepted = implemented.** A program the checker accepts always compiles
   and runs. Gaps are checker errors, never surprises downstream.
 - **Small enough to hold in your head.** The spec stays readable in one
@@ -114,7 +116,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/lib.rs` | Public crate modules |
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/ansi/` → `canon/ansi`). |
 | `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
-| `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/` — or a `wit/` and the `components/` that export it (`canon/sqlite`: `spin:sqlite` and a SQLite built for WASI), which `build.rs` bundles as assets and `canon add` vendors. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
+| `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/` — or a `wit/` and the `components/` that export it (`canon/sqlite`: `spin:sqlite` and a SQLite built for WASI), or a `wit/` alone that `canon run` serves (`canon/sandbox`, `src/runtime/sandbox.rs`), which `build.rs` bundles as assets and `canon add` vendors. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
 | `components/` | Rust sources of the components bundled packages ship (`components/sqlite/` → `packages/canon/sqlite/components/sqlite.wasm`), built for `wasm32-wasip2` by `just component <name>` (needs wasi-sdk). The `.wasm` is committed: derived, never hand-edited. |

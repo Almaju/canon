@@ -429,13 +429,6 @@ fn builtin_hover(name: &str) -> Option<String> {
         "Result" => "```canon\nResult<T, E> = Err<E> + Ok<T>\n```\nA fallible computation.",
         "Ok"     => "```canon\nOk<T>\n```\nVariant of `Result<T, E>`: success.",
         "Err"    => "```canon\nErr<E>\n```\nVariant of `Result<T, E>`: failure.",
-        // Capabilities
-        "Clock"      => "```canon\nClock\n```\nCapability for reading the current time (non-suspending).",
-        "Filesystem" => "```canon\nFilesystem\n```\nCapability for filesystem I/O (suspending; makes the function async).",
-        "Network"    => "```canon\nNetwork\n```\nCapability for network I/O (suspending; makes the function async).",
-
-        "Stderr"     => "```canon\nStderr\n```\nCapability for writing to stderr (non-suspending).",
-        "Stdout"     => "```canon\nStdout\n```\nCapability for writing to stdout (non-suspending).",
         _ => return None,
     };
     Some(desc.to_string())

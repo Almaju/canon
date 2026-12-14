@@ -152,6 +152,47 @@ number in `0 … n-1` from its high bits. The same seed always gives
 the same sequence — `examples/tic-tac-toe` seeds the computer's move
 from the board itself.
 
+## `canon/sandbox` — running other components
+
+```sh
+canon add canon/sandbox
+```
+
+```text
+Base64 <- sandbox.canon.sandbox.command
+Compiled <- sandbox.canon.sandbox.command
+Ran <- sandbox.canon.sandbox.command
+
+Unit => Program {
+    File("rule.b64")
+        -> Read?
+        -> String
+        -> Base64
+        -> Compiled?
+        -> Ran(List("rule" * "src/main.py")) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print }
+    )
+    Ok()
+}
+```
+
+`Base64(text) -> Compiled?` compiles a `wasi:cli` command component —
+WASI 0.3 or 0.2 — once; `compiled -> Ran(args)?` runs it as often as
+the program likes, each run a fresh instance whose `Output` is its
+`ExitCode` and its `Stdout`. A run has nothing of the host: no files,
+network or environment, only the arguments given (as `get-arguments`
+returns them). Its limits are fixed: 256 MiB of memory, 4 MiB of
+output, five seconds, a 64 MiB stack. A trap, the time running out or
+too much output is the run's `Err`, never the caller's; text that is not
+a component is `Compiled`'s. WASI 0.2 carries no exit code but success
+or failure, so a 0.2 command exits 0 or 1.
+
+The package is its WIT alone, `canon:sandbox/command`, and `canon run`
+serves it — the one interface the runtime provides beyond WASI, since a
+WebAssembly engine cannot run inside WebAssembly. A stock `wasmtime run`
+does not know it, so a program built on it runs under `canon run`.
+
 ## `canon/router` — HTTP request routing
 
 ```sh
