@@ -229,7 +229,8 @@ Unit => Program {
 
 `Substring`'s bounds are the `From` / `To` newtypes (both `= Int` —
 same underlying type, so the values must be tagged), 1-based and
-inclusive at both ends: this prints `canon`.
+inclusive at both ends: this prints `canon`. A bound past either end keeps
+what lies inside the string, so `Substring` never reads beyond it.
 
 ## Splitting: `Split`, `Lines`
 

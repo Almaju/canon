@@ -1,0 +1,17 @@
+SubstringKeepsWhatLiesInsideTheString = TestResult
+
+SubstringPastTheEndIsEmpty = TestResult
+
+Unit => SubstringKeepsWhatLiesInsideTheString {
+    "canon"
+        -> Substring(From(0) * To(99))
+        -> Eq("canon")
+        -> TestResult
+}
+
+Unit => SubstringPastTheEndIsEmpty {
+    "canon"
+        -> Substring(From(9) * To(12))
+        -> Eq("")
+        -> TestResult
+}

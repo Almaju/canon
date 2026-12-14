@@ -5,7 +5,12 @@ Objects => Array {
         Objects
             -> Folded(
                 Array("")
-                * (Array * String) => Array { Array -> Length -> ( * 0 { String -> Array } * Int { `{Array},{String}` }) }
+                * (Array * String) => Array {
+                    Array -> Length -> (
+                        * 0 { String -> Array }
+                        * Int { `{Array},{String}` }
+                    )
+                }
             )
     }]`
 }

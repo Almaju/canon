@@ -2294,6 +2294,15 @@ fn unconditional_calls<'e>(expr: &'e Expr, name: &str, out: &mut Vec<(&'e Expr, 
     }
 }
 
+/// Whether a value of type `ty` has a `-> String`: a `String` itself, or
+/// a member of the `String` family along its alias chain. An unknown
+/// type gets the benefit of the doubt.
+fn converts_to_string(ty: &str, symbols: &SymbolTable) -> bool {
+    ty == "<unknown>"
+        || symbols.resolve_alias(ty) == "String"
+        || method_known_via_aliases(ty, "String", 0, symbols)
+}
+
 fn starts_lowercase(name: &str) -> bool {
     !crate::ast::is_type_name(name)
 }
@@ -3099,10 +3108,26 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 }
             }
         }
+        // A hole lowers to `-> String`, so its value must have one.
         Expr::FormatLit { parts, .. } => {
             for part in parts {
                 if let crate::ast::FormatLitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
+                    let ty = expr_type_name_in_scope(inner, symbols);
+                    if !converts_to_string(&ty, symbols) {
+                        let remedy = if ty.starts_with("List") {
+                            "fold it into a `String` inside the hole".to_string()
+                        } else {
+                            format!("convert it inside the hole, or declare `{ty} => String`")
+                        };
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "a `{{…}}` hole renders its value with `-> String`, and `{ty}` \
+                                 has none: {remedy}"
+                            ),
+                            span: inner.span(),
+                        });
+                    }
                 }
             }
         }

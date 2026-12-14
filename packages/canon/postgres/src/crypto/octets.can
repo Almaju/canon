@@ -37,7 +37,9 @@ Text => Octets {
         -> Octets
         -> Folded(
             List() -> Octets
-            * (Int * Octets) => Octets { Octets -> Appended(Text -> ByteAt(Octets -> Length -> Sum(1))) }
+            * (Int * Octets) => Octets {
+                Octets -> Appended(Text -> ByteAt(Octets -> Length -> Sum(1)))
+            }
         )
 }
 

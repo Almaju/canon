@@ -14,7 +14,14 @@ AuthMessage * SaltedPassword => ClientProof {
     SaltedPassword
         -> ClientKey
         -> Accumulated
-        -> Xored(SaltedPassword -> ClientKey -> Digest -> Sha256 -> HmacKey -> Hmac(AuthMessage -> Text -> Octets -> HmacMessage))
+        -> Xored(
+            SaltedPassword
+                -> ClientKey
+                -> Digest
+                -> Sha256
+                -> HmacKey
+                -> Hmac(AuthMessage -> Text -> Octets -> HmacMessage)
+        )
         -> Octets
         -> Base64
         -> ClientProof

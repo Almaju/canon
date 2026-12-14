@@ -14,7 +14,9 @@ Backend * Columns * Objects => Result<Rows, PostgresError> {
                 -> Reply?
                 -> Rows(
                     Columns
-                    * Objects -> Appended(Backend.Payload -> Object(Columns)) -> Objects
+                    * Objects
+                        -> Appended(Backend.Payload -> Object(Columns))
+                        -> Objects
                 )
         }
         * 69 {

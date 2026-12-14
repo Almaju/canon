@@ -337,8 +337,28 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // end_i32
                 f.instruction(&Instruction::I32WrapI64);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // start_i32
-                f.instruction(&Instruction::Drop); // drop len
-                                                   // src = ptr + start
+                f.instruction(&Instruction::LocalSet(scope.rlen())); // len
+                // Clamp to the receiver: `0 <= start <= len`, `start <= end <= len`.
+                // A bound past either end keeps what lies inside; none, "".
+                for (value, limit, keep_if) in [
+                    (scope.tmp_i32_b(), None, Instruction::I32GtS),
+                    (scope.tmp_i32_b(), Some(scope.rlen()), Instruction::I32LtS),
+                    (scope.tmp_i32(), Some(scope.rlen()), Instruction::I32LtS),
+                    (scope.tmp_i32(), Some(scope.tmp_i32_b()), Instruction::I32GtS),
+                ] {
+                    let limit = match limit {
+                        Some(local) => Instruction::LocalGet(local),
+                        None => Instruction::I32Const(0),
+                    };
+                    f.instruction(&Instruction::LocalGet(value));
+                    f.instruction(&limit);
+                    f.instruction(&Instruction::LocalGet(value));
+                    f.instruction(&limit);
+                    f.instruction(&keep_if);
+                    f.instruction(&Instruction::Select);
+                    f.instruction(&Instruction::LocalSet(value));
+                }
+                // src = ptr + start
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
                 f.instruction(&Instruction::I32Add);
                 f.instruction(&Instruction::LocalSet(scope.rbool())); // src
