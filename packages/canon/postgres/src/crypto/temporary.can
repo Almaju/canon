@@ -1,0 +1,10 @@
+Temporary = Int
+
+Constant * Rounds => Temporary {
+    Rounds.8
+        -> Sum(Rounds.5 -> Word -> BigSigma1)
+        -> Sum(Rounds.5 -> Choice(Rounds.6 * Rounds.7))
+        -> Sum(Constant)
+        -> Sum(Rounds.9)
+        -> BitAnd(4294967295)
+}

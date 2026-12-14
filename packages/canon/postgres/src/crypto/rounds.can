@@ -1,0 +1,62 @@
+Rounds = Int^24
+
+Chunk * Digest => Rounds {
+    Digest.1
+        -> Rounds(
+            Digest.2
+            * Digest.3
+            * Digest.4
+            * Digest.5
+            * Digest.6
+            * Digest.7
+            * Digest.8
+            * Chunk -> Word(Index(1))
+            * Chunk -> Word(Index(2))
+            * Chunk -> Word(Index(3))
+            * Chunk -> Word(Index(4))
+            * Chunk -> Word(Index(5))
+            * Chunk -> Word(Index(6))
+            * Chunk -> Word(Index(7))
+            * Chunk -> Word(Index(8))
+            * Chunk -> Word(Index(9))
+            * Chunk -> Word(Index(10))
+            * Chunk -> Word(Index(11))
+            * Chunk -> Word(Index(12))
+            * Chunk -> Word(Index(13))
+            * Chunk -> Word(Index(14))
+            * Chunk -> Word(Index(15))
+            * Chunk -> Word(Index(16))
+        )
+}
+
+Constant * Rounds => Rounds {
+    Rounds
+        -> Temporary(Constant)
+        -> Sum(Rounds -> Mixed)
+        -> BitAnd(4294967295)
+        -> Rounds(
+            Rounds.1
+            * Rounds.2
+            * Rounds.3
+            * Rounds.4 -> Sum(Rounds -> Temporary(Constant)) -> BitAnd(4294967295)
+            * Rounds.5
+            * Rounds.6
+            * Rounds.7
+            * Rounds.10
+            * Rounds.11
+            * Rounds.12
+            * Rounds.13
+            * Rounds.14
+            * Rounds.15
+            * Rounds.16
+            * Rounds.17
+            * Rounds.18
+            * Rounds.19
+            * Rounds.20
+            * Rounds.21
+            * Rounds.22
+            * Rounds.23
+            * Rounds.24
+            * Rounds -> Expanded
+        )
+}

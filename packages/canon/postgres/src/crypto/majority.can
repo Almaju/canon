@@ -1,0 +1,8 @@
+Majority = Int
+
+Int^3 => Majority {
+    Int.1
+        -> BitAnd(Int.2)
+        -> BitXor(Int.1 -> BitAnd(Int.3))
+        -> BitXor(Int.2 -> BitAnd(Int.3))
+}

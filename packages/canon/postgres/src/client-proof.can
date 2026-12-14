@@ -1,0 +1,23 @@
+Accumulated <- crypto
+Base64 <- crypto
+Digest <- crypto
+Hmac <- crypto
+HmacKey <- crypto
+HmacMessage <- crypto
+Octets <- crypto
+SaltedPassword <- crypto
+Sha256 <- crypto
+Text <- crypto
+Xored <- crypto
+
+AuthMessage * SaltedPassword => ClientProof {
+    SaltedPassword
+        -> ClientKey
+        -> Accumulated
+        -> Xored(SaltedPassword -> ClientKey -> Digest -> Sha256 -> HmacKey -> Hmac(AuthMessage -> Text -> Octets -> HmacMessage))
+        -> Octets
+        -> Base64
+        -> ClientProof
+}
+
+ClientProof = Base64

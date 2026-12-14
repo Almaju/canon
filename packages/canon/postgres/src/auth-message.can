@@ -1,0 +1,5 @@
+AuthMessage = String
+
+Nonce * ServerFirst => AuthMessage {
+    `n=,r={Nonce},{ServerFirst},c=biws,r={ServerFirst -> Attribute(AttributeName("r="))}`
+}

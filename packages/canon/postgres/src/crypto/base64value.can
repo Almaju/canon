@@ -1,0 +1,28 @@
+Base64Value = Int
+
+Int => Base64Value {
+    Int -> Ge(97) -> (
+        * False {
+            Int -> Ge(65) -> (
+                * False {
+                    Int -> Ge(48) -> (
+                        * False {
+                            Int -> Eq(43) -> (
+                                * False { 63 }
+                                * True { 62 }
+                            )
+                        }
+                        * True {
+                            Int -> Eq(61) -> (
+                                * False { Int -> Sum(4) }
+                                * True { 0 }
+                            )
+                        }
+                    )
+                }
+                * True { Int -> Difference(65) }
+            )
+        }
+        * True { Int -> Difference(71) }
+    )
+}

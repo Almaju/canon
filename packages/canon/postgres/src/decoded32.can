@@ -1,0 +1,8 @@
+Offset * String => Decoded32 {
+    Offset
+        -> Decoded16(String)
+        -> ShiftedLeft(16)
+        -> BitOr(Offset -> Sum(2) -> Offset -> Decoded16(String))
+}
+
+Decoded32 = Int

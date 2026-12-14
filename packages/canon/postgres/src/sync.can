@@ -1,0 +1,5 @@
+Sync = Frame
+
+Unit => Sync {
+    Payload("") -> Frame(Tag(83))
+}
