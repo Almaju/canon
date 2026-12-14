@@ -85,7 +85,7 @@ impl<'m> WasmGen<'m> {
 
         // Literal-pattern dispatch on a String / Int scrutinee: an
         // equality-compare chain instead of a discriminant switch.
-        if arms.iter().any(|a| a.literal.is_some()) {
+        if arms.iter().any(|a| !a.literals.is_empty()) {
             return self.emit_literal_dispatch(scrut_ty, arms, &arm_result_ty, scope, f);
         }
 
@@ -94,7 +94,7 @@ impl<'m> WasmGen<'m> {
         // arm's pattern name (the checker guarantees the pattern names
         // the scrutinee's type).
         if let [arm] = arms {
-            if arm.literal.is_none() && !self.arm_is_variant_arm(arm, &scrut_ty) {
+            if arm.literals.is_empty() && !self.arm_is_variant_arm(arm, &scrut_ty) {
                 return self.emit_binding_dispatch(scrut_ty, arm, &arm_result_ty, scope, f);
             }
         }
@@ -366,8 +366,8 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let catch_all = arms.iter().find(|a| a.literal.is_none());
-        let lit_arms: Vec<&MatchArm> = arms.iter().filter(|a| a.literal.is_some()).collect();
+        let catch_all = arms.iter().find(|a| a.literals.is_empty());
+        let lit_arms: Vec<&MatchArm> = arms.iter().filter(|a| !a.literals.is_empty()).collect();
 
         let mut bound_names: Vec<String> = Vec::new();
         if let Some(arm) = catch_all {
@@ -394,19 +394,24 @@ impl<'m> WasmGen<'m> {
                     .insert(n.clone(), (scope.lit_scrut_ptr(), scrut_ty.clone()));
             }
             for arm in &lit_arms {
-                match &arm.literal {
-                    Some(ArmLiteral::Str(value)) => {
-                        let (lptr, llen) = self.strings.intern(value);
-                        f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr()));
-                        f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr() + 1));
-                        f.instruction(&Instruction::I32Const(lptr as i32));
-                        f.instruction(&Instruction::I32Const(llen as i32));
-                        self.emit_str_eq(scope, f);
+                for (i, literal) in arm.literals.iter().enumerate() {
+                    match literal {
+                        ArmLiteral::Str(value) => {
+                            let (lptr, llen) = self.strings.intern(value);
+                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr()));
+                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr() + 1));
+                            f.instruction(&Instruction::I32Const(lptr as i32));
+                            f.instruction(&Instruction::I32Const(llen as i32));
+                            self.emit_str_eq(scope, f);
+                        }
+                        // Kind mismatch is a checker error; emit a
+                        // never-taken link so the chain stays well-formed.
+                        ArmLiteral::Int(_) => {
+                            f.instruction(&Instruction::I32Const(0));
+                        }
                     }
-                    // Kind mismatch is a checker error; emit a
-                    // never-taken link so the chain stays well-formed.
-                    _ => {
-                        f.instruction(&Instruction::I32Const(0));
+                    if i > 0 {
+                        f.instruction(&Instruction::I32Or);
                     }
                 }
                 f.instruction(&Instruction::If(BlockType::Empty));
@@ -432,14 +437,19 @@ impl<'m> WasmGen<'m> {
                     .insert(n.clone(), (scope.lit_scrut_i64(), scrut_ty.clone()));
             }
             for arm in &lit_arms {
-                match &arm.literal {
-                    Some(ArmLiteral::Int(v)) => {
-                        f.instruction(&Instruction::LocalGet(scope.lit_scrut_i64()));
-                        f.instruction(&Instruction::I64Const(*v));
-                        f.instruction(&Instruction::I64Eq);
+                for (i, literal) in arm.literals.iter().enumerate() {
+                    match literal {
+                        ArmLiteral::Int(v) => {
+                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_i64()));
+                            f.instruction(&Instruction::I64Const(*v));
+                            f.instruction(&Instruction::I64Eq);
+                        }
+                        ArmLiteral::Str(_) => {
+                            f.instruction(&Instruction::I32Const(0));
+                        }
                     }
-                    _ => {
-                        f.instruction(&Instruction::I32Const(0));
+                    if i > 0 {
+                        f.instruction(&Instruction::I32Or);
                     }
                 }
                 f.instruction(&Instruction::If(BlockType::Empty));

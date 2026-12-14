@@ -263,7 +263,17 @@ impl<'m> WasmGen<'m> {
                                         .get(&(Some(cand), name.to_string()))
                                         .cloned()
                                 });
-                        if let Some(info) = info {
+                        // A repetition given all its components builds
+                        // itself, beside a member of another arity
+                        // (`Seed -> Pair(seed)` inside `Seed => Pair`).
+                        let builds_repeat = |info: &FuncInfo| {
+                            info.input_types.len() != flat.len()
+                                && matches!(
+                                    self.type_defs.get(name),
+                                    Some(TypeExpr::Repeat { count, .. }) if *count as usize == flat.len()
+                                )
+                        };
+                        if let Some(info) = info.filter(|i| !builds_repeat(i)) {
                             // Compile the first arg (this becomes the
                             // receiver) and dispatch with the rest.
                             let _ = self.compile_expr(&flat[0], scope, f);
@@ -395,7 +405,8 @@ impl<'m> WasmGen<'m> {
             // Difference(1)` is an `Int` (the checker's
             // `expr_type_name_in_scope` agrees), so binding it to a
             // `Width` slot takes a relabel.
-            "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" => self
+            "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd" | "BitOr"
+            | "BitXor" | "ShiftedLeft" | "ShiftedRight" => self
                 .infer_ctor_arg_type_name(receiver)
                 .map(|r| self.resolve_repr(&r))
                 .and_then(|repr| match repr {
@@ -415,11 +426,16 @@ impl<'m> WasmGen<'m> {
             Expr::FieldAccess { field, .. } if crate::ast::is_type_name(&field.name) => {
                 Some(field.name.clone())
             }
-            // A repetition component (`Limbs.1`) is one `Limbs`.
+            // A repetition component (`Limbs.1` of `Limbs^2`) is one
+            // `Limbs`; of a named repetition (`Digest.1` of `Digest =
+            // Int^8`), one of its element.
             Expr::FieldAccess {
                 receiver, field, ..
             } if field.name.parse::<u64>().is_ok() => match receiver.as_ref() {
-                Expr::Ident(id) => Some(id.name.clone()),
+                Expr::Ident(id) => match self.type_defs.get(&id.name) {
+                    Some(TypeExpr::Repeat { ty, .. }) => named_type_name(ty),
+                    _ => Some(id.name.clone()),
+                },
                 _ => None,
             },
             // A method chain's static type comes from the callee's
@@ -1237,6 +1253,57 @@ impl<'m> WasmGen<'m> {
 
         // ── Result ────────────────────────────────────────────────────
         // The bottom-most base copy is still on the stack.
+        Ty::NamedPtr(product_name.to_string())
+    }
+
+    /// `scan -> Scan(prev)`: a copy of the receiver with each value
+    /// stored over the field its type selects (exactly, else through its
+    /// base, as `build_product_value` binds). The copy is made word by
+    /// word before any replacement runs, so a nested allocation in a
+    /// replacement can't disturb it; the stores then go through address
+    /// copies pre-pushed on the operand stack.
+    pub(super) fn rebuild_product(
+        &mut self,
+        product_name: &str,
+        receiver: &Expr,
+        replacements: &[Expr],
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Ty {
+        let layout = self.product_field_layout(product_name);
+        let total_size: u32 = layout
+            .iter()
+            .map(|(_, repr, _)| repr_byte_size(repr))
+            .sum::<u32>()
+            .max(4);
+        self.compile_expr(receiver, scope, f);
+        f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+        f.instruction(&Instruction::I32Const(total_size as i32));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
+        for word in (0..total_size).step_by(4) {
+            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+            f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
+            f.instruction(&Instruction::I32Load(mem_arg(word as u64, 2)));
+            f.instruction(&Instruction::I32Store(mem_arg(word as u64, 2)));
+        }
+        for _ in 0..=replacements.len() {
+            f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+        }
+        for value in replacements {
+            let value_name = self.infer_ctor_arg_type_name(value).unwrap_or_default();
+            let (_, repr, offset) = [2u8, 1u8]
+                .iter()
+                .find_map(|&threshold| {
+                    layout.iter().find(|(field, _, _)| {
+                        self.field_match_score(&value_name, field) == threshold
+                    })
+                })
+                .cloned()
+                .expect("the checker binds each replacement to a field");
+            self.compile_expr(value, scope, f);
+            self.store_payload_at_offset(offset, &repr, scope, f);
+        }
         Ty::NamedPtr(product_name.to_string())
     }
 

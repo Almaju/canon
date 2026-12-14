@@ -1,0 +1,61 @@
+ContainsFindsTextAnywhere = TestResult
+
+ContainsMissesAbsentText = TestResult
+
+EndsWithChecksTheLastBytes = TestResult
+
+LongerPatternNeverMatches = TestResult
+
+StartsWithChecksTheFirstBytes = TestResult
+
+Unit => ContainsFindsTextAnywhere {
+    "fn main() { unsafe { } }"
+        -> Contains("unsafe")
+        -> TestResult
+}
+
+Unit => ContainsMissesAbsentText {
+    "fn main() { }"
+        -> Contains("unsafe")
+        -> Not
+        -> TestResult
+}
+
+Unit => EndsWithChecksTheLastBytes {
+    "lib.py"
+        -> EndsWith(".py")
+        -> And("lib.py" -> EndsWith(".rs") -> Not)
+        -> TestResult
+}
+
+Unit => LongerPatternNeverMatches {
+    "#"
+        -> StartsWith("#!")
+        -> Or("#" -> EndsWith("!#"))
+        -> Or("#" -> Contains("##"))
+        -> Not
+        -> TestResult
+}
+
+Unit => StartsWithChecksTheFirstBytes {
+    "# title"
+        -> StartsWith("#")
+        -> And("# title" -> StartsWith("title") -> Not)
+        -> TestResult
+}
+
+TrimmedDropsSurroundingBlanks = TestResult
+
+TrimmedOfBlanksIsEmpty = TestResult
+
+Unit => TrimmedDropsSurroundingBlanks {
+    Trimmed(" \t# title \n")
+        -> Eq("# title")
+        -> TestResult
+}
+
+Unit => TrimmedOfBlanksIsEmpty {
+    Trimmed(" \n ")
+        -> Eq("")
+        -> TestResult
+}

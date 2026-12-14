@@ -1,3 +1,30 @@
+BitAndKeepsBitsSetInBoth = TestResult
+
+Unit => BitAndKeepsBitsSetInBoth {
+    12
+        -> BitAnd(10)
+        -> Eq(8)
+        -> TestResult
+}
+
+BitOrKeepsBitsSetInEither = TestResult
+
+Unit => BitOrKeepsBitsSetInEither {
+    12
+        -> BitOr(10)
+        -> Eq(14)
+        -> TestResult
+}
+
+BitXorKeepsBitsSetInOne = TestResult
+
+Unit => BitXorKeepsBitsSetInOne {
+    12
+        -> BitXor(10)
+        -> Eq(6)
+        -> TestResult
+}
+
 DifferenceSubtracts = TestResult
 
 Unit => DifferenceSubtracts {
@@ -76,6 +103,25 @@ Unit => QuotientDivides {
     20
         -> Quotient(4)
         -> Eq(5)
+        -> TestResult
+}
+
+ShiftedLeftMultipliesByPowersOfTwo = TestResult
+
+Unit => ShiftedLeftMultipliesByPowersOfTwo {
+    3
+        -> ShiftedLeft(4)
+        -> Eq(48)
+        -> TestResult
+}
+
+ShiftedRightKeepsTheSign = TestResult
+
+Unit => ShiftedRightKeepsTheSign {
+    0
+        -> Difference(48)
+        -> ShiftedRight(4)
+        -> Eq(0 -> Difference(3))
         -> TestResult
 }
 

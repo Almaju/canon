@@ -1321,32 +1321,17 @@ impl Parser {
         // (equality dispatch on a `String` / `Int` scrutinee). The
         // `param_ty` records the matching primitive type name so every
         // type-shaped consumer of the arm stays well-formed.
-        let (param_ty, literal) = match self.peek().kind {
-            TokenKind::StringLit => {
-                let tok = self.advance();
-                (
-                    TypeExpr::Named {
-                        name: "String".to_string(),
-                        generics: Vec::new(),
-                        span: tok.span,
-                    },
-                    Some(ArmLiteral::Str(tok.lexeme.clone())),
-                )
-            }
-            TokenKind::IntLit => {
-                let tok = self.advance().clone();
-                let value: i64 = tok.lexeme.parse().map_err(|_| CanonError::ParseError {
-                    message: format!("invalid integer literal `{}`", tok.lexeme),
-                    span: tok.span,
-                })?;
-                (
-                    TypeExpr::Named {
-                        name: "Int".to_string(),
-                        generics: Vec::new(),
-                        span: tok.span,
-                    },
-                    Some(ArmLiteral::Int(value)),
-                )
+        let (param_ty, literals) = match self.peek().kind {
+            TokenKind::StringLit | TokenKind::IntLit => {
+                let first = self.parse_arm_literal()?;
+                let mut literals = vec![first.1];
+                // `* "a" + "b" { … }`: several literals share one arm,
+                // joined by the union's `+`.
+                while self.check(TokenKind::Plus) {
+                    self.advance();
+                    literals.push(self.parse_arm_literal()?.1);
+                }
+                (first.0, literals)
             }
             TokenKind::LParen => {
                 return Err(CanonError::ParseError {
@@ -1358,7 +1343,7 @@ impl Parser {
             }
             // Parse the single variant type — may have generics:
             // Err<String>, Ok<Int>, Branch
-            _ => (self.parse_type_atom()?, None),
+            _ => (self.parse_type_atom()?, Vec::new()),
         };
         // The arm type is elidable when context supplies it: an arm in
         // return position whose type is the enclosing declaration's
@@ -1376,11 +1361,39 @@ impl Parser {
         let end = self.previous_span();
         Ok(MatchArm {
             param_ty,
-            literal,
+            literals,
             return_ty,
             body,
             span: span_join(start, end),
         })
+    }
+
+    /// One literal of a literal arm's pattern, with the primitive type it
+    /// matches (`String` / `Int`).
+    fn parse_arm_literal(&mut self) -> Result<(TypeExpr, ArmLiteral)> {
+        let tok = self.advance().clone();
+        let (name, literal) = match tok.kind {
+            TokenKind::StringLit => ("String", ArmLiteral::Str(tok.lexeme.clone())),
+            TokenKind::IntLit => {
+                let value: i64 = tok.lexeme.parse().map_err(|_| CanonError::ParseError {
+                    message: format!("invalid integer literal `{}`", tok.lexeme),
+                    span: tok.span,
+                })?;
+                ("Int", ArmLiteral::Int(value))
+            }
+            _ => {
+                return Err(CanonError::ParseError {
+                    message: "expected a literal after `+` in a dispatch arm".to_string(),
+                    span: tok.span,
+                })
+            }
+        };
+        let ty = TypeExpr::Named {
+            name: name.to_string(),
+            generics: Vec::new(),
+            span: tok.span,
+        };
+        Ok((ty, literal))
     }
 
     /// After a syntax error, skip tokens until the parser reaches a

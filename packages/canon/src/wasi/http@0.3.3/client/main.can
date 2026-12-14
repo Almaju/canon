@@ -1,5 +1,5 @@
-Sent = String
+Exchanged = String
 
-Authority * Body * Method * PathWithQuery * RequestHeaders * Scheme => Result<Sent, HttpError> {
+Authority * Body * Method * PathWithQuery * RequestHeaders * Scheme => Result<Exchanged, HttpError> {
     "send"
 }

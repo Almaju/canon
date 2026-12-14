@@ -58,16 +58,19 @@ Username = String
   order alphabetically when every input carries its type syntactically
   (a tagged construction, a typed reference). Where two fields share an
   underlying type (`Key = String` and `Value = String` in
-  `Node = Key * Rest * Value`), tag the values with the newtype --
+  `Node = Height * Key * Left * Right * Value`), tag the values with the newtype --
   `Node(Key("k") * Value("v") * ...)` -- so each still selects its field.
   When types alone cannot decide -- two untagged values competing for
   fields that share an underlying type -- the construction is a
   **compile error** naming the fields to tag: written order never
   silently carries the meaning. A single untagged value stays legal
   when its field is forced (every other same-base field is already
-  bound by an exact match), which is the shape recursive builders use
-  (`Node(String * Value)` inside `map.can`, where the piped `Key` and
-  the exact `Value` leave one slot).
+  bound by an exact match).
+- **A product piped into its own type is rebuilt.** `scan -> Scan(Prev("q"))`
+  is `scan` with its `Prev` replaced and every other field kept: each value
+  replaces the field its type selects, by the same rule as construction. A
+  value that selects no field, or two values selecting one, is a compile
+  error.
 
 ## Newtypes
 
@@ -231,9 +234,10 @@ There is no user-visible `Box<T>`; the compiler chooses the indirection.
 
 The stdlib's `Map` and `Set` (`canon/Map`, `canon/Set`) are
 recursive unions in exactly this shape -- `Map<K, V> = Empty +
-Node<K, V>` with `Node<K, V> = Key<K> * Rest<K, V> * Value<V>` and
-`Rest<K, V> = Map<K, V>` -- and double as reference code for the
-pattern.
+Node<K, V>` with `Node<K, V> = Height * Key<K> * Left<K, V> *
+Right<K, V> * Value<V>` and `Left<K, V> = Map<K, V>` (likewise
+`Right`), a balanced binary tree -- and double as reference code for
+the pattern.
 
 ## Validated Constructors
 

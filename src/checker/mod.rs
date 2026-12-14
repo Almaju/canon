@@ -1387,12 +1387,15 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             if func.name.name != "Self" || crate::ast::message_shape(func).is_some() {
                 continue;
             }
-            // `T^N` binds positionally — never by type.
+            // `T^N` binds positionally — never by type — but still
+            // makes the family a choice (`String^2 => StartsWith` beside
+            // `Prefixes * String => StartsWith`).
             if func
                 .params
                 .iter()
                 .any(|p| matches!(&p.ty, TypeExpr::Repeat { .. }))
             {
+                ctor_ambiguous.insert(recv.name.clone());
                 continue;
             }
             let mut components: Vec<String> = Vec::new();
@@ -2868,7 +2871,7 @@ fn check_literal_dispatch(
             span,
         });
     }
-    if !arms.iter().any(|a| a.literal.is_none()) {
+    if !arms.iter().any(|a| a.literals.is_empty()) {
         errors.push(CanonError::CheckError {
             message: format!(
                 "literal dispatch must end with a catch-all arm `({})`: \
@@ -2884,45 +2887,42 @@ fn check_literal_dispatch(
     }
     for (i, arm) in arms.iter().enumerate() {
         check_type_expr(&arm.return_ty, symbols, &generic_scope, errors);
-        match &arm.literal {
-            Some(ArmLiteral::Str(_)) if scrutinee_known && base == "Int" => {
-                errors.push(CanonError::CheckError {
-                    message: "string literal arm on an `Int` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(ArmLiteral::Int(_)) if scrutinee_known && base == "String" => {
-                errors.push(CanonError::CheckError {
-                    message: "integer literal arm on a `String` scrutinee".to_string(),
-                    span: arm.span,
-                });
-            }
-            Some(_) => {}
-            None => {
-                if i != arms.len() - 1 {
-                    errors.push(CanonError::CheckError {
-                        message: "the catch-all arm must be the last arm of a literal dispatch"
-                            .to_string(),
-                        span: arm.span,
-                    });
+        for literal in &arm.literals {
+            let message = match literal {
+                ArmLiteral::Str(_) if scrutinee_known && base == "Int" => {
+                    "string literal arm on an `Int` scrutinee"
                 }
-                check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
-                if let TypeExpr::Named {
-                    name, span: pspan, ..
-                } = &arm.param_ty
-                {
-                    if scrutinee_known
-                        && name != scrutinee_ty
-                        && symbols.resolve_alias(name) != base
-                    {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "catch-all arm `({})` does not match the scrutinee type `{}`",
-                                name, scrutinee_ty
-                            ),
-                            span: *pspan,
-                        });
-                    }
+                ArmLiteral::Int(_) if scrutinee_known && base == "String" => {
+                    "integer literal arm on a `String` scrutinee"
+                }
+                _ => continue,
+            };
+            errors.push(CanonError::CheckError {
+                message: message.to_string(),
+                span: arm.span,
+            });
+        }
+        if arm.literals.is_empty() {
+            if i != arms.len() - 1 {
+                errors.push(CanonError::CheckError {
+                    message: "the catch-all arm must be the last arm of a literal dispatch"
+                        .to_string(),
+                    span: arm.span,
+                });
+            }
+            check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
+            if let TypeExpr::Named {
+                name, span: pspan, ..
+            } = &arm.param_ty
+            {
+                if scrutinee_known && name != scrutinee_ty && symbols.resolve_alias(name) != base {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "catch-all arm `({})` does not match the scrutinee type `{}`",
+                            name, scrutinee_ty
+                        ),
+                        span: *pspan,
+                    });
                 }
             }
         }
@@ -2943,55 +2943,54 @@ fn check_literal_dispatch(
             check_expr(expr, &inner_scope, symbols, errors);
         }
     }
-    // Canonical order + no duplicates among the literal arms. Because
-    // order is enforced, a duplicate always ends up adjacent in valid
-    // code, so the windowed comparison covers both rules.
-    let lits: Vec<(&ArmLiteral, crate::error::Span)> = arms
-        .iter()
-        .filter_map(|a| a.literal.as_ref().map(|l| (l, a.span)))
-        .collect();
-    for w in lits.windows(2) {
-        let (prev, _) = &w[0];
-        let (next, nspan) = &w[1];
-        match (prev, next) {
-            (ArmLiteral::Str(a), ArmLiteral::Str(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `\"{}\"` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
+    // Canonical order + no duplicates: the literals of an arm ascend,
+    // the arms ascend by their first literal, and no literal appears
+    // twice in the dispatch.
+    let key = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => (*v, String::new()),
+        ArmLiteral::Str(s) => (0, s.clone()),
+    };
+    let spell = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(v) => v.to_string(),
+        ArmLiteral::Str(s) => format!("\"{s}\""),
+    };
+    let order = |l: &ArmLiteral| match l {
+        ArmLiteral::Int(_) => "ascending",
+        ArmLiteral::Str(_) => "alphabetical",
+    };
+    let mut seen: HashSet<(i64, String)> = HashSet::new();
+    let mut previous_first: Option<&ArmLiteral> = None;
+    for arm in arms.iter().filter(|a| !a.literals.is_empty()) {
+        for (i, literal) in arm.literals.iter().enumerate() {
+            if !seen.insert(key(literal)) {
+                errors.push(CanonError::CheckError {
+                    message: format!("duplicate literal arm `{}` in dispatch", spell(literal)),
+                    span: arm.span,
+                });
+                continue;
+            }
+            let before = if i == 0 {
+                previous_first
+            } else {
+                arm.literals.get(i - 1)
+            };
+            if let Some(before) = before {
+                if std::mem::discriminant(before) == std::mem::discriminant(literal)
+                    && key(literal) < key(before)
+                {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "literal dispatch arms must be in alphabetical order: \
-                             `\"{}\"` should come before `\"{}\"`",
-                            b, a
+                            "literal dispatch arms must be in {} order: `{}` should come before `{}`",
+                            order(literal),
+                            spell(literal),
+                            spell(before)
                         ),
-                        span: *nspan,
+                        span: arm.span,
                     });
                 }
             }
-            (ArmLiteral::Int(a), ArmLiteral::Int(b)) => {
-                if b == a {
-                    errors.push(CanonError::CheckError {
-                        message: format!("duplicate literal arm `{}` in dispatch", b),
-                        span: *nspan,
-                    });
-                } else if b < a {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "literal dispatch arms must be in ascending order: \
-                             `{}` should come before `{}`",
-                            b, a
-                        ),
-                        span: *nspan,
-                    });
-                }
-            }
-            // Mixed literal kinds: already reported against the
-            // scrutinee kind above.
-            _ => {}
         }
+        previous_first = arm.literals.first();
     }
 }
 
@@ -3452,7 +3451,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     let relabel = product != method.name
                         && args.is_empty()
                         && widens_to(&recv_ty, &product, symbols);
-                    if !relabel {
+                    if !relabel && !is_product_rebuild(&recv_ty, &method.name, args, symbols) {
                         check_product_construction_arity(
                             &method.name,
                             &field_types,
@@ -3671,7 +3670,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         symbols.ctor_components.get(&method.name).cloned(),
                     ),
                 };
-                if let Some(field_types) = components {
+                if is_product_rebuild(&recv_ty, &method.name, args, symbols) {
+                    check_product_rebuild(&method.name, args, symbols, *span, errors);
+                } else if let Some(field_types) = components {
                     let mut ctor_args: Vec<&Expr> = vec![receiver.as_ref()];
                     match args.as_slice() {
                         [Expr::ProductValue { fields, .. }] => ctor_args.extend(fields.iter()),
@@ -3717,7 +3718,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // scrutinee, `* (404) -> …` on an Int) has its own rules —
             // mandatory trailing catch-all, canonical literal order,
             // no duplicates — and skips the union-variant machinery.
-            if arms.iter().any(|a| a.literal.is_some()) {
+            if arms.iter().any(|a| !a.literals.is_empty()) {
                 check_literal_dispatch(arms, &scrutinee_ty, scope, symbols, errors, *span);
                 return;
             }
@@ -3736,7 +3737,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     ..
                 } = &arm.param_ty
                 {
-                    if arm.literal.is_none()
+                    if arm.literals.is_empty()
                         && !symbols.variant_of.contains_key(pattern_name.as_str())
                     {
                         let generic_scope: HashSet<String> = HashSet::new();
@@ -4199,9 +4200,8 @@ fn check_builtin_args(
         }
     };
     match (root, canonical, args) {
-        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a]) => {
-            expect(a, root, errors)
-        }
+        ("Int" | "Float", "add" | "sub" | "mul" | "div" | "rem" | "eq" | "lt", [a])
+        | ("Int", "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr", [a]) => expect(a, root, errors),
         ("String", "concat" | "eq" | "lt", [a]) => expect(a, "String", errors),
         ("String", "byteAt", [a])
         | ("List", "take" | "skip" | "get", [a])
@@ -4783,6 +4783,12 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     {
         return true;
     }
+    if receiver_ty == "Int"
+        && matches!(method, "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr")
+        && arg_count == 1
+    {
+        return true;
+    }
     if receiver_ty == "String"
         && matches!(
             (method, arg_count),
@@ -5012,6 +5018,61 @@ fn check_product_construction_types(
                 span,
             });
         }
+    }
+}
+
+/// `scan -> Scan(prev)`: a product piped into its own type with some
+/// of its fields is the product with those fields replaced, the rest
+/// carried over from the receiver.
+fn is_product_rebuild(recv_ty: &str, product: &str, args: &[Expr], symbols: &SymbolTable) -> bool {
+    !args.is_empty()
+        && recv_ty == product
+        && symbols
+            .product_fields
+            .get(product)
+            .is_some_and(|fields| fields.len() >= 2)
+}
+
+/// Each value handed to a rebuild replaces the one field its type
+/// selects: exactly, or through its base when no field matches exactly.
+fn check_product_rebuild(
+    product: &str,
+    args: &[Expr],
+    symbols: &SymbolTable,
+    span: Span,
+    errors: &mut Vec<CanonError>,
+) {
+    let fields = symbols.product_fields[product].clone();
+    let mut replaced: Vec<&str> = Vec::new();
+    for arg in flatten_product_args(args) {
+        let value_ty = expr_type_name_in_scope(arg, symbols);
+        if value_ty == "<unknown>" {
+            continue;
+        }
+        let matches = |threshold: u8| -> Vec<&str> {
+            fields
+                .iter()
+                .filter(|f| product_field_match_score(symbols, &value_ty, f) >= threshold)
+                .map(String::as_str)
+                .collect()
+        };
+        let exact = matches(2);
+        let candidates = if exact.is_empty() { matches(1) } else { exact };
+        let message = match candidates.as_slice() {
+            [] => format!("cannot rebuild `{product}`: `{value_ty}` is not one of its fields"),
+            [field] if replaced.contains(field) => {
+                format!("cannot rebuild `{product}`: `{field}` is replaced twice")
+            }
+            [field] => {
+                replaced.push(field);
+                continue;
+            }
+            several => format!(
+                "cannot rebuild `{product}`: a `{value_ty}` could replace `{}`; tag it with the field's newtype",
+                several.join("` or `")
+            ),
+        };
+        errors.push(CanonError::CheckError { message, span });
     }
 }
 
@@ -5508,7 +5569,10 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "print") | ("Int", "print") | ("Float", "print") | ("Bool", "print") => {
             "Unit".to_string()
         }
-        ("Int", "add" | "sub" | "mul" | "div" | "rem") => "Int".to_string(),
+        (
+            "Int",
+            "add" | "sub" | "mul" | "div" | "rem" | "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr",
+        ) => "Int".to_string(),
         ("Float", "Int") => "Int".to_string(),
         ("Int", "Float") => "Float".to_string(),
         ("Float", "add" | "sub" | "mul" | "div" | "rem") => "Float".to_string(),

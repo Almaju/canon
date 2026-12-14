@@ -1,3 +1,3 @@
-files: packages/canon/src/fs/contents.can packages/canon/src/fs/file.can packages/canon/src/fs/folder.can packages/canon/src/fs/path.can folders:
-files: folders: packages/canon/src/wasi/cli@0.3.3 packages/canon/src/wasi/clocks@0.3.3 packages/canon/src/wasi/filesystem@0.3.3 packages/canon/src/wasi/http@0.3.3
+files: tests/fixtures/folder/a.txt tests/fixtures/folder/b.txt folders: tests/fixtures/folder/inner
+files: tests/fixtures/folder/inner/c.txt folders:
 no-entry
