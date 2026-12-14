@@ -1,10 +1,10 @@
+Article = String
+
 Dark = Unit
 
 DispatchSelectsDarkArm = TestResult
 
 DispatchSelectsLightArm = TestResult
-
-Light = Unit
 
 Unit => DispatchSelectsDarkArm {
     Dark() -> (
@@ -13,11 +13,39 @@ Unit => DispatchSelectsDarkArm {
     )
 }
 
-Mode = Dark + Light
+Light = Unit
 
 Unit => DispatchSelectsLightArm {
     Light() -> (
         * Dark { Err() }
         * Light { Ok() }
+    )
+}
+
+LiteralArmFallsThroughToTheCatchAll = TestResult
+
+LiteralArmMatchesAnyOfItsLiterals = TestResult
+
+Mode = Dark + Light
+
+Unit => LiteralArmFallsThroughToTheCatchAll {
+    Article("Bevy")
+        -> Vowel
+        -> Not
+        -> TestResult
+}
+
+Vowel = Bool
+
+Unit => LiteralArmMatchesAnyOfItsLiterals {
+    Article("Abstract")
+        -> Vowel
+        -> TestResult
+}
+
+Article => Vowel {
+    Article -> (
+        * "Absolute" + "Abstract" + "Action" { True() }
+        * String { False() }
     )
 }

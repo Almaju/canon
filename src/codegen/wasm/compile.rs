@@ -1602,6 +1602,15 @@ impl<'m> WasmGen<'m> {
             // (`build_http_response`) regardless of its checker binding,
             // so route the piped form there too.
             || (self.http_mode && method == "Response");
+        if builds_product && self.infer_ctor_arg_type_name(receiver).as_deref() == Some(method) {
+            let replacements = match args {
+                [Expr::ProductValue { fields, .. }] => fields.as_slice(),
+                _ => args,
+            };
+            if !replacements.is_empty() {
+                return self.rebuild_product(method, receiver, replacements, scope, f);
+            }
+        }
         if is_ctor_name {
             let mut ctor_inputs = vec![receiver.clone()];
             match args {

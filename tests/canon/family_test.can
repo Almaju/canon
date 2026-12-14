@@ -1,0 +1,30 @@
+FamilyPicksTheMemberTheFirstInputSelects = TestResult
+
+FamilyRepetitionMemberStillReachable = TestResult
+
+Marks = List<String>
+
+Matched = Bool
+
+Unit => FamilyPicksTheMemberTheFirstInputSelects {
+    List("a")
+        -> Marks
+        -> Matched("b")
+        -> TestResult
+}
+
+Unit => FamilyRepetitionMemberStillReachable {
+    "a"
+        -> Matched("a")
+        -> TestResult
+}
+
+Marks * String => Matched {
+    Marks
+        -> Length
+        -> Eq(1)
+}
+
+String^2 => Matched {
+    String.1 -> Eq(String.2)
+}

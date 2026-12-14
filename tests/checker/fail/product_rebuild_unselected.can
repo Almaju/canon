@@ -1,0 +1,17 @@
+Hits = Int
+
+Mode = String
+
+Prev = String
+
+Scan = Hits * Mode * Prev
+
+Unit => Program {
+    Hits(1)
+        -> Scan(Mode("a") * Prev("p"))
+        -> Scan("z")
+        -> Scan(Hits(3) * Hits(4))
+        -> Hits
+        -> Print
+    Ok()
+}

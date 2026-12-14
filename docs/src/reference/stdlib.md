@@ -240,9 +240,33 @@ Unit => Program {
 `List<String>` (both `= String`, so the separator is tagged); adjacent
 separators leave an empty element, and a string with no separator is a
 one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`Substring`; a long input is halved at a separator near its middle and
+`ByteAt` and `Substring`; a long input is halved at a separator near its middle and
 each half split on its own, so a 600 KB source file costs a few
 `O(n log n)` copies rather than a quadratic one.
+
+## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
+
+```canon
+Unit => Program {
+    Trimmed("  # title  ") -> (
+        * Trimmed => Unit {
+            Trimmed
+                -> StartsWith("#")
+                -> And(Trimmed -> EndsWith("title"))
+                -> And(Trimmed -> Contains(" "))
+                -> String
+                -> Print
+        }
+    )
+    Ok()
+}
+```
+
+`text -> StartsWith(prefix)`, `EndsWith(suffix)` and `Contains(part)`
+compare bytes in place, allocating nothing; a pattern longer than the
+text is `False`. `Trimmed` drops the spaces, tabs, carriage returns and
+newlines at both ends with one `Substring`. All four are pure Canon over
+`ByteAt`, and `Split` finds its separators the same way.
 
 ## HTTP Client: `Url`, `Fetched`
 

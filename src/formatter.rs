@@ -1544,11 +1544,20 @@ fn emit_product_fields_sorted(out: &mut String, fields: &[Expr]) {
 }
 
 fn emit_arm_pattern(arm: &MatchArm) -> String {
-    match &arm.literal {
-        Some(ArmLiteral::Str(s)) => format!("\"{}\"", escape_string(s)),
-        Some(ArmLiteral::Int(v)) => v.to_string(),
-        None => emit_type_expr(&arm.param_ty),
+    if arm.literals.is_empty() {
+        return emit_type_expr(&arm.param_ty);
     }
+    let mut literals = arm.literals.clone();
+    literals.sort_by_key(literal_sort_key);
+    literals.dedup();
+    literals
+        .iter()
+        .map(|literal| match literal {
+            ArmLiteral::Str(s) => format!("\"{}\"", escape_string(s)),
+            ArmLiteral::Int(v) => v.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" + ")
 }
 
 /// The `=> Type ` head segment of an arm, or nothing when the type is
@@ -1635,10 +1644,19 @@ fn sort_arms(arms: &[MatchArm]) -> Vec<MatchArm> {
 }
 
 fn arm_sort_key(arm: &MatchArm) -> (u8, i64, String) {
-    match &arm.literal {
-        Some(ArmLiteral::Int(v)) => (0, *v, String::new()),
-        Some(ArmLiteral::Str(s)) => (0, 0, s.clone()),
+    match arm.literals.iter().min_by_key(|l| literal_sort_key(l)) {
+        Some(first) => {
+            let (v, s) = literal_sort_key(first);
+            (0, v, s)
+        }
         None => (1, 0, emit_type_expr(&arm.param_ty)),
+    }
+}
+
+fn literal_sort_key(literal: &ArmLiteral) -> (i64, String) {
+    match literal {
+        ArmLiteral::Int(v) => (*v, String::new()),
+        ArmLiteral::Str(s) => (0, s.clone()),
     }
 }
 
