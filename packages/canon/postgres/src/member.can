@@ -11,7 +11,19 @@ Cursor * Member => Cursor {
         * Int {
             Object(`{Cursor.Object -> Separated}{Member.Column.ColumnName -> Encoded}:{
                 Member.Column.Oid
-                    -> Rendered(Member.Payload -> Substring(Cursor.Offset -> Sum(4) -> From * Cursor.Offset -> Sum(3) -> Sum(Int) -> To) -> Text)
+                    -> Rendered(
+                        Member.Payload
+                            -> Substring(
+                                Cursor.Offset
+                                    -> Sum(4)
+                                    -> From
+                                * Cursor.Offset
+                                    -> Sum(3)
+                                    -> Sum(Int)
+                                    -> To
+                            )
+                            -> Text
+                    )
             }`)
                 -> Cursor(Cursor.Offset -> Sum(4) -> Sum(Int) -> Offset)
         }

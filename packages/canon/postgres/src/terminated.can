@@ -2,7 +2,12 @@ Terminated = Int
 
 Offset * String => Terminated {
     String -> ByteAt(Offset) -> (
-        * 0 { Offset }
-        * Int { Offset -> Sum(1) -> Offset -> Terminated(String) }
+        * None { Offset }
+        * Some<Byte> {
+            Byte -> (
+                * 0 { Offset }
+                * Byte { Offset -> Sum(1) -> Offset -> Terminated(String) }
+            )
+        }
     )
 }

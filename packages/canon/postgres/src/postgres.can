@@ -14,7 +14,12 @@ Database * Host * Password * Port * User => Result<Postgres, PostgresError> {
         * Ok<Socket> {
             Socket
                 -> Postgres
-                -> Frames(Startup(`{Encoded32(196608)}user{Nul()}{User}{Nul()}database{Nul()}{Database}{Nul()}{Nul()}`) -> Frames)?
+                -> Frames(
+                    Startup(`{Encoded32(196608)}user{Nul()}{User}{Nul()}database{Nul()}{Database}{
+                        Nul()
+                    }{Nul()}`)
+                        -> Frames
+                )?
                 -> Reply?
                 -> Authenticated(Password)
         }
@@ -45,7 +50,18 @@ Challenge * Postgres => Result<Postgres, PostgresError> {
                     Postgres
                         -> Proof(
                             Challenge.Nonce
-                            * Challenge.Password -> Text -> Octets -> Secret -> SaltedPassword(Int -> Iterations * Challenge.ServerFirst -> Attribute(AttributeName("s=")) -> Base64 -> Octets -> Salt)
+                            * Challenge.Password
+                                -> Text
+                                -> Octets
+                                -> Secret
+                                -> SaltedPassword(
+                                    Int -> Iterations
+                                    * Challenge.ServerFirst
+                                        -> Attribute(AttributeName("s="))
+                                        -> Base64
+                                        -> Octets
+                                        -> Salt
+                                )
                             * Challenge.ServerFirst
                         )
                 }
@@ -56,9 +72,21 @@ Challenge * Postgres => Result<Postgres, PostgresError> {
 
 Proof * Postgres => Result<Postgres, PostgresError> {
     Postgres
-        -> Frames(Payload(`c=biws,r={Proof.ServerFirst -> Attribute(AttributeName("r="))},p={Proof.Nonce -> AuthMessage(Proof.ServerFirst) -> ClientProof(Proof.SaltedPassword)}`) -> Frame(Tag(112)) -> Frames)?
+        -> Frames(
+            Payload(`c=biws,r={Proof.ServerFirst -> Attribute(AttributeName("r="))},p={
+                Proof.Nonce
+                    -> AuthMessage(Proof.ServerFirst)
+                    -> ClientProof(Proof.SaltedPassword)
+            }`)
+                -> Frame(Tag(112))
+                -> Frames
+        )?
         -> Reply?
-        -> Verified(Proof.Nonce -> AuthMessage(Proof.ServerFirst) -> ServerSignature(Proof.SaltedPassword))
+        -> Verified(
+            Proof.Nonce
+                -> AuthMessage(Proof.ServerFirst)
+                -> ServerSignature(Proof.SaltedPassword)
+        )
 }
 
 Frames * Postgres => Result<Postgres, PostgresError> {

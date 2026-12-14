@@ -17,19 +17,19 @@ Ne = Bool
 Negated = Int
 
 Int * Pos * String => Result<Digits, MalformedInt> {
-    Pos -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Pos) -> IsIntDigit -> (
+    String -> ByteAt(Pos) -> (
+        * None { Int -> Ok }
+        * Some<Byte> {
+            Byte -> IsIntDigit -> (
                 * False { MalformedInt("invalid integer") -> Err }
                 * True {
                     Int
                         -> Product(10)
-                        -> Sum(String -> ByteAt(Pos) -> Difference(48))
+                        -> Sum(Byte -> Difference(48))
                         -> Digits(Pos -> Sum(1) -> Pos * String)
                 }
             )
         }
-        * True { Int -> Ok }
     )
 }
 
@@ -45,14 +45,14 @@ Int^2 => Gt {
 }
 
 String => Result<Int, MalformedInt> {
-    String -> Length -> Eq(0) -> (
-        * False {
-            String -> ByteAt(1) -> Eq(45) -> (
+    String -> ByteAt(1) -> (
+        * None { MalformedInt("empty string is not an Int") -> Err }
+        * Some<Byte> {
+            Byte -> Eq(45) -> (
                 * False { 0 -> Digits(Pos(1) * String) }
                 * True { String -> Negated }
             )
         }
-        * True { MalformedInt("empty string is not an Int") -> Err }
     )
 }
 

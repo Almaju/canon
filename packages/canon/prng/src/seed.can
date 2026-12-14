@@ -1,15 +1,15 @@
 Seed = Int
 
 String => Seed {
-    String -> Length -> Eq(0) -> (
-        * False {
+    String -> ByteAt(String -> Length) -> (
+        * None { 0 }
+        * Some<Byte> {
             String
                 -> Substring(From(1) * String -> Length -> Difference(1) -> To)
                 -> Seed
                 -> Product(31)
-                -> Sum(String -> ByteAt(String -> Length))
+                -> Sum(Byte)
                 -> Remainder(2147483648)
         }
-        * True { 0 }
     )
 }

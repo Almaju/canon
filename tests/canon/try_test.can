@@ -1,0 +1,33 @@
+Even = Bool
+
+Halved = Int
+
+NoneExitsThroughTheReturnTypesConstructor = TestResult
+
+SomeContinuesPastTheTry = TestResult
+
+Int => Even {
+    Int -> Halved?
+    True()
+}
+
+None => Even {
+    False()
+}
+
+Int => Option<Halved> {
+    Int -> Remainder(2) -> Eq(0) -> (
+        * False { None() }
+        * True { Int -> Quotient(2) -> Halved -> Some }
+    )
+}
+
+Unit => NoneExitsThroughTheReturnTypesConstructor {
+    Even(3)
+        -> Not
+        -> TestResult
+}
+
+Unit => SomeContinuesPastTheTry {
+    Even(4) -> TestResult
+}

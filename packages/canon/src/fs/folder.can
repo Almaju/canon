@@ -11,7 +11,9 @@ Folder * ReadDirectory => Files {
         -> Split(Separator("/"))
         -> Sorted
         -> Filtered((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("5") })
-        -> Mapped((String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` })
+        -> Mapped(
+            (String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` }
+        )
 }
 
 Folder * ReadDirectory => Folders {
@@ -19,7 +21,11 @@ Folder * ReadDirectory => Folders {
         -> Split(Separator("/"))
         -> Sorted
         -> Filtered((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("2") })
-        -> Mapped((String) => Folder { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` })
+        -> Mapped(
+            (String) => Folder {
+                `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}`
+            }
+        )
 }
 
 Folder => Result<Listed, IoError> {

@@ -74,10 +74,10 @@ Unit => NowIsRfc3339Length {
 NowSeparatesDateAndTime = TestResult
 
 Unit => NowSeparatesDateAndTime {
-    Now()
-        -> ByteAt(11)
-        -> Eq(84)
-        -> TestResult
+    Now() -> ByteAt(11) -> (
+        * None { Err("no 11th byte") }
+        * Some<Byte> { Byte -> Eq(84) -> TestResult }
+    )
 }
 
 PaddedLeavesWiderValue = TestResult

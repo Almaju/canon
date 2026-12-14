@@ -372,17 +372,25 @@ Int => Lowered {
 }
 
 String * Needle * Start * Step => PrefixMatch {
-    Step -> Gt(Needle -> Length) -> (
-        * False {
-            String
-                -> ByteAt(Start -> Sum(Step) -> Difference(1))
-                -> Lowered
-                -> Eq(Needle -> ByteAt(Step) -> Lowered) -> (
-                * False { False() }
-                * True { String -> PrefixMatch(Needle * Start * Step -> Sum(1) -> Step) }
+    Needle -> ByteAt(Step) -> (
+        * None { True() }
+        * Some<Byte> {
+            Byte -> Lowered -> (
+                * Lowered {
+                    String -> ByteAt(Start -> Sum(Step) -> Difference(1)) -> (
+                        * None { False() }
+                        * Some<Byte> {
+                            Byte -> Lowered -> Eq(Lowered) -> (
+                                * False { False() }
+                                * True {
+                                    String -> PrefixMatch(Needle * Start * Step -> Sum(1) -> Step)
+                                }
+                            )
+                        }
+                    )
+                }
             )
         }
-        * True { True() }
     )
 }
 
@@ -400,13 +408,13 @@ Query => Results {
 }
 
 String * Start => Stop {
-    Start -> Gt(String -> Length) -> (
-        * False {
-            String -> ByteAt(Start) -> Eq(10) -> (
+    String -> ByteAt(Start) -> (
+        * None { Start }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
                 * False { String -> Stop(Start -> Sum(1) -> Start) }
                 * True { Start }
             )
         }
-        * True { Start }
     )
 }
