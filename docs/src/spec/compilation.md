@@ -78,6 +78,14 @@ Unit => GetArguments {
     "get-arguments"
 }
 
+GetEnvironment = List<GetEnvironmentItem>
+
+GetEnvironmentItem = String^2
+
+Unit => GetEnvironment {
+    "get-environment"
+}
+
 GetInitialCwd = Option<String>
 
 Unit => GetInitialCwd {
@@ -88,7 +96,9 @@ Unit => GetInitialCwd {
 The loader lifts each constructor into an external function bound to
 `<urn>#<fragment>`, deriving the URN from the file's vendored path. The
 mint aliases the WIT return wholesale (`Option<String>`, a record's
-product, `Unit` for a pure effect); a `result` return is the one
+product, `Unit` for a pure effect; a list of tuples whose parts share
+one type names its element `Item`, the repetition `T^N`, since a
+repetition only exists by name); a `result` return is the one
 unwrapped shape -- the mint aliases the `ok` payload and the constructor
 returns `Result<Mint, Err>`, so a wrapper's `?` still sees a `Result`.
 The extern lowering resolves the alias chain to decode the return, and
