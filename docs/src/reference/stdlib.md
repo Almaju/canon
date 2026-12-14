@@ -272,6 +272,29 @@ number. The request goes out through `wasi:http/client` — the
 component imports the standard interface and any WASI HTTP host can
 serve it — and the chain waits for the response.
 
+## TCP: `Host`, `Port`, `Socket`
+
+```canon
+Unit => Program {
+    Host("localhost")
+        -> Socket(Port(6379))?
+        -> Bytes("PING\r\n")?
+        -> Received?
+        -> Print
+    Ok()
+}
+```
+
+`host -> Socket(Port(n))?` looks the host up — a name or an IPv4
+address — and connects to its first IPv4 address. `socket ->
+Bytes(…)?` writes every byte and gives the socket back, so a chain
+goes on; `socket -> Received?` is the bytes that have arrived,
+up to 64 KiB, as a `String` (read with `ByteAt`, build with `Byte(n) ->
+String`). A protocol's framing is ordinary Canon: read again until a
+message is whole. Every failure is the `SocketError`, named as
+`wasi:sockets` names it (`connection-refused`, `name-unresolvable`),
+and `closed` once the peer has closed.
+
 ## HTTP Server: `Request`, `Response`
 
 ```canon

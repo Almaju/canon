@@ -1,0 +1,23 @@
+Bytes = String
+
+Host = String
+
+Port = Int
+
+Received = String
+
+Socket = Handle
+
+SocketError = String
+
+Socket => Result<Received, SocketError> {
+    "[method]tcp-socket.receive"
+}
+
+Host * Port => Result<Socket, SocketError> {
+    "[method]tcp-socket.connect"
+}
+
+Bytes * Socket => Result<Socket, SocketError> {
+    "[method]tcp-socket.send"
+}

@@ -33,7 +33,7 @@
 
 use wasm_encoder::PrimitiveValType;
 
-use super::collect_extern_imports;
+use super::{collect_extern_imports, fused_imports};
 use crate::ast::Module as OModule;
 
 /// WASI Preview 3 cli/run interface name.
@@ -72,6 +72,14 @@ pub(super) const WASI_FS_READ: &str =
 pub(super) const WASI_FS_WRITE: &str =
     "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream";
 pub(super) const WASI_FS_TYPES_MODULE: &str = "wasi:filesystem/types@0.3.3";
+/// The `wasi:sockets` TCP functions codegen fuses into a socket that
+/// connects, then writes and reads bytes
+/// (`IndirectReturnShape::TcpConnect` / `TcpSend` / `TcpReceive`).
+pub(super) const WASI_TCP_CONNECT: &str = "wasi:sockets/types@0.3.3#[method]tcp-socket.connect";
+pub(super) const WASI_TCP_SEND: &str = "wasi:sockets/types@0.3.3#[method]tcp-socket.send";
+pub(super) const WASI_TCP_RECEIVE: &str = "wasi:sockets/types@0.3.3#[method]tcp-socket.receive";
+pub(super) const WASI_SOCKETS_TYPES_MODULE: &str = "wasi:sockets/types@0.3.3";
+pub(super) const WASI_SOCKETS_LOOKUP_MODULE: &str = "wasi:sockets/ip-name-lookup@0.3.3";
 pub(super) const WASI_FS_PREOPENS_MODULE: &str = "wasi:filesystem/preopens@0.3.3";
 
 /// Is `urn` a binding codegen lowers itself — a whole fused sequence,
@@ -83,6 +91,9 @@ pub fn extern_is_fused(urn: &str) -> bool {
         || urn == WASI_FS_READ
         || urn == WASI_FS_WRITE
         || urn == WASI_CLI_STDOUT_WRITE
+        || urn == WASI_TCP_CONNECT
+        || urn == WASI_TCP_SEND
+        || urn == WASI_TCP_RECEIVE
 }
 
 /// Does `urn` name a binding codegen pumps a `Stream<String>` into —
@@ -293,10 +304,18 @@ pub fn wit_func<'r>(
 /// reaches natively), and the `wasi:cli/run` export — or, for an HTTP
 /// entry, the `wasi:http/service` world those imports extend.
 fn program_world_wit(module: &OModule) -> String {
+    // A fused sequence reaches further than its own interface: the
+    // request is built through `wasi:http/types`, a file is opened under
+    // a `wasi:filesystem/preopens` root, a host is looked up through
+    // `wasi:sockets/ip-name-lookup`.
     let mut imports: Vec<String> = collect_extern_imports(module)
         .0
         .into_iter()
-        .map(|ext| ext.component_namespace)
+        .flat_map(|ext| {
+            let fused = ext.indirect_return.as_ref().map_or(&[][..], fused_imports);
+            std::iter::once(ext.component_namespace)
+                .chain(fused.iter().map(|i| i.module.to_string()))
+        })
         .collect();
     if super::has_http_entry(module) {
         imports.retain(|i| i != WASI_HTTP_TYPES_MODULE);
@@ -312,18 +331,6 @@ fn program_world_wit(module: &OModule) -> String {
         return out;
     }
     imports.push(STDOUT_INTERFACE.to_string());
-    // The fused sequences reach further than their own interface: the
-    // request is built through `wasi:http/types`, a file is opened
-    // under a `wasi:filesystem/preopens` root.
-    if imports
-        .iter()
-        .any(|i| WASI_HTTP_CLIENT_SEND.starts_with(i.as_str()))
-    {
-        imports.push(WASI_HTTP_TYPES_MODULE.to_string());
-    }
-    if imports.iter().any(|i| i == WASI_FS_TYPES_MODULE) {
-        imports.push(WASI_FS_PREOPENS_MODULE.to_string());
-    }
     imports.sort();
     imports.dedup();
     let mut out = String::from("package canon:program;\n\nworld program {\n");

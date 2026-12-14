@@ -3,26 +3,31 @@ Fetched = Body
 Body * Method * RequestHeaders * Url => Result<Fetched, HttpError> {
     Url
         -> Authority
-        -> Sent(Body * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
+        -> Exchanged(Body * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
         -> Fetched
 }
 
-Sent => Result<Fetched, HttpError> {
-    Sent -> ByteAt(1) -> Eq(48) -> (
+Exchanged => Result<Fetched, HttpError> {
+    Exchanged -> ByteAt(1) -> Eq(48) -> (
         * False {
-            Sent -> ByteAt(1) -> Eq(50) -> (
+            Exchanged -> ByteAt(1) -> Eq(50) -> (
                 * False {
-                    HttpError(`HTTP {Sent -> Substring(From(1) * To(3))}: {
-                        Sent -> Substring(From(5) * Sent -> Length -> To)
+                    HttpError(`HTTP {Exchanged -> Substring(From(1) * To(3))}: {
+                        Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
                     }`)
                         -> Err
                 }
-                * True { Sent -> Substring(From(5) * Sent -> Length -> To) -> Fetched -> Ok }
+                * True {
+                    Exchanged
+                        -> Substring(From(5) * Exchanged -> Length -> To)
+                        -> Fetched
+                        -> Ok
+                }
             )
         }
         * True {
-            HttpError(`transport error-code {Sent -> Substring(From(2) * To(3))}: {
-                Sent -> Substring(From(5) * Sent -> Length -> To)
+            HttpError(`transport error-code {Exchanged -> Substring(From(2) * To(3))}: {
+                Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
             }`)
                 -> Err
         }

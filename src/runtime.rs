@@ -281,15 +281,16 @@ fn build_linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {
 ///
 /// `args` becomes the program's `argv` when non-empty; stdio, env, and
 /// network access are inherited from the host process so users see
-/// printed output and the program can resolve hostnames /
-/// `wasi:http/client` requests.
+/// printed output and the program can resolve hostnames, open TCP
+/// connections and make `wasi:http/client` requests.
 fn build_state(args: &[&str]) -> State {
     let mut builder = WasiCtxBuilder::new();
     builder
         .inherit_stdio()
         .inherit_env()
         .inherit_network()
-        .allow_ip_name_lookup(true);
+        .allow_ip_name_lookup(true)
+        .allow_tcp(true);
     // The host filesystem as the process sees it — `canon run` is a
     // developer's tool: `/` for absolute paths, the working directory
     // as `.` for relative ones (codegen picks the preopen by name).
