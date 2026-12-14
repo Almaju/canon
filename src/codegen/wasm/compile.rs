@@ -1565,8 +1565,32 @@ impl<'m> WasmGen<'m> {
         // would rebuild the receiver and lose handle/repr threading. Only
         // *pure* construction (a product / newtype / variant / primitive
         // with no func body) needs the construction route.
+        // A product's fields fill it unless a family member takes the
+        // receiver: `text -> Block(type)` builds the product, and
+        // `block -> Block` relabels it, beside a `Json => Block` reader.
+        let arg_count = match args {
+            [Expr::ProductValue { fields, .. }] => fields.len(),
+            _ => args.len(),
+        };
+        let member_fits = |info: &FuncInfo| info.input_types.len() == 1 + arg_count;
+        let member_takes = match syntactic_type_name(receiver)
+            .map(str::to_string)
+            .or_else(|| self.infer_ctor_arg_type_name(receiver))
+        {
+            Some(recv) => self.dispatch_candidates(&recv).into_iter().any(|c| {
+                self.func_table
+                    .get(&(Some(c), method.to_string()))
+                    .is_some_and(member_fits)
+            }),
+            None => self
+                .func_table
+                .iter()
+                .any(|((_, m), info)| m == method && member_fits(info)),
+        };
+        let builds_product =
+            matches!(self.type_defs.get(method), Some(TypeExpr::Product { .. })) && !member_takes;
         let is_ctor_name = (!is_builtin_op
-            && !has_func_body
+            && (!has_func_body || builds_product)
             && crate::ast::is_type_name(method)
             && (self.type_defs.contains_key(method)
                 || self.variant_parent.contains_key(method)
@@ -2611,6 +2635,8 @@ pub(super) fn syntactic_type_name(e: &Expr) -> Option<&str> {
             piped: true,
             ..
         } => Some(&method.name),
+        Expr::JsonLit { .. } => Some("Json"),
+        Expr::Try { inner, .. } => syntactic_type_name(inner),
         _ => None,
     }
 }
