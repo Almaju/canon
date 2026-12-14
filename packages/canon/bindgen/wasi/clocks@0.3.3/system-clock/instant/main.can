@@ -1,0 +1,5 @@
+Instant = Nanoseconds * Seconds
+
+Nanoseconds = Int
+
+Seconds = Int

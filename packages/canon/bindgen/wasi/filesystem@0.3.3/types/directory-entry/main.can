@@ -1,0 +1,7 @@
+DescriptorType <- wasi.filesystem.types.descriptor-type
+
+DirectoryEntry = Name * Type
+
+Name = String
+
+Type = DescriptorType

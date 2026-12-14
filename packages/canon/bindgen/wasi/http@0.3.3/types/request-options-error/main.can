@@ -1,0 +1,9 @@
+Immutable = Unit
+
+NotSupported = Unit
+
+Other = Option<String>
+
+RequestOptionsError = Immutable
+  + NotSupported
+  + Other

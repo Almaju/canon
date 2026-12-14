@@ -56,6 +56,9 @@ import is ambiguous -- only the author can pick, so the error lists
 the imports that would. After its import a name is written bare
 throughout the file, so a file names one declaration per name: to use
 two `Id`s, split the file.
+A field read needs no import: it is reached through its record, so
+`Row.Value` reads the `Value` that `Row` declares, whichever module
+that is from.
 
 A type the file's own folder declares shadows the prelude's: a project
 is free to name its types without consulting the standard library's

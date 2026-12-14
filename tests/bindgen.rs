@@ -108,9 +108,14 @@ fn resources_bind_with_the_handle_as_an_input() {
 fn kitchen_sink_roundtrip() {
     let path = Path::new("tests/fixtures/wit/kitchen-sink.wit");
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
-    assert_eq!(files.len(), 1);
-    let f = &files[0];
-    assert_eq!(f.relative_path, "demo/sink@1.0.0/kitchen-sink/main.can");
+    let file = |rel: &str| {
+        files
+            .iter()
+            .find(|f| f.relative_path == format!("demo/sink@1.0.0/kitchen-sink/{rel}"))
+            .unwrap_or_else(|| panic!("no `{rel}`"))
+    };
+    assert_eq!(files.len(), 5);
+    let f = file("main.can");
     // A variant outside a list has no Canon value the lowering passes
     // as it (a list of enums does).
     for skipped in ["fn paint (parameter `target`", "fn centre (parameter `of`"] {
@@ -121,32 +126,44 @@ fn kitchen_sink_roundtrip() {
         );
     }
 
-    // Records emit prefixed field newtypes so the resulting product is
-    // composed of distinct types (Canon's "alphabetical-distinct" rule).
-    assert!(f.content.contains("Point = PointX * PointY"));
-    assert!(f.content.contains("PointX = Float"));
-    assert!(f.content.contains("PointY = Float"));
-
-    // Enums become prefixed zero-data unions.
-    assert!(f
-        .content
-        .contains("Color = ColorBlue + ColorGreen + ColorRed"));
-    assert!(f.content.contains("ColorBlue = Unit"));
-
-    // Variants — data-carrying arms become 1-component products, others
-    // become Unit.
-    assert!(f
-        .content
-        .contains("Shape = ShapeCircle + ShapeEmpty + ShapeRectangle"));
-    assert!(f.content.contains("ShapeCircle = Float"));
-    assert!(f.content.contains("ShapeEmpty = Unit"));
-    assert!(f.content.contains("ShapeRectangle = Point"));
-
-    // Flags become a product of Bool newtypes.
-    assert!(f
-        .content
-        .contains("Style = StyleBold * StyleItalic * StyleUnderline"));
-    assert!(f.content.contains("StyleBold = Bool"));
+    // A record, enum, variant or flags type is a module of its own,
+    // declared with its parts — named as the WIT names them — in its
+    // folder, and imported where it is used.
+    assert!(f.content.contains("Color <- demo.sink.kitchen-sink.color"));
+    let parts = |rel: &str, decls: &[&str]| {
+        let t = file(rel);
+        for decl in decls {
+            assert!(t.content.contains(decl), "missing `{decl}`:\n{}", t.content);
+        }
+        parse_canon(&t.content);
+    };
+    // Records: field newtypes, so the product is composed of distinct
+    // types (Canon's "alphabetical-distinct" rule).
+    parts(
+        "point/main.can",
+        &["Point = X * Y", "X = Float", "Y = Float"],
+    );
+    // Enums: zero-data unions.
+    parts(
+        "color/main.can",
+        &["Color = Blue + Green + Red", "Blue = Unit"],
+    );
+    // Variants: data-carrying arms are newtypes of their payload, the
+    // others `Unit`.
+    parts(
+        "shape/main.can",
+        &[
+            "Shape = Circle + Empty + Rectangle",
+            "Circle = Float",
+            "Empty = Unit",
+            "Rectangle = Point",
+        ],
+    );
+    // Flags: a product of Bool newtypes.
+    parts(
+        "style/main.can",
+        &["Style = Bold * Italic * Underline", "Bold = Bool"],
+    );
 
     // Pure alias.
     assert!(f.content.contains("ColorList = List<Color>"));
@@ -173,7 +190,7 @@ fn wasi_scalar_payload_returns_are_emitted() {
     // returns are emitted whatever their payload.
     let path = Path::new("tests/fixtures/wit/payloads.wit");
     let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
-    assert_eq!(files.len(), 1);
+    assert_eq!(files.len(), 2, "the interface and its `pair` record");
     let f = &files[0];
 
     // Narrow list element (`list<u8>`) — the `get-random-bytes` shape.
