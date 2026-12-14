@@ -1,0 +1,15 @@
+End = Unit
+
+Number = Int
+
+Punct = String
+
+Quoted = String
+
+Token = End
+  + Number
+  + Punct
+  + Quoted
+  + Word
+
+Word = String

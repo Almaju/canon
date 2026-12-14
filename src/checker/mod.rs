@@ -57,7 +57,11 @@ pub struct SymbolTable {
     /// placeholder names; user entries come from parameterized
     /// `TypeDef`s.
     pub generic_types: HashMap<String, Vec<String>>,
+    /// A variant's first union — the one a bare `Variant(x)` builds.
     pub variant_of: HashMap<String, String>,
+    /// Each union's variants. A type may be a variant of several unions
+    /// (`Missing` in `Report` and `Shape`); membership asks this.
+    pub union_members: HashMap<String, Vec<String>>,
     pub methods: HashMap<(String, String), MethodSig>,
     /// For each product TypeDef `T = A * B * ...`, the names of its
     /// component types (in declaration order). Used to validate
@@ -1244,6 +1248,14 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     types.insert("Err".to_string());
     variant_of.insert("False".to_string(), "Bool".to_string());
     variant_of.insert("True".to_string(), "Bool".to_string());
+    let mut union_members: HashMap<String, Vec<String>> = [
+        ("Bool", ["False", "True"]),
+        ("Option", ["None", "Some"]),
+        ("Result", ["Err", "Ok"]),
+    ]
+    .into_iter()
+    .map(|(u, vs)| (u.to_string(), vs.map(String::from).to_vec()))
+    .collect();
 
     let mut type_canon: HashMap<String, String> = HashMap::new();
     for item in &module.items {
@@ -1300,6 +1312,10 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                             && !generic_types.contains_key(&name_s)
                         {
                             types.insert(name_s.clone());
+                        }
+                        let members = union_members.entry(td.name.name.clone()).or_default();
+                        if !members.contains(&name_s) {
+                            members.push(name_s.clone());
                         }
                         variant_of
                             .entry(name_s)
@@ -1685,6 +1701,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         types,
         generic_types,
         variant_of,
+        union_members,
         methods,
         product_fields,
         ctor_components,
@@ -2286,8 +2303,16 @@ fn starts_lowercase(name: &str) -> bool {
 /// on `Option`'s variants). `None` when the type never reaches a union —
 /// an unknown scrutinee, or one that isn't a union at all. The bound keeps
 /// a malformed alias cycle finite.
+/// Whether `variant` is one of `union`'s variants.
+fn is_member(symbols: &SymbolTable, variant: &str, union: &str) -> bool {
+    symbols
+        .union_members
+        .get(union)
+        .is_some_and(|vs| vs.iter().any(|v| v == variant))
+}
+
 fn resolve_dispatch_union<'a>(scrutinee_ty: &'a str, symbols: &'a SymbolTable) -> Option<&'a str> {
-    let is_union = |name: &str| symbols.variant_of.values().any(|u| u == name);
+    let is_union = |name: &str| symbols.union_members.contains_key(name);
     let mut current = scrutinee_ty;
     for _ in 0..20 {
         if is_union(current) {
@@ -2335,7 +2360,7 @@ fn check_union_dispatch_shape(
     // apply cleanly — membership failures already errored above.
     if !arm_names
         .iter()
-        .all(|(n, _)| symbols.variant_of.get(*n).is_some_and(|u| u == union_name))
+        .all(|(n, _)| is_member(symbols, n, union_name))
     {
         return;
     }
@@ -2360,11 +2385,9 @@ fn check_union_dispatch_shape(
     }
 
     let covered: HashSet<&str> = arm_names.iter().map(|(n, _)| *n).collect();
-    let mut missing: Vec<&str> = symbols
-        .variant_of
+    let mut missing: Vec<&str> = symbols.union_members[union_name]
         .iter()
-        .filter(|(_, u)| u.as_str() == union_name)
-        .map(|(v, _)| v.as_str())
+        .map(String::as_str)
         .filter(|v| !covered.contains(v))
         .collect();
     missing.sort_unstable();
@@ -3179,7 +3202,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     // pointer, and the erasure would hand it to the
                     // scalar's slot (`Put(Sack)` with `Put = String`).
                     let root = repr_root(&arg_ty, symbols);
-                    let pointer = symbols.variant_of.values().any(|p| *p == root)
+                    let pointer = symbols.union_members.contains_key(&root)
                         || matches!(root.as_str(), "List" | "Option" | "Result" | "Stream");
                     if pointer && !converted {
                         errors.push(CanonError::CheckError {
@@ -3588,7 +3611,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                                 ),
                                 span: *span,
                             });
-                        } else if symbols.variant_of.values().any(|p| p == recv_terminal) {
+                        } else if symbols.union_members.contains_key(recv_terminal) {
                             // And again for a user union: one pointer at
                             // the value level, with no rendering of it.
                             // `Bool` reaches `String` through the stdlib
@@ -3814,10 +3837,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 {
                     if !scrutinee_ty.is_empty() && scrutinee_ty != "<unknown>" {
                         if let Some(union_name) = resolve_dispatch_union(&scrutinee_ty, symbols) {
-                            let matched = symbols
-                                .variant_of
-                                .get(variant_name.as_str())
-                                .is_some_and(|u| u == union_name);
+                            let matched = is_member(symbols, variant_name, union_name);
                             if !matched {
                                 errors.push(CanonError::CheckError {
                                     message: format!(
@@ -4500,7 +4520,7 @@ fn non_scalar_kind(symbols: &SymbolTable, name: &str) -> Option<&'static str> {
         return None;
     }
     let root = symbols.resolve_alias(name);
-    if symbols.variant_of.values().any(|p| p == root) {
+    if symbols.union_members.contains_key(root) {
         Some("a union")
     } else if matches!(root, "List" | "Option" | "Result" | "Stream") {
         Some("a container")
@@ -4584,11 +4604,7 @@ fn member_takes(ty: &str, name: &str, symbols: &SymbolTable) -> bool {
 fn injects_into(ty: &str, union: &str, symbols: &SymbolTable) -> bool {
     let mut current = ty;
     for _ in 0..20 {
-        if symbols
-            .variant_of
-            .get(current)
-            .is_some_and(|p| symbols.resolve_alias(p) == union)
-        {
+        if is_member(symbols, current, union) {
             return true;
         }
         match symbols.aliases.get(current) {

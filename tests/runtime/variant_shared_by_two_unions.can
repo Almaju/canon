@@ -1,0 +1,27 @@
+Failure = String
+
+Lexed = Failure + Word
+
+Number = Int
+
+Operand = Number + Word
+
+Parsed = Failure + Number
+
+Word = String
+
+Unit => Program {
+    "parse" -> Length -> String -> Failure -> Parsed -> (
+        * Failure => Unit { Failure -> Print }
+        * Number => Unit { Number -> Print }
+    )
+    "word" -> Substring(From(1) * To(2)) -> Word -> Lexed -> (
+        * Failure => Unit { Failure -> Print }
+        * Word => Unit { Word -> Print }
+    )
+    "word" -> Length -> Number -> Operand -> (
+        * Number => Unit { Number -> Print }
+        * Word => Unit { Word -> Print }
+    )
+    Ok()
+}

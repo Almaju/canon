@@ -1,0 +1,19 @@
+Arrow = Body * Inputs * Output
+
+Defined = String
+
+Factors = List<String>
+
+Inputs = List<String>
+
+Item = Arrow + Typedef
+
+Items = List<Item>
+
+Output = String
+
+Shape = Factors + Variants
+
+Typedef = Defined * Shape
+
+Variants = List<String>
