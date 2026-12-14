@@ -2064,7 +2064,7 @@ fn bundled_decl_matches(
     let tier: Vec<_> = hits
         .iter()
         .map(resolve)
-        .filter(|(_, f)| urn_base_for_bundled_path(f.path).is_some() == referrer_is_bindgen)
+        .filter(|(_, f)| in_binding_tree(f.path) == referrer_is_bindgen)
         .collect();
     if !tier.is_empty() {
         return tier;
@@ -2141,7 +2141,7 @@ pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
         let mut items = Vec::new();
         for pkg in BUNDLED_PACKAGES.iter().filter(|p| p.name == PRELUDE) {
             for file in pkg.files {
-                if urn_base_for_bundled_path(file.path).is_some() {
+                if in_binding_tree(file.path) {
                     continue;
                 }
                 if let Ok((_, parsed)) = parsed_bundled_items(file) {
@@ -2172,7 +2172,7 @@ fn discover_bundled_references(
     file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
-    let referrer_is_bindgen = urn_base_for_bundled_path(current.path).is_some();
+    let referrer_is_bindgen = in_binding_tree(current.path);
     let written = written_imports(imports)?;
     let mut refs = Refs::new();
     for item in items {
@@ -2501,6 +2501,21 @@ pub(crate) fn urn_base_for_bundled_path(rel: &str) -> Option<String> {
     Some(format!("{ns}:{name}/{iface}@{version}"))
 }
 
+/// Whether a bundled file sits in a versioned package's tree: an
+/// interface's `main.can`, or a type's beside it
+/// (`<ns>/<name>@<version>/<iface>/<type>/main.can`).
+fn in_binding_tree(rel: &str) -> bool {
+    let components: Vec<&str> = rel.split('/').collect();
+    let [ns, dir, .., "main.can"] = components[..] else {
+        return false;
+    };
+    components.len() >= 4
+        && valid_pkg_seg(ns)
+        && dir
+            .split_once('@')
+            .is_some_and(|(name, version)| valid_pkg_seg(name) && valid_pkg_version(version))
+}
+
 /// The WIT interface a versioned package path's file binds: each
 /// interface is a module, `<ns>/<name>@<version>/<iface>/main.can`.
 fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
@@ -2669,7 +2684,7 @@ fn bundled_home(pkg: &'static BundledPackage, file: &'static BundledFile) -> Hom
     let folders = file.path.rsplit_once('/').map_or("", |(dir, _)| dir);
     Home {
         origin: Origin::Bundled(pkg.name),
-        binding: urn_base_for_bundled_path(file.path).is_some(),
+        binding: in_binding_tree(file.path),
         module: module_segments(folders.split('/').filter(|f| !f.is_empty())),
     }
 }

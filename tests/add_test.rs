@@ -255,16 +255,16 @@ fn a_package_component_is_linked_into_the_program() {
     assert!(dir.join("notes.db").is_file());
 }
 
-const NOTES: &str = r#"Error <- sqlite.spin.sqlite.sqlite
+const NOTES: &str = r#"Blob <- sqlite.spin.sqlite.sqlite.value
+Error <- sqlite.spin.sqlite.sqlite.error
 Execute <- sqlite.spin.sqlite.sqlite
+Integer <- sqlite.spin.sqlite.sqlite.value
+Null <- sqlite.spin.sqlite.sqlite.value
 Open <- sqlite.spin.sqlite.sqlite
-RowResult <- sqlite.spin.sqlite.sqlite
-Value <- sqlite.spin.sqlite.sqlite
-ValueBlob <- sqlite.spin.sqlite.sqlite
-ValueInteger <- sqlite.spin.sqlite.sqlite
-ValueNull <- sqlite.spin.sqlite.sqlite
-ValueReal <- sqlite.spin.sqlite.sqlite
-ValueText <- sqlite.spin.sqlite.sqlite
+Real <- sqlite.spin.sqlite.sqlite.value
+RowResult <- sqlite.spin.sqlite.sqlite.row-result
+Text <- sqlite.spin.sqlite.sqlite.value
+Value <- sqlite.spin.sqlite.sqlite.value
 
 Line = String
 
@@ -272,11 +272,11 @@ Notes = String
 
 Value => Line {
     Value -> (
-        * ValueBlob { "blob" }
-        * ValueInteger { `{ValueInteger}` }
-        * ValueNull { "null" }
-        * ValueReal { "real" }
-        * ValueText { ValueText }
+        * Blob { "blob" }
+        * Integer { `{Integer}` }
+        * Null { "null" }
+        * Real { "real" }
+        * Text { Text }
     )
 }
 
@@ -289,7 +289,7 @@ Unit => Notes {
                 * Ok<Execute> {
                     Open
                         -> Execute(
-                            List(ValueText("hello") -> Value)
+                            List(Text("hello") -> Value)
                             * "INSERT INTO notes (body) VALUES (?)"
                         ) -> (
                         * Err<Error> { "insert failed" }
@@ -297,7 +297,7 @@ Unit => Notes {
                             Open -> Execute(List() * "SELECT count(*), max(body) FROM notes") -> (
                                 * Err<Error> { "select failed" }
                                 * Ok<Execute> {
-                                    Execute.QueryResult.QueryResultRows
+                                    Execute.QueryResult.Rows
                                         -> Folded(
                                             Line("")
                                             * (Line * RowResult) => Line { RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` }) }

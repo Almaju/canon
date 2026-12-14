@@ -163,19 +163,31 @@ fn discover_package(package_path: &Path, name: String) -> Option<DiscoveredPacka
     // would have. This is what lets the stdlib's own source
     // do `use wasi/random/random` and have it resolve via the
     // same-package fallback in `process_bundled_use`.
+    // Collision rule: a hand-written interface under `src/` shadows
+    // the generated one at the same path under `bindgen/`, with the
+    // type folders beside it. This is how the stdlib supersedes a
+    // machine surface it needs to hand-maintain for now — e.g.
+    // `wasi/http@<ver>/types/main.can`, whose calls the HTTP world
+    // emits inline.
     let bindgen_root = package_path.join("bindgen");
     if bindgen_root.exists() {
-        collect_ow_files(&bindgen_root, &bindgen_root, &mut files);
+        let mut generated = Vec::new();
+        collect_ow_files(&bindgen_root, &bindgen_root, &mut generated);
+        let shadowed: Vec<String> = files
+            .iter()
+            .filter_map(|f| {
+                f.rel_path
+                    .strip_suffix("/main.can")
+                    .map(|dir| format!("{dir}/"))
+            })
+            .collect();
+        generated.retain(|f| {
+            !shadowed
+                .iter()
+                .any(|dir| f.rel_path.starts_with(dir.as_str()))
+        });
+        files.extend(generated);
     }
-    // Collision rule: a hand-written file under `src/` shadows
-    // the generated file at the same `rel_path` under
-    // `bindgen/`. This is how the stdlib supersedes a machine
-    // surface it needs to hand-maintain for now — e.g.
-    // `wasi/http@<ver>/types/main.can`, whose calls the HTTP world
-    // emits inline. `src/` files were collected first, so keeping
-    // the first occurrence keeps the hand-written one.
-    let mut seen_rel: std::collections::HashSet<String> = std::collections::HashSet::new();
-    files.retain(|f| seen_rel.insert(f.rel_path.clone()));
     files.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
     // The prelude's `wit/` is compiled in as the vendored WASI; an
     // ecosystem package's travels with it into `deps/`.

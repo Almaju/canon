@@ -297,7 +297,7 @@ impl Walk<'_> {
                 let offsets = self.sizes.field_offsets(r.fields.iter().map(|f| &f.ty));
                 let mut out = Vec::new();
                 for (field, (offset, ty)) in r.fields.iter().zip(offsets) {
-                    let name = member(&names, &product, &field.name)?.clone();
+                    let name = member(&names, &field.name)?.clone();
                     let value = self.value(ty, &named(&name))?;
                     let offset = offset.size_wasm32() as u32;
                     out.push((name, Field { offset, value }));
@@ -332,7 +332,7 @@ impl Walk<'_> {
     }
 
     /// A `variant` or `enum` into the Canon union bindgen declared for
-    /// it: case `c` is the variant `<Union><C>`, tagged by its place in
+    /// it: case `c` is the variant `<C>`, tagged by its place in
     /// the union's alphabetical order.
     fn union<'c>(
         &mut self,
@@ -349,7 +349,7 @@ impl Walk<'_> {
         names.sort();
         let mut out = Vec::new();
         for (case, ty) in cases {
-            let name = member(&names, &union, case)?;
+            let name = member(&names, case)?;
             let tag = names.iter().position(|n| n == name)? as u32;
             let value = match ty {
                 Some(t) => Some(self.value(t, &named(name))?),
@@ -793,16 +793,12 @@ impl WasmGen<'_> {
     }
 }
 
-/// The member of `owner` bindgen declared for the WIT field or case
-/// `wit`: `<Owner><Wit>`, matched with any module qualifier dropped — a
-/// dependency's names shared with another module are spelled qualified
-/// (`sqlite.spin.sqlite.sqlite.ValueBlob`).
-fn member<'n>(names: &'n [String], owner: &str, wit: &str) -> Option<&'n String> {
+/// The member bindgen declared for the WIT field or case `wit`: its
+/// PascalCase name, matched with any module qualifier dropped — a name
+/// another module also declares is spelled qualified
+/// (`sqlite.spin.sqlite.sqlite.value.Blob`).
+fn member<'n>(names: &'n [String], wit: &str) -> Option<&'n String> {
     let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
-    let want = format!(
-        "{}{}",
-        bare(owner),
-        crate::bindgen::naming::kebab_to_pascal(wit)
-    );
+    let want = crate::bindgen::naming::kebab_to_pascal(wit);
     names.iter().find(|n| bare(n) == want)
 }

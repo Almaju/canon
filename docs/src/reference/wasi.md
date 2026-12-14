@@ -88,6 +88,13 @@ outside any project.
 | `enum` / `variant` | a union |
 | `resource` | a `Handle` newtype (opaque); its constructor, statics and methods bind under their bare names, a method taking the handle as an input |
 
+A record, enum, variant or flags type is a module of its own: the
+folder named for it beside its interface's declares it with its parts,
+named as the WIT names them. `wasi:clocks/system-clock`'s `instant` is
+`Instant = Nanoseconds * Seconds` in `system-clock/instant/main.can`,
+imported as `Instant <- wasi.clocks.system-clock.instant`; its fields
+are read through it (`Now.Instant.Seconds`) and need no import.
+
 A result comes back whatever it nests: the compiler reads it from the
 WIT into Canon's own layout. Async functions and shapes Canon can't
 spell (streams and futures outside the fused bindings) are **skipped

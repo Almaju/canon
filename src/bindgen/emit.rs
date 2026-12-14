@@ -3,8 +3,10 @@
 //! For each interface in the resolve, this produces one `.can` file
 //! containing:
 //!
-//!   - Type declarations (records → products, variants → unions, etc.),
-//!     emitted in alphabetical order.
+//!   - Type declarations (aliases, lists, resources, etc.), emitted in
+//!     alphabetical order. A record, enum, variant or flags type gets a
+//!     file of its own instead, beside the interface's, declaring it
+//!     with its parts.
 //!   - Function declarations as `extern Wasm("ns:pkg/iface@ver#fn") name = (...) => T`,
 //!     also in alphabetical order.
 //!
@@ -66,9 +68,13 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
         }
     }
     for (qualified_id, (id, iface)) in ifaces {
-        if let Some(emitted) = emit_interface(resolve, id, iface, &qualified_id, &fn_name_uses) {
-            out.push(emitted);
-        }
+        out.extend(emit_interface(
+            resolve,
+            id,
+            iface,
+            &qualified_id,
+            &fn_name_uses,
+        ));
     }
     // A type another interface declares is imported, like any name from
     // another folder.
@@ -109,9 +115,14 @@ fn emit_interface(
     iface: &Interface,
     qualified_id: &str,
     fn_name_uses: &BTreeMap<String, u32>,
-) -> Option<EmittedFile> {
-    let (ns, pkg, iface_name, ver) = split_interface_id(qualified_id)?;
+) -> Vec<EmittedFile> {
+    let Some((ns, pkg, iface_name, ver)) = split_interface_id(qualified_id) else {
+        return Vec::new();
+    };
     let relative_path = interface_file_path(&ns, &pkg, &iface_name, ver.as_deref());
+    // A record, enum, variant or flags type is a module of its own,
+    // declared with its parts in `<iface>/<type>/main.can`.
+    let mut type_files: Vec<EmittedFile> = Vec::new();
 
     let mut content = String::new();
     let mut skipped: Vec<String> = Vec::new();
@@ -142,8 +153,17 @@ fn emit_interface(
             &mut external_use_paths,
             self_iface_id,
         ) {
-            Ok(Some(decl)) => {
+            Ok(Some((decl, false))) => {
                 type_decls.insert(pascal, decl);
+            }
+            Ok(Some((decl, true))) => {
+                let dir = relative_path.trim_end_matches("main.can");
+                type_files.push(EmittedFile {
+                    relative_path: format!("{dir}{}/main.can", name.to_lowercase()),
+                    content: decl,
+                    urn: qualified_id.to_string(),
+                    skipped: Vec::new(),
+                });
             }
             Ok(None) => {} // pure alias to a local type — nothing to emit
             Err(reason) => {
@@ -204,11 +224,10 @@ fn emit_interface(
 
     // Binding files carry no header: the vendored path spells the
     // interface URN, and the loader derives each declaration's binding
-    // from it (a binding file is recognized by shape). Cross-interface
-    // type references need no import lines either — the loader resolves
-    // them by name against the sibling binding files
-    // (`external_use_paths` still gates which type entries are alias
-    // re-exports vs. local declarations).
+    // from it (a binding file is recognized by shape). Its imports are
+    // written once every file of the set is emitted (`emit_all`);
+    // `external_use_paths` gates which type entries are alias re-exports
+    // vs. local declarations.
     for decl in type_decls.values() {
         content.push_str(decl);
         content.push('\n');
@@ -218,12 +237,14 @@ fn emit_interface(
         content.push('\n');
     }
 
-    Some(EmittedFile {
+    let mut files = vec![EmittedFile {
         relative_path,
         content,
         urn: qualified_id.to_string(),
         skipped,
-    })
+    }];
+    files.extend(type_files);
+    files
 }
 
 /// If `type_id` is a transparent alias whose target is owned by a different
@@ -276,8 +297,11 @@ fn interface_use_path(resolve: &Resolve, iface_id: InterfaceId) -> Option<String
     ))
 }
 
-/// Returns `Ok(Some(decl))` if a Canon declaration was produced for this
-/// type, `Ok(None)` if the type is a transparent alias to another local
+/// Returns `Ok(Some((decl, own_module)))` if a Canon declaration was
+/// produced for this type — `own_module` when it declares parts (a
+/// record's fields, an enum's or variant's cases, a flags type's flags),
+/// which then live with it in a module of their own, named as WIT names
+/// them — `Ok(None)` if the type is a transparent alias to another local
 /// type that needs no declaration of its own, or `Err(reason)` if the
 /// type uses a feature we don't yet support (resource, future, stream).
 fn emit_type_decl(
@@ -286,20 +310,19 @@ fn emit_type_decl(
     type_id: TypeId,
     external_use_paths: &mut BTreeSet<String>,
     self_iface: InterfaceId,
-) -> Result<Option<String>, String> {
+) -> Result<Option<(String, bool)>, String> {
     let td: &TypeDef = &resolve.types[type_id];
     match &td.kind {
         TypeDefKind::Record(record) => {
-            // Product type. Each field becomes its own newtype prefixed
-            // by the record name (e.g. record `point` with fields `x`/`y`
-            // → `Point = PointX * PointY` + `PointX = Float` + `PointY = Float`).
-            // The prefix prevents collisions when two records in the same
-            // interface share a field name, and — more importantly —
-            // satisfies Canon's "product members are distinct types" rule
-            // even when several fields share a WIT type.
+            // Product type. Each field becomes its own newtype, named as
+            // WIT names it (record `point` with fields `x`/`y` → `Point =
+            // X * Y` + `X = Float` + `Y = Float`), which satisfies Canon's
+            // "product members are distinct types" rule even when several
+            // fields share a WIT type. A field named after its own type is
+            // that type.
             let mut fields: Vec<(String, String)> = Vec::new();
             for f in &record.fields {
-                let fname = format!("{}{}", name, kebab_to_pascal(&f.name));
+                let fname = kebab_to_pascal(&f.name);
                 let fty = render_type(resolve, &f.ty, external_use_paths, self_iface)?;
                 fields.push((fname, fty));
             }
@@ -311,34 +334,29 @@ fn emit_type_decl(
                 .join(" * ");
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, rhs);
-            for (n, ty) in &fields {
+            for (n, ty) in fields.iter().filter(|(n, ty)| n != ty) {
                 let _ = writeln!(s, "{} = {}", n, ty);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Enum(e) => {
-            // Zero-data union. Each tag becomes its own zero-data type,
-            // prefixed by the enum name to avoid collisions across enums.
-            let mut variants: Vec<String> = e
-                .cases
-                .iter()
-                .map(|c| format!("{}{}", name, kebab_to_pascal(&c.name)))
-                .collect();
+            // Zero-data union. Each tag becomes its own zero-data type.
+            let mut variants: Vec<String> =
+                e.cases.iter().map(|c| kebab_to_pascal(&c.name)).collect();
             variants.sort();
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, variants.join(" + "));
             for v in &variants {
                 let _ = writeln!(s, "{} = Unit", v);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Variant(v) => {
             // Variant — like an enum but some arms may carry a payload.
-            // Data-carrying arms become 1-component products. Arms are
-            // prefixed by the variant name (same reason as enum cases).
+            // Data-carrying arms become 1-component products.
             let mut arms: Vec<(String, Option<String>)> = Vec::new();
             for c in &v.cases {
-                let pname = format!("{}{}", name, kebab_to_pascal(&c.name));
+                let pname = kebab_to_pascal(&c.name);
                 let payload = match &c.ty {
                     Some(t) => Some(render_type(resolve, t, external_use_paths, self_iface)?),
                     None => None,
@@ -363,25 +381,19 @@ fn emit_type_decl(
                     }
                 }
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Flags(f) => {
             // Each flag is a Bool field; the whole thing is a product.
-            // Prefix each flag with the parent type's name so two `flags`
-            // declarations in the same interface can both contain e.g.
-            // a `bold` field without colliding at the Canon type level.
-            let mut fields: Vec<String> = f
-                .flags
-                .iter()
-                .map(|fl| format!("{}{}", name, kebab_to_pascal(&fl.name)))
-                .collect();
+            let mut fields: Vec<String> =
+                f.flags.iter().map(|fl| kebab_to_pascal(&fl.name)).collect();
             fields.sort();
             let mut s = String::new();
             let _ = writeln!(s, "{} = {}", name, fields.join(" * "));
             for fl in &fields {
                 let _ = writeln!(s, "{} = Bool", fl);
             }
-            Ok(Some(s))
+            Ok(Some((s, true)))
         }
         TypeDefKind::Tuple(t) => {
             // Anonymous positional product. Use _0, _1, … field names
@@ -408,7 +420,7 @@ fn emit_type_decl(
                     .collect::<Vec<_>>()
                     .join(" * ")
             };
-            Ok(Some(format!("{} = {}\n", name, rhs)))
+            Ok(Some((format!("{} = {}\n", name, rhs), false)))
         }
         TypeDefKind::Type(t) => {
             // Pure alias: `type foo = bar`. Cross-interface aliases are
@@ -416,15 +428,15 @@ fn emit_type_decl(
             // before we get here, so any alias reaching this branch is
             // local-to-local.
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = {}\n", name, r)))
+            Ok(Some((format!("{} = {}\n", name, r), false)))
         }
         TypeDefKind::List(t) => {
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = List<{}>\n", name, r)))
+            Ok(Some((format!("{} = List<{}>\n", name, r), false)))
         }
         TypeDefKind::Option(t) => {
             let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = Option<{}>\n", name, r)))
+            Ok(Some((format!("{} = Option<{}>\n", name, r), false)))
         }
         TypeDefKind::Result(r) => {
             let ok = match &r.ok {
@@ -435,18 +447,21 @@ fn emit_type_decl(
                 Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
                 None => "Unit".to_string(),
             };
-            Ok(Some(format!("{} = Result<{}, {}>\n", name, ok, err)))
+            Ok(Some((
+                format!("{} = Result<{}, {}>\n", name, ok, err),
+                false,
+            )))
         }
         TypeDefKind::Map(k, v) => {
             let kr = render_type(resolve, k, external_use_paths, self_iface)?;
             let vr = render_type(resolve, v, external_use_paths, self_iface)?;
-            Ok(Some(format!("{} = Map<{}, {}>\n", name, kr, vr)))
+            Ok(Some((format!("{} = Map<{}, {}>\n", name, kr, vr), false)))
         }
         TypeDefKind::Resource => {
             // Opaque resource — declare as a `Handle` newtype. Methods
             // (own/borrow consumers) are emitted as ordinary free fns by
             // `emit_function`, gated by codegen support.
-            Ok(Some(format!("{} = Handle\n", name)))
+            Ok(Some((format!("{} = Handle\n", name), false)))
         }
         TypeDefKind::Handle(h) => {
             // A `type foo = own<bar>` (or `borrow<bar>`) alias: render as
@@ -460,7 +475,7 @@ fn emit_type_decl(
                 .as_deref()
                 .map(kebab_to_pascal)
                 .unwrap_or_else(|| "Unknown".into());
-            Ok(Some(format!("{} = {}\n", name, target_name)))
+            Ok(Some((format!("{} = {}\n", name, target_name), false)))
         }
         TypeDefKind::Future(_) => Err("future (v1 skips futures)".into()),
         TypeDefKind::Stream(_) => Err("stream (v1 skips streams)".into()),
