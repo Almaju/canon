@@ -1,0 +1,5 @@
+Annotated = String
+
+Remark => Annotated {
+    `{Remark}!`
+}

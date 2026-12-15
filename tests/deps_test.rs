@@ -221,6 +221,23 @@ fn two_vendored_packages_declaring_a_type_need_an_import() {
 }
 
 #[test]
+fn a_package_s_own_folder_wins_over_another_package() {
+    // `rust` declares `Remark` as a variant in `lexeme.can`, beside its
+    // union; `github` declares a `Remark` of its own in `remark.can`.
+    // Inside `rust`, `Remark` is its own: the own folder comes before
+    // any other package, and its arms sort by the name as written.
+    let out = run_canon_subcommand("run", &entry("ok_own_folder_wins"), &[]);
+    assert_eq!(
+        out.exit_code,
+        Some(0),
+        "canon run failed.\nstdout:\n{}\nstderr:\n{}",
+        out.stdout,
+        out.stderr
+    );
+    assert_eq!(out.stdout, "hi!\nremark\n");
+}
+
+#[test]
 fn a_vendored_type_named_like_a_prelude_one_needs_an_import() {
     // A dependency declares `Key`, as the prelude does: the unimported
     // name is ambiguous rather than silently the prelude's…

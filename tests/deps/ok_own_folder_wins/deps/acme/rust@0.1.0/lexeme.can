@@ -1,0 +1,14 @@
+Lexeme = Remark + Verbatim
+
+Lexeme => Tagged {
+    Lexeme -> (
+        * Remark { "remark" }
+        * Verbatim { "verbatim" }
+    )
+}
+
+Remark = Unit
+
+Tagged = String
+
+Verbatim = Unit

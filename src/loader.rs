@@ -600,19 +600,20 @@ fn unnamed_decl_error(module: &Module, unnamed: &[(String, Span, PathBuf)]) -> R
     }
     // What the finished module provides: top-level names plus the
     // variants declared inside unions, which are referable but are not
-    // items of their own.
+    // items of their own — by the name written, before `qualify_names`
+    // spelled a contested one (`rust.Comment`).
     let mut provided: HashSet<&str> = HashSet::new();
     for item in &module.items {
         match item {
             Item::Function(f) => {
-                provided.insert(f.name.name.as_str());
+                provided.insert(crate::ast::plain_name(&f.name.name));
             }
             Item::TypeDef(t) => {
-                provided.insert(t.name.name.as_str());
+                provided.insert(crate::ast::plain_name(&t.name.name));
                 if let TypeExpr::Union { variants, .. } = &t.body {
                     for v in variants {
                         if let TypeExpr::Named { name, .. } = v {
-                            provided.insert(name.as_str());
+                            provided.insert(crate::ast::plain_name(name));
                         }
                     }
                 }
@@ -1754,8 +1755,8 @@ fn compatible(profiles: &[Option<NameDeclProfile>]) -> bool {
 
 /// A name neither the file's own folder nor the prelude declares: find
 /// the one other module that does, load it, and record the import the
-/// file needs. Failing that, a declaration in the own folder, in a file
-/// not named after it, is noted for `unnamed_decl_error`. With
+/// file needs — unless the own folder declares it in a file not named
+/// after it, which is noted for `unnamed_decl_error` instead. With
 /// `own_package_only`, only the file's own package is searched.
 fn resolve_elsewhere(
     name: &str,
@@ -1780,7 +1781,10 @@ fn resolve_elsewhere(
                 .push(f),
         }
     }
-    if let (true, Some(path)) = (modules.is_empty(), unnamed) {
+    // The file's own folder declares it, in a file of another name (a
+    // variant beside its union): that is the one meant, whatever other
+    // modules or packages declare under the name.
+    if let Some(path) = unnamed {
         ctx.unnamed_decls.push((name.to_string(), span, path));
         return Ok(());
     }
