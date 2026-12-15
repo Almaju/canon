@@ -163,11 +163,9 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
 }
 
-/// A repository of many packages, one per folder, each tagged
-/// `<folder>@<tag>`: the URL runs past the repository into the folder.
 #[test]
-fn a_folder_of_a_repository_is_vendored_at_its_own_tag() {
-    let dir = scratch("monorepo");
+fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
+    let dir = scratch("git-folder");
     let repo = dir.join("acme").join("packages");
     let greet = repo.join("greet");
     fs::create_dir_all(greet.join("src")).unwrap();
@@ -176,12 +174,23 @@ fn a_folder_of_a_repository_is_vendored_at_its_own_tag() {
         "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
     )
     .unwrap();
+    fs::create_dir_all(greet.join("wit")).unwrap();
+    fs::write(
+        greet.join("wit").join("echo.wit"),
+        "package acme:echo@0.1.0;\n\ninterface echo {\n    echo: func(s: string) -> string;\n}\n",
+    )
+    .unwrap();
     fs::create_dir_all(repo.join("other").join("src")).unwrap();
-    fs::write(repo.join("other/src/other.can"), "Other = Int\n").unwrap();
+    fs::write(
+        repo.join("other").join("src").join("unused.can"),
+        "Unused = Int\n",
+    )
+    .unwrap();
     git(&repo, &["init", "--quiet", "--initial-branch=main"]);
     git(&repo, &["add", "."]);
     git(&repo, &["commit", "--quiet", "-m", "packages"]);
     git(&repo, &["tag", "greet@v0.1.0"]);
+    git(&repo, &["tag", "other@v0.2.0"]);
     let project = dir.join("app");
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
@@ -190,31 +199,43 @@ fn a_folder_of_a_repository_is_vendored_at_its_own_tag() {
     )
     .unwrap();
 
-    let source = format!("{}@v0.1.0", greet.display());
+    let elsewhere = canon(
+        &["add", &format!("{}//greet@v0.2.0", repo.display())],
+        &project,
+    );
+    assert!(
+        !elsewhere.status.success(),
+        "another folder's tag pinned this one"
+    );
+
+    let source = format!("{}//greet@v0.1.0", repo.display());
     let add = canon(&["add", &source], &project);
     assert!(
         add.status.success(),
         "{}",
         String::from_utf8_lossy(&add.stderr)
     );
+    let vendored = project.join("deps/acme/greet@0.1.0");
     assert!(
-        project.join("deps/packages/greet@0.1.0/shouted.can").is_file(),
-        "the folder's `src/` is vendored under the URL's last two segments"
+        vendored.join("shouted.can").is_file(),
+        "the folder's `src/`"
     );
     assert!(
-        !project.join("deps/packages/greet@0.1.0/other.can").exists(),
-        "only the named folder is vendored"
+        vendored.join("wit/echo.wit").is_file(),
+        "the folder's `wit/`"
     );
-    let run = canon(&["run", "."], &project);
-    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
+    assert!(
+        !vendored.join("unused.can").exists(),
+        "another folder's sources"
+    );
 
-    let untagged = canon(&["add", &format!("{}@v0.1.0", repo.join("other").display())], &project);
-    assert!(!untagged.status.success(), "a folder without its tag was added");
+    let run = canon(&["run", "."], &project);
     assert!(
-        String::from_utf8_lossy(&untagged.stderr).contains("<folder>@v0.1.0"),
-        "stderr: {}",
-        String::from_utf8_lossy(&untagged.stderr)
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
     );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
 }
 
 #[test]
