@@ -1,12 +1,13 @@
 Unit => Program {
     Args()
         -> At(1)
-        -> Required("usage: canonc <file.can>")?
+        -> Required("usage: canonc <file.can> [tree]")?
         -> Path
         -> File
         -> Read?
         -> String
-        -> Compiled
+        -> Source
+        -> Shown(Args() -> At(2) -> Mode)
         -> Print
     Ok()
 }

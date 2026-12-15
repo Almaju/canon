@@ -21,16 +21,16 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
-    // canonc walks its token cons-list by returning the rest of it — a
-    // suffix, not the list changed — and threads its scope tables and
-    // parameter lists through result newtypes. It compiles itself, so it
-    // spells commands the message way only once it can compile them.
-    "canonc/src/compiled.can: Depth * Tokens => Skipped",
-    "canonc/src/compiled.can: Params * Tokens * Wasname => Gathered",
-    "canonc/src/compiled.can: Tables => Pushed",
-    "canonc/src/compiled.can: Tokens * Wanted => Rhseq",
-    "canonc/src/compiled.can: Tokens * Wanted => Rhsname",
-    "canonc/src/compiled.can: Tokens * Wanted => Rhstokens",
+    // canonc's code builders give back new bytes built from the code they
+    // were handed (a value parked, a section framed, a vector counted),
+    // and its string pool threads its search tree through result
+    // newtypes. It compiles itself, so it spells commands the message way
+    // only once it can compile them.
+    "canonc/src/compiled.can: Code * Named * Scope => Stored",
+    "canonc/src/emitted.can: Code * Section => Framed",
+    "canonc/src/emitted.can: Code => Counted",
+    "canonc/src/pool.can: Address * Gathered * Pool * Shelf => Stocked",
+    "canonc/src/pool.can: Address * Literal * Shelf => Placed",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
