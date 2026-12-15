@@ -204,6 +204,26 @@ const TY_USER_START: u32 = 8; // first dynamic user type
 // Canon-allocated heap data and host-allocated string returns in a
 // single coherent heap.
 const GLOBAL_BUMP_PTR: u32 = 0;
+/// The end of the list whose copy reserved room behind it, and the end
+/// of that room (`emit_list_room`). Both start at 0, which no list ends.
+const GLOBAL_LIST_TAIL: u32 = 1;
+const GLOBAL_LIST_SPARE: u32 = 2;
+
+/// The heap's globals, in the order their constants number them.
+fn heap_globals(heap_start: u32) -> GlobalSection {
+    let mut globals = GlobalSection::new();
+    for start in [heap_start, 0, 0] {
+        globals.global(
+            GlobalType {
+                val_type: ValType::I32,
+                mutable: true,
+                shared: false,
+            },
+            &ConstExpr::i32_const(start as i32),
+        );
+    }
+    globals
+}
 
 struct WasmGen<'m> {
     ast: &'m OModule,

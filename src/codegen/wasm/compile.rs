@@ -551,8 +551,8 @@ impl<'m> WasmGen<'m> {
     pub(super) fn build_list_append(&self) -> Function {
         let mem64 = mem_arg(0, 3);
         // Locals: 0 = ptr, 1 = count, 2 = slot (i64); 3 = new_ptr, 4 = j,
-        // 5 = end of the list. A list ending at the bump pointer grows
-        // where it stands, as in `fn_list_concat`.
+        // 5 = end of the list. `emit_list_room` decides where the
+        // longer list lives and how much of it is already in place.
         let mut f = Function::new([(3, ValType::I32)]);
         f.instruction(&Instruction::LocalGet(0));
         f.instruction(&Instruction::LocalGet(1));
@@ -560,24 +560,17 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Mul);
         f.instruction(&Instruction::I32Add);
         f.instruction(&Instruction::LocalSet(5));
-        self.emit_grows_in_place(5, 0, 1, &mut f);
-        f.instruction(&Instruction::If(BlockType::Empty));
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::Drop);
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::LocalSet(4));
-        f.instruction(&Instruction::Else);
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::End);
+        self.emit_list_room(
+            5,
+            0,
+            1,
+            |f| {
+                f.instruction(&Instruction::I32Const(1));
+            },
+            3,
+            4,
+            &mut f,
+        );
         f.instruction(&Instruction::Block(BlockType::Empty));
         f.instruction(&Instruction::Loop(BlockType::Empty));
         f.instruction(&Instruction::LocalGet(4));
@@ -618,22 +611,104 @@ impl<'m> WasmGen<'m> {
         f
     }
 
-    /// Leaves whether a non-empty list (`ptr`, `count` locals) ending
-    /// at the `end` local is the last allocation, so the next `$alloc`
-    /// lands right behind it: its end is the bump pointer, 8-aligned.
-    fn emit_grows_in_place(&self, end: u32, ptr: u32, count: u32, f: &mut Function) {
+    /// Make room for `added` more slots behind a list (`ptr`, `count`
+    /// and its `end` locals), leaving in `dst` where the longer list
+    /// starts and in `j` how many of its slots are already there.
+    ///
+    /// Values are immutable, so a list's slots never change, but the
+    /// memory past its end belongs to no value until something claims
+    /// it. A non-empty list grows where it stands when that memory is
+    /// free: the room a previous copy reserved behind it (its end is
+    /// `GLOBAL_LIST_TAIL` and the slots fit below `GLOBAL_LIST_SPARE`),
+    /// or the bump pointer itself. Otherwise the slots are copied into
+    /// a block twice the length they need, and its unused half becomes
+    /// that reserved room — so an accumulator appended to between other
+    /// allocations is copied O(log n) times, not once per append. Only
+    /// the latest list keeps its room: an older version of it, or any
+    /// other list, ends elsewhere and copies.
+    pub(super) fn emit_list_room(
+        &self,
+        end: u32,
+        ptr: u32,
+        count: u32,
+        added: impl Fn(&mut Function),
+        dst: u32,
+        j: u32,
+        f: &mut Function,
+    ) {
+        let bytes = |f: &mut Function| {
+            added(f);
+            f.instruction(&Instruction::I32Const(8));
+            f.instruction(&Instruction::I32Mul);
+        };
+        // A non-empty, 8-aligned list (an empty one points anywhere)…
+        let stands = |f: &mut Function| {
+            f.instruction(&Instruction::LocalGet(ptr));
+            f.instruction(&Instruction::I32Const(7));
+            f.instruction(&Instruction::I32And);
+            f.instruction(&Instruction::I32Eqz);
+            f.instruction(&Instruction::LocalGet(count));
+            f.instruction(&Instruction::I32Const(0));
+            f.instruction(&Instruction::I32Ne);
+            f.instruction(&Instruction::I32And);
+            f.instruction(&Instruction::I32And);
+        };
+        // …ending at its reserved room, where the slots fit…
+        f.instruction(&Instruction::LocalGet(end));
+        f.instruction(&Instruction::GlobalGet(GLOBAL_LIST_TAIL));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::LocalGet(end));
+        bytes(f);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::GlobalGet(GLOBAL_LIST_SPARE));
+        f.instruction(&Instruction::I32LeU);
+        f.instruction(&Instruction::I32And);
+        stands(f);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(end));
+        bytes(f);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::GlobalSet(GLOBAL_LIST_TAIL));
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::LocalSet(dst));
+        f.instruction(&Instruction::LocalGet(count));
+        f.instruction(&Instruction::LocalSet(j));
+        f.instruction(&Instruction::Else);
+        // …or at the bump pointer: the next `$alloc` lands behind it.
         f.instruction(&Instruction::LocalGet(end));
         f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
         f.instruction(&Instruction::I32Eq);
+        stands(f);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        bytes(f);
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::Drop);
         f.instruction(&Instruction::LocalGet(ptr));
-        f.instruction(&Instruction::I32Const(7));
-        f.instruction(&Instruction::I32And);
-        f.instruction(&Instruction::I32Eqz);
-        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::LocalSet(dst));
         f.instruction(&Instruction::LocalGet(count));
+        f.instruction(&Instruction::LocalSet(j));
+        f.instruction(&Instruction::Else);
+        // A copy, twice as long as it needs: `end` is reused for the
+        // bytes the longer list takes.
+        f.instruction(&Instruction::LocalGet(end));
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::I32Sub);
+        bytes(f);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalTee(end));
+        f.instruction(&Instruction::I32Const(1));
+        f.instruction(&Instruction::I32Shl);
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalTee(dst));
+        f.instruction(&Instruction::LocalGet(end));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::GlobalSet(GLOBAL_LIST_TAIL));
+        f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::GlobalSet(GLOBAL_LIST_SPARE));
         f.instruction(&Instruction::I32Const(0));
-        f.instruction(&Instruction::I32Ne);
-        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::LocalSet(j));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
     }
 
     /// Build the `fn_str_concat` helper:
@@ -748,28 +823,17 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Add);
         f.instruction(&Instruction::Return);
         f.instruction(&Instruction::End);
-        self.emit_grows_in_place(6, 0, 1, &mut f);
-        f.instruction(&Instruction::If(BlockType::Empty));
-        // List 1 stays where it is: reserve room for list 2 behind it
-        // and start the first copy past its end.
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::Drop);
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalSet(4));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::LocalSet(5));
-        f.instruction(&Instruction::Else);
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::LocalSet(4));
-        f.instruction(&Instruction::End);
+        self.emit_list_room(
+            6,
+            0,
+            1,
+            |f| {
+                f.instruction(&Instruction::LocalGet(3));
+            },
+            4,
+            5,
+            &mut f,
+        );
         // First list.
         f.instruction(&Instruction::Block(BlockType::Empty));
         f.instruction(&Instruction::Loop(BlockType::Empty));
@@ -2847,16 +2911,7 @@ impl<'m> WasmGen<'m> {
             page_size_log2: None,
         });
         m.section(&memories);
-        let mut globals = GlobalSection::new();
-        globals.global(
-            GlobalType {
-                val_type: ValType::I32,
-                mutable: true,
-                shared: false,
-            },
-            &ConstExpr::i32_const(heap_start as i32),
-        );
-        m.section(&globals);
+        m.section(&heap_globals(heap_start));
 
         // ── Export section ─────────────────────────────────────────────────────────────
         // `wit-component` lifts the entry as `wasi:cli/run.run`,
