@@ -117,6 +117,7 @@ docs](api/index.html).
 canon add                                     # list the packages this toolchain ships
 canon add canon/ansi                          # vendor one: deps/canon/ansi@<version>/
 canon add https://github.com/acme/greet@v1.2.0  # or a git tag: deps/acme/greet@1.2.0/
+canon add https://github.com/acme/kit/greet@v1.2.0  # a folder, tagged greet@v1.2.0: deps/kit/greet@1.2.0/
 ```
 
 The prelude is the only package a program sees by default. Everything
@@ -125,7 +126,8 @@ declaration, its name the version pin — and `canon add` does that copy:
 for a package that ships with the toolchain, at the toolchain's
 version; for a git repository, by cloning the tag and vendoring its
 `src/`, and its `wit/` and `components/` beside it, under the URL's last two path
-segments. A reference to any type
+segments. A URL that runs past the repository into a folder names a
+package in that folder, tagged `<folder>@<tag>`. A reference to any type
 the package declares then resolves ([Modules §
 Dependencies](../spec/modules.md#dependencies-deps)). Adding a package
 already vendored at another version replaces it; delete the directory

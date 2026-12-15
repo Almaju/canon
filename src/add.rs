@@ -9,7 +9,9 @@
 //! toolchain's version; `<git-url>@<tag>` is a repository cloned at that
 //! tag, whose last two path segments name the package, its `src/`, its
 //! `wit/` (the WIT its bindings import) and its `components/` (what
-//! provides it) vendored together; a bundled package carries the same. Adding a
+//! provides it) vendored together; a bundled package carries the same.
+//! The URL may name a folder of the repository, whose tag is then
+//! `<folder>@<tag>`: one repository holds many packages. Adding a
 //! package already vendored at another version replaces it: the loader rejects
 //! two versions of one package, so the tree only ever holds one.
 
@@ -82,53 +84,48 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
     vendor(project_root, ns, leaf, VERSION, &sources)
 }
 
-/// Clone `url` at `tag` and vendor its `src/`, and its `wit/` and
-/// `components/` beside it. The tag is the version (a leading `v` dropped); the URL's last
-/// two path segments are the namespace and name.
+/// Clone the repository `url` names at `tag` and vendor the package's
+/// `src/`, and its `wit/` and `components/` beside it. The tag is the
+/// version (a leading `v` dropped); the URL's last two path segments are
+/// the namespace and name. A URL may run past its repository into a
+/// folder of it (a monorepo of packages): that package's tag is
+/// `<folder>@<tag>`.
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
-    let mut segments = url
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .rsplit(['/', ':'])
-        .filter(|s| !s.is_empty());
+    let url = url.trim_end_matches('/').trim_end_matches(".git");
+    let mut segments = url.rsplit(['/', ':']).filter(|s| !s.is_empty());
     let (Some(name), Some(ns)) = (segments.next(), segments.next()) else {
         return Err(format!(
             "`{url}` names no `<owner>/<name>` — the last two path segments are the package's"
         ));
     };
+    let (repo, folder, git_tag) = locate(url, tag)?;
     let clone = std::env::temp_dir().join(format!("canon-add-{}", std::process::id()));
     let _ = fs::remove_dir_all(&clone);
-    let cloned = Command::new("git")
-        .args(["clone", "--quiet", "--depth", "1", "--branch", tag, url])
+    let cloned = git()
+        .args(["clone", "--quiet", "--depth", "1", "--branch", &git_tag, repo])
         .arg(&clone)
         .output();
     match cloned {
         Ok(out) if out.status.success() => {}
         Ok(out) => {
             return Err(format!(
-                "could not clone `{url}` at `{tag}`:\n{}",
+                "could not clone `{repo}` at `{git_tag}`:\n{}",
                 String::from_utf8_lossy(&out.stderr).trim()
             ));
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Err("`canon add` clones with `git`, which is not on PATH".to_string());
-        }
         Err(e) => return Err(format!("failed to run `git`: {e}")),
     }
-    let (src, wit, components) = (
-        clone.join("src"),
-        clone.join("wit"),
-        clone.join("components"),
-    );
+    let root = clone.join(folder);
+    let (src, wit, components) = (root.join("src"), root.join("wit"), root.join("components"));
     let mut sources = Vec::new();
     let mut imports = Vec::new();
     let read = collect_files(&src, &src, &mut sources, |p| {
         p.extension().is_some_and(|e| e == "can")
     })
-    .and_then(|()| collect_files(&clone, &wit, &mut imports, |_| true))
+    .and_then(|()| collect_files(&root, &wit, &mut imports, |_| true))
     .and_then(|()| {
-        collect_files(&clone, &components, &mut imports, |p| {
+        collect_files(&root, &components, &mut imports, |p| {
             p.extension().is_some_and(|e| e == "wasm")
         })
     });
@@ -136,11 +133,55 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
     read?;
     if sources.is_empty() {
         return Err(format!(
-            "`{url}` is not a Canon package: no `.can` files under `src/` at `{tag}`"
+            "`{url}` is not a Canon package: no `.can` files under `src/` at `{git_tag}`"
         ));
     }
     sources.extend(imports);
     vendor(project_root, ns, name, version, &sources)
+}
+
+/// The repository along `url` that holds the package, the folder of it
+/// the package lives in, and the git tag that pins it: `url` itself
+/// tagged `tag`, else the nearest parent tagged `<folder>@<tag>`.
+fn locate<'a>(url: &'a str, tag: &str) -> Result<(&'a str, &'a str, String), String> {
+    let mut repo = url;
+    loop {
+        let folder = url[repo.len()..].trim_start_matches(['/', ':']);
+        let git_tag = match folder {
+            "" => tag.to_string(),
+            _ => format!("{folder}@{tag}"),
+        };
+        let probe = git()
+            .args(["ls-remote", "--exit-code", "--tags", repo])
+            .arg(format!("refs/tags/{git_tag}"))
+            .output();
+        match probe {
+            Ok(out) if out.status.success() => return Ok((repo, folder, git_tag)),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err("`canon add` clones with `git`, which is not on PATH".to_string());
+            }
+            Err(e) => return Err(format!("failed to run `git`: {e}")),
+        }
+        match repo.rsplit_once(['/', ':']) {
+            Some((parent, _)) if !parent.is_empty() && !parent.ends_with(['/', ':']) => {
+                repo = parent
+            }
+            _ => {
+                return Err(format!(
+                    "no repository along `{url}` has the tag `{tag}` (or `<folder>@{tag}` for a package in a folder)"
+                ))
+            }
+        }
+    }
+}
+
+/// `git`, never stopping to ask for credentials: a URL that is not a
+/// repository fails instead of prompting.
+fn git() -> Command {
+    let mut git = Command::new("git");
+    git.env("GIT_TERMINAL_PROMPT", "0");
+    git
 }
 
 /// Every file under `dir` that `keep` accepts, hidden ones aside, as

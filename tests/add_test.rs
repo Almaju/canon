@@ -163,6 +163,60 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
 }
 
+/// A repository of many packages, one per folder, each tagged
+/// `<folder>@<tag>`: the URL runs past the repository into the folder.
+#[test]
+fn a_folder_of_a_repository_is_vendored_at_its_own_tag() {
+    let dir = scratch("monorepo");
+    let repo = dir.join("acme").join("packages");
+    let greet = repo.join("greet");
+    fs::create_dir_all(greet.join("src")).unwrap();
+    fs::write(
+        greet.join("src").join("shouted.can"),
+        "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(repo.join("other").join("src")).unwrap();
+    fs::write(repo.join("other/src/other.can"), "Other = Int\n").unwrap();
+    git(&repo, &["init", "--quiet", "--initial-branch=main"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "--quiet", "-m", "packages"]);
+    git(&repo, &["tag", "greet@v0.1.0"]);
+    let project = dir.join("app");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(
+        project.join("src/main.can"),
+        "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+    )
+    .unwrap();
+
+    let source = format!("{}@v0.1.0", greet.display());
+    let add = canon(&["add", &source], &project);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    assert!(
+        project.join("deps/packages/greet@0.1.0/shouted.can").is_file(),
+        "the folder's `src/` is vendored under the URL's last two segments"
+    );
+    assert!(
+        !project.join("deps/packages/greet@0.1.0/other.can").exists(),
+        "only the named folder is vendored"
+    );
+    let run = canon(&["run", "."], &project);
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
+
+    let untagged = canon(&["add", &format!("{}@v0.1.0", repo.join("other").display())], &project);
+    assert!(!untagged.status.success(), "a folder without its tag was added");
+    assert!(
+        String::from_utf8_lossy(&untagged.stderr).contains("<folder>@v0.1.0"),
+        "stderr: {}",
+        String::from_utf8_lossy(&untagged.stderr)
+    );
+}
+
 #[test]
 fn adding_replaces_another_vendored_version() {
     let dir = project("replace", "", "    Unit()\n");
