@@ -413,6 +413,19 @@ impl StringTable {
         self.offsets.insert(KEY.to_string(), (offset, 12 * 257));
         offset
     }
+    /// Every byte once, in order, in the data segment: a one-byte
+    /// string `Byte -> String` is the view of its own byte here, so
+    /// it allocates nothing.
+    pub(super) fn single_bytes(&mut self) -> u32 {
+        const KEY: &str = "\0single-bytes";
+        if let Some(&(p, _)) = self.offsets.get(KEY) {
+            return p;
+        }
+        let offset = MEM_STR_START + self.data.len() as u32;
+        self.data.extend(0..=255u8);
+        self.offsets.insert(KEY.to_string(), (offset, 256));
+        offset
+    }
     pub(super) fn intern(&mut self, s: &str) -> (u32, u32) {
         if let Some(&p) = self.offsets.get(s) {
             return p;

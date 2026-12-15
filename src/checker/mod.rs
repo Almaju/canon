@@ -3819,6 +3819,31 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     span: arm.span,
                 });
             }
+            // An arm's value takes the arm's representation: a `String`
+            // where an `Int` is declared is no newtype of it, and the
+            // dispatch would leave the wrong values on the stack.
+            for arm in arms {
+                let (TypeExpr::Named { name, .. }, Some(last)) =
+                    (&arm.return_ty, arm.body.exprs.last())
+                else {
+                    continue;
+                };
+                let found = expr_type_name_in_scope(last, symbols);
+                if let (Some(declared), Some(given)) = (
+                    scalar_primitive_root(symbols, name),
+                    scalar_primitive_root(symbols, &found),
+                ) {
+                    if declared != given {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "this arm is a `{name}`, a `{declared}`, but its value is a \
+                                 `{found}`, a `{given}`"
+                            ),
+                            span: last.span(),
+                        });
+                    }
+                }
+            }
             let scrutinee_ty = expr_type_name_in_scope(scrutinee, symbols);
             let generic_scope: HashSet<String> = HashSet::new();
             // Literal-pattern dispatch (`* ("/notes") -> …` on a String

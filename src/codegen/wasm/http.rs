@@ -72,7 +72,8 @@ impl<'m> WasmGen<'m> {
         gen.fn_str_cmp = base_defined + 4;
         gen.fn_list_append = base_defined + 5;
         gen.fn_list_concat = base_defined + 6;
-        gen.fn_user_start = base_defined + 7;
+        gen.fn_str_concat = base_defined + 7;
+        gen.fn_user_start = base_defined + 8;
         gen
     }
 
@@ -527,6 +528,7 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
+        codes.function(&self.build_str_concat());
         let ordered_funcs: Vec<FunctionDef> = self
             .compiled_user_funcs
             .iter()
@@ -737,6 +739,7 @@ impl<'m> WasmGen<'m> {
         funcs.function(list_to_json_array_ty);
         funcs.function(str_cmp_ty);
         funcs.function(list_append_ty);
+        funcs.function(list_concat_ty);
         funcs.function(list_concat_ty);
         for (_, type_idx, _) in &self.compiled_user_funcs {
             funcs.function(*type_idx);

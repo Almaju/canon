@@ -64,6 +64,8 @@ HexDigit = String
 
 HexDigits = Int
 
+HexQuad = Bool
+
 HexVal = Int
 
 IsDigit = Bool
@@ -178,26 +180,21 @@ Int * Json * String => Result<ClosedOrKey, MalformedJson> {
     )
 }
 
-CodeUnit * HexDigits * Int * Json => Result<CodePoint, MalformedJson> {
+CodeUnit * HexDigits * Int * Json => CodePoint {
     HexDigits -> Eq(4) -> (
         * False {
             Json -> ByteAt(Int -> Sum(HexDigits)) -> (
-                * None { MalformedJson("truncated \\u escape") -> Err }
+                * None { CodeUnit -> CodePoint }
                 * Some<Byte> {
-                    Byte -> IsHex -> (
-                        * False { MalformedJson("bad \\u escape") -> Err }
-                        * True {
-                            CodeUnit
-                                -> Product(16)
-                                -> Sum(Byte -> HexVal)
-                                -> CodeUnit
-                                -> CodePoint(HexDigits -> Sum(1) -> HexDigits * Int * Json)
-                        }
-                    )
+                    CodeUnit
+                        -> Product(16)
+                        -> Sum(Byte -> HexVal)
+                        -> CodeUnit
+                        -> CodePoint(HexDigits -> Sum(1) -> HexDigits * Int * Json)
                 }
             )
         }
-        * True { CodeUnit -> CodePoint -> Ok }
+        * True { CodeUnit -> CodePoint }
     )
 }
 
@@ -485,6 +482,23 @@ Json * String => Result<Field, MalformedJson> {
 
 Int => HexDigit {
     "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
+}
+
+HexDigits * Int * Json => HexQuad {
+    HexDigits -> Eq(4) -> (
+        * False {
+            Json -> ByteAt(Int -> Sum(HexDigits)) -> (
+                * None { False() }
+                * Some<Byte> {
+                    Byte -> IsHex -> (
+                        * False { False() }
+                        * True { HexDigits -> Sum(1) -> HexDigits -> HexQuad(Int * Json) }
+                    )
+                }
+            )
+        }
+        * True { True() }
+    )
 }
 
 Int => HexVal {
@@ -845,18 +859,7 @@ Int * String => ParsedValue {
         -> ParsedValue
 }
 
-Result * Prefix => Result<Prefixed, MalformedJson> {
-    Result -> (
-        * Err<MalformedJson> { MalformedJson -> Err }
-        * Ok<Decoded> { Prefix -> Joined(Decoded) -> Ok }
-    )
-}
-
 ParsedValue = ParseStep
-
-Prefix = String
-
-Prefixed = Decoded
 
 QuoteChecked = Decoded
 
@@ -868,7 +871,7 @@ Int * Json => Result<QuoteChecked, MalformedJson> {
         * Some<Byte> {
             Byte -> Eq(34) -> (
                 * False { MalformedJson("expected string") -> Err }
-                * True { Int -> Sum(1) -> UnescapedTail(Json) }
+                * True { Int -> Sum(1) -> UnescapedTail(Json * Unescaped("")) }
             )
         }
     )
@@ -887,6 +890,8 @@ Int * String => RequiredDigits {
 }
 
 TailChecked = Json
+
+Unescaped = Decoded
 
 UnescapedEscape = Decoded
 
@@ -913,7 +918,7 @@ Int * Json * String => Result<TailChecked, MalformedJson> {
     )
 }
 
-Int * Json => Result<UnescapedEscape, MalformedJson> {
+Int * Json * Unescaped => Result<UnescapedEscape, MalformedJson> {
     Json -> ByteAt(Int) -> (
         * None { MalformedJson("truncated escape") -> Err }
         * Some<Byte> {
@@ -922,10 +927,14 @@ Int * Json => Result<UnescapedEscape, MalformedJson> {
                 * EscapePlain {
                     Int
                         -> Sum(1)
-                        -> UnescapedTail(Json)
-                        -> Prefixed(Byte -> EscapedMeaning -> Prefix)
+                        -> UnescapedTail(
+                            Json
+                            * Unescaped
+                                -> Joined(Byte -> EscapedMeaning)
+                                -> Unescaped
+                        )
                 }
-                * EscapeUnicode { Int -> Sum(1) -> UnescapedUnicode(Json) }
+                * EscapeUnicode { Int -> Sum(1) -> UnescapedUnicode(Json * Unescaped) }
             )
         }
     )
@@ -933,7 +942,7 @@ Int * Json => Result<UnescapedEscape, MalformedJson> {
 
 Utf8 = String
 
-Int * Json => Result<UnescapedTail, MalformedJson> {
+Int * Json * Unescaped => Result<UnescapedTail, MalformedJson> {
     Json -> ByteAt(Int) -> (
         * None { MalformedJson("unterminated string") -> Err }
         * Some<Byte> {
@@ -943,64 +952,74 @@ Int * Json => Result<UnescapedTail, MalformedJson> {
                         * False {
                             Int
                                 -> Sum(1)
-                                -> UnescapedTail(Json)
-                                -> Prefixed(Json -> Substring(Int -> From * Int -> To) -> Prefix)
+                                -> UnescapedTail(
+                                    Json
+                                    * Unescaped
+                                        -> Joined(Json -> Substring(Int -> From * Int -> To))
+                                        -> Unescaped
+                                )
                         }
-                        * True { Int -> Sum(1) -> UnescapedEscape(Json) }
+                        * True { Int -> Sum(1) -> UnescapedEscape(Json * Unescaped) }
                     )
                 }
-                * True { Ok("") }
+                * True { Unescaped -> Ok }
             )
         }
     )
 }
 
-Int * Json => Result<UnescapedUnicode, MalformedJson> {
-    Int
-        -> Sum(4)
-        -> UnescapedTail(Json)
-        -> Prefixed(CodeUnit(0) -> CodePoint(HexDigits(0) * Int * Json)? -> Utf8 -> Prefix)
+Int * Json * Unescaped => Result<UnescapedUnicode, MalformedJson> {
+    HexDigits(0) -> HexQuad(Int * Json) -> (
+        * False { MalformedJson("bad \\u escape") -> Err }
+        * True {
+            Int
+                -> Sum(4)
+                -> UnescapedTail(
+                    Json
+                    * CodeUnit(0)
+                        -> CodePoint(HexDigits(0) * Int * Json)
+                        -> Utf8(Unescaped)
+                        -> Unescaped
+                )
+        }
+    )
 }
 
 Utf8Three = Utf8
 
-Int => Utf8 {
-    Int -> Lt(128) -> (
+CodePoint * Unescaped => Utf8 {
+    CodePoint -> Lt(128) -> (
         * False {
-            Int -> Lt(2048) -> (
+            CodePoint -> Lt(2048) -> (
                 * False {
-                    Int -> Ge(55296) -> (
-                        * False { Int -> Utf8Three }
+                    CodePoint -> Ge(55296) -> (
+                        * False { CodePoint -> Utf8Three(Unescaped) }
                         * True {
-                            Int -> Le(57343) -> (
-                                * False { Int -> Utf8Three }
-                                * True { Utf8Three(65533) }
+                            CodePoint -> Le(57343) -> (
+                                * False { CodePoint -> Utf8Three(Unescaped) }
+                                * True { CodePoint(65533) -> Utf8Three(Unescaped) }
                             )
                         }
                     )
                 }
                 * True {
-                    192
-                        -> Sum(Int -> Quotient(64))
-                        -> Byte
-                        -> String
-                        -> Joined(128 -> Sum(Int -> Remainder(64)) -> Byte -> String)
+                    Unescaped
+                        -> Joined(192 -> Sum(CodePoint -> Quotient(64)) -> Byte -> String)
+                        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
                 }
             )
         }
-        * True { Int -> Byte -> String }
+        * True { Unescaped -> Joined(CodePoint -> Byte -> String) }
     )
 }
 
 Validated = ParseStep
 
-Int => Utf8Three {
-    224
-        -> Sum(Int -> Quotient(4096))
-        -> Byte
-        -> String
-        -> Joined(128 -> Sum(Int -> Quotient(64) -> Remainder(64)) -> Byte -> String)
-        -> Joined(128 -> Sum(Int -> Remainder(64)) -> Byte -> String)
+CodePoint * Unescaped => Utf8Three {
+    Unescaped
+        -> Joined(224 -> Sum(CodePoint -> Quotient(4096)) -> Byte -> String)
+        -> Joined(128 -> Sum(CodePoint -> Quotient(64) -> Remainder(64)) -> Byte -> String)
+        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
 }
 
 ValueEnded = Json

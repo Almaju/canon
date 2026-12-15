@@ -1,0 +1,2 @@
+error[tests/checker/fail/arm_value_of_another_representation.can:9:19]: this arm is a `Grown`, a `Int`, but its value is a `Acc`, a `String`
+error[tests/checker/fail/arm_value_of_another_representation.can:10:18]: this arm is a `Grown`, a `Int`, but its value is a `Acc`, a `String`

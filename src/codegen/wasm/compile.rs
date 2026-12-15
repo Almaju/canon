@@ -153,6 +153,37 @@ pub(super) fn arm_tag(arm: &MatchArm) -> Option<u32> {
     }
 }
 
+/// `[dst, src, n]` on the stack → copies `n` bytes, in `fn_str_concat`
+/// (locals 5 and 7..9 are its scratch).
+fn emit_byte_copy(f: &mut Function) {
+    f.instruction(&Instruction::LocalSet(7)); // n
+    f.instruction(&Instruction::LocalSet(8)); // src
+    f.instruction(&Instruction::LocalSet(9)); // dst
+    f.instruction(&Instruction::I32Const(0));
+    f.instruction(&Instruction::LocalSet(5));
+    f.instruction(&Instruction::Block(BlockType::Empty));
+    f.instruction(&Instruction::Loop(BlockType::Empty));
+    f.instruction(&Instruction::LocalGet(5));
+    f.instruction(&Instruction::LocalGet(7));
+    f.instruction(&Instruction::I32GeU);
+    f.instruction(&Instruction::BrIf(1));
+    f.instruction(&Instruction::LocalGet(9));
+    f.instruction(&Instruction::LocalGet(5));
+    f.instruction(&Instruction::I32Add);
+    f.instruction(&Instruction::LocalGet(8));
+    f.instruction(&Instruction::LocalGet(5));
+    f.instruction(&Instruction::I32Add);
+    f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
+    f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
+    f.instruction(&Instruction::LocalGet(5));
+    f.instruction(&Instruction::I32Const(1));
+    f.instruction(&Instruction::I32Add);
+    f.instruction(&Instruction::LocalSet(5));
+    f.instruction(&Instruction::Br(0));
+    f.instruction(&Instruction::End);
+    f.instruction(&Instruction::End);
+}
+
 impl<'m> WasmGen<'m> {
     /// Build the `fn_list_to_json_array` helper function.
     ///
@@ -599,6 +630,82 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Const(0));
         f.instruction(&Instruction::I32Ne);
         f.instruction(&Instruction::I32And);
+    }
+
+    /// Build the `fn_str_concat` helper:
+    /// `(ptr1, len1, ptr2, len2) -> (ptr, len)`. Like `fn_list_concat`,
+    /// it copies nothing already in place: an empty side answers the
+    /// other, two slices that sit end to end are one, and a first string
+    /// that ends at the bump pointer grows where it stands.
+    pub(super) fn build_str_concat(&self) -> Function {
+        // Locals: 0..3 = params; 4 = dst, 5 = j, 6 = end of string 1,
+        // 7..9 = `emit_byte_copy`'s n, src and dst.
+        let mut f = Function::new([(6, ValType::I32)]);
+        for (empty, answer) in [(1, [2, 3]), (3, [0, 1])] {
+            f.instruction(&Instruction::LocalGet(empty));
+            f.instruction(&Instruction::I32Eqz);
+            f.instruction(&Instruction::If(BlockType::Empty));
+            f.instruction(&Instruction::LocalGet(answer[0]));
+            f.instruction(&Instruction::LocalGet(answer[1]));
+            f.instruction(&Instruction::Return);
+            f.instruction(&Instruction::End);
+        }
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalTee(6));
+        f.instruction(&Instruction::LocalGet(2));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::Return);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(6));
+        f.instruction(&Instruction::GlobalGet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        // String 1 stays where it is. `$alloc` aligns to 8, so step the
+        // bump pointer back to the boundary below the end and reserve
+        // the bytes from there: the block it returns starts at that
+        // boundary and runs `len2` past string 1's end.
+        f.instruction(&Instruction::LocalGet(6));
+        f.instruction(&Instruction::I32Const(-8));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::GlobalSet(GLOBAL_BUMP_PTR));
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::LocalGet(6));
+        f.instruction(&Instruction::I32Const(7));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalSet(4));
+        f.instruction(&Instruction::Else);
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalTee(4));
+        f.instruction(&Instruction::LocalGet(0));
+        f.instruction(&Instruction::LocalGet(1));
+        emit_byte_copy(&mut f);
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::LocalGet(4));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalGet(2));
+        f.instruction(&Instruction::LocalGet(3));
+        emit_byte_copy(&mut f);
+        f.instruction(&Instruction::LocalGet(4));
+        f.instruction(&Instruction::LocalGet(1));
+        f.instruction(&Instruction::LocalGet(3));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::End);
+        f
     }
 
     /// Build the `fn_list_concat` helper:
@@ -1808,7 +1915,7 @@ impl<'m> WasmGen<'m> {
         // receiver erases to `Ty::I64`, and its alias chain passes
         // through `Int`, whose family member is the decimal renderer.
         if method == "String" && args.is_empty() && self.expr_is_byte(receiver) {
-            return self.emit_byte_to_str(scope, f);
+            return self.emit_byte_to_str(f);
         }
 
         // Check user func table first: look up by Canon type name. Scalars
@@ -2584,6 +2691,7 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
+        codes.function(&self.build_str_concat());
         // User functions — one body per `compiled_user_funcs` entry, in
         // func-index order (matches the function section below exactly).
         let ordered_funcs: Vec<FunctionDef> = self
@@ -2703,6 +2811,7 @@ impl<'m> WasmGen<'m> {
         funcs.function(str_cmp_ty); // string compare -> -1/0/1
         funcs.function(list_append_ty); // list append
         funcs.function(list_concat_ty); // list concat
+        funcs.function(list_concat_ty); // string concat: the same shape
                                         // User-compiled functions only — extern imports are already declared
                                         // in the import section and must NOT get a defined-function slot.
                                         // `compiled_user_funcs` is the single source of truth shared
