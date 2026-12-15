@@ -1,8 +1,0 @@
-Posted = Channel * Timestamp
-
-Channel * Text => Result<Posted, String> {
-    {"channel":Channel,"text":Text}
-        -> Body
-        -> Reply(Endpoint("chat.postMessage"))?
-        -> Posted
-}

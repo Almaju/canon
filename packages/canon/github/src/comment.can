@@ -1,8 +1,0 @@
-Comment = Description * Link
-
-Description * Issue => Result<Comment, String> {
-    {"body":Description}
-        -> Body
-        -> Answer(Endpoint(`{Issue.Endpoint}/comments`) * Method("POST"))?
-        -> Comment
-}

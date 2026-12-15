@@ -1,5 +1,0 @@
-Problem = Option<String>
-
-Problem => JsonKey {
-    "error"
-}

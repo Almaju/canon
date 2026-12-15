@@ -1,5 +1,0 @@
-Parse = Frame
-
-Sql => Parse {
-    Payload(`{NulByte()}{Sql}{NulByte()}{Encoded16(0)}`) -> Frame(Tag(80))
-}

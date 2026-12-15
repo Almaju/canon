@@ -212,8 +212,8 @@ fn hrefs(html: &str) -> Vec<String> {
 #[test]
 fn tests_render_as_examples_on_the_types_they_name() {
     let out = tmpdir("examples");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon/router/src");
-    let router = package_api("canon/router", &root);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/router/src");
+    let router = package_api("router", &root);
     doc::render(&router, &out).expect("render");
 
     assert!(
@@ -289,10 +289,13 @@ fn a_module_page_lists_its_declarations() {
 #[test]
 fn a_directory_of_packages_renders_as_one_site() {
     let out = tmpdir("site");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let apis = vec![
-        package_api("canon", &root.join("canon/src")),
-        package_api("canon/ansi", &root.join("canon/ansi/src")),
+        package_api("canon", &root.join("packages/canon/src")),
+        package_api(
+            "acme/router",
+            &root.join("tests/fixtures/packages/router/src"),
+        ),
     ];
     doc::render_site(&apis, &out).expect("render site");
 
@@ -302,25 +305,25 @@ fn a_directory_of_packages_renders_as_one_site() {
         "prelude missing from the index"
     );
     assert!(
-        index.contains("href=\"canon/ansi/index.html\""),
-        "canon/ansi missing from the index"
+        index.contains("href=\"acme/router/index.html\""),
+        "acme/router missing from the index"
     );
 
-    let styled = fs::read_to_string(out.join("canon/ansi/type/Styled.html")).expect("Styled page");
+    let segments =
+        fs::read_to_string(out.join("acme/router/type/Segments.html")).expect("Segments page");
     assert!(
-        styled.contains("href=\"../../../index.html\">&#8592; all packages"),
+        segments.contains("href=\"../../../index.html\">&#8592; all packages"),
         "a package page links back to the site index"
     );
     assert!(
-        styled.contains("<a href=\"../type/String.html\">String</a> * <a href=\"../type/Style.html\">Style</a> =&gt; <a href=\"../type/Styled.html\">Styled</a>")
-            || styled.contains("String * <a href=\"../type/Style.html\">Style</a> =&gt; <a href=\"../type/Styled.html\">Styled</a>"),
-        "Styled's constructor is missing:\n{styled}"
+        segments.contains("<a href=\"../type/RoutePath.html\">RoutePath</a> =&gt; <a href=\"../type/Segments.html\">Segments</a>"),
+        "Segments's constructor is missing:\n{segments}"
     );
 
     let search = fs::read_to_string(out.join("search.js")).expect("site search");
     assert!(
-        search.contains("[\"canon/ansi\", \"Style\"]"),
-        "search index lacks canon/ansi"
+        search.contains("[\"acme/router\", \"Segments\"]"),
+        "search index lacks acme/router"
     );
     assert!(
         search.contains("[\"canon\", \"Map\"]"),

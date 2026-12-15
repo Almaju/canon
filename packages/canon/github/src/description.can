@@ -1,5 +1,0 @@
-Description = String
-
-Description => JsonKey {
-    "body"
-}

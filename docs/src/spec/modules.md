@@ -131,7 +131,7 @@ A package may also ship what it imports: each component under
 `components/`, the project's own or a dependency's, is linked into the
 program by `canon build`, `run` and `test`, so the interfaces it exports
 become part of the built `.wasm` instead of imports a host must provide.
-`canon/sqlite` works this way: its `wit/` declares `spin:sqlite`, and its
+The `sqlite` package works this way: its `wit/` declares `spin:sqlite`, and its
 `components/sqlite.wasm`, SQLite built for WASI, exports it. Under any
 WASI runtime, a database is then a file in the program's directory.
 

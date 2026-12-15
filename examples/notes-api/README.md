@@ -33,13 +33,13 @@ location: /notes
 - **Request introspection**: `Request.path()` returns
   `Option<String>`; dispatch on `(None, Some<String>)` extracts the
   live path.
-- **Routing as dispatch**: no router DSL — `canon/router` (vendored
+- **Routing as dispatch**: no router DSL — `router` (vendored
   under `deps/`, see `canon add`) turns the path into `Segments`, and
   a route is literal dispatch on `First` with its parameter at `At(2)`.
   The parameter parses with the prelude's `String -> Int`, and a bad
   id is the `Err` arm.
 - **Response composition**: `JsonResponse`, `NotFound()`, and
-  `Redirect` from `canon/router` are ordinary constructors over the
+  `Redirect` from `router` are ordinary constructors over the
   prelude's `Response(Body * Headers * Status)` — the body rides a real
   `wasi:http` contents stream, the status and content type are set
   per helper.

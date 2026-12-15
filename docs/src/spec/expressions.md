@@ -525,7 +525,7 @@ String => Row {
 ```
 
 Holes work in attribute values too (`<button data-msg="{Msg}">`). The
-`canon/ui` package's tag-newtype constructors (`Button`, `Div`, … `= Html`)
+`ui` package's tag-newtype constructors (`Button`, `Div`, … `= Html`)
 are for markup *computed* from values; static structure belongs in the
 literal.
 `Html` is a prelude type (`Html = String` intrinsically), and HTML

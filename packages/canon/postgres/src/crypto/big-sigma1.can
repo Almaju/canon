@@ -1,8 +1,0 @@
-BigSigma1 = Int
-
-Word => BigSigma1 {
-    Word
-        -> Rotated(Shift(6))
-        -> BitXor(Word -> Rotated(Shift(11)))
-        -> BitXor(Word -> Rotated(Shift(25)))
-}

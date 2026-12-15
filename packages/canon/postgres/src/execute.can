@@ -1,5 +1,0 @@
-Execute = Frame
-
-Unit => Execute {
-    Payload(`{NulByte()}{Encoded32(0)}`) -> Frame(Tag(69))
-}

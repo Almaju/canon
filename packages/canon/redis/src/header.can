@@ -1,5 +1,0 @@
-Crlf * Redis => Header {
-    Redis.Pending -> Substring(From(2) * Crlf -> Difference(1) -> To)
-}
-
-Header = String

@@ -1,5 +1,0 @@
-Int => Encoded16 {
-    `{Int -> ShiftedRight(8) -> BitAnd(255) -> Byte -> String}{Int -> BitAnd(255) -> Byte -> String}`
-}
-
-Encoded16 = String

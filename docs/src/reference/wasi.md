@@ -50,7 +50,7 @@ bindings into the dependency's own `bindgen/`, so its sources import
 them by the path they use in its repository, and a program built on it
 imports the dependency's interfaces. A dependency may also ship a
 component that exports them, under `components/`: the build links it in
-and the interface stops being an import. `canon add canon/sqlite` brings
+and the interface stops being an import. The `sqlite` package brings
 `spin:sqlite` with a SQLite built for WASI: a database is a file in the
 program's directory, under `canon run` or a stock `wasmtime run --dir .`.
 

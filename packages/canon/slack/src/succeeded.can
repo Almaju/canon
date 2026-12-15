@@ -1,5 +1,0 @@
-Succeeded = Bool
-
-Succeeded => JsonKey {
-    "ok"
-}

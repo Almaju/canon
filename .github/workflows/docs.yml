@@ -2,7 +2,7 @@ name: docs
 
 # The documentation site is a Canon program: `docs/src/main.can` is the
 # Elm-architecture web app, and it renders the `docs/src/*.md` pages with
-# the `canon/markdown` renderer, compiled to a WebAssembly
+# the `markdown` renderer, compiled to a WebAssembly
 # module. The landing page (`docs/landing/`) is served at the site root
 # and the app under `/doc/`, with the standard library's generated API
 # reference (`canon doc`) of the prelude and the packages beside it at
@@ -14,7 +14,7 @@ on:
       - "docs/**"
       - ".github/workflows/docs.yml"
       # The app is compiled by the canon compiler and renders the docs
-      # through the `canon/markdown` renderer, so compiler and package
+      # through the `markdown` renderer, so compiler and package
       # changes rebuild the site.
       - "src/**"
       - "packages/**"

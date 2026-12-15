@@ -1,5 +1,0 @@
-Authorization = RequestHeaders
-
-Token => Authorization {
-    `authorization: Bearer {Token}\ncontent-type: application/x-www-form-urlencoded`
-}

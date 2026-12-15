@@ -17,7 +17,6 @@ Hello <- tour
 Installation <- getting-started
 LexicalStructure <- spec
 LiteralDispatch <- tour
-MarkdownRenderer <- reference
 Messages <- tour
 Modules <- spec
 Newtypes <- tour
@@ -124,7 +123,6 @@ Page => Content {
         * "installation" { Installation() -> Html }
         * "lexical-structure" { LexicalStructure() -> Html }
         * "literal-dispatch" { Page -> Tour(LiteralDispatch() -> Html -> Lesson) }
-        * "markdown-renderer" { MarkdownRenderer() -> Html }
         * "messages" { Page -> Tour(Messages() -> Html -> Lesson) }
         * "modules" { Modules() -> Html }
         * "newtypes" { Page -> Tour(Newtypes() -> Html -> Lesson) }
@@ -401,7 +399,6 @@ Model => Side {
                 {Model.Page -> NavItem(Slug("builtins") * Label("Builtins"))}
                 {Model.Page -> NavItem(Slug("web-target") * Label("The Web Target"))}
                 {Model.Page -> NavItem(Slug("wasi") * Label("WASI Interfaces"))}
-                {Model.Page -> NavItem(Slug("markdown-renderer") * Label("Markdown"))}
                 {Model.Page -> NavItem(Slug("deploying") * Label("Deploying"))}
                 {Model.Page -> NavItem(Slug("codegen-gaps") * Label("Known Codegen Gaps"))}
                 {Model.Page -> NavItem(Slug("stability") * Label("Stability"))}

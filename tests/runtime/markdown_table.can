@@ -1,8 +1,0 @@
-Markdown <- markdown
-
-Unit => Program {
-    Markdown("# Grid\n\n| Lang | Trait |\n|------|-------|\n| Canon | `pure` |\n| Rust | **borrow** |\n\nAfter the table.")
-        -> Html
-        -> Print
-    Ok()
-}

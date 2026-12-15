@@ -1,8 +1,8 @@
 # tic-tac-toe
 
 A browser game, and the smallest program that shows the web target
-working with the ecosystem packages: `canon/ui` renders the board as
-buttons wired to messages, and `canon/prng` gives the computer its
+working with the ecosystem packages: `ui` renders the board as
+buttons wired to messages, and `prng` gives the computer its
 move — a seeded generator, because a browser-side Canon program has no
 host randomness to import, and none is needed: the board is the seed.
 
@@ -18,8 +18,8 @@ answers with O at once, **Play again** resets.
 - **A game is a fold.** The whole state is a nine-character `Board`;
   a click is the message `Play:5`; `update` places the X, then the
   computer's O, and `view` redraws. No mutation anywhere.
-- **Packages in the browser.** `deps/canon/ui@…` and
-  `deps/canon/prng@…` are vendored with `canon add`; the compiled
+- **Packages in the browser.** `deps/almaju/ui@…` and
+  `deps/almaju/prng@…` are vendored with `canon add` from canon-packages; the compiled
   bundle imports nothing but the print stubs.
 - **Deterministic randomness.** `Board -> Seed -> Next -> Below(...)`
   picks the k-th free cell — the same position gets the same reply,

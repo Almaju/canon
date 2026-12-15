@@ -1,7 +1,0 @@
-Digit = String
-
-Int => Digit {
-    "0123456789ABCDEF"
-        -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
-        -> Digit
-}

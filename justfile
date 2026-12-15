@@ -143,7 +143,7 @@ bench:
 #
 # The docs are a Canon web app: `docs/src/main.can` is the Elm-triple
 # app shell that renders the `docs/src/*.md` content pages via the
-# `canon/markdown` renderer. `canon build docs` compiles it to a browser
+# `markdown` renderer. `canon build docs` compiles it to a browser
 # bundle under `docs/build/`; `canon run docs` then serves that bundle
 # on 127.0.0.1:8080 with the compiler's built-in static server. Edit a
 # `.md` page (or `main.can` / `styles.can`), re-run, and refresh.
@@ -176,12 +176,6 @@ docs: build
 # packages/canon/bindgen/ tree.
 regen-bindings: build
     cargo run --quiet -- install packages/canon
-
-# Rebuild the component a bundled package ships (`packages/canon/<name>/components/`)
-# from its Rust source under `components/<name>/`; `WASI_SDK` is a wasi-sdk install
-component name:
-    cd components/{{name}} && CC_wasm32_wasip2="$WASI_SDK/bin/clang" AR_wasm32_wasip2="$WASI_SDK/bin/llvm-ar" CFLAGS_wasm32_wasip2="--sysroot=$WASI_SDK/share/wasi-sysroot" cargo build --release --target wasm32-wasip2
-    cp components/{{name}}/target/wasm32-wasip2/release/{{name}}.wasm packages/canon/{{name}}/components/
 
 # Format compiler source
 fmt:
