@@ -264,13 +264,6 @@ impl<'m> WasmGen<'m> {
                         // beside `CodeUnit * HexDigits * Int * Json =>
                         // CodePoint`), and a product given all its fields
                         // builds itself (`sql -> Query(parameters)`).
-                        if std::env::var("CANON_DBG").is_ok() {
-                            eprintln!(
-                                "DBG ctor {name} first={first_ty} flat={} info={:?}",
-                                flat.len(),
-                                info.as_ref().map(|i| i.input_types.clone())
-                            );
-                        }
                         if let Some(info) = info.filter(|info| {
                             info.input_types.len() == flat.len() && !self.fills_product(name, &flat)
                         }) {
@@ -532,6 +525,13 @@ impl<'m> WasmGen<'m> {
                     _ => None,
                 },
             },
+            // A dispatch is the type its arms declare (`( * None =>
+            // Pieces { … } … ) -> Glued(glue)`): every arm returns it.
+            Expr::Match { arms, .. } => arms
+                .first()
+                .and_then(|arm| arm.return_ty.simple_name())
+                .filter(|name| self.type_defs.contains_key(*name))
+                .map(str::to_string),
             _ => self.infer_static_type_name(expr),
         }
     }

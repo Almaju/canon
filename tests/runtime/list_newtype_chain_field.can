@@ -1,0 +1,26 @@
+Counted = Int
+
+Holder = Outer * Tag
+
+Inner = List<String>
+
+Outer = Inner
+
+Unit => Program {
+    List("a" * "b")
+        -> Inner
+        -> Outer
+        -> Holder(Tag(1))
+        -> Counted
+        -> String
+        -> Print
+    Ok()
+}
+
+Tag = Int
+
+Holder => Counted {
+    Holder.Outer.Inner
+        -> Length
+        -> Counted
+}

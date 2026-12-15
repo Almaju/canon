@@ -1,0 +1,15 @@
+Floored = Int
+
+Int => Floored {
+    Int -> Lt(0) -> (
+        * False { Int -> Floored }
+        * True { 0 }
+    )
+}
+
+Unit => Program {
+    Floored(5)
+        -> String
+        -> Print
+    Ok()
+}

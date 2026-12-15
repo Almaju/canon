@@ -1,0 +1,20 @@
+Glue = String
+
+Glued = String
+
+Pieces = List<String>
+
+Pieces * Glue => Glued {
+    Pieces -> First -> (
+        * None { Glued("") }
+        * Some<String> { String -> Joined(Glue) -> Glued }
+    )
+}
+
+Unit => Program {
+    Some("q") -> (
+        * None => Pieces { List() -> Pieces }
+        * Some<String> => Pieces { List(String * "b") -> Pieces }
+    ) -> Glued(Glue(",")) -> String -> Print
+    Ok()
+}
