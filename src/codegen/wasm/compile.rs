@@ -561,9 +561,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Add);
         f.instruction(&Instruction::LocalSet(5));
         self.emit_list_room(
-            5,
-            0,
-            1,
+            (0, 1, 5),
             |f| {
                 f.instruction(&Instruction::I32Const(1));
             },
@@ -611,8 +609,8 @@ impl<'m> WasmGen<'m> {
         f
     }
 
-    /// Make room for `added` more slots behind a list (`ptr`, `count`
-    /// and its `end` locals), leaving in `dst` where the longer list
+    /// Make room for `added` more slots behind a list (its `ptr`,
+    /// `count` and `end` locals), leaving in `dst` where the longer list
     /// starts and in `j` how many of its slots are already there.
     ///
     /// Values are immutable, so a list's slots never change, but the
@@ -628,9 +626,7 @@ impl<'m> WasmGen<'m> {
     /// other list, ends elsewhere and copies.
     pub(super) fn emit_list_room(
         &self,
-        end: u32,
-        ptr: u32,
-        count: u32,
+        (ptr, count, end): (u32, u32, u32),
         added: impl Fn(&mut Function),
         dst: u32,
         j: u32,
@@ -824,9 +820,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Return);
         f.instruction(&Instruction::End);
         self.emit_list_room(
-            6,
-            0,
-            1,
+            (0, 1, 6),
             |f| {
                 f.instruction(&Instruction::LocalGet(3));
             },
