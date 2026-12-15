@@ -375,8 +375,8 @@ impl<'m> WasmGen<'m> {
         receiver: &Expr,
         args: &[Expr],
     ) -> Option<String> {
-        // A constructor family of the same name owns it (`Depth * Tokens
-        // => Skipped` in canonc): the builtin never applies, and the
+        // A constructor family of the same name owns it (`Map => Length`
+        // in the stdlib): the builtin never applies, and the
         // family's declared result is what the chain carries.
         if self.func_table.keys().any(|(_, m)| m == method) {
             return None;

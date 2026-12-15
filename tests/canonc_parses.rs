@@ -1,7 +1,6 @@
-//! The rewrite of the self-hosted compiler (`canonc/next/`) parses every
-//! Canon program of the repository into its tree — the standard library,
-//! the ecosystem packages, the examples, the docs app, the tests and the
-//! current `canonc` — leaving out only `tests/checker/fail/`, whose
+//! The self-hosted compiler (`canonc/`) parses every Canon program of
+//! the repository into its tree — the standard library, the ecosystem
+//! packages, the examples, the docs app, the tests and itself — leaving out only `tests/checker/fail/`, whose
 //! programs are wrong on purpose. Given `tree` after the path, its entry
 //! prints that tree back as tokens, one space after each, so the tree
 //! holds every token of the source, in order, exactly when the printout
@@ -194,14 +193,9 @@ fn tokens(src: &str) -> String {
 
 fn assert_round_trips(path: &Path) {
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .args([
-            "run",
-            "canonc/next",
-            path.to_str().expect("utf-8 path"),
-            "tree",
-        ])
+        .args(["run", "canonc", path.to_str().expect("utf-8 path"), "tree"])
         .output()
-        .expect("canon run canonc/next");
+        .expect("canon run canonc");
     assert!(
         out.status.success(),
         "{}: {}",
@@ -234,7 +228,7 @@ fn sources(dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn canonc_next_parses_every_program() {
+fn canonc_parses_every_program() {
     let mut paths = Vec::new();
     for dir in ["canonc", "docs", "examples", "packages", "tests"] {
         sources(Path::new(dir), &mut paths);

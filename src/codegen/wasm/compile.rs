@@ -1700,8 +1700,7 @@ impl<'m> WasmGen<'m> {
         // stdlib shape. Excluding it keeps `list -> Length` a length, not
         // a `Length(list)` newtype wrap.
         // A declared constructor family of the same name owns it
-        // (`Depth * Tokens => Skipped` in canonc, `Map => Length` in the
-        // stdlib): its receiver-typed lookups run first, and only a miss
+        // (`Map => Length` in the stdlib): its receiver-typed lookups run first, and only a miss
         // falls through to the builtin.
         let has_func_body = self.func_table.keys().any(|(_, m)| m == method);
         let is_builtin_op = crate::ast::builtin_method_alias(method).is_some() && !has_func_body;

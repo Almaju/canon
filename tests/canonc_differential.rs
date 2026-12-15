@@ -9,11 +9,6 @@
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
-//! The rewrite growing in `canonc/next` runs the same corpus and must
-//! agree on every program. `canonc`, whose subset is frozen until
-//! `canonc/next` replaces it, may reject a program with a diagnostic,
-//! but any module it emits must agree.
-//!
 //! Drop a `.can` file in the directory to extend the corpus.
 
 use std::fs;
@@ -33,12 +28,11 @@ fn scratch(name: &str) -> PathBuf {
     path
 }
 
-/// What a self-hosted compiler (`canonc` or `canonc/next`) computes for
-/// the program's `answer`, rendered the way `Print` renders it — or why
-/// it could not.
-fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String, String> {
+/// What `canonc` computes for the program's `answer`, rendered the way
+/// `Print` renders it — or why it could not.
+fn canonc_answer(path: &Path, is_string: bool) -> Result<String, String> {
     let out = canon()
-        .args(["run", compiler, path.to_str().expect("utf-8 path")])
+        .args(["run", "canonc", path.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run canonc");
     if !out.status.success() {
@@ -50,7 +44,7 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String,
     let hex = String::from_utf8(out.stdout).expect("utf-8 stdout");
     let hex = hex.trim();
     if !hex.starts_with("0061736d") {
-        return Err(format!("{compiler} rejected it: {hex}"));
+        return Err(format!("canonc rejected it: {hex}"));
     }
     let bytes: Vec<u8> = (0..hex.len())
         .step_by(2)
@@ -76,14 +70,9 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String,
             .read(&store, ptr as usize, &mut out)
             .map_err(|e| format!("string out of bounds: {e}"))?;
         Ok(String::from_utf8_lossy(&out).into_owned())
-    } else if let Ok(answer) = instance.get_typed_func::<(), i64>(&mut store, "answer") {
-        answer
-            .call(&mut store, ())
-            .map(|v| v.to_string())
-            .map_err(|e| format!("`answer` trapped: {e}"))
     } else {
         instance
-            .get_typed_func::<(), i32>(&mut store, "answer")
+            .get_typed_func::<(), i64>(&mut store, "answer")
             .map_err(|e| format!("no `answer` export: {e}"))?
             .call(&mut store, ())
             .map(|v| v.to_string())
@@ -93,10 +82,9 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String,
 
 /// What the reference compiler prints for the same source with a
 /// `Program` entry that prints the answer.
-fn reference_answer(compiler: &str, name: &str, source: &str) -> Result<String, String> {
-    // A folder of its own: `canon run` loads a file's siblings, and the
-    // two compilers' runs go in parallel.
-    let mut path = scratch(&format!("{}-{name}", compiler.replace('/', "-")));
+fn reference_answer(name: &str, source: &str) -> Result<String, String> {
+    // A folder of its own: `canon run` loads a file's siblings.
+    let mut path = scratch(&format!("reference-{name}"));
     fs::create_dir_all(&path).expect("create the program's folder");
     path.push(name);
     fs::write(
@@ -120,8 +108,8 @@ fn reference_answer(compiler: &str, name: &str, source: &str) -> Result<String, 
         .to_string())
 }
 
-/// Every corpus program, compiled by `compiler` and by the reference.
-fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
+#[test]
+fn canonc_agrees_with_the_reference_compiler() {
     let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     dir.push("tests");
     dir.push("canonc");
@@ -139,13 +127,12 @@ fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
         let source = fs::read_to_string(path).expect("read program");
         let is_string = source.contains("Answer = String");
         match (
-            canonc_answer(compiler, path, is_string),
-            reference_answer(compiler, &name, &source),
+            canonc_answer(path, is_string),
+            reference_answer(&name, &source),
         ) {
             (Ok(ours), Ok(theirs)) if ours == theirs => {}
-            (Err(e), Ok(_)) if may_reject && e.starts_with(&format!("{compiler} rejected it")) => {}
             (Ok(ours), Ok(theirs)) => disagreements.push(format!(
-                "{name}: {compiler} says {ours:?}, the reference says {theirs:?}"
+                "{name}: canonc says {ours:?}, the reference says {theirs:?}"
             )),
             (Err(e), _) | (_, Err(e)) => disagreements.push(format!("{name}: {e}")),
         }
@@ -157,14 +144,4 @@ fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
         programs.len(),
         disagreements.join("\n")
     );
-}
-
-#[test]
-fn canonc_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc", true);
-}
-
-#[test]
-fn canonc_next_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc/next", false);
 }
