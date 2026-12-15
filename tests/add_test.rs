@@ -189,7 +189,8 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     git(&repo, &["init", "--quiet", "--initial-branch=main"]);
     git(&repo, &["add", "."]);
     git(&repo, &["commit", "--quiet", "-m", "packages"]);
-    git(&repo, &["tag", "v0.1.0"]);
+    git(&repo, &["tag", "greet@v0.1.0"]);
+    git(&repo, &["tag", "other@v0.2.0"]);
     let project = dir.join("app");
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
@@ -197,6 +198,15 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
         "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
+
+    let elsewhere = canon(
+        &["add", &format!("{}//greet@v0.2.0", repo.display())],
+        &project,
+    );
+    assert!(
+        !elsewhere.status.success(),
+        "another folder's tag pinned this one"
+    );
 
     let source = format!("{}//greet@v0.1.0", repo.display());
     let add = canon(&["add", &source], &project);

@@ -148,8 +148,9 @@ vendors the repository's `src/`, and its `wit/` and `components/` beside it
 (`https://github.com/acme/greet@v1.2.0`
 lands under `deps/acme/greet@1.2.0/`), so publishing a package is
 pushing a tag. A repository holding several packages names one by its
-folder after `//`: `https://github.com/acme/packages//rust@v0.1.0`
-vendors the `rust/` folder's `src/`, `wit/` and `components/` under
+folder after `//`, and versions each folder by its own tag
+`<folder>@<tag>`: `https://github.com/acme/packages//rust@v0.1.0`
+clones the tag `rust@v0.1.0` and vendors the `rust/` folder's `src/`, `wit/` and `components/` under
 `deps/acme/rust@0.1.0/`. A copy at another version is replaced — the loader
 accepts one version of a package — and removing a dependency is
 deleting its directory.
