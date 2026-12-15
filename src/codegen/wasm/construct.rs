@@ -22,20 +22,16 @@ impl<'m> WasmGen<'m> {
             .is_some_and(|name| self.collect_alias_chain(name).iter().any(|n| n == "Byte"))
     }
 
-    /// Converts the i64 byte value on the stack into a fresh one-byte
-    /// string — the value half of `String(Byte)`. The value is masked
-    /// to its low 8 bits.
-    pub(super) fn emit_byte_to_str(&mut self, scope: &LocalScope, f: &mut Function) -> Ty {
+    /// Converts the i64 byte value on the stack into a one-byte string
+    /// — the value half of `String(Byte)` — a view into
+    /// `StringTable::single_bytes`. The value is masked to its low 8 bits.
+    pub(super) fn emit_byte_to_str(&mut self, f: &mut Function) -> Ty {
+        let table = self.strings.single_bytes();
         f.instruction(&Instruction::I32WrapI64);
         f.instruction(&Instruction::I32Const(0xFF));
         f.instruction(&Instruction::I32And);
-        f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::LocalTee(scope.alloc_ptr()));
-        f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
-        f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
+        f.instruction(&Instruction::I32Const(table as i32));
+        f.instruction(&Instruction::I32Add);
         f.instruction(&Instruction::I32Const(1));
         Ty::Str
     }
@@ -121,7 +117,7 @@ impl<'m> WasmGen<'m> {
                         }
                         ("String", Ty::I64) => {
                             if is_byte {
-                                self.emit_byte_to_str(scope, f)
+                                self.emit_byte_to_str(f)
                             } else {
                                 self.emit_render_to_str("Int", scope, f)
                             }
@@ -263,24 +259,21 @@ impl<'m> WasmGen<'m> {
                                         .get(&(Some(cand), name.to_string()))
                                         .cloned()
                                 });
-                        // A product or repetition given all its fields
-                        // builds itself, beside a member of another arity
-                        // (`Seed -> Pair(seed)` inside `Seed => Pair`,
-                        // `sql -> Query(parameters)` beside `Sql => Query`).
-                        let builds_itself = |info: &FuncInfo| {
-                            self.fills_product(name, &flat)
-                                || info.input_types.len() != flat.len()
-                                    && match self.type_defs.get(name) {
-                                        Some(TypeExpr::Repeat { count, .. }) => {
-                                            *count as usize == flat.len()
-                                        }
-                                        Some(TypeExpr::Product { .. }) => {
-                                            self.product_field_layout(name).len() == flat.len()
-                                        }
-                                        _ => false,
-                                    }
-                        };
-                        if let Some(info) = info.filter(|i| !builds_itself(i)) {
+                        // A member is a call only at its own arity: given
+                        // fewer values the name relabels (`CodePoint(1)`
+                        // beside `CodeUnit * HexDigits * Int * Json =>
+                        // CodePoint`), and a product given all its fields
+                        // builds itself (`sql -> Query(parameters)`).
+                        if std::env::var("CANON_DBG").is_ok() {
+                            eprintln!(
+                                "DBG ctor {name} first={first_ty} flat={} info={:?}",
+                                flat.len(),
+                                info.as_ref().map(|i| i.input_types.clone())
+                            );
+                        }
+                        if let Some(info) = info.filter(|info| {
+                            info.input_types.len() == flat.len() && !self.fills_product(name, &flat)
+                        }) {
                             // Compile the first arg (this becomes the
                             // receiver) and dispatch with the rest.
                             let _ = self.compile_expr(&flat[0], scope, f);
@@ -908,6 +901,16 @@ impl<'m> WasmGen<'m> {
                     }
                 }
             }
+        }
+
+        // A payload-less variant is the same value every time: one cell
+        // in the data segment, so constructing it allocates nothing.
+        if args.is_empty() && tag < 128 {
+            let mut cell = vec![0u8; total_size.max(4) as usize];
+            cell[0] = tag as u8;
+            let (ptr, _) = self.strings.intern(&String::from_utf8(cell).unwrap());
+            f.instruction(&Instruction::I32Const(ptr as i32));
+            return Ty::NamedPtr(union_name.to_string());
         }
 
         // ── Step 2: Allocate the union struct ────────────────────────────────────

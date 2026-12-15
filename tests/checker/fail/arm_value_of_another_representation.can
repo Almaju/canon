@@ -1,0 +1,20 @@
+Acc = String
+
+Grown = Left
+
+Left = Int
+
+Acc * Left => Grown {
+    Left -> Eq(0) -> (
+        * False { Acc }
+        * True { Acc }
+    )
+}
+
+Unit => Program {
+    Acc("")
+        -> Grown(Left(2))
+        -> String
+        -> Print
+    Ok()
+}

@@ -9,13 +9,23 @@ Unit => DecodeRejectsBadEscape {
     )
 }
 
-DecodeUnescapesAllControlEscapes = TestResult
+DecodeUnescapesALongStringInLinearMemory = TestResult
 
 Unit => DecodeRejectsMalformedUnicodeEscape {
     Json("\"\\u00zz\"")? -> Decoded -> (
         * Err<MalformedJson> { Ok() }
         * Ok<Decoded> { Err("non-hex \\u escape should be rejected") }
     )
+}
+
+DecodeUnescapesAllControlEscapes = TestResult
+
+Unit => DecodeUnescapesALongStringInLinearMemory {
+    Json(`"{Escapes(16)}"`)?
+        -> Decoded?
+        -> Length
+        -> Eq(262144)
+        -> TestResult
 }
 
 DecodeUnescapesQuote = TestResult
@@ -65,6 +75,8 @@ Unit => DecodeUnwrapsString {
 
 ElementsCountsTheValues = TestResult
 
+ElementsKeepEachValueWhole = TestResult
+
 Unit => ElementsCountsTheValues {
     [1,"a",{"b":[2,3]},[]]
         -> Elements?
@@ -73,16 +85,14 @@ Unit => ElementsCountsTheValues {
         -> TestResult
 }
 
-ElementsKeepEachValueWhole = TestResult
-
-ElementsOfAnEmptyArray = TestResult
-
 Unit => ElementsKeepEachValueWhole {
     [1,"a",{"b":[2,3]},[]] -> Elements? -> At(3) -> (
         * None { Err("no third element") }
         * Some<Json> { Json -> Field("b")? -> Eq("[2,3]") -> TestResult }
     )
 }
+
+ElementsOfAnEmptyArray = TestResult
 
 Unit => ElementsOfAnEmptyArray {
     []
@@ -161,6 +171,15 @@ Unit => EncodedTrue {
         -> TestResult
 }
 
+Escapes = String
+
+Int => Escapes {
+    Int -> Eq(0) -> (
+        * False { Int -> Difference(1) -> Escapes -> Joined(Int -> Difference(1) -> Escapes) }
+        * True { "a\\u00e9\\n" }
+    )
+}
+
 FieldExtractsMember = TestResult
 
 Unit => FieldExtractsMember {
@@ -219,14 +238,14 @@ Unit => JsonAcceptsNull {
 
 JsonAcceptsNumber = TestResult
 
+JsonRejectsMalformedNumber = TestResult
+
 Unit => JsonAcceptsNumber {
     Json("-1.5e10") -> (
         * Err<MalformedJson> { Err("\"-1.5e10\" should validate as JSON") }
         * Ok<Json> { Ok() }
     )
 }
-
-JsonRejectsMalformedNumber = TestResult
 
 Unit => JsonRejectsMalformedNumber {
     Json("1.") -> (

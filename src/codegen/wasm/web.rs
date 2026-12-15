@@ -58,7 +58,8 @@ impl<'m> WasmGen<'m> {
         gen.fn_str_cmp = WEB_BASE_DEFINED + 6;
         gen.fn_list_append = WEB_BASE_DEFINED + 7;
         gen.fn_list_concat = WEB_BASE_DEFINED + 8;
-        gen.fn_user_start = WEB_BASE_DEFINED + 9;
+        gen.fn_str_concat = WEB_BASE_DEFINED + 9;
+        gen.fn_user_start = WEB_BASE_DEFINED + 10;
         gen.fn_waitable_set_new = u32::MAX;
         gen.fn_waitable_join = u32::MAX;
         gen.fn_waitable_set_wait = u32::MAX;
@@ -198,6 +199,7 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
+        codes.function(&self.build_str_concat());
         let ordered_funcs: Vec<FunctionDef> = self
             .compiled_user_funcs
             .iter()
@@ -277,6 +279,7 @@ impl<'m> WasmGen<'m> {
         funcs.function(list_to_json_array_ty);
         funcs.function(str_cmp_ty);
         funcs.function(list_append_ty);
+        funcs.function(list_concat_ty);
         funcs.function(list_concat_ty);
         for (_, type_idx, _) in &self.compiled_user_funcs {
             funcs.function(*type_idx);

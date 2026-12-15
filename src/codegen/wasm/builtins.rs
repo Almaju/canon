@@ -179,10 +179,8 @@ impl<'m> WasmGen<'m> {
             }
             // ── String concat ────────────────────────────────────────────────────
             //
-            // Allocates a fresh buffer of size `len1 + len2`, copies the
-            // receiver bytes followed by the argument bytes, and returns
-            // a new `(ptr, len)` pair. Uses `memory.copy` (bulk-memory
-            // proposal) which wasm-encoder + wasmtime both accept.
+            // `fn_str_concat` joins `(ptr1, len1)` and `(ptr2, len2)`,
+            // copying only what is not already in place.
             ("concat", _) if recv_ty.is_str_like() => {
                 // Receiver is on the stack as (ptr1, len1). Compile the
                 // argument so we end with (ptr1, len1, ptr2, len2).
@@ -200,59 +198,7 @@ impl<'m> WasmGen<'m> {
                     f.instruction(&Instruction::I32Const(0));
                     f.instruction(&Instruction::I32Const(0));
                 }
-
-                // Stash inputs into locals (top of stack first):
-                //   str_scratch_ptr+1 = len2
-                //   str_scratch_ptr   = ptr2
-                //   tmp_i32_b         = len1 (kept immutable; used both as
-                //                              n for copy 1 and as offset
-                //                              into result for copy 2)
-                //   rbool             = ptr1 (used as src in copy 1; the
-                //                              copy loop modifies it)
-                //
-                // NOTE: deliberately uses `str_scratch_ptr` (not
-                // `arm_payload_ptr`) so a `concat` call inside a
-                // dispatch arm body doesn't corrupt the arm's bound
-                // payload — see the gap fix in CLAUDE.md.
-                f.instruction(&Instruction::LocalSet(scope.str_scratch_ptr() + 1));
-                f.instruction(&Instruction::LocalSet(scope.str_scratch_ptr()));
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-
-                // total_len = len1 + len2, kept in tmp_i32 for the return.
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr() + 1));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-
-                // result_ptr = alloc(total_len), stash in alloc_ptr.
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.alloc_ptr()));
-
-                // Copy 1: dst = result_ptr, src = ptr1, n = len1.
-                // Loop locals: dst → rptr, src → rbool (in-place), n → rlen.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalSet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::LocalSet(scope.rlen()));
-                self.emit_byte_copy_loop(scope, f);
-
-                // Copy 2: dst = result_ptr + len1, src = ptr2, n = len2.
-                // Reuse rptr/rbool/rlen as before.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.rptr()));
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr()));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.str_scratch_ptr() + 1));
-                f.instruction(&Instruction::LocalSet(scope.rlen()));
-                self.emit_byte_copy_loop(scope, f);
-
-                // Push (result_ptr, total_len) as the concat's return value.
-                f.instruction(&Instruction::LocalGet(scope.alloc_ptr()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+                f.instruction(&Instruction::Call(self.fn_str_concat));
                 Ty::Str
             }
             // ── String length ───────────────────────────────────────

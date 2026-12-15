@@ -299,6 +299,7 @@ struct WasmGen<'m> {
     /// `(ptr1, count1, ptr2, count2) -> (ptr, count)` — fresh list
     /// with the second list's slots after the first's.
     fn_list_concat: u32,
+    fn_str_concat: u32,
     fn_user_start: u32,
     /// The first decoder, defined after the user functions (and
     /// `cabi_realloc` where there is one), one per `decoders` entry.
@@ -366,7 +367,8 @@ impl<'m> WasmGen<'m> {
             fn_str_cmp: base_defined + 4,
             fn_list_append: base_defined + 5,
             fn_list_concat: base_defined + 6,
-            fn_user_start: base_defined + 7,
+            fn_str_concat: base_defined + 7,
+            fn_user_start: base_defined + 8,
             fn_decoders: 0,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],

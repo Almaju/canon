@@ -1,0 +1,29 @@
+Acc = Int
+
+Digits = Int
+
+Point = Int
+
+Acc * Digits * Int => Point {
+    Digits -> Eq(0) -> (
+        * False {
+            Acc
+                -> Product(10)
+                -> Sum(Int)
+                -> Acc
+                -> Point(Digits -> Difference(1) -> Digits * Int)
+        }
+        * True { Acc -> Point }
+    )
+}
+
+Unit => Program {
+    Point(7)
+        -> String
+        -> Print
+    Digits(3)
+        -> Point(4 * Acc(0))
+        -> String
+        -> Print
+    Ok()
+}
