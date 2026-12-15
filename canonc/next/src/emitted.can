@@ -8,6 +8,8 @@ Count = Int
 
 Counted = Code
 
+Data = Code
+
 Earlier = Bool
 
 Emitted = Failure + Wasm
@@ -26,15 +28,13 @@ Functypes = Code
 
 Indices = Code
 
+Octets = Code
+
 Section = Int
 
 Spelt = Code
 
-Upto = Int
-
-Wasm = List<Int>
-
-Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled {
+Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Pool => Assembled {
     Items -> At(Gathered) -> (
         * None { Bodies -> Assembly(Count * Exported * Exports * Functypes) -> Assembled }
         * Some<Item> {
@@ -46,10 +46,11 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled 
                                 -> Bindings(Gathered(1) * Items * Params(0))
                                 -> Scope(
                                     Items
-                                    * List() -> Locals
+                                    * List(127) -> Locals
                                     * Arrow.Inputs
                                         -> Width(Gathered(1) * Items)
                                         -> Params
+                                    * Pool
                                 )
                         ) -> (
                         * Failure { Failure(`{Arrow.Type.Named}: {Failure}`) -> Assembled }
@@ -109,6 +110,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled 
                                         -> Sum(1)
                                         -> Gathered
                                     * Items
+                                    * Pool
                                 )
                         }
                     )
@@ -124,6 +126,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled 
                                 -> Sum(1)
                                 -> Gathered
                             * Items
+                            * Pool
                         )
                 }
                 * Signature {
@@ -137,6 +140,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled 
                                 -> Sum(1)
                                 -> Gathered
                             * Items
+                            * Pool
                         )
                 }
                 * Typedef {
@@ -150,6 +154,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled 
                                 -> Sum(1)
                                 -> Gathered
                             * Items
+                            * Pool
                         )
                 }
             )
@@ -183,6 +188,13 @@ Code => Counted {
         -> Joined(Code)
 }
 
+Pool => Data {
+    Pool -> First -> (
+        * None { List() }
+        * Some<String> { String -> Octets -> Joined(Pool -> Skipped(1) -> Pool -> Data) }
+    )
+}
+
 Gathered * Items * Named * Upto => Earlier {
     Gathered -> Lt(Upto) -> (
         * False { False() }
@@ -203,15 +215,21 @@ Gathered * Items * Named * Upto => Earlier {
 }
 
 Items => Emitted {
-    List()
+    Nibbles("29002300230020006a240023003f004110744b044023003f004110746b41ffff036a41107640001a0b0b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0b2901017f200120036a1000220420002001fc0a0000200420016a20022003fc0a00002004200120036a0b6403027f017e017f41141000220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b1e0020002002a76a41016b20032001ad20032001ad571b20027da741016a0b3c01017f411010002103200242015920022001ad5771044020034101360200200320002002a76a41016b2d0000ad37030805200341003602000b20030b")
+        -> Unhexed
+        -> Code
         -> Bodies
         -> Assembled(
-            Count(0)
-            * Exported(0)
-            * List() -> Exports
-            * List() -> Functypes
+            Count(7)
+            * Exported(1)
+            * List(6 * 109 * 101 * 109 * 111 * 114 * 121 * 2 * 0) -> Exports
+            * Nibbles("60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f")
+                -> Unhexed
+                -> Code
+                -> Functypes
             * Gathered(1)
             * Items
+            * Items -> Pool(Gathered(1))
         ) -> (
         * Assembly {
             List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
@@ -228,12 +246,40 @@ Items => Emitted {
                                 -> Code
                         )
                 )
+                -> Joined(Section(5) -> Framed(List(1 * 0 * 1) -> Code))
+                -> Joined(
+                    Section(6)
+                        -> Framed(
+                            List(1 * 127 * 1 * 65)
+                                -> Joined(
+                                    Items
+                                        -> Pool(Gathered(1))
+                                        -> Data
+                                        -> Length
+                                        -> Sum(15)
+                                        -> Quotient(8)
+                                        -> Product(8)
+                                        -> Sleb
+                                )
+                                -> Joined(List(11))
+                                -> Code
+                        )
+                )
                 -> Joined(
                     Section(7)
                         -> Framed(Assembly.Exported -> Leb -> Joined(Assembly.Exports) -> Code)
                 )
                 -> Joined(
                     Section(10) -> Framed(Assembly.Count -> Leb -> Joined(Assembly.Bodies) -> Code)
+                )
+                -> Joined(
+                    Section(11)
+                        -> Framed(
+                            List(1 * 0 * 65 * 8 * 11)
+                                -> Joined(Items -> Pool(Gathered(1)) -> Data -> Length -> Leb)
+                                -> Joined(Items -> Pool(Gathered(1)) -> Data)
+                                -> Code
+                        )
                 )
                 -> Wasm
                 -> Emitted
@@ -274,6 +320,16 @@ Count * Index => Indices {
     )
 }
 
+String => Octets {
+    String -> ByteAt(1) -> (
+        * None { List() }
+        * Some<Byte> {
+            List(Byte -> Int)
+                -> Joined(String -> Substring(From(2) * String -> Length -> To) -> Octets)
+        }
+    )
+}
+
 Gathered * String => Spelt {
     String -> ByteAt(Gathered) -> (
         * None { List() }
@@ -288,6 +344,8 @@ Gathered * String => Spelt {
         }
     )
 }
+
+Upto = Int
 
 Gathered * Inputs * Items => Valtypes {
     Inputs -> At(Gathered) -> (
@@ -305,3 +363,5 @@ Gathered * Inputs * Items => Width {
         -> Valtypes(Gathered * Items)
         -> Length
 }
+
+Wasm = List<Int>

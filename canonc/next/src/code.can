@@ -6,7 +6,7 @@ Hexed = String
 
 Leb = List<Int>
 
-Sleb = List<Int>
+Nibble = Int
 
 Int => Digit {
     "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
@@ -29,6 +29,19 @@ Int => Leb {
     )
 }
 
+Byte => Nibble {
+    Byte -> Int -> Lt(97) -> (
+        * False { Byte -> Int -> Difference(87) }
+        * True { Byte -> Int -> Difference(48) }
+    )
+}
+
+Nibbles = String
+
+Sleb = List<Int>
+
+Unhexed = Code
+
 Int => Sleb {
     Int
         -> ShiftedRight(7)
@@ -37,5 +50,30 @@ Int => Sleb {
         -> Or(Int -> ShiftedRight(7) -> Eq(0 -> Difference(1)) -> And(Int -> BitAnd(64) -> Eq(64))) -> (
         * False { List(Int -> BitAnd(127) -> Sum(128)) -> Joined(Int -> ShiftedRight(7) -> Sleb) }
         * True { List(Int -> BitAnd(127)) }
+    )
+}
+
+Nibbles => Unhexed {
+    Nibbles -> ByteAt(1) -> (
+        * None { List() }
+        * Some<Byte> {
+            List(
+                Byte
+                    -> Nibble
+                    -> Product(16)
+                    -> Sum(
+                        Nibbles -> ByteAt(2) -> (
+                            * None => Int { 0 }
+                            * Some<Byte> => Int { Byte -> Nibble }
+                        )
+                    )
+            )
+                -> Joined(
+                    Nibbles
+                        -> Substring(From(3) * Nibbles -> Length -> To)
+                        -> Nibbles
+                        -> Unhexed
+                )
+        }
     )
 }

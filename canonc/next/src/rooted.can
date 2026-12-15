@@ -5,7 +5,9 @@ Rooted = String
 Items * Named => Rooted {
     Named -> (
         * "Bool" { "Bool" }
+        * "Byte" { "Int" }
         * "Int" { "Int" }
+        * "Option" { "Union" }
         * "String" { "String" }
         * "Unit" { "Unit" }
         * String {

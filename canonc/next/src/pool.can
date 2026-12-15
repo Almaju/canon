@@ -1,0 +1,120 @@
+Address = Int
+
+Pool = List<String>
+
+Gathered * Pool * Sought => Address {
+    Pool -> At(Gathered) -> (
+        * None { 8 }
+        * Some<String> {
+            String -> Eq(Sought) -> (
+                * False {
+                    String
+                        -> Length
+                        -> Sum(Pool -> Address(Gathered -> Sum(1) -> Gathered * Sought))
+                }
+                * True { 8 }
+            )
+        }
+    )
+}
+
+Arguments => Pool {
+    Arguments -> First -> (
+        * None { List() }
+        * Some<Expr> { Expr -> Pool -> Joined(Arguments -> Skipped(1) -> Arguments -> Pool) }
+    )
+}
+
+Arms => Pool {
+    Arms -> First -> (
+        * None { List() }
+        * Some<Arm> {
+            Arm.Patterns
+                -> Pool
+                -> Joined(Arm.Body -> Pool)
+                -> Joined(Arms -> Skipped(1) -> Arms -> Pool)
+        }
+    )
+}
+
+Body => Pool {
+    Body -> First -> (
+        * None { List() }
+        * Some<Expr> { Expr -> Pool -> Joined(Body -> Skipped(1) -> Body -> Pool) }
+    )
+}
+
+Expr => Pool {
+    Expr.Operand
+        -> Pool
+        -> Joined(Expr.Steps -> Pool)
+}
+
+Gathered * Items => Pool {
+    Items -> At(Gathered) -> (
+        * None { List() }
+        * Some<Item> {
+            Item -> (
+                * Arrow => Pool { Arrow.Body -> Pool }
+                * Import => Pool { List() }
+                * Signature => Pool { List() }
+                * Typedef => Pool { List() }
+            ) -> Joined(Items -> Pool(Gathered -> Sum(1) -> Gathered))
+        }
+    )
+}
+
+Operand => Pool {
+    Operand -> (
+        * Array { List() }
+        * Arrow { Arrow.Body -> Pool }
+        * Call { Call.Arguments -> Pool }
+        * Decimal { List() }
+        * Markup { List() }
+        * Number { List() }
+        * Object { List() }
+        * Quoted { List(Quoted -> String) }
+        * Template { Template -> Pieces -> Pool }
+        * Word { List() }
+    )
+}
+
+Patterns => Pool {
+    Patterns -> First -> (
+        * None { List() }
+        * Some<Pattern> {
+            Pattern -> (
+                * Number => Pool { List() }
+                * Quoted => Pool { List(Quoted -> String) }
+                * Variant => Pool { List() }
+            ) -> Joined(Patterns -> Skipped(1) -> Patterns -> Pool)
+        }
+    )
+}
+
+Pieces => Pool {
+    Pieces -> First -> (
+        * None { List() }
+        * Some<Piece> {
+            Piece -> (
+                * Hole => Pool { Hole -> Pool }
+                * Text => Pool { List(Text -> String) }
+            ) -> Joined(Pieces -> Skipped(1) -> Pieces -> Pool)
+        }
+    )
+}
+
+Steps => Pool {
+    Steps -> First -> (
+        * None { List() }
+        * Some<Step> {
+            Step -> (
+                * Call => Pool { Call.Arguments -> Pool }
+                * Field => Pool { List() }
+                * Match => Pool { Match -> Arms -> Pool }
+                * Method => Pool { Method.Arguments -> Pool }
+                * Try => Pool { List() }
+            ) -> Joined(Steps -> Skipped(1) -> Steps -> Pool)
+        }
+    )
+}

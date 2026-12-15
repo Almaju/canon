@@ -9,9 +9,8 @@
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
-//! The rewrite growing in `canonc/next` runs the same corpus: it may
-//! still reject a program it has no lowering for, but a module it emits
-//! must validate and agree with the reference.
+//! The rewrite growing in `canonc/next` runs the same corpus and must
+//! agree too.
 //!
 //! Drop a `.can` file in the directory to extend the corpus.
 
@@ -34,9 +33,8 @@ fn scratch(name: &str) -> PathBuf {
 
 /// What a self-hosted compiler (`canonc` or `canonc/next`) computes for
 /// the program's `answer`, rendered the way `Print` renders it — or why
-/// it could not. `Ok(None)` is a rejection: the compiler printed a
-/// diagnostic instead of a module.
-fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<Option<String>, String> {
+/// it could not.
+fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String, String> {
     let out = canon()
         .args(["run", compiler, path.to_str().expect("utf-8 path")])
         .output()
@@ -50,7 +48,7 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<Option<
     let hex = String::from_utf8(out.stdout).expect("utf-8 stdout");
     let hex = hex.trim();
     if !hex.starts_with("0061736d") {
-        return Ok(None);
+        return Err(format!("{compiler} rejected it: {hex}"));
     }
     let bytes: Vec<u8> = (0..hex.len())
         .step_by(2)
@@ -75,18 +73,18 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<Option<
         memory
             .read(&store, ptr as usize, &mut out)
             .map_err(|e| format!("string out of bounds: {e}"))?;
-        Ok(Some(String::from_utf8_lossy(&out).into_owned()))
+        Ok(String::from_utf8_lossy(&out).into_owned())
     } else if let Ok(answer) = instance.get_typed_func::<(), i64>(&mut store, "answer") {
         answer
             .call(&mut store, ())
-            .map(|v| Some(v.to_string()))
+            .map(|v| v.to_string())
             .map_err(|e| format!("`answer` trapped: {e}"))
     } else {
         instance
             .get_typed_func::<(), i32>(&mut store, "answer")
             .map_err(|e| format!("no `answer` export: {e}"))?
             .call(&mut store, ())
-            .map(|v| Some(v.to_string()))
+            .map(|v| v.to_string())
             .map_err(|e| format!("`answer` trapped: {e}"))
     }
 }
@@ -117,8 +115,7 @@ fn reference_answer(name: &str, source: &str) -> Result<String, String> {
 }
 
 /// Every corpus program, compiled by `compiler` and by the reference.
-/// A rejection fails the run unless `may_reject`.
-fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
+fn agrees_with_the_reference(compiler: &str) {
     let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     dir.push("tests");
     dir.push("canonc");
@@ -139,12 +136,10 @@ fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
             canonc_answer(compiler, path, is_string),
             reference_answer(&name, &source),
         ) {
-            (Ok(Some(ours)), Ok(theirs)) if ours == theirs => {}
-            (Ok(Some(ours)), Ok(theirs)) => disagreements.push(format!(
+            (Ok(ours), Ok(theirs)) if ours == theirs => {}
+            (Ok(ours), Ok(theirs)) => disagreements.push(format!(
                 "{name}: {compiler} says {ours:?}, the reference says {theirs:?}"
             )),
-            (Ok(None), _) if may_reject => {}
-            (Ok(None), _) => disagreements.push(format!("{name}: {compiler} rejected it")),
             (Err(e), _) | (_, Err(e)) => disagreements.push(format!("{name}: {e}")),
         }
     }
@@ -159,10 +154,10 @@ fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
 
 #[test]
 fn canonc_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc", false);
+    agrees_with_the_reference("canonc");
 }
 
 #[test]
 fn canonc_next_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc/next", true);
+    agrees_with_the_reference("canonc/next");
 }
