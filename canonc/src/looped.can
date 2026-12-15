@@ -363,7 +363,7 @@ Arrow * Scope => Prepared {
 Local => Reserved {
     List(32)
         -> Joined(Local -> Leb)
-        -> Joined(List(40 * 2 * 0 * 16 * 9 * 33))
+        -> Joined(List(40 * 2 * 0 * 16 * 19 * 33))
         -> Joined(Local -> Sum(4) -> Leb)
 }
 

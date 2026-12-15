@@ -9,6 +9,10 @@
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
+//! A program with its own `Unit => Program` entry is run whole instead:
+//! `canonc`'s module, made a component by `wit-component`, must print
+//! what the reference's does and exit with the same code.
+//!
 //! Drop a `.can` file in the directory to extend the corpus.
 
 use std::fs;
@@ -30,7 +34,7 @@ fn scratch(name: &str) -> PathBuf {
 
 /// What `canonc` computes for the program's `answer`, rendered the way
 /// `Print` renders it — or why it could not.
-fn canonc_answer(path: &Path, is_string: bool) -> Result<String, String> {
+fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<String, String> {
     let out = canon()
         .args(["run", "canonc", path.to_str().expect("utf-8 path")])
         .output()
@@ -50,11 +54,21 @@ fn canonc_answer(path: &Path, is_string: bool) -> Result<String, String> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex pair"))
         .collect();
+    if is_program {
+        return program_output(path, &bytes);
+    }
     let engine = wasmtime::Engine::default();
     let module = wasmtime::Module::new(&engine, &bytes)
         .map_err(|e| format!("canonc's module does not validate: {e}"))?;
     let mut store = wasmtime::Store::new(&engine, ());
-    let instance = wasmtime::Instance::new(&mut store, &module, &[])
+    // The effect imports every module carries trap if called: an
+    // `answer` is pure.
+    let mut linker = wasmtime::Linker::new(&engine);
+    linker
+        .define_unknown_imports_as_traps(&module)
+        .map_err(|e| format!("canonc's imports: {e}"))?;
+    let instance = linker
+        .instantiate(&mut store, &module)
         .map_err(|e| format!("canonc's module does not instantiate: {e}"))?;
     if is_string {
         let (ptr, len) = instance
@@ -80,32 +94,86 @@ fn canonc_answer(path: &Path, is_string: bool) -> Result<String, String> {
     }
 }
 
-/// What the reference compiler prints for the same source with a
-/// `Program` entry that prints the answer.
-fn reference_answer(name: &str, source: &str) -> Result<String, String> {
+/// Where a componentized program's output starts and ends on the child
+/// test's stdout, between libtest's own lines.
+const BEGIN: &str = "<<canonc-program>>";
+const END: &str = "<</canonc-program>>";
+
+/// What `canonc`'s module for a `Unit => Program` prints, with its exit
+/// code: the module made a component by `wit-component`, then run on
+/// Canon's runtime in a child process, so its stdout can be read back.
+fn program_output(path: &Path, core: &[u8]) -> Result<String, String> {
+    let component = wit_component::ComponentEncoder::default()
+        .validate(true)
+        .module(core)
+        .and_then(|e| e.encode())
+        .map_err(|e| format!("canonc's module is not a component: {e:?}"))?;
+    let wasm = scratch(&format!(
+        "{}.wasm",
+        path.file_stem().unwrap().to_string_lossy()
+    ));
+    fs::write(&wasm, component).expect("write the component");
+    let out = Command::new(std::env::current_exe().expect("this test binary"))
+        .args(["--exact", "run_the_component_named_in_the_environment"])
+        .args(["--nocapture", "--test-threads=1"])
+        .env("CANONC_COMPONENT", &wasm)
+        .output()
+        .expect("run the component");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let printed = stdout
+        .split_once(&format!("{BEGIN}\n"))
+        .map(|(_, rest)| rest.split(END).next().unwrap_or(rest))
+        .ok_or_else(|| format!("the component did not run: {stdout}"))?;
+    Ok(format!(
+        "{}\nexit {}",
+        printed.trim_end_matches('\n'),
+        out.status.code().unwrap_or(-1)
+    ))
+}
+
+/// The child half of `program_output`: runs the component the variable
+/// names, framed by the markers. Nothing to do in an ordinary run.
+#[test]
+fn run_the_component_named_in_the_environment() {
+    use std::io::Write;
+    let Ok(path) = std::env::var("CANONC_COMPONENT") else {
+        return;
+    };
+    let bytes = fs::read(path).expect("read the component");
+    println!("{BEGIN}");
+    std::io::stdout().flush().expect("flush");
+    canon::runtime::run_component(&bytes, &[]);
+    println!("{END}");
+}
+
+/// What the reference compiler prints for the same source — with a
+/// `Program` entry that prints the answer, unless it has its own.
+fn reference_answer(name: &str, source: &str, is_program: bool) -> Result<String, String> {
     // A folder of its own: `canon run` loads a file's siblings.
     let mut path = scratch(&format!("reference-{name}"));
     fs::create_dir_all(&path).expect("create the program's folder");
     path.push(name);
-    fs::write(
-        &path,
-        format!("{source}\nUnit => Program {{\n    Answer() -> Print\n    Ok()\n}}\n"),
-    )
-    .expect("write source");
+    let source = match is_program {
+        false => format!("{source}\nUnit => Program {{\n    Answer() -> Print\n    Ok()\n}}\n"),
+        true => source.to_string(),
+    };
+    fs::write(&path, source).expect("write source");
     let out = canon()
         .args(["run", path.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run");
-    if !out.status.success() {
-        return Err(format!(
-            "the reference compiler failed:\n{}",
-            String::from_utf8_lossy(&out.stderr)
-        ));
-    }
-    Ok(String::from_utf8(out.stdout)
+    let printed = String::from_utf8(out.stdout)
         .expect("utf-8 stdout")
         .trim_end_matches('\n')
-        .to_string())
+        .to_string();
+    match (is_program, out.status.code()) {
+        (true, Some(code @ (0 | 1))) => Ok(format!("{printed}\nexit {code}")),
+        (false, Some(0)) => Ok(printed),
+        _ => Err(format!(
+            "the reference compiler failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        )),
+    }
 }
 
 #[test]
@@ -126,9 +194,10 @@ fn canonc_agrees_with_the_reference_compiler() {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let source = fs::read_to_string(path).expect("read program");
         let is_string = source.contains("Answer = String");
+        let is_program = source.contains("=> Program");
         match (
-            canonc_answer(path, is_string),
-            reference_answer(&name, &source),
+            canonc_answer(path, is_string, is_program),
+            reference_answer(&name, &source, is_program),
         ) {
             (Ok(ours), Ok(theirs)) if ours == theirs => {}
             (Ok(ours), Ok(theirs)) => disagreements.push(format!(

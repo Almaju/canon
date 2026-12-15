@@ -36,6 +36,8 @@ Claimed = Bool
 
 Compiled = Failure + Lowered
 
+Delivered = Compiled
+
 Escapes = Code
 
 Fetched = Code
@@ -256,7 +258,7 @@ Rooted * Scope * Type => Builtin {
         * "Byte" {
             Type.Named -> Eq("String") -> (
                 * False { Rooted("Int") -> Builtin(Scope * Type) }
-                * True { List(16 * 7) -> Op(Named("String")) -> Some }
+                * True { List(16 * 17) -> Op(Named("String")) -> Some }
             )
         }
         * "Int" {
@@ -276,28 +278,28 @@ Rooted * Scope * Type => Builtin {
                 * "Remainder" { List(129) -> Op(Named("")) -> Some }
                 * "ShiftedLeft" { List(134) -> Op(Named("")) -> Some }
                 * "ShiftedRight" { List(135) -> Op(Named("")) -> Some }
-                * "String" { List(16 * 3) -> Op(Named("String")) -> Some }
+                * "String" { List(16 * 13) -> Op(Named("String")) -> Some }
                 * "Sum" { List(124) -> Op(Named("")) -> Some }
                 * String { None() }
             )
         }
         * "List" {
             Type.Named -> (
-                * "At" { List(16 * 8) -> Op(Named("Option")) -> Some }
-                * "First" { List(66 * 1 * 16 * 8) -> Op(Named("Option")) -> Some }
-                * "Joined" { List(16 * 14) -> Op(Named("")) -> Some }
+                * "At" { List(16 * 18) -> Op(Named("Option")) -> Some }
+                * "First" { List(66 * 1 * 16 * 18) -> Op(Named("Option")) -> Some }
+                * "Joined" { List(16 * 24) -> Op(Named("")) -> Some }
                 * "Length" { List(40 * 2 * 0 * 173) -> Op(Named("Int")) -> Some }
-                * "Reversed" { List(16 * 13) -> Op(Named("")) -> Some }
-                * "Skipped" { List(16 * 11) -> Op(Named("")) -> Some }
-                * "Taken" { List(16 * 12) -> Op(Named("")) -> Some }
+                * "Reversed" { List(16 * 23) -> Op(Named("")) -> Some }
+                * "Skipped" { List(16 * 21) -> Op(Named("")) -> Some }
+                * "Taken" { List(16 * 22) -> Op(Named("")) -> Some }
                 * String { None() }
             )
         }
         * "String" {
             Type.Named -> (
-                * "ByteAt" { List(16 * 6) -> Op(Named("Option")) -> Some }
-                * "Eq" { List(16 * 1) -> Op(Named("Bool")) -> Some }
-                * "Joined" { List(16 * 2) -> Op(Named("String")) -> Some }
+                * "ByteAt" { List(16 * 16) -> Op(Named("Option")) -> Some }
+                * "Eq" { List(16 * 11) -> Op(Named("Bool")) -> Some }
+                * "Joined" { List(16 * 12) -> Op(Named("String")) -> Some }
                 * "Length" {
                     List(33)
                         -> Joined(Scope.Params -> Leb)
@@ -307,7 +309,8 @@ Rooted * Scope * Type => Builtin {
                         -> Op(Named("Int"))
                         -> Some
                 }
-                * "Substring" { List(16 * 5) -> Op(Named("String")) -> Some }
+                * "Print" { List(16 * 25) -> Op(Named("Unit")) -> Some }
+                * "Substring" { List(16 * 15) -> Op(Named("String")) -> Some }
                 * String { None() }
             )
         }
@@ -525,7 +528,12 @@ Body * Scope => Compiled {
                                         )
                                 )
                         }
-                        * True { Lowered -> Compiled }
+                        * True {
+                            Lowered -> Delivered(Scope) -> (
+                                * Failure { Failure -> Compiled }
+                                * Lowered { Lowered -> Compiled }
+                            )
+                        }
                     )
                 }
             )
@@ -682,7 +690,7 @@ Operand * Scope => Compiled {
                                 -> Compiled
                         }
                         * "List" {
-                            List(65 * 0 * 16 * 9)
+                            List(65 * 0 * 16 * 19)
                                 -> Code
                                 -> Lowered(Scope.Locals * Named("List"))
                                 -> Compiled
@@ -698,7 +706,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(15)
+                                    * Index(28)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -709,7 +717,7 @@ Operand * Scope => Compiled {
                                                 -> Compiled
                                         }
                                         * Some<Typedef> {
-                                            List(65 * 16 * 16 * 0 * 33)
+                                            List(65 * 16 * 16 * 10 * 33)
                                                 -> Joined(Scope.Params -> Leb)
                                                 -> Joined(List(32))
                                                 -> Joined(Scope.Params -> Leb)
@@ -806,7 +814,7 @@ Operand * Scope => Compiled {
                 -> Lowered(Scope.Locals * Named("String"))
                 -> Compiled
         }
-        * Template { Template -> Pieces -> Compiled(List(16 * 4) -> Prefix * Scope) }
+        * Template { Template -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) }
         * Word {
             Scope.Bindings
                 -> Reversed
@@ -1060,7 +1068,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                 -> Sum(1)
                                 -> Arity
                             * Gathered(1)
-                            * Index(15)
+                            * Index(28)
                             * Named
                             * Type.Named -> Sought
                         ) -> (
@@ -1257,7 +1265,7 @@ Factors * Parked * Scope * Type => Compiled {
             Parked.Code
                 -> Joined(List(65))
                 -> Joined(Factors -> Size(Gathered(1) * Scope.Items) -> Sleb)
-                -> Joined(List(16 * 0 * 33))
+                -> Joined(List(16 * 10 * 33))
                 -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
                 -> Joined(
                     Parked.Bindings -> Base(Type.Named) -> (
@@ -1301,7 +1309,7 @@ Parked * Scope * Type * Variants => Compiled {
             Variants -> Tag(Gathered(1) * Binding.Named) -> Lt(0) -> (
                 * False {
                     Parked.Code
-                        -> Joined(List(65 * 16 * 16 * 0 * 33))
+                        -> Joined(List(65 * 16 * 16 * 10 * 33))
                         -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
                         -> Joined(List(32))
                         -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
@@ -1362,12 +1370,12 @@ Pieces * Prefix * Scope => Compiled {
                                 -> Joined(Lowered.Code)
                                 -> Joined(
                                     Scope.Items -> Rooted(Lowered.Named) -> (
-                                        * "Byte" => Code { List(16 * 7) }
-                                        * "Int" => Code { List(16 * 3) }
+                                        * "Byte" => Code { List(16 * 17) }
+                                        * "Int" => Code { List(16 * 13) }
                                         * String => Code { List() }
                                     )
                                 )
-                                -> Joined(List(16 * 2))
+                                -> Joined(List(16 * 12))
                                 -> Prefix
                             * Lowered.Locals
                                 -> Scope(
@@ -1384,6 +1392,32 @@ Pieces * Prefix * Scope => Compiled {
     )
 }
 
+Lowered * Scope => Delivered {
+    Scope.Items -> Injects(Lowered.Named * Scope.Yields -> String -> Sought) -> (
+        * False { Lowered -> Compiled -> Delivered }
+        * True {
+            List()
+                -> Arguments
+                -> Compiled(
+                    Lowered.Code
+                    * Lowered.Named
+                    * Lowered.Locals
+                        -> Scope(
+                            Scope.Bindings
+                            * Scope.Items
+                            * Scope.Params
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                    * List()
+                        -> Types
+                        -> Type(Scope.Yields -> String -> Named * Exponent(1))
+                )
+                -> Delivered
+        }
+    )
+}
+
 Gathered * Local * Members * Variants => Escapes {
     Members -> At(Gathered) -> (
         * None { List() }
@@ -1394,7 +1428,7 @@ Gathered * Local * Members * Variants => Escapes {
                         -> Joined(Local -> Leb)
                         -> Joined(List(40 * 2 * 0 * 65))
                         -> Joined(Gathered -> Difference(1) -> Sleb)
-                        -> Joined(List(70 * 4 * 64 * 65 * 16 * 16 * 0 * 34))
+                        -> Joined(List(70 * 4 * 64 * 65 * 16 * 16 * 10 * 34))
                         -> Joined(Local -> Sum(1) -> Leb)
                         -> Joined(List(65))
                         -> Joined(Variants -> Tag(Gathered(1) * Type.Named) -> Sleb)
@@ -1545,7 +1579,7 @@ Parked * Scope => Listed {
     Parked.Code
         -> Joined(List(65))
         -> Joined(Parked.Bindings -> Length -> Sleb)
-        -> Joined(List(16 * 9 * 33))
+        -> Joined(List(16 * 19 * 33))
         -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
         -> Joined(
             Parked.Bindings
@@ -1685,7 +1719,9 @@ Gathered * Items * Named => Owner {
     Items -> At(Gathered) -> (
         * None {
             Named -> (
+                * "Err" { Items -> Declared(Named("Program")) }
                 * "None" { Items -> Declared(Named("Option")) }
+                * "Ok" { Items -> Declared(Named("Program")) }
                 * String { None() }
             )
         }
@@ -2018,7 +2054,7 @@ Local * Patterns * Shelf => Tested {
                         -> Joined(Shelf -> Address(Quoted -> String -> Sought) -> Sleb)
                         -> Joined(List(65))
                         -> Joined(Quoted -> String -> Length -> Sleb)
-                        -> Joined(List(16 * 1))
+                        -> Joined(List(16 * 11))
                         -> Joined(
                             Patterns
                                 -> Skipped(1)
@@ -2137,7 +2173,7 @@ Items * Named => Valtypes {
 Code * Named * Scope => Wrapped {
     Code
         -> Stored(Named * Scope)
-        -> Joined(List(65 * 16 * 16 * 0 * 33))
+        -> Joined(List(65 * 16 * 16 * 10 * 33))
         -> Joined(
             Scope.Params
                 -> Sum(Scope.Locals -> Length)

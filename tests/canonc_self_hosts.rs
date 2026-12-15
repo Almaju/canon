@@ -37,7 +37,13 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
             let module = wasmtime::Module::new(&engine, compiler)
                 .expect("the module canonc emits for its own source should validate");
             let mut store = wasmtime::Store::new(&engine, ());
-            let instance = wasmtime::Instance::new(&mut store, &module, &[])
+            // Compiling is pure: the effect imports trap if called.
+            let mut linker = wasmtime::Linker::new(&engine);
+            linker
+                .define_unknown_imports_as_traps(&module)
+                .expect("stub the effect imports");
+            let instance = linker
+                .instantiate(&mut store, &module)
                 .expect("the self-compiled module should instantiate");
             let memory = instance
                 .get_memory(&mut store, "memory")

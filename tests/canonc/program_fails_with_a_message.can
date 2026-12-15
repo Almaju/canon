@@ -1,0 +1,4 @@
+Unit => Program {
+    "before" -> Print
+    Err("boom")
+}
