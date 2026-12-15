@@ -867,7 +867,8 @@ fn cmd_add(args: &[String]) {
                 println!("Usage: canon add <package> [target]");
                 println!();
                 println!("  package      `<ns>/<name>` of a package bundled with this toolchain,");
-                println!("               or `<git-url>@<tag>` of a repository holding one.");
+                println!("               or `<git-url>@<tag>` of a repository holding one,");
+                println!("               or `<git-url>//<folder>@<tag>` of a folder in one.");
                 println!("  target       A directory inside the project. Defaults to the");
                 println!("               current directory.");
                 println!();
