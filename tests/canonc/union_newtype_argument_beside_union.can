@@ -1,0 +1,48 @@
+Answer = Int
+
+Cell = Head * Rest
+
+Cells = Cell + Empty
+
+Empty = Unit
+
+Head = Int
+
+Header = Params
+
+Param = Int
+
+Paramcell = Param * Paramrest
+
+Paramnil = Unit
+
+Paramrest = Params
+
+Params = Paramcell + Paramnil
+
+Picked = Int
+
+Rest = Cells
+
+Unit => Answer {
+    Empty()
+        -> Cells
+        -> Cell(Head(9))
+        -> Cells
+        -> Picked(Empty() -> Cells -> Cell(Head(7)) -> Cells -> Header)
+        -> Sum(0)
+}
+
+Cells => Header {
+    Cells -> (
+        * Cell { Paramnil() -> Params -> Paramcell(Cell.Head -> Param) -> Params }
+        * Empty { Paramnil() -> Params }
+    )
+}
+
+Cells * Params => Picked {
+    Params -> (
+        * Paramcell { Paramcell.Param }
+        * Paramnil { 0 }
+    )
+}

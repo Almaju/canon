@@ -1,0 +1,33 @@
+Answer = Int
+
+Chain = Link + Stop
+
+Head = Text
+
+Link = Head * Tail
+
+Stop = Unit
+
+Tail = Chain
+
+Text = String
+
+Total = Int
+
+Unit => Answer {
+    Stop()
+        -> Chain
+        -> Link(Head("abc"))
+        -> Chain
+        -> Link(Head("de"))
+        -> Chain
+        -> Total
+        -> Sum(0)
+}
+
+Chain => Total {
+    Chain -> (
+        * Link { Link.Head -> Length -> Sum(Link.Tail -> Total) }
+        * Stop { 0 }
+    )
+}
