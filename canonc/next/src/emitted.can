@@ -1,0 +1,307 @@
+Assembled = Assembly + Failure
+
+Assembly = Bodies * Count * Exported * Exports * Functypes
+
+Bodies = Code
+
+Count = Int
+
+Counted = Code
+
+Earlier = Bool
+
+Emitted = Failure + Wasm
+
+Entries = Code
+
+Exported = Int
+
+Exports = Code
+
+Framed = Code
+
+Function = Code
+
+Functypes = Code
+
+Indices = Code
+
+Section = Int
+
+Spelt = Code
+
+Upto = Int
+
+Wasm = List<Int>
+
+Bodies * Count * Exported * Exports * Functypes * Gathered * Items => Assembled {
+    Items -> At(Gathered) -> (
+        * None { Bodies -> Assembly(Count * Exported * Exports * Functypes) -> Assembled }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    Arrow.Body
+                        -> Compiled(
+                            Arrow.Inputs
+                                -> Bindings(Gathered(1) * Items * Params(0))
+                                -> Scope(
+                                    Items
+                                    * List() -> Locals
+                                    * Arrow.Inputs
+                                        -> Width(Gathered(1) * Items)
+                                        -> Params
+                                )
+                        ) -> (
+                        * Failure { Failure(`{Arrow.Type.Named}: {Failure}`) -> Assembled }
+                        * Lowered {
+                            Bodies
+                                -> Joined(Lowered -> Function)
+                                -> Bodies
+                                -> Assembled(
+                                    Count
+                                        -> Sum(1)
+                                        -> Count
+                                    * Items
+                                        -> Earlier(
+                                            Gathered(1)
+                                            * Arrow.Type.Named
+                                            * Gathered -> Upto
+                                        ) -> (
+                                        * False => Exported { Exported -> Sum(1) }
+                                        * True => Exported { Exported }
+                                    )
+                                    * Items
+                                        -> Earlier(
+                                            Gathered(1)
+                                            * Arrow.Type.Named
+                                            * Gathered -> Upto
+                                        ) -> (
+                                        * False => Exports {
+                                            Exports
+                                                -> Joined(
+                                                    Arrow.Type.Named
+                                                        -> String
+                                                        -> Spelt(Gathered(1))
+                                                        -> Code
+                                                        -> Counted
+                                                )
+                                                -> Joined(List(0))
+                                                -> Joined(Count -> Leb)
+                                        }
+                                        * True => Exports { Exports }
+                                    )
+                                    * Functypes
+                                        -> Joined(List(96))
+                                        -> Joined(
+                                            Arrow.Inputs
+                                                -> Valtypes(Gathered(1) * Items)
+                                                -> Code
+                                                -> Counted
+                                        )
+                                        -> Joined(
+                                            Items
+                                                -> Valtypes(Arrow.Type.Named)
+                                                -> Code
+                                                -> Counted
+                                        )
+                                        -> Functypes
+                                    * Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Items
+                                )
+                        }
+                    )
+                }
+                * Import {
+                    Bodies
+                        -> Assembled(
+                            Count
+                            * Exported
+                            * Exports
+                            * Functypes
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                        )
+                }
+                * Signature {
+                    Bodies
+                        -> Assembled(
+                            Count
+                            * Exported
+                            * Exports
+                            * Functypes
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                        )
+                }
+                * Typedef {
+                    Bodies
+                        -> Assembled(
+                            Count
+                            * Exported
+                            * Exports
+                            * Functypes
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                        )
+                }
+            )
+        }
+    )
+}
+
+Gathered * Inputs * Items * Params => Bindings {
+    Inputs -> At(Gathered) -> (
+        * None { List() }
+        * Some<Type> {
+            List(Params -> Local -> Binding(Type.Named))
+                -> Joined(
+                    Inputs
+                        -> Bindings(
+                            Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                            * Params -> Sum(Items -> Valtypes(Type.Named) -> Length)
+                        )
+                )
+        }
+    )
+}
+
+Code => Counted {
+    Code
+        -> Length
+        -> Leb
+        -> Joined(Code)
+}
+
+Gathered * Items * Named * Upto => Earlier {
+    Gathered -> Lt(Upto) -> (
+        * False { False() }
+        * True {
+            Items -> At(Gathered) -> (
+                * None { False() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow => Bool { Arrow.Type.Named -> Eq(Named) }
+                        * Import => Bool { False() }
+                        * Signature => Bool { False() }
+                        * Typedef => Bool { False() }
+                    ) -> Or(Items -> Earlier(Gathered -> Sum(1) -> Gathered * Named * Upto))
+                }
+            )
+        }
+    )
+}
+
+Items => Emitted {
+    List()
+        -> Bodies
+        -> Assembled(
+            Count(0)
+            * Exported(0)
+            * List() -> Exports
+            * List() -> Functypes
+            * Gathered(1)
+            * Items
+        ) -> (
+        * Assembly {
+            List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
+                -> Joined(
+                    Section(1)
+                        -> Framed(Assembly.Count -> Leb -> Joined(Assembly.Functypes) -> Code)
+                )
+                -> Joined(
+                    Section(3)
+                        -> Framed(
+                            Assembly.Count
+                                -> Leb
+                                -> Joined(Assembly.Count -> Indices(Index(0)))
+                                -> Code
+                        )
+                )
+                -> Joined(
+                    Section(7)
+                        -> Framed(Assembly.Exported -> Leb -> Joined(Assembly.Exports) -> Code)
+                )
+                -> Joined(
+                    Section(10) -> Framed(Assembly.Count -> Leb -> Joined(Assembly.Bodies) -> Code)
+                )
+                -> Wasm
+                -> Emitted
+        }
+        * Failure { Failure -> Emitted }
+    )
+}
+
+Gathered * Locals => Entries {
+    Locals -> At(Gathered) -> (
+        * None { List() }
+        * Some<Int> { List(1 * Int) -> Joined(Locals -> Entries(Gathered -> Sum(1) -> Gathered)) }
+    )
+}
+
+Code * Section => Framed {
+    List(Section)
+        -> Joined(Code -> Length -> Leb)
+        -> Joined(Code)
+}
+
+Lowered => Function {
+    Lowered.Locals
+        -> Length
+        -> Leb
+        -> Joined(Lowered.Locals -> Entries(Gathered(1)))
+        -> Joined(Lowered.Code)
+        -> Joined(List(11))
+        -> Code
+        -> Counted
+        -> Function
+}
+
+Count * Index => Indices {
+    Index -> Lt(Count) -> (
+        * False { List() }
+        * True { Index -> Leb -> Joined(Count -> Indices(Index -> Sum(1) -> Index)) }
+    )
+}
+
+Gathered * String => Spelt {
+    String -> ByteAt(Gathered) -> (
+        * None { List() }
+        * Some<Byte> {
+            List(
+                Byte -> Int -> Ge(65) -> And(Byte -> Int -> Le(90)) -> (
+                    * False => Int { Byte -> Int }
+                    * True => Int { Byte -> Int -> Sum(32) }
+                )
+            )
+                -> Joined(String -> Spelt(Gathered -> Sum(1) -> Gathered))
+        }
+    )
+}
+
+Gathered * Inputs * Items => Valtypes {
+    Inputs -> At(Gathered) -> (
+        * None { List() }
+        * Some<Type> {
+            Items
+                -> Valtypes(Type.Named)
+                -> Joined(Inputs -> Valtypes(Gathered -> Sum(1) -> Gathered * Items))
+        }
+    )
+}
+
+Gathered * Inputs * Items => Width {
+    Inputs
+        -> Valtypes(Gathered * Items)
+        -> Length
+}

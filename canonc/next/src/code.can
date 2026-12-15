@@ -1,0 +1,41 @@
+Code = List<Int>
+
+Digit = String
+
+Hexed = String
+
+Leb = List<Int>
+
+Sleb = List<Int>
+
+Int => Digit {
+    "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
+}
+
+Code => Hexed {
+    Code
+        -> Folded(
+            Hexed("")
+            * (Hexed * Int) => Hexed {
+                `{Hexed}{Int -> ShiftedRight(4) -> Digit}{Int -> BitAnd(15) -> Digit}`
+            }
+        )
+}
+
+Int => Leb {
+    Int -> Lt(128) -> (
+        * False { List(Int -> BitAnd(127) -> Sum(128)) -> Joined(Int -> ShiftedRight(7) -> Leb) }
+        * True { List(Int) }
+    )
+}
+
+Int => Sleb {
+    Int
+        -> ShiftedRight(7)
+        -> Eq(0)
+        -> And(Int -> BitAnd(64) -> Eq(0))
+        -> Or(Int -> ShiftedRight(7) -> Eq(0 -> Difference(1)) -> And(Int -> BitAnd(64) -> Eq(64))) -> (
+        * False { List(Int -> BitAnd(127) -> Sum(128)) -> Joined(Int -> ShiftedRight(7) -> Sleb) }
+        * True { List(Int -> BitAnd(127)) }
+    )
+}

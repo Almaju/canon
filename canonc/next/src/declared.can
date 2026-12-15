@@ -1,0 +1,20 @@
+Declared = Option<Typedef>
+
+Gathered * Items * Named => Declared {
+    Items -> At(Gathered) -> (
+        * None { None() }
+        * Some<Item> {
+            Item -> (
+                * Arrow { Items -> Declared(Gathered -> Sum(1) * Named) }
+                * Import { Items -> Declared(Gathered -> Sum(1) * Named) }
+                * Signature { Items -> Declared(Gathered -> Sum(1) * Named) }
+                * Typedef {
+                    Typedef.Type.Named -> Eq(Named) -> (
+                        * False { Items -> Declared(Gathered -> Sum(1) * Named) }
+                        * True { Typedef -> Some }
+                    )
+                }
+            )
+        }
+    )
+}

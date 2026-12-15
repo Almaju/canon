@@ -1,7 +1,7 @@
 Unit => Program {
     Args()
         -> At(1)
-        -> Required("usage: canonc <file.can>")?
+        -> Required("usage: canonc <file.can> [tree]")?
         -> Path
         -> File
         -> Read?
@@ -9,7 +9,17 @@ Unit => Program {
         -> Source
         -> Tree(Cursor(1)) -> (
         * Failure => Unit { Failure -> Print }
-        * Items => Unit { Items -> Rendered -> Print }
+        * Items => Unit {
+            Args() -> At(2) -> (
+                * None {
+                    Items -> Emitted -> (
+                        * Failure { Failure -> Print }
+                        * Wasm { Wasm -> Code -> Hexed -> Print }
+                    )
+                }
+                * Some<String> { Items -> Rendered -> Print }
+            )
+        }
     )
     Ok()
 }

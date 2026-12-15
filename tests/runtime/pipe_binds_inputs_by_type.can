@@ -1,0 +1,36 @@
+Count = Int
+
+Gathered = Int
+
+Named = String
+
+Spelt = Int
+
+Total = Int
+
+Gathered * String => Spelt {
+    String
+        -> Length
+        -> Sum(Gathered)
+}
+
+Count * Gathered * Named => Total {
+    Named
+        -> String
+        -> Length
+        -> Product(Gathered)
+        -> Sum(Count)
+}
+
+Unit => Program {
+    Named("abc")
+        -> String
+        -> Spelt(Gathered(10))
+        -> String
+        -> Print
+    Named("ab")
+        -> Total(Gathered(100) * Count(1) -> Sum(2))
+        -> String
+        -> Print
+    Ok()
+}
