@@ -1,0 +1,45 @@
+Built = List<Int>
+
+Grow = Built * Left
+
+Left = Int
+
+Total = Int
+
+Grow => Built {
+    Grow.Left -> (
+        * 0 { Grow.Built }
+        * Int {
+            Grow.Built
+                -> Appended(Int)
+                -> Built
+                -> Grow(Int -> Difference(1) -> Left)
+                -> Built
+        }
+    )
+}
+
+Built => Total {
+    Built
+        -> Appended(7)
+        -> Joined(Built -> Appended(8))
+        -> Folded(0 * (Int * Total) => Total { Total -> Sum(Int) })
+}
+
+Unit => Program {
+    List()
+        -> Built
+        -> Grow(Left(50000))
+        -> Built
+        -> Length
+        -> String
+        -> Print
+    List(1 * 2)
+        -> Built
+        -> Grow(Left(3))
+        -> Built
+        -> Total
+        -> String
+        -> Print
+    Ok()
+}

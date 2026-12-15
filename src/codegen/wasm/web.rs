@@ -306,16 +306,7 @@ impl<'m> WasmGen<'m> {
             page_size_log2: None,
         });
         m.section(&memories);
-        let mut globals = GlobalSection::new();
-        globals.global(
-            GlobalType {
-                val_type: ValType::I32,
-                mutable: true,
-                shared: false,
-            },
-            &ConstExpr::i32_const(heap_start as i32),
-        );
-        m.section(&globals);
+        m.section(&heap_globals(heap_start));
 
         // ── Exports — the JS-host ABI ────────────────────────────────
         let mut exports = ExportSection::new();

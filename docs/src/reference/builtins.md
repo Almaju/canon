@@ -120,6 +120,12 @@ given.
 | `Filtered` | `(T) => Bool { … }` | `List<T>` |
 | `Folded` | `init * (Acc * T) => Acc { … }` | `Acc` |
 
+`Appended` and `Joined` are amortized constant time per element on the
+latest version of a list, even with other allocations in between: when
+a list has to be copied, the copy reserves as much room again behind
+it, and the next list built from it fills that room in place. An older
+version, or any other list, copies.
+
 `Mapped`, `Filtered`, and `Folded` take an inline lambda, and Canon
 lambdas are non-capturing — the language has no local variables, so
 the body sees only its parameters, each referenced by its type name.
