@@ -1,0 +1,14 @@
+Count = Int
+
+Unit => Program {
+    Count(6)
+        -> Product(7)
+        -> String
+        -> Print
+    `{Count(3) -> Sum(4)} items` -> Print
+    List(1 * 2 * 3)
+        -> Mapped((Int) => Int { Int -> Product(10) })
+        -> Folded("" * (Int * String) => String { `{String}{Int},` })
+        -> Print
+    Ok()
+}

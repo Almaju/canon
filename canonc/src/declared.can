@@ -12,8 +12,11 @@ Items * Named => Declared {
     Items -> Seen(Named) -> (
         * None {
             Named -> (
+                * "Err" { Named -> Prelude }
                 * "From" { Named -> Prelude }
+                * "Ok" { Named -> Prelude }
                 * "Option" { Named -> Prelude }
+                * "Program" { Named -> Prelude }
                 * "To" { Named -> Prelude }
                 * String { None() }
             )
@@ -23,7 +26,8 @@ Items * Named => Declared {
 }
 
 Named => Prelude {
-    Source("From = Int Option = None + Some To = Int") -> Tree(Cursor(1)) -> (
+    Source("Err = String From = Int Ok = Unit Option = None + Some Program = Err + Ok To = Int")
+        -> Tree(Cursor(1)) -> (
         * Failure { None() }
         * Items { Items -> Seen(Named) }
     )

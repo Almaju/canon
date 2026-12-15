@@ -1,0 +1,5 @@
+Unit => Program {
+    "hello" -> Print
+    "world" -> Print
+    Ok()
+}
