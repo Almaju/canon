@@ -14,6 +14,9 @@
 //! what the reference's does and exit with the same code.
 //!
 //! Drop a `.can` file in the directory to extend the corpus.
+//!
+//! `canonc` also meets the `tests/runtime` programs: it may refuse one,
+//! but one it accepts must print the golden output.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -109,7 +112,12 @@ fn program_output(path: &Path, core: &[u8]) -> Result<String, String> {
         .and_then(|e| e.encode())
         .map_err(|e| format!("canonc's module is not a component: {e:?}"))?;
     let wasm = scratch(&format!(
-        "{}.wasm",
+        "{}-{}.wasm",
+        path.parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy(),
         path.file_stem().unwrap().to_string_lossy()
     ));
     fs::write(&wasm, component).expect("write the component");
@@ -212,5 +220,70 @@ fn canonc_agrees_with_the_reference_compiler() {
         disagreements.len(),
         programs.len(),
         disagreements.join("\n")
+    );
+}
+
+/// How many `tests/runtime` programs `canonc` must at least accept: raise
+/// it as `canonc` grows, so a regression that makes it refuse more is
+/// caught too.
+const RUNTIME_PROGRAMS_ACCEPTED: usize = 68;
+
+/// `canonc` may refuse a `tests/runtime` program (generics, the prelude,
+/// imports are still beyond it), but one it accepts must print the golden
+/// output and exit 0: accepted means implemented, here too.
+#[test]
+fn canonc_runs_the_runtime_programs_it_accepts() {
+    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    dir.push("tests");
+    dir.push("runtime");
+    let mut programs: Vec<PathBuf> = fs::read_dir(&dir)
+        .expect("tests/runtime exists")
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("can"))
+        .collect();
+    programs.sort();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let verdicts: Vec<(String, Result<bool, String>)> = std::thread::scope(|scope| {
+        programs
+            .chunks(programs.len().div_ceil(threads))
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .map(|path| {
+                            let name = path.file_name().unwrap().to_string_lossy().to_string();
+                            let golden = fs::read_to_string(path.with_extension("stdout"))
+                                .unwrap_or_default();
+                            let want = format!("{}\nexit 0", golden.trim_end_matches('\n'));
+                            let verdict = match canonc_answer(path, false, true) {
+                                Ok(out) if out == want => Ok(true),
+                                Ok(out) => Err(format!("prints {out:?}, not {want:?}")),
+                                Err(e) if e.starts_with("canonc rejected it") => Ok(false),
+                                Err(e) => Err(e),
+                            };
+                            (name, verdict)
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("a worker panicked"))
+            .collect()
+    });
+    let wrong: Vec<String> = verdicts
+        .iter()
+        .filter_map(|(name, v)| v.as_ref().err().map(|e| format!("{name}: {e}")))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "canonc accepts but miscompiles:\n{}",
+        wrong.join("\n")
+    );
+    let accepted = verdicts.iter().filter(|(_, v)| v == &Ok(true)).count();
+    assert!(
+        accepted >= RUNTIME_PROGRAMS_ACCEPTED,
+        "canonc accepts {accepted} of {} runtime programs, fewer than {RUNTIME_PROGRAMS_ACCEPTED}",
+        programs.len()
     );
 }

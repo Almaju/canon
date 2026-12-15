@@ -1,0 +1,156 @@
+Braced = String
+
+Collapsed = String
+
+Escape = String
+
+Mark = Int
+
+Nibble = Int
+
+Paired = Int
+
+Raw = String
+
+Sign = Int
+
+Skip = Int
+
+Unbraced = String
+
+Unescaped = String
+
+Unquoted = String
+
+Unslashed = String
+
+Text => Braced {
+    Text
+        -> Raw
+        -> Unbraced(Cursor(1) * Sign(123))
+        -> Raw
+        -> Unbraced(Cursor(1) * Sign(125))
+        -> Braced
+}
+
+Mark * Raw * Sign * Start => Collapsed {
+    Raw -> ByteAt(Mark) -> (
+        * None { Raw -> Substring(Start -> From * Mark -> Difference(1) -> To) }
+        * Some<Byte> {
+            Raw
+                -> Substring(Start -> From * Mark -> To)
+                -> Joined(Mark -> Paired(Raw * Sign) -> Cursor -> Unbraced(Raw * Sign))
+        }
+    )
+}
+
+Mark * Raw => Escape {
+    Raw -> ByteAt(Mark -> Sum(1)) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> (
+                * 48 { Byte(0) -> String }
+                * 110 { Byte(10) -> String }
+                * 114 { Byte(13) -> String }
+                * 116 { Byte(9) -> String }
+                * 120 {
+                    Mark
+                        -> Sum(2)
+                        -> Mark
+                        -> Nibble(Raw)
+                        -> Product(16)
+                        -> Sum(Mark -> Sum(3) -> Mark -> Nibble(Raw))
+                        -> Byte
+                        -> String
+                }
+                * Int { Byte -> String }
+            )
+        }
+    )
+}
+
+Cursor * Raw * Sign => Mark {
+    Raw -> ByteAt(Cursor) -> (
+        * None { Cursor }
+        * Some<Byte> {
+            Byte -> Eq(Sign) -> (
+                * False { Cursor -> Sum(1) -> Cursor -> Mark(Raw * Sign) }
+                * True { Cursor }
+            )
+        }
+    )
+}
+
+Mark * Raw => Nibble {
+    Raw -> ByteAt(Mark) -> (
+        * None { 0 }
+        * Some<Byte> {
+            Byte -> Ge(97) -> (
+                * False {
+                    Byte -> Ge(65) -> (
+                        * False { Byte -> Difference(48) }
+                        * True { Byte -> Difference(55) }
+                    )
+                }
+                * True { Byte -> Difference(87) }
+            )
+        }
+    )
+}
+
+Mark * Raw * Sign => Paired {
+    Raw -> ByteAt(Mark -> Sum(1)) -> (
+        * None { Mark -> Sum(1) }
+        * Some<Byte> {
+            Byte -> Eq(Sign) -> (
+                * False { Mark -> Sum(1) }
+                * True { Mark -> Sum(2) }
+            )
+        }
+    )
+}
+
+Mark * Raw => Skip {
+    Raw -> ByteAt(Mark -> Sum(1)) -> (
+        * None { Mark -> Sum(2) }
+        * Some<Byte> {
+            Byte -> (
+                * 120 { Mark -> Sum(4) }
+                * Int { Mark -> Sum(2) }
+            )
+        }
+    )
+}
+
+Cursor * Raw * Sign => Unbraced {
+    Cursor
+        -> Mark(Raw * Sign)
+        -> Collapsed(Raw * Sign * Cursor -> Start)
+        -> Unbraced
+}
+
+Quoted => Unescaped {
+    Quoted
+        -> Raw
+        -> Unslashed(Cursor(1))
+        -> Unescaped
+}
+
+Mark * Raw * Start => Unquoted {
+    Raw -> ByteAt(Mark) -> (
+        * None { Raw -> Substring(Start -> From * Mark -> Difference(1) -> To) }
+        * Some<Byte> {
+            Raw
+                -> Substring(Start -> From * Mark -> Difference(1) -> To)
+                -> Joined(Mark -> Escape(Raw))
+                -> Joined(Mark -> Skip(Raw) -> Cursor -> Unslashed(Raw))
+        }
+    )
+}
+
+Cursor * Raw => Unslashed {
+    Cursor
+        -> Mark(Raw * Sign(92))
+        -> Unquoted(Raw * Cursor -> Start)
+        -> Unslashed
+}

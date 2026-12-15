@@ -170,7 +170,7 @@ Operand => Pool {
         * Markup { List() }
         * Number { List() }
         * Object { List() }
-        * Quoted { List(Quoted -> String) }
+        * Quoted { List(Quoted -> Unescaped -> String) }
         * Template { Template -> Pieces -> Pool }
         * Word { List() }
     )
@@ -182,7 +182,7 @@ Patterns => Pool {
         * Some<Pattern> {
             Pattern -> (
                 * Number => Pool { List() }
-                * Quoted => Pool { List(Quoted -> String) }
+                * Quoted => Pool { List(Quoted -> Unescaped -> String) }
                 * Variant => Pool { List() }
             ) -> Joined(Patterns -> Skipped(1) -> Patterns -> Pool)
         }
@@ -195,7 +195,7 @@ Pieces => Pool {
         * Some<Piece> {
             Piece -> (
                 * Hole => Pool { Hole -> Pool }
-                * Text => Pool { List(Text -> String) }
+                * Text => Pool { List(Text -> Braced -> Raw -> Unslashed(Cursor(1)) -> String) }
             ) -> Joined(Pieces -> Skipped(1) -> Pieces -> Pool)
         }
     )
