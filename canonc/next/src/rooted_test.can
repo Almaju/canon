@@ -1,0 +1,15 @@
+RootedFollowsNewtypes = TestResult
+
+Unit => RootedFollowsNewtypes {
+    Source("Area = Int Rect = Area * Area Shape = Rect + Area") -> Tree(Cursor(1)) -> (
+        * Failure { Failure -> Err }
+        * Items {
+            Items
+                -> Rooted(Named("Area"))
+                -> Joined(Items -> Rooted(Named("Rect")))
+                -> Joined(Items -> Rooted(Named("Shape")))
+                -> Eq("IntProductUnion")
+                -> TestResult
+        }
+    )
+}

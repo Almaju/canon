@@ -1,0 +1,38 @@
+Gathered = Int
+
+Rooted = String
+
+Items * Named => Rooted {
+    Named -> (
+        * "Bool" { "Bool" }
+        * "Int" { "Int" }
+        * "String" { "String" }
+        * "Unit" { "Unit" }
+        * String {
+            Items -> Declared(Gathered(1) * Named) -> (
+                * None { "Unknown" }
+                * Some<Typedef> {
+                    Typedef.Shape -> (
+                        * Factors {
+                            Factors -> Length -> Eq(1) -> (
+                                * False { "Product" }
+                                * True {
+                                    Factors -> First -> (
+                                        * None { "Unknown" }
+                                        * Some<Type> {
+                                            Type.Exponent -> Eq(1) -> (
+                                                * False { "Product" }
+                                                * True { Items -> Rooted(Type.Named) }
+                                            )
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                        * Variants { "Union" }
+                    )
+                }
+            )
+        }
+    )
+}
