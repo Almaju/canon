@@ -1,0 +1,32 @@
+Answer = Int
+
+Name = Text
+
+Number = Text
+
+Text = String
+
+Token = Name + Number
+
+Width = Int
+
+Unit => Answer {
+    Text("abc")
+        -> Token
+        -> Width
+        -> Sum(Text("12") -> Token -> Width)
+}
+
+Text => Token {
+    Text -> Length -> Lt(3) -> (
+        * False { Text -> Name -> Token }
+        * True { Text -> Number -> Token }
+    )
+}
+
+Token => Width {
+    Token -> (
+        * Name { Name -> Length }
+        * Number { Number -> Length -> Product(100) }
+    )
+}

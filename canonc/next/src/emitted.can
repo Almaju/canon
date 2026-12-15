@@ -10,8 +10,6 @@ Counted = Code
 
 Data = Code
 
-Earlier = Bool
-
 Emitted = Failure + Wasm
 
 Entries = Code
@@ -30,9 +28,23 @@ Indices = Code
 
 Octets = Code
 
+Outranked = Bool
+
 Section = Int
 
 Spelt = Code
+
+Inputs => Arity {
+    Inputs -> First -> (
+        * None { 0 }
+        * Some<Type> {
+            Type.Named -> Eq("Unit") -> (
+                * False { Inputs -> Length }
+                * True { 0 }
+            )
+        }
+    )
+}
 
 Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Pool => Assembled {
     Items -> At(Gathered) -> (
@@ -63,8 +75,9 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Pool => Ass
                                         -> Sum(1)
                                         -> Count
                                     * Items
-                                        -> Earlier(
-                                            Gathered(1)
+                                        -> Outranked(
+                                            Arrow.Inputs -> Arity
+                                            * Gathered(1)
                                             * Arrow.Type.Named
                                             * Gathered -> Upto
                                         ) -> (
@@ -72,8 +85,9 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Pool => Ass
                                         * True => Exported { Exported }
                                     )
                                     * Items
-                                        -> Earlier(
-                                            Gathered(1)
+                                        -> Outranked(
+                                            Arrow.Inputs -> Arity
+                                            * Gathered(1)
                                             * Arrow.Type.Named
                                             * Gathered -> Upto
                                         ) -> (
@@ -195,35 +209,16 @@ Pool => Data {
     )
 }
 
-Gathered * Items * Named * Upto => Earlier {
-    Gathered -> Lt(Upto) -> (
-        * False { False() }
-        * True {
-            Items -> At(Gathered) -> (
-                * None { False() }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow => Bool { Arrow.Type.Named -> Eq(Named) }
-                        * Import => Bool { False() }
-                        * Signature => Bool { False() }
-                        * Typedef => Bool { False() }
-                    ) -> Or(Items -> Earlier(Gathered -> Sum(1) -> Gathered * Named * Upto))
-                }
-            )
-        }
-    )
-}
-
 Items => Emitted {
-    Nibbles("29002300230020006a240023003f004110744b044023003f004110746b41ffff036a41107640001a0b0b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0b2901017f200120036a1000220420002001fc0a0000200420016a20022003fc0a00002004200120036a0b6403027f017e017f41141000220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b1e0020002002a76a41016b20032001ad20032001ad571b20027da741016a0b3c01017f411010002103200242015920022001ad5771044020034101360200200320002002a76a41016b2d0000ad37030805200341003602000b20030b")
+    Nibbles("29002300230020006a240023003f004110744b044023003f004110746b41ffff036a41107640001a0b0b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0b2901017f200120036a1000220420002001fc0a0000200420016a20022003fc0a00002004200120036a0b6403027f017e017f41141000220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b1e0020002002a76a41016b20032001ad20032001ad571b20027da741016a0b3c01017f411010002103200242015920022001ad5771044020034101360200200320002002a76a41016b2d0000ad37030805200341003602000b20030b1401017f4101100022012000a73a0000200141010b")
         -> Unhexed
         -> Code
         -> Bodies
         -> Assembled(
-            Count(7)
+            Count(8)
             * Exported(1)
             * List(6 * 109 * 101 * 109 * 111 * 114 * 121 * 2 * 0) -> Exports
-            * Nibbles("60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f")
+            * Nibbles("60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f60017e027f7f")
                 -> Unhexed
                 -> Code
                 -> Functypes
@@ -330,6 +325,36 @@ String => Octets {
     )
 }
 
+Arity * Gathered * Items * Named * Upto => Outranked {
+    Items -> At(Gathered) -> (
+        * None { False() }
+        * Some<Item> {
+            Item -> (
+                * Arrow => Bool {
+                    Arrow.Type.Named
+                        -> Eq(Named)
+                        -> And(
+                            Arrow.Inputs
+                                -> Arity
+                                -> Lt(Arity)
+                                -> Or(
+                                    Arrow.Inputs
+                                        -> Arity
+                                        -> Eq(Arity)
+                                        -> And(Gathered -> Lt(Upto))
+                                )
+                        )
+                }
+                * Import => Bool { False() }
+                * Signature => Bool { False() }
+                * Typedef => Bool { False() }
+            ) -> Or(Items -> Outranked(Arity * Gathered -> Sum(1) -> Gathered * Named * Upto))
+        }
+    )
+}
+
+Upto = Int
+
 Gathered * String => Spelt {
     String -> ByteAt(Gathered) -> (
         * None { List() }
@@ -345,8 +370,6 @@ Gathered * String => Spelt {
     )
 }
 
-Upto = Int
-
 Gathered * Inputs * Items => Valtypes {
     Inputs -> At(Gathered) -> (
         * None { List() }
@@ -358,10 +381,10 @@ Gathered * Inputs * Items => Valtypes {
     )
 }
 
+Wasm = List<Int>
+
 Gathered * Inputs * Items => Width {
     Inputs
         -> Valtypes(Gathered * Items)
         -> Length
 }
-
-Wasm = List<Int>

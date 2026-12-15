@@ -14,13 +14,18 @@ use std::process::Command;
 
 /// Run `canonc` over a file already on disk and return its stdout.
 fn canonc_on(path: &str) -> String {
+    compiler_on("canonc", path)
+}
+
+/// Run the compiler package `compiler` over a file and return its stdout.
+fn compiler_on(compiler: &str, path: &str) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .args(["run", "canonc", path])
+        .args(["run", compiler, path])
         .output()
         .expect("canon run canonc");
     assert!(
         out.status.success(),
-        "canon run canonc {path} failed:\n{}",
+        "canon run {compiler} {path} failed:\n{}",
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).expect("utf-8 stdout")
@@ -58,7 +63,14 @@ fn canonc_compiles_its_own_source() {
 /// enough for a compiler with no loops: every walk over the input is a
 /// recursion.
 fn second_stage(source: &str) -> String {
+    second_stage_by("canonc", source)
+}
+
+/// The same, with the second-stage compiler built by the package
+/// `builder` from `canonc/src/compiled.can`.
+fn second_stage_by(builder: &str, source: &str) -> String {
     let source = source.to_string();
+    let compiler = decode(&compiler_on(builder, "canonc/src/compiled.can"));
     std::thread::Builder::new()
         .stack_size(96 * 1024 * 1024)
         .spawn(move || {
@@ -66,9 +78,8 @@ fn second_stage(source: &str) -> String {
             config.max_wasm_stack(64 * 1024 * 1024);
             config.async_stack_size(66 * 1024 * 1024);
             let engine = wasmtime::Engine::new(&config).expect("engine");
-            let module =
-                wasmtime::Module::new(&engine, decode(&canonc_on("canonc/src/compiled.can")))
-                    .expect("the second-stage compiler should validate");
+            let module = wasmtime::Module::new(&engine, compiler)
+                .expect("the second-stage compiler should validate");
             let mut store = wasmtime::Store::new(&engine, ());
             let instance = wasmtime::Instance::new(&mut store, &module, &[])
                 .expect("the self-compiled module should instantiate");
@@ -135,4 +146,16 @@ fn the_second_stage_compiles_the_compiler() {
         "the two stages should emit the same number of bytes"
     );
     assert_eq!(second, first.trim(), "the two stages should agree");
+}
+
+#[test]
+fn canonc_next_builds_a_working_canonc() {
+    // The rewrite in full Canon compiles the hand-rolled compiler, and
+    // what it builds compiles the compiler itself as the original does.
+    let source = std::fs::read_to_string("canonc/src/compiled.can").expect("read the compiler");
+    assert_eq!(
+        second_stage_by("canonc/next", &source),
+        canonc_on("canonc/src/compiled.can").trim(),
+        "canonc built by canonc/next should emit what canonc emits"
+    );
 }
