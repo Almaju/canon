@@ -1,0 +1,19 @@
+Loaded = Json
+
+Shown = String
+
+Loaded => Result<Shown, MalformedJson> {
+    Loaded.Json
+        -> Field("a")?
+        -> Decoded?
+        -> Shown
+        -> Ok
+}
+
+Unit => Program {
+    {"a":"hi"}
+        -> Loaded
+        -> Shown?
+        -> Print
+    Ok()
+}

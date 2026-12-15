@@ -2167,6 +2167,7 @@ fn check_function(
     }
 
     check_unconditional_self_call(func, symbols, errors);
+    check_self_call_on_own_input(func, symbols, errors);
     let scope = ExprScope::from_function(func, symbols);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
@@ -2224,6 +2225,127 @@ fn check_unconditional_self_call(
                 span,
             });
         }
+    }
+}
+
+/// A one-input constructor over plain data is a pure function, so a
+/// dispatch arm that hands its own input, unchanged, back to it (`Int =>
+/// Floored { … * False { Int -> Floored } }`) never returns once that
+/// arm is taken: the call takes the same path again. An arm that binds
+/// the input's name (`* Int { … }`) rebinds it, and a lambda has inputs
+/// of its own. A capability or resource input is left alone: a loop over
+/// one reads a changing world.
+fn check_self_call_on_own_input(
+    func: &FunctionDef,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let (Some(constructed), [input]) = (&func.receiver, func.params.as_slice()) else {
+        return;
+    };
+    let Some(input) = input.ty.simple_name() else {
+        return;
+    };
+    if func.name.name != "Self" || scalar_primitive_root(symbols, input).is_none() {
+        return;
+    }
+    let mut spans = Vec::new();
+    for expr in &func.body.exprs {
+        arm_calls_on_input(expr, &constructed.name, input, false, &mut spans);
+    }
+    for span in spans {
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "this `{input} -> {name}` hands the `{input} => {name}` it sits in its own \
+                 input, unchanged, so it never returns once this arm is taken: recurse on a \
+                 smaller value, or end the recursion in this arm",
+                name = constructed.name,
+            ),
+            span,
+        });
+    }
+}
+
+/// Every one-value call of `name` inside a dispatch arm of `expr` whose
+/// value is the bare `input` parameter.
+fn arm_calls_on_input(expr: &Expr, name: &str, input: &str, in_arm: bool, out: &mut Vec<Span>) {
+    let is_input = |e: &Expr| matches!(e, Expr::Ident(id) if id.name == input);
+    match expr {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            span,
+            ..
+        } => {
+            if in_arm && method.name == name && args.is_empty() && is_input(receiver) {
+                out.push(*span);
+            }
+            arm_calls_on_input(receiver, name, input, in_arm, out);
+            for a in args {
+                arm_calls_on_input(a, name, input, in_arm, out);
+            }
+        }
+        Expr::Constructor {
+            name: ctor,
+            args,
+            span,
+            ..
+        } => {
+            if in_arm && ctor.name == name && args.len() == 1 && is_input(&args[0]) {
+                out.push(*span);
+            }
+            for a in args {
+                arm_calls_on_input(a, name, input, in_arm, out);
+            }
+        }
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            arm_calls_on_input(scrutinee, name, input, in_arm, out);
+            for arm in arms {
+                if arm.param_ty.simple_name() == Some(input) {
+                    continue;
+                }
+                for e in &arm.body.exprs {
+                    arm_calls_on_input(e, name, input, true, out);
+                }
+            }
+        }
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                arm_calls_on_input(f, name, input, in_arm, out);
+            }
+        }
+        Expr::FieldAccess { receiver, .. }
+        | Expr::Await {
+            inner: receiver, ..
+        }
+        | Expr::Try {
+            inner: receiver, ..
+        } => arm_calls_on_input(receiver, name, input, in_arm, out),
+        Expr::FormatLit { parts, .. } => {
+            for p in parts {
+                if let FormatLitPart::Interp(e) = p {
+                    arm_calls_on_input(e, name, input, in_arm, out);
+                }
+            }
+        }
+        Expr::JsonLit { parts, .. } => {
+            for p in parts {
+                if let JsonLitPart::Interp(e) = p {
+                    arm_calls_on_input(e, name, input, in_arm, out);
+                }
+            }
+        }
+        Expr::HtmlLit { parts, .. } => {
+            for p in parts {
+                if let HtmlLitPart::Interp(e) = p {
+                    arm_calls_on_input(e, name, input, in_arm, out);
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -5637,9 +5759,16 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // its return type rather than the field name. We walk the alias
             // chain so `.print` on `Path` / `Now` / etc. resolves through to
             // the underlying `String`'s `print`.
+            // A type on the receiver's own alias chain is the newtype
+            // projection (`Loaded.Json`, `Loaded = Json`), never the
+            // conversion its family may declare from a type further down
+            // (`String => Result<Json, MalformedJson>`).
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
             let mut current = recv_ty.as_str();
             for _ in 0..20 {
+                if current == field.name {
+                    return field.name.clone();
+                }
                 let ret = method_return_type(current, &field.name);
                 if ret != "<unknown>" {
                     return ret;

@@ -59,7 +59,9 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
                     keys.insert(input, value.clone());
                 }
             }
-            _ if input == "Json" => {
+            // A reader of its own may take a newtype of `Json` (`Trial
+            // => Result<Votes, MalformedJson>`, `Trial = Json`).
+            _ if json_rooted(input, &defs) => {
                 readers_declared.insert(built);
             }
             _ => {}
@@ -116,6 +118,24 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             source,
         })
         .collect()
+}
+
+/// Whether `name` is `Json` or a newtype of it.
+fn json_rooted<'a>(mut name: &'a str, defs: &HashMap<&str, (usize, &'a TypeExpr)>) -> bool {
+    for _ in 0..32 {
+        if name == "Json" {
+            return true;
+        }
+        match defs.get(name).map(|(_, body)| *body) {
+            Some(TypeExpr::Named {
+                name: next,
+                generics,
+                ..
+            }) if generics.is_empty() => name = next,
+            _ => return false,
+        }
+    }
+    false
 }
 
 struct Shapes<'a> {
@@ -393,21 +413,8 @@ impl<'a> Shapes<'a> {
         if let Expr::JsonLit { .. } = expr {
             return true;
         }
-        let Some(mut current) = self.spelled(expr) else {
-            return false;
-        };
-        for _ in 0..32 {
-            if current == "Json" {
-                return true;
-            }
-            match self.defs.get(current).map(|(_, body)| *body) {
-                Some(TypeExpr::Named { name, generics, .. }) if generics.is_empty() => {
-                    current = name
-                }
-                _ => return false,
-            }
-        }
-        false
+        self.spelled(expr)
+            .is_some_and(|name| json_rooted(name, self.defs))
     }
 
     /// The Canon source of `name`'s writer, and the shapes it reaches.

@@ -1,0 +1,15 @@
+Steps = Int
+
+Int => Steps {
+    Int -> Difference(1) -> (
+        * 0 { 1 }
+        * Int { Int -> Steps -> Sum(1) }
+    )
+}
+
+Unit => Program {
+    Steps(5)
+        -> String
+        -> Print
+    Ok()
+}

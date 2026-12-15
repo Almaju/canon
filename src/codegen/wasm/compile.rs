@@ -135,6 +135,10 @@ pub(super) fn newtype_unwrap_ty(recv_ty: &Ty, field: &str) -> Option<Ty> {
         // `ParsePos.Int` (`ParsePos = Int`) and `Dedent.Indent`
         // (`Dedent = Indent = Int`) both leave the i64 where it is.
         (Ty::I64 | Ty::F64 | Ty::I32, _) => Some(recv_ty.clone()),
+        // A list has no fields, so a projection the checker accepts on
+        // one walks a newtype chain (`Holder.Outer.Inner`, `Outer =
+        // Inner = List<String>`): the (ptr, len) pair is already it.
+        (Ty::List, _) => Some(Ty::List),
         // Idempotent unwrap through a product alias: `X.Instant` where
         // `X = Instant` and the compiled value is already the `Instant`
         // struct pointer (a string-anchored binding's record decode

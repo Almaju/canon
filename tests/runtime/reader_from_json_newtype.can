@@ -1,0 +1,21 @@
+Trial = Json
+
+Votes = List<Json>
+
+Trial => Result<Votes, MalformedJson> {
+    Trial
+        -> Field("verdicts")?
+        -> Elements?
+        -> Votes
+        -> Ok
+}
+
+Unit => Program {
+    {"verdicts":[1,2]}
+        -> Trial
+        -> Votes?
+        -> Length
+        -> String
+        -> Print
+    Ok()
+}
