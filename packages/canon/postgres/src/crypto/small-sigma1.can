@@ -1,8 +1,0 @@
-SmallSigma1 = Int
-
-Word => SmallSigma1 {
-    Word
-        -> Rotated(Shift(17))
-        -> BitXor(Word -> Rotated(Shift(19)))
-        -> BitXor(Word -> ShiftedRight(10))
-}

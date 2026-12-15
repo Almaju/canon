@@ -71,7 +71,7 @@ Payload-carrying messages are plain string composition
 (`"Toggle:" -> Joined(Id -> String)`) decoded by the reducer with
 `Substring`/`ByteAt` -- the same pure-Canon parsing the JSON validator uses.
 The prelude provides `Escaped` (HTML-escapes user content); the
-[`canon/ui` package](./packages.md#canonui--html-elements) provides the
+[`ui` package](./packages.md) provides the
 element vocabulary — `Button` (renders `data-msg`), `Form`, `Input`,
 `ElAttr` (arbitrary attributes), and the rest.
 

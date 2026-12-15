@@ -17,7 +17,6 @@ Hello <- tour
 Installation <- getting-started
 LexicalStructure <- spec
 LiteralDispatch <- tour
-MarkdownRenderer <- reference
 Messages <- tour
 Modules <- spec
 Newtypes <- tour
@@ -222,15 +221,9 @@ Query => Hits {
             -> String
     }{Query -> Hit(Slug("packages") * Label("Packages") * Packages() -> String -> Text) -> String}{
         Query
-            -> Hit(
-                Slug("markdown-renderer")
-                * Label("Markdown")
-                * MarkdownRenderer()
-                    -> String
-                    -> Text
-            )
+            -> Hit(Slug("wasi") * Label("WASI Interfaces") * Wasi() -> String -> Text)
             -> String
-    }{Query -> Hit(Slug("wasi") * Label("WASI Interfaces") * Wasi() -> String -> Text) -> String}{
+    }{
         Query
             -> Hit(Slug("web-target") * Label("The Web Target") * WebTarget() -> String -> Text)
             -> String

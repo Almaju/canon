@@ -1,5 +1,0 @@
-Authorization = RequestHeaders
-
-Token => Authorization {
-    `accept: application/vnd.github+json\nauthorization: Bearer {Token}\ncontent-type: application/json\nuser-agent: canon\nx-github-api-version: 2022-11-28`
-}

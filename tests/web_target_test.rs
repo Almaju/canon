@@ -14,6 +14,8 @@
 //! The five stdout imports are stubbed no-ops, exactly like the JS
 //! host's console stubs.
 
+mod common;
+
 use std::path::PathBuf;
 use std::process::Command;
 use wasmtime::{Engine, Instance, Linker, Module, Store, TypedFunc};
@@ -153,9 +155,9 @@ fn web_counter_full_loop() {
     std::fs::create_dir_all(&workdir).unwrap();
     let src_path = workdir.join("counter.can");
     std::fs::write(&src_path, COUNTER_SRC).unwrap();
-    // The element vocabulary is the `canon/ui` package; a loose file
-    // resolves it through the `deps/` tree beside it.
-    canon::add::add(&workdir, "canon/ui").expect("vendor canon/ui");
+    // The element vocabulary is the `ui` package; a loose file resolves
+    // it through the `deps/` tree beside it.
+    common::vendor_from("examples/todo-fullstack", &workdir);
 
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
     let out = Command::new(&canon_bin)

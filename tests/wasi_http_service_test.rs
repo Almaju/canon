@@ -176,7 +176,7 @@ fn wasi_http_service_method_dispatch() {
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
-/// The `canon/router` package builds responses through the same
+/// The `router` package builds responses through the same
 /// `Response` / `Headers` constructors the handler world compiles
 /// natively, from a vendored file rather than the entry. Pins the
 /// package end to end: path segments read from the live request, a
@@ -206,7 +206,7 @@ Request => Response {
 "#,
     )
     .unwrap();
-    canon::add::add(&workdir, "canon/router").expect("vendor canon/router");
+    common::vendor_from("examples/notes-api", &workdir);
 
     let addr = format!("127.0.0.1:{ROUTER_TEST_PORT}");
     let mut child = serve(&src_path, &addr);

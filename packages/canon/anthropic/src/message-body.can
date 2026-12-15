@@ -1,5 +1,0 @@
-MessageBody = Json
-
-Claude * Prompt => MessageBody {
-    {"max_tokens":16000,"messages":[{"content":Prompt,"role":"user"}],"model":Claude}
-}

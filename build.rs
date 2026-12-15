@@ -113,10 +113,10 @@ fn discover_packages(root: &Path) -> Vec<DiscoveredPackage> {
 
 /// A directory carrying its own `src/` *is* a package, named by its path
 /// under `packages/` — `packages/canon/` is `canon` (the prelude) and
-/// `packages/canon/markdown/` is `canon/markdown` — the same structural
+/// `packages/canon/sandbox/` is `canon/sandbox` — the same structural
 /// detection the language applies everywhere else; so is one shipping
-/// `components/` (`canon/sqlite`) or only `wit/` (`canon/sandbox`, whose
-/// interface the host provides), whose surface is its bindings. Every other
+/// `components/` or only `wit/` (`canon/sandbox`, whose interface the
+/// host provides), whose surface is its bindings. Every other
 /// subdirectory is walked for more packages, except a package's own trees
 /// (`src/`, `bindgen/`, `wit/`, `build/`).
 fn walk_packages(root: &Path, dir: &Path, out: &mut Vec<DiscoveredPackage>) {

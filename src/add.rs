@@ -55,7 +55,37 @@ pub fn add(project_root: &Path, spec: &str) -> Result<AddOutcome, String> {
     }
 }
 
+/// The packages that left the toolchain for canon-packages, where each
+/// is now a folder with its own tags.
+const MOVED: &[&str] = &[
+    "ansi",
+    "anthropic",
+    "encoding",
+    "github",
+    "markdown",
+    "openai",
+    "postgres",
+    "prng",
+    "redis",
+    "router",
+    "slack",
+    "sqlite",
+    "stripe",
+    "ui",
+];
+
+/// The command that adds a package of canon-packages.
+pub fn moved_add(leaf: &str) -> String {
+    format!("canon add https://github.com/Almaju/canon-packages//{leaf}@v0.1.0")
+}
+
 fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
+    if let Some(leaf) = name.strip_prefix("canon/").filter(|l| MOVED.contains(l)) {
+        return Err(format!(
+            "`{name}` no longer ships with the toolchain; it lives in canon-packages: `{}` (every version: https://almaju.github.io/canon-packages/#{leaf})",
+            moved_add(leaf)
+        ));
+    }
     if name == PRELUDE {
         return Err(format!(
             "`{PRELUDE}` is the prelude — every program already has it"
@@ -191,7 +221,8 @@ fn collect_files(
 }
 
 /// Write `sources` to `deps/<ns>/<name>@<version>/`, removing any other
-/// version of the package first.
+/// version of the package first. A URL's segments may carry capitals
+/// (`github.com/Almaju/…`); a `deps/` directory is lowercase.
 fn vendor(
     project_root: &Path,
     ns: &str,
@@ -199,6 +230,7 @@ fn vendor(
     version: &str,
     sources: &[(String, Vec<u8>)],
 ) -> Result<AddOutcome, String> {
+    let (ns, name) = (&ns.to_lowercase(), &name.to_lowercase());
     let ns_dir = project_root.join("deps").join(ns);
     let dir = ns_dir.join(format!("{name}@{version}"));
     let mut replaced = None;

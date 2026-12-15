@@ -2,6 +2,7 @@ Attr <- ui
 Button <- ui
 Div <- ui
 ElAttr <- ui
+Tag <- ui
 Ul <- ui
 
 AddForm = ElAttr

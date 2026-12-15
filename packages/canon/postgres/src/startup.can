@@ -1,5 +1,0 @@
-Startup = String
-
-String => Startup {
-    `{String -> Length -> Sum(4) -> Encoded32}{String}`
-}

@@ -115,8 +115,9 @@ docs](api/index.html).
 
 ```sh
 canon add                                     # list the packages this toolchain ships
-canon add canon/ansi                          # vendor one: deps/canon/ansi@<version>/
+canon add canon/sandbox                       # vendor one: deps/canon/sandbox@<version>/
 canon add https://github.com/acme/greet@v1.2.0  # or a git tag: deps/acme/greet@1.2.0/
+canon add https://github.com/Almaju/canon-packages//ui@v0.1.0  # or a folder at its tag ui@v0.1.0
 ```
 
 The prelude is the only package a program sees by default. Everything

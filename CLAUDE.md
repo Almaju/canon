@@ -38,7 +38,7 @@ The full specification lives under `docs/src/spec/` — the canonical design doc
 
 **The docs site is itself a Canon program.** `docs/src/main.can` is an
 Elm-architecture web app that renders the `docs/src/*.md` pages via the
-`canon/markdown` renderer, compiled by `canon build docs` to wasm (dogfoods the web
+`markdown` renderer (vendored from canon-packages under `docs/deps/`), compiled by `canon build docs` to wasm (dogfoods the web
 target — see `docs/src/reference/web-target.md`). Page content stays plain
 Markdown; `main.can` (routing/sidebar) and `styles.can` (stylesheet) are the app
 shell.
@@ -96,7 +96,7 @@ same PR; never open standalone docs-sync PRs.
 | Path | Description |
 |---|---|
 | `.github/` | CI workflows (docs deploy, release pipeline) |
-| `docs/` | Documentation site. `src/main.can` + `src/styles.can` are a Canon web app (Elm triple) rendering `src/*.md` via the `canon/markdown` renderer (`docs/deps/`); `canon build docs` → `docs/build/` (wasm + `canon-web.js` host + `index.html`). `assets/docs-enhance.js` and `assets/canon-play.js` are injected by the deploy for progressive enhancement (highlighting, the playground page, click-to-run on ` ```canon,run ` snippets). `landing/index.html` is the marketing page. Deploy puts landing at root, app under `/doc/`, and `canon doc packages` (the prelude and every package) under `/doc/api/`. |
+| `docs/` | Documentation site. `src/main.can` + `src/styles.can` are a Canon web app (Elm triple) rendering `src/*.md` via the `markdown` renderer (`docs/deps/`); `canon build docs` → `docs/build/` (wasm + `canon-web.js` host + `index.html`). `assets/docs-enhance.js` and `assets/canon-play.js` are injected by the deploy for progressive enhancement (highlighting, the playground page, click-to-run on ` ```canon,run ` snippets). `landing/index.html` is the marketing page. Deploy puts landing at root, app under `/doc/`, and `canon doc packages` (the prelude) under `/doc/api/`. |
 | `src/` | Compiler source (Rust) |
 | `src/lexer/` | Tokenization (`scanner.rs`, `token.rs`) |
 | `src/parser/` | AST construction (`parser.rs`) |
@@ -114,12 +114,11 @@ same PR; never open standalone docs-sync PRs.
 | `src/playground.rs` | The compiler's own browser entry (`wasm32-unknown-unknown`, `[profile.playground]`) — `canon_format`/`canon_compile` over a byte buffer, driven by `docs/assets/canon-play.js`. No imports; the stdlib is already in the binary |
 | `src/webhost.rs` | Web target's browser side — generated JS host, `index.html` shell, static server for `canon run` |
 | `src/lib.rs` | Public crate modules |
-| `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/ansi/` → `canon/ansi`). |
+| `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/sandbox/` → `canon/sandbox`). |
 | `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
-| `packages/canon/<name>/` | The ecosystem packages (`canon/ansi`, …): bundled in the binary but invisible to name resolution until `canon add canon/<name>` vendors one into a project's `deps/`. Pure Canon over the prelude, independent of each other, each with its own `src/` — or a `wit/` and the `components/` that export it (`canon/sqlite`: `spin:sqlite` and a SQLite built for WASI), or a `wit/` alone that `canon run` serves (`canon/sandbox`, `src/runtime/sandbox.rs`), which `build.rs` bundles as assets and `canon add` vendors. In-repo consumers (tests, examples, the docs app) vendor them as `deps/canon/<name>@<version>` symlinks into the package's `src/`. |
+| `packages/canon/sandbox/` | The one other bundled package: the `canon:sandbox` WIT that `canon run` serves (`src/runtime/sandbox.rs`), vendored by `canon add canon/sandbox`. Every optional package (API clients, databases, formats, `ui`, `router`, …) lives in [canon-packages](https://github.com/Almaju/canon-packages), one folder each tagged `<name>@vX.Y.Z`, added with `canon add https://github.com/Almaju/canon-packages//<name>@v…`; `canon add canon/<old name>` answers with that command (`MOVED` in `src/add.rs`). In-repo consumers (the docs app, examples, `tests/runtime/`) vendor copies under `deps/almaju/<name>@<version>/`; compiler tests that need a package use `tests/fixtures/packages/` (`router` for `canon doc`, `sqlite` for component linking) or an example's `deps/`. |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
-| `components/` | Rust sources of the components bundled packages ship (`components/sqlite/` → `packages/canon/sqlite/components/sqlite.wasm`), built for `wasm32-wasip2` by `just component <name>` (needs wasi-sdk). The `.wasm` is committed: derived, never hand-edited. |
 | `canonc/` | The self-hosted compiler, written in Canon over the prelude (`List`, `Option`, `?`, lambdas). `src/main.can` is the only host boundary: it reads the file named on the command line and prints `Source => Output` (`shown.can`) — the module as hex (Canon emits bytes through strings), or a diagnostic; `tree` as a second argument prints the parse tree instead. Phases: `lexed.can` (tokens on demand), `tree.can` and the `*-parsed.can` files (the tree in `item.can`/`expr.can`), `compiled.can` (bodies to wasm code; `looped.can` inlines list lambdas as loops; `declared.can`/`rooted.can` resolve types, `pool.can` interns string literals), `emitted.can` (sections, plus hand-encoded runtime helpers as hex: alloc, string and list primitives, `Print`). Every module imports the `wasi:cli/stdout` and async builtins it may need (calls into them trap outside a component); a `Unit => Program` entry adds the `wasi:cli/run` export and the world's `component-type` section, so `wit-component` makes it a component. Int is `i64`; a union is a 16-byte cell (tag, payload at 8); a list is a length then 8-byte slots. **It self-hosts** (`tests/canonc_self_hosts.rs`): the module it emits for its own source, handed that source, emits the same bytes. `tests/canonc_differential.rs` checks it against the reference on `tests/canonc/`, and against the golden output of every `tests/runtime/` program it accepts, `tests/canonc_parses.rs` that it parses every program in the repo. |
 | `examples/` | Example `.can` programs |
 | `githooks/` | Git hooks (`pre-commit`) |
@@ -142,7 +141,6 @@ just example <name>     # run a single example
 just bench              # benchmark codegen::generate()
 just docs               # build + serve docs (incl. the stdlib API reference) on 127.0.0.1:8080
 just regen-bindings     # regenerate packages/canon/bindgen/ from wit/
-just component <name>   # rebuild a bundled package's component from components/<name>/
 just fmt / fmt-can      # rustfmt / canonicalize every corpus .can file
 just clippy             # cargo clippy -- -W warnings
 just ci                 # fmt + clippy + test (mirrors CI)
@@ -190,7 +188,7 @@ tests/
   runtime/<name>.can           # must run to completion (exit 0)
   runtime/<name>.stdout        # golden: exact captured stdout
   canon/<name>_test.can        # language tests: `X = TestResult` newtypes + `Unit => X` ctors
-packages/<ns>/<pkg>/src/<name>_test.can  # a package's own tests — `canon doc` shows them as its examples
+packages/canon/src/<name>_test.can  # the prelude's own tests — `canon doc` shows them as its examples
   canonc/<name>.can            # ends in `Unit => Answer` (or is a `Unit => Program`); canonc and the reference must agree
   common/mod.rs                # shared harness helpers
   *_fixtures.rs / canon_tests.rs / checker_api.rs  # per-layer harnesses
@@ -204,7 +202,7 @@ Pick the layer by **what the test observes**:
 | checker rejects with a specific error | `tests/checker/fail/<name>.can` + `.stderr` |
 | program runs end-to-end, prints exactly this | `tests/runtime/<name>.can` + `.stdout` |
 | a language feature produces the right value | `tests/canon/<file>_test.can` |
-| a prelude or package constructor produces the right value | `packages/canon/[<pkg>/]src/<file>_test.can` (the package's examples in `canon doc`) |
+| a prelude constructor produces the right value | `packages/canon/src/<file>_test.can` (its examples in `canon doc`); a canon-packages package tests itself there |
 | the self-hosted compiler agrees with the reference | `tests/canonc/<name>.can` (`canonc_differential.rs`) |
 | the parser handles an edge case | `tests/checker/ok/<name>.can` |
 | a compiler API under unusual input | `tests/checker_api.rs` (keep rare) |
@@ -422,8 +420,8 @@ treatment in `docs/src/spec/types-only.md`.
   embedded wasmtime.
 - **Standard library** is layered but ships as one bundled package, `canon` —
   the prelude, whose names need no import. Anything a program can live without
-  is an ecosystem package under `packages/canon/<name>/`, reached only through
-  `canon add`. Keep the prelude to what every program needs.
+  is a package of [canon-packages](https://github.com/Almaju/canon-packages),
+  reached only through `canon add`. Keep the prelude to what every program needs.
   It declares WIT deps by vendoring under `wit/`; `canon install` materializes
   bindings into `bindgen/<ns>/<pkg>@<ver>/<iface>/main.can`. Hand-written wrappers under
   `src/` pipe into binding constructors by the type each constructs

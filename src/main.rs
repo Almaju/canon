@@ -92,7 +92,7 @@ fn print_help() {
         "                            Generate Canon bindings from a WIT package or WASM component"
     );
     println!("  add <package> [target]    Vendor a package into `<target>/deps/`: a name that");
-    println!("                            ships with the toolchain (`canon/ansi`), or a git");
+    println!("                            ships with the toolchain (`canon/sandbox`), or a git");
     println!("                            repository at a tag (`<git-url>@<tag>`). With no");
     println!("                            package, lists what ships.");
     println!("  publish <oci-ref> [target] [-p name]");

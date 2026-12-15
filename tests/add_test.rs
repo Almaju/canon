@@ -1,6 +1,6 @@
 //! `canon add` vendors a package into a project's `deps/` tree from one
 //! of two sources the argument's shape selects: a package bundled with
-//! the toolchain (`canon/ansi`), or a git repository at a tag
+//! the toolchain (`canon/sandbox`), or a git repository at a tag
 //! (`<git-url>@<tag>`, where a local repository stands in for the
 //! remote — git clones a path the same way it clones a URL).
 //!
@@ -36,6 +36,18 @@ fn project(name: &str, imports: &str, body: &str) -> PathBuf {
     )
     .expect("write entry");
     dir
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create dir");
+    for entry in fs::read_dir(from).expect("read dir").flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).expect("copy file");
+        }
+    }
 }
 
 fn canon(args: &[&str], cwd: &Path) -> Output {
@@ -86,16 +98,16 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
-        "Styled <- ansi\n\n",
-        "    \"ok\"\n        -> Styled(Green())\n        -> Print\n",
+        "Base64 <- sandbox.canon.sandbox.command\nCompiled <- sandbox.canon.sandbox.command\n\n",
+        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> Print }\n        * Ok<Compiled> => Unit { \"compiled\" -> Print }\n    )\n",
     );
 
     let before = canon(&["check", "."], &dir);
     assert!(!before.status.success(), "checked without the package");
     let stderr = String::from_utf8_lossy(&before.stderr);
-    assert!(stderr.contains("Styled"), "stderr: {stderr}");
+    assert!(stderr.contains("sandbox"), "stderr: {stderr}");
 
-    let add = canon(&["add", "canon/ansi"], &dir);
+    let add = canon(&["add", "canon/sandbox"], &dir);
     assert!(
         add.status.success(),
         "{}",
@@ -103,12 +115,15 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     );
     let vendored = dir
         .join("deps/canon")
-        .join(format!("ansi@{}", canon::add::VERSION));
-    assert!(vendored.join("styled.can").is_file(), "no vendored sources");
+        .join(format!("sandbox@{}", canon::add::VERSION));
+    assert!(
+        vendored.join("wit/sandbox.wit").is_file(),
+        "no vendored WIT"
+    );
     assert_eq!(
         String::from_utf8_lossy(&add.stdout).trim(),
         format!(
-            "added canon/ansi@{v} -> deps/canon/ansi@{v} (2 files)",
+            "added canon/sandbox@{v} -> deps/canon/sandbox@{v} (1 file)",
             v = canon::add::VERSION
         )
     );
@@ -119,7 +134,23 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
         "{}",
         String::from_utf8_lossy(&run.stderr)
     );
-    assert_eq!(String::from_utf8_lossy(&run.stdout), "\x1b[32mok\x1b[0m\n");
+    assert_eq!(String::from_utf8_lossy(&run.stdout), "refused\n");
+}
+
+/// A package that left the toolchain for canon-packages is not found
+/// under its old name, and the error gives the command that adds it now.
+#[test]
+fn a_package_that_left_the_toolchain_names_its_new_home() {
+    let dir = project("moved", "", "    Unit()\n");
+    let add = canon(&["add", "canon/ui"], &dir);
+    assert!(!add.status.success(), "a moved package was added");
+    assert!(
+        String::from_utf8_lossy(&add.stderr)
+            .contains("canon add https://github.com/Almaju/canon-packages//ui@v0.1.0"),
+        "stderr: {}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    assert!(!dir.join("deps").exists(), "a refused add wrote something");
 }
 
 #[test]
@@ -166,7 +197,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
 #[test]
 fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     let dir = scratch("git-folder");
-    let repo = dir.join("acme").join("packages");
+    let repo = dir.join("Acme").join("packages");
     let greet = repo.join("greet");
     fs::create_dir_all(greet.join("src")).unwrap();
     fs::write(
@@ -241,11 +272,11 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
 #[test]
 fn adding_replaces_another_vendored_version() {
     let dir = project("replace", "", "    Unit()\n");
-    let stale = dir.join("deps/canon/ansi@0.0.1");
+    let stale = dir.join("deps/canon/sandbox@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
-    fs::write(stale.join("styled.can"), "Styled = String\n").expect("write stale copy");
+    fs::write(stale.join("stale.can"), "Stale = String\n").expect("write stale copy");
 
-    let add = canon(&["add", "canon/ansi", "src"], &dir);
+    let add = canon(&["add", "canon/sandbox", "src"], &dir);
     assert!(
         add.status.success(),
         "{}",
@@ -253,7 +284,7 @@ fn adding_replaces_another_vendored_version() {
     );
     assert!(!stale.exists(), "the stale version was left in place");
     assert!(
-        String::from_utf8_lossy(&add.stdout).contains("replaced canon/ansi@0.0.1"),
+        String::from_utf8_lossy(&add.stdout).contains("replaced canon/sandbox@0.0.1"),
         "stdout: {}",
         String::from_utf8_lossy(&add.stdout)
     );
@@ -271,7 +302,7 @@ fn unknown_names_missing_tags_and_the_prelude_are_refused() {
     let stderr = String::from_utf8_lossy(&unknown.stderr);
     assert!(
         stderr.contains("no bundled package named `canon/nope`")
-            && stderr.contains("canon/ansi")
+            && stderr.contains("canon/sandbox")
             && stderr.contains("<git-url>@<tag>"),
         "stderr: {stderr}"
     );
@@ -300,11 +331,12 @@ fn no_package_lists_what_ships() {
         stderr.contains("Usage: canon add <package>"),
         "stderr: {stderr}"
     );
-    assert!(stderr.contains("  canon/ansi"), "stderr: {stderr}");
+    assert!(stderr.contains("  canon/sandbox"), "stderr: {stderr}");
 }
 
 /// A package may ship, beside the WIT its bindings import, a component
-/// that provides it: `canon/sqlite` carries a SQLite build exporting
+/// that provides it: the `sqlite` package (a copy of canon-packages'
+/// under `tests/fixtures/packages/`) carries a SQLite build exporting
 /// `spin:sqlite`, and `canon run` links it in, so the program reaches a
 /// real database file with no host support for the interface. Two runs
 /// see one table.
@@ -313,8 +345,10 @@ fn a_package_component_is_linked_into_the_program() {
     let dir = scratch("component");
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(dir.join("src/main.can"), NOTES).expect("write entry");
-    let added = canon(&["add", "canon/sqlite"], &dir);
-    assert!(added.status.success(), "{added:?}");
+    copy_tree(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/sqlite"),
+        &dir.join("deps/acme/sqlite@0.1.0"),
+    );
     for count in ["1", "2"] {
         let run = canon(&["run", "."], &dir);
         assert!(

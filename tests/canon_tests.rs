@@ -28,50 +28,17 @@
 mod common;
 
 use common::*;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[test]
 fn canon_test_files() {
     run_dir(Path::new("tests/canon"));
 }
 
-/// Every package under `packages/` holding a `*_test.can` in its
-/// `src/`, found the way `build.rs` finds the packages: a directory
-/// with `src/`, walked past everything but a package's own trees.
+/// The prelude's own tests, beside its sources.
 #[test]
-fn package_test_files() {
-    let mut dirs = Vec::new();
-    collect_test_dirs(Path::new("packages"), &mut dirs);
-    dirs.sort();
-    assert!(dirs.len() > 3, "package walk looks broken: {:?}", dirs);
-    for dir in dirs {
-        run_dir(&dir);
-    }
-}
-
-fn collect_test_dirs(dir: &Path, out: &mut Vec<PathBuf>) {
-    let src = dir.join("src");
-    if fs::read_dir(&src).is_ok_and(|entries| {
-        entries.flatten().any(|e| {
-            e.file_name()
-                .to_str()
-                .is_some_and(|n| n.ends_with("_test.can"))
-        })
-    }) {
-        out.push(src);
-    }
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if path.is_dir()
-            && !name.starts_with('.')
-            && !["src", "bindgen", "wit", "build", "deps"].contains(&name.as_ref())
-        {
-            collect_test_dirs(&path, out);
-        }
-    }
+fn prelude_test_files() {
+    run_dir(Path::new("packages/canon/src"));
 }
 
 fn run_dir(dir: &Path) {

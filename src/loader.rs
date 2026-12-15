@@ -1591,7 +1591,7 @@ fn resolve_import(
 
 /// The dependencies declaring a type under `name` when a file of the
 /// local package would otherwise take the prelude's (`found`, its
-/// implicit candidates): `Key` from `canon/redis` beside the prelude's
+/// implicit candidates): `Key` from `redis` beside the prelude's
 /// `Key<K>`.
 fn dep_rivals(name: &str, home: &Home, found: &[Found], ctx: &mut LoadCtx) -> Result<Vec<Found>> {
     if home.origin != Origin::Local
@@ -2344,7 +2344,7 @@ fn discover_bundled_references(
 ///
 /// So `Notes()` is the document and `Notes() -> Html` renders it — the
 /// markdown lives in the `.md` file, never in a `.can` string literal.
-/// The `= Markdown` alias reaches the `canon/markdown` renderer through
+/// The `= Markdown` alias reaches the `markdown` renderer through
 /// the project's `deps/`.
 fn markdown_asset_source(path: &Path, content: &str) -> String {
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Doc");
@@ -2421,8 +2421,9 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     if source_is_markdown && !ctx.defined.contains("Markdown") {
         return Err(CanonError::CheckError {
             message: format!(
-                "`{}` is a Markdown document, which needs the `canon/markdown` package: run `canon add canon/markdown`",
-                path.display()
+                "`{}` is a Markdown document, which needs the `markdown` package: run `{}`",
+                path.display(),
+                crate::add::moved_add("markdown")
             ),
             span: Span::default(),
         });

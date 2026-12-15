@@ -1,9 +1,0 @@
-Ready = Postgres
-
-Backend => Result<Ready, PostgresError> {
-    Backend.Tag -> (
-        * 69 { Backend.Payload -> Failure -> Err }
-        * 90 { Backend.Postgres -> Ready -> Ok }
-        * Int { Backend.Postgres -> Reply? -> Ready }
-    )
-}
