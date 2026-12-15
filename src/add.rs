@@ -9,7 +9,11 @@
 //! toolchain's version; `<git-url>@<tag>` is a repository cloned at that
 //! tag, whose last two path segments name the package, its `src/`, its
 //! `wit/` (the WIT its bindings import) and its `components/` (what
-//! provides it) vendored together; a bundled package carries the same. Adding a
+//! provides it) vendored together; a bundled package carries the same.
+//! A repository holding several packages names one by its folder after
+//! `//` (`<git-url>//<folder>@<tag>`): the repository's owner and the
+//! folder's name name it, and the folder's `src/`, `wit/` and
+//! `components/` are vendored. Adding a
 //! package already vendored at another version replaces it: the loader rejects
 //! two versions of one package, so the tree only ever holds one.
 
@@ -84,9 +88,19 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
 
 /// Clone `url` at `tag` and vendor its `src/`, and its `wit/` and
 /// `components/` beside it. The tag is the version (a leading `v` dropped); the URL's last
-/// two path segments are the namespace and name.
+/// two path segments are the namespace and name. A `//<folder>` after
+/// the repository's URL vendors that folder's instead, named for the
+/// repository's owner and the folder.
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
+    let scheme = url.find("://").map_or(0, |i| i + 3);
+    let (url, folder) = match url[scheme..].find("//") {
+        Some(i) => (
+            &url[..scheme + i],
+            Some(url[scheme + i + 2..].trim_matches('/')).filter(|f| !f.is_empty()),
+        ),
+        None => (url, None),
+    };
     let mut segments = url
         .trim_end_matches('/')
         .trim_end_matches(".git")
@@ -97,6 +111,7 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
             "`{url}` names no `<owner>/<name>` — the last two path segments are the package's"
         ));
     };
+    let name = folder.map_or(name, |f| f.rsplit('/').next().unwrap_or(f));
     let clone = std::env::temp_dir().join(format!("canon-add-{}", std::process::id()));
     let _ = fs::remove_dir_all(&clone);
     let cloned = Command::new("git")
@@ -116,19 +131,16 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
         }
         Err(e) => return Err(format!("failed to run `git`: {e}")),
     }
-    let (src, wit, components) = (
-        clone.join("src"),
-        clone.join("wit"),
-        clone.join("components"),
-    );
+    let root = folder.map_or(clone.clone(), |f| clone.join(f));
+    let (src, wit, components) = (root.join("src"), root.join("wit"), root.join("components"));
     let mut sources = Vec::new();
     let mut imports = Vec::new();
     let read = collect_files(&src, &src, &mut sources, |p| {
         p.extension().is_some_and(|e| e == "can")
     })
-    .and_then(|()| collect_files(&clone, &wit, &mut imports, |_| true))
+    .and_then(|()| collect_files(&root, &wit, &mut imports, |_| true))
     .and_then(|()| {
-        collect_files(&clone, &components, &mut imports, |p| {
+        collect_files(&root, &components, &mut imports, |p| {
             p.extension().is_some_and(|e| e == "wasm")
         })
     });
@@ -136,7 +148,8 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
     read?;
     if sources.is_empty() {
         return Err(format!(
-            "`{url}` is not a Canon package: no `.can` files under `src/` at `{tag}`"
+            "`{url}` is not a Canon package: no `.can` files under `{}src/` at `{tag}`",
+            folder.map_or(String::new(), |f| format!("{f}/"))
         ));
     }
     sources.extend(imports);
