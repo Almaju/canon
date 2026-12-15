@@ -1,20 +1,65 @@
 Declared = Option<Typedef>
 
-Gathered * Items * Named => Declared {
-    Items -> At(Gathered) -> (
-        * None { None() }
-        * Some<Item> {
-            Item -> (
-                * Arrow { Items -> Declared(Gathered -> Sum(1) * Named) }
-                * Import { Items -> Declared(Gathered -> Sum(1) * Named) }
-                * Signature { Items -> Declared(Gathered -> Sum(1) * Named) }
-                * Typedef {
-                    Typedef.Type.Named -> Eq(Named) -> (
-                        * False { Items -> Declared(Gathered -> Sum(1) * Named) }
-                        * True { Typedef -> Some }
-                    )
-                }
+Hunting = Named
+
+Prelude = Option<Typedef>
+
+Search = Hunting + Typedef
+
+Seen = Option<Typedef>
+
+Items * Named => Declared {
+    Items -> Seen(Named) -> (
+        * None {
+            Named -> (
+                * "From" { Named -> Prelude }
+                * "Option" { Named -> Prelude }
+                * "To" { Named -> Prelude }
+                * String { None() }
             )
         }
+        * Some<Typedef> { Typedef -> Some }
+    )
+}
+
+Named => Prelude {
+    Source("From = Int Option = None + Some To = Int") -> Tree(Cursor(1)) -> (
+        * Failure { None() }
+        * Items { Items -> Seen(Named) }
+    )
+}
+
+Items * Named => Seen {
+    Items
+        -> Folded(
+            Named
+                -> Hunting
+                -> Search
+            * (Item * Search) => Search {
+                Search -> (
+                    * Hunting {
+                        Item -> (
+                            * Arrow { Search }
+                            * Import { Search }
+                            * Signature { Search }
+                            * Typedef {
+                                Typedef.Type.Named -> Eq(Hunting) -> (
+                                    * False { Search }
+                                    * True { Typedef -> Search }
+                                )
+                            }
+                        )
+                    }
+                    * Typedef { Search }
+                )
+            }
+        )
+        -> Seen
+}
+
+Search => Seen {
+    Search -> (
+        * Hunting { None() }
+        * Typedef { Typedef -> Some }
     )
 }

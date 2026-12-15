@@ -1,0 +1,29 @@
+Mode = Option<String>
+
+Output = String
+
+Shown = String
+
+Source => Output {
+    Source -> Tree(Cursor(1)) -> (
+        * Failure { Failure -> Output }
+        * Items {
+            Items -> Emitted -> (
+                * Failure { Failure -> Output }
+                * Wasm { Wasm -> Code -> Hexed -> Output }
+            )
+        }
+    )
+}
+
+Mode * Source => Shown {
+    Mode -> (
+        * None { Source -> Output -> Shown }
+        * Some<String> {
+            Source -> Tree(Cursor(1)) -> (
+                * Failure { Failure -> Shown }
+                * Items { Items -> Rendered -> Shown }
+            )
+        }
+    )
+}
