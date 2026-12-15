@@ -2517,7 +2517,7 @@ fn check_union_dispatch_shape(
 
     for pair in arm_names.windows(2) {
         let ((a, _), (b, bspan)) = (pair[0], pair[1]);
-        if a > b {
+        if crate::ast::plain_name(a) > crate::ast::plain_name(b) {
             errors.push(CanonError::CheckError {
                 message: format!(
                     "dispatch arms must follow the union's variant order: `{}` before `{}`",

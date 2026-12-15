@@ -1,0 +1,16 @@
+Annotated <- github
+Lexeme <- rust
+Opening <- rust
+Remark <- github
+Tagged <- rust
+
+Unit => Program {
+    Remark("hi")
+        -> Annotated
+        -> Print
+    Opening()
+        -> Lexeme
+        -> Tagged
+        -> Print
+    Ok()
+}
