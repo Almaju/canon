@@ -12,9 +12,17 @@ Lexed = Lexeme + Unexpected
 
 Lexeme = Cursor * Token
 
+Magnitude = Option<Int>
+
+Numeral = String
+
 Offset = Int
 
 Pair = Int
+
+Place = Int
+
+Running = Int
 
 Source = String
 
@@ -164,11 +172,10 @@ Head * Source * Start => Lexed {
                                                 -> Difference(1)
                                                 -> To
                                         )
-                                        -> Int -> (
-                                        * Err<MalformedInt> {
-                                            Unexpected("a number too large for Int") -> Lexed
-                                        }
-                                        * Ok<Int> {
+                                        -> Numeral
+                                        -> Magnitude(Place(1) * Running(0)) -> (
+                                        * None { Unexpected("a number too large for Int") -> Lexed }
+                                        * Some<Int> {
                                             Int
                                                 -> Number
                                                 -> Token
@@ -220,6 +227,31 @@ Pair * Source => Lexed {
 }
 
 Unexpected = String
+
+Numeral * Place * Running => Magnitude {
+    Numeral -> ByteAt(Place) -> (
+        * None { Running -> Some }
+        * Some<Byte> {
+            Running
+                -> Gt(922337203685477580)
+                -> Or(Running -> Eq(922337203685477580) -> And(Byte -> Gt(55))) -> (
+                * False {
+                    Numeral
+                        -> Magnitude(
+                            Place
+                                -> Sum(1)
+                                -> Place
+                            * Running
+                                -> Product(10)
+                                -> Sum(Byte -> Difference(48))
+                                -> Running
+                        )
+                }
+                * True { None() }
+            )
+        }
+    )
+}
 
 Cursor * Source => Start {
     Source -> ByteAt(Cursor) -> (

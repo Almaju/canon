@@ -7,19 +7,7 @@ Unit => Program {
         -> Read?
         -> String
         -> Source
-        -> Tree(Cursor(1)) -> (
-        * Failure => Unit { Failure -> Print }
-        * Items => Unit {
-            Args() -> At(2) -> (
-                * None {
-                    Items -> Emitted -> (
-                        * Failure { Failure -> Print }
-                        * Wasm { Wasm -> Code -> Hexed -> Print }
-                    )
-                }
-                * Some<String> { Items -> Rendered -> Print }
-            )
-        }
-    )
+        -> Shown(Args() -> At(2) -> Mode)
+        -> Print
     Ok()
 }

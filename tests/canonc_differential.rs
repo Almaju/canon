@@ -10,7 +10,9 @@
 //! self-consistent, and this proves it computes what Canon means.
 //!
 //! The rewrite growing in `canonc/next` runs the same corpus and must
-//! agree too.
+//! agree on every program. `canonc`, whose subset is frozen until
+//! `canonc/next` replaces it, may reject a program with a diagnostic,
+//! but any module it emits must agree.
 //!
 //! Drop a `.can` file in the directory to extend the corpus.
 
@@ -91,8 +93,12 @@ fn canonc_answer(compiler: &str, path: &Path, is_string: bool) -> Result<String,
 
 /// What the reference compiler prints for the same source with a
 /// `Program` entry that prints the answer.
-fn reference_answer(name: &str, source: &str) -> Result<String, String> {
-    let path = scratch(name);
+fn reference_answer(compiler: &str, name: &str, source: &str) -> Result<String, String> {
+    // A folder of its own: `canon run` loads a file's siblings, and the
+    // two compilers' runs go in parallel.
+    let mut path = scratch(&format!("{}-{name}", compiler.replace('/', "-")));
+    fs::create_dir_all(&path).expect("create the program's folder");
+    path.push(name);
     fs::write(
         &path,
         format!("{source}\nUnit => Program {{\n    Answer() -> Print\n    Ok()\n}}\n"),
@@ -115,7 +121,7 @@ fn reference_answer(name: &str, source: &str) -> Result<String, String> {
 }
 
 /// Every corpus program, compiled by `compiler` and by the reference.
-fn agrees_with_the_reference(compiler: &str) {
+fn agrees_with_the_reference(compiler: &str, may_reject: bool) {
     let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     dir.push("tests");
     dir.push("canonc");
@@ -134,9 +140,10 @@ fn agrees_with_the_reference(compiler: &str) {
         let is_string = source.contains("Answer = String");
         match (
             canonc_answer(compiler, path, is_string),
-            reference_answer(&name, &source),
+            reference_answer(compiler, &name, &source),
         ) {
             (Ok(ours), Ok(theirs)) if ours == theirs => {}
+            (Err(e), Ok(_)) if may_reject && e.starts_with(&format!("{compiler} rejected it")) => {}
             (Ok(ours), Ok(theirs)) => disagreements.push(format!(
                 "{name}: {compiler} says {ours:?}, the reference says {theirs:?}"
             )),
@@ -154,10 +161,10 @@ fn agrees_with_the_reference(compiler: &str) {
 
 #[test]
 fn canonc_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc");
+    agrees_with_the_reference("canonc", true);
 }
 
 #[test]
 fn canonc_next_agrees_with_the_reference_compiler() {
-    agrees_with_the_reference("canonc/next");
+    agrees_with_the_reference("canonc/next", false);
 }

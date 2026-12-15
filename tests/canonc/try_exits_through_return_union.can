@@ -1,0 +1,42 @@
+Answer = Int
+
+Checked = Failure + Small
+
+Failure = String
+
+Parsed = Failure + Total
+
+Small = Int
+
+Total = Int
+
+Value = Int
+
+Parsed => Answer {
+    Parsed -> (
+        * Failure { Failure -> Length }
+        * Total { Total }
+    )
+}
+
+Unit => Answer {
+    Value(4)
+        -> Parsed
+        -> Answer
+        -> Sum(Value(12) -> Parsed -> Answer -> Product(100))
+}
+
+Value => Checked {
+    Value -> Gt(9) -> (
+        * False { Value -> Small -> Checked }
+        * True { Failure("too big") -> Checked }
+    )
+}
+
+Value => Parsed {
+    Value
+        -> Checked?
+        -> Product(2)
+        -> Total
+        -> Parsed
+}

@@ -1,0 +1,400 @@
+Accumulating = Compiled
+
+Assigned = Code
+
+Filtering = Compiled
+
+Folding = Compiled
+
+Footer = Code
+
+Header = Code
+
+Held = Code
+
+Iterated = Compiled
+
+Lambda = Option<Arrow>
+
+Loading = Code
+
+Looped = Compiled
+
+Mapping = Compiled
+
+Prepared = Locals
+
+Reserved = Code
+
+Seed = Option<Expr>
+
+Seeded = Code
+
+Unlike = Option<Binding>
+
+Arrow * Bindings * Code * Loading * Lowered * Scope * Seeded => Accumulating {
+    Bindings -> Looked(Gathered(1) * Arrow.Type.Named) -> (
+        * None { Failure(`a Folded lambda without a {Arrow.Type.Named} input`) -> Accumulating }
+        * Some<Binding> {
+            Seeded
+                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Code)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Header)
+                -> Joined(Loading)
+                -> Joined(Lowered.Code)
+                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Footer)
+                -> Joined(Binding -> Fetched(Scope.Items))
+                -> Code
+                -> Lowered(Lowered.Locals * Arrow.Type.Named -> Named)
+                -> Compiled
+        }
+    )
+}
+
+Binding * Items => Assigned {
+    Items -> Valtypes(Binding.Named) -> Length -> (
+        * 0 { List() }
+        * 1 { List(33) -> Joined(Binding.Local -> Leb) }
+        * Int {
+            List(33)
+                -> Joined(Binding.Local -> Sum(1) -> Leb)
+                -> Joined(List(33))
+                -> Joined(Binding.Local -> Leb)
+        }
+    )
+}
+
+Arrow * Code * Lowered * Scope => Filtering {
+    Arrow.Inputs -> First -> (
+        * None { Failure("a Filtered lambda without an input") -> Filtering }
+        * Some<Type> {
+            Code
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Reserved)
+                -> Joined(List(65 * 0 * 33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Header)
+                -> Joined(
+                    Scope.Params
+                        -> Sum(Scope.Locals -> Length)
+                        -> Sum(5)
+                        -> Local
+                        -> Binding(Type.Named)
+                        -> Loading(
+                            Scope.Items
+                            * Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                        )
+                )
+                -> Joined(Lowered.Code)
+                -> Joined(List(4 * 64 * 32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(List(65 * 3 * 116 * 106 * 32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+                -> Joined(List(41 * 3 * 8 * 55 * 3 * 8 * 32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(List(65 * 1 * 106 * 33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(List(11))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Footer)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(List(54 * 2 * 0 * 32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Code
+                -> Lowered(Lowered.Locals * Named("List"))
+                -> Compiled
+        }
+    )
+}
+
+Arrow * Code * Lowered * Scope * Seeded => Folding {
+    Arrow.Inputs
+        -> Bindings(
+            Gathered(1)
+            * Scope.Items
+            * Scope.Params
+                -> Sum(Scope.Locals -> Length)
+                -> Sum(5)
+                -> Params
+        )
+        -> Unlike(Gathered(1) * Arrow.Type.Named) -> (
+        * None { Failure("a Folded lambda without an element input") -> Folding }
+        * Some<Binding> {
+            Arrow.Inputs
+                -> Bindings(
+                    Gathered(1)
+                    * Scope.Items
+                    * Scope.Params
+                        -> Sum(Scope.Locals -> Length)
+                        -> Sum(5)
+                        -> Params
+                )
+                -> Accumulating(
+                    Arrow
+                    * Code
+                    * Binding
+                        -> Loading(
+                            Scope.Items
+                            * Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                        )
+                    * Lowered
+                    * Scope
+                    * Seeded
+                )
+        }
+    )
+}
+
+Local => Footer {
+    List(32)
+        -> Joined(Local -> Sum(1) -> Leb)
+        -> Joined(List(65 * 1 * 106 * 33))
+        -> Joined(Local -> Sum(1) -> Leb)
+        -> Joined(List(12 * 0 * 11 * 11))
+}
+
+Local => Header {
+    List(65 * 0 * 33)
+        -> Joined(Local -> Sum(1) -> Leb)
+        -> Joined(List(2 * 64 * 3 * 64 * 32))
+        -> Joined(Local -> Sum(1) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Local -> Leb)
+        -> Joined(List(40 * 2 * 0 * 79 * 13 * 1 * 32))
+        -> Joined(Local -> Leb)
+        -> Joined(List(32))
+        -> Joined(Local -> Sum(1) -> Leb)
+        -> Joined(List(65 * 3 * 116 * 106 * 33))
+        -> Joined(Local -> Sum(2) -> Leb)
+}
+
+Local => Held {
+    List(33) -> Joined(Local -> Leb)
+}
+
+Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
+    Arrow.Body
+        -> Compiled(
+            Arrow.Inputs
+                -> Bindings(
+                    Gathered(1)
+                    * Scope.Items
+                    * Scope.Params
+                        -> Sum(Scope.Locals -> Length)
+                        -> Sum(5)
+                        -> Params
+                )
+                -> Joined(Scope.Bindings)
+                -> Bindings
+                -> Scope(
+                    Scope.Items
+                    * Locals
+                    * Scope.Params
+                    * Scope.Shelf
+                    * Arrow.Type.Named -> Yields
+                )
+        ) -> (
+        * Failure { Failure -> Iterated }
+        * Lowered {
+            Type.Named -> (
+                * "Filtered" { Arrow -> Filtering(Code * Lowered * Scope) }
+                * "Folded" { Arrow -> Folding(Code * Lowered * Scope * Seeded) }
+                * "Mapped" { Arrow -> Mapping(Code * Lowered * Scope) }
+                * String { Failure(`a lambda handed to {Type.Named}`) -> Iterated }
+            )
+        }
+    )
+}
+
+Arguments => Lambda {
+    Arguments -> First -> (
+        * None { None() }
+        * Some<Expr> {
+            Expr.Operand -> (
+                * Array { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Arrow { Arrow -> Some }
+                * Call { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Decimal { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Markup { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Number { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Object { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Quoted { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Template { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Word { Arguments -> Skipped(1) -> Arguments -> Lambda }
+            )
+        }
+    )
+}
+
+Binding * Items * Local => Loading {
+    Items
+        -> Loaded(Local -> Sum(2) -> Local * Binding.Named * Offset(8))
+        -> Joined(Binding -> Assigned(Items))
+}
+
+Arguments * Arrow * Code * Scope * Type => Looped {
+    Type.Named -> Eq("Folded") -> (
+        * False {
+            Arrow
+                -> Iterated(
+                    Code
+                    * Arrow
+                        -> Prepared(Scope)
+                        -> Locals
+                    * Scope
+                    * List() -> Seeded
+                    * Type
+                )
+        }
+        * True {
+            Arguments -> Seed -> (
+                * None { Failure("a Folded without a start") -> Looped }
+                * Some<Expr> {
+                    Expr
+                        -> Compiled(
+                            Arrow
+                                -> Prepared(Scope)
+                                -> Scope(
+                                    Scope.Bindings
+                                    * Scope.Items
+                                    * Scope.Params
+                                    * Scope.Shelf
+                                    * Scope.Yields
+                                )
+                        ) -> (
+                        * Failure { Failure -> Looped }
+                        * Lowered {
+                            Arrow
+                                -> Iterated(
+                                    Code
+                                    * Lowered.Locals
+                                    * Scope
+                                    * Lowered.Code -> Seeded
+                                    * Type
+                                )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Arrow * Code * Lowered * Scope => Mapping {
+    Arrow.Inputs -> First -> (
+        * None { Failure("a Mapped lambda without an input") -> Mapping }
+        * Some<Type> {
+            Code
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Reserved)
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Header)
+                -> Joined(
+                    Scope.Params
+                        -> Sum(Scope.Locals -> Length)
+                        -> Sum(5)
+                        -> Local
+                        -> Binding(Type.Named)
+                        -> Loading(
+                            Scope.Items
+                            * Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                        )
+                )
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+                -> Joined(List(65 * 3 * 116 * 106 * 33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(3) -> Leb)
+                -> Joined(Lowered.Code)
+                -> Joined(
+                    Scope.Params
+                        -> Sum(Lowered.Locals -> Length)
+                        -> Local
+                        -> Binding(Lowered.Named)
+                        -> Assigned(Scope.Items)
+                )
+                -> Joined(
+                    Scope.Params
+                        -> Sum(Lowered.Locals -> Length)
+                        -> Local
+                        -> Binding(Lowered.Named)
+                        -> Written(
+                            Scope.Items
+                            * Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Sum(3)
+                                -> Local
+                            * Offset(8)
+                        )
+                )
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Footer)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Code
+                -> Lowered(
+                    Lowered.Locals
+                        -> Joined(Scope.Items -> Valtypes(Lowered.Named))
+                        -> Locals
+                    * Named("List")
+                )
+                -> Compiled
+        }
+    )
+}
+
+Arrow * Scope => Prepared {
+    Scope.Locals
+        -> Joined(List(127 * 127 * 127 * 127 * 127))
+        -> Joined(Arrow.Inputs -> Valtypes(Gathered(1) * Scope.Items))
+}
+
+Local => Reserved {
+    List(32)
+        -> Joined(Local -> Leb)
+        -> Joined(List(40 * 2 * 0 * 16 * 9 * 33))
+        -> Joined(Local -> Sum(4) -> Leb)
+}
+
+Arguments => Seed {
+    Arguments -> First -> (
+        * None { None() }
+        * Some<Expr> {
+            Expr.Operand -> (
+                * Array { Expr -> Some }
+                * Arrow { Arguments -> Skipped(1) -> Arguments -> Seed }
+                * Call { Expr -> Some }
+                * Decimal { Expr -> Some }
+                * Markup { Expr -> Some }
+                * Number { Expr -> Some }
+                * Object { Expr -> Some }
+                * Quoted { Expr -> Some }
+                * Template { Expr -> Some }
+                * Word { Expr -> Some }
+            )
+        }
+    )
+}
+
+Bindings * Gathered * Named => Unlike {
+    Bindings -> At(Gathered) -> (
+        * None { None() }
+        * Some<Binding> {
+            Binding.Named -> Eq(Named) -> (
+                * False { Binding -> Some }
+                * True { Bindings -> Unlike(Gathered -> Sum(1) -> Gathered * Named) }
+            )
+        }
+    )
+}

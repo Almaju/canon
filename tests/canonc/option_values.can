@@ -1,0 +1,25 @@
+Answer = String
+
+Found = Option<Text>
+
+Shown = String
+
+Unit => Answer {
+    `{Text("abc") -> Found -> Shown}{Text("x") -> Found -> Shown}`
+}
+
+Text => Found {
+    Text -> Length -> Gt(2) -> (
+        * False { None() }
+        * True { Text -> Some }
+    )
+}
+
+Text = String
+
+Found => Shown {
+    Found -> (
+        * None { "-" }
+        * Some<Text> { Text }
+    )
+}

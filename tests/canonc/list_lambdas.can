@@ -1,0 +1,17 @@
+Answer = String
+
+Numbers = List<Int>
+
+Shown = String
+
+Unit => Answer {
+    `{List(1 * 2 * 3) -> Numbers -> Shown}`
+}
+
+Numbers => Shown {
+    Numbers
+        -> Filtered((Int) => Bool { Int -> Gt(1) })
+        -> Mapped((Int) => Int { Int -> Product(10) })
+        -> Numbers
+        -> Folded(Shown("<") * (Int * Shown) => Shown { `{Shown}{Int},` })
+}

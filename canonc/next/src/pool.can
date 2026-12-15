@@ -1,18 +1,115 @@
 Address = Int
 
+Bare = Unit
+
+Greater = Unit
+
+Lead = Int
+
+Lesser = Unit
+
+Literal = String
+
+Lower = Shelf
+
+Nook = Address * Literal * Lower * Upper
+
+Order = Greater
+  + Lesser
+  + Same
+
+Pivot = String
+
+Placed = Shelf
+
 Pool = List<String>
 
-Gathered * Pool * Sought => Address {
-    Pool -> At(Gathered) -> (
-        * None { 8 }
-        * Some<String> {
-            String -> Eq(Sought) -> (
+Same = Unit
+
+Shelf = Bare + Nook
+
+Stocked = Shelf
+
+Upper = Shelf
+
+Shelf * Sought => Address {
+    Shelf -> (
+        * Bare { 8 }
+        * Nook {
+            Sought -> Literal -> Order(Place(1) * Nook.Literal -> Pivot) -> (
+                * Greater { Nook.Upper -> Shelf -> Address(Sought) }
+                * Lesser { Nook.Lower -> Shelf -> Address(Sought) }
+                * Same { Nook.Address }
+            )
+        }
+    )
+}
+
+Literal * Pivot * Place => Order {
+    Literal -> ByteAt(Place) -> (
+        * None {
+            Pivot -> ByteAt(Place) -> (
+                * None { Same() -> Order }
+                * Some<Byte> { Lesser() -> Order }
+            )
+        }
+        * Some<Byte> { Byte -> Lead -> Order(Literal * Pivot * Place) }
+    )
+}
+
+Lead * Literal * Pivot * Place => Order {
+    Pivot -> ByteAt(Place) -> (
+        * None { Greater() -> Order }
+        * Some<Byte> {
+            Lead -> Lt(Byte) -> (
                 * False {
-                    String
-                        -> Length
-                        -> Sum(Pool -> Address(Gathered -> Sum(1) -> Gathered * Sought))
+                    Lead -> Gt(Byte) -> (
+                        * False { Literal -> Order(Pivot * Place -> Sum(1) -> Place) }
+                        * True { Greater() -> Order }
+                    )
                 }
-                * True { 8 }
+                * True { Lesser() -> Order }
+            )
+        }
+    )
+}
+
+Address * Literal * Shelf => Placed {
+    Shelf -> (
+        * Bare {
+            Address
+                -> Nook(Bare() -> Shelf -> Lower * Bare() -> Shelf -> Upper * Literal)
+                -> Shelf
+        }
+        * Nook {
+            Literal -> Order(Place(1) * Nook.Literal -> Pivot) -> (
+                * Greater {
+                    Nook.Address
+                        -> Nook(
+                            Nook.Literal
+                            * Nook.Lower
+                            * Nook.Upper
+                                -> Shelf
+                                -> Placed(Address * Literal)
+                                -> Shelf
+                                -> Upper
+                        )
+                        -> Shelf
+                }
+                * Lesser {
+                    Nook.Address
+                        -> Nook(
+                            Nook.Literal
+                            * Nook.Lower
+                                -> Shelf
+                                -> Placed(Address * Literal)
+                                -> Shelf
+                                -> Lower
+                            * Nook.Upper
+                        )
+                        -> Shelf
+                }
+                * Same { Nook -> Shelf }
             )
         }
     )
@@ -115,6 +212,30 @@ Steps => Pool {
                 * Method => Pool { Method.Arguments -> Pool }
                 * Try => Pool { List() }
             ) -> Joined(Steps -> Skipped(1) -> Steps -> Pool)
+        }
+    )
+}
+
+Pool => Shelf {
+    Pool -> Stocked(Address(8) * Gathered(1) * Bare() -> Shelf)
+}
+
+Address * Gathered * Pool * Shelf => Stocked {
+    Pool -> At(Gathered) -> (
+        * None { Shelf }
+        * Some<String> {
+            Pool
+                -> Stocked(
+                    Address
+                        -> Sum(String -> Length)
+                        -> Address
+                    * Gathered
+                        -> Sum(1)
+                        -> Gathered
+                    * Shelf
+                        -> Placed(Address * String -> Literal)
+                        -> Shelf
+                )
         }
     )
 }

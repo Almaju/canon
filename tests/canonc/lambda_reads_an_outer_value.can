@@ -1,0 +1,17 @@
+Answer = Int
+
+Kept = Int
+
+Limit = Int
+
+Unit => Answer {
+    Limit(15)
+        -> Kept
+        -> Answer
+}
+
+Limit => Kept {
+    List(10 * 20 * 5)
+        -> Filtered((Int) => Bool { Int -> Lt(Limit) })
+        -> Length
+}

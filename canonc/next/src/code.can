@@ -13,13 +13,22 @@ Int => Digit {
 }
 
 Code => Hexed {
-    Code
-        -> Folded(
-            Hexed("")
-            * (Hexed * Int) => Hexed {
-                `{Hexed}{Int -> ShiftedRight(4) -> Digit}{Int -> BitAnd(15) -> Digit}`
-            }
-        )
+    Code -> Length -> (
+        * 0 { Hexed("") }
+        * 1 {
+            Code -> First -> (
+                * None { Hexed("") }
+                * Some<Int> { `{Int -> ShiftedRight(4) -> Digit}{Int -> BitAnd(15) -> Digit}` }
+            )
+        }
+        * Int {
+            Code
+                -> Taken(Int -> Quotient(2))
+                -> Code
+                -> Hexed
+                -> Joined(Code -> Skipped(Int -> Quotient(2)) -> Code -> Hexed)
+        }
+    )
 }
 
 Int => Leb {

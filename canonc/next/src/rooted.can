@@ -7,11 +7,12 @@ Items * Named => Rooted {
         * "Bool" { "Bool" }
         * "Byte" { "Byte" }
         * "Int" { "Int" }
+        * "List" { "List" }
         * "Option" { "Union" }
         * "String" { "String" }
         * "Unit" { "Unit" }
         * String {
-            Items -> Declared(Gathered(1) * Named) -> (
+            Items -> Declared(Named) -> (
                 * None { "Unknown" }
                 * Some<Typedef> {
                     Typedef.Shape -> (
