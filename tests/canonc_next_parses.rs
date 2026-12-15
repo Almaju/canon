@@ -2,10 +2,10 @@
 //! Canon program of the repository into its tree — the standard library,
 //! the ecosystem packages, the examples, the docs app, the tests and the
 //! current `canonc` — leaving out only `tests/checker/fail/`, whose
-//! programs are wrong on purpose. Its entry prints that tree back as
-//! tokens, one space after each, so the tree holds every token of the
-//! source, in order, exactly when the printout equals the source's own
-//! tokens.
+//! programs are wrong on purpose. Given `tree` after the path, its entry
+//! prints that tree back as tokens, one space after each, so the tree
+//! holds every token of the source, in order, exactly when the printout
+//! equals the source's own tokens.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -194,7 +194,12 @@ fn tokens(src: &str) -> String {
 
 fn assert_round_trips(path: &Path) {
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .args(["run", "canonc/next", path.to_str().expect("utf-8 path")])
+        .args([
+            "run",
+            "canonc/next",
+            path.to_str().expect("utf-8 path"),
+            "tree",
+        ])
         .output()
         .expect("canon run canonc/next");
     assert!(

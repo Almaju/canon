@@ -504,7 +504,10 @@ impl<'m> WasmGen<'m> {
                 if let Some(parent) = self.variant_parent.get(&method.name) {
                     return Some(parent.clone());
                 }
-                if self.type_defs.contains_key(&method.name) {
+                if self.type_defs.contains_key(&method.name)
+                    || (args.is_empty()
+                        && matches!(method.name.as_str(), "Bool" | "Float" | "Int" | "String"))
+                {
                     return Some(method.name.clone());
                 }
                 None
@@ -1158,6 +1161,11 @@ impl<'m> WasmGen<'m> {
             .iter()
             .map(|e| self.infer_ctor_arg_type_name(e))
             .collect();
+        // A repetition (`Int^2 => Gt`) binds positionally: written order
+        // is its meaning.
+        if (1..input_types.len()).any(|i| input_types[..i].contains(&input_types[i])) {
+            return None;
+        }
         let order = self
             .assign_inputs(input_types, &value_names, Fit::Exact)
             .or_else(|| self.assign_inputs(input_types, &value_names, Fit::Widens))
@@ -1180,29 +1188,42 @@ impl<'m> WasmGen<'m> {
         value_names: &[Option<String>],
         fit: Fit,
     ) -> Option<Vec<usize>> {
+        let fits = |vi: usize, want: &String, exact: bool| {
+            value_names[vi].as_ref().is_some_and(|nm| {
+                self.field_match_score(nm, want) == 2
+                    || (!exact
+                        && ((fit != Fit::Exact
+                            && self.collect_alias_chain(nm).iter().any(|n| n == want))
+                            || (fit == Fit::Base
+                                && self.collect_alias_chain(want).iter().any(|n| n == nm))))
+            })
+        };
+        // Exact matches bind first, across every component, as the
+        // checker's assignment does: a tagged `Gathered` value takes the
+        // `Gathered` slot before an untagged `Int` is weighed for it.
         let mut used = vec![false; value_names.len()];
-        let mut order = Vec::with_capacity(input_types.len());
-        for want in input_types {
+        let mut order: Vec<Option<usize>> = vec![None; input_types.len()];
+        for (si, want) in input_types.iter().enumerate() {
+            if let Some(vi) = (0..value_names.len()).find(|&vi| !used[vi] && fits(vi, want, true)) {
+                used[vi] = true;
+                order[si] = Some(vi);
+            }
+        }
+        for (si, want) in input_types.iter().enumerate() {
+            if order[si].is_some() {
+                continue;
+            }
             let candidates: Vec<usize> = (0..value_names.len())
-                .filter(|&vi| {
-                    !used[vi]
-                        && value_names[vi].as_ref().is_some_and(|nm| {
-                            self.field_match_score(nm, want) == 2
-                                || (fit != Fit::Exact
-                                    && self.collect_alias_chain(nm).iter().any(|n| n == want))
-                                || (fit == Fit::Base
-                                    && self.collect_alias_chain(want).iter().any(|n| n == nm))
-                        })
-                })
+                .filter(|&vi| !used[vi] && fits(vi, want, false))
                 .collect();
             let vi = *candidates.first()?;
             if fit != Fit::Exact && candidates.len() > 1 {
                 return None;
             }
             used[vi] = true;
-            order.push(vi);
+            order[si] = Some(vi);
         }
-        Some(order)
+        order.into_iter().collect()
     }
 
     pub(super) fn build_product_value(
