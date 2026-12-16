@@ -17,7 +17,9 @@
 //! rule: they are unions like any other, whose shape the compiler
 //! supplies for the canonical ABI.
 
-use super::{expr_type_name_in_scope, list_elem_type, method_return_type, SymbolTable};
+use super::{
+    effective_call_arity, expr_type_name_in_scope, list_elem_type, method_return_type, SymbolTable,
+};
 use crate::ast::{
     type_expr_canonical, Block, Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, Module,
     TypeExpr,
@@ -291,13 +293,27 @@ impl Planner<'_> {
     /// The full type of a `?`'s operand, as far as signatures say.
     fn type_of(&self, expr: &Expr) -> Option<TypeExpr> {
         let symbols = self.symbols;
-        // A member keyed by the receiver's type or one of its aliases;
-        // a generic receiver (`Stream`) matches its applications
-        // (`Stream<String>`).
-        let walk = |start: &str, name: &str| -> Option<TypeExpr> {
+        // A member keyed by the receiver's type or one of its aliases; a
+        // generic receiver (`Stream`) matches its applications
+        // (`Stream<String>`). With the call's `arity` known, a family
+        // with no member taking that many inputs relabels instead
+        // (`body -> Reply` beside `Body * Endpoint => Reply`), as the
+        // checker types it.
+        let walk = |start: &str, name: &str, arity: Option<usize>| -> Option<TypeExpr> {
             let mut current = start.to_string();
             for _ in 0..20 {
-                if let Some(sig) = symbols.methods.get(&(current.clone(), name.to_string())) {
+                let key = (current.clone(), name.to_string());
+                if symbols.types.contains(name)
+                    && arity.is_some_and(|a| {
+                        symbols
+                            .member_arities
+                            .get(&key)
+                            .is_some_and(|arities| !arities.contains(&a))
+                    })
+                {
+                    return Some(named(name, Vec::new()));
+                }
+                if let Some(sig) = symbols.methods.get(&key) {
                     return Some(sig.returns.clone());
                 }
                 let applied = format!("{current}<");
@@ -334,7 +350,8 @@ impl Planner<'_> {
                     return Some(sig.returns.clone());
                 }
                 if let Some(arg) = args.first() {
-                    if let Some(t) = walk(&expr_type_name_in_scope(arg, symbols), &name.name) {
+                    if let Some(t) = walk(&expr_type_name_in_scope(arg, symbols), &name.name, None)
+                    {
                         return Some(t);
                     }
                 }
@@ -344,7 +361,10 @@ impl Planner<'_> {
                 Some(named(&name.name, Vec::new()))
             }
             Expr::MethodCall {
-                receiver, method, ..
+                receiver,
+                method,
+                args,
+                ..
             } => {
                 if matches!(
                     crate::ast::builtin_method_alias(&method.name),
@@ -363,7 +383,7 @@ impl Planner<'_> {
                 if let Some(sig) = symbols.message_sig(&recv, &method.name) {
                     return Some(sig.returns.clone());
                 }
-                if let Some(t) = walk(&recv, &method.name) {
+                if let Some(t) = walk(&recv, &method.name, Some(effective_call_arity(args))) {
                     return Some(t);
                 }
                 // A pipe into a type the value shares a root with is a

@@ -2096,6 +2096,7 @@ impl<'m> WasmGen<'m> {
         {
             return recv_ty;
         }
+        let named = method;
         let method = crate::ast::builtin_method_alias(method).unwrap_or(method);
 
         // Conversion is construction (the language spec, docs/src/spec/):
@@ -2143,14 +2144,8 @@ impl<'m> WasmGen<'m> {
         // *conversion* (`5 -> Json`, resolved above or a type error)
         // never silently becomes an identity wrap.
         if args.is_empty() {
-            if let Some(TypeExpr::Named { .. }) = self.type_defs.get(method) {
-                let wrapped = self.resolve_repr(method);
-                let compatible = std::mem::discriminant(&wrapped)
-                    == std::mem::discriminant(&recv_ty)
-                    || (wrapped.is_str_like() && recv_ty.is_str_like());
-                if compatible {
-                    return wrapped;
-                }
+            if let Some(wrapped) = self.newtype_relabel(method, &recv_ty) {
+                return wrapped;
             }
         }
 
@@ -2186,7 +2181,19 @@ impl<'m> WasmGen<'m> {
         }
 
         // Built-in methods
-        self.compile_builtin_method(receiver, recv_ty, method, args, scope, f)
+        self.compile_builtin_method(receiver, recv_ty, named, args, scope, f)
+    }
+
+    /// The newtype `name` relabelling a receiver of type `recv_ty`, when
+    /// it already carries the newtype's representation.
+    pub(super) fn newtype_relabel(&self, name: &str, recv_ty: &Ty) -> Option<Ty> {
+        let Some(TypeExpr::Named { .. }) = self.type_defs.get(name) else {
+            return None;
+        };
+        let wrapped = self.resolve_repr(name);
+        let compatible = std::mem::discriminant(&wrapped) == std::mem::discriminant(recv_ty)
+            || (wrapped.is_str_like() && recv_ty.is_str_like());
+        compatible.then_some(wrapped)
     }
 
     /// Emits a call to a function registered in `func_table`. Handles the
