@@ -22,21 +22,23 @@ A file names three kinds of declaration. Its **own folder's** it
 reaches by the name -> file convention: mentioning `User` loads the
 `user.can` beside it. The **prelude's** (`canon`) are global. Every
 other one -- from another folder of its package, a dependency, or the
-project's bindings -- it **imports**, one line per name at the top of
-the file:
+project's bindings -- it **imports**, one line per module at the top
+of the file, the names it takes from there joined by `*`:
 
 ```text
-Id <- user
 Shouted <- greet
+Id * Name <- user
 
 Unit => Program {
     Id("ada") -> Print
+    Name("Ada") -> Print
     Shouted("hello") -> Print
     Ok()
 }
 ```
 
-`Name <- path` reads "`Name` comes from `path`". The path names a
+`Id * Name <- user` reads "`Id` and `Name` come from `user`" -- the
+`*` of a product, read as *and*. The path names a
 folder from its package's root: folder names as written, in
 kebab-case and without their `@version`, joined by dots (`north.user`,
 `wasi.clocks.monotonic-clock`), and the root itself by the package's
@@ -48,7 +50,8 @@ loads the files of that folder that declare the name, binding files
 and dependencies included.
 
 The lines are derived, not chosen: a file imports exactly the names
-it takes from outside its folder and the prelude, sorted by name, and
+it takes from outside its folder and the prelude, a line per module
+sorted by path, its names sorted, and
 `canon check --fix` writes them. A missing line, a line nothing uses,
 and a line that restates what resolves without it are each an error
 the fix repairs. A name two modules declare that the file doesn't
@@ -100,7 +103,7 @@ entirely by its layout:
 
 | Path | Meaning |
 |---|---|
-| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries, or two of the same world, is an error |
+| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries is a **library**, whose files at the top of `src/` `canon build` makes a component exporting their constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)); two of the same world is an error |
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
 | `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |

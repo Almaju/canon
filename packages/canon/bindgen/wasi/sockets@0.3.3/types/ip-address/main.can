@@ -1,5 +1,4 @@
-Ipv4Address <- wasi.sockets.types
-Ipv6Address <- wasi.sockets.types
+Ipv4Address * Ipv6Address <- wasi.sockets.types
 
 IpAddress = Ipv4 + Ipv6
 

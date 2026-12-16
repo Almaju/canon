@@ -1,0 +1,44 @@
+package root:component;
+
+world root {
+  import wasi:cli/environment@0.3.3;
+  import wasi:cli/types@0.3.3;
+  import wasi:cli/stdout@0.3.3;
+
+  export canon:palette/palette;
+}
+package canon:palette {
+  interface palette {
+    variant paint {
+      mixed(s64),
+      named(string),
+      plain,
+    }
+
+    enum shade {
+      dark,
+      light,
+    }
+
+    record swatch {
+      name: string,
+      shade: shade,
+    }
+
+    count-from-swatches: async func(swatches: list<swatch>) -> s64;
+
+    count-from-unit: async func() -> s64;
+
+    label-from-paint: func(paint: paint) -> string;
+
+    label-from-swatch: func(swatch: swatch) -> string;
+
+    name: func(shade: shade) -> string;
+
+    paint-from-name: func(name: string) -> paint;
+
+    shade-from-name: func(name: string) -> result<shade, string>;
+
+    swatch-from-name: func(name: string) -> swatch;
+  }
+}

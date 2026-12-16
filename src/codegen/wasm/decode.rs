@@ -95,6 +95,25 @@ impl Decoders {
         matches!(self.list[n as usize], Decoder::List { .. }).then_some(n)
     }
 
+    /// How `wit` reads into `canon`, registering every decoder it
+    /// calls. `None` when the two don't line up.
+    pub(super) fn value(
+        &mut self,
+        resolve: &Resolve,
+        sizes: &SizeAlign,
+        type_defs: &HashMap<String, TypeExpr>,
+        wit: &Type,
+        canon: &TypeExpr,
+    ) -> Option<Value> {
+        Walk {
+            resolve,
+            sizes,
+            type_defs,
+            out: self,
+        }
+        .value(wit, canon)
+    }
+
     /// The decoder reading `wit` into `canon`, registered with every
     /// decoder it calls. `None` when the two don't line up or the WIT
     /// holds a shape Canon has no value for.
@@ -106,13 +125,7 @@ impl Decoders {
         wit: &Type,
         canon: &TypeExpr,
     ) -> Option<u32> {
-        let mut walk = Walk {
-            resolve,
-            sizes,
-            type_defs,
-            out: self,
-        };
-        match walk.value(wit, canon)? {
+        match self.value(resolve, sizes, type_defs, wit, canon)? {
             Value::Decoder(n) => Some(n),
             _ => None,
         }
@@ -406,7 +419,7 @@ fn named(name: &str) -> TypeExpr {
 
 /// How a decoded value sits on the stack and in a Canon slot.
 #[derive(Clone, Copy, PartialEq)]
-enum Repr {
+pub(super) enum Repr {
     I32,
     I64,
     F64,
@@ -424,14 +437,14 @@ impl Repr {
 }
 
 // Locals of a decoder body; 0 is the source address.
-const SRC: u32 = 0;
-const DST: u32 = 1;
-const I: u32 = 2;
-const N: u32 = 3;
-const A: u32 = 4;
-const B: u32 = 5;
-const ELEM_SRC: u32 = 6;
-const ELEM_DST: u32 = 7;
+pub(super) const SRC: u32 = 0;
+pub(super) const DST: u32 = 1;
+pub(super) const I: u32 = 2;
+pub(super) const N: u32 = 3;
+pub(super) const A: u32 = 4;
+pub(super) const B: u32 = 5;
+pub(super) const ELEM_SRC: u32 = 6;
+pub(super) const ELEM_DST: u32 = 7;
 
 impl WasmGen<'_> {
     /// What a decoded result is to the code reading it: an `Option` or
@@ -464,7 +477,7 @@ impl WasmGen<'_> {
         }
     }
 
-    fn repr(&self, value: &Value) -> Repr {
+    pub(super) fn repr(&self, value: &Value) -> Repr {
         use wasm_encoder::PrimitiveValType as P;
         match value {
             Value::Prim(P::Bool) | Value::Handle => Repr::I32,
@@ -511,7 +524,7 @@ impl WasmGen<'_> {
     }
 
     /// Pushes the value at `addr + offset`, in Canon's repr.
-    fn emit_value(&self, value: &Value, addr: u32, offset: u32, f: &mut Function) {
+    pub(super) fn emit_value(&self, value: &Value, addr: u32, offset: u32, f: &mut Function) {
         f.instruction(&Instruction::LocalGet(addr));
         match value {
             Value::Prim(wasm_encoder::PrimitiveValType::Bool) => {
@@ -585,7 +598,15 @@ impl WasmGen<'_> {
     /// Stores the Canon value at `src + from` into the WIT layout at
     /// `dst + to`. A list slot (`slot`) holds an i32 zero-extended,
     /// which its low four bytes read back.
-    fn emit_store(&self, value: &Value, src: u32, from: u32, dst: u32, to: u32, f: &mut Function) {
+    pub(super) fn emit_store(
+        &self,
+        value: &Value,
+        src: u32,
+        from: u32,
+        dst: u32,
+        to: u32,
+        f: &mut Function,
+    ) {
         use wasm_encoder::PrimitiveValType as P;
         let (from, to) = (from as u64, to as u64);
         let load_i32 = |f: &mut Function, off: u64| {

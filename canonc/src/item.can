@@ -6,7 +6,7 @@ Exponent = Int
 
 Factors = List<Type>
 
-Import = Named * Path
+Import = Names * Path
 
 Inputs = List<Type>
 

@@ -103,7 +103,7 @@ Item => Rendered {
                         -> Parenthesized
                 )
         }
-        * Import { `{Import.Named} <- {Import.Path} ` }
+        * Import { `{Import.Names -> Rendered(Separator("*"))}<- {Import.Path} ` }
         * Signature {
             `{Signature.Named} = ( {Signature.Inputs -> Names -> Rendered(Separator("*"))}) => {
                 Signature.Type -> Rendered

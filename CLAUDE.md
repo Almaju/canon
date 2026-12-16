@@ -30,7 +30,7 @@ concept.* Apply that to the code, the docs, and this file.
 Canon is a programming language whose reference compiler (written in Rust)
 emits **WebAssembly components** directly. Small surface area — no `let`, no
 `if`/`else`, no comments, no local variables; imports are one derived line per
-name (`Id <- user`) that `canon check --fix` writes. Branching is dispatch on a union; effects are
+module (`Id * Name <- user`) that `canon check --fix` writes. Branching is dispatch on a union; effects are
 passed as capabilities. Guiding rule: **wherever ordering is discretionary, the
 compiler enforces alphabetical order.**
 
@@ -101,7 +101,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/lexer/` | Tokenization (`scanner.rs`, `token.rs`) |
 | `src/parser/` | AST construction (`parser.rs`) |
 | `src/checker/` | Type checker + sort-order validation |
-| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
+| `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs`, a library's exported constructors in `library.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
 | `src/ast.rs` | AST node definitions |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs` | File/module loading + reference resolution |
@@ -398,8 +398,9 @@ treatment in `docs/src/spec/types-only.md`.
 - **Imports: `Name <- path`, derived.** A **module is a folder**. A file names
   its own folder's declarations by the name → file rule (`kebab(Name).can` or
   `.md` beside it, non-recursive) and the prelude's (`canon`) bare; every other
-  name — another folder, `deps/`, the project `bindgen/` — needs one import line
-  at the top of the file, sorted by name. The path is the folder from its
+  name — another folder, `deps/`, the project `bindgen/` — needs importing at
+  the top of the file, one line per module sorted by path, its names joined
+  by `*` and sorted (`Claude * Prompt * Reply <- anthropic`). The path is the folder from its
   package's root, `@version`s dropped (`user`, `wasi.clocks.monotonic-clock`),
   behind the package's name for another package (`greet`, `canon.time`). The
   loader finds what each file needs (`LoadedSource::imports`); the format phase

@@ -1021,6 +1021,12 @@ impl<'m> WasmGen<'m> {
     /// to suspend on `waitable-set.wait` — wasmtime won't let a sync
     /// task block, so `run` itself has to be async-lifted.
     pub(super) fn build_start(&mut self) -> Function {
+        // A library has no entry: `run`'s slot stays, empty and unexported.
+        if self.library.is_some() {
+            let mut f = Function::new([]);
+            f.instruction(&Instruction::End);
+            return f;
+        }
         // Locate the entry (`main`, the resolver's name for the
         // anonymous `Unit => Program`).
         let main_func: Option<FunctionDef> = self.ast.items.iter().find_map(|item| {
@@ -1082,6 +1088,74 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::End);
     }
 
+    /// A leaving variant whose payload the return type's same-named
+    /// variant holds as another type: when the cell at `alloc_ptr` is
+    /// that variant, its payload goes through the constructor to
+    /// `target` (`Error => String`), into a fresh cell with the same
+    /// tag, which `alloc_ptr` then holds for the leaving path.
+    fn convert_leaving(
+        &mut self,
+        inner_ty: &Ty,
+        variants: &[String],
+        exit: &str,
+        target: &str,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) {
+        let ptr = scope.alloc_ptr();
+        let payload = match inner_ty {
+            Ty::NamedPtrOf(_, ok, err) if matches!(exit, "Ok" | "Some") => ok.clone(),
+            Ty::NamedPtrOf(_, _, err) => err.clone(),
+            _ => exit.to_string(),
+        };
+        let (Some(tag), Some(info)) = (
+            variants.iter().position(|v| v == exit),
+            self.func_table
+                .get(&(Some(payload.clone()), target.to_string()))
+                .cloned(),
+        ) else {
+            return;
+        };
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
+        f.instruction(&Instruction::I32Const(tag as i32));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        let repr = self.resolve_repr(&payload);
+        self.load_payload_at(ptr, 4, &repr, f);
+        f.instruction(&Instruction::Call(info.func_idx));
+        let stashed = match &info.result_ty {
+            Ty::Str | Ty::NamedStr(_) | Ty::List => {
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+                vec![scope.tmp_i32(), scope.tmp_i32_b()]
+            }
+            Ty::I64 => vec![scope.tmp_i64()],
+            Ty::F64 => vec![scope.tmp_f64()],
+            Ty::Unit => Vec::new(),
+            _ => vec![scope.tmp_i32()],
+        };
+        if let [one] = stashed.as_slice() {
+            f.instruction(&Instruction::LocalSet(*one));
+        }
+        f.instruction(&Instruction::I32Const(12));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        if !stashed.is_empty() {
+            f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+            for local in &stashed {
+                f.instruction(&Instruction::LocalGet(*local));
+            }
+            self.store_payload_at_offset(4, &info.result_ty, scope, f);
+        }
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Const(tag as i32));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalSet(ptr));
+        f.instruction(&Instruction::End);
+    }
+
     /// `x?`: dispatch on the union `x` carries. The variants
     /// `try_plan` listed in `exits` leave — returned as the same-named
     /// variant of the enclosing return type, or, in the entry, finishing
@@ -1090,6 +1164,7 @@ impl<'m> WasmGen<'m> {
         &mut self,
         inner: &Expr,
         exits: &[String],
+        converted: &[(String, String)],
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
@@ -1117,6 +1192,9 @@ impl<'m> WasmGen<'m> {
             ));
             f.instruction(&Instruction::I32Ne);
             f.instruction(&Instruction::If(BlockType::Empty));
+            for (exit, target) in converted {
+                self.convert_leaving(&inner_ty, &variants, exit, target, scope, f);
+            }
             if self.in_entry {
                 self.finish_entry(scope, f);
                 f.instruction(&Instruction::Return);
@@ -1531,7 +1609,12 @@ impl<'m> WasmGen<'m> {
             } => self.compile_match(scrutinee, arms, scope, f),
 
             // ── Try operator `?` ───────────────────────────────────────────────
-            Expr::Try { inner, exits, .. } => self.compile_try(inner, exits, scope, f),
+            Expr::Try {
+                inner,
+                exits,
+                converted,
+                ..
+            } => self.compile_try(inner, exits, converted, scope, f),
 
             // ── Lambda ────────────────────────────────────────────────────────
             Expr::Lambda { .. } => {
@@ -2746,6 +2829,10 @@ impl<'m> WasmGen<'m> {
         self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
         self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
         let decoder_tys = self.decoder_types();
+        let thunks = match self.library {
+            Some(_) => self.library_types(),
+            None => Vec::new(),
+        };
 
         // ── Code section ─────────────────────────────────────────────────────────────
         // Built before the module's sections are written: a body
@@ -2778,6 +2865,12 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
+        }
+        let first_thunk = self.fn_stream_next + 1 + self.stream_stages.len() as u32;
+        if self.library.is_some() {
+            for body in self.library_bodies(first_thunk) {
+                codes.function(&body);
+            }
         }
 
         let mut m = Module::new();
@@ -2860,12 +2953,16 @@ impl<'m> WasmGen<'m> {
         );
         self.import_externs(&mut imports);
         // `task.return` for the async-stackful `run` lift: the bare
-        // `result` discriminant.
-        imports.import(
-            &format!("[export]{}", component::WASI_CLI_RUN),
-            "[task-return]run",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
+        // `result` discriminant. A library's exports return their own.
+        if self.library.is_some() {
+            self.library_imports(&thunks, &mut imports);
+        } else {
+            imports.import(
+                &format!("[export]{}", component::WASI_CLI_RUN),
+                "[task-return]run",
+                EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+            );
+        }
         m.section(&imports);
 
         // ── Function section ─────────────────────────────────────────────────────────
@@ -2897,6 +2994,9 @@ impl<'m> WasmGen<'m> {
         for _ in &self.stream_stages {
             funcs.function(stage_ty);
         }
+        for ty in Self::library_funcs(&thunks) {
+            funcs.function(ty);
+        }
         m.section(&funcs);
         m.section(&self.stream_table_section());
 
@@ -2922,11 +3022,15 @@ impl<'m> WasmGen<'m> {
         let mut exports = ExportSection::new();
         exports.export("memory", ExportKind::Memory, 0);
         exports.export("cabi_realloc", ExportKind::Func, cabi_realloc_idx);
-        exports.export(
-            &format!("[async-lift-stackful]{}#run", component::WASI_CLI_RUN),
-            ExportKind::Func,
-            self.fn_start,
-        );
+        if self.library.is_some() {
+            self.library_exports(first_thunk, &mut exports);
+        } else {
+            exports.export(
+                &format!("[async-lift-stackful]{}#run", component::WASI_CLI_RUN),
+                ExportKind::Func,
+                self.fn_start,
+            );
+        }
         m.section(&exports);
         m.section(&self.stream_element_section());
         m.section(&codes);

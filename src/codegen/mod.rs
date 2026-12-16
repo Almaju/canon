@@ -5,6 +5,6 @@ pub use wasm::component::{
     vendored_resolve, wit_func,
 };
 pub use wasm::decode::wit_param_passes;
-pub use wasm::generate;
 pub use wasm::generate_wit;
 pub use wasm::lowered_externs;
+pub use wasm::{generate, generate_library};

@@ -1,5 +1,4 @@
-Button <- ui
-Class <- ui
+Button * Class <- ui
 
 Cell = Html
 

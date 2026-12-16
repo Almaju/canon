@@ -225,7 +225,11 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
         })
         .collect();
     errors.extend(loaded.expand_errors.iter().cloned());
-    errors.extend(check_with_entry(&loaded.module, loaded.entry_items_start));
+    errors.extend(check_entry(
+        &loaded.module,
+        loaded.entry_items_start,
+        loaded.library,
+    ));
     errors
 }
 
@@ -267,6 +271,12 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
 /// imports and follow their own ordering — they are not the entry file's
 /// concern.
 pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
+    check_entry(module, entry_items_start, false)
+}
+
+/// `check_with_entry`, for a library too: one with no entry, whose
+/// declarations are all entry items.
+fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<CanonError> {
     let mut errors = Vec::new();
     let symbols = collect_symbols(module, &mut errors);
 
@@ -317,7 +327,9 @@ pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonE
         (true, 0, false) => {}
         // Test file: the tests are the entry.
         (false, 0, false) if test_entry => {}
-        // Library or malformed: no entry shape is present.
+        // A library: its declarations are the entry.
+        (false, 0, false) if library => {}
+        // Malformed: no entry shape is present.
         (false, 0, false) => {
             errors.push(CanonError::CheckError {
                 message: "no entry point defined: expected a CLI entry (`Unit => Program`), an \
@@ -546,9 +558,11 @@ fn check_sorted_named(
     errors: &mut Vec<CanonError>,
 ) {
     for window in items.windows(2) {
-        let (prev, _) = window[0];
+        let (prev, prev_span) = window[0];
         let (next, span) = window[1];
-        if crate::ast::plain_name(next) < crate::ast::plain_name(prev) {
+        if prev_span.file == span.file
+            && crate::ast::plain_name(next) < crate::ast::plain_name(prev)
+        {
             errors.push(CanonError::CheckError {
                 message: format!(
                     "{}s must be in alphabetical order: `{}` should come before `{}`",
@@ -1124,6 +1138,44 @@ pub(crate) fn decl_key(func: &FunctionDef) -> String {
 /// walking their references descends into exactly the imported bindings the
 /// program actually uses.
 fn reachable_decl_names(module: &Module, entry_items_start: usize) -> HashSet<String> {
+    let mut queue: Vec<String> = Vec::new();
+    for item in &module.items[entry_items_start..] {
+        let (name, out) = item_refs(item);
+        queue.push(name);
+        queue.extend(out);
+    }
+    reached(module, queue)
+}
+
+/// Every name `item` reaches, through the whole module's references.
+pub(crate) fn reached_from(module: &Module, item: &Item) -> HashSet<String> {
+    let (name, out) = item_refs(item);
+    reached(module, std::iter::once(name).chain(out).collect())
+}
+
+/// The module reduced to what `roots` reach.
+pub(crate) fn prune_to_reached(module: &Module, roots: &[Item]) -> Module {
+    let mut queue = Vec::new();
+    for item in roots {
+        let (name, out) = item_refs(item);
+        queue.push(name);
+        queue.extend(out);
+    }
+    let reached = reached(module, queue);
+    Module {
+        imports: Vec::new(),
+        items: module
+            .items
+            .iter()
+            .filter(|item| reached.contains(&item_refs(item).0))
+            .cloned()
+            .collect(),
+        span: module.span,
+        wit: module.wit.clone(),
+    }
+}
+
+fn reached(module: &Module, mut queue: Vec<String>) -> HashSet<String> {
     let mut refs: HashMap<String, HashSet<String>> = HashMap::new();
     for item in &module.items {
         let (name, out) = item_refs(item);
@@ -1142,13 +1194,6 @@ fn reachable_decl_names(module: &Module, entry_items_start: usize) -> HashSet<St
                 }
             }
         }
-    }
-
-    let mut queue: Vec<String> = Vec::new();
-    for item in &module.items[entry_items_start..] {
-        let (name, out) = item_refs(item);
-        queue.push(name);
-        queue.extend(out);
     }
 
     let mut reached: HashSet<String> = HashSet::new();
