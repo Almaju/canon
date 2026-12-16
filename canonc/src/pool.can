@@ -163,13 +163,13 @@ Gathered * Items => Pool {
 
 Operand => Pool {
     Operand -> (
-        * Array { List() }
+        * Array { Array -> Datum -> Spliced -> Pieces -> Pool }
         * Arrow { Arrow.Body -> Pool }
         * Call { Call.Arguments -> Pool }
         * Decimal { List() }
         * Markup { List() }
         * Number { List() }
-        * Object { List() }
+        * Object { Object -> Datum -> Spliced -> Pieces -> Pool }
         * Quoted { List(Quoted -> Unescaped -> String) }
         * Template { Template -> Pieces -> Pool }
         * Word { List() }

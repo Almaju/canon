@@ -781,7 +781,12 @@ Code * Named * Scope * Steps => Compiled {
 
 Operand * Scope => Compiled {
     Operand -> (
-        * Array { Failure("a JSON literal") -> Compiled }
+        * Array {
+            Array -> Datum -> Spliced -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) -> (
+                * Failure { Failure -> Compiled }
+                * Lowered { Lowered.Code -> Lowered(Lowered.Locals * Named("Json")) -> Compiled }
+            )
+        }
         * Arrow { Failure("a lambda") -> Compiled }
         * Call {
             Call.Arguments -> First -> (
@@ -916,7 +921,12 @@ Operand * Scope => Compiled {
                 -> Lowered(Scope.Locals * Named("Int"))
                 -> Compiled
         }
-        * Object { Failure("a JSON literal") -> Compiled }
+        * Object {
+            Object -> Datum -> Spliced -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) -> (
+                * Failure { Failure -> Compiled }
+                * Lowered { Lowered.Code -> Lowered(Lowered.Locals * Named("Json")) -> Compiled }
+            )
+        }
         * Quoted {
             List(65)
                 -> Joined(Scope.Shelf -> Address(Quoted -> Unescaped -> String -> Sought) -> Sleb)
