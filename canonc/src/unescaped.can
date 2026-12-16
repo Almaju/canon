@@ -4,15 +4,9 @@ Collapsed = String
 
 Escape = String
 
-Mark = Int
-
 Nibble = Int
 
 Paired = Int
-
-Raw = String
-
-Sign = Int
 
 Skip = Int
 
@@ -64,18 +58,6 @@ Mark * Raw => Escape {
                         -> String
                 }
                 * Int { Byte -> String }
-            )
-        }
-    )
-}
-
-Cursor * Raw * Sign => Mark {
-    Raw -> ByteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> Eq(Sign) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Mark(Raw * Sign) }
-                * True { Cursor }
             )
         }
     )

@@ -92,7 +92,12 @@ After * Named * Source * Types => TypeParsed {
                 * Unexpected { Unexpected -> Failure -> TypeParsed }
             )
         }
-        * String { Types -> Type(Named * Exponent(1)) -> TypeAt(After -> Cursor) -> TypeParsed }
+        * String {
+            Types
+                -> Type(Named -> Mangled(Types) -> Named * Exponent(1))
+                -> TypeAt(After -> Cursor)
+                -> TypeParsed
+        }
     )
 }
 

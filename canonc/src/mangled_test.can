@@ -1,0 +1,47 @@
+InferredBindsAFormal = TestResult
+
+MangledSpellsArguments = TestResult
+
+PositionFindsAFormal = TestResult
+
+Unit => InferredBindsAFormal {
+    List(Named(""))
+        -> Actuals
+        -> Inferred(Expected("T") * List(Named("T")) -> Formals * Given("Int"))
+        -> Commas
+        -> Eq("Int")
+        -> TestResult
+}
+
+Unit => MangledSpellsArguments {
+    Named("Pair")
+        -> Mangled(List(List() -> Types -> Type(Named("K") * Exponent(1))) -> Types)
+        -> Eq("Pair<K>")
+        -> TestResult
+}
+
+Unit => PositionFindsAFormal {
+    List(Named("K") * Named("V"))
+        -> Formals
+        -> Position(Expected("V") * Gathered(1))
+        -> Eq(2)
+        -> TestResult
+}
+
+RootedSubstitutesArguments = TestResult
+
+Unit => RootedSubstitutesArguments {
+    Source("Box<T> = T") -> Tree(Cursor(1)) -> (
+        * Failure { Failure -> Err }
+        * Items { Items -> Rooted(Named("Box<Int>")) -> Eq("Int") -> TestResult }
+    )
+}
+
+StemCutsArguments = TestResult
+
+Unit => StemCutsArguments {
+    Named("Box<T>")
+        -> Stem
+        -> Eq("Box")
+        -> TestResult
+}

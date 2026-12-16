@@ -1,0 +1,11 @@
+Retyped = Type
+
+Actuals * Formals * Type => Retyped {
+    Type
+        -> Type(
+            Actuals
+                -> Instantiated(Formals * Type.Named)
+                -> Named
+            * Type.Types -> Substituted(Actuals * Formals)
+        )
+}

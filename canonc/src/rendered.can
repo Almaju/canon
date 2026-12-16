@@ -261,7 +261,7 @@ Step => Rendered {
 }
 
 Type => Rendered {
-    `{Type.Named} {Type.Types -> Names -> Rendered(Separator(",")) -> Angled}{
+    `{Type.Named -> Stem -> String} {Type.Types -> Names -> Rendered(Separator(",")) -> Angled}{
         Type.Exponent
             -> Eq(1)
             -> Raised(Type.Exponent)

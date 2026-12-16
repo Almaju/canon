@@ -1,0 +1,17 @@
+Mark = Int
+
+Raw = String
+
+Sign = Int
+
+Cursor * Raw * Sign => Mark {
+    Raw -> ByteAt(Cursor) -> (
+        * None { Cursor }
+        * Some<Byte> {
+            Byte -> Eq(Sign) -> (
+                * False { Cursor -> Sum(1) -> Cursor -> Mark(Raw * Sign) }
+                * True { Cursor }
+            )
+        }
+    )
+}

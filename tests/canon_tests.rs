@@ -41,6 +41,12 @@ fn prelude_test_files() {
     run_dir(Path::new("packages/canon/src"));
 }
 
+/// The self-hosted compiler's own tests, beside its sources.
+#[test]
+fn canonc_test_files() {
+    run_dir(Path::new("canonc/src"));
+}
+
 fn run_dir(dir: &Path) {
     let output = run_canon_subcommand("test", dir, &[]);
 

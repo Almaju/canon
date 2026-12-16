@@ -3,7 +3,7 @@ Gathered = Int
 Rooted = String
 
 Items * Named => Rooted {
-    Named -> (
+    Named -> Stem -> (
         * "Bool" { "Bool" }
         * "Byte" { "Byte" }
         * "Int" { "Int" }

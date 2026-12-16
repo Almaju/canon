@@ -11,7 +11,7 @@ Seen = Option<Typedef>
 Items * Named => Declared {
     Items -> Seen(Named) -> (
         * None {
-            Named -> (
+            Named -> Stem -> (
                 * "Err" { Named -> Prelude }
                 * "From" { Named -> Prelude }
                 * "Ok" { Named -> Prelude }
@@ -21,7 +21,7 @@ Items * Named => Declared {
                 * String { None() }
             )
         }
-        * Some<Typedef> { Typedef -> Some }
+        * Some<Typedef> { Typedef -> Specialized(Named) -> Some }
     )
 }
 
@@ -37,6 +37,7 @@ Items * Named => Seen {
     Items
         -> Folded(
             Named
+                -> Stem
                 -> Hunting
                 -> Search
             * (Item * Search) => Search {
@@ -47,7 +48,10 @@ Items * Named => Seen {
                             * Import { Search }
                             * Signature { Search }
                             * Typedef {
-                                Typedef.Type.Named -> Eq(Hunting) -> (
+                                Typedef.Type.Types -> Length -> Eq(0) -> (
+                                    * False => Named { Typedef.Type.Named -> Stem }
+                                    * True => Named { Typedef.Type.Named }
+                                ) -> Eq(Hunting) -> (
                                     * False { Search }
                                     * True { Typedef -> Search }
                                 )

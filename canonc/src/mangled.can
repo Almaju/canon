@@ -1,0 +1,270 @@
+Actuals = List<Named>
+
+Commas = String
+
+Erased = Named
+
+Expected = Named
+
+Expecting = List<Named>
+
+Formals = List<Named>
+
+Generic = Bool
+
+Given = Named
+
+Giving = List<Named>
+
+Inferred = Actuals
+
+Instantiated = Named
+
+Mangled = Named
+
+Parametric = Bool
+
+Position = Int
+
+Specialized = Typedef
+
+Stem = String
+
+Substituted = Types
+
+Unified = Actuals
+
+Named => Actuals {
+    Cursor(1)
+        -> Mark(Named -> Raw * Sign(60))
+        -> Actuals(Named)
+}
+
+Mark * Named => Actuals {
+    Named -> Length -> Lt(Mark) -> (
+        * False { Mark -> Sum(1) -> Cursor -> Actuals(Depth(0) * Named * Mark -> Sum(1) -> Start) }
+        * True { List() }
+    )
+}
+
+Cursor * Depth * Named * Start => Actuals {
+    Named -> Raw -> ByteAt(Cursor) -> (
+        * None { List() }
+        * Some<Byte> {
+            Byte -> (
+                * 44 {
+                    Depth -> Eq(0) -> (
+                        * False { Cursor -> Sum(1) -> Cursor -> Actuals(Depth * Named * Start) }
+                        * True {
+                            List(Named -> Substring(Start -> From * Cursor -> Difference(1) -> To))
+                                -> Joined(
+                                    Cursor
+                                        -> Sum(1)
+                                        -> Cursor
+                                        -> Actuals(Depth * Named * Cursor -> Sum(1) -> Start)
+                                )
+                                -> Actuals
+                        }
+                    )
+                }
+                * 60 {
+                    Cursor
+                        -> Sum(1)
+                        -> Cursor
+                        -> Actuals(Depth -> Sum(1) -> Depth * Named * Start)
+                }
+                * 62 {
+                    Depth -> Eq(0) -> (
+                        * False {
+                            Cursor
+                                -> Sum(1)
+                                -> Cursor
+                                -> Actuals(Depth -> Difference(1) -> Depth * Named * Start)
+                        }
+                        * True {
+                            List(Named -> Substring(Start -> From * Cursor -> Difference(1) -> To))
+                        }
+                    )
+                }
+                * Int { Cursor -> Sum(1) -> Cursor -> Actuals(Depth * Named * Start) }
+            )
+        }
+    )
+}
+
+Actuals => Commas {
+    Actuals
+        -> Folded(
+            Commas("")
+            * (Commas * Named) => Commas {
+                Commas -> Length -> Eq(0) -> (
+                    * False { `{Commas},{Named}` }
+                    * True { Named }
+                )
+            }
+        )
+}
+
+Named => Erased {
+    Named -> Stem -> (
+        * "List" { "List" }
+        * "Option" { "Option" }
+        * String { Named }
+    )
+}
+
+Typedef => Formals {
+    Typedef.Type.Types -> Mapped((Type) => Named { Type.Named })
+}
+
+Named => Generic {
+    Named -> ByteAt(Named -> Length) -> (
+        * None { False() }
+        * Some<Byte> { Byte -> Eq(62) }
+    )
+}
+
+Gathered * Giving => Given {
+    Giving -> At(Gathered) -> (
+        * None { "" }
+        * Some<Named> { Named }
+    )
+}
+
+Actuals * Expected * Formals * Given => Inferred {
+    Formals -> Position(Expected * Gathered(1)) -> Eq(0) -> (
+        * False {
+            Actuals
+                -> Taken(Formals -> Position(Expected * Gathered(1)) -> Difference(1))
+                -> Joined(List(Given))
+                -> Joined(Actuals -> Skipped(Formals -> Position(Expected * Gathered(1))))
+        }
+        * True {
+            Expected -> Stem -> Eq(Given -> Stem) -> (
+                * False { Actuals }
+                * True {
+                    Actuals
+                        -> Unified(
+                            Expected
+                                -> Actuals
+                                -> Expecting
+                            * Formals
+                            * Gathered(1)
+                            * Given
+                                -> Actuals
+                                -> Giving
+                        )
+                }
+            )
+        }
+    )
+}
+
+Actuals * Formals * Named => Instantiated {
+    Formals -> Position(Named -> Expected * Gathered(1)) -> Eq(0) -> (
+        * False {
+            Actuals -> At(Formals -> Position(Named -> Expected * Gathered(1))) -> (
+                * None { Named }
+                * Some<Named> { Named }
+            )
+        }
+        * True {
+            Named -> Actuals -> Length -> Eq(0) -> (
+                * False {
+                    `{Named -> Stem -> String}<{
+                        Named
+                            -> Actuals
+                            -> Mapped((Named) => Named { Actuals -> Instantiated(Formals * Named) })
+                            -> Actuals
+                            -> Commas
+                            -> String
+                    }>`
+                }
+                * True { Named }
+            )
+        }
+    )
+}
+
+Named * Types => Mangled {
+    Types -> Length -> Eq(0) -> (
+        * False {
+            `{Named}<{Types -> Mapped((Type) => Named { Type.Named }) -> Actuals -> Commas}>`
+        }
+        * True { Named }
+    )
+}
+
+Declared => Parametric {
+    Declared -> (
+        * None { False() }
+        * Some<Typedef> { Typedef.Type.Types -> Length -> Eq(0) -> Not }
+    )
+}
+
+Expected * Formals * Gathered => Position {
+    Formals -> At(Gathered) -> (
+        * None { 0 }
+        * Some<Named> {
+            Named -> Eq(Expected) -> (
+                * False { Formals -> Position(Expected * Gathered -> Sum(1) -> Gathered) }
+                * True { Gathered }
+            )
+        }
+    )
+}
+
+Named * Typedef => Specialized {
+    Typedef.Type.Types -> Length -> Eq(0) -> Or(Named -> Actuals -> Length -> Eq(0)) -> (
+        * False {
+            Typedef.Shape -> (
+                * Factors => Shape {
+                    Factors
+                        -> Types
+                        -> Substituted(Named -> Actuals * Typedef -> Formals)
+                        -> Factors
+                        -> Shape
+                }
+                * Variants => Shape {
+                    Variants
+                        -> Types
+                        -> Substituted(Named -> Actuals * Typedef -> Formals)
+                        -> Variants
+                        -> Shape
+                }
+            ) -> Typedef(Typedef.Type -> Type(Named))
+        }
+        * True { Typedef }
+    )
+}
+
+Named => Stem {
+    Named -> Generic -> (
+        * False { Named }
+        * True {
+            Named
+                -> Substring(
+                    From(1)
+                    * Cursor(1)
+                        -> Mark(Named -> Raw * Sign(60))
+                        -> Difference(1)
+                        -> To
+                )
+        }
+    )
+}
+
+Actuals * Formals * Types => Substituted {
+    Types -> Mapped((Type) => Type { Type -> Retyped(Actuals * Formals) })
+}
+
+Actuals * Expecting * Formals * Gathered * Giving => Unified {
+    Expecting -> At(Gathered) -> (
+        * None { Actuals }
+        * Some<Named> {
+            Actuals
+                -> Inferred(Named -> Expected * Formals * Giving -> Given(Gathered))
+                -> Unified(Expecting * Formals * Gathered -> Sum(1) -> Gathered * Giving)
+        }
+    )
+}

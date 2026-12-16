@@ -1,0 +1,236 @@
+Admitted = Grown
+
+Grown = Failure + Items
+
+Instance = Option<Arrow>
+
+Ordinal = Int
+
+Present = Bool
+
+Rearmed = Arm
+
+Recalled = Option<Call>
+
+Recast = Expr
+
+Recovered = Actuals
+
+Restepped = Step
+
+Instance * Items * Named => Admitted {
+    Instance -> (
+        * None { Failure(`{Named}`) -> Grown }
+        * Some<Arrow> {
+            Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
+                * False { Items -> Joined(List(Arrow -> Item)) -> Items -> Grown }
+                * True { Failure(`{Named}: instantiated twice`) -> Grown }
+            )
+        }
+    )
+}
+
+Actuals * Arrow * Formals => Instance {
+    Arrow
+        -> Arrow(
+            Arrow.Body
+                -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> Body
+            * Arrow.Inputs
+                -> Types
+                -> Substituted(Actuals * Formals)
+                -> Inputs
+            * List() -> Parameters
+            * Arrow.Type -> Retyped(Actuals * Formals)
+        )
+        -> Some
+}
+
+Cursor * Named * Tally => Ordinal {
+    Named -> ByteAt(Cursor) -> (
+        * None { Tally -> Ordinal }
+        * Some<Byte> {
+            Cursor
+                -> Sum(1)
+                -> Cursor
+                -> Ordinal(Named * Tally -> Product(10) -> Sum(Byte -> Difference(48)) -> Tally)
+        }
+    )
+}
+
+Inputs * Items * Named => Present {
+    Items
+        -> Folded(
+            False()
+            * (Bool * Item) => Bool {
+                Item -> (
+                    * Arrow => Bool {
+                        Arrow.Type.Named
+                            -> Eq(Named)
+                            -> And(Arrow.Inputs -> Spelled -> Eq(Inputs -> Spelled))
+                    }
+                    * Import => Bool { False() }
+                    * Signature => Bool { False() }
+                    * Typedef => Bool { False() }
+                ) -> Or(Bool)
+            }
+        )
+}
+
+Actuals * Arm * Formals => Rearmed {
+    Arm.Body
+        -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+        -> Body
+        -> Arm(
+            Arm.Patterns
+                -> Mapped(
+                    (Pattern) => Pattern {
+                        Pattern -> (
+                            * Number { Number -> Pattern }
+                            * Quoted { Quoted -> Pattern }
+                            * Variant {
+                                Variant
+                                    -> Retyped(Actuals * Formals)
+                                    -> Variant
+                                    -> Pattern
+                            }
+                        )
+                    }
+                )
+                -> Patterns
+            * Arm.Returned -> (
+                * None => Returned { None() }
+                * Some<Type> => Returned { Type -> Retyped(Actuals * Formals) -> Some }
+            )
+        )
+}
+
+Actuals * Call * Formals => Recalled {
+    Call.Arguments
+        -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+        -> Arguments
+        -> Call(Call.Type -> Retyped(Actuals * Formals))
+        -> Some
+}
+
+Actuals * Expr * Formals => Recast {
+    Expr.Operand
+        -> Reworded(Actuals * Formals)
+        -> Operand
+        -> Expr(
+            Expr.Steps
+                -> Mapped((Step) => Step { Step -> Restepped(Actuals * Formals) -> Step })
+                -> Steps
+        )
+}
+
+Reworded = Operand
+
+Spelled = String
+
+Tally = Int
+
+Widened = Grown
+
+Arrow * Named => Recovered {
+    Arrow.Parameters
+        -> Mapped((Parameter) => Named { "" })
+        -> Actuals
+        -> Unified(
+            Arrow.Inputs
+                -> Mapped((Type) => Named { Type.Named })
+                -> Joined(List(Arrow.Type.Named))
+                -> Expecting
+            * Arrow -> Formals
+            * Gathered(1)
+            * Named
+                -> Actuals
+                -> Giving
+        )
+        -> Recovered
+}
+
+Actuals * Formals * Step => Restepped {
+    Step -> (
+        * Call {
+            Call -> Recalled(Actuals * Formals) -> (
+                * None { Field("") -> Step }
+                * Some<Call> { Call -> Step }
+            )
+        }
+        * Field { Field -> Step }
+        * Match {
+            Match
+                -> Mapped((Arm) => Arm { Arm -> Rearmed(Actuals * Formals) })
+                -> Match
+                -> Step
+        }
+        * Method {
+            Method.Arguments
+                -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> Arguments
+                -> Method(Method.Named)
+                -> Step
+        }
+        * Try { Try -> Step }
+    )
+}
+
+Actuals * Formals * Operand => Reworded {
+    Operand -> (
+        * Array { Array -> Operand }
+        * Arrow {
+            Arrow -> Instance(Actuals * Formals) -> (
+                * None { Word("") -> Operand }
+                * Some<Arrow> { Arrow -> Operand }
+            )
+        }
+        * Call {
+            Call -> Recalled(Actuals * Formals) -> (
+                * None { Word("") -> Operand }
+                * Some<Call> { Call -> Operand }
+            )
+        }
+        * Decimal { Decimal -> Operand }
+        * Markup { Markup -> Operand }
+        * Number { Number -> Operand }
+        * Object { Object -> Operand }
+        * Quoted { Quoted -> Operand }
+        * Template {
+            Template
+                -> Mapped(
+                    (Piece) => Piece {
+                        Piece -> (
+                            * Hole { Hole -> Recast(Actuals * Formals) -> Hole -> Piece }
+                            * Text { Text -> Piece }
+                        )
+                    }
+                )
+                -> Template
+                -> Operand
+        }
+        * Word { Actuals -> Instantiated(Formals * Word -> Named) -> Word -> Operand }
+    )
+}
+
+Inputs => Spelled {
+    Inputs -> Folded("" * (String * Type) => String { `{String},{Type.Named}` })
+}
+
+Items * Named => Widened {
+    Items -> At(Cursor(2) -> Ordinal(Named -> Stem -> Named * Tally(0))) -> (
+        * None { Failure(`{Named}`) -> Grown }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    Arrow
+                        -> Instance(Arrow -> Recovered(Named) * Arrow -> Formals)
+                        -> Admitted(Items * Named)
+                }
+                * Import { Failure(`{Named}`) -> Grown }
+                * Signature { Failure(`{Named}`) -> Grown }
+                * Typedef { Failure(`{Named}`) -> Grown }
+            )
+        }
+    )
+}
