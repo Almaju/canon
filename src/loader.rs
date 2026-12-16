@@ -444,6 +444,10 @@ pub struct LoadResult {
     /// Errors from the generic-instantiation pass (`monomorph::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
+    /// Loaded from a package's `src/` folder rather than an entry file:
+    /// a library, which needs no entry and builds to a component
+    /// exporting its constructors.
+    pub library: bool,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -675,7 +679,8 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         local_name: local_package_name(path.parent().unwrap_or_else(|| Path::new(""))),
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
+    let mut entry_items_start =
+        load_entry_sources(&[(source.to_string(), file_id_of(path))], dir, &mut ctx)?;
     derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
@@ -696,15 +701,40 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         expand_errors,
+        library: false,
     })
 }
 
+/// Loads the program entered at `entry`, or, where `entry` is a
+/// package's `src/` folder, the library it holds: every file at the top
+/// of the folder, its tests left out, is the entry.
 pub fn load_module(entry: &Path) -> Result<LoadResult> {
     let canonical = entry.canonicalize().map_err(|err| CanonError::CheckError {
         message: format!("could not resolve `{}`: {}", entry.display(), err),
         span: Span::default(),
     })?;
-    let dir = canonical.parent().unwrap_or_else(|| Path::new("."));
+    let library = canonical.is_dir();
+    let entries: Vec<PathBuf> = if library {
+        let mut files: Vec<PathBuf> = fs::read_dir(&canonical)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.extension().is_some_and(|e| e == "can")
+                    && !p.to_string_lossy().ends_with("_test.can")
+            })
+            .collect();
+        files.sort();
+        files
+    } else {
+        vec![canonical.clone()]
+    };
+    let dir = if library {
+        canonical.as_path()
+    } else {
+        canonical.parent().unwrap_or_else(|| Path::new("."))
+    };
     let project_root = find_project_root(dir);
     let deps_dir = project_root
         .as_deref()
@@ -739,18 +769,22 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         deps_dir,
         bindgen_dir,
     };
-    let source = fs::read_to_string(&canonical).map_err(|err| CanonError::CheckError {
-        message: format!("could not read `{}`: {}", canonical.display(), err),
-        span: Span::default(),
-    })?;
-    ctx.seen.insert(canonical.to_path_buf());
-    ctx.local_sources.push(LoadedSource {
-        path: canonical.to_path_buf(),
-        source: source.clone(),
-        written_imports: Vec::new(),
-        imports: Vec::new(),
-    });
-    let mut entry_items_start = load_entry_source(&source, dir, &mut ctx, file_id_of(&canonical))?;
+    let mut sources = Vec::new();
+    for path in entries {
+        let source = fs::read_to_string(&path).map_err(|err| CanonError::CheckError {
+            message: format!("could not read `{}`: {}", path.display(), err),
+            span: Span::default(),
+        })?;
+        ctx.seen.insert(path.clone());
+        ctx.local_sources.push(LoadedSource {
+            path: path.clone(),
+            source: source.clone(),
+            written_imports: Vec::new(),
+            imports: Vec::new(),
+        });
+        sources.push((source, file_id_of(&path)));
+    }
+    let mut entry_items_start = load_entry_sources(&sources, dir, &mut ctx)?;
     derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     qualify_names(&mut items, &mut ctx);
@@ -775,6 +809,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         expand_errors,
+        library,
     })
 }
 
@@ -810,26 +845,35 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
 /// entry file's own items begin. Used by the checker to scope per-file
 /// ordering rules to user-authored code. The entry file is never a
 /// bindgen file by construction, so no URN patching applies.
-fn load_entry_source(source: &str, dir: &Path, ctx: &mut LoadCtx, file: u32) -> Result<usize> {
-    let mut scanner = Scanner::in_file(source, file);
-    let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse()?;
-    // The entry file is never a binding file (binding files live in
-    // vendored package directories), so no bindings rewrite applies.
-    resolve_new_syntax(&mut module);
-    ctx.note_written(file, &module.imports);
-
-    let other_items = module.items;
+fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) -> Result<usize> {
+    // Every entry file's names are defined before any file's references
+    // are followed, so one entry file never loads another.
     let home = Home::local_root();
-    register_defined_names(&other_items, ctx, &home);
-    inject_json_prelude(&other_items, ctx)?;
-    inject_html_prelude(&other_items, ctx)?;
-    inject_int_prelude(&other_items, ctx)?;
-    inject_string_prelude(&other_items, ctx)?;
-    discover_references(&module.imports, &other_items, dir, &home, file, ctx)?;
+    let mut modules = Vec::new();
+    for (source, file) in sources {
+        let mut scanner = Scanner::in_file(source, *file);
+        let tokens = scanner.scan_tokens()?;
+        let mut parser = Parser::new(tokens);
+        let mut module = parser.parse()?;
+        // The entry file is never a binding file (binding files live in
+        // vendored package directories), so no bindings rewrite applies.
+        resolve_new_syntax(&mut module);
+        ctx.note_written(*file, &module.imports);
+        register_defined_names(&module.items, ctx, &home);
+        modules.push((module, *file));
+    }
+    for (module, file) in &modules {
+        let items = &module.items;
+        inject_json_prelude(items, ctx)?;
+        inject_html_prelude(items, ctx)?;
+        inject_int_prelude(items, ctx)?;
+        inject_string_prelude(items, ctx)?;
+        discover_references(&module.imports, items, dir, &home, *file, ctx)?;
+    }
     let start = ctx.items.len();
-    ctx.extend_items(other_items, home, file);
+    for (module, file) in modules {
+        ctx.extend_items(module.items, home.clone(), file);
+    }
     Ok(start)
 }
 

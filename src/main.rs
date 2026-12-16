@@ -440,26 +440,15 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
 /// Resolve a package directory (a `src/` tree of `.can` files) to its
 /// target by the entry shapes the scan found: one entry of any world is
 /// a plain build; an HTTP entry beside the web triple is a fullstack
-/// package; anything else is an error naming the offending files.
+/// package; none is a library, entered at its `src/` folder.
 fn resolve_src_target(pkg_root: &Path, arg: &str) -> Target {
-    match classify_src_entries(pkg_root, arg) {
-        Some(target) => target,
-        None => {
-            eprintln!(
-                "error: no entry point in `{}/src`: expected a CLI entry (`Unit => Program`), \
-                 an HTTP handler (`Request => Response`), or a web-app triple (a \
-                 `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` \
-                 constructors) in one of its files",
-                arg
-            );
-            process::exit(1);
-        }
-    }
+    classify_src_entries(pkg_root, arg)
+        .unwrap_or_else(|| Target::Build(package_spec(pkg_root, pkg_root.join("src"), arg)))
 }
 
 /// The classification half of `resolve_src_target`: `None` means the
-/// scan found no entry at all — a library directory, which direct
-/// targets report as an error and workspace discovery skips. Anything
+/// scan found no entry at all — a library directory, which workspace
+/// discovery skips. Anything
 /// contradictory (two entries of one world, entries of clashing worlds
 /// across files) errors here, loudly, with the file list.
 fn classify_src_entries(pkg_root: &Path, arg: &str) -> Option<Target> {
@@ -1405,7 +1394,31 @@ fn codegen_module(loaded: &LoadResult) -> canon::ast::Module {
 /// components its project ships linked in (`compose::plug`), or a web
 /// app's core module. `None` once a link failure is reported.
 fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
-    let bytes = codegen::generate(&codegen_module(loaded));
+    let module = codegen_module(loaded);
+    let bytes = if loaded.library {
+        let package = Path::new(entry)
+            .canonicalize()
+            .ok()
+            .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
+            .unwrap_or_default();
+        // Pruning keeps every item of the library's own files, which
+        // close the module.
+        let roots = module.items.len() - (loaded.module.items.len() - loaded.entry_items_start);
+        match codegen::generate_library(&module, roots, &package) {
+            Ok((bytes, skipped)) => {
+                for why in skipped {
+                    eprintln!("note: not exported: {why}");
+                }
+                bytes
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                return None;
+            }
+        }
+    } else {
+        codegen::generate(&module)
+    };
     let root = canon::install::find_project_root(Path::new(entry));
     match root {
         Some(root) if canon::ast::find_web_entry(&loaded.module.items).is_none() => {
@@ -1810,6 +1823,14 @@ fn cmd_run(args: &[String]) {
             process::exit(1);
         }
     };
+    if spec.entry.is_dir() {
+        eprintln!(
+            "error: `{}` is a library: it has no entry to run. `canon build` makes it a \
+             component exporting its constructors",
+            spec.label
+        );
+        process::exit(1);
+    }
     let loaded = load_or_exit(spec.entry_str());
     let errors = checker::check_loaded(&loaded);
     if !errors.is_empty() {

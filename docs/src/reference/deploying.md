@@ -57,6 +57,44 @@ host decides what a component may see.
 
 ## Publishing a library
 
+A package with no entry is a library, and `canon build` makes it a
+component that exports its constructors as one WIT interface,
+`canon:<package>/<package>`, for any language with a component host to
+call. Every constructor declared at the top of the package's `src/`
+(not in a subfolder, not a test) exports when its inputs and result
+have a WIT shape: `Int` is `s64`, `Float` `f64`, `Bool` `bool`, `String`
+(and `Json`, `Html`) `string`; `List`, `Option` and `Result` are
+`list`, `option` and `result`; a product is a `record` whose fields are
+named after their types, a union an `enum` (a `variant` where a variant
+carries a payload), a repetition a `tuple`; a newtype is its underlying
+type. A constructor is named after the type it constructs and its
+inputs after their types. Where that name is taken, by a type of the
+interface or by another member of a constructor family, the constructor
+is named after its inputs too. One that may block (it reaches a
+binding, `Print`, `Parallel` or `Race`) is an `async func`:
+
+```text
+Styled = String
+
+String * Style => Styled {
+    `\u001B[{Style -> Sgr -> String}m{String}\u001B[0m`
+}
+```
+
+```wit
+package canon:ansi;
+
+interface ansi {
+  enum style { black, blue, bold, … }
+  styled: func(%string: string, style: style) -> string;
+}
+```
+
+A constructor whose input or result has no WIT shape (a resource
+handle such as a `Socket`, a `Map`, a function, a recursive type) is
+left out, and `canon build` names it in a note. `canon run` has nothing
+to run in a library.
+
 A Canon library other languages consume is just its component, and
 the component ecosystem already has a publisher: `wkg`, from
 [wasm-pkg-tools](https://github.com/bytecodealliance/wasm-pkg-tools).

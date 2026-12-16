@@ -20,6 +20,15 @@ its version, install command and an example, built from those folders:
 canon add https://github.com/Almaju/canon-packages//postgres@v0.1.0
 ```
 
+Each one is a component too, for a program not written in Canon: its
+constructors exported as the WIT interface `canon:<name>/<name>`
+([Publishing a library](./deploying.md#publishing-a-library)), pushed
+to `ghcr.io` with every release:
+
+```sh
+wkg oci pull ghcr.io/almaju/canon-packages/ansi:0.1.0 -o ansi.wasm
+```
+
 Imports name the package, not where it came from (`Rows <- postgres`),
 so a program that vendored one of these when it shipped with the
 toolchain (`canon add canon/postgres`) keeps working as it is. Adding it
