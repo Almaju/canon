@@ -35,6 +35,22 @@ const PINNED: &[&str] = &[
     "canonc/src/tailed.can: Body => Tailed",
     "canonc/src/tailed.can: Expr => Ending",
     "canonc/src/tailed.can: Step => Final",
+    // canonc's generics: an instance is a new tree with formals replaced
+    // (types, expressions, arms, a dispatch's patterns specialized), and
+    // inference folds the arguments found so far into the next guess.
+    "canonc/src/compiled.can: Actuals * Bindings * Type * Typedef * Types => Matching",
+    "canonc/src/compiled.can: Arms * Variants => Specified",
+    "canonc/src/compiled.can: Variant * Variants => Concrete",
+    "canonc/src/instance.can: Actuals * Arm * Formals => Rearmed",
+    "canonc/src/instance.can: Actuals * Expr * Formals => Recast",
+    "canonc/src/instance.can: Actuals * Formals * Operand => Reworded",
+    "canonc/src/instance.can: Actuals * Formals * Step => Restepped",
+    "canonc/src/instantiable.can: Actuals * Arrow * Named => Completed",
+    "canonc/src/mangled.can: Actuals * Expected * Formals * Given => Inferred",
+    "canonc/src/mangled.can: Actuals * Expecting * Formals * Gathered * Giving => Unified",
+    "canonc/src/mangled.can: Actuals * Formals * Types => Substituted",
+    "canonc/src/mangled.can: Named * Typedef => Specialized",
+    "canonc/src/retyped.can: Actuals * Formals * Type => Retyped",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.

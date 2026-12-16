@@ -1,0 +1,69 @@
+InstanceReturnsARootedType = TestResult
+
+Unit => InstanceReturnsARootedType {
+    Source("Box<T> = T <T>(T) => Box<T> { Nil() -> One(T) }") -> Tree(Cursor(1)) -> (
+        * Failure { Failure -> Err }
+        * Items {
+            Items -> At(2) -> (
+                * None { Err("no item") }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow
+                                -> Instance(
+                                    List(Named("Int")) -> Actuals
+                                    * List(Named("T")) -> Formals
+                                ) -> (
+                                * None { Err("none") }
+                                * Some<Arrow> {
+                                    Items
+                                        -> Rooted(Arrow.Type.Named)
+                                        -> Eq("Int")
+                                        -> TestResult
+                                }
+                            )
+                        }
+                        * Import { Err("import") }
+                        * Signature { Err("signature") }
+                        * Typedef { Err("typedef") }
+                    )
+                }
+            )
+        }
+    )
+}
+
+InstanceSubstitutesTheBody = TestResult
+
+Unit => InstanceSubstitutesTheBody {
+    Source("<T>(Unit) => Bag<T> { Nil() -> One(T) }") -> Tree(Cursor(1)) -> (
+        * Failure { Failure -> Err }
+        * Items {
+            Items -> At(1) -> (
+                * None { Err("no item") }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow
+                                -> Instance(
+                                    List(Named("Int")) -> Actuals
+                                    * List(Named("T")) -> Formals
+                                ) -> (
+                                * None { Err("none") }
+                                * Some<Arrow> {
+                                    Arrow -> Item -> Rendered -> (
+                                        * "Unit => Bag < Int > { Nil ( ) -> One ( Int ) } " { Ok() }
+                                        * String { String -> Err }
+                                    )
+                                }
+                            )
+                        }
+                        * Import { Err("import") }
+                        * Signature { Err("signature") }
+                        * Typedef { Err("typedef") }
+                    )
+                }
+            )
+        }
+    )
+}

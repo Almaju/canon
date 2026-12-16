@@ -1,0 +1,170 @@
+Completed = Actuals
+
+Fitted = Actuals
+
+Instantiable = Option<Found>
+
+Offer = Option<Found>
+
+Offered = Option<Found>
+
+Vacant = Bool
+
+Walked = Named
+
+Actuals * Arrow * Named => Completed {
+    Arrow.Inputs
+        -> Folded(
+            Actuals
+            * (Actuals * Type) => Actuals {
+                Actuals
+                    -> Vacant(Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1))) -> (
+                    * False { Actuals }
+                    * True {
+                        Actuals
+                            -> Inferred(Type.Named -> Expected * Arrow -> Formals * Named -> Given)
+                    }
+                )
+            }
+        )
+}
+
+Arrow * Items * Named * Sought => Fitted {
+    Arrow.Inputs
+        -> Folded(
+            Arrow.Parameters
+                -> Mapped((Parameter) => Named { "" })
+                -> Actuals
+                -> Inferred(
+                    Sought -> Named -> Generic -> (
+                        * False => Named { "" }
+                        * True => Named { Arrow.Type.Named }
+                    ) -> Expected
+                    * Arrow -> Formals
+                    * Sought
+                        -> Named
+                        -> Given
+                )
+            * (Actuals * Type) => Actuals {
+                Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1)) -> Eq(0) -> (
+                    * False { Actuals }
+                    * True {
+                        Actuals
+                            -> Inferred(
+                                Type.Named -> Expected
+                                * Arrow -> Formals
+                                * Items
+                                    -> Walked(Named * Type.Named -> Stem)
+                                    -> Given
+                            )
+                    }
+                )
+            }
+        )
+        -> Completed(Arrow * Named)
+        -> Fitted
+}
+
+Arrow => Formals {
+    Arrow.Parameters -> Mapped((Parameter) => Named { Parameter.Named })
+}
+
+Arity * Gathered * Items * Named * Sought => Instantiable {
+    Items -> At(Gathered) -> (
+        * None { None() }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    Arrow.Parameters
+                        -> Length
+                        -> Eq(0)
+                        -> Or(Arrow.Type.Named -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
+                        -> Or(Arrow.Inputs -> Length -> Eq(Arity) -> Not) -> (
+                        * False {
+                            Arrow
+                                -> Fitted(Items * Named * Sought)
+                                -> Offer(Arrow * Gathered * Items)
+                        }
+                        * True {
+                            Items
+                                -> Instantiable(
+                                    Arity
+                                    * Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Named
+                                    * Sought
+                                )
+                        }
+                    )
+                }
+                * Import {
+                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
+                }
+                * Signature {
+                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
+                }
+                * Typedef {
+                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
+                }
+            )
+        }
+    )
+}
+
+Arrow * Fitted * Gathered * Items => Offer {
+    Fitted -> Actuals -> Formals -> Position(Expected("") * Gathered(1)) -> Eq(0) -> (
+        * False { None() }
+        * True {
+            Arrow
+                -> Instance(Fitted -> Actuals * Arrow -> Formals)
+                -> Offered(Gathered * Items)
+        }
+    )
+}
+
+Gathered * Instance * Items => Offered {
+    Instance -> (
+        * None { None() }
+        * Some<Arrow> {
+            Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
+                * False { Arrow -> Found(0 -> Difference(Gathered) -> Index) -> Some }
+                * True { None() }
+            )
+        }
+    )
+}
+
+Actuals * Position => Vacant {
+    Actuals -> At(Position) -> (
+        * None { False() }
+        * Some<Named> { Named -> Eq("") }
+    )
+}
+
+Items * Named * Stem => Walked {
+    Named -> Stem -> Eq(Stem) -> (
+        * False {
+            Items -> Declared(Named) -> (
+                * None { "" }
+                * Some<Typedef> {
+                    Typedef.Shape -> (
+                        * Factors {
+                            Factors -> Length -> Eq(1) -> (
+                                * False { "" }
+                                * True {
+                                    Factors -> First -> (
+                                        * None { "" }
+                                        * Some<Type> { Items -> Walked(Type.Named * Stem) }
+                                    )
+                                }
+                            )
+                        }
+                        * Variants { "" }
+                    )
+                }
+            )
+        }
+        * True { Named }
+    )
+}

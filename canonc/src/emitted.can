@@ -8,6 +8,8 @@ Breadth = Int
 
 Built = Wasm
 
+Cells = Code
+
 Count = Int
 
 Counted = Code
@@ -73,7 +75,20 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
             Item -> (
                 * Arrow {
                     Arrow.Parameters -> Length -> Eq(0) -> (
-                        * False { Failure(`{Arrow.Type.Named}: a generic`) -> Assembled }
+                        * False {
+                            Bodies
+                                -> Assembled(
+                                    Count
+                                    * Exported
+                                    * Exports
+                                    * Functypes
+                                    * Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Items
+                                    * Shelf
+                                )
+                        }
                         * True {
                             Arrow.Body
                                 -> Tailed
@@ -91,7 +106,14 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
                                             * Arrow.Type.Named -> Yields
                                         )
                                 ) -> (
-                                * Failure { Failure(`{Arrow.Type.Named}: {Failure}`) -> Assembled }
+                                * Failure {
+                                    Failure -> Substring(From(1) * To(1)) -> Eq("~") -> (
+                                        * False {
+                                            Failure(`{Arrow.Type.Named}: {Failure}`) -> Assembled
+                                        }
+                                        * True { Failure -> Assembled }
+                                    )
+                                }
                                 * Lowered {
                                     Bodies
                                         -> Joined(List(Lowered -> Function -> Code))
@@ -270,6 +292,16 @@ Bodies * Count * Custom * Data * Exported * Exports * Functypes => Built {
         -> Built
 }
 
+Int => Cells {
+    Int -> Eq(256) -> (
+        * False {
+            List(1 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * Int * 0 * 0 * 0 * 0 * 0 * 0 * 0)
+                -> Joined(Int -> Sum(1) -> Cells)
+        }
+        * True { List() }
+    )
+}
+
 Code => Counted {
     Code
         -> Length
@@ -297,7 +329,7 @@ Pool => Data {
 }
 
 Data * Items * Shelf => Emitted {
-    Nibbles("3301017f230041076a417871220120006a240023003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0b2901017f200120036a100a220420002001fc0a0000200420016a20022003fc0a00002004200120036a0b6403027f017e017f4114100a220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b1e0020002002a76a41016b20032001ad20032001ad571b20027da741016a0b3c01017f4110100a2103200242015920022001ad5771044020034101360200200320002002a76a41016b2d0000ad37030805200341003602000b20030b1401017f4101100a22012000a73a0000200141010b3e01017f4110100a2102200142015920012000280200ad5771044020024101360200200220002001a74103746a29030037030805200241003602000b20020b1701017f200041037441086a100a2201200036020020010b2501017f200210132103200341086a200041086a20014103746a2002410374fc0a000020030b3201027f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b210220002002200320026b10140b2f01027f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b210220004100200210140b4001037f200028020022031013210102400340200220034f0d012001200320026b4103746a200020024103746a290308370300200241016a21020c000b0b20010b4601027f2000280200220320012802006a10132102200241086a200041086a2003410374fc0a0000200241086a20034103746a200141086a2001280200410374fc0a000020020b4202017e047f100121022002a721032002422088a72104200310002105200420002001101a1a4101100a2206410a3a0000200420064101101a1a20041003200510040b3e01037f20002001200210022203417f460440100521042000200410064108100a21052004200510071a20052802042103200041001006200410080b20030b1b01017f2003100a210420000440200420002001fc0a00000b20040b2f01017f4108100a210120000404200142d4e4d5ab063703002001410405200142c6c2b19bd70c370300200141050b0b")
+    Nibbles("3301017f230041076a417871220120006a240023003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0b2901017f200120036a100a220420002001fc0a0000200420016a20022003fc0a00002004200120036a0b6403027f017e017f4114100a220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b1e0020002002a76a41016b20032001ad20032001ad571b20027da741016a0b2900200242015920022001ad5771047f20002002a76a41016b2d000041016a41047441086a0541080b0b1401017f4101100a22012000a73a0000200141010b3e01017f4110100a2102200142015920012000280200ad5771044020024101360200200220002001a74103746a29030037030805200241003602000b20020b1701017f200041037441086a100a2201200036020020010b2501017f200210132103200341086a200041086a20014103746a2002410374fc0a000020030b3201027f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b210220002002200320026b10140b2f01027f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b210220004100200210140b4001037f200028020022031013210102400340200220034f0d012001200320026b4103746a200020024103746a290308370300200241016a21020c000b0b20010b4601027f2000280200220320012802006a10132102200241086a200041086a2003410374fc0a0000200241086a20034103746a200141086a2001280200410374fc0a000020020b4202017e047f100121022002a721032002422088a72104200310002105200420002001101a1a4101100a2206410a3a0000200420064101101a1a20041003200510040b3e01037f20002001200210022203417f460440100521042000200410064108100a21052004200510071a20052802042103200041001006200410080b20030b1b01017f2003100a210420000440200420002001fc0a00000b20040b2f01017f4108100a210120000404200142d4e4d5ab063703002001410405200142c6c2b19bd70c370300200141050b0b")
         -> Unhexed
         -> Code
         -> Helpers
@@ -325,9 +357,20 @@ Data * Items * Shelf => Emitted {
 }
 
 Items => Emitted {
-    Items
-        -> Pool(Gathered(1))
-        -> Laid(Items)
+    Items -> Pool(Gathered(1)) -> Laid(Items) -> Emitted -> (
+        * Failure {
+            Failure -> Substring(From(1) * To(1)) -> Eq("~") -> (
+                * False { Failure -> Emitted }
+                * True {
+                    Failure -> Named -> Widened(Items) -> Grown -> (
+                        * Failure { Failure -> Emitted }
+                        * Items { Items -> Emitted }
+                    )
+                }
+            )
+        }
+        * Wasm { Wasm -> Emitted }
+    )
 }
 
 Gathered * Locals => Entries {
@@ -336,6 +379,8 @@ Gathered * Locals => Entries {
         * Some<Int> { List(1 * Int) -> Joined(Locals -> Entries(Gathered -> Sum(1) -> Gathered)) }
     )
 }
+
+Upto = Int
 
 Gathered * Index * Items => Entry {
     Items -> At(Gathered) -> (
@@ -346,7 +391,15 @@ Gathered * Index * Items => Entry {
                     Arrow.Type.Named -> Eq("Program") -> And(Arrow.Inputs -> Arity -> Eq(0)) -> (
                         * False {
                             Items
-                                -> Entry(Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index)
+                                -> Entry(
+                                    Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Arrow.Parameters -> Length -> Eq(0) -> (
+                                        * False => Index { Index }
+                                        * True => Index { Index -> Sum(1) }
+                                    )
+                                )
                         }
                         * True { Index -> Int -> Some }
                     )
@@ -358,8 +411,6 @@ Gathered * Index * Items => Entry {
         }
     )
 }
-
-Upto = Int
 
 Bodies => Flat {
     Bodies -> Length -> (
@@ -380,13 +431,13 @@ Bodies => Flat {
     )
 }
 
+Wasm = List<Int>
+
 Code * Section => Framed {
     List(Section)
         -> Joined(Code -> Length -> Leb)
         -> Joined(Code)
 }
-
-Wasm = List<Int>
 
 Lowered => Function {
     Lowered.Locals
@@ -451,7 +502,9 @@ Count * Index => Indices {
 }
 
 Items * Pool => Laid {
-    Pool
+    List(0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0 * 0)
+        -> Joined(Cells(0))
+        -> Joined(Pool -> Data)
         -> Data
         -> Emitted(Items * Pool -> Shelf)
 }
