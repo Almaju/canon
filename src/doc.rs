@@ -952,7 +952,7 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         body.push_str("<p class=\"meta\">No types.</p>\n");
     } else {
         body.push_str("<h2>Types</h2>\n<ul class=\"index\">");
-        for name in &module.types {
+        for name in module.types.iter().filter(|n| !is_tag(api, n)) {
             body.push_str(&format!(
                 "<li><a href=\"{}type/{}.html\">{}</a>{}</li>",
                 root,
@@ -973,9 +973,9 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         }
         body.push_str("</ul>\n");
     }
-    // The module's declarations in declaration form — the export list a
-    // reader scans to learn what a file offers, each name linking to the
-    // constructed type's page.
+    // The module's declarations with their bodies — what a file offers
+    // and how, each name linking to the constructed type's page — then
+    // the examples of its types.
     let declared: Vec<&DeclDoc> = api
         .decls
         .iter()
@@ -986,8 +986,11 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         &root,
         "Declarations",
         &declared,
-        Form::Declaration,
+        Form::Definition,
     ));
+    body.push_str(&example_links(api, &root, "Examples", |e| {
+        e.refs.iter().any(|t| module.types.contains(t))
+    }));
     page(api, &root, site.as_deref(), &module.path, &body)
 }
 

@@ -361,6 +361,16 @@ fn the_reference_explains_with_code() {
         "a constructor's body is missing:\n{map}"
     );
 
+    let module = fs::read_to_string(prelude_out.join("module/map.html")).expect("map module");
+    assert!(
+        module.contains("=&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; {\n    <a href=\"../type/Empty.html\">Empty</a>()\n}"),
+        "a module page does not show its declarations' bodies"
+    );
+    assert!(
+        !module.contains("<li><a href=\"../type/Empty.html\">Empty</a></li>"),
+        "a tag is listed on its own instead of on its union's line"
+    );
+
     let empty = fs::read_to_string(prelude_out.join("type/Empty.html")).expect("Empty page");
     assert!(
         empty.contains("a variant of <a href=\"../type/Map.html\">Map</a>"),
