@@ -61,6 +61,25 @@ impl Parser {
     /// error list means the parse is complete and faithful. This is the
     /// entry point multi-error consumers (the LSP, `canon check`) reach
     /// for; `parse` is the single-error wrapper over it.
+    /// The tokens before `<-` when an import line starts here:
+    /// `Name <- path`, or the names a module gives joined by `*`
+    /// (`Claude * Prompt * Reply <- anthropic`).
+    fn import_len(&self) -> Option<usize> {
+        let kind = |i: usize| self.tokens.get(self.pos + i).map(|t| t.kind);
+        let mut len = 0;
+        loop {
+            if kind(len) != Some(TokenKind::Ident) {
+                return None;
+            }
+            len += 1;
+            match kind(len) {
+                Some(TokenKind::From) => return Some(len),
+                Some(TokenKind::Star) => len += 1,
+                _ => return None,
+            }
+        }
+    }
+
     pub fn parse_recover(&mut self) -> (Module, Vec<CanonError>) {
         let start = self.current_span();
         let mut imports = Vec::new();
@@ -68,27 +87,30 @@ impl Parser {
 
         self.skip_newlines();
         while !self.is_at_end() {
-            if self.check(TokenKind::Ident)
-                && self.tokens.get(self.pos + 1).map(|t| t.kind) == Some(TokenKind::From)
-            {
-                let name = self.advance().clone();
+            if let Some(len) = self.import_len() {
+                let names: Vec<Token> = self.tokens[self.pos..self.pos + len]
+                    .iter()
+                    .step_by(2)
+                    .cloned()
+                    .collect();
+                self.pos += len;
                 let path = self.advance().clone();
                 if !items.is_empty() {
                     self.errors.push(CanonError::ParseError {
                         message: format!(
                             "`{} <- {}`: a file's imports come before its declarations",
-                            name.lexeme, path.lexeme
+                            names[0].lexeme, path.lexeme
                         ),
-                        span: name.span,
+                        span: names[0].span,
                     });
                 }
-                imports.push(Import {
+                imports.extend(names.into_iter().map(|name| Import {
                     name: Ident {
                         name: name.lexeme,
                         span: name.span,
                     },
-                    path: path.lexeme,
-                });
+                    path: path.lexeme.clone(),
+                }));
                 self.skip_newlines();
                 continue;
             }

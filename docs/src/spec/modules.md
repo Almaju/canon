@@ -22,21 +22,23 @@ A file names three kinds of declaration. Its **own folder's** it
 reaches by the name -> file convention: mentioning `User` loads the
 `user.can` beside it. The **prelude's** (`canon`) are global. Every
 other one -- from another folder of its package, a dependency, or the
-project's bindings -- it **imports**, one line per name at the top of
-the file:
+project's bindings -- it **imports**, one line per module at the top
+of the file, the names it takes from there joined by `*`:
 
 ```text
-Id <- user
 Shouted <- greet
+Id * Name <- user
 
 Unit => Program {
     Id("ada") -> Print
+    Name("Ada") -> Print
     Shouted("hello") -> Print
     Ok()
 }
 ```
 
-`Name <- path` reads "`Name` comes from `path`". The path names a
+`Id * Name <- user` reads "`Id` and `Name` come from `user`" -- the
+`*` of a product, read as *and*. The path names a
 folder from its package's root: folder names as written, in
 kebab-case and without their `@version`, joined by dots (`north.user`,
 `wasi.clocks.monotonic-clock`), and the root itself by the package's
@@ -48,7 +50,8 @@ loads the files of that folder that declare the name, binding files
 and dependencies included.
 
 The lines are derived, not chosen: a file imports exactly the names
-it takes from outside its folder and the prelude, sorted by name, and
+it takes from outside its folder and the prelude, a line per module
+sorted by path, its names sorted, and
 `canon check --fix` writes them. A missing line, a line nothing uses,
 and a line that restates what resolves without it are each an error
 the fix repairs. A name two modules declare that the file doesn't

@@ -1,5 +1,5 @@
-Echoed <- echo
 Shouted <- acme.greet
+Echoed <- echo
 
 Unit => Program {
     Shouted("hello") -> Print

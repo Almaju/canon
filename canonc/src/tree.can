@@ -156,36 +156,47 @@ Cursor * Source => ItemParsed {
                 * Failure { Failure -> ItemParsed }
                 * TypeAt {
                     TypeAt.Cursor -> Spelled(Source) -> (
-                        * "<-" {
-                            TypeAt.Cursor
-                                -> Next(Source)
-                                -> Cursor
-                                -> Start(Source)
-                                -> Path(Source)
-                                -> Import(TypeAt.Type.Named)
-                                -> Item
-                                -> ItemAt(
-                                    TypeAt.Cursor
-                                        -> Next(Source)
-                                        -> Cursor
-                                        -> Start(Source)
-                                        -> Cursor
-                                        -> Ended(Source)
-                                        -> Cursor
-                                )
-                                -> ItemParsed
-                        }
                         * "=" { TypeAt -> ItemParsed(Source) }
                         * String {
-                            Cursor
-                                -> ArrowParsed(List() -> Parameters * Source)?
-                                -> ItemParsed
+                            Cursor -> NamesParsed(Source) -> (
+                                * Failure { Failure -> ItemParsed }
+                                * NamesAt {
+                                    NamesAt.Cursor -> Spelled(Source) -> (
+                                        * "<-" { NamesAt -> ItemParsed(Source) }
+                                        * String {
+                                            Cursor
+                                                -> ArrowParsed(List() -> Parameters * Source)?
+                                                -> ItemParsed
+                                        }
+                                    )
+                                }
+                            )
                         }
                     )
                 }
             )
         }
     )
+}
+
+NamesAt * Source => ItemParsed {
+    NamesAt.Cursor
+        -> Next(Source)
+        -> Cursor
+        -> Start(Source)
+        -> Path(Source)
+        -> Import(NamesAt.Names)
+        -> Item
+        -> ItemAt(
+            NamesAt.Cursor
+                -> Next(Source)
+                -> Cursor
+                -> Start(Source)
+                -> Cursor
+                -> Ended(Source)
+                -> Cursor
+        )
+        -> ItemParsed
 }
 
 Source * TypeAt => ItemParsed {

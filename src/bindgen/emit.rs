@@ -85,6 +85,8 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
     let imports = crate::loader::binding_imports(&sources);
     for (file, lines) in out.iter_mut().zip(imports) {
         if !lines.is_empty() {
+            let pairs = lines.iter().filter_map(|line| line.split_once(" <- "));
+            let lines = crate::formatter::import_lines(pairs);
             file.content = format!("{}\n\n{}", lines.join("\n"), file.content);
         }
     }

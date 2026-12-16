@@ -98,7 +98,7 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
-        "Base64 <- sandbox.canon.sandbox.command\nCompiled <- sandbox.canon.sandbox.command\n\n",
+        "Base64 * Compiled <- sandbox.canon.sandbox.command\n\n",
         "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> Print }\n        * Ok<Compiled> => Unit { \"compiled\" -> Print }\n    )\n",
     );
 
@@ -373,16 +373,10 @@ fn a_package_component_is_linked_into_the_program() {
     assert!(dir.join("notes.db").is_file());
 }
 
-const NOTES: &str = r#"Blob <- sqlite.spin.sqlite.sqlite.value
+const NOTES: &str = r#"Execute * Open <- sqlite.spin.sqlite.sqlite
 Error <- sqlite.spin.sqlite.sqlite.error
-Execute <- sqlite.spin.sqlite.sqlite
-Integer <- sqlite.spin.sqlite.sqlite.value
-Null <- sqlite.spin.sqlite.sqlite.value
-Open <- sqlite.spin.sqlite.sqlite
-Real <- sqlite.spin.sqlite.sqlite.value
 RowResult <- sqlite.spin.sqlite.sqlite.row-result
-Text <- sqlite.spin.sqlite.sqlite.value
-Value <- sqlite.spin.sqlite.sqlite.value
+Blob * Integer * Null * Real * Text * Value <- sqlite.spin.sqlite.sqlite.value
 
 Line = String
 

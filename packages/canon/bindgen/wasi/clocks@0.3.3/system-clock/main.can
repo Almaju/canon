@@ -1,5 +1,5 @@
-Duration <- wasi.clocks.types
 Instant <- wasi.clocks.system-clock.instant
+Duration <- wasi.clocks.types
 
 GetResolution = Duration
 

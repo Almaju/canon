@@ -1,9 +1,4 @@
-JsonResponse <- router
-Location <- router
-NotFound <- router
-Redirect <- router
-RoutePath <- router
-Segments <- router
+JsonResponse * Location * NotFound * Redirect * RoutePath * Segments <- router
 
 Notes = Json
 
