@@ -1,0 +1,15 @@
+Shift = Int
+
+Word = Int
+
+Unit => Program {
+    Word(258) -> Program
+}
+
+Word => Program {
+    List(8 * 0)
+        -> List((Shift) => Int { Word -> ShiftedRight(Shift) -> BitAnd(255) })
+        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> Print
+    Ok()
+}

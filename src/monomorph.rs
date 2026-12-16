@@ -1226,10 +1226,9 @@ impl Expander {
         {
             let mut trial = binding.clone();
             let fits = p_params.len() == c_params.len()
-                && p_params
-                    .iter()
-                    .zip(c_params)
-                    .all(|(p, c)| self.unify(p, c, params, &mut trial, loose))
+                && p_params.iter().zip(c_params).all(|(p, c)| {
+                    self.unify(p, c, params, &mut trial, loose) || self.reads_as_bound(p, c, &trial)
+                })
                 && self.unify(p_ret, c_ret, params, &mut trial, loose);
             if fits {
                 *binding = trial;
@@ -1284,6 +1283,33 @@ impl Expander {
             && self
                 .unalias_pattern(pattern)
                 .is_some_and(|p| self.unify(&p, concrete, params, binding, loose))
+    }
+
+    /// A lambda's input naming a newtype of what the parameter is already
+    /// bound to: `(Shift) => Int` over a `List<Int>` (`Shift = Int`)
+    /// reads each `Int` as a `Shift`.
+    fn reads_as_bound(
+        &self,
+        pattern: &TypeExpr,
+        concrete: &TypeExpr,
+        binding: &HashMap<String, TypeExpr>,
+    ) -> bool {
+        let TypeExpr::Named { name, generics, .. } = pattern else {
+            return false;
+        };
+        let Some(bound) = binding.get(name).filter(|_| generics.is_empty()) else {
+            return false;
+        };
+        let bound = type_expr_canonical(bound);
+        let mut cur = concrete.clone();
+        for _ in 0..20 {
+            match self.unalias(&cur) {
+                Some(next) if type_expr_canonical(&next) == bound => return true,
+                Some(next) => cur = next,
+                None => return false,
+            }
+        }
+        false
     }
 
     /// One alias step of a pattern, its own parameters left in place.
