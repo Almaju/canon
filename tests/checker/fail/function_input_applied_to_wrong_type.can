@@ -1,0 +1,14 @@
+Keep = (Int) => Bool
+
+Kept = Int
+
+Keep * Kept => Bool {
+    "x" -> Keep
+}
+
+Unit => Program {
+    Kept(1)
+        -> Bool((Int) => Bool { Int -> Gt(1) })
+        -> Print
+    Ok()
+}

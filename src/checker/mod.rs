@@ -121,6 +121,12 @@ pub struct SymbolTable {
     /// application contributes its arguments). `parts_of` closes over
     /// it — a message may not be a part of the value it applies to.
     pub type_parts: HashMap<String, Vec<String>>,
+    /// Function types, `Each<T, U> = (T) => U` (monomorphized), by name:
+    /// their only values are lambdas, and a value piped into one
+    /// (`T -> Each`) applies it, typed as the function's return.
+    pub functions: HashMap<String, MethodSig>,
+    /// Each function type's inputs, in order.
+    pub function_inputs: HashMap<String, Vec<String>>,
 }
 
 pub struct MethodSig {
@@ -1646,8 +1652,33 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     let mut elem_of: HashMap<String, String> = HashMap::new();
     let mut payload_of: HashMap<String, String> = HashMap::new();
     let mut type_parts: HashMap<String, Vec<String>> = HashMap::new();
+    let mut functions: HashMap<String, MethodSig> = HashMap::new();
+    let mut function_inputs: HashMap<String, Vec<String>> = HashMap::new();
     for item in &module.items {
         if let Item::TypeDef(td) = item {
+            // A function type aliases its canonical spelling, which is
+            // also a lambda's type: a lambda fills a function-typed slot
+            // as any value fills a slot of its newtype.
+            if let TypeExpr::Function {
+                params, return_ty, ..
+            } = &td.body
+            {
+                aliases.insert(td.name.name.clone(), type_expr_canonical(&td.body));
+                function_inputs.insert(
+                    td.name.name.clone(),
+                    params.iter().map(type_expr_canonical).collect(),
+                );
+                let (ret, result_ok_ty) = method_return_summary(return_ty);
+                functions.insert(
+                    td.name.name.clone(),
+                    MethodSig {
+                        arity: params.len(),
+                        return_ty: ret,
+                        returns: peel_future(return_ty),
+                        result_ok_ty,
+                    },
+                );
+            }
             let mut parts: HashSet<String> = HashSet::new();
             collect_type_names(&td.body, &mut parts);
             type_parts.insert(td.name.name.clone(), parts.into_iter().collect());
@@ -1733,6 +1764,8 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         repeated_inputs,
         messages,
         type_parts,
+        functions,
+        function_inputs,
     }
 }
 
@@ -1930,7 +1963,52 @@ fn check_literal_form_ceremony(name: &str, args: &[Expr], errors: &mut Vec<Canon
     }
 }
 
+/// A function type named anywhere inside `ty`: its values are lambdas,
+/// handed to an input of that type and never stored, returned or
+/// wrapped.
+fn function_type_inside(ty: &TypeExpr, symbols: &SymbolTable) -> Option<(String, Span)> {
+    match ty {
+        TypeExpr::Named {
+            name,
+            generics,
+            span,
+        } => {
+            if symbols.functions.contains_key(name) {
+                return Some((name.clone(), *span));
+            }
+            generics
+                .iter()
+                .find_map(|g| function_type_inside(g, symbols))
+        }
+        TypeExpr::Union { variants: tys, .. } | TypeExpr::Product { fields: tys, .. } => {
+            tys.iter().find_map(|t| function_type_inside(t, symbols))
+        }
+        TypeExpr::Repeat { ty, .. } => function_type_inside(ty, symbols),
+        TypeExpr::Function {
+            params, return_ty, ..
+        } => params
+            .iter()
+            .chain(std::iter::once(return_ty.as_ref()))
+            .find_map(|t| function_type_inside(t, symbols)),
+    }
+}
+
+fn function_type_misplaced(name: &str, span: Span) -> CanonError {
+    CanonError::CheckError {
+        message: format!(
+            "`{name}` is a function type: its values are lambdas, handed to an input of that \
+             type — never stored, returned or wrapped"
+        ),
+        span,
+    }
+}
+
 fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
+    if !matches!(td.body, TypeExpr::Function { .. }) {
+        if let Some((name, span)) = function_type_inside(&td.body, symbols) {
+            errors.push(function_type_misplaced(&name, span));
+        }
+    }
     // `T^N` is a type of its own only at the top of a definition
     // (`Rgb = Channel^3`); nested inside a product or a union it has no
     // name to construct or read through.
@@ -1957,24 +2035,6 @@ fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonErr
             message: format!(
                 "camelCase names are not allowed: types are PascalCase — rename `{}`",
                 td.name.name
-            ),
-            span: td.name.span,
-        });
-    }
-    // A body-less shape declaration opens a second spelling of a
-    // constructor family with none of a shape's justifications
-    // implemented yet (generic constraints, bare-type-parameter returns,
-    // default bodies). Even the literal-interpolation hooks are ordinary
-    // result-newtype families now (`Encoded = Json`, `Escaped = Html`),
-    // so no shape survives. See the spec (functions.md § Shape or
-    // Result Newtype).
-    if matches!(td.body, TypeExpr::Function { .. }) {
-        errors.push(CanonError::CheckError {
-            message: format!(
-                "`{name}` declares a shape, and operations take result newtypes: replace it \
-                 with `{name} = <ReturnType>` and anonymous arrows (`(Receiver) => {name}`) — \
-                 shapes return when generic constraints land",
-                name = td.name.name
             ),
             span: td.name.span,
         });
@@ -2011,6 +2071,23 @@ fn check_function(
     errors: &mut Vec<CanonError>,
     main_found: &mut bool,
 ) {
+    let whole_input = |ty: &TypeExpr| matches!(ty, TypeExpr::Named { name, .. } if symbols.functions.contains_key(name));
+    let misplaced = func
+        .params
+        .iter()
+        .filter(|p| !whole_input(&p.ty))
+        .map(|p| &p.ty)
+        .chain(std::iter::once(&func.return_ty))
+        .find_map(|t| function_type_inside(t, symbols))
+        .or_else(|| {
+            func.receiver
+                .as_ref()
+                .filter(|r| func.name.name == "Self" && symbols.functions.contains_key(&r.name))
+                .map(|r| (r.name.clone(), r.span))
+        });
+    if let Some((name, span)) = misplaced {
+        errors.push(function_type_misplaced(&name, span));
+    }
     if func.name.name == "main" {
         if *main_found {
             errors.push(CanonError::CheckError {
@@ -2171,6 +2248,9 @@ fn check_function(
     let scope = ExprScope::from_function(func, symbols);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
+    for e in &func.body.exprs {
+        check_lambda_position(e, false, errors);
+    }
 }
 
 /// A one-input constructor that calls itself on every path never
@@ -2678,7 +2758,14 @@ fn check_type_expr(
                     }
                 })
                 .collect();
-            check_sorted_named("product field", &names, errors);
+            // A substituted type parameter carries no source span: the
+            // product is an instantiation's, ordered by its schema.
+            if names
+                .iter()
+                .all(|(_, span)| *span != crate::error::Span::default())
+            {
+                check_sorted_named("product field", &names, errors);
+            }
             for f in fields {
                 check_type_expr(f, symbols, generic_scope, errors);
             }
@@ -2851,6 +2938,72 @@ fn contextual_arm_annotations_expr(
                 contextual_arm_annotations_expr(f, None, symbols, errors);
             }
         }
+        _ => {}
+    }
+}
+
+/// A lambda is handed to what calls it: an argument of a call (a list
+/// builtin's, or an input of a function type). Anywhere else it is a
+/// value nothing can call, and none of its kind is stored or returned.
+fn check_lambda_position(e: &Expr, handed: bool, errors: &mut Vec<CanonError>) {
+    let args_of = |args: &[Expr], errors: &mut Vec<CanonError>| {
+        for a in args {
+            match a {
+                Expr::ProductValue { fields, .. } => {
+                    for f in fields {
+                        check_lambda_position(f, true, errors);
+                    }
+                }
+                other => check_lambda_position(other, true, errors),
+            }
+        }
+    };
+    match e {
+        Expr::Lambda { body, span, .. } => {
+            if !handed {
+                errors.push(CanonError::CheckError {
+                    message: "a lambda is handed to a call, as an argument: here nothing \
+                              receives it"
+                        .to_string(),
+                    span: *span,
+                });
+            }
+            for x in &body.exprs {
+                check_lambda_position(x, false, errors);
+            }
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            check_lambda_position(receiver, false, errors);
+            args_of(args, errors);
+        }
+        Expr::Constructor { name, args, .. } => {
+            if name.name == "List" {
+                for a in flatten_product_args(args) {
+                    check_lambda_position(a, false, errors);
+                }
+            } else {
+                args_of(args, errors);
+            }
+        }
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            check_lambda_position(scrutinee, false, errors);
+            for arm in arms {
+                for x in &arm.body.exprs {
+                    check_lambda_position(x, false, errors);
+                }
+            }
+        }
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => {
+            check_lambda_position(inner, false, errors)
+        }
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                check_lambda_position(f, false, errors);
+            }
+        }
+        Expr::FieldAccess { receiver, .. } => check_lambda_position(receiver, false, errors),
         _ => {}
     }
 }
@@ -3483,6 +3636,50 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // reporting that again would only echo the first error.
             let receiver_reported = errors.len() > errors_before_receiver;
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
+            // Applying a function-typed input: the value piped in is its
+            // first input, the arguments the rest.
+            if let Some(inputs) = symbols.function_inputs.get(&method.name) {
+                if crate::ast::applies_function(&method.name, args) {
+                    for a in args {
+                        check_expr(a, scope, symbols, errors);
+                    }
+                    if !scope.contains(&method.name) {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "`{0}` is a function type: only an input of that type, in \
+                                 scope as `{0}`, can be applied",
+                                method.name
+                            ),
+                            span: method.span,
+                        });
+                        return;
+                    }
+                    let mut handed = vec![recv_ty.clone()];
+                    handed.extend(
+                        flatten_product_args(args)
+                            .iter()
+                            .map(|a| expr_type_name_in_scope(a, symbols)),
+                    );
+                    let fits = handed.len() == inputs.len()
+                        && handed.iter().zip(inputs).all(|(h, i)| {
+                            h == "<unknown>"
+                                || symbols.alias_chain(h).contains(i)
+                                || symbols.alias_chain(i).contains(h)
+                        });
+                    if !fits && !receiver_reported {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "`{}` takes `{}`, but is handed `{}`",
+                                method.name,
+                                inputs.join(" * "),
+                                handed.join(" * ")
+                            ),
+                            span: *span,
+                        });
+                    }
+                    return;
+                }
+            }
             // Message application: `map -> Insert(Key("a") * Value("1"))`
             // builds the message from what rides in the parentheses and
             // applies the receiver's command for it. A value that already
@@ -5462,6 +5659,14 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             args,
             ..
         } => {
+            // A value piped into a function-typed input applies it.
+            if let Some(sig) = symbols
+                .functions
+                .get(&method.name)
+                .filter(|_| crate::ast::applies_function(&method.name, args))
+            {
+                return sig.return_ty.clone();
+            }
             // `Folded` yields whatever its lambda accumulates: the
             // lambda's declared return type.
             if let Some(ty) = fold_result_type(&method.name, args) {
@@ -5732,10 +5937,17 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 _ => aliased_payload(),
             }
         }
-        Expr::Lambda { return_ty, .. } => match return_ty {
-            TypeExpr::Named { name, .. } => name.clone(),
-            _ => "<unknown>".to_string(),
-        },
+        Expr::Lambda {
+            params,
+            return_ty,
+            span,
+            ..
+        } => type_expr_canonical(&TypeExpr::Function {
+            generic_params: Vec::new(),
+            params: params.iter().map(|p| p.ty.clone()).collect(),
+            return_ty: Box::new(return_ty.clone()),
+            span: *span,
+        }),
         Expr::ProductValue { .. } => "<unknown>".to_string(),
         Expr::FieldAccess {
             receiver, field, ..

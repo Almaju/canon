@@ -1,0 +1,31 @@
+Attempt = (Tries) => Result<Int, String>
+
+Retried = Int
+
+Tries = Int
+
+Attempt * Tries => Result<Retried, String> {
+    Tries -> Attempt -> (
+        * Err<String> {
+            Tries -> Lt(5) -> (
+                * False { String -> Err }
+                * True { Attempt -> Retried(Tries -> Sum(1) -> Tries) }
+            )
+        }
+        * Ok<Int> { Int -> Retried -> Ok }
+    )
+}
+
+Unit => Program {
+    Tries(1)
+        -> Retried(
+            (Tries) => Result<Int, String> {
+                Tries -> Lt(3) -> (
+                    * False { Tries -> Product(10) -> Ok }
+                    * True { Err("not yet") }
+                )
+            }
+        )?
+        -> Print
+    Ok()
+}

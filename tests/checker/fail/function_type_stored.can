@@ -1,0 +1,8 @@
+Keep = (Int) => Bool
+
+Keeps = List<Keep>
+
+Unit => Program {
+    "x" -> Print
+    Ok()
+}

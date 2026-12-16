@@ -126,9 +126,8 @@ a list has to be copied, the copy reserves as much room again behind
 it, and the next list built from it fills that room in place. An older
 version, or any other list, copies.
 
-`Mapped`, `Filtered`, and `Folded` take an inline lambda, and Canon
-lambdas are non-capturing — the language has no local variables, so
-the body sees only its parameters, each referenced by its type name.
+`Mapped`, `Filtered`, and `Folded` take an inline lambda, whose body
+reads its parameters and the values around it by their type names.
 
 ```canon
 Unit => Program {

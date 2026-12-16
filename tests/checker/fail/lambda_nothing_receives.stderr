@@ -1,0 +1,1 @@
+error[tests/checker/fail/lambda_nothing_receives.can:2:10]: a lambda is handed to a call, as an argument: here nothing receives it

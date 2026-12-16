@@ -970,6 +970,8 @@ pub fn generate(module: &OModule) -> Vec<u8> {
         span: module.span,
         wit: module.wit.clone(),
     };
+    // Function-typed inputs are specialized away: codegen never sees one.
+    let module = &crate::specialize::lambdas(module);
     // Branch on the entry-point's world (see the entry-point rule,
     // docs/src/spec/functions.md): a CLI entry implements the world
     // synthesized from its imports, an HTTP entry that world over

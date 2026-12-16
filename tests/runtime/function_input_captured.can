@@ -1,0 +1,28 @@
+Keep<T> = (T) => Bool
+
+Threshold = Int
+
+<T>(Keep<T> * List<T>) => List<T> {
+    List
+        -> Folded(
+            List()
+            * (List<T> * T) => List<T> {
+                T -> Keep -> (
+                    * False { List }
+                    * True { List -> Appended(T) }
+                )
+            }
+        )
+}
+
+Threshold => Program {
+    List(1 * 5 * 3 * 8)
+        -> Keep((Int) => Bool { Int -> Gt(Threshold) })
+        -> Length
+        -> Print
+    Ok()
+}
+
+Unit => Program {
+    Threshold(2) -> Program
+}

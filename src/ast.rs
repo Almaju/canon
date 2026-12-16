@@ -460,7 +460,12 @@ pub fn message_shape(func: &FunctionDef) -> Option<(String, String)> {
         components.push(func.receiver.as_ref()?.name.clone());
     }
     for param in &func.params {
-        components.push(param.ty.simple_name()?.to_string());
+        // A builtin generic (`List<T>`) keeps its arguments structured
+        // even once instantiated: its head names it.
+        let TypeExpr::Named { name, .. } = &param.ty else {
+            return None;
+        };
+        components.push(name.clone());
     }
     let [a, b] = components.as_slice() else {
         return None;
@@ -826,6 +831,19 @@ pub fn type_def_canonical(td: &TypeDef) -> String {
 /// the stdlib `Length` on `Map` while `"hi" -> Length` falls through to
 /// the `String` builtin. camelCase spellings keep working during
 /// migration; they simply don't pass through here.
+/// A pipe into a function-typed input named `name` applies it — the
+/// value piped in is its first input, the arguments the rest — unless
+/// an argument is a function of that type, a lambda or the input
+/// itself, which hands it to a command (`list -> Keep((T) => Bool {…})`,
+/// `rest -> Keep(Keep)`).
+pub fn applies_function(name: &str, args: &[Expr]) -> bool {
+    !args.iter().any(|a| match a {
+        Expr::Ident(id) => id.name == name,
+        Expr::Lambda { .. } => true,
+        _ => false,
+    })
+}
+
 pub fn builtin_method_alias(name: &str) -> Option<&'static str> {
     BUILTIN_ALIASES
         .iter()
