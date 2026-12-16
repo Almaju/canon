@@ -10,12 +10,11 @@ Seen = Option<Typedef>
 
 Items * Named => Declared {
     Named -> Stem -> (
-        * "Err" { Named -> Prelude }
         * "From" { Named -> Prelude }
         * "Json" { Named -> Prelude }
-        * "Ok" { Named -> Prelude }
         * "Option" { Named -> Prelude }
         * "Program" { Named -> Prelude }
+        * "Result" { Named -> Prelude }
         * "To" { Named -> Prelude }
         * String {
             Items -> Seen(Named) -> (
@@ -27,7 +26,7 @@ Items * Named => Declared {
 }
 
 Named => Prelude {
-    Source("Err = String From = Int Json = String Ok = Unit Option = None + Some Program = Err + Ok To = Int")
+    Source("From = Int Json = String Option = None + Some Program = Err + Ok Result = Err + Ok To = Int")
         -> Tree(Cursor(1)) -> (
         * Failure { None() }
         * Items { Items -> Seen(Named) }
