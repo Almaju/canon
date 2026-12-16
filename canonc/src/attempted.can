@@ -28,6 +28,23 @@ Arrow * Gathered * Items * Shelf => Attempted {
                 * True { Failure -> Compiled }
             )
         }
-        * Lowered { Lowered -> Compiled }
+        * Lowered {
+            Items
+                -> Valtypes(Lowered.Named)
+                -> Code
+                -> Hexed
+                -> Eq(Items -> Valtypes(Arrow.Type.Named) -> Code -> Hexed) -> (
+                * False {
+                    List(0)
+                        -> Code
+                        -> Lowered(
+                            List() -> Locals
+                            * Named(`!{Arrow.Type.Named}: a {Lowered.Named} is not a {Arrow.Type.Named}`)
+                        )
+                        -> Compiled
+                }
+                * True { Lowered -> Compiled }
+            )
+        }
     )
 }

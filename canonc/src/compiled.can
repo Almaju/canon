@@ -70,6 +70,8 @@ Found = Arrow * Index
 
 Guessed = Named
 
+Holds = Bool
+
 Ifs = Code
 
 Index = Int
@@ -384,6 +386,7 @@ Rooted * Scope * Type => Builtin {
                 * "At" { List(16 * 18) -> Op(Named("Option")) -> Some }
                 * "First" { List(66 * 1 * 16 * 18) -> Op(Named("Option")) -> Some }
                 * "Joined" { List(16 * 24) -> Op(Named("")) -> Some }
+                * "Json" { List(16 * 29) -> Op(Named("Json")) -> Some }
                 * "Length" { List(40 * 2 * 0 * 173) -> Op(Named("Int")) -> Some }
                 * "Reverse" { List(16 * 23) -> Op(Named("")) -> Some }
                 * "Skip" { List(16 * 21) -> Op(Named("")) -> Some }
@@ -890,7 +893,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(29)
+                                    * Index(30)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1266,7 +1269,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         * False => Commanded { None() }
                         * True => Commanded {
                             Scope.Items
-                                -> Commanded(Gathered(1) * Index(29) * Named * Type.Named -> Sought)
+                                -> Commanded(Gathered(1) * Index(30) * Named * Type.Named -> Sought)
                         }
                     ) -> (
                         * None {
@@ -1277,7 +1280,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                         -> Sum(1)
                                         -> Arity
                                     * Gathered(1)
-                                    * Index(29)
+                                    * Index(30)
                                     * Named
                                     * Type.Named -> Sought
                                 ) -> (
@@ -1294,7 +1297,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(29)
+                                                    * Index(30)
                                                     * Typedef.Type.Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1889,7 +1892,20 @@ Arguments * Code * Named * Scope * Type => Formed {
                 * Failure { Failure -> Compiled }
                 * Parked {
                     Typedef.Shape -> (
-                        * Factors { Factors -> Compiled(Parked * Scope * Type) }
+                        * Factors {
+                            Arguments
+                                -> Length
+                                -> Eq(0)
+                                -> Or(Factors -> Holds(Scope.Items * Named))
+                                -> Or(
+                                    Scope.Items
+                                        -> Origin(Named)
+                                        -> Eq(Scope.Items -> Origin(Type.Named))
+                                ) -> (
+                                * False { Failure(`no {Type.Named} takes a {Named}`) -> Compiled }
+                                * True { Factors -> Compiled(Parked * Scope * Type) }
+                            )
+                        }
                         * Variants {
                             Arguments -> Length -> Eq(0) -> (
                                 * False { Failure(`no {Type.Named} takes a {Named}`) -> Compiled }
@@ -1915,6 +1931,21 @@ Actuals * Typedef => Guessed {
         * False { "" }
         * True { `{Typedef.Type.Named -> Stem -> String}<{Actuals -> Commas -> String}>` }
     )
+}
+
+Factors * Items * Named => Holds {
+    Factors
+        -> Filter(
+            (Type) => Bool {
+                Items
+                    -> Origin(Type.Named)
+                    -> Eq(Items -> Origin(Named))
+                    -> Or(Items -> Injects(Named * Items -> Origin(Type.Named) -> Sought))
+            }
+        )
+        -> Length
+        -> Gt(0)
+        -> Holds
 }
 
 Items * Lowerings => Ifs {
@@ -2600,13 +2631,6 @@ Types => Stems {
         -> Formals
 }
 
-Converter => Stepped {
-    Converter -> (
-        * None => Steps { List() }
-        * Some<Call> => Steps { List(Call -> Step) }
-    ) -> Stepped
-}
-
 Unwrapped = Bool
 
 Valtypes = List<Int>
@@ -2616,6 +2640,13 @@ Wrapped = Compiled
 Written = Code
 
 Yields = Named
+
+Converter => Stepped {
+    Converter -> (
+        * None => Steps { List() }
+        * Some<Call> => Steps { List(Call -> Step) }
+    ) -> Stepped
+}
 
 Code * Named * Scope => Stored {
     Code
