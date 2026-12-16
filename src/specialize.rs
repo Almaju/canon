@@ -40,6 +40,8 @@ struct Lifted {
 struct Specializer {
     /// Function types by name → their canonical spelling.
     function_types: HashMap<String, String>,
+    /// Newtypes of a named type → that type, erased from signatures.
+    aliases: HashMap<String, TypeExpr>,
     /// The declarations that take a function type, as written.
     takers: Vec<FunctionDef>,
     lifted: Vec<Lifted>,
@@ -81,11 +83,33 @@ fn ident(name: &str, span: Span) -> Expr {
     })
 }
 
-fn lambda_signature(params: &[Param], return_ty: &TypeExpr, span: Span) -> String {
+/// A function type's spelling with its newtypes erased: a lambda reading
+/// `Shift` (`Shift = Int`) fills a function input reading `Int`.
+fn lambda_signature(
+    params: &[Param],
+    return_ty: &TypeExpr,
+    span: Span,
+    aliases: &HashMap<String, TypeExpr>,
+) -> String {
+    let erased = |ty: &TypeExpr| {
+        let mut ty = ty.clone();
+        for _ in 0..20 {
+            match &ty {
+                TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
+                    match aliases.get(name) {
+                        Some(body) => ty = body.clone(),
+                        None => break,
+                    }
+                }
+                _ => break,
+            }
+        }
+        ty
+    };
     type_expr_canonical(&TypeExpr::Function {
         generic_params: Vec::new(),
-        params: params.iter().map(|p| p.ty.clone()).collect(),
-        return_ty: Box::new(return_ty.clone()),
+        params: params.iter().map(|p| erased(&p.ty)).collect(),
+        return_ty: Box::new(erased(return_ty)),
         span,
     })
 }
@@ -109,13 +133,44 @@ fn input_types(f: &FunctionDef) -> Vec<String> {
 
 /// Rewrites the module so no function type reaches codegen.
 pub fn lambdas(module: &Module) -> Module {
+    let aliases: HashMap<String, TypeExpr> = module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td)
+                if td.generic_params.is_empty()
+                    && matches!(&td.body, TypeExpr::Named { generics, .. } if generics.is_empty()) =>
+            {
+                Some((td.name.name.clone(), td.body.clone()))
+            }
+            _ => None,
+        })
+        .collect();
     let function_types: HashMap<String, String> = module
         .items
         .iter()
         .filter_map(|item| match item {
-            Item::TypeDef(td) if matches!(td.body, TypeExpr::Function { .. }) => {
-                Some((td.name.name.clone(), type_expr_canonical(&td.body)))
-            }
+            Item::TypeDef(td) => match &td.body {
+                TypeExpr::Function {
+                    params,
+                    return_ty,
+                    span,
+                    ..
+                } => {
+                    let params: Vec<Param> = params
+                        .iter()
+                        .map(|ty| Param {
+                            ty: ty.clone(),
+                            span: *span,
+                        })
+                        .collect();
+                    Some((
+                        td.name.name.clone(),
+                        lambda_signature(&params, return_ty, *span, &aliases),
+                    ))
+                }
+                _ => None,
+            },
             _ => None,
         })
         .collect();
@@ -137,6 +192,7 @@ pub fn lambdas(module: &Module) -> Module {
             })
             .collect(),
         function_types: function_types.clone(),
+        aliases,
         lifted: Vec::new(),
         specialized: HashMap::new(),
         out: Vec::new(),
@@ -311,7 +367,7 @@ impl Specializer {
                         ..
                     },
                     _,
-                ) => Some(lambda_signature(params, return_ty, *span)),
+                ) => Some(lambda_signature(params, return_ty, *span, &self.aliases)),
                 (_, Some(n)) => Some(self.lifted[*n].signature.clone()),
                 _ => None,
             })
@@ -412,7 +468,7 @@ impl Specializer {
         }));
         self.lifted.push(Lifted {
             builds: builds.clone(),
-            signature: lambda_signature(&params, &return_ty, span),
+            signature: lambda_signature(&params, &return_ty, span, &self.aliases),
         });
         let held = match captured.as_slice() {
             [] => named("Unit", span),
