@@ -1,0 +1,204 @@
+Beyond = Caret
+
+Callees = Heard
+
+Caret = Int
+
+Heard = List<Int>
+
+Leaps = Int
+
+Leapt = Caret
+
+Remaining = Int
+
+Total = Int
+
+Unpacked = Caret
+
+Unsigned = Int
+
+Weight = Int
+
+Code * Caret * Leaps => Beyond {
+    Leaps -> Eq(0) -> (
+        * False { Code -> Beyond(Code -> Leapt(Caret) -> Caret * Leaps -> Difference(1) -> Leaps) }
+        * True { Caret }
+    )
+}
+
+Code => Callees {
+    Code
+        -> Heard(
+            Code
+                -> Unpacked(
+                    Code
+                        -> Leapt(Code -> Leapt(Caret(1)) -> Caret)
+                        -> Caret
+                    * Code
+                        -> Unsigned(Code -> Leapt(Caret(1)) -> Caret * Total(0) * Weight(1))
+                        -> Remaining
+                )
+                -> Caret
+        )
+}
+
+Code * Caret => Heard {
+    Code -> At(Caret) -> (
+        * None { List() }
+        * Some<Int> {
+            Int -> (
+                * 16 {
+                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
+                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                }
+                * 18 {
+                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
+                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                }
+                * 67 { Code -> Heard(Caret -> Sum(5)) }
+                * 68 { Code -> Heard(Caret -> Sum(9)) }
+                * 208 { Code -> Heard(Caret -> Sum(2)) }
+                * 252 {
+                    Code
+                        -> Heard(
+                            Code
+                                -> Beyond(
+                                    Code
+                                        -> Leapt(Caret -> Sum(1) -> Caret)
+                                        -> Caret
+                                    * Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                        -> Remainder(2)
+                                        -> Eq(0)
+                                        -> And(
+                                            Code
+                                                -> Unsigned(
+                                                    Caret
+                                                        -> Sum(1)
+                                                        -> Caret
+                                                    * Total(0)
+                                                    * Weight(1)
+                                                )
+                                                -> Ge(8)
+                                        ) -> (
+                                        * False => Leaps {
+                                            Code
+                                                -> Unsigned(
+                                                    Caret
+                                                        -> Sum(1)
+                                                        -> Caret
+                                                    * Total(0)
+                                                    * Weight(1)
+                                                )
+                                                -> Ge(9) -> (
+                                                * False { 0 }
+                                                * True { 1 }
+                                            )
+                                        }
+                                        * True => Leaps { 2 }
+                                    )
+                                )
+                                -> Caret
+                        )
+                }
+                * Int {
+                    Code
+                        -> Heard(
+                            Code
+                                -> Beyond(Caret -> Sum(1) -> Caret * Code -> Leaps(Caret))
+                                -> Caret
+                        )
+                }
+            )
+        }
+    )
+}
+
+Code * Caret => Leaps {
+    Code -> At(Caret) -> (
+        * None { 0 }
+        * Some<Int> {
+            Int -> (
+                * 2 { 1 }
+                * 3 { 1 }
+                * 4 { 1 }
+                * 12 { 1 }
+                * 13 { 1 }
+                * 17 { 2 }
+                * 19 { 2 }
+                * 63 { 1 }
+                * 64 { 1 }
+                * 65 { 1 }
+                * 66 { 1 }
+                * 210 { 1 }
+                * Int {
+                    Int -> Ge(32) -> And(Int -> Le(38)) -> (
+                        * False {
+                            Int -> Ge(40) -> And(Int -> Le(62)) -> (
+                                * False { 0 }
+                                * True { 2 }
+                            )
+                        }
+                        * True { 1 }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Code * Caret => Leapt {
+    Code -> At(Caret) -> (
+        * None { Caret }
+        * Some<Int> {
+            Int -> Ge(128) -> (
+                * False { Caret -> Sum(1) }
+                * True { Code -> Leapt(Caret -> Sum(1) -> Caret) }
+            )
+        }
+    )
+}
+
+Code * Caret * Remaining => Unpacked {
+    Remaining -> Eq(0) -> (
+        * False {
+            Code
+                -> Unpacked(
+                    Code
+                        -> Leapt(Caret)
+                        -> Sum(1)
+                        -> Caret
+                    * Remaining
+                        -> Difference(1)
+                        -> Remaining
+                )
+        }
+        * True { Caret }
+    )
+}
+
+Code * Caret * Total * Weight => Unsigned {
+    Code -> At(Caret) -> (
+        * None { Total -> Unsigned }
+        * Some<Int> {
+            Int -> Ge(128) -> (
+                * False { Total -> Sum(Int -> Product(Weight)) -> Unsigned }
+                * True {
+                    Code
+                        -> Unsigned(
+                            Caret
+                                -> Sum(1)
+                                -> Caret
+                            * Total
+                                -> Sum(Int -> Difference(128) -> Product(Weight))
+                                -> Total
+                            * Weight
+                                -> Product(128)
+                                -> Weight
+                        )
+                }
+            )
+        }
+    )
+}

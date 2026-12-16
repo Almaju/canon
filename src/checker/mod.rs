@@ -1195,6 +1195,48 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
     }
 }
 
+/// What `canonc` compiles for a loaded program: the text of every
+/// declaration the entry reaches, as written, in load order, each once.
+/// A type the program declares hides a dependency's of the same name.
+pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
+    let pruned = prune_to_reachable(&loaded.module, loaded.entry_items_start);
+    let local: HashSet<u32> = loaded
+        .local_sources
+        .iter()
+        .map(|s| crate::loader::file_id_of(&s.path))
+        .collect();
+    let owned: HashSet<&str> = pruned
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(t) if local.contains(&t.span.file) => Some(t.name.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut seen = HashSet::new();
+    let mut out = String::new();
+    for item in &pruned.items {
+        let span = match item {
+            Item::Function(f) => f.span,
+            Item::TypeDef(t)
+                if !local.contains(&t.span.file)
+                    && owned.contains(t.name.name.rsplit('.').next().unwrap_or_default()) =>
+            {
+                continue;
+            }
+            Item::TypeDef(t) => t.span,
+        };
+        let Some(text) = loaded.texts.get(&span.file) else {
+            continue;
+        };
+        if span.end > span.start && seen.insert((span.file, span.start)) {
+            out.push_str(&text[span.start..span.end]);
+            out.push_str("\n\n");
+        }
+    }
+    out
+}
+
 /// The reachability key of an item and the set of names it references.
 /// Shared shape with `lint_dead_code`'s inline collection.
 fn item_refs(item: &Item) -> (String, HashSet<String>) {

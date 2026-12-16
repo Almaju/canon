@@ -9,19 +9,19 @@ Search = Hunting + Typedef
 Seen = Option<Typedef>
 
 Items * Named => Declared {
-    Items -> Seen(Named) -> (
-        * None {
-            Named -> Stem -> (
-                * "Err" { Named -> Prelude }
-                * "From" { Named -> Prelude }
-                * "Ok" { Named -> Prelude }
-                * "Option" { Named -> Prelude }
-                * "Program" { Named -> Prelude }
-                * "To" { Named -> Prelude }
-                * String { None() }
+    Named -> Stem -> (
+        * "Err" { Named -> Prelude }
+        * "From" { Named -> Prelude }
+        * "Ok" { Named -> Prelude }
+        * "Option" { Named -> Prelude }
+        * "Program" { Named -> Prelude }
+        * "To" { Named -> Prelude }
+        * String {
+            Items -> Seen(Named) -> (
+                * None { None() }
+                * Some<Typedef> { Typedef -> Specialized(Named) -> Some }
             )
         }
-        * Some<Typedef> { Typedef -> Specialized(Named) -> Some }
     )
 }
 

@@ -24,13 +24,15 @@ const PINNED: &[&str] = &[
     // canonc's code builders give back new bytes built from the code they
     // were handed (a value parked, a section framed, a vector counted),
     // and its string pool threads its search tree through result
-    // newtypes, and its tail-call pass marks the last calls of a body. It
+    // newtypes, its tail-call pass marks the last calls of a body, and its
+    // pruning stubs the bodies the entry never calls. It
     // compiles itself, so it spells commands the message way only once it
     // can compile them.
     "canonc/src/compiled.can: Code * Named * Scope => Stored",
     "canonc/src/emitted.can: Code * Section => Framed",
     "canonc/src/emitted.can: Code => Counted",
     "canonc/src/pool.can: Address * Gathered * Pool * Shelf => Stocked",
+    "canonc/src/pruned.can: Bodies * Gathered * Live => Stubbed",
     "canonc/src/pool.can: Address * Literal * Shelf => Placed",
     "canonc/src/tailed.can: Body => Tailed",
     "canonc/src/tailed.can: Expr => Ending",

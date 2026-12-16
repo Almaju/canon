@@ -1,6 +1,6 @@
 Assembled = Assembly + Failure
 
-Assembly = Bodies * Count * Exported * Exports * Functypes
+Assembly = Bodies * Count * Exported * Exports * Functypes * Laments
 
 Bodies = List<Code>
 
@@ -44,6 +44,8 @@ Indices = Code
 
 Laid = Emitted
 
+Laments = List<String>
+
 Launch = Code
 
 Octets = Code
@@ -68,9 +70,9 @@ Inputs => Arity {
     )
 }
 
-Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => Assembled {
+Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * Shelf => Assembled {
     Items -> At(Gathered) -> (
-        * None { Bodies -> Assembly(Count * Exported * Exports * Functypes) -> Assembled }
+        * None { Bodies -> Assembly(Count * Exported * Exports * Functypes * Laments) -> Assembled }
         * Some<Item> {
             Item -> (
                 * Arrow {
@@ -86,40 +88,39 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
                                         -> Sum(1)
                                         -> Gathered
                                     * Items
+                                    * Laments
                                     * Shelf
                                 )
                         }
                         * True {
-                            Arrow.Body
-                                -> Tailed
-                                -> Body
-                                -> Compiled(
-                                    Arrow.Inputs
-                                        -> Bindings(Gathered(1) * Items * Params(0))
-                                        -> Scope(
-                                            Items
-                                            * List(127) -> Locals
-                                            * Arrow.Inputs
-                                                -> Breadth(Gathered(1) * Items)
-                                                -> Params
-                                            * Shelf
-                                            * Arrow.Type.Named -> Yields
-                                        )
-                                ) -> (
-                                * Failure {
-                                    Failure -> Substring(From(1) * To(1)) -> Eq("~") -> (
-                                        * False {
-                                            Failure(`{Arrow.Type.Named}: {Failure}`) -> Assembled
-                                        }
-                                        * True { Failure -> Assembled }
-                                    )
-                                }
+                            Arrow -> Attempted(Gathered * Items * Shelf) -> Compiled -> (
+                                * Failure { Failure -> Assembled }
                                 * Lowered {
                                     Bodies
                                         -> Joined(List(Lowered -> Function -> Code))
                                         -> Bodies
                                         -> Assembled(
-                                            Count
+                                            Laments
+                                                -> Joined(
+                                                    List(
+                                                        Lowered.Named
+                                                            -> Substring(From(1) * To(1))
+                                                            -> Eq("!") -> (
+                                                            * False => String { "" }
+                                                            * True => String {
+                                                                Lowered.Named
+                                                                    -> Substring(
+                                                                        From(2)
+                                                                        * Lowered.Named
+                                                                            -> Length
+                                                                            -> To
+                                                                    )
+                                                            }
+                                                        )
+                                                    )
+                                                )
+                                                -> Laments
+                                            * Count
                                                 -> Sum(1)
                                                 -> Count
                                             * Items
@@ -179,7 +180,21 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
                         }
                     )
                 }
-                * Import { Failure("an import: canonc compiles one file") -> Assembled }
+                * Import {
+                    Bodies
+                        -> Assembled(
+                            Count
+                            * Exported
+                            * Exports
+                            * Functypes
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                            * Laments
+                            * Shelf
+                        )
+                }
                 * Signature {
                     Bodies
                         -> Assembled(
@@ -191,6 +206,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
                                 -> Sum(1)
                                 -> Gathered
                             * Items
+                            * Laments
                             * Shelf
                         )
                 }
@@ -205,6 +221,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Shelf => As
                                 -> Sum(1)
                                 -> Gathered
                             * Items
+                            * Laments
                             * Shelf
                         )
                 }
@@ -344,13 +361,19 @@ Data * Items * Shelf => Emitted {
                 -> Functypes
             * Gathered(1)
             * Items
+            * List() -> Laments
             * Shelf
         ) -> (
         * Assembly {
-            Assembly
-                -> Sealed(Data * Items -> Entry(Gathered(1) * Index(29)))
-                -> Wasm
-                -> Emitted
+            Assembly -> Pruned(Items) -> Assembled -> (
+                * Assembly {
+                    Assembly
+                        -> Sealed(Data * Items -> Entry(Gathered(1) * Index(29)))
+                        -> Wasm
+                        -> Emitted
+                }
+                * Failure { Failure -> Emitted }
+            )
         }
         * Failure { Failure -> Emitted }
     )

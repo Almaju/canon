@@ -15,6 +15,9 @@
 //!
 //! Drop a `.can` file in the directory to extend the corpus.
 //!
+//! `canonc` compiles what the host hands it: the text of every declaration
+//! the program reaches, the prelude's included (`reachable_source`).
+//!
 //! `canonc` also meets the `tests/runtime` programs: it may refuse one,
 //! but one it accepts must print the golden output.
 
@@ -36,10 +39,22 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// What `canonc` computes for the program's `answer`, rendered the way
-/// `Print` renders it — or why it could not.
+/// `Print` renders it — or why it could not. `canonc` is handed what the
+/// host gives it: every declaration the program reaches, prelude included.
 fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<String, String> {
+    let loaded = canon::loader::load_module(path).map_err(|e| format!("load: {e:?}"))?;
+    let whole = scratch(&format!(
+        "{}-{}.whole.can",
+        path.parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy(),
+        path.file_stem().unwrap().to_string_lossy()
+    ));
+    fs::write(&whole, canon::checker::reachable_source(&loaded)).expect("write the whole source");
     let out = canon()
-        .args(["run", "canonc", path.to_str().expect("utf-8 path")])
+        .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run canonc");
     if !out.status.success() {
@@ -203,8 +218,13 @@ fn canonc_agrees_with_the_reference_compiler() {
         let source = fs::read_to_string(path).expect("read program");
         let is_string = source.contains("Answer = String");
         let is_program = source.contains("=> Program");
+        // A folder of its own: the loader reads a file's siblings.
+        let mut alone = scratch(&format!("canonc-{name}"));
+        fs::create_dir_all(&alone).expect("create the program's folder");
+        alone.push(&name);
+        fs::write(&alone, &source).expect("write source");
         match (
-            canonc_answer(path, is_string, is_program),
+            canonc_answer(&alone, is_string, is_program),
             reference_answer(&name, &source, is_program),
         ) {
             (Ok(ours), Ok(theirs)) if ours == theirs => {}
@@ -226,7 +246,7 @@ fn canonc_agrees_with_the_reference_compiler() {
 /// How many `tests/runtime` programs `canonc` must at least accept: raise
 /// it as `canonc` grows, so a regression that makes it refuse more is
 /// caught too.
-const RUNTIME_PROGRAMS_ACCEPTED: usize = 72;
+const RUNTIME_PROGRAMS_ACCEPTED: usize = 83;
 
 /// `canonc` may refuse a `tests/runtime` program (generics, the prelude,
 /// imports are still beyond it), but one it accepts must print the golden

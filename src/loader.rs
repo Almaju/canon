@@ -441,6 +441,8 @@ pub struct LoadResult {
     /// they ship with the compiler and aren't the user's responsibility
     /// to format. The entry file is always the first element.
     pub local_sources: Vec<LoadedSource>,
+    /// The text of every file loaded, local or not, by file id.
+    pub texts: HashMap<u32, String>,
     /// Errors from the generic-instantiation pass (`monomorph::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
@@ -462,6 +464,9 @@ pub struct LoadedSource {
 }
 
 struct LoadCtx {
+    /// The text of every file loaded, by file id: the local ones, the
+    /// bundled ones, and the JSON codecs `derive` writes.
+    texts: HashMap<u32, String>,
     seen: HashSet<PathBuf>,
     /// Deduplicates bundled imports so a single package is loaded once even
     /// when multiple files transitively reference it. Keyed by absolute
@@ -662,6 +667,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         deps_decls: None,
         unnamed_decls: Vec::new(),
         local_decls: None,
+        texts: HashMap::new(),
         local_sources: vec![LoadedSource {
             path: path.to_path_buf(),
             source: source.to_string(),
@@ -675,6 +681,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         local_name: local_package_name(path.parent().unwrap_or_else(|| Path::new(""))),
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
+    ctx.texts.insert(file_id_of(path), source.to_string());
     let mut entry_items_start = load_entry_source(source, dir, &mut ctx, file_id_of(path))?;
     derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
@@ -695,6 +702,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         module,
         entry_items_start,
         local_sources: ctx.local_sources,
+        texts: ctx.texts,
         expand_errors,
     })
 }
@@ -732,6 +740,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         deps_decls: None,
         unnamed_decls: Vec::new(),
         local_decls: None,
+        texts: HashMap::new(),
         local_sources: Vec::new(),
         local_root: dir.to_path_buf(),
         local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
@@ -744,6 +753,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         span: Span::default(),
     })?;
     ctx.seen.insert(canonical.to_path_buf());
+    ctx.texts.insert(file_id_of(&canonical), source.clone());
     ctx.local_sources.push(LoadedSource {
         path: canonical.to_path_buf(),
         source: source.clone(),
@@ -774,6 +784,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         module,
         entry_items_start,
         local_sources: ctx.local_sources,
+        texts: ctx.texts,
         expand_errors,
     })
 }
@@ -850,7 +861,10 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     for reader in derived {
         let file = ctx.files[reader.type_index];
         let home = ctx.homes[reader.type_index].clone();
-        let mut scanner = Scanner::in_file(&reader.source, file);
+        let path = crate::error::file_path(file).unwrap_or_default();
+        let text = crate::error::file_id(&format!("{path} (derived {})", reader.type_index));
+        ctx.texts.insert(text, reader.source.clone());
+        let mut scanner = Scanner::in_file(&reader.source, text);
         let mut module = Parser::new(scanner.scan_tokens()?).parse()?;
         resolve_new_syntax(&mut module);
         ctx.extend_items(module.items, home, file);
@@ -2154,6 +2168,7 @@ pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
         .map(|root| root.join("bindgen"))
         .and_then(|p| p.canonicalize().ok());
     let mut ctx = LoadCtx {
+        texts: HashMap::new(),
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
@@ -2399,6 +2414,7 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     } else {
         raw
     };
+    ctx.texts.insert(file_id_of(&canonical), source.clone());
     ctx.local_sources.push(LoadedSource {
         path: canonical.clone(),
         source: source.clone(),
@@ -2633,6 +2649,7 @@ fn load_bundled_source(
     let (imports, other_items) = parsed_bundled_items(current)?;
     let home = bundled_home(pkg, current);
     let file = bundled_file_id(current);
+    ctx.texts.insert(file, current.source.to_string());
     register_defined_names(&other_items, ctx, &home);
     // Stdlib files render through `-> String` too (`web/html.can`'s
     // escaping, `time/now.can`'s padding) — the same prelude rule
