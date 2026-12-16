@@ -1,0 +1,17 @@
+Failure = Missing + Seconds
+
+Report = String
+
+Seconds = Int
+
+Int => Result<Report, Failure> {
+    Int -> Gt(5) -> (
+        * False { Report(`waited {Int}s`) -> Ok }
+        * True { Int -> Seconds -> Err }
+    )
+}
+
+Unit => Program {
+    Report(2)? -> Print
+    Ok()
+}

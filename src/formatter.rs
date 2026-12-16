@@ -379,9 +379,15 @@ fn canon_expr(e: &Expr) -> Expr {
             span: *span,
         },
 
-        Expr::Try { inner, exits, span } => Expr::Try {
+        Expr::Try {
+            inner,
+            exits,
+            converted,
+            span,
+        } => Expr::Try {
             inner: Box::new(canon_expr(inner)),
             exits: exits.clone(),
+            converted: converted.clone(),
             span: *span,
         },
 

@@ -369,6 +369,12 @@ return value. Which is which is read off the types, never off names —
   `None` leaves an `Even`-returning declaration as `False()`, so a
   lookup chain stays flat where it would otherwise nest a dispatch per
   step.
+- **A payload the return type holds as another type leaves through the
+  constructor between them**, when the variants that leave as they are
+  would let more than one continue: with `Error => String`, an
+  `Err<Error>` leaves `Unit => Program` as `Err<String>`. A declaration
+  returning `Result<Notes, Error>` still lets `Ok<Execute>` continue,
+  whatever `Execute => Notes` there is.
 - **Exactly one variant continues.** When the return type can receive
   all but one, that one continues. When it can receive every variant,
   the next step decides: the one variant whose payload it takes

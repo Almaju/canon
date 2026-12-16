@@ -38,6 +38,10 @@ struct Variant {
     payload: Option<TypeExpr>,
 }
 
+/// The variants a `?` lets leave, and those of them a constructor
+/// carries into the return type (`Expr::Try`'s `exits`, `converted`).
+type Plan = (Vec<String>, Vec<(String, String)>);
+
 /// What the value of a `?` flows into next.
 #[derive(Clone)]
 enum Next {
@@ -124,14 +128,20 @@ impl Planner<'_> {
 
     fn expr(&mut self, expr: &mut Expr, next: Next, ret: &TypeExpr) {
         match expr {
-            Expr::Try { inner, exits, span } => {
+            Expr::Try {
+                inner,
+                exits,
+                converted,
+                span,
+            } => {
                 if self.in_lambda {
                     self.error(
                         "`?` cannot leave a lambda: dispatch on the value instead".to_string(),
                         *span,
                     );
-                } else if let Some(planned) = self.decide(inner, &next, ret, *span) {
+                } else if let Some((planned, through)) = self.decide(inner, &next, ret, *span) {
                     *exits = planned;
+                    *converted = through;
                 }
                 self.expr(inner, Next::Operand, ret);
             }
@@ -215,7 +225,7 @@ impl Planner<'_> {
         next: &Next,
         ret: &TypeExpr,
         span: Span,
-    ) -> Option<Vec<String>> {
+    ) -> Option<Plan> {
         let ty = self.type_of(inner);
         let Some(variants) = ty.as_ref().and_then(|t| self.variants_of(t)) else {
             let shown = ty
@@ -229,10 +239,28 @@ impl Planner<'_> {
             return None;
         };
         let receiving = self.variants_of(ret).unwrap_or_default();
-        let exits: Vec<bool> = variants
+        let through: Vec<Option<String>> = variants
             .iter()
-            .map(|v| self.receives(&receiving, v) || self.converts(v, ret))
+            .map(|v| self.constructed_as(&receiving, v))
             .collect();
+        let leaves = |convert: bool| -> Vec<bool> {
+            variants
+                .iter()
+                .zip(&through)
+                .map(|(v, t)| {
+                    self.receives(&receiving, v)
+                        || self.converts(v, ret)
+                        || (convert && t.is_some())
+                })
+                .collect()
+        };
+        // A constructor carries a payload out only where the variants
+        // the return type receives as they are leave more than one
+        // behind: `Ok<Execute>` keeps continuing in a declaration
+        // returning `Result<Notes, Error>`, `Execute => Notes` or not.
+        let plain = leaves(false);
+        let convert = plain.iter().filter(|e| !**e).count() > 1;
+        let exits = if convert { leaves(true) } else { plain };
         let staying: Vec<&Variant> = variants
             .iter()
             .zip(&exits)
@@ -265,10 +293,25 @@ impl Planner<'_> {
             }
             many => {
                 let names: Vec<String> = many.iter().map(|v| format!("`{}`", v.name)).collect();
+                // A same-named variant whose payload only a constructor
+                // could carry over names the constructor to declare.
+                let remedy = many
+                    .iter()
+                    .find_map(|v| {
+                        let p = type_expr_canonical(v.payload.as_ref()?);
+                        let r = receiving.iter().find(|r| r.name == v.name)?;
+                        let q = type_expr_canonical(r.payload.as_ref()?);
+                        Some(format!(
+                            "declare `{p} => {q}` to let `{}<{p}>` leave as `{}<{q}>`, or \
+                             dispatch on the value instead",
+                            v.name, v.name
+                        ))
+                    })
+                    .unwrap_or_else(|| "dispatch on the value instead".to_string());
                 self.error(
                     format!(
                         "`?` on `{}` lets exactly one variant continue, but `{ret_shown}` can \
-                         receive none of {} — dispatch on the value instead",
+                         receive none of {}: {remedy}",
                         type_expr_canonical(ty.as_ref()?),
                         names.join(", ")
                     ),
@@ -277,13 +320,20 @@ impl Planner<'_> {
                 return None;
             }
         };
-        Some(
+        let converted = variants
+            .iter()
+            .zip(through)
+            .filter(|(v, _)| convert && v.name != continuing && !self.receives(&receiving, v))
+            .filter_map(|(v, t)| Some((v.name.clone(), t?)))
+            .collect();
+        Some((
             variants
                 .into_iter()
                 .filter(|v| v.name != continuing)
                 .map(|v| v.name)
                 .collect(),
-        )
+            converted,
+        ))
     }
 
     fn error(&mut self, message: String, span: Span) {
@@ -471,6 +521,24 @@ impl Planner<'_> {
                     .get(&(v.name.clone(), r.to_string()))
                     .is_some_and(|sig| sig.arity == 0)
             })
+    }
+
+    /// The type a constructor carries `v`'s payload into, when the
+    /// return type's same-named variant holds a payload `v`'s doesn't
+    /// reach but a declared constructor builds from it (`Err<Error>`
+    /// into `Err<String>` through `Error => String`).
+    fn constructed_as(&self, receiving: &[Variant], v: &Variant) -> Option<String> {
+        let p = type_expr_canonical(v.payload.as_ref()?);
+        receiving.iter().find_map(|r| {
+            let q = type_expr_canonical(r.payload.as_ref()?);
+            (r.name == v.name
+                && self
+                    .symbols
+                    .methods
+                    .get(&(p.clone(), q.clone()))
+                    .is_some_and(|sig| sig.arity == 0))
+            .then_some(q)
+        })
     }
 
     /// `p` is `q`, or reaches it along its alias chain (`IoError` →

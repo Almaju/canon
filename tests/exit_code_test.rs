@@ -212,4 +212,50 @@ fn a_result_entry_fails_on_err() {
         String::from_utf8_lossy(&out.stdout).trim(),
         "start\nended badly"
     );
+
+    // An error of its own type leaves through the `String` constructor
+    // the program declares for it.
+    let typed_err = workdir.join("typed_err.can");
+    std::fs::write(
+        &typed_err,
+        r#"Failure = Missing + Seconds
+
+Report = String
+
+Seconds = Int
+
+Int => Result<Report, Failure> {
+    Int -> Gt(5) -> (
+        * False { Report(`waited {Int}s`) -> Ok }
+        * True { Int -> Seconds -> Err }
+    )
+}
+
+Failure => String {
+    Failure -> (
+        * Missing { "missing" }
+        * Seconds { `timed out after {Seconds}s` }
+    )
+}
+
+Unit => Program {
+    Report(2)? -> Print
+    Report(9)? -> Print
+    Ok()
+}
+"#,
+    )
+    .unwrap();
+    let out = Command::new(&canon_bin)
+        .arg("run")
+        .arg(&typed_err)
+        .output()
+        .expect("canon run spawns");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "waited 2s\ntimed out after 9s",
+        "stderr:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(out.status.code(), Some(1), "a typed Err exits 1");
 }

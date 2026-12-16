@@ -216,6 +216,12 @@ pub enum Expr {
         /// types (the one variant not listed continues). Empty until
         /// that pass runs.
         exits: Vec<String>,
+        /// The leaving variants whose payload a constructor carries into
+        /// the return type's same-named variant (`Err<Error>` leaves
+        /// `Program` as `Err<String>` through `Error => String`): each
+        /// variant with the type it is constructed as. Set by the same
+        /// pass as `exits`.
+        converted: Vec<(String, String)>,
         span: Span,
     },
     Lambda {
