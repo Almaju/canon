@@ -68,7 +68,7 @@ Binding * Items => Assigned {
 
 Arrow * Code * Lowered * Scope => Filtering {
     Arrow.Inputs -> First -> (
-        * None { Failure("a Filtered lambda without an input") -> Filtering }
+        * None { Failure("a Filter lambda without an input") -> Filtering }
         * Some<Type> {
             Code
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
@@ -185,16 +185,18 @@ Local => Held {
 Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
     Arrow.Body
         -> Compiled(
-            Arrow.Inputs
-                -> Bindings(
-                    Gathered(1)
-                    * Scope.Items
-                    * Scope.Params
-                        -> Sum(Scope.Locals -> Length)
-                        -> Sum(5)
-                        -> Params
+            Scope.Bindings
+                -> Joined(
+                    Arrow.Inputs
+                        -> Bindings(
+                            Gathered(1)
+                            * Scope.Items
+                            * Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Sum(5)
+                                -> Params
+                        )
                 )
-                -> Joined(Scope.Bindings)
                 -> Bindings
                 -> Scope(
                     Scope.Items
@@ -207,9 +209,9 @@ Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
         * Failure { Failure -> Iterated }
         * Lowered {
             Type.Named -> (
-                * "Filtered" { Arrow -> Filtering(Code * Lowered * Scope) }
+                * "Filter" { Arrow -> Filtering(Code * Lowered * Scope) }
                 * "Folded" { Arrow -> Folding(Code * Lowered * Scope * Seeded) }
-                * "Mapped" { Arrow -> Mapping(Code * Lowered * Scope) }
+                * "List" { Arrow -> Mapping(Code * Lowered * Scope) }
                 * String { Failure(`a lambda handed to {Type.Named}`) -> Iterated }
             )
         }
@@ -221,16 +223,16 @@ Arguments => Lambda {
         * None { None() }
         * Some<Expr> {
             Expr.Operand -> (
-                * Array { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Array { Arguments -> Skip(1) -> Arguments -> Lambda }
                 * Arrow { Arrow -> Some }
-                * Call { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Decimal { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Markup { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Number { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Object { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Quoted { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Template { Arguments -> Skipped(1) -> Arguments -> Lambda }
-                * Word { Arguments -> Skipped(1) -> Arguments -> Lambda }
+                * Call { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Decimal { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Markup { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Number { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Object { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Quoted { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Template { Arguments -> Skip(1) -> Arguments -> Lambda }
+                * Word { Arguments -> Skip(1) -> Arguments -> Lambda }
             )
         }
     )
@@ -292,7 +294,7 @@ Arguments * Arrow * Code * Scope * Type => Looped {
 
 Arrow * Code * Lowered * Scope => Mapping {
     Arrow.Inputs -> First -> (
-        * None { Failure("a Mapped lambda without an input") -> Mapping }
+        * None { Failure("a List lambda without an input") -> Mapping }
         * Some<Type> {
             Code
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
@@ -373,7 +375,7 @@ Arguments => Seed {
         * Some<Expr> {
             Expr.Operand -> (
                 * Array { Expr -> Some }
-                * Arrow { Arguments -> Skipped(1) -> Arguments -> Seed }
+                * Arrow { Arguments -> Skip(1) -> Arguments -> Seed }
                 * Call { Expr -> Some }
                 * Decimal { Expr -> Some }
                 * Markup { Expr -> Some }

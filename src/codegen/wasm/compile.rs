@@ -1746,9 +1746,10 @@ impl<'m> WasmGen<'m> {
     /// is 8 bytes, so only the *type* of the result differs, and it is
     /// recovered from the receiver's syntax: a `List(…)` literal's first
     /// element, a named list type resolved through `type_defs` (`Args =
-    /// List<String>`, `Todos = List<Todo>`), a `Mapped` lambda's return
-    /// type, or the receiver of a transform that keeps the element type
-    /// (`Filtered`, `Taken`, `Appended`, `Joined`).
+    /// List<String>`, `Todos = List<Todo>`), a `List((T) => U {…})`
+    /// lambda's return type (through the `Built#n` its specialized
+    /// constructor builds), or the receiver of a command that keeps the
+    /// element type (`Filter`, `Take`, `Append`, `Joined`, …).
     pub(super) fn list_elem_name(&self, receiver: &Expr) -> Option<String> {
         if let Expr::Constructor { name, args, .. } = receiver {
             if name.name == "List" {
@@ -1770,20 +1771,17 @@ impl<'m> WasmGen<'m> {
         if let Expr::MethodCall {
             receiver: inner,
             method,
-            args,
             ..
         } = receiver
         {
             match method.name.as_str() {
-                "Mapped" => {
-                    if let Some(Expr::Lambda { return_ty, .. }) = args.first() {
-                        return named_type_name(return_ty);
-                    }
-                }
-                "Filtered" | "Taken" | "Skipped" | "Reversed" | "Sorted" | "Appended"
-                | "Joined" => {
+                // A command keeps its receiver's type: the builtins, and
+                // one whose message is a lambda (`Filter`, specialized
+                // into a `Lambda#n` method).
+                "Take" | "Skip" | "Reverse" | "Sort" | "Append" | "Joined" => {
                     return self.list_elem_name(inner);
                 }
+                name if name.starts_with("Lambda#") => return self.list_elem_name(inner),
                 "Lines" | "Split" => return Some("String".into()),
                 _ => {}
             }
@@ -2799,12 +2797,12 @@ impl<'m> WasmGen<'m> {
             &[ValType::I32; 2],
         );
         let list_concat_ty = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32; 2]);
-        // Reserve the loop block type used by `compile_list_map` /
-        // `compile_list_filter` (see `list_loop_trio_ty`):
+        // Reserve the loop block type of the fold and stream loops
+        // (see `list_loop_trio_ty`):
         // `(src, dst, remaining) -> (src, dst, remaining)`, all i32.
         // Block types must exist in the type section, which is emitted
         // before any user function body is compiled.
-        let _list_map_loop_ty = self.get_or_add_wasm_type(
+        let _list_loop_ty = self.get_or_add_wasm_type(
             &[ValType::I32, ValType::I32, ValType::I32],
             &[ValType::I32, ValType::I32, ValType::I32],
         );

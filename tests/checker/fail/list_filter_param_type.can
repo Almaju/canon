@@ -1,0 +1,7 @@
+Unit => Program {
+    List("a" * "bb")
+        -> Filter((Int) => Bool { Int -> Gt(1) })
+        -> Length
+        -> Print
+    Ok()
+}

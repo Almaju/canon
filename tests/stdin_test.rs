@@ -45,7 +45,7 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
 }
 
 const LINES: &str = "Unit => Program {
-    Stdin()? -> String -> Lines -> Sorted -> First -> (
+    Stdin()? -> String -> Lines -> Sort -> First -> (
         * None => Unit { \"empty\" -> Print }
         * Some<String> => Unit { String -> Print }
     )
@@ -98,7 +98,7 @@ const UPPER: &str = "Unit => Program {
 ";
 
 const FIRST_CHUNK: &str = "Unit => Program {
-    Stdin()? -> Taken(1) -> First -> (
+    Stdin()? -> Take(1) -> First -> (
         * None => Unit { \"none\" -> Print }
         * Some<String> => Unit { String -> Print }
     )

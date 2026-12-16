@@ -23,10 +23,10 @@ Code => Hexed {
         }
         * Int {
             Code
-                -> Taken(Int -> Quotient(2))
+                -> Take(Int -> Quotient(2))
                 -> Code
                 -> Hexed
-                -> Joined(Code -> Skipped(Int -> Quotient(2)) -> Code -> Hexed)
+                -> Joined(Code -> Skip(Int -> Quotient(2)) -> Code -> Hexed)
         }
     )
 }

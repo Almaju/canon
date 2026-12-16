@@ -337,10 +337,10 @@ Pool => Data {
         }
         * Int {
             Pool
-                -> Taken(Int -> Quotient(2))
+                -> Take(Int -> Quotient(2))
                 -> Pool
                 -> Data
-                -> Joined(Pool -> Skipped(Int -> Quotient(2)) -> Pool -> Data)
+                -> Joined(Pool -> Skip(Int -> Quotient(2)) -> Pool -> Data)
         }
     )
 }
@@ -446,10 +446,10 @@ Bodies => Flat {
         }
         * Int {
             Bodies
-                -> Taken(Int -> Quotient(2))
+                -> Take(Int -> Quotient(2))
                 -> Bodies
                 -> Flat
-                -> Joined(Bodies -> Skipped(Int -> Quotient(2)) -> Bodies -> Flat)
+                -> Joined(Bodies -> Skip(Int -> Quotient(2)) -> Bodies -> Flat)
         }
     )
 }

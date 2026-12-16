@@ -1,17 +1,17 @@
 Unit => Program {
     List(1 * 2 * 3)
-        -> Taken(2)
+        -> Take(2)
         -> Length
         -> Print
     List(1 * 2 * 3)
-        -> Taken(9)
+        -> Take(9)
         -> Length
         -> Print
     List(1 * 2 * 3)
-        -> Taken(0)
+        -> Take(0)
         -> Length
         -> Print
-    List(1 * 2 * 3) -> Taken(2) -> At(2) -> (
+    List(1 * 2 * 3) -> Take(2) -> At(2) -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> Print }
     )

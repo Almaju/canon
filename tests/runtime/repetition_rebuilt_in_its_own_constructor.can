@@ -31,7 +31,7 @@ Unit => Program {
         -> Text
         -> Print
     List(5 * 6)
-        -> Folded(List(7) -> Digits * (Digits * Int) => Digits { Digits -> Appended(Int) })
+        -> Folded(List(7) -> Digits * (Digits * Int) => Digits { Digits -> Append(Int) })
         -> Text
         -> Print
     Ok()

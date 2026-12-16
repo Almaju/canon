@@ -1250,7 +1250,36 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
 /// declaration the entry reaches, as written, in load order, each once.
 /// A type the program declares hides a dependency's of the same name.
 pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
-    let pruned = prune_to_reachable(&loaded.module, loaded.entry_items_start);
+    // A declaration taking a function type (the prelude's `Filter`, its
+    // `List` over a lambda) is one `canonc` lowers itself, as a loop.
+    let functions: HashSet<&str> = loaded
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(t) if matches!(t.body, TypeExpr::Function { .. }) => {
+                Some(t.name.name.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    let mut module = loaded.module.clone();
+    let mut start = loaded.entry_items_start;
+    let mut index = 0;
+    module.items.retain(|item| {
+        let keep = match item {
+            Item::TypeDef(t) => !functions.contains(t.name.name.as_str()),
+            Item::Function(f) => !f.params.iter().any(|p| {
+                matches!(&p.ty, TypeExpr::Named { name, .. } if functions.contains(name.as_str()))
+            }) && !f.receiver.as_ref().is_some_and(|r| functions.contains(r.name.as_str())),
+        };
+        if !keep && index < loaded.entry_items_start {
+            start -= 1;
+        }
+        index += 1;
+        keep
+    });
+    let pruned = prune_to_reachable(&module, start);
     let local: HashSet<u32> = loaded
         .local_sources
         .iter()
@@ -1873,6 +1902,7 @@ fn check_self_constructor_signature(
     let is_self_ty = |name: &str, generics: &[TypeExpr]| {
         name == receiver_name
             && (generics.is_empty()
+                || name == "List"
                 || generics.iter().all(|g| {
                     matches!(g, TypeExpr::Named { name, generics: inner, .. }
                         if generic_names.contains(name.as_str()) && inner.is_empty())
@@ -3723,6 +3753,17 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // reporting that again would only echo the first error.
             let receiver_reported = errors.len() > errors_before_receiver;
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
+            if check_lambda_element(
+                receiver,
+                &recv_ty,
+                &method.name,
+                args,
+                symbols,
+                *span,
+                errors,
+            ) {
+                return;
+            }
             // Applying a function-typed input: the value piped in is its
             // first input, the arguments the rest.
             if let Some(inputs) = symbols.function_inputs.get(&method.name) {
@@ -3807,8 +3848,20 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // A command is reached through its message, never through the
             // type it returns: `map -> Map(Insert(…))` spells the same
             // call a second way.
+            let handed: Vec<String> = flatten_product_args(args)
+                .iter()
+                .filter(|a| !matches!(a, Expr::Lambda { .. }))
+                .map(|a| expr_type_name_in_scope(a, symbols))
+                .collect();
             if !args.is_empty()
-                && symbols.messages.keys().any(|(r, _)| r == &method.name)
+                && symbols.messages.keys().any(|(r, m)| {
+                    r == &method.name
+                        && handed.iter().any(|h| {
+                            h == "<unknown>"
+                                || symbols.alias_chain(h).contains(m)
+                                || symbols.alias_chain(m).contains(h)
+                        })
+                })
                 && symbols.alias_chain(&recv_ty).contains(&method.name)
             {
                 errors.push(CanonError::CheckError {
@@ -4581,7 +4634,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
 }
 
 /// The element type a list-typed expression carries, when its syntax
-/// says: a `List(…)` literal's first element, a `Mapped` lambda's return
+/// says: a `List(…)` literal's first element, a `List((T) => U {…})` lambda's return
 /// type, the receiver of a transform that keeps the element type, or a
 /// named list (`Todos = List<Todo>`) reached through the alias chain.
 /// `None` when the checker cannot tell — every check built on it stays
@@ -4600,14 +4653,14 @@ fn list_elem_type(expr: &Expr, symbols: &SymbolTable) -> Option<String> {
             ..
         } if !symbols.methods.keys().any(|(_, m)| m == &method.name) => {
             match crate::ast::builtin_method_alias(&method.name).unwrap_or(&method.name) {
-                "map" => match args.first() {
+                "map" | "List" => match args.first() {
                     Some(Expr::Lambda {
                         return_ty: TypeExpr::Named { name, .. },
                         ..
                     }) => Some(name.clone()),
                     _ => None,
                 },
-                "filter" | "take" | "skip" | "reverse" | "sort" | "append" | "concat"
+                "take" | "skip" | "reverse" | "sort" | "append" | "concat" | "Filter"
                 | "Stream" => list_elem_type(receiver, symbols),
                 "unfold" => {
                     let seed = expr_type_name_in_scope(receiver, symbols);
@@ -4700,6 +4753,43 @@ fn check_list_literal_elements(
             span,
         });
     }
+}
+
+/// A lambda handed to the prelude's list vocabulary (`list -> Filter(…)`,
+/// `list -> List(…)`) takes one element at a time: its input is the
+/// list's element type. Answers whether it reported.
+fn check_lambda_element(
+    receiver: &Expr,
+    recv_ty: &str,
+    method: &str,
+    args: &[Expr],
+    symbols: &SymbolTable,
+    span: Span,
+    errors: &mut Vec<CanonError>,
+) -> bool {
+    let stem = method.split('<').next().unwrap_or(method);
+    let ([Expr::Lambda { params, .. }], "Filter" | "List") = (args, stem) else {
+        return false;
+    };
+    if symbols.resolve_alias(recv_ty) != "List" && !recv_ty.starts_with("List<") {
+        return false;
+    }
+    let ([param], Some(elem)) = (params.as_slice(), list_elem_type(receiver, symbols)) else {
+        return false;
+    };
+    let TypeExpr::Named { name, .. } = &param.ty else {
+        return false;
+    };
+    let wrong = !widens_to(name, &elem, symbols);
+    if wrong {
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "`{stem}` on `List<{elem}>` hands the lambda each element as `{elem}`, not `{name}`"
+            ),
+            span,
+        });
+    }
+    wrong
 }
 
 /// Type-check the argument of a builtin against what the receiver's
@@ -4801,9 +4891,18 @@ fn check_builtin_args(
                 }
             }
         }
+        ("List", "map", _) => {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "a list maps by constructing the new list from it: `list -> List((T) => U {{ … }})`, \
+                     not `{method}`"
+                ),
+                span,
+            });
+        }
         (
-            "List" | "Stream",
-            "map" | "filter",
+            "Stream",
+            "map",
             [Expr::Lambda {
                 params, return_ty, ..
             }],
@@ -4826,18 +4925,6 @@ fn check_builtin_args(
                         errors.push(CanonError::CheckError {
                             message: format!(
                                 "`{method}` on a stream yields `String` chunks; the lambda returns `{name}`"
-                            ),
-                            span,
-                        });
-                    }
-                }
-            }
-            if canonical == "filter" {
-                if let TypeExpr::Named { name, .. } = return_ty {
-                    if symbols.resolve_alias(name) != "Bool" {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "`{method}` keeps the elements its lambda answers `Bool` for; it returns `{name}`"
                             ),
                             span,
                         });
@@ -5342,7 +5429,6 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
                 | ("first", 0)
                 | ("get", 1)
                 | ("map", 1)
-                | ("filter", 1)
                 | ("fold", 2)
                 | ("take", 1)
                 | ("skip", 1)
@@ -6150,7 +6236,7 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "byteAt") => "Option".to_string(),
         ("String", "eq" | "lt") => "Bool".to_string(),
         ("List", "length") => "Int".to_string(),
-        ("List", "map" | "filter" | "take" | "skip" | "reverse" | "sort") => "List".to_string(),
+        ("List", "take" | "skip" | "reverse" | "sort") => "List".to_string(),
         ("List", "first") => "Option".to_string(),
         ("List", "get") => "Option".to_string(),
         ("List", "append" | "concat") => "List".to_string(),

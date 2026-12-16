@@ -1,7 +1,7 @@
 # Loops Without Loops
 
 Canon has no loop keyword. Iteration is either an operation on a
-collection — `Mapped`, `Filtered`, and `Folded` take a lambda, which is
+collection — `List(…)`, `Filter` and `Folded` take a lambda, which is
 the same arrow written inline with its full signature (the whole list
 vocabulary is on the [Builtins](../reference/builtins.md) page) — or
 plain **recursion**, with dispatch supplying the base case.
@@ -37,7 +37,7 @@ Chain => Len {
 
 Unit => Program {
     List(1 * 2 * 3)
-        -> Mapped((Int) => Int { Int -> Product(2) })
+        -> List((Int) => Int { Int -> Product(2) })
         -> Length
         -> Print
     Stop()

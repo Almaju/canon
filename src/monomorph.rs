@@ -483,15 +483,23 @@ impl Expander {
                     .collect();
                 // The message may be the extracted receiver; the value's
                 // input binds the parameters either way.
-                let mut patterns: Vec<TypeExpr> =
-                    schema.params.iter().map(|p| p.ty.clone()).collect();
+                let patterns: Vec<TypeExpr> = schema.params.iter().map(|p| p.ty.clone()).collect();
                 let mut values = vec![value.clone()];
                 if schema.name.name == "Self" {
                     values.push(message.clone());
                 } else {
-                    patterns.retain(|p| head_of(p) != Some(head.as_str()));
+                    // Each input binds from what fills it: the message's
+                    // slot from the message, the other from the value.
+                    values = patterns
+                        .iter()
+                        .map(|p| match head_of(p) == Some(head.as_str()) {
+                            true => message.clone(),
+                            false => value.clone(),
+                        })
+                        .collect();
                 }
-                if let Some(args) = self.bind_from(&params, &patterns, &values, true) {
+                let every = schema.name.name == "Self";
+                if let Some(args) = self.bind_from(&params, &patterns, &values, every) {
                     found = Some((surface.clone(), index, args));
                 }
             }
@@ -1118,9 +1126,8 @@ impl Expander {
                 receiver, method, ..
             } => match method.name.as_str() {
                 "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
-                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" | "Joined" => {
-                    self.static_type(receiver)
-                }
+                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" | "Joined" | "Append"
+                | "Reverse" | "Skip" | "Sort" | "Take" => self.static_type(receiver),
                 name if head_of(&named(name, Vec::new()))
                     .is_some_and(|h| self.messages.contains(h)) =>
                 {

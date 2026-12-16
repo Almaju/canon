@@ -43,9 +43,19 @@ struct Specializer {
     /// The declarations that take a function type, as written.
     takers: Vec<FunctionDef>,
     lifted: Vec<Lifted>,
-    /// `(taker index, the Lambda#n filling each function input)` → done.
-    specialized: HashSet<(usize, Vec<usize>)>,
+    /// `(taker index, the Lambda#n filling each function input)` → the
+    /// `Built#n` a specialized constructor builds, if it builds one.
+    specialized: HashMap<(usize, Vec<usize>), Option<String>>,
     out: Vec<Item>,
+}
+
+/// What a call reached.
+enum Reached {
+    /// A command whose message is the function type: the `Lambda#n`.
+    Message(usize),
+    /// A specialized constructor: the `Built#n` it builds.
+    Built(String),
+    Other,
 }
 
 fn marker(n: usize) -> String {
@@ -128,7 +138,7 @@ pub fn lambdas(module: &Module) -> Module {
             .collect(),
         function_types: function_types.clone(),
         lifted: Vec::new(),
-        specialized: HashSet::new(),
+        specialized: HashMap::new(),
         out: Vec::new(),
     };
     for item in &module.items {
@@ -207,15 +217,19 @@ impl Specializer {
                 let target = method.name.clone();
                 let mut inputs: Vec<&mut Expr> = vec![receiver.as_mut()];
                 inputs.extend(args.iter_mut());
-                if let Some(n) = self.call(&target, inputs) {
+                match self.call(&target, inputs) {
                     // A command whose message is the lambda: the call
                     // pipes into the lambda's own type.
-                    method.name = marker(n);
-                    let built = args.pop().expect("the lambda argument");
-                    *args = match built {
-                        Expr::Constructor { args, .. } => args,
-                        other => vec![other],
-                    };
+                    Some(Reached::Message(n)) => {
+                        method.name = marker(n);
+                        let built = args.pop().expect("the lambda argument");
+                        *args = match built {
+                            Expr::Constructor { args, .. } => args,
+                            other => vec![other],
+                        };
+                    }
+                    Some(Reached::Built(built)) => method.name = built,
+                    Some(Reached::Other) | None => {}
                 }
             }
             Expr::Constructor { name, args, .. } => {
@@ -223,7 +237,9 @@ impl Specializer {
                     self.expr(a, renamed);
                 }
                 let target = name.name.clone();
-                self.call(&target, args.iter_mut().collect());
+                if let Some(Reached::Built(built)) = self.call(&target, args.iter_mut().collect()) {
+                    name.name = built;
+                }
             }
             Expr::Match {
                 scrutinee, arms, ..
@@ -269,9 +285,10 @@ impl Specializer {
     /// A call to `target` with these inputs (already rewritten). When a
     /// declaration taking a function type is what it reaches, lifts the
     /// lambdas among the inputs, swaps each for its `Lambda#n` value and
-    /// specializes the declaration. Answers the `Lambda#n` when the call
-    /// names the function type itself: a command's message.
-    fn call(&mut self, target: &str, mut inputs: Vec<&mut Expr>) -> Option<usize> {
+    /// specializes the declaration. Answers whether it reached one, and
+    /// the `Lambda#n` when the call names the function type itself: a
+    /// command's message.
+    fn call(&mut self, target: &str, mut inputs: Vec<&mut Expr>) -> Option<Reached> {
         // Which `Lambda#n` each input is, lifting a lambda literal.
         let mut filled: Vec<Option<usize>> = Vec::new();
         for input in inputs.iter_mut() {
@@ -302,17 +319,42 @@ impl Specializer {
         if lambdas.is_empty() {
             return None;
         }
-        let taker = self.takers.iter().position(|f| {
+        // How a declaration is reached: 3 by its function-typed message's
+        // name (a command), 2 by its own or its type's name, 1 so but
+        // command-shaped, 0 not at all.
+        // `Filter<T>` and `List`'s `Each<T, Bool>` spell one lambda type
+        // alike, and both build on `List`: a constructor of `List` outranks
+        // a command on it, which instantiation can make `List`'s own
+        // `T = U` copy look like.
+        let rank = |f: &FunctionDef| {
             let inputs = input_types(f);
-            let reaches = f.receiver.as_ref().is_some_and(|r| r.name == target)
-                || f.name.name == target
-                || inputs.iter().any(|n| n == target);
             let wants: Vec<&String> = inputs
                 .iter()
                 .filter_map(|n| self.function_types.get(n))
                 .collect();
-            reaches && wants.len() == lambdas.len() && wants.iter().all(|w| lambdas.contains(w))
-        })?;
+            if wants.len() != lambdas.len() || !wants.iter().all(|w| lambdas.contains(w)) {
+                return 0;
+            }
+            let message = crate::ast::message_shape(f)
+                .map(|(_, m)| m)
+                .filter(|m| self.function_types.contains_key(m));
+            if message.as_deref() == Some(target) {
+                return 3;
+            }
+            let named = f.receiver.as_ref().is_some_and(|r| r.name == target)
+                || f.name.name == target
+                || inputs
+                    .iter()
+                    .any(|n| n == target && self.function_types.contains_key(n));
+            match (named, message) {
+                (false, _) => 0,
+                (true, None) => 2,
+                (true, Some(_)) => 1,
+            }
+        };
+        let taker = (1..=3)
+            .rev()
+            .find_map(|want| self.takers.iter().position(|f| rank(f) == want))?;
         for (input, n) in inputs.iter_mut().zip(filled.iter_mut()) {
             if let Expr::Lambda { .. } = &**input {
                 let lambda = std::mem::replace(*input, ident("Unit", Span::default()));
@@ -322,12 +364,20 @@ impl Specializer {
             }
         }
         let fills: Vec<usize> = filled.iter().flatten().copied().collect();
-        self.specialize(taker, &fills);
+        let built = self.specialize(taker, &fills);
         let taker = &self.takers[taker];
+        // Named by the call, or made one by instantiation: `List<T>` into
+        // `List<U>` with `T = U` reads `List<Int>` back out, a command.
         let message = input_types(taker)
             .iter()
-            .any(|n| n == target && self.function_types.contains_key(n));
-        message.then(|| fills[0])
+            .any(|n| n == target && self.function_types.contains_key(n))
+            || crate::ast::message_shape(taker)
+                .is_some_and(|(_, m)| self.function_types.contains_key(&m));
+        Some(match (message, built) {
+            (true, _) => Reached::Message(fills[0]),
+            (false, Some(built)) => Reached::Built(built),
+            (false, None) => Reached::Other,
+        })
     }
 
     /// Lifts a lambda literal: its type, its constructor, and the value
@@ -429,12 +479,12 @@ impl Specializer {
                 args: Vec::new(),
                 span,
             },
-            1 => Expr::MethodCall {
-                receiver: Box::new(ident(&captured[0], span)),
-                method: Ident { name, span },
+            // Built around its capture, never piped: `steps -> Lambda#0`
+            // would read as the command `Lambda#0` applied to `steps`.
+            1 => Expr::Constructor {
+                name: Ident { name, span },
                 type_args: Vec::new(),
-                args: Vec::new(),
-                piped: true,
+                args: vec![ident(&captured[0], span)],
                 span,
             },
             _ => Expr::Constructor {
@@ -452,11 +502,43 @@ impl Specializer {
 
     /// The copy of a declaration taking function types whose function
     /// inputs are these lambdas, in order.
-    fn specialize(&mut self, taker: usize, fills: &[usize]) {
-        if !self.specialized.insert((taker, fills.to_vec())) {
-            return;
+    fn specialize(&mut self, taker: usize, fills: &[usize]) -> Option<String> {
+        let key = (taker, fills.to_vec());
+        if let Some(built) = self.specialized.get(&key) {
+            return built.clone();
         }
         let mut f = self.takers[taker].clone();
+        // A constructor family selects its member by the first input's
+        // type, which a `Lambda#n` holding one capture erases to: each
+        // specialized constructor builds a type of its own, `Built#n`, a
+        // newtype of what it constructs, so the call names it outright.
+        let built = (f.name.name == "Self" && crate::ast::message_shape(&f).is_none())
+            .then(|| match (&f.receiver, &f.return_ty) {
+                (Some(r), TypeExpr::Named { name, .. }) if *name == r.name => {
+                    Some(f.return_ty.clone())
+                }
+                _ => None,
+            })
+            .flatten()
+            .map(|constructed| {
+                let built = format!("Built#{}", self.specialized.len());
+                self.out.push(Item::TypeDef(TypeDef {
+                    name: Ident {
+                        name: built.clone(),
+                        span: f.span,
+                    },
+                    generic_params: Vec::new(),
+                    body: constructed,
+                    span: f.span,
+                }));
+                f.receiver = Some(Ident {
+                    name: built.clone(),
+                    span: f.span,
+                });
+                f.return_ty = named(&built, f.span);
+                built
+            });
+        self.specialized.insert(key, built.clone());
         let mut renamed: HashMap<String, usize> = HashMap::new();
         let mut next = fills.iter();
         if f.name.name != "Self" {
@@ -477,6 +559,7 @@ impl Specializer {
         }
         self.block(&mut f.body, &renamed);
         self.out.push(Item::Function(f));
+        built
     }
 }
 

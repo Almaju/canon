@@ -9,7 +9,7 @@ Threshold = Int
             * (List<T> * T) => List<T> {
                 T -> Keep -> (
                     * False { List }
-                    * True { List -> Appended(T) }
+                    * True { List -> Append(T) }
                 )
             }
         )

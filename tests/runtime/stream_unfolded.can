@@ -30,7 +30,7 @@ Unit => Program {
                     -> Some
             }
         )
-        -> Taken(5)
+        -> Take(5)
         -> String
         -> Print
     Rest("abc")

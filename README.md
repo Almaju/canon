@@ -18,7 +18,7 @@ pushes a value through them (`->`):
 ```
 Unit => Program {
     List(1 * 2 * 3)
-        -> Mapped((Int) => Int { Int -> Product(2) })
+        -> List((Int) => Int { Int -> Product(2) })
         -> Length
         -> Print
 }

@@ -12,6 +12,6 @@ Unit => Answer {
 
 Limit => Kept {
     List(10 * 20 * 5)
-        -> Filtered((Int) => Bool { Int -> Lt(Limit) })
+        -> Filter((Int) => Bool { Int -> Lt(Limit) })
         -> Length
 }

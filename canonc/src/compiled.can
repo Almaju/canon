@@ -315,9 +315,9 @@ Rooted * Scope * Type => Builtin {
                 * "First" { List(66 * 1 * 16 * 18) -> Op(Named("Option")) -> Some }
                 * "Joined" { List(16 * 24) -> Op(Named("")) -> Some }
                 * "Length" { List(40 * 2 * 0 * 173) -> Op(Named("Int")) -> Some }
-                * "Reversed" { List(16 * 23) -> Op(Named("")) -> Some }
-                * "Skipped" { List(16 * 21) -> Op(Named("")) -> Some }
-                * "Taken" { List(16 * 22) -> Op(Named("")) -> Some }
+                * "Reverse" { List(16 * 23) -> Op(Named("")) -> Some }
+                * "Skip" { List(16 * 21) -> Op(Named("")) -> Some }
+                * "Take" { List(16 * 22) -> Op(Named("")) -> Some }
                 * String { None() }
             )
         }
@@ -549,12 +549,12 @@ Body * Scope => Compiled {
                                 -> Joined(
                                     Scope.Items
                                         -> Valtypes(Lowered.Named)
-                                        -> Mapped((Int) => Int { 26 })
+                                        -> List((Int) => Int { 26 })
                                 )
                                 -> Before
                                 -> Compiled(
                                     Body
-                                        -> Skipped(1)
+                                        -> Skip(1)
                                         -> Body
                                     * Lowered.Locals
                                         -> Scope(
@@ -704,7 +704,7 @@ Code * Named * Scope * Steps => Compiled {
                                     * Scope.Yields
                                 )
                             * Steps
-                                -> Skipped(1)
+                                -> Skip(1)
                                 -> Steps
                         )
                 }
@@ -806,7 +806,7 @@ Operand * Scope => Compiled {
                                 * Failure { Failure -> Compiled }
                                 * Lowered {
                                     Call.Arguments
-                                        -> Skipped(1)
+                                        -> Skip(1)
                                         -> Arguments
                                         -> Compiled(
                                             Lowered.Code
@@ -862,10 +862,7 @@ Operand * Scope => Compiled {
         }
         * Template { Template -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) }
         * Word {
-            Scope.Bindings
-                -> Reversed
-                -> Bindings
-                -> Looked(Gathered(1) * Word -> String -> Named) -> (
+            Scope.Bindings -> Reverse -> Bindings -> Looked(Gathered(1) * Word -> String -> Named) -> (
                 * None { Failure(`{Word} is not in scope`) -> Compiled }
                 * Some<Binding> {
                     Binding
@@ -1272,7 +1269,7 @@ Applied * Arguments * Op * Scope => Compiled {
                         -> Applied
                         -> Compiled(
                             Arguments
-                                -> Skipped(1)
+                                -> Skip(1)
                                 -> Arguments
                             * Op
                             * Lowered.Locals
@@ -1437,7 +1434,7 @@ Pieces * Prefix * Scope => Compiled {
                 * Failure { Failure -> Compiled }
                 * Lowered {
                     Pieces
-                        -> Skipped(1)
+                        -> Skip(1)
                         -> Pieces
                         -> Compiled(
                             Prefix
@@ -2150,7 +2147,7 @@ Bindings * Typedef * Types => Reading {
     Types
         -> Folded(
             Typedef.Type.Types
-                -> Mapped((Type) => Named { "" })
+                -> List((Type) => Named { "" })
                 -> Actuals
             * (Actuals * Type) => Actuals { Actuals -> Matching(Bindings * Type * Typedef * Types) }
         )
@@ -2218,7 +2215,7 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
 }
 
 Lowerings => Settled {
-    Lowerings -> Reversed -> First -> (
+    Lowerings -> Reverse -> First -> (
         * None { List() }
         * Some<Lowered> { Lowered.Locals }
     )
@@ -2260,12 +2257,12 @@ Bindings * Gathered * Items * Local => Slotted {
 
 Arms * Variants => Specified {
     Arms
-        -> Mapped(
+        -> List(
             (Arm) => Arm {
                 Arm
                     -> Arm(
                         Arm.Patterns
-                            -> Mapped(
+                            -> List(
                                 (Pattern) => Pattern {
                                     Pattern -> (
                                         * Number { Number -> Pattern }
@@ -2299,7 +2296,7 @@ Gathered * Members * Variants => Staying {
 
 Types => Stems {
     Types
-        -> Mapped((Type) => Named { Type.Named -> Stem })
+        -> List((Type) => Named { Type.Named -> Stem })
         -> Formals
 }
 
@@ -2432,14 +2429,14 @@ Local * Patterns * Shelf => Tested {
                         -> Joined(List(81))
                         -> Joined(
                             Patterns
-                                -> Skipped(1)
+                                -> Skip(1)
                                 -> Patterns
                                 -> Tested(Local * Shelf)
                                 -> Length
                                 -> Eq(0) -> (
                                 * False => Code {
                                     Patterns
-                                        -> Skipped(1)
+                                        -> Skip(1)
                                         -> Patterns
                                         -> Tested(Local * Shelf)
                                         -> Joined(List(114))
@@ -2460,14 +2457,14 @@ Local * Patterns * Shelf => Tested {
                         -> Joined(List(16 * 11))
                         -> Joined(
                             Patterns
-                                -> Skipped(1)
+                                -> Skip(1)
                                 -> Patterns
                                 -> Tested(Local * Shelf)
                                 -> Length
                                 -> Eq(0) -> (
                                 * False => Code {
                                     Patterns
-                                        -> Skipped(1)
+                                        -> Skip(1)
                                         -> Patterns
                                         -> Tested(Local * Shelf)
                                         -> Joined(List(114))

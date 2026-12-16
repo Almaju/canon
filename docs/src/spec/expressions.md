@@ -57,7 +57,7 @@ instead of pretending to flow:
 Greeting("hi")                    # not  "hi" -> Greeting
 Name("toto") -> Display          # the construction flows into the next step
 value -> Person(30)              # a computed value pipes; the literal rides
-list -> Mapped(f)                # computed values always pipe
+list -> Take(n)                  # computed values always pipe
 ```
 
 The full rule, case by case:

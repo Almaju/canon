@@ -40,8 +40,8 @@ Int * Todo => RenderedItem {
 Wire => Todos {
     Wire.String
         -> Lines
-        -> Filtered((String) => Bool { String -> Length -> Gt(0) })
-        -> Mapped((String) => Parsed { String -> Line -> Parsed })
+        -> Filter((String) => Bool { String -> Length -> Gt(0) })
+        -> List((String) => Parsed { String -> Line -> Parsed })
         -> Todos
 }
 

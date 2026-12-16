@@ -1,0 +1,14 @@
+Filter<T> = (T) => Bool
+
+<T>(Filter<T> * List<T>) => List<T> {
+    List
+        -> Folded(
+            List()
+            * (List<T> * T) => List<T> {
+                T -> Filter -> (
+                    * False { List }
+                    * True { List -> Append(T) }
+                )
+            }
+        )
+}

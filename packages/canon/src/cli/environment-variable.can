@@ -8,7 +8,7 @@ GetEnvironmentItem => EnvironmentVariable {
 
 String => Option<EnvironmentVariable> {
     GetEnvironment()
-        -> Filtered(
+        -> Filter(
             (GetEnvironmentItem) => Bool {
                 GetEnvironmentItem
                     -> EnvironmentVariableName

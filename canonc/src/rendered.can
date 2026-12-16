@@ -20,8 +20,8 @@ Arguments => Rendered {
     Arguments -> First -> (
         * None { "" }
         * Some<Expr> {
-            Arguments -> Skipped(1) -> Length -> Eq(0) -> (
-                * False { `{Expr -> Rendered}* {Arguments -> Skipped(1) -> Arguments -> Rendered}` }
+            Arguments -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Expr -> Rendered}* {Arguments -> Skip(1) -> Arguments -> Rendered}` }
                 * True { Expr -> Rendered }
             )
         }
@@ -51,8 +51,8 @@ Array => Rendered {
     Array -> First -> (
         * None { "" }
         * Some<Datum> {
-            Array -> Skipped(1) -> Length -> Eq(0) -> (
-                * False { `{Datum -> Rendered}, {Array -> Skipped(1) -> Array -> Rendered}` }
+            Array -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Datum -> Rendered}, {Array -> Skip(1) -> Array -> Rendered}` }
                 * True { Datum -> Rendered }
             )
         }
@@ -73,8 +73,8 @@ Object => Rendered {
     Object -> First -> (
         * None { "" }
         * Some<Member> {
-            Object -> Skipped(1) -> Length -> Eq(0) -> (
-                * False { `{Member -> Rendered}, {Object -> Skipped(1) -> Object -> Rendered}` }
+            Object -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Member -> Rendered}, {Object -> Skip(1) -> Object -> Rendered}` }
                 * True { Member -> Rendered }
             )
         }
@@ -95,8 +95,8 @@ Item => Rendered {
             Arrow
                 -> Rendered(
                     Arrow.Inputs
-                        -> Taken(1)
-                        -> Filtered((Type) => Bool { Type.Types -> Length -> Gt(0) })
+                        -> Take(1)
+                        -> Filter((Type) => Bool { Type.Types -> Length -> Gt(0) })
                         -> Length
                         -> Gt(0)
                         -> Or(Arrow.Parameters -> Length -> Gt(0))
@@ -134,11 +134,11 @@ Names * Separator => Rendered {
     Names -> First -> (
         * None { "" }
         * Some<Type> {
-            Names -> Skipped(1) -> Length -> Eq(0) -> (
+            Names -> Skip(1) -> Length -> Eq(0) -> (
                 * False {
                     `{Type -> Rendered}{Separator} {
                         Names
-                            -> Skipped(1)
+                            -> Skip(1)
                             -> Names
                             -> Rendered(Separator)
                     }`
@@ -192,7 +192,7 @@ Parameters => Rendered {
         * Some<Parameter> {
             `< {
                 Parameters
-                    -> Skipped(1)
+                    -> Skip(1)
                     -> Folded(
                         Parameter -> Rendered
                         * (Parameter * Rendered) => Rendered { `{Rendered}, {Parameter -> Rendered}` }
@@ -219,10 +219,8 @@ Patterns => Rendered {
     Patterns -> First -> (
         * None { "" }
         * Some<Pattern> {
-            Patterns -> Skipped(1) -> Length -> Eq(0) -> (
-                * False {
-                    `{Pattern -> Rendered}+ {Patterns -> Skipped(1) -> Patterns -> Rendered}`
-                }
+            Patterns -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Pattern -> Rendered}+ {Patterns -> Skip(1) -> Patterns -> Rendered}` }
                 * True { Pattern -> Rendered }
             )
         }

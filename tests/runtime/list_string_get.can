@@ -3,7 +3,7 @@ Unit => Program {
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }
     )
-    List("alpha" * "beta") -> Mapped((String) => String { `{String}!` }) -> First -> (
+    List("alpha" * "beta") -> List((String) => String { `{String}!` }) -> First -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }
     )

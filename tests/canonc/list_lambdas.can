@@ -10,8 +10,8 @@ Unit => Answer {
 
 Numbers => Shown {
     Numbers
-        -> Filtered((Int) => Bool { Int -> Gt(1) })
-        -> Mapped((Int) => Int { Int -> Product(10) })
+        -> Filter((Int) => Bool { Int -> Gt(1) })
+        -> List((Int) => Int { Int -> Product(10) })
         -> Numbers
         -> Folded(Shown("<") * (Int * Shown) => Shown { `{Shown}{Int},` })
 }

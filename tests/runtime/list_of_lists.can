@@ -2,10 +2,10 @@ Row = List<Int>
 
 Unit => Program {
     List(1 * 2)
-        -> Mapped((Int) => Row { List(Int * Int) })
+        -> List((Int) => Row { List(Int * Int) })
         -> Length
         -> Print
-    List(1 * 2) -> Mapped((Int) => Row { List(Int * Int * Int) }) -> At(2) -> (
+    List(1 * 2) -> List((Int) => Row { List(Int * Int * Int) }) -> At(2) -> (
         * None => Unit { "none" -> Print }
         * Some<Row> => Unit { Row -> Length -> Print }
     )
