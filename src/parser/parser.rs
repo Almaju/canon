@@ -218,14 +218,20 @@ impl Parser {
         self.expect(TokenKind::Eq, "expected `=` in top-level definition")?;
 
         if self.check(TokenKind::LParen) || self.check(TokenKind::Lt) {
-            if !pre_eq_generics.is_empty() {
-                return Err(CanonError::ParseError {
+            let span = first_ident.span;
+            return match self.parse_function_after_eq(first_ident, start_span)? {
+                // A generic function type: `Each<T, U> = (T) => U`.
+                Item::TypeDef(td) => Ok(Item::TypeDef(TypeDef {
+                    generic_params: pre_eq_generics,
+                    ..td
+                })),
+                _ if !pre_eq_generics.is_empty() => Err(CanonError::ParseError {
                     message: "generic parameters on function definitions go after `=`, not before"
                         .to_string(),
-                    span: first_ident.span,
-                });
-            }
-            return self.parse_function_after_eq(first_ident, start_span);
+                    span,
+                }),
+                item => Ok(item),
+            };
         }
 
         let body = self.parse_type_expr()?;

@@ -1,0 +1,14 @@
+Attempt = (Int) => Int
+
+Doubled = Int
+
+Attempt * Int => Doubled {
+    Int -> Attempt
+}
+
+Unit => Program {
+    3
+        -> Doubled((Int) => Int { Int -> Product(2) })
+        -> Print
+    Ok()
+}

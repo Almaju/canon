@@ -154,12 +154,58 @@ Numbers => Tripled {
 
 Lambda syntax is declaration syntax with the parentheses kept and no
 top-level name: the same `=>` arrow that declares every constructor.
+A lambda's body reads the values around it as any body does, by their
+type names.
+
+### Function Types
+
+A declaration takes a lambda through an input whose type is a
+**function type**, named like any type: `Keep<T> = (T) => Bool`. A
+lambda fills it by its signature, and piping a value into the input
+applies it -- the value piped in is the function's first input, the
+arguments its others:
+
+```canon
+Keep<T> = (T) => Bool
+
+Threshold = Int
+
+<T>(Keep<T> * List<T>) => List<T> {
+    List
+        -> Folded(
+            List()
+            * (List<T> * T) => List<T> {
+                T -> Keep -> (
+                    * False { List }
+                    * True { List -> Appended(T) }
+                )
+            }
+        )
+}
+
+Threshold => Program {
+    List(1 * 5 * 3 * 8)
+        -> Keep((Int) => Bool { Int -> Gt(Threshold) })
+        -> Length
+        -> Print
+    Ok()
+}
+```
+
+`Keep` is the message of a command here, so `list -> Keep(…)` hands
+the lambda over and `T -> Keep` applies it; an input handed on to
+another call (`rest -> Keep(Keep)`) passes it along. A function type's
+only values are lambdas, and a lambda is only ever handed to a call: a
+function type inside another type, a return type or a type argument is
+a checker error, and so is a lambda nothing receives. The compiler
+specializes each declaration for each lambda it is handed, so no
+function value exists at run time.
 
 ## Operations Have No Names
 
 There is no trait system and no shape declaration: a body-less
-signature naming a type family is a checker error
-(`… operations take result newtypes`). One name shared across many
+signature is a function type, whose values are lambdas, and never a
+type family to implement. One name shared across many
 receivers is spelled as a **result newtype plus a family of anonymous
 arrows** — `Length = Int` is declared by `Map`, `Set`, `String`, and
 `List` alike, each contributing its own `… => Length` arrow, and the

@@ -1,0 +1,1 @@
+error[tests/checker/fail/function_input_applied_to_wrong_type.can:6:5]: `Keep` takes `Int`, but is handed `String`

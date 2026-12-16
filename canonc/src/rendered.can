@@ -105,7 +105,7 @@ Item => Rendered {
         }
         * Import { `{Import.Names -> Rendered(Separator("*"))}<- {Import.Path} ` }
         * Signature {
-            `{Signature.Named} = ( {Signature.Inputs -> Names -> Rendered(Separator("*"))}) => {
+            `{Signature.Named -> Spaced} = ( {Signature.Inputs -> Names -> Rendered(Separator("*"))}) => {
                 Signature.Type -> Rendered
             }`
         }

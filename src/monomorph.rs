@@ -459,6 +459,48 @@ impl Expander {
     /// the name its call site spells: the member's constructed type
     /// rewritten under the binding (`Keys<String>`, or `Length` for a
     /// non-generic result).
+    /// A command applied to a value whose type has no schema of its own
+    /// to bring its family along (`list -> Keep(…)` on a `List<Int>`):
+    /// the member taking this message and this value.
+    fn instantiate_command(&mut self, message: &TypeExpr, value: &TypeExpr) {
+        let Some(head) = head_of(message).map(str::to_string) else {
+            return;
+        };
+        // A declared generic type's instantiation brings its family.
+        if head_of(value).is_some_and(|v| self.type_schemas.contains_key(v)) {
+            return;
+        }
+        let mut found = None;
+        for (surface, members) in &self.func_schemas {
+            for (index, schema) in members.iter().enumerate() {
+                if message_of(&Item::Function(schema.clone())).as_deref() != Some(head.as_str()) {
+                    continue;
+                }
+                let params: Vec<String> = schema
+                    .generic_params
+                    .iter()
+                    .map(|g| g.name.name.clone())
+                    .collect();
+                // The message may be the extracted receiver; the value's
+                // input binds the parameters either way.
+                let mut patterns: Vec<TypeExpr> =
+                    schema.params.iter().map(|p| p.ty.clone()).collect();
+                let mut values = vec![value.clone()];
+                if schema.name.name == "Self" {
+                    values.push(message.clone());
+                } else {
+                    patterns.retain(|p| head_of(p) != Some(head.as_str()));
+                }
+                if let Some(args) = self.bind_from(&params, &patterns, &values, true) {
+                    found = Some((surface.clone(), index, args));
+                }
+            }
+        }
+        if let Some((surface, index, args)) = found {
+            self.enqueue_member(&surface, index, &args);
+        }
+    }
+
     fn enqueue_member(&mut self, surface: &str, index: usize, args: &[TypeExpr]) -> String {
         let schema = self.func_schemas[surface][index].clone();
         let binding = make_binding(&schema.generic_params, args);
@@ -731,9 +773,19 @@ impl Expander {
                 for a in args.iter_mut() {
                     self.rewrite_expr(a, binding);
                 }
-                let receiver = (!self.messages.contains(&method.name)).then_some(&**receiver);
+                let message = self.messages.contains(&method.name);
+                let value = if message {
+                    self.static_type(receiver)
+                } else {
+                    None
+                };
+                let receiver = (!message).then_some(&**receiver);
                 let handed = self.handed_types(receiver, args);
                 self.resolve_call(&mut method.name, type_args, handed, binding, method.span);
+                if let Some(value) = value {
+                    let message_ty = self.structured(&named(&method.name, Vec::new()));
+                    self.instantiate_command(&message_ty, &value);
+                }
             }
             Expr::Match {
                 scrutinee, arms, ..
@@ -1093,7 +1145,14 @@ impl Expander {
                     None
                 }
                 name if crate::ast::is_type_name(name) => {
-                    Some(self.structured(&named(name, Vec::new())))
+                    let ty = self.structured(&named(name, Vec::new()));
+                    // Applying a function-typed input yields its result.
+                    match self.body_of(&ty) {
+                        Some(TypeExpr::Function { return_ty, .. }) => {
+                            Some(self.structured(&return_ty))
+                        }
+                        _ => Some(ty),
+                    }
                 }
                 _ => None,
             },
@@ -1110,6 +1169,17 @@ impl Expander {
                         || head_of(f) == head_of(&wanted)
                 })
             }
+            Expr::Lambda {
+                params,
+                return_ty,
+                span,
+                ..
+            } => Some(TypeExpr::Function {
+                generic_params: Vec::new(),
+                params: params.iter().map(|p| self.structured(&p.ty)).collect(),
+                return_ty: Box::new(self.structured(return_ty)),
+                span: *span,
+            }),
             Expr::Try { inner, .. } => match self.static_type(inner)? {
                 TypeExpr::Named { name, generics, .. }
                     if matches!(name.as_str(), "Result" | "Option") && !generics.is_empty() =>
@@ -1133,6 +1203,32 @@ impl Expander {
         binding: &mut HashMap<String, TypeExpr>,
         loose: bool,
     ) -> bool {
+        // A lambda fills a function type input by its signature.
+        if let (
+            TypeExpr::Function {
+                params: p_params,
+                return_ty: p_ret,
+                ..
+            },
+            TypeExpr::Function {
+                params: c_params,
+                return_ty: c_ret,
+                ..
+            },
+        ) = (pattern, concrete)
+        {
+            let mut trial = binding.clone();
+            let fits = p_params.len() == c_params.len()
+                && p_params
+                    .iter()
+                    .zip(c_params)
+                    .all(|(p, c)| self.unify(p, c, params, &mut trial, loose))
+                && self.unify(p_ret, c_ret, params, &mut trial, loose);
+            if fits {
+                *binding = trial;
+            }
+            return fits;
+        }
         let TypeExpr::Named {
             name: p_name,
             generics: p_args,
@@ -1141,6 +1237,11 @@ impl Expander {
         else {
             return false;
         };
+        if matches!(concrete, TypeExpr::Function { .. }) {
+            return self
+                .unalias_pattern(pattern)
+                .is_some_and(|p| self.unify(&p, concrete, params, binding, loose));
+        }
         if p_args.is_empty() && params.contains(p_name) {
             return match binding.get(p_name) {
                 Some(bound) => type_expr_canonical(bound) == type_expr_canonical(concrete),
@@ -1189,7 +1290,7 @@ impl Expander {
             }
             _ => self.aliases.get(name)?.clone(),
         };
-        matches!(body, TypeExpr::Named { .. }).then_some(body)
+        matches!(body, TypeExpr::Named { .. } | TypeExpr::Function { .. }).then_some(body)
     }
 
     /// Bind `params` from the handed values through `patterns`, `Some`
@@ -1278,7 +1379,9 @@ impl Expander {
         let mut patterns = vec![itself];
         match &schema.body {
             TypeExpr::Product { fields, .. } => patterns.extend(fields.iter().cloned()),
-            body @ TypeExpr::Named { .. } => patterns.push(body.clone()),
+            body @ (TypeExpr::Named { .. } | TypeExpr::Function { .. }) => {
+                patterns.push(body.clone())
+            }
             _ => return None,
         }
         let args = self.bind_from(&params, &patterns, values, false)?;

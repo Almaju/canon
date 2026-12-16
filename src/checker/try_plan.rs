@@ -418,6 +418,11 @@ impl Planner<'_> {
                         return Some(named("Option", vec![named(&elem, Vec::new())]));
                     }
                 }
+                if let Some(sig) = symbols.functions.get(&method.name) {
+                    if crate::ast::applies_function(&method.name, args) {
+                        return Some(sig.returns.clone());
+                    }
+                }
                 let recv = expr_type_name_in_scope(receiver, symbols);
                 if crate::ast::builtin_method_alias(&method.name) == Some("byteAt")
                     && symbols.resolve_alias(&recv) == "String"

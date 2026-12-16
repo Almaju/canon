@@ -1,0 +1,4 @@
+Unit => Program {
+    List((Int) => Int { Int -> Sum(1) }) -> Length -> Print
+    Ok()
+}

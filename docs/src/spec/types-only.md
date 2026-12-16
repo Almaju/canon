@@ -31,9 +31,9 @@ what the function does never exists.
 ## The Unified Declaration
 
 Every declaration is `PascalName = rhs`, and the RHS decides the
-meaning: a type expression declares a type; a body-less function-type
-signature (a "shape") is a checker error --
-[Canon has no traits](./functions.md#no-traits).
+meaning: a type expression declares a type, and a body-less signature
+declares a [function type](./functions.md#function-types), whose values
+are lambdas -- never a trait to implement.
 
 A bodied declaration named after anything but the type it constructs
 is a compile error, and since that name is redundant, the declaration
@@ -49,7 +49,7 @@ The constructed type is the return type with `Result`/`Option`/`Future`
 peeled. Call sites are unchanged (`Url("...")?`). This is the
 language's **only** function form: top level it declares a constructor,
 in expression position it is a lambda, and every dispatch arm is one.
-A body-less signature naming a type family is a checker error
+No arrow implements a body-less signature
 ([Functions § Operations Have No Names](./functions.md#operations-have-no-names));
 there are no exceptions -- even the literal-interpolation hooks are
 ordinary result-newtype families (`Encoded = Json`, `Escaped = Html`;
