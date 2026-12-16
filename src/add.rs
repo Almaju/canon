@@ -168,7 +168,7 @@ fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, Stri
     let mut sources = Vec::new();
     let mut imports = Vec::new();
     let read = collect_files(&src, &src, &mut sources, |p| {
-        p.extension().is_some_and(|e| e == "can")
+        p.extension().is_some_and(|e| e == "can") && !p.to_string_lossy().ends_with("_test.can")
     })
     .and_then(|()| collect_files(&root, &wit, &mut imports, |_| true))
     .and_then(|()| {
