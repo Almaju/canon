@@ -1,8 +1,8 @@
 //! Modules: a module is a folder, and two modules may declare the same
 //! name. A file names its own folder's declarations and the prelude's
 //! as they are; every other name comes through an import, one line per
-//! name at the top of the file (`Id <- user`), which `canon check
-//! --fix` writes. `tests/runtime/modules_share_a_name.can` runs the
+//! module at the top of the file (`Id * Name <- user`), which `canon
+//! check --fix` writes. `tests/runtime/modules_share_a_name.can` runs the
 //! accepted case.
 
 use std::path::PathBuf;
@@ -120,4 +120,30 @@ fn the_own_package_comes_before_the_prelude() {
     );
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
+    assert!(
+        fixed.starts_with("Digits * Number <- lex\nPrefixed <- rules\n\n"),
+        "{fixed}"
+    );
+}
+
+#[test]
+fn a_module_gives_its_names_on_one_line() {
+    let main = "Number <- lex\nDigits <- lex\n\nUnit => Program {\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
+    let files = [
+        ("lex/digits.can", "Digits = String\n"),
+        ("lex/number.can", "Number = String\n"),
+        ("main.can", main),
+    ];
+    let root = package("one_line", &files);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("not canonically formatted"),
+        "stderr:\n{stderr}"
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
+    assert!(fixed.starts_with("Digits * Number <- lex\n\n"), "{fixed}");
 }

@@ -1,6 +1,5 @@
-Key <- store
-Labelled <- store
 Plain <- echo
+Key * Labelled <- store
 
 Unit => Program {
     Key("q")

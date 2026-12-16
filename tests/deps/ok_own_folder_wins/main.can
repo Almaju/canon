@@ -1,8 +1,5 @@
-Annotated <- github
-Lexeme <- rust
-Opening <- rust
-Remark <- github
-Tagged <- rust
+Annotated * Remark <- github
+Lexeme * Opening * Tagged <- rust
 
 Unit => Program {
     Remark("hi")

@@ -1,9 +1,4 @@
-Attr <- ui
-Button <- ui
-Div <- ui
-ElAttr <- ui
-Tag <- ui
-Ul <- ui
+Attr * Button * Div * ElAttr * Tag * Ul <- ui
 
 AddForm = ElAttr
 

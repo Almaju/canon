@@ -4,6 +4,8 @@
 //! The formatter enforces "one way" to write Canon code — consistent
 //! spacing, indentation, and line breaking.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::ast::*;
 use crate::error::{CanonError, Result, Span};
 use crate::lexer::Scanner;
@@ -575,18 +577,34 @@ fn canon_expr(e: &Expr) -> Expr {
 
 // ── Module ──────────────────────────────────────────────────────────────────
 
+/// Import lines in canonical form: one per module, by path, its names
+/// joined by `*`, alphabetical (`Claude * Prompt * Reply <- anthropic`).
+pub fn import_lines<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> Vec<String> {
+    let mut by_path: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for (name, path) in pairs {
+        by_path.entry(path).or_default().insert(name);
+    }
+    by_path
+        .iter()
+        .map(|(path, names)| {
+            format!(
+                "{} <- {path}",
+                names.iter().copied().collect::<Vec<_>>().join(" * ")
+            )
+        })
+        .collect()
+}
+
 fn emit_module(module: &Module) -> String {
     let mut sections: Vec<String> = Vec::new();
 
-    // Imports first, one line each, alphabetical by the name imported.
+    // Imports first.
     if !module.imports.is_empty() {
-        let mut imports: Vec<&Import> = module.imports.iter().collect();
-        imports.sort_by(|a, b| a.name.name.cmp(&b.name.name));
-        let lines: Vec<String> = imports
+        let pairs = module
+            .imports
             .iter()
-            .map(|i| format!("{} <- {}", i.name.name, i.path))
-            .collect();
-        sections.push(lines.join("\n"));
+            .map(|i| (i.name.name.as_str(), i.path.as_str()));
+        sections.push(import_lines(pairs).join("\n"));
     }
 
     // All items, each separated by a blank line, in canonical
