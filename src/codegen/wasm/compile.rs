@@ -1088,6 +1088,74 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::End);
     }
 
+    /// A leaving variant whose payload the return type's same-named
+    /// variant holds as another type: when the cell at `alloc_ptr` is
+    /// that variant, its payload goes through the constructor to
+    /// `target` (`Error => String`), into a fresh cell with the same
+    /// tag, which `alloc_ptr` then holds for the leaving path.
+    fn convert_leaving(
+        &mut self,
+        inner_ty: &Ty,
+        variants: &[String],
+        exit: &str,
+        target: &str,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) {
+        let ptr = scope.alloc_ptr();
+        let payload = match inner_ty {
+            Ty::NamedPtrOf(_, ok, err) if matches!(exit, "Ok" | "Some") => ok.clone(),
+            Ty::NamedPtrOf(_, _, err) => err.clone(),
+            _ => exit.to_string(),
+        };
+        let (Some(tag), Some(info)) = (
+            variants.iter().position(|v| v == exit),
+            self.func_table
+                .get(&(Some(payload.clone()), target.to_string()))
+                .cloned(),
+        ) else {
+            return;
+        };
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
+        f.instruction(&Instruction::I32Const(tag as i32));
+        f.instruction(&Instruction::I32Eq);
+        f.instruction(&Instruction::If(BlockType::Empty));
+        let repr = self.resolve_repr(&payload);
+        self.load_payload_at(ptr, 4, &repr, f);
+        f.instruction(&Instruction::Call(info.func_idx));
+        let stashed = match &info.result_ty {
+            Ty::Str | Ty::NamedStr(_) | Ty::List => {
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
+                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+                vec![scope.tmp_i32(), scope.tmp_i32_b()]
+            }
+            Ty::I64 => vec![scope.tmp_i64()],
+            Ty::F64 => vec![scope.tmp_f64()],
+            Ty::Unit => Vec::new(),
+            _ => vec![scope.tmp_i32()],
+        };
+        if let [one] = stashed.as_slice() {
+            f.instruction(&Instruction::LocalSet(*one));
+        }
+        f.instruction(&Instruction::I32Const(12));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        if !stashed.is_empty() {
+            f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+            for local in &stashed {
+                f.instruction(&Instruction::LocalGet(*local));
+            }
+            self.store_payload_at_offset(4, &info.result_ty, scope, f);
+        }
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::I32Const(tag as i32));
+        f.instruction(&Instruction::I32Store(mem_arg(0, 2)));
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+        f.instruction(&Instruction::LocalSet(ptr));
+        f.instruction(&Instruction::End);
+    }
+
     /// `x?`: dispatch on the union `x` carries. The variants
     /// `try_plan` listed in `exits` leave — returned as the same-named
     /// variant of the enclosing return type, or, in the entry, finishing
@@ -1096,6 +1164,7 @@ impl<'m> WasmGen<'m> {
         &mut self,
         inner: &Expr,
         exits: &[String],
+        converted: &[(String, String)],
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
@@ -1123,6 +1192,9 @@ impl<'m> WasmGen<'m> {
             ));
             f.instruction(&Instruction::I32Ne);
             f.instruction(&Instruction::If(BlockType::Empty));
+            for (exit, target) in converted {
+                self.convert_leaving(&inner_ty, &variants, exit, target, scope, f);
+            }
             if self.in_entry {
                 self.finish_entry(scope, f);
                 f.instruction(&Instruction::Return);
@@ -1537,7 +1609,12 @@ impl<'m> WasmGen<'m> {
             } => self.compile_match(scrutinee, arms, scope, f),
 
             // ── Try operator `?` ───────────────────────────────────────────────
-            Expr::Try { inner, exits, .. } => self.compile_try(inner, exits, scope, f),
+            Expr::Try {
+                inner,
+                exits,
+                converted,
+                ..
+            } => self.compile_try(inner, exits, converted, scope, f),
 
             // ── Lambda ────────────────────────────────────────────────────────
             Expr::Lambda { .. } => {

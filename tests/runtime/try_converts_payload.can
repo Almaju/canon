@@ -1,0 +1,40 @@
+Failure = Missing + Seconds
+
+Report = String
+
+Seconds = Int
+
+Int => Result<Report, Failure> {
+    Int -> Gt(5) -> (
+        * False { Report(`waited {Int}s`) -> Ok }
+        * True { Int -> Seconds -> Err }
+    )
+}
+
+Int => Result<Shown, String> {
+    Int
+        -> Report?
+        -> Shown
+        -> Ok
+}
+
+Failure => String {
+    Failure -> (
+        * Missing { "missing" }
+        * Seconds { `timed out after {Seconds}s` }
+    )
+}
+
+Shown = String
+
+Unit => Program {
+    Shown(2) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Shown> => Unit { Shown -> Print }
+    )
+    Shown(9) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Shown> => Unit { Shown -> Print }
+    )
+    Ok()
+}

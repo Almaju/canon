@@ -955,15 +955,11 @@ fn inject_int_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
 /// undiscoverable for the same reason `Int` is (it appears in
 /// virtually every program as the builtin type), and a `Print` call or
 /// format hole names nothing the loader can see at all, so — mirror of
-/// the Int prelude — the module loads when a render site appears.
-/// Skipped when the file supplies its own `String` constructor
-/// function.
+/// the Int prelude — the module loads when a render site appears,
+/// beside any `String` constructor the program declares (`Error =>
+/// String`): the family is open.
 fn inject_string_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
-    let already_in_scope = other_items.iter().any(|item| match item {
-        Item::Function(f) => f.name.name == "String",
-        _ => false,
-    });
-    if already_in_scope || !items_use_rendering(other_items) {
+    if !items_use_rendering(other_items) {
         return Ok(());
     }
     let Some((pkg, file)) = resolve_bundled_use("canon/String") else {

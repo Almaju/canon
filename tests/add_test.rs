@@ -374,7 +374,7 @@ fn a_package_component_is_linked_into_the_program() {
 }
 
 const NOTES: &str = r#"Execute * Open <- sqlite.spin.sqlite.sqlite
-Error <- sqlite.spin.sqlite.sqlite.error
+AccessDenied * DatabaseFull * Error * InvalidConnection * Io * NoSuchDatabase <- sqlite.spin.sqlite.sqlite.error
 RowResult <- sqlite.spin.sqlite.sqlite.row-result
 Blob * Integer * Null * Real * Text * Value <- sqlite.spin.sqlite.sqlite.value
 
@@ -392,48 +392,40 @@ Value => Line {
     )
 }
 
-Unit => Notes {
-    Open("notes") -> (
-        * Err<Error> { "no database" }
-        * Ok<Open> {
-            Open -> Execute(List() * "CREATE TABLE IF NOT EXISTS notes (body TEXT)") -> (
-                * Err<Error> { "create failed" }
-                * Ok<Execute> {
-                    Open
-                        -> Execute(
-                            List(Text("hello") -> Value)
-                            * "INSERT INTO notes (body) VALUES (?)"
-                        ) -> (
-                        * Err<Error> { "insert failed" }
-                        * Ok<Execute> {
-                            Open -> Execute(List() * "SELECT count(*), max(body) FROM notes") -> (
-                                * Err<Error> { "select failed" }
-                                * Ok<Execute> {
-                                    Execute.QueryResult.Rows
-                                        -> Folded(
-                                            Line("")
-                                            * (Line * RowResult) => Line {
-                                                RowResult
-                                                    -> Folded(
-                                                        Line
-                                                        * (Line * Value) => Line {
-                                                            `{Line}{Value -> Line};`
-                                                        }
-                                                    )
-                                            }
-                                        )
-                                }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
+Execute => Notes {
+    Execute.QueryResult.Rows
+        -> Folded(
+            Line("")
+            * (Line * RowResult) => Line {
+                RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` })
+            }
+        )
+        -> Notes
+}
+
+Open => Result<Notes, Error> {
+    Open -> Execute(List() * "CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    Open -> Execute(List(Text("hello") -> Value) * "INSERT INTO notes (body) VALUES (?)")?
+    Open
+        -> Execute(List() * "SELECT count(*), max(body) FROM notes")?
+        -> Notes
+        -> Ok
 }
 
 Unit => Program {
-    Notes() -> Print
+    Open("notes")?
+        -> Notes?
+        -> Print
     Ok()
+}
+
+Error => String {
+    Error -> (
+        * AccessDenied { "access denied" }
+        * DatabaseFull { "database full" }
+        * InvalidConnection { "invalid connection" }
+        * Io { `io: {Io}` }
+        * NoSuchDatabase { "no such database" }
+    )
 }
 "#;
