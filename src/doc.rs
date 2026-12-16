@@ -64,6 +64,9 @@ struct DeclDoc {
     inputs: Vec<TypeExpr>,
     return_ty: TypeExpr,
     module: String,
+    /// The body, as written, dedented: in a language without comments,
+    /// the few lines that say what the constructor does.
+    body: String,
 }
 
 /// One test, read as an example: Canon has no comments, so a package's
@@ -74,10 +77,14 @@ struct DeclDoc {
 struct ExampleDoc {
     name: String,
     caption: String,
-    /// The constructor's body, as written, dedented.
+    /// The constructor's body, as written, dedented, its assertion read
+    /// as an equation (`example_source`).
     body: String,
-    /// Types of this package the body names.
+    /// The type whose page shows the example — its subject — or, for a
+    /// name that starts with no type, every type of this package it names.
     refs: BTreeSet<String>,
+    /// Every type of this package the body names.
+    mentions: BTreeSet<String>,
 }
 
 /// Everything `canon doc` renders for one package.
@@ -223,12 +230,58 @@ fn body_source(source: &str, func: &crate::ast::FunctionDef) -> String {
         .strip_prefix('{')
         .and_then(|r| r.strip_suffix('}'))
         .unwrap_or(raw);
-    inner
-        .trim_matches('\n')
+    dedent(inner)
+}
+
+fn dedent(text: &str) -> String {
+    text.trim_matches('\n')
         .lines()
         .map(|l| l.strip_prefix("    ").unwrap_or(l))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// A test's body read as an example: the trailing `-> TestResult` is the
+/// test's plumbing, not the example, so it goes; an `-> Eq(expected)`
+/// before it becomes `= expected`, on the line its pipe held. What
+/// remains is the expression and what it evaluates to.
+fn example_source(source: &str, func: &crate::ast::FunctionDef) -> String {
+    let Some(Expr::MethodCall {
+        receiver: asserted,
+        method,
+        args,
+        ..
+    }) = func.body.exprs.last()
+    else {
+        return body_source(source, func);
+    };
+    if method.name != "TestResult" || !args.is_empty() {
+        return body_source(source, func);
+    }
+    let open = source[func.body.span.start..]
+        .find('{')
+        .map_or(func.body.span.start, |i| func.body.span.start + i + 1);
+    let text = match &**asserted {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == "Eq" && args.len() == 1 => {
+            let line_start = source[..method.span.start].rfind('\n').map_or(0, |i| i + 1);
+            let lead = &source[line_start..method.span.start];
+            let expected = &source[args[0].span().start..args[0].span().end];
+            let pipe_opens_line = lead.trim() == "->";
+            let joint = if pipe_opens_line {
+                format!("\n{}= ", &lead[..lead.len() - lead.trim_start().len()])
+            } else {
+                " = ".to_string()
+            };
+            format!("{}{joint}{expected}", &source[open..receiver.span().end])
+        }
+        _ => source[open..asserted.span().end].to_string(),
+    };
+    dedent(&text)
 }
 
 /// The examples in one test file: every `Unit => Name` whose `Name`
@@ -253,7 +306,8 @@ fn examples_of(source: &str, items: &[Item]) -> Vec<ExampleDoc> {
                 Some(ExampleDoc {
                     name: f.name.name.clone(),
                     caption: caption(&f.name.name),
-                    body: body_source(source, f),
+                    body: example_source(source, f),
+                    mentions: refs.clone(),
                     refs,
                 })
             }
@@ -372,6 +426,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
                         modules: BTreeSet::new(),
                     });
                     decls.push(DeclDoc {
+                        body: body_source(&source, &f),
                         inputs: decl_inputs(&f.params, f.receiver.as_ref().map(|r| &*r.name)),
                         name: f.name.name,
                         return_ty: f.return_ty,
@@ -426,6 +481,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     // falls back to every type it mentions, the prelude's `Eq` and
     // `TestResult` excluded.
     for e in &mut examples {
+        e.mentions.retain(|n| types.contains_key(n));
         let subject = types
             .keys()
             .filter(|t| {
@@ -651,9 +707,20 @@ fn page(api: &Api, root: &str, site: Option<&str>, title: &str, body: &str) -> S
     )
 }
 
-/// One list of declarations, rendered as call-form signatures with the
-/// result and defining module alongside.
-fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], call: bool) -> String {
+/// How a declaration list spells each entry.
+#[derive(Clone, Copy, PartialEq)]
+enum Form {
+    /// `Map -> Insert(Key * Value)` — how a user reaches it.
+    Call,
+    /// `Insert<K, V> * Map<K, V> => Map<K, V>` — how it is declared.
+    Declaration,
+    /// The declaration with its body: the code is the explanation.
+    Definition,
+}
+
+/// One list of declarations, rendered as signatures with the defining
+/// module alongside.
+fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], form: Form) -> String {
     if decls.is_empty() {
         return String::new();
     }
@@ -669,7 +736,7 @@ fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], call: boo
         // result, so only a wrapped or generic one (`Result<File,
         // IoError>`, `Option<Value>`) is worth repeating.
         let ret = &emit_type_expr(&d.return_ty);
-        let sig = if call {
+        let sig = if form == Form::Call {
             let mut s = call_form(d);
             if ret != &d.name {
                 s.push_str(" → ");
@@ -678,6 +745,11 @@ fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], call: boo
             s
         } else {
             declaration_form(d)
+        };
+        let sig = if form == Form::Definition {
+            format!("{sig} {{\n{}\n}}", indent(&d.body))
+        } else {
+            sig
         };
         out.push_str(&format!(
             "<li><code class=\"sig\">{}</code>\
@@ -690,6 +762,51 @@ fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], call: boo
     }
     out.push_str("</ul>\n");
     out
+}
+
+fn indent(text: &str) -> String {
+    text.lines()
+        .map(|l| {
+            if l.is_empty() {
+                String::new()
+            } else {
+                format!("    {l}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The package's unions that list `name` among their variants.
+fn unions_of<'a>(api: &'a Api, name: &str) -> Vec<(&'a String, &'a TypeDoc)> {
+    api.types
+        .iter()
+        .filter(|(_, t)| match &t.body {
+            Some(TypeExpr::Union { variants, .. }) => {
+                variants.iter().any(|v| v.simple_name() == Some(name))
+            }
+            _ => false,
+        })
+        .collect()
+}
+
+/// A union variant with no definition and no constructor of its own
+/// (`Red` of `Style`): a tag, whose whole story is its union's.
+fn is_tag(api: &Api, name: &str) -> bool {
+    api.types.get(name).is_some_and(|t| t.body.is_none())
+        && !api.decls.iter().any(|d| d.name == name)
+        && !unions_of(api, name).is_empty()
+}
+
+/// `Name = body`, linkified.
+fn definition(api: &Api, root: &str, name: &str, doc: &TypeDoc) -> Option<String> {
+    doc.body.as_ref().map(|ty| {
+        format!(
+            "{} = {}",
+            escape(&type_head(name, &doc.params)),
+            linkify(&emit_type_expr(ty), api, root)
+        )
+    })
 }
 
 fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String {
@@ -712,11 +829,18 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
         ));
     }
 
+    for (union, udoc) in unions_of(api, name) {
+        body.push_str(&format!(
+            "<p class=\"meta\">a variant of <a href=\"{root}type/{union}.html\">{union}</a></p>\n\
+             <pre class=\"def\"><code>{}</code></pre>\n",
+            definition(api, root, union, udoc).unwrap_or_default()
+        ));
+    }
+
     if let Some(ty) = &doc.body {
         body.push_str(&format!(
-            "<pre class=\"def\"><code>{} = {}</code></pre>\n",
-            escape(&type_head(name, &doc.params)),
-            linkify(&emit_type_expr(ty), api, root)
+            "<pre class=\"def\"><code>{}</code></pre>\n",
+            definition(api, root, name, doc).unwrap_or_default()
         ));
         let parts = match ty {
             TypeExpr::Union { variants, .. } => Some(("Variants", variants)),
@@ -757,9 +881,21 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
         .filter(|d| d.name != name && !pipes_in(d) && d.inputs.iter().any(|i| references(i, name)))
         .collect();
 
-    body.push_str(&decl_list(api, root, "Constructors", &constructors, false));
-    body.push_str(&decl_list(api, root, "Pipes into", &piped, true));
-    body.push_str(&decl_list(api, root, "Also accepted by", &used, false));
+    body.push_str(&decl_list(
+        api,
+        root,
+        "Constructors",
+        &constructors,
+        Form::Definition,
+    ));
+    body.push_str(&decl_list(api, root, "Pipes into", &piped, Form::Call));
+    body.push_str(&decl_list(
+        api,
+        root,
+        "Also accepted by",
+        &used,
+        Form::Declaration,
+    ));
 
     // The package's tests that name this type, each captioned by its
     // name: the worked examples a comment-free language still has.
@@ -772,11 +908,19 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
         body.push_str("<h2>Examples</h2>\n");
         for e in examples {
             body.push_str(&format!(
-                "<h3 class=\"ex\">{}</h3>\n<pre class=\"def\"><code>{}</code></pre>\n",
+                "<h3 class=\"ex\" id=\"{}\">{}</h3>\n<pre class=\"def\"><code>{}</code></pre>\n",
+                e.name,
                 escape(&e.caption),
                 linkify(&e.body, api, root)
             ));
         }
+    }
+
+    // A tag has nothing else to show: point at the examples it appears in.
+    if is_tag(api, name) {
+        body.push_str(&example_links(api, root, "Appears in", |e| {
+            e.mentions.contains(name)
+        }));
     }
     page(api, root, site.as_deref(), name, &body)
 }
@@ -837,18 +981,56 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         .iter()
         .filter(|d| d.module == module.path)
         .collect();
-    body.push_str(&decl_list(api, &root, "Declarations", &declared, false));
+    body.push_str(&decl_list(
+        api,
+        &root,
+        "Declarations",
+        &declared,
+        Form::Declaration,
+    ));
     page(api, &root, site.as_deref(), &module.path, &body)
 }
 
+/// A list of examples by caption, each linking to where it is shown.
+fn example_links(
+    api: &Api,
+    root: &str,
+    heading: &str,
+    keep: impl Fn(&ExampleDoc) -> bool,
+) -> String {
+    let links: Vec<String> = api
+        .examples
+        .iter()
+        .filter(|e| keep(e))
+        .filter_map(|e| {
+            e.refs.first().map(|owner| {
+                format!(
+                    "<li><a href=\"{root}type/{owner}.html#{}\">{}</a></li>",
+                    e.name,
+                    escape(&e.caption)
+                )
+            })
+        })
+        .collect();
+    if links.is_empty() {
+        return String::new();
+    }
+    format!(
+        "<h2>{}</h2>\n<ul class=\"examples\">{}</ul>\n",
+        escape(heading),
+        links.concat()
+    )
+}
+
+/// The package at a glance: each type with its definition and the
+/// sentences its own tests assert, a tag folded into its union's line.
 fn index_page(api: &Api, site: Option<&str>) -> String {
     let root = "";
     let mut body = format!(
         "<h1><span class=\"kind\">package</span> {}</h1>\n\
          <p class=\"meta\">{} types across {} modules, with {} examples from the \
-         package's tests. Canon has no comments, so this reference is the \
-         declaration surface: every type, what constructs it, and what it pipes \
-         into.</p>\n<p>{}</p>\n",
+         package's tests. Canon has no comments: each type is shown with its \
+         definition and what its tests assert.</p>\n<p>{}</p>\n",
         escape(&api.package),
         api.types.len(),
         api.modules.len(),
@@ -856,27 +1038,43 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
         install(&api.package)
     );
 
-    body.push_str("<h2>Modules</h2>\n<ul class=\"index\">");
-    for m in &api.modules {
+    body.push_str("<h2>Types</h2>\n<ul class=\"types\">");
+    for (name, doc) in &api.types {
+        if is_tag(api, name) {
+            continue;
+        }
+        let link = format!(
+            "<a href=\"type/{name}.html\">{}</a>",
+            escape(&type_head(name, &doc.params))
+        );
+        let head = match &doc.body {
+            Some(ty) => format!(
+                "<code class=\"sig\">{link} = {}</code>",
+                linkify(&emit_type_expr(ty), api, root)
+            ),
+            None => link,
+        };
+        let says: Vec<String> = api
+            .examples
+            .iter()
+            .filter(|e| {
+                e.refs.len() == 1 && e.refs.contains(name) && e.name.starts_with(name.as_str())
+            })
+            .map(|e| {
+                format!(
+                    "<li><a href=\"type/{name}.html#{}\">{}</a></li>",
+                    e.name,
+                    escape(&e.caption)
+                )
+            })
+            .collect();
         body.push_str(&format!(
-            "<li><a href=\"module/{}.html\">{}</a> <span class=\"meta\">{} type{}</span></li>",
-            m.path,
-            escape(&m.path),
-            m.types.len(),
-            if m.types.len() == 1 { "" } else { "s" }
-        ));
-    }
-    body.push_str("</ul>\n");
-
-    // Every name the package claims. In Canon these are global — a
-    // user type of the same name is a compile error — so this list is
-    // also the "check before you name something" list.
-    body.push_str("<h2>All Types</h2>\n<ul class=\"all\">");
-    for name in api.types.keys() {
-        body.push_str(&format!(
-            "<li><a href=\"type/{}.html\">{}</a></li>",
-            name,
-            escape(name)
+            "<li>{head}{}</li>",
+            if says.is_empty() {
+                String::new()
+            } else {
+                format!("<ul class=\"examples\">{}</ul>", says.concat())
+            }
         ));
     }
     body.push_str("</ul>\n");
@@ -963,11 +1161,11 @@ h3.ex + .def { margin-top: .5em; }
 }
 .decls li:first-child, .index li:first-child { border-top: 0; }
 .sig { color: var(--fg); font-size: 13.5px; white-space: pre-wrap; }
-.all {
-  list-style: none; margin: 0; padding: 0; display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 2px 1rem;
-}
-.all li { font-size: 13.5px; }
+.types { list-style: none; margin: 0; padding: 0; }
+.types > li { padding: 10px 2px; border-top: 1px solid var(--line); }
+.types > li:first-child { border-top: 0; }
+.examples { list-style: none; margin: 4px 0 0; padding: 0 0 0 1.2rem; font-size: 13.5px; }
+.examples li::before { content: "\2713  "; color: var(--dim); }
 
 @media (max-width: 52rem) {
   body { grid-template-columns: 1fr; }
