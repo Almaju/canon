@@ -205,6 +205,11 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
         "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
     )
     .unwrap();
+    fs::write(
+        greet.join("src").join("shouted_test.can"),
+        "ShoutedUppercases = TestResult\n",
+    )
+    .unwrap();
     fs::create_dir_all(greet.join("wit")).unwrap();
     fs::write(
         greet.join("wit").join("echo.wit"),
@@ -254,6 +259,10 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     assert!(
         vendored.join("wit/echo.wit").is_file(),
         "the folder's `wit/`"
+    );
+    assert!(
+        !vendored.join("shouted_test.can").exists(),
+        "the package's tests"
     );
     assert!(
         !vendored.join("unused.can").exists(),
