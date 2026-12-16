@@ -1,0 +1,17 @@
+Answer = Int
+
+Kept = Int
+
+Limit = String
+
+Unit => Answer {
+    Limit("b")
+        -> Kept
+        -> Answer
+}
+
+Limit => Kept {
+    List("a" * "b" * "b")
+        -> Filter((String) => Bool { String -> Eq(Limit) })
+        -> Length
+}

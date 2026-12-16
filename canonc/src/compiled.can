@@ -34,6 +34,8 @@ Choices = Option<Variants>
 
 Claimed = Bool
 
+Commanded = Option<Found>
+
 Compiled = Failure + Lowered
 
 Concrete = Variant
@@ -62,7 +64,11 @@ Index = Int
 
 Injects = Bool
 
+Invoked = Compiled
+
 Kept = Code
+
+Leading = Bool
 
 Leaving = Compiled
 
@@ -110,6 +116,10 @@ Reaches = Bool
 
 Reading = Named
 
+Receiver = Named
+
+Receives = Bool
+
 Routed = Failure + Parked
 
 Scope = Bindings * Items * Locals * Params * Shelf * Yields
@@ -145,16 +155,6 @@ Tag = Int
 Tested = Code
 
 Tried = Compiled
-
-Unioned = Failure + Lowerings
-
-Unwrapped = Bool
-
-Valtypes = List<Int>
-
-Wrapped = Compiled
-
-Written = Code
 
 Gathered * Inputs * Items * Named * Strict => Accepts {
     Inputs -> At(Gathered) -> (
@@ -532,6 +532,72 @@ Gathered * Named * Types => Claimed {
             Type.Named
                 -> Eq(Named)
                 -> Or(Types -> Claimed(Gathered -> Sum(1) -> Gathered * Named))
+        }
+    )
+}
+
+Gathered * Index * Items * Named * Sought => Commanded {
+    Items -> At(Gathered) -> (
+        * None { None() }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    Arrow.Parameters -> Length -> Eq(0) -> (
+                        * False {
+                            Items
+                                -> Commanded(
+                                    Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Index
+                                    * Named
+                                    * Sought
+                                )
+                        }
+                        * True {
+                            Arrow.Type
+                                -> Receives(Named -> Receiver)
+                                -> And(Arrow.Inputs -> Length -> Eq(2))
+                                -> And(
+                                    Arrow.Inputs
+                                        -> Filter((Type) => Bool { Type.Named -> Eq(Named) })
+                                        -> Length
+                                        -> Gt(0)
+                                )
+                                -> And(
+                                    Arrow.Inputs
+                                        -> Filter((Type) => Bool { Type.Named -> Eq(Sought) })
+                                        -> Length
+                                        -> Gt(0)
+                                ) -> (
+                                * False {
+                                    Items
+                                        -> Commanded(
+                                            Gathered
+                                                -> Sum(1)
+                                                -> Gathered
+                                            * Index
+                                                -> Sum(1)
+                                                -> Index
+                                            * Named
+                                            * Sought
+                                        )
+                                }
+                                * True { Arrow -> Found(Index) -> Some }
+                            )
+                        }
+                    )
+                }
+                * Import {
+                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                }
+                * Signature {
+                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                }
+                * Typedef {
+                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                }
+            )
         }
     )
 }
@@ -1108,125 +1174,95 @@ Arguments * Code * Named * Scope * Type => Compiled {
         * None {
             Scope.Items -> Rooted(Named) -> Builtin(Scope * Type) -> (
                 * None {
-                    Scope.Items
-                        -> Callee(
-                            Arguments
-                                -> Length
-                                -> Sum(1)
-                                -> Arity
-                            * Gathered(1)
-                            * Index(29)
-                            * Named
-                            * Type.Named -> Sought
-                        ) -> (
+                    Arguments
+                        -> Length
+                        -> Gt(0)
+                        -> Or(Scope.Items -> Rooted(Type.Named) -> Eq("Unit")) -> (
+                        * False => Commanded { None() }
+                        * True => Commanded {
+                            Scope.Items
+                                -> Commanded(Gathered(1) * Index(29) * Named * Type.Named -> Sought)
+                        }
+                    ) -> (
                         * None {
-                            Scope.Items -> Owner(Gathered(1) * Named) -> (
-                                * None { Arguments -> Constructed(Code * Named * Scope * Type) }
-                                * Some<Typedef> {
-                                    Scope.Items
-                                        -> Callee(
-                                            Arguments
-                                                -> Length
-                                                -> Sum(1)
-                                                -> Arity
-                                            * Gathered(1)
-                                            * Index(29)
-                                            * Typedef.Type.Named
-                                            * Type.Named -> Sought
-                                        ) -> (
+                            Scope.Items
+                                -> Callee(
+                                    Arguments
+                                        -> Length
+                                        -> Sum(1)
+                                        -> Arity
+                                    * Gathered(1)
+                                    * Index(29)
+                                    * Named
+                                    * Type.Named -> Sought
+                                ) -> (
+                                * None {
+                                    Scope.Items -> Owner(Gathered(1) * Named) -> (
                                         * None {
                                             Arguments -> Constructed(Code * Named * Scope * Type)
                                         }
-                                        * Some<Found> {
-                                            List()
-                                                -> Arguments
-                                                -> Compiled(Code * Named * Scope * Typedef.Type) -> (
-                                                * Failure { Failure -> Compiled }
-                                                * Lowered {
+                                        * Some<Typedef> {
+                                            Scope.Items
+                                                -> Callee(
                                                     Arguments
+                                                        -> Length
+                                                        -> Sum(1)
+                                                        -> Arity
+                                                    * Gathered(1)
+                                                    * Index(29)
+                                                    * Typedef.Type.Named
+                                                    * Type.Named -> Sought
+                                                ) -> (
+                                                * None {
+                                                    Arguments
+                                                        -> Constructed(Code * Named * Scope * Type)
+                                                }
+                                                * Some<Found> {
+                                                    List()
+                                                        -> Arguments
                                                         -> Compiled(
-                                                            Lowered.Code
-                                                            * Lowered.Named
-                                                            * Lowered.Locals
-                                                                -> Scope(
-                                                                    Scope.Bindings
-                                                                    * Scope.Items
-                                                                    * Scope.Params
-                                                                    * Scope.Shelf
-                                                                    * Scope.Yields
+                                                            Code
+                                                            * Named
+                                                            * Scope
+                                                            * Typedef.Type
+                                                        ) -> (
+                                                        * Failure { Failure -> Compiled }
+                                                        * Lowered {
+                                                            Arguments
+                                                                -> Compiled(
+                                                                    Lowered.Code
+                                                                    * Lowered.Named
+                                                                    * Lowered.Locals
+                                                                        -> Scope(
+                                                                            Scope.Bindings
+                                                                            * Scope.Items
+                                                                            * Scope.Params
+                                                                            * Scope.Shelf
+                                                                            * Scope.Yields
+                                                                        )
+                                                                    * Type
                                                                 )
-                                                            * Type
-                                                        )
+                                                        }
+                                                    )
                                                 }
                                             )
                                         }
                                     )
+                                }
+                                * Some<Found> {
+                                    Arguments -> Invoked(Code * Found * Named * Scope * Type)
                                 }
                             )
                         }
                         * Some<Found> {
-                            Found.Index -> Lt(0) -> (
-                                * False {
-                                    Arguments
-                                        -> Routed(
-                                            List(
-                                                Scope.Params
-                                                    -> Sum(Scope.Locals -> Length)
-                                                    -> Local
-                                                    -> Binding(Named)
-                                            )
-                                                -> Bindings
-                                            * Code -> Stored(Named * Scope)
-                                            * Gathered(1)
-                                            * Scope.Locals
-                                                -> Joined(Scope.Items -> Valtypes(Named))
-                                                -> Locals
-                                            * Scope
-                                        ) -> (
-                                        * Failure { Failure -> Compiled }
-                                        * Parked {
-                                            Parked.Bindings
-                                                -> Fits(
-                                                    Found.Arrow.Inputs
-                                                    * Gathered(1)
-                                                    * Scope.Items
-                                                ) -> (
-                                                * False {
-                                                    Arguments
-                                                        -> Constructed(Code * Named * Scope * Type)
-                                                }
-                                                * True {
-                                                    Parked.Code
-                                                        -> Joined(
-                                                            Parked.Bindings
-                                                                -> Fetched(
-                                                                    Found.Arrow.Inputs
-                                                                    * Gathered(1)
-                                                                    * Scope.Items
-                                                                    * Scope.Params
-                                                                        -> Sum(
-                                                                            Parked.Locals -> Length
-                                                                        )
-                                                                        -> Spare
-                                                                )
-                                                        )
-                                                        -> Joined(Type -> Opcode(Found * Scope))
-                                                        -> Joined(Found.Index -> Leb)
-                                                        -> Code
-                                                        -> Lowered(
-                                                            Parked.Locals
-                                                                -> Joined(List(127))
-                                                                -> Locals
-                                                            * Found.Arrow.Type.Named -> Named
-                                                        )
-                                                        -> Compiled
-                                                }
-                                            )
-                                        }
-                                    )
-                                }
-                                * True { Found -> Wish -> Failure -> Compiled }
+                            List(
+                                Arguments
+                                    -> Call(Exponent(1) -> Type(Type.Named * Type.Types))
+                                    -> Operand
+                                    -> Expr(List() -> Steps)
                             )
+                                -> Arguments
+                                -> Invoked(Code * Found * Named * Scope * Type)
                         }
                     )
                 }
@@ -1690,6 +1726,8 @@ Bindings * Gathered * Inputs * Items => Fits {
     )
 }
 
+Unioned = Failure + Lowerings
+
 Arguments * Code * Named * Scope * Type => Formed {
     Scope.Items -> Declared(Scope.Items -> Origin(Type.Named) -> String -> Named) -> (
         * None {
@@ -1752,8 +1790,6 @@ Arguments * Code * Named * Scope * Type => Formed {
     )
 }
 
-Yields = Named
-
 Bindings * Items * Typedef => Guessed {
     Typedef.Shape -> (
         * Factors => Types { Factors -> Types }
@@ -1794,6 +1830,56 @@ Items * Named * Sought => Injects {
     )
 }
 
+Arguments * Code * Found * Named * Scope * Type => Invoked {
+    Found.Index -> Lt(0) -> (
+        * False {
+            Arguments
+                -> Routed(
+                    List(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Binding(Named))
+                        -> Bindings
+                    * Code -> Stored(Named * Scope)
+                    * Gathered(1)
+                    * Scope.Locals
+                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Locals
+                    * Scope
+                ) -> (
+                * Failure { Failure -> Compiled }
+                * Parked {
+                    Parked.Bindings -> Fits(Found.Arrow.Inputs * Gathered(1) * Scope.Items) -> (
+                        * False { Arguments -> Constructed(Code * Named * Scope * Type) }
+                        * True {
+                            Parked.Code
+                                -> Joined(
+                                    Parked.Bindings
+                                        -> Fetched(
+                                            Found.Arrow.Inputs
+                                            * Gathered(1)
+                                            * Scope.Items
+                                            * Scope.Params
+                                                -> Sum(Parked.Locals -> Length)
+                                                -> Spare
+                                        )
+                                )
+                                -> Joined(Type -> Opcode(Found * Scope))
+                                -> Joined(Found.Index -> Leb)
+                                -> Code
+                                -> Lowered(
+                                    Parked.Locals
+                                        -> Joined(List(127))
+                                        -> Locals
+                                    * Found.Arrow.Type.Named -> Named
+                                )
+                                -> Compiled
+                        }
+                    )
+                }
+            )
+        }
+        * True { Found -> Wish -> Failure -> Compiled }
+    )
+}
+
 Items * Local * Named => Kept {
     Items -> Valtypes(Named) -> Length -> (
         * 0 { List() }
@@ -1805,6 +1891,15 @@ Items * Local * Named => Kept {
                 -> Joined(Local -> Leb)
         }
     )
+}
+
+Actuals * Receiver => Leading {
+    Actuals
+        -> Take(1)
+        -> Filter((Named) => Bool { Named -> Eq(Receiver) })
+        -> Length
+        -> Gt(0)
+        -> Leading
 }
 
 Code * Members * Named * Scope => Leaving {
@@ -2153,6 +2248,19 @@ Bindings * Typedef * Types => Reading {
         )
         -> Guessed(Typedef)
         -> Reading
+}
+
+Receiver * Type => Receives {
+    Type.Named -> Eq(Receiver) -> (
+        * False {
+            Type.Named -> Stem -> (
+                * "Option" { Type.Named -> Actuals -> Leading(Receiver) }
+                * "Result" { Type.Named -> Actuals -> Leading(Receiver) }
+                * String { False() }
+            )
+        }
+        * True { True() }
+    )
 }
 
 Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
@@ -2536,6 +2644,16 @@ Arms * Gathered * Scope => Unioned {
         }
     )
 }
+
+Unwrapped = Bool
+
+Valtypes = List<Int>
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
 
 Field * Items * Named => Unwrapped {
     Items -> Declared(Named) -> (

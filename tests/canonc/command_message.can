@@ -1,0 +1,16 @@
+Answer = Int
+
+Counter = Int
+
+Step = Int
+
+Unit => Answer {
+    Counter(1)
+        -> Step(2)
+        -> Step(3)
+        -> Answer
+}
+
+Counter * Step => Counter {
+    Counter -> Sum(Step)
+}
