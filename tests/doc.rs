@@ -233,7 +233,7 @@ fn tests_render_as_examples_on_the_types_they_name() {
         "no examples section"
     );
     assert!(
-        segments.contains("<h3 class=\"ex\">Segments keep order</h3>"),
+        segments.contains("<h3 class=\"ex\" id=\"SegmentsKeepOrder\">Segments keep order</h3>"),
         "the test's name is not its caption"
     );
     assert!(
@@ -328,5 +328,63 @@ fn a_directory_of_packages_renders_as_one_site() {
     assert!(
         search.contains("[\"canon\", \"Map\"]"),
         "search index lacks the prelude"
+    );
+}
+
+/// Canon has no comments, so the reference explains a package with
+/// checked code: a test reads as an equation, a constructor shows its
+/// body, a tag points at its union, and the index pairs each type with
+/// the sentences its tests assert.
+#[test]
+fn the_reference_explains_with_code() {
+    let out = tmpdir("explains");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/router/src");
+    let router = package_api("router", &root);
+    doc::render(&router, &out).expect("render");
+    let prelude_out = tmpdir("explains_prelude");
+    doc::render(&api(), &prelude_out).expect("render");
+
+    let lowercased =
+        fs::read_to_string(prelude_out.join("type/Lowercased.html")).expect("Lowercased page");
+    assert!(
+        lowercased.contains("(&quot;GoodBye&quot;)\n    = &quot;goodbye&quot;</code>"),
+        "a test does not read as an equation:\n{lowercased}"
+    );
+    assert!(
+        !lowercased.contains("TestResult"),
+        "a test's plumbing shows in its example"
+    );
+
+    let map = fs::read_to_string(prelude_out.join("type/Map.html")).expect("Map page");
+    assert!(
+        map.contains("=&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; {\n    <a href=\"../type/Empty.html\">Empty</a>()\n}"),
+        "a constructor's body is missing:\n{map}"
+    );
+
+    let module = fs::read_to_string(prelude_out.join("module/map.html")).expect("map module");
+    assert!(
+        module.contains("=&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; {\n    <a href=\"../type/Empty.html\">Empty</a>()\n}"),
+        "a module page does not show its declarations' bodies"
+    );
+    assert!(
+        !module.contains("<li><a href=\"../type/Empty.html\">Empty</a></li>"),
+        "a tag is listed on its own instead of on its union's line"
+    );
+
+    let empty = fs::read_to_string(prelude_out.join("type/Empty.html")).expect("Empty page");
+    assert!(
+        empty.contains("a variant of <a href=\"../type/Map.html\">Map</a>"),
+        "a tag does not point at its union"
+    );
+
+    let index = fs::read_to_string(out.join("index.html")).expect("index");
+    assert!(
+        index.contains("href=\"type/Segments.html#SegmentsKeepOrder\">Segments keep order</a>"),
+        "the index does not list what a type's tests assert:\n{index}"
+    );
+    let segments = fs::read_to_string(out.join("type/Segments.html")).expect("Segments page");
+    assert!(
+        segments.contains("id=\"SegmentsKeepOrder\""),
+        "an example has no anchor"
     );
 }
