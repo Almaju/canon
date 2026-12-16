@@ -20,10 +20,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use wasmtime::{Engine, Instance, Linker, Module, Store, TypedFunc};
 
-const COUNTER_SRC: &str = r#"Button <- ui
-Div <- ui
-H1 <- ui
-Span <- ui
+const COUNTER_SRC: &str = r#"Button * Div * H1 * Span <- ui
 
 Init = Model
 

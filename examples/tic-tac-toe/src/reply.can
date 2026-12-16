@@ -1,7 +1,4 @@
-Below <- prng
-Bound <- prng
-Next <- prng
-Seed <- prng
+Below * Bound * Next * Seed <- prng
 
 Reply = Unit
 

@@ -1,5 +1,4 @@
-Button <- ui
-Li <- ui
+Button * Li <- ui
 
 Line = String
 

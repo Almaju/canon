@@ -219,13 +219,7 @@ impl Planner<'_> {
     }
 
     /// The variants of `inner`'s union that leave the declaration.
-    fn decide(
-        &mut self,
-        inner: &Expr,
-        next: &Next,
-        ret: &TypeExpr,
-        span: Span,
-    ) -> Option<Plan> {
+    fn decide(&mut self, inner: &Expr, next: &Next, ret: &TypeExpr, span: Span) -> Option<Plan> {
         let ty = self.type_of(inner);
         let Some(variants) = ty.as_ref().and_then(|t| self.variants_of(t)) else {
             let shown = ty
