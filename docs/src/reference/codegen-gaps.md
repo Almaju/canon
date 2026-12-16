@@ -44,7 +44,7 @@ binding's unreached siblings are neither linked nor reported.
 `Stream<String>` is a value: `Stdin()`, `file -> Read` and
 `Request.body()` produce one, a
 `List<String>` becomes one with `-> Stream`, and `First`, `Folded`,
-`Mapped`, `Taken` and the drain into a `String` consume it — see
+`Mapped`, `Take` and the drain into a `String` consume it — see
 [Streams](../spec/effects-and-async.md#streams). Its lowering is a
 pull-based stage struct: a `wasi:*` binding whose WIT returns
 `tuple<stream<u8>, future<result<_, error-code>>>` and takes no stream

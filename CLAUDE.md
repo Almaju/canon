@@ -506,7 +506,7 @@ path -> (                                      # literal dispatch (String/Int sc
     * String { NotFound() }
 )
 
-List(1 * 2 * 3) -> Mapped((Int) => Int { Int -> Product(2) })  # lambda (keeps parens)
+List(1 * 2 * 3) -> List((Int) => Int { Int -> Product(2) })  # lambda (keeps parens)
 
 Model => Html {                                # HTML literal ({…} interpolates;
     <div><span>{Model -> String}</span></div>  # String/Int escape, Html passes through)

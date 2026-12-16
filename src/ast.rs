@@ -461,24 +461,31 @@ pub fn message_shape(func: &FunctionDef) -> Option<(String, String)> {
     } else {
         func.name.name.clone()
     };
-    let mut components: Vec<String> = Vec::new();
+    // Inputs as (full spelling, name): a builtin generic (`List<T>`)
+    // keeps its arguments structured even once instantiated, so the
+    // full spelling tells `List<Int> => List<String>` (a construction)
+    // from `List<Int> => List<Int>`, and the name keys it.
+    let mut components: Vec<(String, String)> = Vec::new();
     if !is_self {
-        components.push(func.receiver.as_ref()?.name.clone());
+        let r = func.receiver.as_ref()?.name.clone();
+        components.push((r.clone(), r));
     }
     for param in &func.params {
-        // A builtin generic (`List<T>`) keeps its arguments structured
-        // even once instantiated: its head names it.
         let TypeExpr::Named { name, .. } = &param.ty else {
             return None;
         };
-        components.push(name.clone());
+        components.push((type_expr_canonical(&param.ty), name.clone()));
     }
+    let full = constructed_type_expr(&func.return_ty)
+        .map(type_expr_canonical)
+        .unwrap_or_else(|| constructed.clone());
     let [a, b] = components.as_slice() else {
         return None;
     };
-    match (a == &constructed, b == &constructed) {
-        (true, false) => Some((constructed, b.clone())),
-        (false, true) => Some((constructed, a.clone())),
+    let returned = |c: &(String, String)| c.1 == constructed && c.0 == full;
+    match (returned(a), returned(b)) {
+        (true, false) => Some((constructed, b.1.clone())),
+        (false, true) => Some((constructed, a.1.clone())),
         _ => None,
     }
 }
@@ -830,7 +837,7 @@ pub fn type_def_canonical(td: &TypeDef) -> String {
 /// The PascalCase pipe/vocabulary spelling of a compiler builtin
 /// method → its canonical (camelCase) implementation name. This is the
 /// types-only surface for operations the compiler owns: `x -> Print`,
-/// `1 -> Sum(2)`, `"a" -> Joined("b")`, `list -> Mapped(f)`. The alias
+/// `1 -> Sum(2)`, `"a" -> Joined("b")`, `list -> Take(3)`. The alias
 /// only resolves at the *builtin* layer — a user/stdlib function of the
 /// same name is found first (func_table lookup precedes the builtin
 /// fallback in both checker and codegen), so `map -> Length` still hits
@@ -891,17 +898,17 @@ const BUILTIN_ALIASES: &[(&str, &str)] = &[
     ("ByteAt", "byteAt"),
     ("Length", "length"),
     ("Substring", "substring"),
-    // List
+    // Stream (a list maps by constructing: `List((T) => U {…})`)
     ("Mapped", "map"),
-    ("Filtered", "filter"),
+    // List
     ("Folded", "fold"),
-    ("Taken", "take"),
-    ("Skipped", "skip"),
-    ("Reversed", "reverse"),
-    ("Sorted", "sort"),
+    ("Take", "take"),
+    ("Skip", "skip"),
+    ("Reverse", "reverse"),
+    ("Sort", "sort"),
     ("First", "first"),
     ("At", "get"),
-    ("Appended", "append"),
+    ("Append", "append"),
     // Stream
     ("Unfolded", "unfold"),
     // Concurrency combinators
@@ -951,6 +958,20 @@ pub fn builtin_pipe_vocabulary() -> impl Iterator<Item = &'static str> {
 /// `None` when the return type doesn't name a type (a bare function
 /// type, a product, …), in which case an anonymous declaration has no
 /// derivable identity and is rejected at parse time.
+/// The type an arrow constructs, its arguments kept (`List<U>` for
+/// `Option<List<U>>`).
+pub fn constructed_type_expr(ty: &TypeExpr) -> Option<&TypeExpr> {
+    match ty {
+        TypeExpr::Named { name, generics, .. }
+            if matches!(name.as_str(), "Result" | "Option" | "Future") && !generics.is_empty() =>
+        {
+            constructed_type_expr(&generics[0])
+        }
+        TypeExpr::Named { .. } => Some(ty),
+        _ => None,
+    }
+}
+
 pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
@@ -1006,6 +1027,8 @@ pub fn plain_name(text: &str) -> &str {
 /// - Otherwise → it's a trait implementation
 ///   (extract first param as receiver)
 pub fn resolve_new_syntax(module: &mut Module) {
+    // `List` is the one builtin type a declaration may construct
+    // (`(Each<T, U> * List<T>) => List<U>`).
     let type_names: HashSet<String> = module
         .items
         .iter()
@@ -1020,6 +1043,7 @@ pub fn resolve_new_syntax(module: &mut Module) {
                 None
             }
         })
+        .chain(std::iter::once("List".to_string()))
         .collect();
 
     for item in &mut module.items {

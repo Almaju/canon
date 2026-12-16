@@ -10,23 +10,23 @@ Unit => Program {
         -> Folded(Acc("") * (Acc * String) => Acc { Acc -> Joined(String) })
         -> Print
     List(1 * 2 * 3)
-        -> Skipped(1)
+        -> Skip(1)
         -> Length
         -> Print
-    List(1 * 2 * 3) -> Skipped(1) -> First -> (
+    List(1 * 2 * 3) -> Skip(1) -> First -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> Print }
     )
     List(7)
-        -> Skipped(1)
-        -> Skipped(1)
+        -> Skip(1)
+        -> Skip(1)
         -> Length
         -> Print
-    List(1 * 2 * 3) -> Reversed -> First -> (
+    List(1 * 2 * 3) -> Reverse -> First -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> Print }
     )
-    List("x" * "y") -> Reversed -> At(1) -> (
+    List("x" * "y") -> Reverse -> At(1) -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }
     )

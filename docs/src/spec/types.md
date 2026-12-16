@@ -140,8 +140,8 @@ is a plain `T`.
 `List<T>` is itself compiler-supplied, not derived from `T^*` --
 `List(...)` is its value-level constructor, and `T` is any type: a
 scalar, a string, a product, a union, another list. Its vocabulary
-(`Mapped`, `Filtered`, `Folded`, `Taken`, `Skipped`, `Reversed`, `Sorted`, `First`,
-`At`, `Appended`, `Joined`, `Length`) is listed on the
+(`Folded`, `First`, `At`, `Joined`, `Length`, the commands `Take`,
+`Skip`, `Reverse`, `Sort`, `Append` and `Filter`, and `List((T) => U { … })`) is listed on the
 [Builtins](../reference/builtins.md) page. Indexing is **1-based** everywhere
 (`list -> At(1)` is the first element, `string -> ByteAt(1)` the first
 byte): one origin, matching positional product access `.1`.
@@ -152,7 +152,7 @@ Types may be parameterized with angle brackets. For the
 compiler-supplied types (`List<T>`, `Option<T>`, `Result<T, E>`,
 `Future<T>`, `Stream<T>`), type arguments are the one thing the
 compiler fills in from a call site's declared argument types
-(`List(1 * 2) -> Mapped(f)` instantiates `T = Int`) — signatures
+(`List(1 * 2) -> List(f)` instantiates `T = Int`) — signatures
 themselves are always written in full ([No Signature
 Inference](#no-signature-inference) is about signatures, not type
 arguments).
@@ -387,7 +387,7 @@ Two escape hatches exist, both deliberate:
 
 - `List()` is the **empty list** -- the type's zero value, and the base
   case that recursive builders grow from via `-> Joined(...)` /
-  `-> Appended(...)`.
+  `-> Append(...)`.
 - A type may declare its own nullary [validated
   constructor](#validated-constructors): `<K, V>(Unit) => Map<K, V> {
   Empty() }` in `canon/Map` makes `Map<String, Int>()` the empty map.

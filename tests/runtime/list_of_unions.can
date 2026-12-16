@@ -20,7 +20,7 @@ Unit => Shapes {
 }
 
 Unit => Program {
-    Shapes() -> Mapped((Shape) => Area { Shape -> Area }) -> At(2) -> (
+    Shapes() -> List((Shape) => Area { Shape -> Area }) -> At(2) -> (
         * None => Unit { "none" -> Print }
         * Some<Area> => Unit { Area -> Print }
     )

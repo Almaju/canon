@@ -3,7 +3,7 @@ Wish = String
 Found => Wish {
     `~{0 -> Difference(Found.Index)}<{
         Found.Arrow.Inputs
-            -> Mapped((Type) => Named { Type.Named })
+            -> List((Type) => Named { Type.Named })
             -> Joined(List(Found.Arrow.Type.Named))
             -> Actuals
             -> Commas

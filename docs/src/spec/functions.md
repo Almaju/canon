@@ -148,7 +148,7 @@ Numbers = List<Int>
 Tripled = List<Int>
 
 Numbers => Tripled {
-    Numbers -> Mapped((Int) => Int { Int -> Product(3) })
+    Numbers -> List((Int) => Int { Int -> Product(3) })
 }
 ```
 
@@ -177,7 +177,7 @@ Threshold = Int
             * (List<T> * T) => List<T> {
                 T -> Keep -> (
                     * False { List }
-                    * True { List -> Appended(T) }
+                    * True { List -> Append(T) }
                 )
             }
         )

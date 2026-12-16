@@ -1,0 +1,13 @@
+Unit => Program {
+    List("a" * "bb" * "c")
+        -> Filter((String) => Bool { String -> Length -> Eq(1) })
+        -> Length
+        -> String
+        -> Print
+    List("a" * "bb" * "c")
+        -> List((String) => Bool { False() })
+        -> Length
+        -> String
+        -> Print
+    Ok()
+}

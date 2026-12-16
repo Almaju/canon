@@ -1,0 +1,7 @@
+Unit => Program {
+    List(1 * 2)
+        -> Mapped((Int) => Int { Int -> Product(2) })
+        -> Length
+        -> Print
+    Ok()
+}

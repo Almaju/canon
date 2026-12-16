@@ -1,0 +1,22 @@
+ListBuildsANewListFromAnother = TestResult
+
+Unit => ListBuildsANewListFromAnother {
+    List(1 * 2 * 3)
+        -> List((Int) => Tag { Tag(`<{Int}>`) })
+        -> Folded("" * (String * Tag) => String { String -> Joined(Tag) })
+        -> Eq("<1><2><3>")
+        -> TestResult
+}
+
+ListOfNothingIsEmpty = TestResult
+
+Tag = String
+
+Unit => ListOfNothingIsEmpty {
+    List(1)
+        -> Skip(1)
+        -> List((Int) => Int { Int -> Product(2) })
+        -> Length
+        -> Eq(0)
+        -> TestResult
+}

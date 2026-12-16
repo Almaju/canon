@@ -388,28 +388,6 @@ impl<'m> WasmGen<'m> {
                 }
                 Ty::I64
             }
-            ("map", Ty::List) => {
-                // Real element-wise map when the argument is an inline
-                // lambda with a supported element type. Canon lambdas
-                // are non-capturing (the language has no local
-                // variables), so the body is inlined straight into the
-                // loop with the parameter's type name bound to the
-                // current-element local. Anything else falls back to
-                // the historical identity behaviour.
-                if let Some((name, elem, body)) = self.inline_unary_lambda(args) {
-                    return self.compile_list_map(&name, &elem, &body, scope, f);
-                }
-                self.identity_list_fallback(args, scope, f)
-            }
-            ("filter", Ty::List) => {
-                // Element-wise filter when the predicate is an inline
-                // lambda — same inlining rule as `map` above (Canon
-                // lambdas are non-capturing).
-                if let Some((name, elem, body)) = self.inline_unary_lambda(args) {
-                    return self.compile_list_filter(&name, &elem, &body, scope, f);
-                }
-                self.identity_list_fallback(args, scope, f)
-            }
             ("take", Ty::List) => {
                 // `take(n)` clamps the length — list slots are
                 // contiguous, so the prefix IS the taken list. Negative

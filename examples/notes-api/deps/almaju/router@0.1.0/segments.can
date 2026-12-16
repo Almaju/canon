@@ -3,7 +3,7 @@ Segments = List<String>
 RoutePath => Segments {
     RoutePath
         -> Split(Separator("/"))
-        -> Filtered((String) => Bool { String -> Length -> Gt(0) })
+        -> Filter((String) => Bool { String -> Length -> Gt(0) })
 }
 
 String => Segments {

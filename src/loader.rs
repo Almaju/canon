@@ -1280,8 +1280,8 @@ fn expr_uses_json_machinery(expr: &Expr) -> bool {
 // `inject_int_prelude` instead — the same targeted mechanism as the
 // JSON prelude.
 const UNDISCOVERABLE_TYPES: &[&str] = &[
-    "Bool", "Err", "False", "Float", "Future", "Handle", "Int", "Json", "List", "Never", "None",
-    "Ok", "Option", "Result", "Self", "Some", "Stream", "String", "True", "Unit",
+    "Bool", "Err", "False", "Float", "Future", "Handle", "Int", "Json", "Never", "None", "Ok",
+    "Option", "Result", "Self", "Some", "Stream", "String", "True", "Unit",
 ];
 
 /// Builtin method names (mirrors the checker's `is_known_method` plus
@@ -1674,8 +1674,11 @@ fn same_files(a: &[Found], b: &[Found]) -> bool {
 /// folder declares shadows the prelude's.
 fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
     let mut found: Vec<Found> = Vec::new();
+    // A file named after the type that declares nothing under the name
+    // (a `list.can` program beside the prelude's `List`) is no candidate.
     for path in LoadCtx::local_stem_matches(dir, &kebab_case(name)) {
-        found.extend(local_found(path, name));
+        let program = path.extension().is_some_and(|e| e == "can");
+        found.extend(local_found(path, name).filter(|f| !program || profile_of(f, name).is_some()));
     }
     // The prelude's wrappers (`src/`) shadow its binding substrate —
     // an internal layering detail of the package, not an ambiguity.

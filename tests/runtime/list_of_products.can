@@ -22,15 +22,15 @@ Unit => Program {
         * None => Unit { "none" -> Print }
         * Some<User> => Unit { User.Age -> Print }
     )
-    Users() -> Mapped((User) => Name { User.Name }) -> At(1) -> (
+    Users() -> List((User) => Name { User.Name }) -> At(1) -> (
         * None => Unit { "none" -> Print }
         * Some<Name> => Unit { Name -> Print }
     )
     Users()
-        -> Filtered((User) => Bool { User.Age -> Eq(2) })
+        -> Filter((User) => Bool { User.Age -> Eq(2) })
         -> Length
         -> Print
-    Users() -> Appended(Age(3) -> User(Name("cy"))) -> At(3) -> (
+    Users() -> Append(Age(3) -> User(Name("cy"))) -> At(3) -> (
         * None => Unit { "none" -> Print }
         * Some<User> => Unit { User.Name -> Print }
     )

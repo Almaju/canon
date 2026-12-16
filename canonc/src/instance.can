@@ -34,7 +34,7 @@ Actuals * Arrow * Formals => Instance {
     Arrow
         -> Arrow(
             Arrow.Body
-                -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
                 -> Body
             * Arrow.Inputs
                 -> Types
@@ -79,11 +79,11 @@ Inputs * Items * Named => Present {
 
 Actuals * Arm * Formals => Rearmed {
     Arm.Body
-        -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
         -> Body
         -> Arm(
             Arm.Patterns
-                -> Mapped(
+                -> List(
                     (Pattern) => Pattern {
                         Pattern -> (
                             * Number { Number -> Pattern }
@@ -107,7 +107,7 @@ Actuals * Arm * Formals => Rearmed {
 
 Actuals * Call * Formals => Recalled {
     Call.Arguments
-        -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
         -> Arguments
         -> Call(Call.Type -> Retyped(Actuals * Formals))
         -> Some
@@ -119,7 +119,7 @@ Actuals * Expr * Formals => Recast {
         -> Operand
         -> Expr(
             Expr.Steps
-                -> Mapped((Step) => Step { Step -> Restepped(Actuals * Formals) -> Step })
+                -> List((Step) => Step { Step -> Restepped(Actuals * Formals) -> Step })
                 -> Steps
         )
 }
@@ -134,11 +134,11 @@ Widened = Grown
 
 Arrow * Named => Recovered {
     Arrow.Parameters
-        -> Mapped((Parameter) => Named { "" })
+        -> List((Parameter) => Named { "" })
         -> Actuals
         -> Unified(
             Arrow.Inputs
-                -> Mapped((Type) => Named { Type.Named })
+                -> List((Type) => Named { Type.Named })
                 -> Joined(List(Arrow.Type.Named))
                 -> Expecting
             * Arrow -> Formals
@@ -161,13 +161,13 @@ Actuals * Formals * Step => Restepped {
         * Field { Field -> Step }
         * Match {
             Match
-                -> Mapped((Arm) => Arm { Arm -> Rearmed(Actuals * Formals) })
+                -> List((Arm) => Arm { Arm -> Rearmed(Actuals * Formals) })
                 -> Match
                 -> Step
         }
         * Method {
             Method.Arguments
-                -> Mapped((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
                 -> Arguments
                 -> Method(Method.Named)
                 -> Step
@@ -198,7 +198,7 @@ Actuals * Formals * Operand => Reworded {
         * Quoted { Quoted -> Operand }
         * Template {
             Template
-                -> Mapped(
+                -> List(
                     (Piece) => Piece {
                         Piece -> (
                             * Hole { Hole -> Recast(Actuals * Formals) -> Hole -> Piece }

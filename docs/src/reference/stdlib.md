@@ -104,7 +104,7 @@ Unit => Program {
 Stream<String>`), the `wasi:cli/stdin` stream pulled a chunk at a
 time. `-> String` drains it to its end, so a filter is `Stdin()? ->
 String -> Lines -> …`; `-> First`, `-> Folded`, `-> Mapped` and
-`-> Taken` work on the chunks as they arrive, and `-> Printed?` writes
+`-> Take` work on the chunks as they arrive, and `-> Printed?` writes
 them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 `write-via-stream`) — see
 [Streams](../spec/effects-and-async.md#streams).
@@ -240,7 +240,7 @@ Unit => Program {
         -> Split(Separator(","))
         -> Length
         -> Print
-    Lines("first\nsecond") -> Reversed -> First -> (
+    Lines("first\nsecond") -> Reverse -> First -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }
     )

@@ -7,10 +7,10 @@ Pairs * Key<String> => Option<Param> {
         * None { None() }
         * Some<String> {
             String -> Length -> Gt(Key -> Length) -> (
-                * False { Pairs -> Skipped(1) -> Pairs -> Param(Key) }
+                * False { Pairs -> Skip(1) -> Pairs -> Param(Key) }
                 * True {
                     String -> Substring(From(1) * Key -> Length -> Sum(1) -> To) -> Eq(`{Key}=`) -> (
-                        * False { Pairs -> Skipped(1) -> Pairs -> Param(Key) }
+                        * False { Pairs -> Skip(1) -> Pairs -> Param(Key) }
                         * True {
                             String
                                 -> Substring(

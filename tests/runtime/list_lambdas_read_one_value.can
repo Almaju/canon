@@ -1,0 +1,19 @@
+File = String
+
+Folder = String
+
+Folder => Program {
+    List("x" * "y")
+        -> List((String) => File { `{Folder}/{String}` })
+        -> Folded("" * (File * String) => String { String -> Joined(File) })
+        -> Print
+    List("x" * "y")
+        -> List((String) => Folder { `{Folder}/{String}` })
+        -> Folded("" * (Folder * String) => String { String -> Joined(Folder) })
+        -> Print
+    Ok()
+}
+
+Unit => Program {
+    Folder("f") -> Program
+}

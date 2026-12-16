@@ -7,7 +7,7 @@ Unit => Program {
         -> Print
     `{Count(3) -> Sum(4)} items` -> Print
     List(1 * 2 * 3)
-        -> Mapped((Int) => Int { Int -> Product(10) })
+        -> List((Int) => Int { Int -> Product(10) })
         -> Folded("" * (Int * String) => String { `{String}{Int},` })
         -> Print
     Ok()

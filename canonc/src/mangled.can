@@ -114,7 +114,7 @@ Named => Erased {
 }
 
 Typedef => Formals {
-    Typedef.Type.Types -> Mapped((Type) => Named { Type.Named })
+    Typedef.Type.Types -> List((Type) => Named { Type.Named })
 }
 
 Named => Generic {
@@ -135,9 +135,9 @@ Actuals * Expected * Formals * Given => Inferred {
     Formals -> Position(Expected * Gathered(1)) -> Eq(0) -> (
         * False {
             Actuals
-                -> Taken(Formals -> Position(Expected * Gathered(1)) -> Difference(1))
+                -> Take(Formals -> Position(Expected * Gathered(1)) -> Difference(1))
                 -> Joined(List(Given))
-                -> Joined(Actuals -> Skipped(Formals -> Position(Expected * Gathered(1))))
+                -> Joined(Actuals -> Skip(Formals -> Position(Expected * Gathered(1))))
         }
         * True {
             Expected -> Stem -> Eq(Given -> Stem) -> (
@@ -174,7 +174,7 @@ Actuals * Formals * Named => Instantiated {
                     `{Named -> Stem -> String}<{
                         Named
                             -> Actuals
-                            -> Mapped((Named) => Named { Actuals -> Instantiated(Formals * Named) })
+                            -> List((Named) => Named { Actuals -> Instantiated(Formals * Named) })
                             -> Actuals
                             -> Commas
                             -> String
@@ -188,9 +188,7 @@ Actuals * Formals * Named => Instantiated {
 
 Named * Types => Mangled {
     Types -> Length -> Eq(0) -> (
-        * False {
-            `{Named}<{Types -> Mapped((Type) => Named { Type.Named }) -> Actuals -> Commas}>`
-        }
+        * False { `{Named}<{Types -> List((Type) => Named { Type.Named }) -> Actuals -> Commas}>` }
         * True { Named }
     )
 }
@@ -255,7 +253,7 @@ Named => Stem {
 }
 
 Actuals * Formals * Types => Substituted {
-    Types -> Mapped((Type) => Type { Type -> Retyped(Actuals * Formals) })
+    Types -> List((Type) => Type { Type -> Retyped(Actuals * Formals) })
 }
 
 Actuals * Expecting * Formals * Gathered * Giving => Unified {

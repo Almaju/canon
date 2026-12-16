@@ -1,8 +1,8 @@
-FilteredKeepsMatching = TestResult
+FilterKeepsMatching = TestResult
 
-Unit => FilteredKeepsMatching {
+Unit => FilterKeepsMatching {
     List(1 * 2 * 3 * 4)
-        -> Filtered((Int) => Bool { Int -> Le(2) })
+        -> Filter((Int) => Bool { Int -> Le(2) })
         -> Length
         -> Eq(2)
         -> TestResult
@@ -17,31 +17,31 @@ Unit => ListConstructionCountsElements {
         -> TestResult
 }
 
-MappedPreservesLength = TestResult
+ListOfAListPreservesLength = TestResult
 
-Unit => MappedPreservesLength {
+Unit => ListOfAListPreservesLength {
     List(1 * 2 * 3)
-        -> Mapped((Int) => Int { Int -> Product(2) })
+        -> List((Int) => Int { Int -> Product(2) })
         -> Length
         -> Eq(3)
         -> TestResult
 }
 
-TakenClampsPastEnd = TestResult
+TakeClampsPastEnd = TestResult
 
-Unit => TakenClampsPastEnd {
+Unit => TakeClampsPastEnd {
     List(1 * 2 * 3)
-        -> Taken(9)
+        -> Take(9)
         -> Length
         -> Eq(3)
         -> TestResult
 }
 
-TakenTruncatesPrefix = TestResult
+TakeTruncatesPrefix = TestResult
 
-Unit => TakenTruncatesPrefix {
+Unit => TakeTruncatesPrefix {
     List(1 * 2 * 3)
-        -> Taken(2)
+        -> Take(2)
         -> Length
         -> Eq(2)
         -> TestResult

@@ -118,7 +118,7 @@ Address * Literal * Shelf => Placed {
 Arguments => Pool {
     Arguments -> First -> (
         * None { List() }
-        * Some<Expr> { Expr -> Pool -> Joined(Arguments -> Skipped(1) -> Arguments -> Pool) }
+        * Some<Expr> { Expr -> Pool -> Joined(Arguments -> Skip(1) -> Arguments -> Pool) }
     )
 }
 
@@ -129,7 +129,7 @@ Arms => Pool {
             Arm.Patterns
                 -> Pool
                 -> Joined(Arm.Body -> Pool)
-                -> Joined(Arms -> Skipped(1) -> Arms -> Pool)
+                -> Joined(Arms -> Skip(1) -> Arms -> Pool)
         }
     )
 }
@@ -137,7 +137,7 @@ Arms => Pool {
 Body => Pool {
     Body -> First -> (
         * None { List() }
-        * Some<Expr> { Expr -> Pool -> Joined(Body -> Skipped(1) -> Body -> Pool) }
+        * Some<Expr> { Expr -> Pool -> Joined(Body -> Skip(1) -> Body -> Pool) }
     )
 }
 
@@ -184,7 +184,7 @@ Patterns => Pool {
                 * Number => Pool { List() }
                 * Quoted => Pool { List(Quoted -> Unescaped -> String) }
                 * Variant => Pool { List() }
-            ) -> Joined(Patterns -> Skipped(1) -> Patterns -> Pool)
+            ) -> Joined(Patterns -> Skip(1) -> Patterns -> Pool)
         }
     )
 }
@@ -196,7 +196,7 @@ Pieces => Pool {
             Piece -> (
                 * Hole => Pool { Hole -> Pool }
                 * Text => Pool { List(Text -> Braced -> Raw -> Unslashed(Cursor(1)) -> String) }
-            ) -> Joined(Pieces -> Skipped(1) -> Pieces -> Pool)
+            ) -> Joined(Pieces -> Skip(1) -> Pieces -> Pool)
         }
     )
 }
@@ -211,7 +211,7 @@ Steps => Pool {
                 * Match => Pool { Match -> Arms -> Pool }
                 * Method => Pool { Method.Arguments -> Pool }
                 * Try => Pool { List() }
-            ) -> Joined(Steps -> Skipped(1) -> Steps -> Pool)
+            ) -> Joined(Steps -> Skip(1) -> Steps -> Pool)
         }
     )
 }

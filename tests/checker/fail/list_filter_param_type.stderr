@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_filter_param_type.can:2:5]: `Filter` on `List<String>` hands the lambda each element as `String`, not `Int`

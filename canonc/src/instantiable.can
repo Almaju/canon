@@ -33,7 +33,7 @@ Arrow * Items * Named * Sought => Fitted {
     Arrow.Inputs
         -> Folded(
             Arrow.Parameters
-                -> Mapped((Parameter) => Named { "" })
+                -> List((Parameter) => Named { "" })
                 -> Actuals
                 -> Inferred(
                     Sought -> Named -> Generic -> (
@@ -66,7 +66,7 @@ Arrow * Items * Named * Sought => Fitted {
 }
 
 Arrow => Formals {
-    Arrow.Parameters -> Mapped((Parameter) => Named { Parameter.Named })
+    Arrow.Parameters -> List((Parameter) => Named { Parameter.Named })
 }
 
 Arity * Gathered * Items * Named * Sought => Instantiable {

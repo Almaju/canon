@@ -330,12 +330,12 @@ impl<'a> Shapes<'a> {
                 let element = read(&generics[0], "Json".to_string());
                 format!(
                     "Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Elements? -> Reversed -> Elements -> {name}\n}}\n\n\
+                     Json -> Elements? -> Reverse -> Elements -> {name}\n}}\n\n\
                      Elements => Result<{name}, MalformedJson> {{\n    \
                      Elements -> First -> (\n        \
                      * None {{ List() -> {name} -> Ok }}\n        \
-                     * Some<Json> {{ Elements -> Skipped(1) -> Elements -> {name}? \
-                     -> Appended({element}) -> {name} -> Ok }}\n    )\n}}\n"
+                     * Some<Json> {{ Elements -> Skip(1) -> Elements -> {name}? \
+                     -> Append({element}) -> {name} -> Ok }}\n    )\n}}\n"
                 )
             }
             TypeExpr::Union { variants, .. } => {
@@ -458,7 +458,7 @@ impl<'a> Shapes<'a> {
                 let TypeExpr::Named { name: element, .. } = &generics[0] else {
                     unreachable!("parts are named")
                 };
-                format!("{name} -> Mapped(({element}) => Json {{ {element} -> Encoded }}) -> Json")
+                format!("{name} -> List(({element}) => Json {{ {element} -> Encoded }}) -> Json")
             }
             TypeExpr::Union { variants, .. } => {
                 let arms: String = self

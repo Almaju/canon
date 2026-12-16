@@ -46,13 +46,13 @@ Calls * Laments * Roots => Covered {
             Roots
                 -> Folded(
                     Laments
-                        -> Mapped((String) => Bool { False() })
+                        -> List((String) => Bool { False() })
                         -> Toured
                         -> Live
                     * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
                 )
         }
-        * True { Laments -> Mapped((String) => Bool { True() }) }
+        * True { Laments -> List((String) => Bool { True() }) }
     )
 }
 
@@ -65,9 +65,9 @@ Calls * Index * Toured => Live {
                     Callees
                         -> Folded(
                             Toured
-                                -> Taken(Index -> Difference(29))
+                                -> Take(Index -> Difference(29))
                                 -> Joined(List(True()))
-                                -> Joined(Toured -> Skipped(Index -> Difference(28)))
+                                -> Joined(Toured -> Skip(Index -> Difference(28)))
                                 -> Toured
                                 -> Live
                             * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
@@ -81,9 +81,9 @@ Calls * Index * Toured => Live {
 
 Assembly * Items => Pruned {
     Assembly.Bodies
-        -> Skipped(1)
+        -> Skip(1)
         -> Bodies
-        -> Mapped((Code) => Callees { Code -> Callees })
+        -> List((Code) => Callees { Code -> Callees })
         -> Calls
         -> Covered(Items -> Roots(Gathered(1) * Index(29)) * Assembly.Laments)
         -> Live

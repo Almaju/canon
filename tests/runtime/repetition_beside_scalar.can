@@ -13,7 +13,7 @@ Steps * Limbs^2 => Halves {
             Steps
                 -> Sum(1)
                 -> Steps
-                -> Halves(Limbs.1 -> Taken(Limbs.1 -> Length -> Quotient(2)) -> Limbs * Limbs.2)
+                -> Halves(Limbs.1 -> Take(Limbs.1 -> Length -> Quotient(2)) -> Limbs * Limbs.2)
         }
     )
 }

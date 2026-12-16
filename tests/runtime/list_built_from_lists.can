@@ -1,0 +1,24 @@
+Limit = Int
+
+Name = String
+
+Limit => Program {
+    List(1 * 5 * 3 * 8)
+        -> Filter((Int) => Bool { Int -> Lt(Limit) })
+        -> List((Int) => Int { Int -> Product(10) })
+        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> Print
+    List(1 * 2)
+        -> List((Int) => Name { Name(`n{Int}`) })
+        -> Folded("" * (Name * String) => String { `{String}{Name} ` })
+        -> Print
+    List("a" * "bb")
+        -> List((String) => Int { String -> Length })
+        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> Print
+    Ok()
+}
+
+Unit => Program {
+    Limit(6) -> Program
+}

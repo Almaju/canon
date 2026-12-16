@@ -10,7 +10,7 @@ Nibble = Int
 
 Paired = Int
 
-Skip = Int
+Resume = Int
 
 Trailing = String
 
@@ -121,7 +121,7 @@ Mark * Raw * Sign => Paired {
     )
 }
 
-Mark * Raw => Skip {
+Mark * Raw => Resume {
     Raw -> ByteAt(Mark -> Sum(1)) -> (
         * None { Mark -> Sum(2) }
         * Some<Byte> {
@@ -164,7 +164,7 @@ Mark * Raw * Start => Unquoted {
             Raw
                 -> Substring(Start -> From * Mark -> Difference(1) -> To)
                 -> Joined(Mark -> Escape(Raw))
-                -> Joined(Mark -> Skip(Raw) -> Cursor -> Unslashed(Raw))
+                -> Joined(Mark -> Resume(Raw) -> Cursor -> Unslashed(Raw))
         }
     )
 }

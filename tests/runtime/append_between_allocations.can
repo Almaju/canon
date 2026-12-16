@@ -9,20 +9,14 @@ Total = Int
 Grow => Built {
     Grow.Left -> (
         * 0 { Grow.Built }
-        * Int {
-            Grow.Built
-                -> Appended(Int)
-                -> Built
-                -> Grow(Int -> Difference(1) -> Left)
-                -> Built
-        }
+        * Int { Grow.Built -> Append(Int) -> Built -> Grow(Int -> Difference(1) -> Left) -> Built }
     )
 }
 
 Built => Total {
     Built
-        -> Appended(7)
-        -> Joined(Built -> Appended(8))
+        -> Append(7)
+        -> Joined(Built -> Append(8))
         -> Folded(0 * (Int * Total) => Total { Total -> Sum(Int) })
 }
 

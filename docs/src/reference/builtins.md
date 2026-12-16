@@ -73,65 +73,38 @@ that type close a builtin chain.
 
 | Builtin | Argument | Result |
 |---|---|---|
-| `Joined` | `String` | the receiver followed by the argument |
-| `Length` | — | `Int`, the byte length |
-| `ByteAt` | `Int` (1-based) | `Option<Byte>`: `Some` of the byte value, `None` past either end |
-| `Substring` | `From * To` (1-based, inclusive) | `String` |
-
-```canon
-Unit => Program {
-    `{"canonical" -> Substring(From(1) * To(5))}!` -> Print
-    "abc" -> ByteAt(2) -> (
-        * None => Unit { "no second byte" -> Print }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
-    )
-    "abc"
-        -> Length
-        -> Print
-    Ok()
-}
-```
-
-A `Joined` chain with literal text in it is what a backtick [format
-string](../tour/format-strings.md) desugars to; `canon check --fix`
-folds one into the other, so `` `{Name}!` `` is the canonical spelling.
-Conversion to `String` is construction, not a builtin: `42 -> String`,
-`Byte(42) -> String`. A byte read answers from a table of every
-`Option<Byte>` laid out once in the module, so it allocates nothing.
-
-## Lists
-
-`List<T>` holds values of any type — scalars, strings, products,
-unions, other lists. Every operation keeps the element type it was
-given.
-
-| Builtin | Argument | Result |
-|---|---|---|
 | `Length` | — | `Int` |
 | `First` | — | `Option<T>` |
 | `At` | `Int` (1-based) | `Option<T>`; `None` out of range |
-| `Skipped` | `Int` | everything after the first *n* elements |
-| `Taken` | `Int` | the first *n* elements |
-| `Reversed` | — | `List<T>` |
-| `Sorted` | — | `List<T>` in ascending `Lt` order; `T` is `Int`, `Float`, or `String` |
-| `Appended` | `T` | `List<T>` with the element at the end |
 | `Joined` | `List<T>` | the receiver followed by the argument |
-| `Mapped` | `(T) => U { … }` | `List<U>` |
-| `Filtered` | `(T) => Bool { … }` | `List<T>` |
 | `Folded` | `init * (Acc * T) => Acc { … }` | `Acc` |
 
-`Appended` and `Joined` are amortized constant time per element on the
+Changing a list is a command, piped into it: `list -> Take(3)`.
+
+| Command | Message | Result |
+|---|---|---|
+| `Skip` | `Int` | everything after the first *n* elements |
+| `Take` | `Int` | the first *n* elements |
+| `Reverse` | — | `List<T>` |
+| `Sort` | — | `List<T>` in ascending `Lt` order; `T` is `Int`, `Float`, or `String` |
+| `Append` | `T` | `List<T>` with the element at the end |
+| `Filter` | `(T) => Bool { … }` | the elements the lambda keeps |
+
+`Append` and `Joined` are amortized constant time per element on the
 latest version of a list, even with other allocations in between: when
 a list has to be copied, the copy reserves as much room again behind
 it, and the next list built from it fills that room in place. An older
 version, or any other list, copies.
 
-`Mapped`, `Filtered`, and `Folded` take an inline lambda, whose body
-reads its parameters and the values around it by their type names.
+A new list is built from another by constructing it: `list -> List((T)
+=> U { … })` holds what the lambda gives for each element. `Filter` and
+that `List` constructor are Canon in the prelude (`filter.can`,
+`list.can`), written over `Folded`; a lambda body reads its parameters
+and the values around it by their type names.
 
 ```canon
 Unit => Program {
-    List(3 * 1 * 2) -> Reversed -> Mapped((Int) => Int { Int -> Product(10) }) -> At(1) -> (
+    List(3 * 1 * 2) -> Reverse -> List((Int) => Int { Int -> Product(10) }) -> At(1) -> (
         * None => Unit { "empty" -> Print }
         * Some<Int> => Unit { Int -> Print }
     )
@@ -175,7 +148,7 @@ Unit => Players {
 }
 
 Unit => Program {
-    Players() -> Filtered((Player) => Bool { Player.Score -> Gt(4) }) -> First -> (
+    Players() -> Filter((Player) => Bool { Player.Score -> Gt(4) }) -> First -> (
         * None => Unit { "nobody" -> Print }
         * Some<Player> => Unit { Player.Name -> Print }
     )

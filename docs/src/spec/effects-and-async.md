@@ -160,7 +160,7 @@ Unit => Program {
                     -> Some
             }
         )
-        -> Taken(3)
+        -> Take(3)
         -> String
         -> Print
     Ok()
@@ -176,7 +176,7 @@ never holds more than one chunk; and an HTTP handler's
 `Response(Chunks * Headers * Status)`, `Chunks = Stream<String>`,
 sends each chunk as the response body as it is pulled. Transforms:
 `-> Mapped(lambda)` applies the lambda to each chunk as it is pulled
-and `-> Taken(n)` stops after `n` chunks. Nothing is read until a
+and `-> Take(n)` stops after `n` chunks. Nothing is read until a
 consumer pulls, and a stream nothing pulls from is never read; the
 host's handles are dropped when the stream ends. `Stream<T>` for any
 other `T` is a checker error — see the [codegen

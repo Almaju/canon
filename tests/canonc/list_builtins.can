@@ -6,7 +6,7 @@ Unit => Answer {
     List(1 * 2 * 3)
         -> Numbers
         -> Joined(List(10) -> Numbers)
-        -> Reversed
+        -> Reverse
         -> Numbers
         -> Total
         -> Sum(List(4 * 5) -> Length)
@@ -17,6 +17,6 @@ Total = Int
 Numbers => Total {
     Numbers -> First -> (
         * None { 0 }
-        * Some<Int> { Int -> Sum(Numbers -> Skipped(1) -> Numbers -> Total) }
+        * Some<Int> { Int -> Sum(Numbers -> Skip(1) -> Numbers -> Total) }
     )
 }

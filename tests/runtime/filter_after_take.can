@@ -1,0 +1,17 @@
+Name = String
+
+Size = Int
+
+Word = Name * Size
+
+Unit => Program {
+    List(Name("a") -> Word(Size(1)) * Name("b") -> Word(Size(0)))
+        -> Take(2)
+        -> Filter((Word) => Bool { Word.Size -> Gt(0) })
+        -> Length
+        -> Gt(0)
+        -> Or(False())
+        -> String
+        -> Print
+    Ok()
+}

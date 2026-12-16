@@ -21,7 +21,7 @@ Int * Todos => RenderedItems {
             Int
                 -> RenderedItem(Todo)
                 -> String
-                -> Joined(Int -> Sum(1) -> RenderedItems(Todos -> Skipped(1) -> Todos) -> String)
+                -> Joined(Int -> Sum(1) -> RenderedItems(Todos -> Skip(1) -> Todos) -> String)
                 -> Html
         }
     )
@@ -29,13 +29,13 @@ Int * Todos => RenderedItems {
 
 Todos * Add => Todos {
     Todos
-        -> Appended(False() -> Todo(Add -> Title))
+        -> Append(False() -> Todo(Add -> Title))
         -> Todos
 }
 
 Todos * Clear => Todos {
     Todos
-        -> Filtered((Todo) => Bool { Todo.Done -> Not })
+        -> Filter((Todo) => Bool { Todo.Done -> Not })
         -> Todos
 }
 
@@ -46,10 +46,10 @@ Todos * Delete => Todos {
             Delete -> Eq(1) -> (
                 * False {
                     List(Todo)
-                        -> Joined(Todos -> Skipped(1) -> Todos -> Delete(Delete -> Difference(1)))
+                        -> Joined(Todos -> Skip(1) -> Todos -> Delete(Delete -> Difference(1)))
                         -> Todos
                 }
-                * True { Todos -> Skipped(1) -> Todos }
+                * True { Todos -> Skip(1) -> Todos }
             )
         }
     )
@@ -62,12 +62,12 @@ Todos * Toggle => Todos {
             Toggle -> Eq(1) -> (
                 * False {
                     List(Todo)
-                        -> Joined(Todos -> Skipped(1) -> Todos -> Toggle(Toggle -> Difference(1)))
+                        -> Joined(Todos -> Skip(1) -> Todos -> Toggle(Toggle -> Difference(1)))
                         -> Todos
                 }
                 * True {
                     List(Todo.Done -> Not -> Done -> Todo(Todo.Title))
-                        -> Joined(Todos -> Skipped(1))
+                        -> Joined(Todos -> Skip(1))
                         -> Todos
                 }
             )

@@ -11,7 +11,7 @@ Unit => Program {
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Length -> Print }
     )
-    "one::two::three" -> Split(Separator("::")) -> Reversed -> First -> (
+    "one::two::three" -> Split(Separator("::")) -> Reverse -> First -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }
     )

@@ -393,7 +393,7 @@ impl<'m> WasmGen<'m> {
             "Joined" | "Substring" => Some("String".to_string()),
             // List transforms preserve list-ness; a fold yields its
             // accumulator, the lambda's declared return type.
-            "Mapped" | "Appended" | "Skipped" | "Reversed" | "Sorted" => Some("List".to_string()),
+            "Append" | "Reverse" | "Skip" | "Sort" | "Take" => Some("List".to_string()),
             "Folded" => crate::checker::fold_result_type(method, args),
             // The base's operation with the base's result: `Width ->
             // Difference(1)` is an `Int` (the checker's
@@ -490,6 +490,10 @@ impl<'m> WasmGen<'m> {
                 // (`Eq(5) -> TestResult`, `Sum(1) -> Digits`).
                 if let Some(t) = self.builtin_result_type(&method.name, receiver, args) {
                     return Some(t);
+                }
+                // A command whose message is a lambda keeps its receiver.
+                if method.name.starts_with("Lambda#") {
+                    return self.infer_ctor_arg_type_name(receiver);
                 }
                 // Piped construction: `X -> Foo` builds a `Foo` (a
                 // variant widens to its union), so `7 -> Value` inside a
