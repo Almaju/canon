@@ -267,6 +267,41 @@ async fn run_cli_component(
     }
 }
 
+/// Calls function `func` of the interface `interface` a library's
+/// component exports, with `args`, returning its result — how a host
+/// that is not Canon uses the library (the tests drive it here).
+pub fn call_export(
+    bytes: &[u8],
+    interface: &str,
+    func: &str,
+    args: &[wasmtime::component::Val],
+) -> wasmtime::Result<Option<wasmtime::component::Val>> {
+    build_tokio_runtime().block_on(async move {
+        let (engine, linker) = build_engine_and_linker()?;
+        let mut store = Store::new(&engine, build_state(&[]));
+        let component = Component::new(&engine, bytes)?;
+        let instance = linker.instantiate_async(&mut store, &component).await?;
+        let iface = instance
+            .get_export_index(&mut store, None, interface)
+            .ok_or_else(|| wasmtime::Error::msg(format!("missing {interface} export")))?;
+        let index = instance
+            .get_export_index(&mut store, Some(&iface), func)
+            .ok_or_else(|| wasmtime::Error::msg(format!("missing {func} export")))?;
+        let func = instance
+            .get_func(&mut store, index)
+            .ok_or_else(|| wasmtime::Error::msg("not a function"))?;
+        let args = args.to_vec();
+        let results = store
+            .run_concurrent(async move |store| {
+                let mut results = vec![wasmtime::component::Val::Bool(false); 1];
+                func.call_concurrent(store, &args, &mut results).await?;
+                Ok::<_, wasmtime::Error>(results)
+            })
+            .await??;
+        Ok(results.into_iter().next())
+    })
+}
+
 /// The component-export path for `wasi:cli/run`. Must match what codegen
 /// exports (`component::WASI_CLI_RUN`).
 const WASI_CLI_RUN: &str = "wasi:cli/run@0.3.3";

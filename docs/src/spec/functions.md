@@ -210,7 +210,8 @@ Rules the compiler enforces:
 - Mixed worlds in one module: compile error; a component exports
   exactly one world.
 - Zero matches: the module is a library, usable by reference from
-  other modules, not runnable.
+  other modules, not runnable; built, a component exporting its
+  constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
 - The entry is lifted **async** at the Component Model boundary and
   blocks where it waits, so suspending calls anywhere beneath it yield
   without trapping ([Effects and the Async Model](./effects-and-async.md)).

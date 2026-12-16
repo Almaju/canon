@@ -1,0 +1,9 @@
+Shade = Dark + Light
+
+Name => Result<Shade, String> {
+    Name -> (
+        * "dark" { Dark() -> Ok }
+        * "light" { Light() -> Ok }
+        * String { Err(`no shade is named {Name}`) }
+    )
+}

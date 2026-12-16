@@ -100,7 +100,7 @@ entirely by its layout:
 
 | Path | Meaning |
 |---|---|
-| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries, or two of the same world, is an error |
+| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries is a **library**, whose files at the top of `src/` `canon build` makes a component exporting their constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)); two of the same world is an error |
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
 | `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |

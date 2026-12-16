@@ -1021,6 +1021,12 @@ impl<'m> WasmGen<'m> {
     /// to suspend on `waitable-set.wait` — wasmtime won't let a sync
     /// task block, so `run` itself has to be async-lifted.
     pub(super) fn build_start(&mut self) -> Function {
+        // A library has no entry: `run`'s slot stays, empty and unexported.
+        if self.library.is_some() {
+            let mut f = Function::new([]);
+            f.instruction(&Instruction::End);
+            return f;
+        }
         // Locate the entry (`main`, the resolver's name for the
         // anonymous `Unit => Program`).
         let main_func: Option<FunctionDef> = self.ast.items.iter().find_map(|item| {
@@ -2746,6 +2752,10 @@ impl<'m> WasmGen<'m> {
         self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
         self.fn_stream_next = self.fn_decoders + self.decoders.funcs();
         let decoder_tys = self.decoder_types();
+        let thunks = match self.library {
+            Some(_) => self.library_types(),
+            None => Vec::new(),
+        };
 
         // ── Code section ─────────────────────────────────────────────────────────────
         // Built before the module's sections are written: a body
@@ -2778,6 +2788,12 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_stream_next());
         for stage in self.build_stream_bodies() {
             codes.function(&stage);
+        }
+        let first_thunk = self.fn_stream_next + 1 + self.stream_stages.len() as u32;
+        if self.library.is_some() {
+            for body in self.library_bodies(first_thunk) {
+                codes.function(&body);
+            }
         }
 
         let mut m = Module::new();
@@ -2860,12 +2876,16 @@ impl<'m> WasmGen<'m> {
         );
         self.import_externs(&mut imports);
         // `task.return` for the async-stackful `run` lift: the bare
-        // `result` discriminant.
-        imports.import(
-            &format!("[export]{}", component::WASI_CLI_RUN),
-            "[task-return]run",
-            EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
-        );
+        // `result` discriminant. A library's exports return their own.
+        if self.library.is_some() {
+            self.library_imports(&thunks, &mut imports);
+        } else {
+            imports.import(
+                &format!("[export]{}", component::WASI_CLI_RUN),
+                "[task-return]run",
+                EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
+            );
+        }
         m.section(&imports);
 
         // ── Function section ─────────────────────────────────────────────────────────
@@ -2897,6 +2917,9 @@ impl<'m> WasmGen<'m> {
         for _ in &self.stream_stages {
             funcs.function(stage_ty);
         }
+        for ty in Self::library_funcs(&thunks) {
+            funcs.function(ty);
+        }
         m.section(&funcs);
         m.section(&self.stream_table_section());
 
@@ -2922,11 +2945,15 @@ impl<'m> WasmGen<'m> {
         let mut exports = ExportSection::new();
         exports.export("memory", ExportKind::Memory, 0);
         exports.export("cabi_realloc", ExportKind::Func, cabi_realloc_idx);
-        exports.export(
-            &format!("[async-lift-stackful]{}#run", component::WASI_CLI_RUN),
-            ExportKind::Func,
-            self.fn_start,
-        );
+        if self.library.is_some() {
+            self.library_exports(first_thunk, &mut exports);
+        } else {
+            exports.export(
+                &format!("[async-lift-stackful]{}#run", component::WASI_CLI_RUN),
+                ExportKind::Func,
+                self.fn_start,
+            );
+        }
         m.section(&exports);
         m.section(&self.stream_element_section());
         m.section(&codes);

@@ -1,0 +1,9 @@
+Count = Int
+
+Swatches => Count {
+    Swatches -> Length
+}
+
+Unit => Count {
+    Args() -> Length
+}

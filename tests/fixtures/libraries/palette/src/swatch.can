@@ -1,0 +1,5 @@
+Swatch = Name * Shade
+
+Name => Swatch {
+    Light() -> Swatch(Name)
+}

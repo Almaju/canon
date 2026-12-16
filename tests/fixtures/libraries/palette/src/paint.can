@@ -1,0 +1,14 @@
+Mixed = Int
+
+Named = String
+
+Paint = Mixed
+  + Named
+  + Plain
+
+Name => Paint {
+    Name -> (
+        * "plain" { Plain() }
+        * String { Name -> Named }
+    )
+}

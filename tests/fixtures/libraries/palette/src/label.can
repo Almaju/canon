@@ -1,0 +1,13 @@
+Label = String
+
+Paint => Label {
+    Paint -> (
+        * Mixed { `{Mixed}% mixed` }
+        * Named { `named {Named}` }
+        * Plain { "plain" }
+    )
+}
+
+Swatch => Label {
+    `{Swatch.Name} on {Swatch.Shade -> Name}`
+}

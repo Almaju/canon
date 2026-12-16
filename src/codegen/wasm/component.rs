@@ -308,6 +308,29 @@ pub fn wit_func<'r>(
 /// reaches natively), and the `wasi:cli/run` export — or, for an HTTP
 /// entry, the `wasi:http/service` world those imports extend.
 fn program_world_wit(module: &OModule) -> String {
+    let imports = world_imports(module);
+    if super::has_http_entry(module) {
+        let mut out = format!(
+            "package canon:program;\n\nworld program {{\n    include {WASI_HTTP_SERVICE};\n"
+        );
+        for iface in imports {
+            out.push_str(&format!("    import {iface};\n"));
+        }
+        out.push_str("}\n");
+        return out;
+    }
+    let mut out = String::from("package canon:program;\n\nworld program {\n");
+    for iface in imports {
+        out.push_str(&format!("    import {iface};\n"));
+    }
+    out.push_str(&format!("    export {WASI_CLI_RUN};\n}}\n"));
+    out
+}
+
+/// The interfaces a program's world imports: every one its extern
+/// imports name, and `wasi:cli/stdout`, which `.print` reaches natively
+/// (an HTTP world's own `wasi:http/types` aside).
+pub(super) fn world_imports(module: &OModule) -> Vec<String> {
     // A fused sequence reaches further than its own interface: the
     // request is built through `wasi:http/types`, a file is opened under
     // a `wasi:filesystem/preopens` root, a host is looked up through
@@ -323,26 +346,12 @@ fn program_world_wit(module: &OModule) -> String {
         .collect();
     if super::has_http_entry(module) {
         imports.retain(|i| i != WASI_HTTP_TYPES_MODULE);
-        let mut out = format!(
-            "package canon:program;\n\nworld program {{\n    include {WASI_HTTP_SERVICE};\n"
-        );
-        imports.sort();
-        imports.dedup();
-        for iface in imports {
-            out.push_str(&format!("    import {iface};\n"));
-        }
-        out.push_str("}\n");
-        return out;
+    } else {
+        imports.push(STDOUT_INTERFACE.to_string());
     }
-    imports.push(STDOUT_INTERFACE.to_string());
     imports.sort();
     imports.dedup();
-    let mut out = String::from("package canon:program;\n\nworld program {\n");
-    for iface in imports {
-        out.push_str(&format!("    import {iface};\n"));
-    }
-    out.push_str(&format!("    export {WASI_CLI_RUN};\n}}\n"));
-    out
+    imports
 }
 
 /// The `wasi:cli/stdout` interface every CLI program imports.
@@ -371,10 +380,19 @@ fn program_world(module: &OModule) -> (wit_parser::Resolve, wit_parser::WorldId)
 /// component-type metadata, and `wit-component` emits every lift and lower.
 pub(super) fn wrap(module: &OModule, core: &[u8]) -> Vec<u8> {
     let (resolve, world) = program_world(module);
+    encode(&resolve, world, core)
+}
+
+/// `core` made the component implementing `world`.
+pub(super) fn encode(
+    resolve: &wit_parser::Resolve,
+    world: wit_parser::WorldId,
+    core: &[u8],
+) -> Vec<u8> {
     let mut core = super::mvp::lower(&super::tail::calls(core));
     wit_component::embed_component_metadata(
         &mut core,
-        &resolve,
+        resolve,
         world,
         wit_component::StringEncoding::UTF8,
         false,
