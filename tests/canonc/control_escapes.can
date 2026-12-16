@@ -1,0 +1,7 @@
+Answer = String
+
+Unit => Answer {
+    "x\u001Fy\u0008"
+        -> Length
+        -> String
+}

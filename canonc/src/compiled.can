@@ -347,9 +347,15 @@ Rooted * Scope * Type => Builtin {
 Arity * Gathered * Index * Items * Named * Sought => Callee {
     Items -> Candidate(Arity * Gathered * Index * Named * Sought * True() -> Strict) -> (
         * None {
-            Items -> Candidate(Arity * Gathered * Index * Named * Sought * False() -> Strict) -> (
-                * None { Items -> Instantiable(Arity * Gathered * Named * Sought) }
-                * Some<Found> { Found -> Some }
+            Arity -> Eq(1) -> And(Items -> Rooted(Sought -> Named) -> Eq(Named)) -> (
+                * False {
+                    Items
+                        -> Candidate(Arity * Gathered * Index * Named * Sought * False() -> Strict) -> (
+                        * None { Items -> Instantiable(Arity * Gathered * Named * Sought) }
+                        * Some<Found> { Found -> Some }
+                    )
+                }
+                * True { None() }
             )
         }
         * Some<Found> { Found -> Some }
@@ -1736,7 +1742,12 @@ Arguments * Code * Named * Scope * Type => Formed {
                 * Parked {
                     Typedef.Shape -> (
                         * Factors { Factors -> Compiled(Parked * Scope * Type) }
-                        * Variants { Variants -> Compiled(Parked * Scope * Type) }
+                        * Variants {
+                            Arguments -> Length -> Eq(0) -> (
+                                * False { Failure(`no {Type.Named} takes a {Named}`) -> Compiled }
+                                * True { Variants -> Compiled(Parked * Scope * Type) }
+                            )
+                        }
                     )
                 }
             )

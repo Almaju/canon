@@ -4,11 +4,15 @@ Collapsed = String
 
 Escape = String
 
+Glyph = Int
+
 Nibble = Int
 
 Paired = Int
 
 Skip = Int
+
+Trailing = String
 
 Unbraced = String
 
@@ -17,6 +21,8 @@ Unescaped = String
 Unquoted = String
 
 Unslashed = String
+
+Utf8 = String
 
 Text => Braced {
     Text
@@ -44,9 +50,11 @@ Mark * Raw => Escape {
         * Some<Byte> {
             Byte -> (
                 * 48 { Byte(0) -> String }
+                * 85 { Mark -> Sum(2) -> Mark -> Glyph(Raw * Remaining(8) * Total(0)) -> Utf8 }
                 * 110 { Byte(10) -> String }
                 * 114 { Byte(13) -> String }
                 * 116 { Byte(9) -> String }
+                * 117 { Mark -> Sum(2) -> Mark -> Glyph(Raw * Remaining(4) * Total(0)) -> Utf8 }
                 * 120 {
                     Mark
                         -> Sum(2)
@@ -60,6 +68,27 @@ Mark * Raw => Escape {
                 * Int { Byte -> String }
             )
         }
+    )
+}
+
+Mark * Raw * Remaining * Total => Glyph {
+    Remaining -> Eq(0) -> (
+        * False {
+            Mark
+                -> Sum(1)
+                -> Mark
+                -> Glyph(
+                    Raw
+                    * Remaining
+                        -> Difference(1)
+                        -> Remaining
+                    * Total
+                        -> Product(16)
+                        -> Sum(Mark -> Nibble(Raw))
+                        -> Total
+                )
+        }
+        * True { Total -> Glyph }
     )
 }
 
@@ -97,11 +126,21 @@ Mark * Raw => Skip {
         * None { Mark -> Sum(2) }
         * Some<Byte> {
             Byte -> (
+                * 85 { Mark -> Sum(10) }
+                * 117 { Mark -> Sum(6) }
                 * 120 { Mark -> Sum(4) }
                 * Int { Mark -> Sum(2) }
             )
         }
     )
+}
+
+Int => Trailing {
+    Int
+        -> Remainder(64)
+        -> Sum(128)
+        -> Byte
+        -> String
 }
 
 Cursor * Raw * Sign => Unbraced {
@@ -135,4 +174,45 @@ Cursor * Raw => Unslashed {
         -> Mark(Raw * Sign(92))
         -> Unquoted(Raw * Cursor -> Start)
         -> Unslashed
+}
+
+Glyph => Utf8 {
+    Glyph -> Lt(128) -> (
+        * False {
+            Glyph -> Lt(2048) -> (
+                * False {
+                    Glyph -> Lt(65536) -> (
+                        * False {
+                            Glyph
+                                -> Quotient(262144)
+                                -> Sum(240)
+                                -> Byte
+                                -> String
+                                -> Joined(Glyph -> Quotient(4096) -> Trailing)
+                                -> Joined(Glyph -> Quotient(64) -> Trailing)
+                                -> Joined(Glyph -> Trailing)
+                        }
+                        * True {
+                            Glyph
+                                -> Quotient(4096)
+                                -> Sum(224)
+                                -> Byte
+                                -> String
+                                -> Joined(Glyph -> Quotient(64) -> Trailing)
+                                -> Joined(Glyph -> Trailing)
+                        }
+                    )
+                }
+                * True {
+                    Glyph
+                        -> Quotient(64)
+                        -> Sum(192)
+                        -> Byte
+                        -> String
+                        -> Joined(Glyph -> Trailing)
+                }
+            )
+        }
+        * True { Glyph -> Byte -> String }
+    )
 }
