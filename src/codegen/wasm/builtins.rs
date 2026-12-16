@@ -20,6 +20,7 @@ impl<'m> WasmGen<'m> {
         // resolve to the same codegen as `print` / `add` / `concat`. Only
         // reached after the func_table lookup missed, so a user/stdlib
         // function of the same name always wins first.
+        let named = method;
         let method = crate::ast::builtin_method_alias(method).unwrap_or(method);
         // A stream's producers, consumers and transforms — see `stream`.
         // The lambdas inline like the list ones: `Mapped` and `Unfolded`
@@ -1044,8 +1045,18 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalGet(scope.rbool()));
                 Ty::NamedPtr("Headers".to_string())
             }
-            // ── Fallback: drop receiver + args, return Unit ────────────────────
+            // ── Fallback: a newtype named like a builtin (`First = String`,
+            // constructible because a family owns the name) relabels a
+            // receiver the builtin has no lowering for; anything else
+            // drops receiver + args and returns Unit ───────────────────────
             _ => {
+                if let Some(wrapped) = args
+                    .is_empty()
+                    .then(|| self.newtype_relabel(named, &recv_ty))
+                    .flatten()
+                {
+                    return wrapped;
+                }
                 self.drop_value(recv_ty, f);
                 for a in args {
                     let ty = self.compile_expr(a, scope, f);

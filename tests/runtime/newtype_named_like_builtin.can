@@ -1,0 +1,24 @@
+Arg = String
+
+Count = Int
+
+First = Arg
+
+Count => First {
+    Count -> Eq(0) -> (
+        * False { "again" -> First }
+        * True { "fresh" -> First }
+    )
+}
+
+Unit => Program {
+    Count(0)
+        -> First
+        -> String
+        -> Print
+    Count(1)
+        -> First
+        -> String
+        -> Print
+    Ok()
+}
