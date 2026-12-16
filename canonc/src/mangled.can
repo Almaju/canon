@@ -109,6 +109,7 @@ Named => Erased {
     Named -> Stem -> (
         * "List" { "List" }
         * "Option" { "Option" }
+        * "Result" { "Result" }
         * String { Named }
     )
 }
