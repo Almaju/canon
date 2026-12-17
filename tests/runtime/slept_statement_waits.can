@@ -1,7 +1,11 @@
 Started = Mark
 
 Started => Bool {
-    Slept(20000000)
+    Slept(10000000)
+    Started
+        -> Difference(Started)
+        -> Sum(10000000)
+        -> Slept
     Mark()
         -> Difference(Started)
         -> Ge(20000000)

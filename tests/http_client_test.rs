@@ -132,3 +132,52 @@ fn fetched_talks_to_a_wasi_http_service() {
     );
     let _ = std::io::stdout().flush();
 }
+
+/// The client closes a request's trailers and a response body's `res`
+/// future by writing `ok(…)` from a buffer of `HTTP_FUTURE_RESULT_SIZE`
+/// bytes (`src/codegen/wasm/mod.rs`): the host bounds-checks the whole
+/// value, so a shorter buffer at the end of memory traps. Pins that size
+/// to the vendored WIT.
+#[test]
+fn http_futures_fit_the_buffer_the_client_writes() {
+    let mut resolve = wit_parser::Resolve::default();
+    let wit = Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/wit/wasi");
+    for file in ["clocks", "random", "filesystem", "sockets", "cli", "http"] {
+        resolve
+            .push_path(wit.join(format!("{file}.wit")))
+            .expect("vendored WIT parses");
+    }
+    let mut sizes = wit_parser::SizeAlign::default();
+    sizes.fill(&resolve).expect("canonical layout");
+    let http = resolve
+        .packages
+        .iter()
+        .find(|(_, p)| p.name.name == "http")
+        .map(|(id, _)| id)
+        .expect("wasi:http");
+    // The futures whose error is `wasi:http`'s `error-code`.
+    let in_http = |ty: &wit_parser::Type| match ty {
+        wit_parser::Type::Id(id) => matches!(
+            resolve.types[*id].owner,
+            wit_parser::TypeOwner::Interface(i) if resolve.interfaces[i].package == Some(http)
+        ),
+        _ => false,
+    };
+    let futures: Vec<usize> = resolve
+        .types
+        .iter()
+        .filter_map(|(_, ty)| match &ty.kind {
+            wit_parser::TypeDefKind::Future(Some(value @ wit_parser::Type::Id(id))) => {
+                match &resolve.types[*id].kind {
+                    wit_parser::TypeDefKind::Result(r) if r.err.as_ref().is_some_and(in_http) => {
+                        Some(sizes.size(value).size_wasm32())
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(!futures.is_empty());
+    assert!(futures.iter().all(|&size| size == 40), "{futures:?}");
+}
