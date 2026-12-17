@@ -622,15 +622,52 @@ Gathered * Index * Items * Named * Sought => Commanded {
                 * Arrow {
                     Arrow.Parameters -> Length -> Eq(0) -> (
                         * False {
-                            Items
-                                -> Commanded(
-                                    Gathered
-                                        -> Sum(1)
-                                        -> Gathered
-                                    * Index
-                                    * Named
-                                    * Sought
-                                )
+                            Arrow.Type.Named
+                                -> Stem
+                                -> Eq(Named -> Stem)
+                                -> And(Arrow.Inputs -> Length -> Eq(2))
+                                -> And(
+                                    Arrow.Inputs
+                                        -> Filter(
+                                            (Type) => Bool {
+                                                Type.Named
+                                                    -> Stem
+                                                    -> Eq(Sought -> Named -> Stem)
+                                            }
+                                        )
+                                        -> Length
+                                        -> Gt(0)
+                                ) -> (
+                                * False {
+                                    Items
+                                        -> Commanded(
+                                            Gathered
+                                                -> Sum(1)
+                                                -> Gathered
+                                            * Index
+                                            * Named
+                                            * Sought
+                                        )
+                                }
+                                * True {
+                                    Arrow
+                                        -> Fitted(Items * Named * Named -> Sought)
+                                        -> Offer(Arrow * Gathered * Items) -> (
+                                        * None {
+                                            Items
+                                                -> Commanded(
+                                                    Gathered
+                                                        -> Sum(1)
+                                                        -> Gathered
+                                                    * Index
+                                                    * Named
+                                                    * Sought
+                                                )
+                                        }
+                                        * Some<Found> { Found -> Some }
+                                    )
+                                }
+                            )
                         }
                         * True {
                             Arrow.Type
@@ -644,7 +681,13 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                 )
                                 -> And(
                                     Arrow.Inputs
-                                        -> Filter((Type) => Bool { Type.Named -> Eq(Sought) })
+                                        -> Filter(
+                                            (Type) => Bool {
+                                                Type.Named
+                                                    -> Stem
+                                                    -> Eq(Sought -> Named -> Stem)
+                                            }
+                                        )
                                         -> Length
                                         -> Gt(0)
                                 ) -> (
