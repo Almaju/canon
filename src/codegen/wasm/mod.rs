@@ -174,7 +174,12 @@ const MEM_HTTP_BODY_PTR: u32 = 4;
 const MEM_HTTP_BODY_LEN: u32 = 8;
 const MEM_HTTP_TRAILERS_WRITER: u32 = 12;
 const MEM_HTTP_RET: u32 = 16; // response.new tuple ret
-const MEM_HTTP_TRAILERS_ZERO: u32 = 40; // `ok(none)`, 16 bytes — all zero, never written
+const MEM_HTTP_TRAILERS_ZERO: u32 = 40; // `ok(none)`: 16 zero bytes, never written
+/// The canonical-ABI size of the `wasi:http` futures a body is closed
+/// with (`future<result<option<trailers>, error-code>>` and
+/// `future<result<_, error-code>>`): the host bounds-checks a
+/// `future.write` buffer against all of it, not just the `ok` written.
+const HTTP_FUTURE_RESULT_SIZE: i32 = 40;
 const MEM_HTTP_BODY_CONSUMED: u32 = 56; // 1 once `body` moved the request into `consume-body`
 const MEM_HTTP_BODY_STAGE: u32 = 60; // a `Chunks` body's stream stage (0 = the body is a string)
 

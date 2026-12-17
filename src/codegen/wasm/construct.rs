@@ -251,19 +251,12 @@ impl<'m> WasmGen<'m> {
                         args.to_vec()
                     };
                     if let Some(first_ty) = self.infer_ctor_arg_type_name(&flat[0]) {
-                        // A literal the type can't hold is born as
-                        // whichever newtype of its primitive the member
-                        // takes: `Slept(1000000)` (`Slept = Unit`) is
-                        // `Duration => Future<Slept>`'s call. One the type
-                        // can hold relabels (`Ext("x")` beside `Name =>
-                        // Ext`, both `String`).
                         let literal = match &flat[0] {
                             Expr::IntLit { .. } => Some(Ty::I64),
                             Expr::FloatLit { .. } => Some(Ty::F64),
                             Expr::StringLit { .. } => Some(Ty::Str),
                             _ => None,
-                        }
-                        .is_some_and(|lit| self.newtype_relabel(name, &lit).is_none());
+                        };
                         let info = self
                             .dispatch_candidates(&first_ty)
                             .into_iter()
@@ -273,18 +266,9 @@ impl<'m> WasmGen<'m> {
                                     .cloned()
                             })
                             .or_else(|| {
-                                let mut born =
-                                    self.func_table.iter().filter(|((recv, m), info)| {
-                                        literal
-                                            && m == name
-                                            && info.input_types.len() == flat.len()
-                                            && recv.as_ref().is_some_and(|r| {
-                                                self.collect_alias_chain(r).contains(&first_ty)
-                                            })
-                                    });
-                                let first = born.next().map(|(_, info)| info.clone())?;
-                                born.all(|(_, info)| info.func_idx == first.func_idx)
-                                    .then_some(first)
+                                literal.and_then(|lit| {
+                                    self.member_for_primitive(name, &lit, flat.len())
+                                })
                             });
                         // A member is a call only at its own arity: given
                         // fewer values the name relabels (`CodePoint(1)`
@@ -1143,6 +1127,39 @@ impl<'m> WasmGen<'m> {
                     })
                 })
             })
+    }
+
+    /// The one member of `name`'s family taking `arity` inputs, the first
+    /// a newtype of `prim`'s primitive, when `name` can't hold a `prim`
+    /// itself: `Slept(1000000)` and `n -> Slept` are `Duration =>
+    /// Future<Slept>`'s call (`Slept = Unit`). A type that holds it
+    /// relabels instead (`Ext("x")` beside `Name => Ext`, both `String`).
+    pub(super) fn member_for_primitive(
+        &self,
+        name: &str,
+        prim: &Ty,
+        arity: usize,
+    ) -> Option<FuncInfo> {
+        let primitive = match prim {
+            Ty::I64 => "Int",
+            Ty::F64 => "Float",
+            Ty::Str => "String",
+            _ => return None,
+        };
+        if self.newtype_relabel(name, prim).is_some() {
+            return None;
+        }
+        let mut members = self.func_table.iter().filter(|((recv, m), info)| {
+            m == name
+                && info.input_types.len() == arity
+                && recv
+                    .as_ref()
+                    .is_some_and(|r| self.collect_alias_chain(r).iter().any(|a| a == primitive))
+        });
+        let first = members.next().map(|(_, info)| info.clone())?;
+        members
+            .all(|(_, info)| info.func_idx == first.func_idx)
+            .then_some(first)
     }
 
     pub(super) fn dispatch_candidates(&self, name: &str) -> Vec<String> {

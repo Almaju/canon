@@ -2182,6 +2182,9 @@ impl<'m> WasmGen<'m> {
         if let Some(info) = self.func_table.get(&free_key).filter(|i| fits(i)).cloned() {
             return self.emit_func_table_call(&info, args, scope, f);
         }
+        if let Some(info) = self.member_for_primitive(method, &recv_ty, 1 + args.len()) {
+            return self.emit_func_table_call(&info, args, scope, f);
+        }
 
         // No user/stdlib function matched — normalize the types-only
         // vocabulary (`Print`/`Sum`/`Joined`/…) to its canonical builtin

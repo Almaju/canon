@@ -1030,8 +1030,9 @@ impl<'m> WasmGen<'m> {
             HttpSendImport::ContentsDropWritable,
         )));
         f.instruction(&Instruction::End);
-        // Trailers: `ok(none)` is eight zero bytes.
-        f.instruction(&Instruction::I32Const(8));
+        // Trailers: `ok(none)`, the zero bytes at the head of the
+        // future's value.
+        f.instruction(&Instruction::I32Const(HTTP_FUTURE_RESULT_SIZE));
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalTee(scope.par_seen_a()));
         f.instruction(&Instruction::I64Const(0));
@@ -1204,9 +1205,9 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(imp(
             HttpSendImport::BodyTrailersDropReadable,
         )));
-        // The `res` future resolves to `ok(_)` (eight zero bytes): the
-        // body arrived, nothing to report.
-        f.instruction(&Instruction::I32Const(8));
+        // The `res` future resolves to `ok(_)` (zero bytes at the head
+        // of the future's value): the body arrived, nothing to report.
+        f.instruction(&Instruction::I32Const(HTTP_FUTURE_RESULT_SIZE));
         f.instruction(&Instruction::Call(self.fn_alloc));
         f.instruction(&Instruction::LocalTee(scope.par_set()));
         f.instruction(&Instruction::I64Const(0));
