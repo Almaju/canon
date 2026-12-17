@@ -1,0 +1,95 @@
+Fragment = String
+
+Rewired = Item
+
+Wired = Items
+
+Wiring = Body
+
+Arrow => Fragment {
+    Arrow.Body -> Length -> Eq(1) -> (
+        * False { "" }
+        * True {
+            Arrow.Body -> First -> (
+                * None { "" }
+                * Some<Expr> {
+                    Expr.Steps -> Length -> Eq(0) -> (
+                        * False { "" }
+                        * True {
+                            Expr.Operand -> (
+                                * Array { "" }
+                                * Arrow { "" }
+                                * Call { "" }
+                                * Decimal { "" }
+                                * Markup { "" }
+                                * Number { "" }
+                                * Object { "" }
+                                * Quoted { Quoted -> Fragment }
+                                * Template { "" }
+                                * Word { "" }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Arrow => Rewired {
+    Wiring()
+        -> Body
+        -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+        -> Item
+}
+
+Items => Wired {
+    Items
+        -> List(
+            (Item) => Item {
+                Item -> (
+                    * Arrow {
+                        Arrow -> Fragment -> (
+                            * "write-via-stream" { Arrow -> Rewired }
+                            * String { Arrow -> Item }
+                        )
+                    }
+                    * Import { Import -> Item }
+                    * Signature { Signature -> Item }
+                    * Typedef { Typedef -> Item }
+                )
+            }
+        )
+}
+
+Unit => Wiring {
+    Source("(Stream<String>) => Printed { Stream -> String -> Wrote Ok() }") -> Tree(Cursor(1)) -> (
+        * Failure { List() }
+        * Items {
+            Items -> First -> (
+                * None { List() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Body
+                                -> List(
+                                    (Expr) => Expr {
+                                        List("write-via-stream")
+                                            -> Actuals
+                                            -> Recast(
+                                                Expr
+                                                * List("Wrote") -> Formals
+                                                * List() -> Items
+                                            )
+                                    }
+                                )
+                        }
+                        * Import { List() }
+                        * Signature { List() }
+                        * Typedef { List() }
+                    )
+                }
+            )
+        }
+    )
+}

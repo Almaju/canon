@@ -110,6 +110,7 @@ Named => Erased {
         * "List" { "List" }
         * "Option" { "Option" }
         * "Result" { "Result" }
+        * "Stream" { "Stream" }
         * String { Named }
     )
 }
