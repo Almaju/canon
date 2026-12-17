@@ -212,6 +212,12 @@ Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
                 * "Filter" { Arrow -> Filtering(Code * Lowered * Scope) }
                 * "Folded" { Arrow -> Folding(Code * Lowered * Scope * Seeded) }
                 * "List" { Arrow -> Mapping(Code * Lowered * Scope) }
+                * "Mapped" {
+                    Arrow.Body -> Length -> Eq(1) -> (
+                        * False { Failure("a stream step with statements") -> Iterated }
+                        * True { Arrow -> Mapping(Code * Lowered * Scope) }
+                    )
+                }
                 * String { Failure(`a lambda handed to {Type.Named}`) -> Iterated }
             )
         }

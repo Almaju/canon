@@ -16,6 +16,7 @@ Items * Named => Declared {
         * "Option" { Named -> Prelude }
         * "Program" { Named -> Prelude }
         * "Result" { Named -> Prelude }
+        * "Stream" { Named -> Prelude }
         * "To" { Named -> Prelude }
         * String {
             Items -> Seen(Named) -> (
@@ -27,7 +28,7 @@ Items * Named => Declared {
 }
 
 Named => Prelude {
-    Source("From = Int Html = String Json = String Option = None + Some Program = Err + Ok Result = Err + Ok To = Int")
+    Source("From = Int Html = String Json = String Option = None + Some Program = Err + Ok Result = Err + Ok Stream<T> = List<T> To = Int")
         -> Tree(Cursor(1)) -> (
         * Failure { None() }
         * Items { Items -> Seen(Named) }

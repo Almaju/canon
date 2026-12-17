@@ -70,6 +70,8 @@ const PINNED: &[&str] = &[
     "canonc/src/hoisted.can: Items * Sites => Planted",
     "canonc/src/hoisted.can: Items => Hoisted",
     "canonc/src/hoisted.can: Rewrite * Step => Moved",
+    // A WIT binding canonc implements itself gets its body rewritten.
+    "canonc/src/wired.can: Items => Wired",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
