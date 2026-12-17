@@ -1,0 +1,23 @@
+Asking = String
+
+Reply = Option<String>
+
+Asking => Result<Reply, String> {
+    Asking.String
+        -> Some
+        -> Reply
+        -> Ok
+}
+
+Unit => Program {
+    Asking("x") -> Reply -> (
+        * Err<String> => Unit { "err" -> Print }
+        * Ok<Reply> => Unit {
+            Reply -> (
+                * None { "none" -> Print }
+                * Some<String> { `some {String}` -> Print }
+            )
+        }
+    )
+    Ok()
+}

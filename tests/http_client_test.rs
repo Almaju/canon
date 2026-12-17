@@ -4,7 +4,8 @@
 //!
 //! A `Request => Response` program served by `canon run --addr` is the
 //! peer, so the round trip is real TCP without leaving the machine: a
-//! GET whose body echoes the path, a POST that answers 201, and a path
+//! GET whose body echoes the path, a POST that answers 201 (built from
+//! its body, then from its url: any input may pipe in), and a path
 //! that answers 404 — the status the `HttpError` carries.
 
 use std::io::Write;
@@ -92,6 +93,9 @@ fn fetched_talks_to_a_wasi_http_service() {
             * Url(\"http://127.0.0.1:{PORT}/in\")?
         )?
         -> Print
+    Url(\"http://127.0.0.1:{PORT}/url-first\")?
+        -> Fetched(Body(\"\") * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
+        -> Print
     Url(\"http://127.0.0.1:{PORT}/missing\")? -> Fetched -> (
         * Err<HttpError> {{ HttpError -> Print }}
         * Ok<Fetched> {{ Fetched -> Print }}
@@ -124,7 +128,7 @@ fn fetched_talks_to_a_wasi_http_service() {
     );
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "got /hello?x=1\nposted /in\nHTTP 404: nothing here\n"
+        "got /hello?x=1\nposted /in\nposted /url-first\nHTTP 404: nothing here\n"
     );
     let _ = std::io::stdout().flush();
 }

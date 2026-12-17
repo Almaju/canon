@@ -2035,10 +2035,28 @@ impl<'m> WasmGen<'m> {
         // pushes its operands against the wrong slots.
         if !is_builtin_op {
             if let Some(recv_name) = self.infer_ctor_arg_type_name(receiver) {
-                let hit = self
-                    .dispatch_candidates(&recv_name)
-                    .into_iter()
-                    .find_map(|c| self.func_table.get(&(Some(c), method.to_string())).cloned());
+                // A key holds one member, so a family member that takes
+                // the receiver among more inputs can sit under another
+                // key (`Url -> Fetched(Body * Method * RequestHeaders)`
+                // beside `Url => Fetched`): the key's member is the call
+                // only when it takes as many inputs as are given.
+                let candidates = self.dispatch_candidates(&recv_name);
+                let fits = |info: &&FuncInfo| info.input_types.len() == 1 + args.len();
+                let hit = candidates
+                    .iter()
+                    .find_map(|c| {
+                        self.func_table
+                            .get(&(Some(c.clone()), method.to_string()))
+                            .filter(fits)
+                    })
+                    .or_else(|| {
+                        self.func_table
+                            .iter()
+                            .filter(|((_, m), info)| m == method && fits(info))
+                            .map(|(_, info)| info)
+                            .find(|info| candidates.iter().any(|c| info.input_types.contains(c)))
+                    })
+                    .cloned();
                 if let Some(info) = hit {
                     let mut inputs = vec![receiver.clone()];
                     inputs.extend(args.iter().cloned());
@@ -2272,8 +2290,10 @@ impl<'m> WasmGen<'m> {
             return None;
         };
         let wrapped = self.resolve_repr(name);
+        let pointer = |ty: &Ty| matches!(ty, Ty::NamedPtr(_) | Ty::NamedPtrOf(..));
         let compatible = std::mem::discriminant(&wrapped) == std::mem::discriminant(recv_ty)
-            || (wrapped.is_str_like() && recv_ty.is_str_like());
+            || (wrapped.is_str_like() && recv_ty.is_str_like())
+            || (pointer(&wrapped) && pointer(recv_ty));
         compatible.then_some(wrapped)
     }
 
