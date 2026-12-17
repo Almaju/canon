@@ -1,0 +1,23 @@
+Answer = Int
+
+Bonus = Int
+
+Scaled = Int
+
+Step = (Int) => Int
+
+Unit => Answer {
+    Bonus(5) -> Answer
+}
+
+Bonus => Answer {
+    3
+        -> Scaled((Int) => Int { Int -> Product(2) -> Sum(Bonus) })
+        -> Answer
+}
+
+Int * Step => Scaled {
+    Int
+        -> Step
+        -> Step
+}

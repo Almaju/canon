@@ -1250,14 +1250,22 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
 /// declaration the entry reaches, as written, in load order, each once.
 /// A type the program declares hides a dependency's of the same name.
 pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
-    // A declaration taking a function type (the prelude's `Filter`, its
-    // `List` over a lambda) is one `canonc` lowers itself, as a loop.
+    // A prelude declaration taking a function type (`Filter`, `List`
+    // over a lambda) is one `canonc` lowers itself, as a loop; the
+    // program's own it specializes per lambda.
+    let local: HashSet<u32> = loaded
+        .local_sources
+        .iter()
+        .map(|s| crate::loader::file_id_of(&s.path))
+        .collect();
     let functions: HashSet<&str> = loaded
         .module
         .items
         .iter()
         .filter_map(|item| match item {
-            Item::TypeDef(t) if matches!(t.body, TypeExpr::Function { .. }) => {
+            Item::TypeDef(t)
+                if matches!(t.body, TypeExpr::Function { .. }) && !local.contains(&t.span.file) =>
+            {
                 Some(t.name.name.as_str())
             }
             _ => None,
@@ -1280,11 +1288,6 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         keep
     });
     let pruned = prune_to_reachable(&module, start);
-    let local: HashSet<u32> = loaded
-        .local_sources
-        .iter()
-        .map(|s| crate::loader::file_id_of(&s.path))
-        .collect();
     let owned: HashSet<&str> = pruned
         .items
         .iter()
