@@ -167,7 +167,7 @@ Operand => Pool {
         * Arrow { Arrow.Body -> Pool }
         * Call { Call.Arguments -> Pool }
         * Decimal { List() }
-        * Markup { List() }
+        * Markup { Markup -> Marked -> Pieces -> Pool }
         * Number { List() }
         * Object { Object -> Datum -> Spliced -> Pieces -> Pool }
         * Quoted { List(Quoted -> Unescaped -> String) }

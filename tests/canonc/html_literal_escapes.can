@@ -1,0 +1,11 @@
+Answer = String
+
+Shown = Html
+
+Unit => Answer {
+    <p class="a\b">{{x}} {Shown("1 < 2")} &amp;</p> -> Answer
+}
+
+String => Shown {
+    <b>{String}</b>
+}

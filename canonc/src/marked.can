@@ -1,0 +1,38 @@
+Escaping = Expr
+
+Marked = Pieces
+
+Slashed = String
+
+Expr => Escaping {
+    Named("Escaped") -> Encoder -> (
+        * None => Steps { Expr.Steps }
+        * Some<Call> => Steps { Expr.Steps -> Joined(List(Call -> Step)) }
+    ) -> Expr(Expr.Operand)
+}
+
+Markup => Marked {
+    Markup
+        -> Pieces
+        -> List(
+            (Piece) => Piece {
+                Piece -> (
+                    * Hole { Hole -> Escaping -> Hole -> Piece }
+                    * Text { Text -> Slashed -> Text -> Piece }
+                )
+            }
+        )
+        -> Marked
+}
+
+String => Slashed {
+    String -> ByteAt(1) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> (
+                * 92 => String { "\\\\" }
+                * Int => String { Byte -> String }
+            ) -> Joined(String -> Substring(From(2) * String -> Length -> To) -> Slashed)
+        }
+    )
+}

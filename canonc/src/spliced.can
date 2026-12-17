@@ -39,15 +39,15 @@ String => Doubled {
     )
 }
 
-Unit => Encoder {
+Named => Encoder {
     List()
         -> Arguments
-        -> Call(Exponent(1) -> Type(Named("Encoded") * List() -> Types))
+        -> Call(Exponent(1) -> Type(Named * List() -> Types))
         -> Some
 }
 
 Expr => Encoding {
-    Encoder() -> (
+    Named("Encoded") -> Encoder -> (
         * None => Steps { Expr.Steps }
         * Some<Call> => Steps { Expr.Steps -> Joined(List(Call -> Step)) }
     ) -> Expr(Expr.Operand)

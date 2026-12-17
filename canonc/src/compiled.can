@@ -120,6 +120,8 @@ Matching = Actuals
 
 Members = List<Type>
 
+Nearest = Option<Found>
+
 Op = Code * Named
 
 Operated = Compiled
@@ -523,7 +525,7 @@ Arguments * Type => Bundled {
 }
 
 Arity * Gathered * Index * Items * Named * Sought => Callee {
-    Items -> Candidate(Arity * Gathered * Index * Named * Sought * True() -> Strict) -> (
+    Items -> Nearest(Arity * Gathered * Index * Named * Sought) -> (
         * None {
             Arity -> Eq(1) -> And(Items -> Rooted(Sought -> Named) -> Eq(Named)) -> (
                 * False {
@@ -1165,7 +1167,12 @@ Operand * Scope => Compiled {
                 * True { Failure("a decimal past 2^53 or 18 places") -> Compiled }
             )
         }
-        * Markup { Failure("an HTML literal") -> Compiled }
+        * Markup {
+            Markup -> Marked -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) -> (
+                * Failure { Failure -> Compiled }
+                * Lowered { Lowered.Code -> Lowered(Lowered.Locals * Named("Html")) -> Compiled }
+            )
+        }
         * Number {
             List(66)
                 -> Joined(Number -> Int -> Sleb)
@@ -1969,14 +1976,14 @@ Lowered * Scope => Delivered {
     )
 }
 
-Unioned = Failure + Lowerings
-
 Scope => Erring {
     Scope.Yields -> String -> Named -> Stem -> (
         * "Result" { Scope.Yields -> String -> Named -> Actuals -> Faulted -> Erring }
         * String { "String" }
     )
 }
+
+Unioned = Failure + Lowerings
 
 Gathered * Local * Members * Variants => Escapes {
     Members -> At(Gathered) -> (
@@ -2584,6 +2591,29 @@ Actuals => Members {
         -> Take(1)
         -> List((Named) => Type { Exponent(1) -> Type(List() -> Types * Named) })
         -> Members
+}
+
+Arity * Gathered * Index * Items * Named * Sought => Nearest {
+    Items -> Candidate(Arity * Gathered * Index * Named * Sought * True() -> Strict) -> (
+        * None {
+            Items -> Bared(Named) -> Eq("") -> Or(Items -> Injects(Named * Sought)) -> (
+                * False {
+                    Items
+                        -> Nearest(
+                            Arity
+                            * Gathered
+                            * Index
+                            * Items
+                                -> Bared(Named)
+                                -> Named
+                            * Sought
+                        )
+                }
+                * True { None() }
+            )
+        }
+        * Some<Found> { Found -> Some }
+    )
 }
 
 Expr * Scope => Operated {
