@@ -172,7 +172,7 @@ Local => Header {
         -> Joined(Local -> Leb)
         -> Joined(List(40 * 2 * 0 * 79 * 13 * 1 * 32))
         -> Joined(Local -> Leb)
-        -> Joined(List(32))
+        -> Joined(List(40 * 2 * 4 * 32))
         -> Joined(Local -> Sum(1) -> Leb)
         -> Joined(List(65 * 3 * 116 * 106 * 33))
         -> Joined(Local -> Sum(2) -> Leb)

@@ -28,6 +28,8 @@ Branched = Failure + Lowerings
 
 Builtin = Option<Op>
 
+Bundled = Arguments
+
 Callee = Option<Found>
 
 Candidate = Option<Found>
@@ -419,6 +421,7 @@ Rooted * Scope * Type => Builtin {
         }
         * "List" {
             Type.Named -> (
+                * "Append" { List(16 * 31) -> Op(Named("")) -> Some }
                 * "At" { List(16 * 18) -> Op(Named("Option")) -> Some }
                 * "First" { List(66 * 1 * 16 * 18) -> Op(Named("Option")) -> Some }
                 * "Joined" { List(16 * 24) -> Op(Named("")) -> Some }
@@ -456,6 +459,20 @@ Rooted * Scope * Type => Builtin {
         }
         * String { None() }
     )
+}
+
+Arguments * Type => Bundled {
+    Type.Named -> Eq("Append") -> (
+        * False => Arguments { Arguments }
+        * True => Arguments {
+            List(
+                Arguments
+                    -> Call(Exponent(1) -> Type(Named("List") * List() -> Types))
+                    -> Operand
+                    -> Expr(List() -> Steps)
+            )
+        }
+    ) -> Bundled
 }
 
 Arity * Gathered * Index * Items * Named * Sought => Callee {
@@ -982,7 +999,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(31)
+                                    * Index(32)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1358,7 +1375,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         * False => Commanded { None() }
                         * True => Commanded {
                             Scope.Items
-                                -> Commanded(Gathered(1) * Index(31) * Named * Type.Named -> Sought)
+                                -> Commanded(Gathered(1) * Index(32) * Named * Type.Named -> Sought)
                         }
                     ) -> (
                         * None {
@@ -1369,7 +1386,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                         -> Sum(1)
                                         -> Arity
                                     * Gathered(1)
-                                    * Index(31)
+                                    * Index(32)
                                     * Named
                                     * Type.Named -> Sought
                                 ) -> (
@@ -1386,7 +1403,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(31)
+                                                    * Index(32)
                                                     * Typedef.Type.Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1448,6 +1465,8 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         -> Applied
                         -> Compiled(
                             Arguments
+                                -> Bundled(Type)
+                                -> Arguments
                             * Op.Code
                                 -> Op(
                                     Op.Named -> Eq("") -> (
@@ -1772,14 +1791,14 @@ Lowered * Scope => Delivered {
     )
 }
 
+Unioned = Failure + Lowerings
+
 Scope => Erring {
     Scope.Yields -> String -> Named -> Stem -> (
         * "Result" { Scope.Yields -> String -> Named -> Actuals -> Faulted -> Erring }
         * String { "String" }
     )
 }
-
-Unioned = Failure + Lowerings
 
 Gathered * Local * Members * Variants => Escapes {
     Members -> At(Gathered) -> (
@@ -2744,6 +2763,16 @@ Lowerings => Settled {
     )
 }
 
+Unwrapped = Bool
+
+Valtypes = List<Int>
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Items * Named => Size {
     Items -> Valtypes(Named) -> First -> (
         * None { 0 }
@@ -2755,16 +2784,6 @@ Items * Named => Size {
         }
     )
 }
-
-Unwrapped = Bool
-
-Valtypes = List<Int>
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Factors * Gathered * Items => Size {
     Factors -> At(Gathered) -> (

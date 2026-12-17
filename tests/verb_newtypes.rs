@@ -26,7 +26,7 @@ const PINNED: &[&str] = &[
     // and its string pool threads its search tree through result
     // newtypes, its tail-call pass marks the last calls of a body, and its
     // pruning stubs the bodies the entry never calls, and a JSON literal
-    // gives each hole an `-> Encoded` step, and a repetition input spreads into its copies. It compiles itself, so it spells commands the message way only once it
+    // gives each hole an `-> Encoded` step, a repetition input spreads into its copies, and an `Append` wraps its element in a one-element list. It compiles itself, so it spells commands the message way only once it
     // can compile them.
     "canonc/src/compiled.can: Code * Named * Scope => Stored",
     "canonc/src/emitted.can: Code * Section => Framed",
@@ -49,6 +49,7 @@ const PINNED: &[&str] = &[
     "canonc/src/instance.can: Actuals * Formals * Items * Operand => Reworded",
     "canonc/src/instance.can: Actuals * Formals * Items * Step => Restepped",
     "canonc/src/instance.can: Actuals * Formals * Items * Type => Generalized",
+    "canonc/src/compiled.can: Arguments * Type => Bundled",
     "canonc/src/spread.can: Inputs => Unrolled",
     "canonc/src/spread.can: Items => Spread",
     "canonc/src/instantiable.can: Actuals * Arrow * Named => Completed",
