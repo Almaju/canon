@@ -8,6 +8,8 @@ Offer = Option<Found>
 
 Offered = Option<Found>
 
+Peeled = Named
+
 Vacant = Bool
 
 Walked = Named
@@ -38,7 +40,7 @@ Arrow * Items * Named * Sought => Fitted {
                 -> Inferred(
                     Sought -> Named -> Generic -> (
                         * False => Named { "" }
-                        * True => Named { Arrow.Type.Named }
+                        * True => Named { Arrow -> Peeled }
                     ) -> Expected
                     * Arrow -> Formals
                     * Sought
@@ -78,12 +80,25 @@ Arity * Gathered * Items * Named * Sought => Instantiable {
                     Arrow.Parameters
                         -> Length
                         -> Eq(0)
-                        -> Or(Arrow.Type.Named -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
+                        -> Or(Arrow -> Peeled -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
                         -> Or(Arrow.Inputs -> Length -> Eq(Arity) -> Not) -> (
                         * False {
                             Arrow
                                 -> Fitted(Items * Named * Sought)
-                                -> Offer(Arrow * Gathered * Items)
+                                -> Offer(Arrow * Gathered * Items) -> (
+                                * None {
+                                    Items
+                                        -> Instantiable(
+                                            Arity
+                                            * Gathered
+                                                -> Sum(1)
+                                                -> Gathered
+                                            * Named
+                                            * Sought
+                                        )
+                                }
+                                * Some<Found> { Found -> Some }
+                            )
                         }
                         * True {
                             Items
@@ -132,6 +147,14 @@ Gathered * Instance * Items => Offered {
                 * True { None() }
             )
         }
+    )
+}
+
+Arrow => Peeled {
+    Arrow.Type.Named -> Stem -> (
+        * "Option" { Arrow.Type.Named -> Actuals -> Succeeded -> Peeled }
+        * "Result" { Arrow.Type.Named -> Actuals -> Succeeded -> Peeled }
+        * String { Arrow.Type.Named -> Peeled }
     )
 }
 

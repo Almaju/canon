@@ -1,5 +1,7 @@
 Accepts = Bool
 
+Aimed = Named
+
 Alike = Int
 
 Applied = Code
@@ -120,6 +122,8 @@ Operated = Compiled
 
 Origin = String
 
+Owned = Named
+
 Owner = Option<Typedef>
 
 Params = Int
@@ -206,6 +210,25 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
                     Inputs -> Accepts(Gathered -> Sum(1) -> Gathered * Items * Named * Strict)
                 }
                 * True { True() }
+            )
+        }
+    )
+}
+
+Arrow * Items * Named => Aimed {
+    Arrow.Type.Named -> Generic -> Or(Arrow.Parameters -> Length -> Gt(0)) -> (
+        * False { Named -> String }
+        * True { Arrow.Inputs -> Aimed(Gathered(1) * Items * Named) }
+    )
+}
+
+Gathered * Inputs * Items * Named => Aimed {
+    Inputs -> At(Gathered) -> (
+        * None { "" }
+        * Some<Type> {
+            Items -> Walked(Named * Type.Named -> Stem) -> Eq("") -> (
+                * False { Items -> Walked(Named * Type.Named -> Stem) -> String }
+                * True { Inputs -> Aimed(Gathered -> Sum(1) -> Gathered * Items * Named) }
             )
         }
     )
@@ -466,7 +489,11 @@ Arity * Gathered * Index * Items * Named * Sought * Strict => Candidate {
                                 -> Eq(Sought)
                                 -> Or(Arrow.Type -> Receives(Sought -> Named -> Receiver))
                         }
-                        * True => Bool { Arrow.Type.Named -> Eq(Sought) }
+                        * True => Bool {
+                            Arrow.Type.Named
+                                -> Eq(Sought)
+                                -> Or(Arrow.Type -> Receives(Sought -> Named -> Receiver))
+                        }
                     ) -> And(Arrow.Parameters -> Length -> Eq(0)) -> And(Arrow.Inputs -> Length -> Eq(Arity)) -> And(Arrow.Inputs -> Accepts(Gathered(1) * Items * Named * Strict)) -> (
                         * False {
                             Items
@@ -642,7 +669,7 @@ Gathered * Index * Items * Named * Sought => Commanded {
                         * False {
                             Arrow.Type.Named
                                 -> Stem
-                                -> Eq(Named -> Stem)
+                                -> Eq(Arrow -> Aimed(Items * Named) -> Stem)
                                 -> And(Arrow.Inputs -> Length -> Eq(2))
                                 -> And(
                                     Arrow.Inputs
@@ -669,7 +696,13 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                 }
                                 * True {
                                     Arrow
-                                        -> Fitted(Items * Named * Named -> Sought)
+                                        -> Fitted(
+                                            Items
+                                            * Named
+                                            * Arrow
+                                                -> Aimed(Items * Named)
+                                                -> Sought
+                                        )
                                         -> Offer(Arrow * Gathered * Items) -> (
                                         * None {
                                             Items
@@ -689,11 +722,15 @@ Gathered * Index * Items * Named * Sought => Commanded {
                         }
                         * True {
                             Arrow.Type
-                                -> Receives(Named -> Receiver)
+                                -> Receives(Arrow -> Aimed(Items * Named) -> Receiver)
                                 -> And(Arrow.Inputs -> Length -> Eq(2))
                                 -> And(
                                     Arrow.Inputs
-                                        -> Filter((Type) => Bool { Type.Named -> Eq(Named) })
+                                        -> Filter(
+                                            (Type) => Bool {
+                                                Type.Named -> Eq(Arrow -> Aimed(Items * Named))
+                                            }
+                                        )
                                         -> Length
                                         -> Gt(0)
                                 )
@@ -976,7 +1013,7 @@ Operand * Scope => Compiled {
                                                 -> Joined(List(54 * 2 * 0 * 32))
                                                 -> Joined(Scope.Params -> Leb)
                                                 -> Code
-                                                -> Lowered(Scope.Locals * Typedef.Type.Named)
+                                                -> Lowered(Scope.Locals * Typedef -> Owned(Scope))
                                                 -> Compiled
                                         }
                                     )
@@ -1742,6 +1779,8 @@ Scope => Erring {
     )
 }
 
+Unioned = Failure + Lowerings
+
 Gathered * Local * Members * Variants => Escapes {
     Members -> At(Gathered) -> (
         * None { List() }
@@ -1769,8 +1808,6 @@ Gathered * Local * Members * Variants => Escapes {
         }
     )
 }
-
-Unioned = Failure + Lowerings
 
 Named * Scope => Exits {
     Scope.Items -> Choices(Scope.Yields -> String -> Named) -> (
@@ -2110,7 +2147,13 @@ Items * Local * Named => Kept {
 Actuals * Receiver => Leading {
     Actuals
         -> Take(1)
-        -> Filter((Named) => Bool { Named -> Eq(Receiver) })
+        -> Filter(
+            (Named) => Bool {
+                Named
+                    -> Eq(Receiver)
+                    -> Or(Receiver -> Named -> Generic -> Not -> And(Named -> Stem -> Eq(Receiver)))
+            }
+        )
         -> Length
         -> Gt(0)
         -> Leading
@@ -2398,6 +2441,16 @@ Items * Named => Origin {
                 }
             )
         }
+    )
+}
+
+Scope * Typedef => Owned {
+    Typedef.Type.Types
+        -> Length
+        -> Gt(0)
+        -> And(Typedef.Type.Named -> Stem -> Eq(Scope.Yields -> String -> Named -> Stem)) -> (
+        * False { Typedef.Type.Named -> Owned }
+        * True { Scope.Yields -> String -> Owned }
     )
 }
 
@@ -2703,6 +2756,16 @@ Items * Named => Size {
     )
 }
 
+Unwrapped = Bool
+
+Valtypes = List<Int>
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Factors * Gathered * Items => Size {
     Factors -> At(Gathered) -> (
         * None { 0 }
@@ -2724,16 +2787,6 @@ Bindings * Gathered * Items * Local => Slotted {
         }
     )
 }
-
-Unwrapped = Bool
-
-Valtypes = List<Int>
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Arms * Variants => Specified {
     Arms
