@@ -1,0 +1,54 @@
+Copies = Types
+
+Spread = Items
+
+Unrolled = Inputs
+
+Type => Copies {
+    Type.Exponent -> Gt(1) -> (
+        * False => Types { List(Type) }
+        * True => Types {
+            List(Exponent(1) -> Type(Type.Named * Type.Types))
+                -> Joined(
+                    Type.Exponent
+                        -> Difference(1)
+                        -> Exponent
+                        -> Type(Type.Named * Type.Types)
+                        -> Copies
+                )
+        }
+    ) -> Copies
+}
+
+Items => Spread {
+    Items
+        -> List(
+            (Item) => Item {
+                Item -> (
+                    * Arrow {
+                        Arrow.Body
+                            -> Arrow(
+                                Arrow.Inputs
+                                    -> Unrolled
+                                    -> Inputs
+                                * Arrow.Parameters
+                                * Arrow.Type
+                            )
+                            -> Item
+                    }
+                    * Import { Import -> Item }
+                    * Signature { Signature -> Item }
+                    * Typedef { Typedef -> Item }
+                )
+            }
+        )
+        -> Spread
+}
+
+Inputs => Unrolled {
+    Inputs
+        -> Folded(
+            List() -> Inputs
+            * (Inputs * Type) => Inputs { Inputs -> Joined(Type -> Copies) -> Inputs }
+        )
+}

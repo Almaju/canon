@@ -13,6 +13,7 @@ Unit => InstanceReturnsARootedType {
                                 -> Instance(
                                     List(Named("Int")) -> Actuals
                                     * List(Named("T")) -> Formals
+                                    * Items
                                 ) -> (
                                 * None { Err("none") }
                                 * Some<Arrow> {
@@ -48,6 +49,7 @@ Unit => InstanceSubstitutesTheBody {
                                 -> Instance(
                                     List(Named("Int")) -> Actuals
                                     * List(Named("T")) -> Formals
+                                    * Items
                                 ) -> (
                                 * None { Err("none") }
                                 * Some<Arrow> {

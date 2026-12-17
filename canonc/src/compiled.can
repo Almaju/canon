@@ -1,5 +1,7 @@
 Accepts = Bool
 
+Alike = Int
+
 Applied = Code
 
 Arity = Int
@@ -114,6 +116,8 @@ Members = List<Type>
 
 Op = Code * Named
 
+Operated = Compiled
+
 Origin = String
 
 Owner = Option<Typedef>
@@ -137,6 +141,8 @@ Reading = Named
 Receiver = Named
 
 Receives = Bool
+
+Repeated = Option<Binding>
 
 Routed = Failure + Parked
 
@@ -203,6 +209,13 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
             )
         }
     )
+}
+
+Inputs * Named => Alike {
+    Inputs
+        -> Filter((Type) => Bool { Type.Named -> Eq(Named) })
+        -> Length
+        -> Alike
 }
 
 Bindings * Named => Base {
@@ -398,7 +411,10 @@ Rooted * Scope * Type => Builtin {
             Type.Named -> (
                 * "ByteAt" { List(16 * 16) -> Op(Named("Option")) -> Some }
                 * "Eq" { List(16 * 11) -> Op(Named("Bool")) -> Some }
+                * "Ge" { List(16 * 30 * 65 * 0 * 78) -> Op(Named("Bool")) -> Some }
+                * "Gt" { List(16 * 30 * 65 * 0 * 74) -> Op(Named("Bool")) -> Some }
                 * "Joined" { List(16 * 12) -> Op(Named("String")) -> Some }
+                * "Le" { List(16 * 30 * 65 * 0 * 76) -> Op(Named("Bool")) -> Some }
                 * "Length" {
                     List(33)
                         -> Joined(Scope.Params -> Leb)
@@ -408,6 +424,8 @@ Rooted * Scope * Type => Builtin {
                         -> Op(Named("Int"))
                         -> Some
                 }
+                * "Lt" { List(16 * 30 * 65 * 0 * 72) -> Op(Named("Bool")) -> Some }
+                * "Ne" { List(16 * 11 * 69) -> Op(Named("Bool")) -> Some }
                 * "Print" { List(16 * 25) -> Op(Named("Unit")) -> Some }
                 * "Substring" { List(16 * 15) -> Op(Named("String")) -> Some }
                 * String { None() }
@@ -780,22 +798,13 @@ Before * Body * Scope => Compiled {
 }
 
 Expr * Scope => Compiled {
-    Expr.Operand -> Compiled(Scope) -> (
-        * Failure { Failure -> Compiled }
-        * Lowered {
-            Lowered.Code
-                -> Compiled(
-                    Lowered.Named
-                    * Lowered.Locals
-                        -> Scope(
-                            Scope.Bindings
-                            * Scope.Items
-                            * Scope.Params
-                            * Scope.Shelf
-                            * Scope.Yields
-                        )
-                    * Expr.Steps
-                )
+    Expr -> Repeated(Scope) -> (
+        * None { Expr -> Operated(Scope) -> Compiled }
+        * Some<Binding> {
+            Binding
+                -> Fetched(Scope.Items)
+                -> Code
+                -> Compiled(Binding.Named * Scope * Expr.Steps -> Skip(1) -> Steps)
         }
     )
 }
@@ -936,7 +945,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(30)
+                                    * Index(31)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1312,7 +1321,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         * False => Commanded { None() }
                         * True => Commanded {
                             Scope.Items
-                                -> Commanded(Gathered(1) * Index(30) * Named * Type.Named -> Sought)
+                                -> Commanded(Gathered(1) * Index(31) * Named * Type.Named -> Sought)
                         }
                     ) -> (
                         * None {
@@ -1323,7 +1332,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                         -> Sum(1)
                                         -> Arity
                                     * Gathered(1)
-                                    * Index(30)
+                                    * Index(31)
                                     * Named
                                     * Type.Named -> Sought
                                 ) -> (
@@ -1340,7 +1349,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(30)
+                                                    * Index(31)
                                                     * Typedef.Type.Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1794,31 +1803,49 @@ Bindings * Gathered * Inputs * Items * Spare => Fetched {
     Inputs -> At(Gathered) -> (
         * None { List() }
         * Some<Type> {
-            Bindings -> Picked(Items * Type.Named * Inputs -> Types) -> (
-                * None => Code {
-                    Bindings
-                        -> Lifted(
-                            Gathered(1)
-                            * Items
-                            * Items
-                                -> Origin(Type.Named)
-                                -> Sought
-                            * Inputs -> Types
-                        ) -> (
-                        * None { List() }
-                        * Some<Binding> {
-                            Binding
-                                -> Lift(Items * Spare)
-                                -> Joined(
-                                    Spare
-                                        -> Local
-                                        -> Binding(Items -> Origin(Type.Named) -> Named)
-                                        -> Fetched(Items)
-                                )
+            Inputs -> Alike(Type.Named) -> Gt(1) -> (
+                * False => Code {
+                    Bindings -> Picked(Items * Type.Named * Inputs -> Types) -> (
+                        * None {
+                            Bindings
+                                -> Lifted(
+                                    Gathered(1)
+                                    * Items
+                                    * Items
+                                        -> Origin(Type.Named)
+                                        -> Sought
+                                    * Inputs -> Types
+                                ) -> (
+                                * None { List() }
+                                * Some<Binding> {
+                                    Binding
+                                        -> Lift(Items * Spare)
+                                        -> Joined(
+                                            Spare
+                                                -> Local
+                                                -> Binding(Items -> Origin(Type.Named) -> Named)
+                                                -> Fetched(Items)
+                                        )
+                                }
+                            )
                         }
+                        * Some<Binding> { Binding -> Fetched(Items) }
                     )
                 }
-                * Some<Binding> => Code { Binding -> Fetched(Items) }
+                * True => Code {
+                    Bindings
+                        -> Filter(
+                            (Binding) => Bool {
+                                Items
+                                    -> Origin(Binding.Named)
+                                    -> Eq(Items -> Origin(Type.Named))
+                            }
+                        )
+                        -> At(Inputs -> Take(Gathered) -> Inputs -> Alike(Type.Named)) -> (
+                        * None { List() }
+                        * Some<Binding> { Binding -> Fetched(Items) }
+                    )
+                }
             ) -> Joined(Bindings -> Fetched(Gathered -> Sum(1) -> Gathered * Inputs * Items * Spare))
         }
     )
@@ -2319,6 +2346,27 @@ Actuals => Members {
         -> Members
 }
 
+Expr * Scope => Operated {
+    Expr.Operand -> Compiled(Scope) -> (
+        * Failure { Failure -> Compiled }
+        * Lowered {
+            Lowered.Code
+                -> Compiled(
+                    Lowered.Named
+                    * Lowered.Locals
+                        -> Scope(
+                            Scope.Bindings
+                            * Scope.Items
+                            * Scope.Params
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                    * Expr.Steps
+                )
+        }
+    )
+}
+
 Items * Named => Origin {
     Named -> Stem -> (
         * "List" { "List" }
@@ -2529,6 +2577,54 @@ Receiver * Type => Receives {
     )
 }
 
+Expr * Scope => Repeated {
+    Expr.Operand -> (
+        * Array { None() }
+        * Arrow { None() }
+        * Call { None() }
+        * Decimal { None() }
+        * Markup { None() }
+        * Number { None() }
+        * Object { None() }
+        * Quoted { None() }
+        * Template { None() }
+        * Word {
+            Expr.Steps -> First -> (
+                * None { None() }
+                * Some<Step> {
+                    Step -> (
+                        * Call { None() }
+                        * Field {
+                            Scope.Bindings
+                                -> Filter((Binding) => Bool { Binding.Named -> Eq(Word) })
+                                -> Bindings
+                                -> Repeated(
+                                    Field -> (
+                                        * "1" => Gathered { 1 }
+                                        * "2" => Gathered { 2 }
+                                        * "3" => Gathered { 3 }
+                                        * "4" => Gathered { 4 }
+                                        * String => Gathered { 0 }
+                                    )
+                                )
+                        }
+                        * Match { None() }
+                        * Method { None() }
+                        * Try { None() }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Bindings * Gathered => Repeated {
+    Bindings -> Length -> Gt(1) -> (
+        * False { None() }
+        * True { Bindings -> At(Gathered) }
+    )
+}
+
 Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
     Arguments -> At(Gathered) -> (
         * None { Bindings -> Parked(Code * Locals) -> Routed }
@@ -2629,6 +2725,16 @@ Bindings * Gathered * Items * Local => Slotted {
     )
 }
 
+Unwrapped = Bool
+
+Valtypes = List<Int>
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Arms * Variants => Specified {
     Arms
         -> List(
@@ -2673,16 +2779,6 @@ Types => Stems {
         -> List((Type) => Named { Type.Named -> Stem })
         -> Formals
 }
-
-Unwrapped = Bool
-
-Valtypes = List<Int>
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Converter => Stepped {
     Converter -> (

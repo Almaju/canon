@@ -117,7 +117,7 @@ Arrow * Fitted * Gathered * Items => Offer {
         * False { None() }
         * True {
             Arrow
-                -> Instance(Fitted -> Actuals * Arrow -> Formals)
+                -> Instance(Fitted -> Actuals * Arrow -> Formals * Items)
                 -> Offered(Gathered * Items)
         }
     )

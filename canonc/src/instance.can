@@ -1,5 +1,9 @@
 Admitted = Grown
 
+Covers = Bool
+
+Generalized = Type
+
 Grown = Failure + Items
 
 Instance = Option<Arrow>
@@ -30,11 +34,45 @@ Instance * Items * Named => Admitted {
     )
 }
 
-Actuals * Arrow * Formals => Instance {
+Formals * Types => Covers {
+    Types
+        -> Filter(
+            (Type) => Bool { Formals -> Position(Type.Named -> Expected * Gathered(1)) -> Eq(0) }
+        )
+        -> Length
+        -> Eq(0)
+        -> Covers
+}
+
+Actuals * Formals * Items * Type => Generalized {
+    Type.Types -> Length -> Eq(0) -> (
+        * False { Type -> Retyped(Actuals * Formals) }
+        * True {
+            Items -> Seen(Type.Named) -> (
+                * None { Type -> Retyped(Actuals * Formals) }
+                * Some<Typedef> {
+                    Typedef.Type.Types
+                        -> Length
+                        -> Gt(0)
+                        -> And(Typedef.Type.Types -> Covers(Formals)) -> (
+                        * False { Type -> Retyped(Actuals * Formals) }
+                        * True {
+                            Type.Exponent
+                                -> Type(Typedef.Type.Named * Typedef.Type.Types)
+                                -> Retyped(Actuals * Formals)
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Actuals * Arrow * Formals * Items => Instance {
     Arrow
         -> Arrow(
             Arrow.Body
-                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
                 -> Body
             * Arrow.Inputs
                 -> Types
@@ -77,9 +115,9 @@ Inputs * Items * Named => Present {
         )
 }
 
-Actuals * Arm * Formals => Rearmed {
+Actuals * Arm * Formals * Items => Rearmed {
     Arm.Body
-        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
         -> Body
         -> Arm(
             Arm.Patterns
@@ -105,25 +143,6 @@ Actuals * Arm * Formals => Rearmed {
         )
 }
 
-Actuals * Call * Formals => Recalled {
-    Call.Arguments
-        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
-        -> Arguments
-        -> Call(Call.Type -> Retyped(Actuals * Formals))
-        -> Some
-}
-
-Actuals * Expr * Formals => Recast {
-    Expr.Operand
-        -> Reworded(Actuals * Formals)
-        -> Operand
-        -> Expr(
-            Expr.Steps
-                -> List((Step) => Step { Step -> Restepped(Actuals * Formals) -> Step })
-                -> Steps
-        )
-}
-
 Reworded = Operand
 
 Spelled = String
@@ -131,6 +150,25 @@ Spelled = String
 Tally = Int
 
 Widened = Grown
+
+Actuals * Call * Formals * Items => Recalled {
+    Call.Arguments
+        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
+        -> Arguments
+        -> Call(Call.Type -> Generalized(Actuals * Formals * Items))
+        -> Some
+}
+
+Actuals * Expr * Formals * Items => Recast {
+    Expr.Operand
+        -> Reworded(Actuals * Formals * Items)
+        -> Operand
+        -> Expr(
+            Expr.Steps
+                -> List((Step) => Step { Step -> Restepped(Actuals * Formals * Items) -> Step })
+                -> Steps
+        )
+}
 
 Arrow * Named => Recovered {
     Arrow.Parameters
@@ -150,10 +188,10 @@ Arrow * Named => Recovered {
         -> Recovered
 }
 
-Actuals * Formals * Step => Restepped {
+Actuals * Formals * Items * Step => Restepped {
     Step -> (
         * Call {
-            Call -> Recalled(Actuals * Formals) -> (
+            Call -> Recalled(Actuals * Formals * Items) -> (
                 * None { Field("") -> Step }
                 * Some<Call> { Call -> Step }
             )
@@ -161,13 +199,13 @@ Actuals * Formals * Step => Restepped {
         * Field { Field -> Step }
         * Match {
             Match
-                -> List((Arm) => Arm { Arm -> Rearmed(Actuals * Formals) })
+                -> List((Arm) => Arm { Arm -> Rearmed(Actuals * Formals * Items) })
                 -> Match
                 -> Step
         }
         * Method {
             Method.Arguments
-                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals) })
+                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
                 -> Arguments
                 -> Method(Method.Named)
                 -> Step
@@ -176,17 +214,17 @@ Actuals * Formals * Step => Restepped {
     )
 }
 
-Actuals * Formals * Operand => Reworded {
+Actuals * Formals * Items * Operand => Reworded {
     Operand -> (
         * Array { Array -> Operand }
         * Arrow {
-            Arrow -> Instance(Actuals * Formals) -> (
+            Arrow -> Instance(Actuals * Formals * Items) -> (
                 * None { Word("") -> Operand }
                 * Some<Arrow> { Arrow -> Operand }
             )
         }
         * Call {
-            Call -> Recalled(Actuals * Formals) -> (
+            Call -> Recalled(Actuals * Formals * Items) -> (
                 * None { Word("") -> Operand }
                 * Some<Call> { Call -> Operand }
             )
@@ -201,7 +239,7 @@ Actuals * Formals * Operand => Reworded {
                 -> List(
                     (Piece) => Piece {
                         Piece -> (
-                            * Hole { Hole -> Recast(Actuals * Formals) -> Hole -> Piece }
+                            * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Piece }
                             * Text { Text -> Piece }
                         )
                     }
@@ -224,7 +262,7 @@ Items * Named => Widened {
             Item -> (
                 * Arrow {
                     Arrow
-                        -> Instance(Arrow -> Recovered(Named) * Arrow -> Formals)
+                        -> Instance(Arrow -> Recovered(Named) * Arrow -> Formals * Items)
                         -> Admitted(Items * Named)
                 }
                 * Import { Failure(`{Named}`) -> Grown }
