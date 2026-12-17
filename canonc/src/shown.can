@@ -8,7 +8,7 @@ Source => Output {
     Source -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Output }
         * Items {
-            Items -> Emitted -> (
+            Items -> Spread -> Items -> Emitted -> (
                 * Failure { Failure -> Output }
                 * Wasm { Wasm -> Code -> Hexed -> Output }
             )

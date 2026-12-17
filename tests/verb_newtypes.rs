@@ -26,7 +26,7 @@ const PINNED: &[&str] = &[
     // and its string pool threads its search tree through result
     // newtypes, its tail-call pass marks the last calls of a body, and its
     // pruning stubs the bodies the entry never calls, and a JSON literal
-    // gives each hole an `-> Encoded` step. It compiles itself, so it spells commands the message way only once it
+    // gives each hole an `-> Encoded` step, and a repetition input spreads into its copies. It compiles itself, so it spells commands the message way only once it
     // can compile them.
     "canonc/src/compiled.can: Code * Named * Scope => Stored",
     "canonc/src/emitted.can: Code * Section => Framed",
@@ -44,10 +44,13 @@ const PINNED: &[&str] = &[
     "canonc/src/compiled.can: Actuals * Bindings * Type * Typedef * Types => Matching",
     "canonc/src/compiled.can: Arms * Variants => Specified",
     "canonc/src/compiled.can: Variant * Variants => Concrete",
-    "canonc/src/instance.can: Actuals * Arm * Formals => Rearmed",
-    "canonc/src/instance.can: Actuals * Expr * Formals => Recast",
-    "canonc/src/instance.can: Actuals * Formals * Operand => Reworded",
-    "canonc/src/instance.can: Actuals * Formals * Step => Restepped",
+    "canonc/src/instance.can: Actuals * Arm * Formals * Items => Rearmed",
+    "canonc/src/instance.can: Actuals * Expr * Formals * Items => Recast",
+    "canonc/src/instance.can: Actuals * Formals * Items * Operand => Reworded",
+    "canonc/src/instance.can: Actuals * Formals * Items * Step => Restepped",
+    "canonc/src/instance.can: Actuals * Formals * Items * Type => Generalized",
+    "canonc/src/spread.can: Inputs => Unrolled",
+    "canonc/src/spread.can: Items => Spread",
     "canonc/src/instantiable.can: Actuals * Arrow * Named => Completed",
     "canonc/src/mangled.can: Actuals * Expected * Formals * Given => Inferred",
     "canonc/src/mangled.can: Actuals * Expecting * Formals * Gathered * Giving => Unified",
