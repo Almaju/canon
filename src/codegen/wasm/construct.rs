@@ -251,13 +251,19 @@ impl<'m> WasmGen<'m> {
                         args.to_vec()
                     };
                     if let Some(first_ty) = self.infer_ctor_arg_type_name(&flat[0]) {
-                        // A literal is born as whichever newtype of its
-                        // primitive the member takes: `Slept(1000000)`
-                        // is `Duration => Future<Slept>`'s call.
-                        let literal = matches!(
-                            flat[0],
-                            Expr::IntLit { .. } | Expr::FloatLit { .. } | Expr::StringLit { .. }
-                        );
+                        // A literal the type can't hold is born as
+                        // whichever newtype of its primitive the member
+                        // takes: `Slept(1000000)` (`Slept = Unit`) is
+                        // `Duration => Future<Slept>`'s call. One the type
+                        // can hold relabels (`Ext("x")` beside `Name =>
+                        // Ext`, both `String`).
+                        let literal = match &flat[0] {
+                            Expr::IntLit { .. } => Some(Ty::I64),
+                            Expr::FloatLit { .. } => Some(Ty::F64),
+                            Expr::StringLit { .. } => Some(Ty::Str),
+                            _ => None,
+                        }
+                        .is_some_and(|lit| self.newtype_relabel(name, &lit).is_none());
                         let info = self
                             .dispatch_candidates(&first_ty)
                             .into_iter()
