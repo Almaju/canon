@@ -48,10 +48,10 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
             let memory = instance
                 .get_memory(&mut store, "memory")
                 .expect("the self-compiled module should export its memory");
-            // The source parked at the top of a 2 GiB memory, out of the
+            // The source parked at the top of a 4 GiB memory, out of the
             // way of the arena the compiler bumps through from the bottom:
             // nothing is freed, so the whole compile has to fit below it.
-            let pages = 32768;
+            let pages = 65536;
             let have = memory.size(&store);
             memory
                 .grow(&mut store, pages - have)
@@ -63,11 +63,11 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
             let (ptr, len) = instance
                 .get_typed_func::<(i32, i32), (i32, i32)>(&mut store, "output")
                 .expect("`output` takes a string and gives one back")
-                .call(&mut store, (at as i32, source.len() as i32))
+                .call(&mut store, (at as u32 as i32, source.len() as i32))
                 .expect("run the second stage");
-            let mut out = vec![0u8; len as usize];
+            let mut out = vec![0u8; len as u32 as usize];
             memory
-                .read(&store, ptr as usize, &mut out)
+                .read(&store, ptr as u32 as usize, &mut out)
                 .expect("read the emitted hex");
             String::from_utf8(out).expect("utf-8 hex")
         })

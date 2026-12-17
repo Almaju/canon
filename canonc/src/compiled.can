@@ -794,7 +794,13 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                     Arrow.Inputs
                                         -> Filter(
                                             (Type) => Bool {
-                                                Type.Named -> Eq(Arrow -> Aimed(Items * Named))
+                                                Type.Named
+                                                    -> Eq(Arrow -> Aimed(Items * Named))
+                                                    -> Or(
+                                                        Named
+                                                            -> Eq("List")
+                                                            -> And(Type.Named -> Stem -> Eq("List"))
+                                                    )
                                             }
                                         )
                                         -> Length
@@ -1448,7 +1454,8 @@ Arguments * Code * Named * Scope * Type => Compiled {
                             Arguments
                                 -> Length
                                 -> Gt(0)
-                                -> Or(Scope.Items -> Rooted(Type.Named) -> Eq("Unit")) -> (
+                                -> Or(Scope.Items -> Rooted(Type.Named) -> Eq("Unit"))
+                                -> And(Named -> Stem -> Ne(Type.Named -> Stem)) -> (
                                 * False => Commanded { None() }
                                 * True => Commanded {
                                     Scope.Items
@@ -2848,6 +2855,7 @@ Receiver * Type => Receives {
     Type.Named -> Eq(Receiver) -> (
         * False {
             Type.Named -> Stem -> (
+                * "List" { Receiver -> Eq("List") }
                 * "Option" { Type.Named -> Actuals -> Leading(Receiver) }
                 * "Result" { Type.Named -> Actuals -> Leading(Receiver) }
                 * String { False() }

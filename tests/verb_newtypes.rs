@@ -59,6 +59,17 @@ const PINNED: &[&str] = &[
     "canonc/src/mangled.can: Actuals * Formals * Types => Substituted",
     "canonc/src/mangled.can: Named * Typedef => Specialized",
     "canonc/src/retyped.can: Actuals * Formals * Type => Retyped",
+    // canonc's lambda hoisting: a lambda handed to a function-typed input
+    // becomes a carrier type, and the tree is rewritten around it.
+    "canonc/src/hoisted.can: Arm * Rewrite => Rearm",
+    "canonc/src/hoisted.can: Body * Rewrite => Rebodied",
+    "canonc/src/hoisted.can: Captures * Carrier * Items * Site => Spawned",
+    "canonc/src/hoisted.can: Carrier * Inputs * Items => Swapping",
+    "canonc/src/hoisted.can: Expr * Rewrite => Rewritten",
+    "canonc/src/hoisted.can: Gathered * Items * Sites => Lifts",
+    "canonc/src/hoisted.can: Items * Sites => Planted",
+    "canonc/src/hoisted.can: Items => Hoisted",
+    "canonc/src/hoisted.can: Rewrite * Step => Moved",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
