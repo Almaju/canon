@@ -1,0 +1,30 @@
+Ext = String
+
+Floored = Int
+
+Name = String
+
+Shift = Int
+
+Name => Ext {
+    "constructed" -> Print
+    Name.String -> Ext
+}
+
+Shift => Floored {
+    Shift -> Lt(4) -> (
+        * False { Shift.Int -> Floored }
+        * True { Floored(0) }
+    )
+}
+
+Unit => Program {
+    Ext("x") -> Print
+    Shift(3)
+        -> Floored
+        -> Print
+    Shift(4)
+        -> Floored
+        -> Print
+    Ok()
+}
