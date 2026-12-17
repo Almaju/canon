@@ -1,0 +1,30 @@
+Answer = Int
+
+Count = Int
+
+Pile<T> = Count * Top<T>
+
+Pushed<T> = T
+
+Top<T> = T
+
+Unit => Answer {
+    Count(0)
+        -> Pile(Top(0))
+        -> Pushed(5)
+        -> Pushed(7)
+        -> Answer
+}
+
+(Pile<Int>) => Answer {
+    Pile.Count
+        -> Product(100)
+        -> Sum(Pile.Top)
+}
+
+<T>(Pile<T> * Pushed<T>) => Pile<T> {
+    Pile.Count
+        -> Sum(1)
+        -> Count
+        -> Pile(Pushed -> Top)
+}
