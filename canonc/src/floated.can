@@ -1,0 +1,78 @@
+Floated = Code
+
+Mantissa = Int
+
+Places = Int
+
+Point = Int
+
+Tens = Int
+
+Decimal => Floated {
+    Decimal
+        -> Substring(From(1) * Decimal -> Point(Place(1)) -> Difference(1) -> To)
+        -> Joined(
+            Decimal
+                -> Substring(Decimal -> Point(Place(1)) -> Sum(1) -> From * Decimal -> Length -> To)
+        )
+        -> Numeral
+        -> Magnitude(Place(1) * Running(0)) -> (
+        * None { List() -> Floated }
+        * Some<Int> {
+            Int
+                -> Mantissa
+                -> Floated(Decimal -> Length -> Difference(Decimal -> Point(Place(1))) -> Places)
+        }
+    )
+}
+
+Mantissa * Places => Floated {
+    Places -> Gt(0) -> And(Mantissa -> Remainder(10) -> Eq(0)) -> (
+        * False {
+            Places -> Gt(18) -> Or(Places -> Gt(0) -> And(Mantissa -> Gt(9007199254740992))) -> (
+                * False {
+                    List(66)
+                        -> Joined(Mantissa -> Sleb)
+                        -> Joined(List(185))
+                        -> Joined(
+                            Places -> Eq(0) -> (
+                                * False => Code {
+                                    List(66)
+                                        -> Joined(Places -> Tens(Running(1)) -> Sleb)
+                                        -> Joined(List(185 * 163))
+                                }
+                                * True => Code { List() }
+                            )
+                        )
+                        -> Floated
+                }
+                * True { List() -> Floated }
+            )
+        }
+        * True {
+            Mantissa
+                -> Quotient(10)
+                -> Mantissa
+                -> Floated(Places -> Difference(1) -> Places)
+        }
+    )
+}
+
+Decimal * Place => Point {
+    Decimal -> ByteAt(Place) -> (
+        * None { Place -> Point }
+        * Some<Byte> {
+            Byte -> Eq(46) -> (
+                * False { Decimal -> Point(Place -> Sum(1) -> Place) }
+                * True { Place -> Point }
+            )
+        }
+    )
+}
+
+Places * Running => Tens {
+    Places -> Eq(0) -> (
+        * False { Places -> Difference(1) -> Places -> Tens(Running -> Product(10) -> Running) }
+        * True { Running -> Tens }
+    )
+}

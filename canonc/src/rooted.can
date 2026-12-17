@@ -6,6 +6,7 @@ Items * Named => Rooted {
     Named -> Stem -> (
         * "Bool" { "Bool" }
         * "Byte" { "Byte" }
+        * "Float" { "Float" }
         * "Int" { "Int" }
         * "List" { "List" }
         * "Option" { "Union" }
