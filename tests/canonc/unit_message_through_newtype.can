@@ -1,0 +1,18 @@
+Answer = Int
+
+Bump = Unit
+
+Count = Int
+
+Counter = Count
+
+Unit => Answer {
+    Count(41)
+        -> Counter
+        -> Bump
+        -> Answer
+}
+
+Count * Bump => Count {
+    Count -> Sum(1)
+}
