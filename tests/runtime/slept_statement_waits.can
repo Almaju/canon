@@ -1,0 +1,16 @@
+Started = Mark
+
+Started => Bool {
+    Slept(20000000)
+    Mark()
+        -> Difference(Started)
+        -> Ge(20000000)
+}
+
+Unit => Program {
+    Mark()
+        -> Started
+        -> Bool
+        -> Print
+    Ok()
+}

@@ -251,14 +251,35 @@ impl<'m> WasmGen<'m> {
                         args.to_vec()
                     };
                     if let Some(first_ty) = self.infer_ctor_arg_type_name(&flat[0]) {
-                        let info =
-                            self.dispatch_candidates(&first_ty)
-                                .into_iter()
-                                .find_map(|cand| {
-                                    self.func_table
-                                        .get(&(Some(cand), name.to_string()))
-                                        .cloned()
-                                });
+                        // A literal is born as whichever newtype of its
+                        // primitive the member takes: `Slept(1000000)`
+                        // is `Duration => Future<Slept>`'s call.
+                        let literal = matches!(
+                            flat[0],
+                            Expr::IntLit { .. } | Expr::FloatLit { .. } | Expr::StringLit { .. }
+                        );
+                        let info = self
+                            .dispatch_candidates(&first_ty)
+                            .into_iter()
+                            .find_map(|cand| {
+                                self.func_table
+                                    .get(&(Some(cand), name.to_string()))
+                                    .cloned()
+                            })
+                            .or_else(|| {
+                                let mut born =
+                                    self.func_table.iter().filter(|((recv, m), info)| {
+                                        literal
+                                            && m == name
+                                            && info.input_types.len() == flat.len()
+                                            && recv.as_ref().is_some_and(|r| {
+                                                self.collect_alias_chain(r).contains(&first_ty)
+                                            })
+                                    });
+                                let first = born.next().map(|(_, info)| info.clone())?;
+                                born.all(|(_, info)| info.func_idx == first.func_idx)
+                                    .then_some(first)
+                            });
                         // A member is a call only at its own arity: given
                         // fewer values the name relabels (`CodePoint(1)`
                         // beside `CodeUnit * HexDigits * Int * Json =>
