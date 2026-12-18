@@ -1288,35 +1288,53 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         keep
     });
     let pruned = prune_to_reachable(&module, start);
-    let owned: HashSet<&str> = pruned
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(t) if local.contains(&t.span.file) => Some(t.name.name.as_str()),
-            _ => None,
-        })
-        .collect();
     let mut seen = HashSet::new();
     let mut out = String::new();
     for item in &pruned.items {
         let span = match item {
             Item::Function(f) => f.span,
-            Item::TypeDef(t)
-                if !local.contains(&t.span.file)
-                    && owned.contains(t.name.name.rsplit('.').next().unwrap_or_default()) =>
-            {
-                continue;
-            }
             Item::TypeDef(t) => t.span,
         };
         let Some(text) = loaded.texts.get(&span.file) else {
             continue;
         };
         if span.end > span.start && seen.insert((span.file, span.start)) {
-            out.push_str(&text[span.start..span.end]);
+            let text = &text[span.start..span.end];
+            match loaded.spellings.get(&span.file) {
+                Some(spellings) => out.push_str(&respelled(text, spellings)),
+                None => out.push_str(text),
+            }
             out.push_str("\n\n");
         }
     }
+    out
+}
+
+/// `text` with each name two modules declare written as one type name
+/// of its own: `billing.Id` becomes `BillingId`.
+fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
+    let Ok(tokens) = crate::lexer::Scanner::new(text).scan_tokens() else {
+        return text.to_string();
+    };
+    let mut out = String::new();
+    let mut at = 0;
+    for token in tokens {
+        let Some(spelling) = spellings.get(&token.lexeme) else {
+            continue;
+        };
+        if token.kind != crate::lexer::TokenKind::Ident {
+            continue;
+        }
+        out.push_str(&text[at..token.span.start]);
+        out.extend(
+            spelling
+                .split(['.', '-', '@', '/', ':'])
+                .filter(|part| !part.is_empty())
+                .map(|part| part[..1].to_uppercase() + &part[1..]),
+        );
+        at = token.span.end;
+    }
+    out.push_str(&text[at..]);
     out
 }
 
