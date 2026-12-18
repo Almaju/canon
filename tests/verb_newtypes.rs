@@ -78,6 +78,10 @@ const PINNED: &[&str] = &[
     "canonc/src/relocated.can: Caret * Code * Externs => Retraced",
     "canonc/src/relocated.can: Code * Externs => Rebased",
     "canonc/src/relocated.can: Code * Externs => Rehomed",
+    // A program that reads or writes files gets the filesystem helpers'
+    // real bodies in place of their stubs, and their externs imported.
+    "canonc/src/relocated.can: Bodies => Equipped",
+    "canonc/src/relocated.can: Heard => Filing",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.

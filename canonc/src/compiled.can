@@ -596,6 +596,21 @@ Rooted * Scope * Type => Builtin {
                 * "Ne" { List(16 * 11 * 69) -> Op(Named("Bool")) -> Some }
                 * "Print" { List(16 * 25) -> Op(Named("Unit")) -> Some }
                 * "Substring" { List(16 * 15) -> Op(Named("String")) -> Some }
+                * "[method]descriptor.read-directory" {
+                    List(16 * 37)
+                        -> Op(Named("Result<ReadDirectory,FsCode>"))
+                        -> Some
+                }
+                * "[method]descriptor.read-via-stream" {
+                    List(16 * 35)
+                        -> Op(Named("Result<Streamed,FsCode>"))
+                        -> Some
+                }
+                * "[method]descriptor.write-via-stream" {
+                    List(16 * 36)
+                        -> Op(Named("Result<Stored,FsCode>"))
+                        -> Some
+                }
                 * "write-via-stream" { List(16 * 33) -> Op(Named("Unit")) -> Some }
                 * String { None() }
             )
@@ -1154,7 +1169,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(35)
+                                    * Index(42)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1577,7 +1592,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             Scope.Items
                                                 -> Commanded(
                                                     Gathered(1)
-                                                    * Index(35)
+                                                    * Index(42)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 )
@@ -1591,7 +1606,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(35)
+                                                    * Index(42)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1617,7 +1632,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                     Scope.Items
                                                                         -> Commanded(
                                                                             Gathered(1)
-                                                                            * Index(35)
+                                                                            * Index(42)
                                                                             * Scope.Items
                                                                                 -> Bared(Named)
                                                                                 -> Named
@@ -1680,7 +1695,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> Sum(1)
                                                                         -> Arity
                                                                     * Gathered(1)
-                                                                    * Index(35)
+                                                                    * Index(42)
                                                                     * Typedef.Type.Named
                                                                     * Type.Named -> Sought
                                                                 ) -> (

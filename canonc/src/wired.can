@@ -61,7 +61,10 @@ Native * Unfutured => Rewired {
                                 -> List(
                                     (Expr) => Expr {
                                         List(
-                                            "get-arguments"
+                                            "[method]descriptor.read-directory"
+                                            * "[method]descriptor.read-via-stream"
+                                            * "[method]descriptor.write-via-stream"
+                                            * "get-arguments"
                                             * "get-initial-cwd"
                                             * "now"
                                             * "wait-for"
@@ -71,7 +74,10 @@ Native * Unfutured => Rewired {
                                             -> Recast(
                                                 Expr
                                                 * List(
-                                                    "Gotten"
+                                                    "Listing"
+                                                    * "Slurped"
+                                                    * "Filed"
+                                                    * "Gotten"
                                                     * "Homed"
                                                     * "Clocked"
                                                     * "Waited"
@@ -115,6 +121,18 @@ Items => Wired {
                 Item -> (
                     * Arrow {
                         Arrow -> Fragment -> (
+                            * "[method]descriptor.read-directory" {
+                                Native("(String) => Unit { String -> Listing }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "[method]descriptor.read-via-stream" {
+                                Native("(String) => Unit { String -> Slurped }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "[method]descriptor.write-via-stream" {
+                                Native("(Contents * Path) => Unit { Contents -> Filed(Path) }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
                             * "get-arguments" {
                                 Native("Unit => Unit { Unit -> Gotten }")
                                     -> Rewired(Arrow -> Unfutured)
