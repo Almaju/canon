@@ -1,5 +1,7 @@
 Accumulating = Compiled
 
+Advance = Lowered
+
 Assigned = Code
 
 Filtering = Compiled
@@ -13,6 +15,8 @@ Header = Code
 Held = Code
 
 Iterated = Compiled
+
+Kernel = Lowered
 
 Lambda = Option<Arrow>
 
@@ -30,7 +34,17 @@ Seed = Option<Expr>
 
 Seeded = Code
 
+Sprout = Type
+
+Sprouted = Option<Sprout>
+
+Unfolding = Compiled
+
 Unlike = Option<Binding>
+
+Unspooled = Compiled
+
+Unwound = Compiled
 
 Arrow * Bindings * Code * Loading * Lowered * Scope * Seeded => Accumulating {
     Bindings -> Looked(Gathered(1) * Arrow.Type.Named) -> (
@@ -218,6 +232,7 @@ Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
                         * True { Arrow -> Mapping(Code * Lowered * Scope) }
                     )
                 }
+                * "Unfolded" { Arrow -> Unfolding(Code * Lowered * Scope * Seeded) }
                 * String { Failure(`a lambda handed to {Type.Named}`) -> Iterated }
             )
         }
@@ -251,47 +266,40 @@ Binding * Items * Local => Loading {
 }
 
 Arguments * Arrow * Code * Scope * Type => Looped {
-    Type.Named -> Eq("Folded") -> (
-        * False {
-            Arrow
-                -> Iterated(
-                    Code
-                    * Arrow
-                        -> Prepared(Scope)
-                        -> Locals
-                    * Scope
-                    * List() -> Seeded
-                    * Type
-                )
-        }
-        * True {
-            Arguments -> Seed -> (
-                * None { Failure("a Folded without a start") -> Looped }
-                * Some<Expr> {
-                    Expr
-                        -> Compiled(
-                            Arrow
+    Arguments -> Seed -> (
+        * None {
+            Type.Named -> Eq("Folded") -> (
+                * False {
+                    Arrow
+                        -> Iterated(
+                            Code
+                            * Arrow
                                 -> Prepared(Scope)
-                                -> Scope(
-                                    Scope.Bindings
-                                    * Scope.Items
-                                    * Scope.Params
-                                    * Scope.Shelf
-                                    * Scope.Yields
-                                )
-                        ) -> (
-                        * Failure { Failure -> Looped }
-                        * Lowered {
-                            Arrow
-                                -> Iterated(
-                                    Code
-                                    * Lowered.Locals
-                                    * Scope
-                                    * Lowered.Code -> Seeded
-                                    * Type
-                                )
-                        }
-                    )
+                                -> Locals
+                            * Scope
+                            * List() -> Seeded
+                            * Type
+                        )
+                }
+                * True { Failure("a Folded without a start") -> Looped }
+            )
+        }
+        * Some<Expr> {
+            Expr
+                -> Compiled(
+                    Arrow
+                        -> Prepared(Scope)
+                        -> Scope(
+                            Scope.Bindings
+                            * Scope.Items
+                            * Scope.Params
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                ) -> (
+                * Failure { Failure -> Looped }
+                * Lowered {
+                    Arrow -> Iterated(Code * Lowered.Locals * Scope * Lowered.Code -> Seeded * Type)
                 }
             )
         }
@@ -355,7 +363,7 @@ Arrow * Code * Lowered * Scope => Mapping {
                     Lowered.Locals
                         -> Joined(Scope.Items -> Valtypes(Lowered.Named))
                         -> Locals
-                    * Named("List")
+                    * Named(`List<{Lowered.Named}>`)
                 )
                 -> Compiled
         }
@@ -395,6 +403,57 @@ Arguments => Seed {
     )
 }
 
+Factors * Gathered * Named => Sprouted {
+    Factors -> At(Gathered) -> (
+        * None { None() }
+        * Some<Type> {
+            Type.Named -> Eq(Named) -> (
+                * False { Type -> Sprout -> Some }
+                * True { Factors -> Sprouted(Gathered -> Sum(1) -> Gathered * Named) }
+            )
+        }
+    )
+}
+
+Arrow * Code * Lowered * Scope * Seeded => Unfolding {
+    Arrow.Inputs -> First -> (
+        * None { Failure("an Unfolded lambda without an input") -> Unfolding }
+        * Some<Type> {
+            Scope.Items -> Declared(Arrow.Type.Named -> Actuals -> Succeeded -> String -> Named) -> (
+                * None { Failure(`an Unfolded lambda returning {Arrow.Type.Named}`) -> Unfolding }
+                * Some<Typedef> {
+                    Typedef.Shape -> (
+                        * Factors {
+                            Factors -> Sprouted(Gathered(1) * Type.Named) -> (
+                                * None {
+                                    Failure(`no element beside {Type.Named} in {Typedef.Type.Named}`)
+                                        -> Unfolding
+                                }
+                                * Some<Sprout> {
+                                    Arrow
+                                        -> Unspooled(
+                                            Code
+                                            * Lowered
+                                            * Scope
+                                            * Seeded
+                                            * Sprout
+                                            * Typedef
+                                        )
+                                        -> Unfolding
+                                }
+                            )
+                        }
+                        * Variants {
+                            Failure(`an Unfolded step {Typedef.Type.Named} that is not a product`)
+                                -> Unfolding
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
 Bindings * Gathered * Named => Unlike {
     Bindings -> At(Gathered) -> (
         * None { None() }
@@ -403,6 +462,204 @@ Bindings * Gathered * Named => Unlike {
                 * False { Binding -> Some }
                 * True { Bindings -> Unlike(Gathered -> Sum(1) -> Gathered * Named) }
             )
+        }
+    )
+}
+
+Arrow * Code * Kernel * Scope * Seeded * Sprout * Typedef => Unspooled {
+    Arrow.Inputs
+        -> Bindings(
+            Gathered(1)
+            * Scope.Items
+            * Scope.Params
+                -> Sum(Scope.Locals -> Length)
+                -> Sum(5)
+                -> Params
+        )
+        -> First -> (
+        * None { Failure("an Unfolded lambda without an input") -> Unspooled }
+        * Some<Binding> {
+            Typedef.Type.Named
+                -> Word
+                -> Operand
+                -> Expr(List(Binding.Named -> String -> Field -> Step) -> Steps)
+                -> Compiled(
+                    Scope.Bindings
+                        -> Joined(List(Binding))
+                        -> Joined(
+                            List(
+                                Scope.Params
+                                    -> Sum(Kernel.Lowered.Locals -> Length)
+                                    -> Sum(1)
+                                    -> Local
+                                    -> Binding(Typedef.Type.Named)
+                            )
+                        )
+                        -> Joined(
+                            List(
+                                Scope.Params
+                                    -> Sum(Scope.Locals -> Length)
+                                    -> Sum(4)
+                                    -> Local
+                                    -> Binding(Named(`List<{Sprout.Type.Named}>`))
+                            )
+                        )
+                        -> Bindings
+                        -> Scope(
+                            Scope.Items
+                            * Kernel.Lowered.Locals
+                                -> Joined(List(126))
+                                -> Joined(Scope.Items -> Valtypes(Typedef.Type.Named))
+                                -> Locals
+                            * Scope.Params
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                ) -> (
+                * Failure { Failure -> Unspooled }
+                * Lowered {
+                    Arrow
+                        -> Unwound(
+                            Lowered -> Advance
+                            * Binding
+                            * Code
+                            * Kernel
+                            * Scope
+                            * Seeded
+                            * Sprout
+                            * Typedef
+                        )
+                        -> Unspooled
+                }
+            )
+        }
+    )
+}
+
+Advance * Arrow * Binding * Code * Kernel * Scope * Seeded * Sprout * Typedef => Unwound {
+    Named(`List<{Sprout.Type.Named}>`)
+        -> Word
+        -> Operand
+        -> Expr(
+            List(
+                Typedef.Type.Named
+                    -> Word
+                    -> Operand
+                    -> Expr(List(Sprout.Type.Named -> String -> Field -> Step) -> Steps)
+            )
+                -> Arguments
+                -> Converter(Exponent(1) -> Type(Named("Append") * List() -> Types))
+                -> Stepped
+        )
+        -> Compiled(
+            Scope.Bindings
+                -> Joined(List(Binding))
+                -> Joined(
+                    List(
+                        Scope.Params
+                            -> Sum(Kernel.Lowered.Locals -> Length)
+                            -> Sum(1)
+                            -> Local
+                            -> Binding(Typedef.Type.Named)
+                    )
+                )
+                -> Joined(
+                    List(
+                        Scope.Params
+                            -> Sum(Scope.Locals -> Length)
+                            -> Sum(4)
+                            -> Local
+                            -> Binding(Named(`List<{Sprout.Type.Named}>`))
+                    )
+                )
+                -> Bindings
+                -> Scope(
+                    Scope.Items
+                    * Advance.Lowered.Locals
+                    * Scope.Params
+                    * Scope.Shelf
+                    * Scope.Yields
+                )
+        ) -> (
+        * Failure { Failure -> Unwound }
+        * Lowered {
+            Seeded
+                -> Joined(
+                    Seeded -> Length -> Eq(0) -> (
+                        * False => Code {
+                            List(33)
+                                -> Joined(
+                                    Scope.Params
+                                        -> Sum(Kernel.Lowered.Locals -> Length)
+                                        -> Leb
+                                )
+                        }
+                        * True => Code { List() }
+                    )
+                )
+                -> Joined(Code)
+                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(List(65 * 0 * 16 * 19 * 33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Joined(List(2 * 64 * 3 * 64))
+                -> Joined(
+                    Seeded -> Length -> Eq(0) -> (
+                        * False => Code {
+                            List(32)
+                                -> Joined(
+                                    Scope.Params
+                                        -> Sum(Kernel.Lowered.Locals -> Length)
+                                        -> Leb
+                                )
+                                -> Joined(List(80 * 13 * 1 * 32))
+                                -> Joined(
+                                    Scope.Params
+                                        -> Sum(Kernel.Lowered.Locals -> Length)
+                                        -> Leb
+                                )
+                                -> Joined(List(66 * 1 * 125 * 33))
+                                -> Joined(
+                                    Scope.Params
+                                        -> Sum(Kernel.Lowered.Locals -> Length)
+                                        -> Leb
+                                )
+                        }
+                        * True => Code { List() }
+                    )
+                )
+                -> Joined(Kernel.Lowered.Code)
+                -> Joined(List(34))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+                -> Joined(List(40 * 2 * 0 * 69 * 13 * 1))
+                -> Joined(
+                    Scope.Items
+                        -> Loaded(
+                            Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                            * Offset(8)
+                            * Typedef.Type.Named
+                        )
+                )
+                -> Joined(
+                    Scope.Params
+                        -> Sum(Kernel.Lowered.Locals -> Length)
+                        -> Sum(1)
+                        -> Local
+                        -> Binding(Typedef.Type.Named)
+                        -> Assigned(Scope.Items)
+                )
+                -> Joined(Advance.Lowered.Code)
+                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Lowered.Code)
+                -> Joined(List(33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Joined(List(12 * 0 * 11 * 11 * 32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
+                -> Code
+                -> Lowered(Lowered.Locals * Named(`List<{Sprout.Type.Named}>`))
+                -> Compiled
+                -> Unwound
         }
     )
 }
