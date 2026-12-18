@@ -246,7 +246,7 @@ fn canonc_agrees_with_the_reference_compiler() {
 /// How many `tests/runtime` programs `canonc` must at least accept: raise
 /// it as `canonc` grows, so a regression that makes it refuse more is
 /// caught too.
-const RUNTIME_PROGRAMS_ACCEPTED: usize = 163;
+const RUNTIME_PROGRAMS_ACCEPTED: usize = 167;
 
 /// `canonc` may refuse a `tests/runtime` program (generics, the prelude,
 /// imports are still beyond it), but one it accepts must print the golden

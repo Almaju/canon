@@ -48,6 +48,8 @@ Chained = Code
 
 Choices = Option<Variants>
 
+Chosen = Picked
+
 Claimed = Bool
 
 Commanded = Option<Found>
@@ -825,6 +827,24 @@ Items * Named => Choices {
                 * Factors { None() }
                 * Variants { Variants -> Some }
             )
+        }
+    )
+}
+
+Bindings * Factors * Gathered * Items * Type => Chosen {
+    Factors -> Inputs -> Alike(Type.Named) -> Gt(1) -> (
+        * False { Bindings -> Picked(Items * Type.Named * Factors -> Types) -> Chosen }
+        * True {
+            Bindings
+                -> Filter(
+                    (Binding) => Bool {
+                        Items
+                            -> Origin(Binding.Named)
+                            -> Eq(Items -> Origin(Type.Named))
+                    }
+                )
+                -> At(Factors -> Take(Gathered) -> Inputs -> Alike(Type.Named))
+                -> Chosen
         }
     )
 }
@@ -2105,6 +2125,8 @@ Variant * Variants => Concrete {
     )
 }
 
+Unwrapped = Bool
+
 Arguments * Code * Named * Scope * Type => Constructed {
     Type.Named
         -> Actuals
@@ -2148,8 +2170,6 @@ Arguments * Code * Named * Scope * Type => Constructed {
         }
     )
 }
-
-Unwrapped = Bool
 
 Named => Converter {
     List()
@@ -2319,7 +2339,7 @@ Bindings * Factors * Gathered * Items * Local * Offset * Spare => Filled {
     Factors -> At(Gathered) -> (
         * None { List() }
         * Some<Type> {
-            Bindings -> Picked(Items * Type.Named * Factors -> Types) -> (
+            Bindings -> Chosen(Factors * Gathered * Items * Type) -> (
                 * None => Code {
                     Bindings
                         -> Lifted(
@@ -2728,7 +2748,7 @@ Factors * Gathered * Items * Named * Offset => Located {
     Factors -> At(Gathered) -> (
         * None { None() }
         * Some<Type> {
-            Type.Named -> Stem -> Eq(Named) -> (
+            Type.Named -> Stem -> Eq(Named) -> Or(Gathered -> String -> Eq(Named)) -> (
                 * False {
                     Factors
                         -> Located(
@@ -3030,6 +3050,16 @@ Code * Named * Scope => Raising {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Items * Named * Sought => Reaches {
     Named
         -> String
@@ -3066,16 +3096,6 @@ Items * Named * Sought => Reaches {
         * True { True() }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Bindings * Typedef * Types => Reading {
     Types
@@ -3624,7 +3644,11 @@ Field * Items * Named => Unwrapped {
                         -> And(
                             Factors -> First -> (
                                 * None => Bool { False() }
-                                * Some<Type> => Bool { Type.Named -> Eq(Field -> String) }
+                                * Some<Type> => Bool {
+                                    Type.Named
+                                        -> Eq(Field -> String)
+                                        -> Or(Items -> Unwrapped(Field * Type.Named))
+                                }
                             )
                         )
                 }
