@@ -1,0 +1,225 @@
+Calling = Bool
+
+Externs = List<Int>
+
+Imprinted = Code
+
+Linkage = Code
+
+Linked = Code
+
+Needed = Externs
+
+Prototypes = Code
+
+Ranked = Int
+
+Rebased = Code
+
+Rehomed = Code
+
+Relocated = Bodies
+
+Retraced = Code
+
+Shifted = Int
+
+Target = Int
+
+Heard * Target => Calling {
+    Heard -> First -> (
+        * None { False() }
+        * Some<Int> { Int -> Eq(Target) -> Or(Heard -> Skip(1) -> Heard -> Calling(Target)) }
+    )
+}
+
+Bodies => Externs {
+    Bodies
+        -> Skip(1)
+        -> Bodies
+        -> Folded(List() -> Heard * (Code * Heard) => Heard { Heard -> Joined(Code -> Callees) })
+        -> Needed(Gathered(0))
+}
+
+Gathered => Imprinted {
+    Gathered -> (
+        * 0 { List(96 * 1 * 126 * 1 * 127) }
+        * Int { List(96 * 1 * 127 * 0) }
+    )
+}
+
+Externs * Index => Linkage {
+    Externs -> First -> (
+        * None { List() }
+        * Some<Int> {
+            Int
+                -> Gathered
+                -> Linked(Index)
+                -> Joined(Externs -> Skip(1) -> Externs -> Linkage(Index -> Sum(1) -> Index))
+        }
+    )
+}
+
+Gathered * Index => Linked {
+    Gathered -> (
+        * 0 {
+            Nibbles("21776173693a636c6f636b732f6d6f6e6f746f6e69632d636c6f636b40302e332e33155b6173796e632d6c6f7765725d776169742d666f7200")
+                -> Unhexed
+                -> Joined(Index -> Leb)
+        }
+        * Int {
+            Nibbles("0524726f6f740e5b7375627461736b2d64726f705d00")
+                -> Unhexed
+                -> Joined(Index -> Leb)
+        }
+    )
+}
+
+Gathered * Heard => Needed {
+    Gathered -> Lt(2) -> (
+        * False { List() }
+        * True {
+            Heard -> Calling(Gathered -> Sum(1000000) -> Target) -> (
+                * False => Needed { List() }
+                * True => Needed { List(Gathered) }
+            ) -> Joined(Heard -> Needed(Gathered -> Sum(1) -> Gathered))
+        }
+    )
+}
+
+Externs => Prototypes {
+    Externs -> First -> (
+        * None { List() }
+        * Some<Int> {
+            Int
+                -> Gathered
+                -> Imprinted
+                -> Joined(Externs -> Skip(1) -> Externs -> Prototypes)
+        }
+    )
+}
+
+Externs * Target => Ranked {
+    Externs -> First -> (
+        * None { 0 }
+        * Some<Int> {
+            Int -> Lt(Target) -> (
+                * False { 0 }
+                * True { Externs -> Skip(1) -> Externs -> Ranked(Target) -> Sum(1) }
+            )
+        }
+    )
+}
+
+Code * Externs => Rebased {
+    Code
+        -> Take(
+            Code
+                -> Unpacked(
+                    Code
+                        -> Leapt(Caret(1))
+                        -> Caret
+                    * Code
+                        -> Unsigned(Caret(1) * Total(0) * Weight(1))
+                        -> Remaining
+                )
+                -> Difference(1)
+        )
+        -> Joined(
+            Code
+                -> Retraced(
+                    Code
+                        -> Unpacked(
+                            Code
+                                -> Leapt(Caret(1))
+                                -> Caret
+                            * Code
+                                -> Unsigned(Caret(1) * Total(0) * Weight(1))
+                                -> Remaining
+                        )
+                        -> Caret
+                    * Externs
+                )
+        )
+}
+
+Code * Externs => Rehomed {
+    Code -> Length -> Eq(0) -> (
+        * False {
+            Code
+                -> Skip(Code -> Leapt(Caret(1)) -> Difference(1))
+                -> Take(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
+                -> Code
+                -> Rebased(Externs)
+                -> Code
+                -> Counted
+                -> Joined(
+                    Code
+                        -> Skip(
+                            Code
+                                -> Leapt(Caret(1))
+                                -> Difference(1)
+                                -> Sum(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
+                        )
+                        -> Code
+                        -> Rehomed(Externs)
+                )
+        }
+        * True { List() }
+    )
+}
+
+Bodies * Externs => Relocated {
+    Externs -> Length -> Eq(0) -> (
+        * False { Bodies -> List((Code) => Code { Code -> Rehomed(Externs) }) }
+        * True { Bodies }
+    )
+}
+
+Caret * Code * Externs => Retraced {
+    Code -> At(Caret) -> (
+        * None { List() }
+        * Some<Int> {
+            Int -> Eq(16) -> Or(Int -> Eq(18)) -> (
+                * False {
+                    Code
+                        -> Skip(Caret -> Difference(1))
+                        -> Take(Code -> Stride(Caret) -> Difference(Caret))
+                        -> Joined(Code -> Retraced(Code -> Stride(Caret) -> Caret * Externs))
+                }
+                * True {
+                    List(Int)
+                        -> Joined(
+                            Externs
+                                -> Shifted(
+                                    Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                )
+                                -> Leb
+                        )
+                        -> Joined(
+                            Code
+                                -> Retraced(
+                                    Code
+                                        -> Leapt(Caret -> Sum(1) -> Caret)
+                                        -> Caret
+                                    * Externs
+                                )
+                        )
+                }
+            )
+        }
+    )
+}
+
+Externs * Unsigned => Shifted {
+    Unsigned -> Lt(10) -> (
+        * False {
+            Unsigned -> Lt(1000000) -> (
+                * False { Externs -> Ranked(Unsigned -> Difference(1000000) -> Target) -> Sum(10) }
+                * True { Unsigned -> Sum(Externs -> Length) }
+            )
+        }
+        * True { Unsigned -> Sum(0) }
+    )
+}

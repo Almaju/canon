@@ -2,6 +2,12 @@ Fragment = String
 
 Rewired = Item
 
+Sleeping = Item
+
+Unfutured = Type
+
+Waiting = Body
+
 Wired = Items
 
 Wiring = Body
@@ -43,6 +49,57 @@ Arrow => Rewired {
         -> Item
 }
 
+Arrow => Sleeping {
+    Waiting()
+        -> Body
+        -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow -> Unfutured)
+        -> Item
+}
+
+Arrow => Unfutured {
+    Arrow.Type.Named -> Stem -> Eq("Future") -> (
+        * False { Arrow.Type }
+        * True {
+            Arrow.Type.Named -> Actuals -> First -> (
+                * None { Arrow.Type }
+                * Some<Named> { Exponent(1) -> Type(Named * Arrow.Type.Types) }
+            )
+        }
+    )
+}
+
+Unit => Waiting {
+    Source("(Duration) => Slept { Duration -> Waited }") -> Tree(Cursor(1)) -> (
+        * Failure { List() }
+        * Items {
+            Items -> First -> (
+                * None { List() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Body
+                                -> List(
+                                    (Expr) => Expr {
+                                        List("wait-for")
+                                            -> Actuals
+                                            -> Recast(
+                                                Expr
+                                                * List("Waited") -> Formals
+                                                * List() -> Items
+                                            )
+                                    }
+                                )
+                        }
+                        * Import { List() }
+                        * Signature { List() }
+                        * Typedef { List() }
+                    )
+                }
+            )
+        }
+    )
+}
+
 Items => Wired {
     Items
         -> List(
@@ -50,6 +107,7 @@ Items => Wired {
                 Item -> (
                     * Arrow {
                         Arrow -> Fragment -> (
+                            * "wait-for" { Arrow -> Sleeping }
                             * "write-via-stream" { Arrow -> Rewired }
                             * String { Arrow -> Item }
                         )

@@ -259,23 +259,25 @@ Gathered * Inputs * Items => Breadth {
         -> Length
 }
 
-Bodies * Count * Custom * Data * Exported * Exports * Functypes => Built {
+Bodies * Count * Custom * Data * Exported * Exports * Externs * Functypes => Built {
     List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
         -> Joined(
             Section(1)
                 -> Framed(
                     Count
                         -> Sum(10)
+                        -> Sum(Externs -> Length)
                         -> Leb
                         -> Joined(Functypes)
                         -> Joined(
                             Nibbles("60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00")
                                 -> Unhexed
                         )
+                        -> Joined(Externs -> Prototypes)
                         -> Code
                 )
         )
-        -> Joined(Section(2) -> Framed(Count -> Imported))
+        -> Joined(Section(2) -> Framed(Count -> Imported(Externs)))
         -> Joined(Section(3) -> Framed(Count -> Leb -> Joined(Count -> Indices(Index(0))) -> Code))
         -> Joined(
             Section(5)
@@ -295,7 +297,10 @@ Bodies * Count * Custom * Data * Exported * Exports * Functypes => Built {
                 )
         )
         -> Joined(Section(7) -> Framed(Exported -> Leb -> Joined(Exports) -> Code))
-        -> Joined(Section(10) -> Framed(Count -> Leb -> Joined(Bodies -> Flat) -> Code))
+        -> Joined(
+            Section(10)
+                -> Framed(Count -> Leb -> Joined(Bodies -> Relocated(Externs) -> Flat) -> Code)
+        )
         -> Joined(
             Section(11)
                 -> Framed(
@@ -474,8 +479,11 @@ Lowered => Function {
         -> Function
 }
 
-Count => Imported {
-    List(10)
+Count * Externs => Imported {
+    Externs
+        -> Length
+        -> Sum(10)
+        -> Leb
         -> Joined(
             Nibbles("15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00")
                 -> Unhexed
@@ -514,6 +522,7 @@ Count => Imported {
                 -> Unhexed
         )
         -> Joined(Count -> Sum(9) -> Leb)
+        -> Joined(Externs -> Linkage(Count -> Sum(10) -> Index))
         -> Code
 }
 
@@ -592,6 +601,7 @@ Assembly * Data * Entry => Sealed {
                     * Data
                     * Assembly.Exported
                     * Assembly.Exports
+                    * List() -> Externs
                     * Assembly.Functypes
                 )
         }
@@ -603,24 +613,45 @@ Assembly * Data * Entry => Sealed {
                     Assembly.Count
                         -> Sum(2)
                         -> Count
-                    * Nibbles("00fb020e636f6d706f6e656e742d747970650061736d0d0001000019167769742d636f6d706f6e656e742d656e636f64696e670400078602014102014107014202016d0302696f15696c6c6567616c2d627974652d73657175656e6365047069706504000a6572726f722d636f6465030000030014776173693a636c692f747970657340302e332e330500020300000a6572726f722d636f6465014207020302010104000a6572726f722d636f64650300000166017d016a00010101650103014001046461746102000404001077726974652d7669612d73747265616d0105030015776173693a636c692f7374646f757440302e332e330502014203016a0000014300000004000372756e0101040012776173693a636c692f72756e40302e332e33050304001563616e6f6e3a70726f6772616d2f70726f6772616d04000b0d01000770726f6772616d030000002f0970726f647563657273010c70726f6365737365642d6279010d7769742d636f6d706f6e656e7407302e3236332e30")
-                        -> Unhexed
-                        -> Custom
+                    * Assembly.Bodies -> Externs -> Length -> Eq(0) -> (
+                        * False => Custom {
+                            Nibbles("00da040e636f6d706f6e656e742d747970650061736d0d0001000019167769742d636f6d706f6e656e742d656e636f64696e67040007e50301410201410c014202016d0302696f15696c6c6567616c2d627974652d73657175656e6365047069706504000a6572726f722d636f6465030000030014776173693a636c692f747970657340302e332e330500020300000a6572726f722d636f6465014207020302010104000a6572726f722d636f64650300000166017d016a00010101650103014001046461746102000404001077726974652d7669612d73747265616d0105030015776173693a636c692f7374646f757440302e332e33050201420201770400086475726174696f6e030000030017776173693a636c6f636b732f747970657340302e332e33050302030002086475726174696f6e01420c02030201040400086475726174696f6e03000001770400046d61726b03000201400000030400036e6f770104014000000104000e6765742d7265736f6c7574696f6e0105014301047768656e03010004000a776169742d756e74696c010601430108686f772d6c6f6e67010100040008776169742d666f720107030021776173693a636c6f636b732f6d6f6e6f746f6e69632d636c6f636b40302e332e330505014203016a0000014300000004000372756e0101040012776173693a636c692f72756e40302e332e33050604001563616e6f6e3a70726f6772616d2f70726f6772616d04000b0d01000770726f6772616d030000002f0970726f647563657273010c70726f6365737365642d6279010d7769742d636f6d706f6e656e7407302e3236332e30")
+                                -> Unhexed
+                                -> Custom
+                        }
+                        * True => Custom {
+                            Nibbles("00fb020e636f6d706f6e656e742d747970650061736d0d0001000019167769742d636f6d706f6e656e742d656e636f64696e670400078602014102014107014202016d0302696f15696c6c6567616c2d627974652d73657175656e6365047069706504000a6572726f722d636f6465030000030014776173693a636c692f747970657340302e332e330500020300000a6572726f722d636f6465014207020302010104000a6572726f722d636f64650300000166017d016a00010101650103014001046461746102000404001077726974652d7669612d73747265616d0105030015776173693a636c692f7374646f757440302e332e330502014203016a0000014300000004000372756e0101040012776173693a636c692f72756e40302e332e33050304001563616e6f6e3a70726f6772616d2f70726f6772616d04000b0d01000770726f6772616d030000002f0970726f647563657273010c70726f6365737365642d6279010d7769742d636f6d706f6e656e7407302e3236332e30")
+                                -> Unhexed
+                                -> Custom
+                        }
+                    )
                     * Data
                     * Exported(4)
-                    * Nibbles("066d656d6f727902000c636162695f7265616c6c6f63001b")
+                    * Nibbles("066d656d6f727902000c636162695f7265616c6c6f6300")
                         -> Unhexed
+                        -> Joined(Assembly.Bodies -> Externs -> Length -> Sum(27) -> Leb)
                         -> Joined(
                             Nibbles("225b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(10) -> Leb)
+                        -> Joined(
+                            Assembly.Count
+                                -> Sum(10)
+                                -> Sum(Assembly.Bodies -> Externs -> Length)
+                                -> Leb
+                        )
                         -> Joined(
                             Nibbles("2c5b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(11) -> Leb)
+                        -> Joined(
+                            Assembly.Count
+                                -> Sum(11)
+                                -> Sum(Assembly.Bodies -> Externs -> Length)
+                                -> Leb
+                        )
                         -> Exports
+                    * Assembly.Bodies -> Externs
                     * Assembly.Functypes
                         -> Joined(Nibbles("6000017f60037f7f7f017f") -> Unhexed)
                         -> Functypes
