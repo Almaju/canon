@@ -60,6 +60,8 @@ Converter = Option<Call>
 
 Delivered = Compiled
 
+Element = String
+
 Erring = Named
 
 Escapes = Code
@@ -128,6 +130,8 @@ Op = Code * Named
 
 Operated = Compiled
 
+Optioned = Named
+
 Origin = String
 
 Owned = Named
@@ -170,6 +174,8 @@ Size = Int
 
 Slotted = Code
 
+Sorting = Code
+
 Sought = String
 
 Spare = Int
@@ -199,6 +205,8 @@ Tag = Int
 Tested = Code
 
 Tried = Compiled
+
+Uniform = Named
 
 Unioned = Failure + Lowerings
 
@@ -1122,7 +1130,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(34)
+                                    * Index(35)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1523,7 +1531,9 @@ Lowerings * Scrutinized => Compiled {
 }
 
 Arguments * Code * Named * Scope * Type => Compiled {
-    Type.Named -> Eq("wait-for") -> (
+    Type.Named
+        -> Eq("wait-for")
+        -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List"))) -> (
         * False {
             Scope.Items -> Rooted(Named) -> Eq("Float") -> And(Type.Named -> Eq("Print")) -> (
                 * False {
@@ -1541,7 +1551,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             Scope.Items
                                                 -> Commanded(
                                                     Gathered(1)
-                                                    * Index(34)
+                                                    * Index(35)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 )
@@ -1555,7 +1565,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(34)
+                                                    * Index(35)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1581,7 +1591,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                     Scope.Items
                                                                         -> Commanded(
                                                                             Gathered(1)
-                                                                            * Index(34)
+                                                                            * Index(35)
                                                                             * Scope.Items
                                                                                 -> Bared(Named)
                                                                                 -> Named
@@ -1644,7 +1654,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> Sum(1)
                                                                         -> Arity
                                                                     * Gathered(1)
-                                                                    * Index(34)
+                                                                    * Index(35)
                                                                     * Typedef.Type.Named
                                                                     * Type.Named -> Sought
                                                                 ) -> (
@@ -1727,7 +1737,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             * Op.Code
                                                 -> Op(
                                                     Op.Named -> Eq("") -> (
-                                                        * False => Named { Op.Named }
+                                                        * False => Named {
+                                                            Op
+                                                                -> Optioned(Named * Scope.Items)
+                                                                -> Named
+                                                        }
                                                         * True => Named { Named }
                                                     )
                                                 )
@@ -1770,10 +1784,29 @@ Arguments * Code * Named * Scope * Type => Compiled {
             )
         }
         * True {
-            Code
-                -> Joined(Scope -> Awaiting)
-                -> Lowered(Scope.Locals -> Joined(List(127 * 127 * 127)) -> Locals * Named("Unit"))
-                -> Compiled
+            Type.Named -> Eq("Sort") -> (
+                * False {
+                    Code
+                        -> Joined(Scope -> Awaiting)
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127 * 127 * 127))
+                                -> Locals
+                            * Named("Unit")
+                        )
+                        -> Compiled
+                }
+                * True {
+                    Code
+                        -> Joined(
+                            List(65)
+                                -> Joined(Scope.Items -> Sorting(Named))
+                                -> Joined(List(16 * 34))
+                        )
+                        -> Lowered(Scope.Locals * Named)
+                        -> Compiled
+                }
+            )
         }
     )
 }
@@ -2084,6 +2117,23 @@ Lowered * Scope => Delivered {
                         -> Type(Scope.Items -> Origin(Scope.Yields -> Named) -> Named * Exponent(1))
                 )
                 -> Delivered
+        }
+    )
+}
+
+Items * Named => Element {
+    Named -> Stem -> Eq("List") -> (
+        * False {
+            Items -> Bared(Named) -> Eq("") -> (
+                * False { Items -> Element(Items -> Bared(Named) -> Named) }
+                * True { Element("") }
+            )
+        }
+        * True {
+            Named -> Actuals -> First -> (
+                * None { Element("") }
+                * Some<Named> { Named -> String -> Element }
+            )
         }
     )
 }
@@ -2571,7 +2621,7 @@ Parked * Scope => Listed {
         -> Joined(List(32))
         -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
         -> Code
-        -> Lowered(Parked.Locals -> Joined(List(127)) -> Locals * Named("List"))
+        -> Lowered(Parked.Locals -> Joined(List(127)) -> Locals * Parked.Bindings -> Uniform)
         -> Compiled
 }
 
@@ -2749,6 +2799,13 @@ Expr * Scope => Operated {
             )
         }
         * True { Expr -> Juggled(Scope) }
+    )
+}
+
+Items * Named * Op => Optioned {
+    Op.Named -> Eq("Option") -> And(Items -> Element(Named) -> Ne("")) -> (
+        * False { Op.Named -> Optioned }
+        * True { Optioned(`Option<{Items -> Element(Named)}>`) }
     )
 }
 
@@ -2959,6 +3016,16 @@ Bindings * Typedef * Types => Reading {
         -> Reading
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Receiver * Type => Receives {
     Type.Named -> Eq(Receiver) -> (
         * False {
@@ -3013,16 +3080,6 @@ Expr * Scope => Repeated {
         }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Bindings * Gathered => Repeated {
     Bindings -> Length -> Gt(1) -> (
@@ -3128,6 +3185,14 @@ Bindings * Gathered * Items * Local => Slotted {
                 -> Written(Items * Local * Gathered -> Product(8) -> Offset)
                 -> Joined(Bindings -> Slotted(Gathered -> Sum(1) -> Gathered * Items * Local))
         }
+    )
+}
+
+Items * Named => Sorting {
+    Items -> Rooted(Items -> Element(Named) -> Named) -> (
+        * "Float" { List(1) }
+        * "String" { List(2) }
+        * String { List(0) }
     )
 }
 
@@ -3398,6 +3463,13 @@ Code * Named * Scope => Tried {
                 * Some<Variants> { Variants -> Members -> Leaving(Code * Named * Scope) }
             )
         }
+    )
+}
+
+Bindings => Uniform {
+    Bindings -> First -> (
+        * None { Uniform("List") }
+        * Some<Binding> { Uniform(`List<{Binding.Named}>`) }
     )
 }
 
