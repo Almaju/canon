@@ -60,6 +60,8 @@ Converter = Option<Call>
 
 Delivered = Compiled
 
+Element = String
+
 Erring = Named
 
 Escapes = Code
@@ -127,6 +129,8 @@ Nearest = Option<Found>
 Op = Code * Named
 
 Operated = Compiled
+
+Optioned = Named
 
 Origin = String
 
@@ -1733,7 +1737,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             * Op.Code
                                                 -> Op(
                                                     Op.Named -> Eq("") -> (
-                                                        * False => Named { Op.Named }
+                                                        * False => Named {
+                                                            Op
+                                                                -> Optioned(Named * Scope.Items)
+                                                                -> Named
+                                                        }
                                                         * True => Named { Named }
                                                     )
                                                 )
@@ -2109,6 +2117,23 @@ Lowered * Scope => Delivered {
                         -> Type(Scope.Items -> Origin(Scope.Yields -> Named) -> Named * Exponent(1))
                 )
                 -> Delivered
+        }
+    )
+}
+
+Items * Named => Element {
+    Named -> Stem -> Eq("List") -> (
+        * False {
+            Items -> Bared(Named) -> Eq("") -> (
+                * False { Items -> Element(Items -> Bared(Named) -> Named) }
+                * True { Element("") }
+            )
+        }
+        * True {
+            Named -> Actuals -> First -> (
+                * None { Element("") }
+                * Some<Named> { Named -> String -> Element }
+            )
         }
     )
 }
@@ -2777,6 +2802,13 @@ Expr * Scope => Operated {
     )
 }
 
+Items * Named * Op => Optioned {
+    Op.Named -> Eq("Option") -> And(Items -> Element(Named) -> Ne("")) -> (
+        * False { Op.Named -> Optioned }
+        * True { Optioned(`Option<{Items -> Element(Named)}>`) }
+    )
+}
+
 Items * Named => Origin {
     Named -> Stem -> (
         * "List" { "List" }
@@ -2984,6 +3016,16 @@ Bindings * Typedef * Types => Reading {
         -> Reading
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Receiver * Type => Receives {
     Type.Named -> Eq(Receiver) -> (
         * False {
@@ -3038,16 +3080,6 @@ Expr * Scope => Repeated {
         }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Bindings * Gathered => Repeated {
     Bindings -> Length -> Gt(1) -> (
@@ -3157,15 +3189,10 @@ Bindings * Gathered * Items * Local => Slotted {
 }
 
 Items * Named => Sorting {
-    Named -> Actuals -> First -> (
-        * None { List(0) }
-        * Some<Named> {
-            Items -> Rooted(Named) -> (
-                * "Float" { List(1) }
-                * "String" { List(2) }
-                * String { List(0) }
-            )
-        }
+    Items -> Rooted(Items -> Element(Named) -> Named) -> (
+        * "Float" { List(1) }
+        * "String" { List(2) }
+        * String { List(0) }
     )
 }
 
