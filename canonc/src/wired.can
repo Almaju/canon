@@ -60,11 +60,24 @@ Native * Unfutured => Rewired {
                             Arrow.Body
                                 -> List(
                                     (Expr) => Expr {
-                                        List("now" * "wait-for" * "write-via-stream")
+                                        List(
+                                            "get-arguments"
+                                            * "get-initial-cwd"
+                                            * "now"
+                                            * "wait-for"
+                                            * "write-via-stream"
+                                        )
                                             -> Actuals
                                             -> Recast(
                                                 Expr
-                                                * List("Clocked" * "Waited" * "Wrote") -> Formals
+                                                * List(
+                                                    "Gotten"
+                                                    * "Homed"
+                                                    * "Clocked"
+                                                    * "Waited"
+                                                    * "Wrote"
+                                                )
+                                                    -> Formals
                                                 * List() -> Items
                                             )
                                     }
@@ -102,6 +115,14 @@ Items => Wired {
                 Item -> (
                     * Arrow {
                         Arrow -> Fragment -> (
+                            * "get-arguments" {
+                                Native("Unit => Unit { Unit -> Gotten }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "get-initial-cwd" {
+                                Native("Unit => Unit { Unit -> Homed }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
                             * "now" {
                                 Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
                                     -> Rewired(Arrow -> Unfutured)
