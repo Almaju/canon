@@ -38,7 +38,20 @@ Items => Spread {
                     }
                     * Import { Import -> Item }
                     * Signature { Signature -> Item }
-                    * Typedef { Typedef -> Item }
+                    * Typedef {
+                        Typedef.Shape -> (
+                            * Factors {
+                                Factors
+                                    -> Inputs
+                                    -> Unrolled
+                                    -> Factors
+                                    -> Shape
+                                    -> Typedef(Typedef.Type)
+                                    -> Item
+                            }
+                            * Variants { Typedef -> Item }
+                        )
+                    }
                 )
             }
         )
