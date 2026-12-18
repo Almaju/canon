@@ -6,6 +6,8 @@ Alike = Int
 
 Applied = Code
 
+Argued = Code
+
 Arity = Int
 
 Awaiting = Code
@@ -170,6 +172,8 @@ Scrutinized = Code
 
 Settled = Locals
 
+Situated = Code
+
 Size = Int
 
 Slotted = Code
@@ -261,6 +265,26 @@ Inputs * Named => Alike {
         -> Filter((Type) => Bool { Type.Named -> Eq(Named) })
         -> Length
         -> Alike
+}
+
+Scope => Argued {
+    List(65 * 8 * 16 * 10 * 34)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000004))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 16 * 19 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 65 * 8 * 106 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 0 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 65 * 3 * 116 * 252 * 10 * 0 * 0 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Argued
 }
 
 Scope => Awaiting {
@@ -1533,6 +1557,8 @@ Lowerings * Scrutinized => Compiled {
 Arguments * Code * Named * Scope * Type => Compiled {
     Type.Named
         -> Eq("wait-for")
+        -> Or(Type.Named -> Eq("get-arguments"))
+        -> Or(Type.Named -> Eq("get-initial-cwd"))
         -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List"))) -> (
         * False {
             Scope.Items -> Rooted(Named) -> Eq("Float") -> And(Type.Named -> Eq("Print")) -> (
@@ -1784,8 +1810,40 @@ Arguments * Code * Named * Scope * Type => Compiled {
             )
         }
         * True {
-            Type.Named -> Eq("Sort") -> (
-                * False {
+            Type.Named -> String -> (
+                * "Sort" {
+                    Code
+                        -> Joined(
+                            List(65)
+                                -> Joined(Scope.Items -> Sorting(Named))
+                                -> Joined(List(16 * 34))
+                        )
+                        -> Lowered(Scope.Locals * Named)
+                        -> Compiled
+                }
+                * "get-arguments" {
+                    Code
+                        -> Joined(Scope -> Argued)
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127 * 127))
+                                -> Locals
+                            * Named("List<String>")
+                        )
+                        -> Compiled
+                }
+                * "get-initial-cwd" {
+                    Code
+                        -> Joined(Scope -> Situated)
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127))
+                                -> Locals
+                            * Named("Option<String>")
+                        )
+                        -> Compiled
+                }
+                * String {
                     Code
                         -> Joined(Scope -> Awaiting)
                         -> Lowered(
@@ -1794,16 +1852,6 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                 -> Locals
                             * Named("Unit")
                         )
-                        -> Compiled
-                }
-                * True {
-                    Code
-                        -> Joined(
-                            List(65)
-                                -> Joined(Scope.Items -> Sorting(Named))
-                                -> Joined(List(16 * 34))
-                        )
-                        -> Lowered(Scope.Locals * Named)
                         -> Compiled
                 }
             )
@@ -2086,14 +2134,14 @@ Arguments * Code * Named * Scope * Type => Constructed {
     )
 }
 
+Unwrapped = Bool
+
 Named => Converter {
     List()
         -> Arguments
         -> Call(Exponent(1) -> Type(Named * List() -> Types))
         -> Some
 }
-
-Unwrapped = Bool
 
 Lowered * Scope => Delivered {
     Scope.Items -> Injects(Lowered.Named * Scope.Items -> Origin(Scope.Yields -> Named) -> Sought) -> (
@@ -3004,6 +3052,16 @@ Items * Named * Sought => Reaches {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Bindings * Typedef * Types => Reading {
     Types
         -> Folded(
@@ -3015,16 +3073,6 @@ Bindings * Typedef * Types => Reading {
         -> Guessed(Typedef)
         -> Reading
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Receiver * Type => Receives {
     Type.Named -> Eq(Receiver) -> (
@@ -3152,6 +3200,31 @@ Lowerings => Settled {
         * None { List() }
         * Some<Lowered> { Lowered.Locals }
     )
+}
+
+Scope => Situated {
+    List(65 * 16 * 16 * 10 * 34)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000005))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 8 * 54 * 2 * 12))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 54 * 2 * 8))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(45 * 0 * 0 * 54 * 2 * 0))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Situated
 }
 
 Items * Named => Size {
