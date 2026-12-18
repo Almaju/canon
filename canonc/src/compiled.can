@@ -2025,8 +2025,6 @@ Factors * Parked * Scope * Type => Compiled {
     )
 }
 
-Unwrapped = Bool
-
 Parked * Scope * Type * Variants => Compiled {
     Parked.Bindings -> First -> (
         * None { Failure(`nothing to make a {Type.Named}`) -> Compiled }
@@ -2136,6 +2134,8 @@ Pieces * Prefix * Scope => Compiled {
         }
     )
 }
+
+Unwrapped = Bool
 
 Variant * Variants => Concrete {
     Variant.Type.Types -> Length -> Eq(0) -> (
@@ -3010,16 +3010,6 @@ Gathered * Items * Named => Owner {
     )
 }
 
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
-
 Scope * Type => Payload {
     Type.Named -> (
         * "Err" { Scope -> Erring -> String -> Payload }
@@ -3038,6 +3028,16 @@ Bindings * Items * Named * Types => Picked {
         * Some<Binding> { Binding -> Some }
     )
 }
+
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
 
 Code * Named * Scope => Raising {
     Scope.Items
