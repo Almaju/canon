@@ -443,6 +443,9 @@ pub struct LoadResult {
     pub local_sources: Vec<LoadedSource>,
     /// The text of every file loaded, local or not, by file id.
     pub texts: HashMap<u32, String>,
+    /// Per file id, the internal spelling of each name it uses that
+    /// two modules declare (`Id` → `billing.Id`).
+    pub spellings: HashMap<u32, HashMap<String, String>>,
     /// Errors from the generic-instantiation pass (`monomorph::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
@@ -690,7 +693,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         load_entry_sources(&[(source.to_string(), file_id_of(path))], dir, &mut ctx)?;
     derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
-    qualify_names(&mut items, &mut ctx);
+    let spellings = qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
     let mut module = Module {
         imports: Vec::new(),
@@ -708,6 +711,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         texts: ctx.texts,
+        spellings,
         expand_errors,
         library: false,
     })
@@ -797,7 +801,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     let mut entry_items_start = load_entry_sources(&sources, dir, &mut ctx)?;
     derive_json_codecs(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
-    qualify_names(&mut items, &mut ctx);
+    let spellings = qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
     let mut module = Module {
         imports: Vec::new(),
@@ -819,6 +823,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         texts: ctx.texts,
+        spellings,
         expand_errors,
         library,
     })
@@ -2966,7 +2971,7 @@ impl LoadCtx {
 /// and every reference the spelling of the declaration it resolves to:
 /// the file's import for the name, else its own folder's, else the
 /// prelude's.
-fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) {
+fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
     let homes = std::mem::take(&mut ctx.homes);
     let files = std::mem::take(&mut ctx.files);
     // Each name's loaded declarations, one per package and body — the
@@ -3013,7 +3018,7 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) {
         }
     }
     if spelled.is_empty() {
-        return;
+        return HashMap::new();
     }
     let spelling = |name: &str, i: usize| spelled[name][i].clone();
     let target = |file: u32, home: &Home, name: &str| -> Option<usize> {
@@ -3054,6 +3059,7 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) {
     for (item, file) in items.iter_mut().zip(&files) {
         rename_item(item, &maps[file]);
     }
+    maps
 }
 
 fn rename_item(item: &mut Item, map: &HashMap<String, String>) {

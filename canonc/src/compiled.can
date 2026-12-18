@@ -8,6 +8,8 @@ Applied = Code
 
 Argued = Code
 
+Arithmetic = Named
+
 Arity = Int
 
 Awaiting = Code
@@ -287,6 +289,14 @@ Scope => Argued {
         -> Joined(List(40 * 2 * 4 * 65 * 3 * 116 * 252 * 10 * 0 * 0 * 32))
         -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
         -> Argued
+}
+
+Items * Named => Arithmetic {
+    Items -> Rooted(Named) -> (
+        * "Float" { Arithmetic("Float") }
+        * "Int" { Arithmetic("Int") }
+        * String { Named -> Arithmetic }
+    )
 }
 
 Scope => Awaiting {
@@ -1803,7 +1813,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                 -> Optioned(Named * Scope.Items)
                                                                 -> Named
                                                         }
-                                                        * True => Named { Named }
+                                                        * True => Named {
+                                                            Scope.Items
+                                                                -> Arithmetic(Named)
+                                                                -> Named
+                                                        }
                                                     )
                                                 )
                                             * Scope
@@ -2107,6 +2121,8 @@ Pieces * Prefix * Scope => Compiled {
     )
 }
 
+Unwrapped = Bool
+
 Variant * Variants => Concrete {
     Variant.Type.Types -> Length -> Eq(0) -> (
         * False { Variant }
@@ -2124,8 +2140,6 @@ Variant * Variants => Concrete {
         }
     )
 }
-
-Unwrapped = Bool
 
 Arguments * Code * Named * Scope * Type => Constructed {
     Type.Named
@@ -2986,6 +3000,16 @@ Bindings * Items * Named * Types => Picked {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Code * Named * Scope => Raising {
     Scope.Items
         -> Loaded(
@@ -3049,16 +3073,6 @@ Code * Named * Scope => Raising {
         }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Items * Named * Sought => Reaches {
     Named
