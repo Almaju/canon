@@ -42,6 +42,8 @@ Callee = Option<Found>
 
 Candidate = Option<Found>
 
+Capping = Arguments
+
 Carried = String
 
 Caught = String
@@ -57,6 +59,8 @@ Claimed = Bool
 Commanded = Option<Found>
 
 Compiled = Failure + Lowered
+
+Concatenated = Code
 
 Concrete = Variant
 
@@ -85,6 +89,8 @@ Fits = Bool
 Formed = Compiled
 
 Found = Arrow * Index
+
+Fused = Steps
 
 Guessed = Named
 
@@ -768,6 +774,26 @@ Arity * Gathered * Index * Items * Named * Sought * Strict => Candidate {
     )
 }
 
+Steps => Capping {
+    Steps -> First -> (
+        * None { List() -> Arguments }
+        * Some<Step> {
+            Step -> (
+                * Call {
+                    Call.Type.Named -> Eq("Take") -> (
+                        * False { List() -> Arguments }
+                        * True { Call.Arguments }
+                    )
+                }
+                * Field { List() -> Arguments }
+                * Match { List() -> Arguments }
+                * Method { List() -> Arguments }
+                * Try { List() -> Arguments }
+            )
+        }
+    )
+}
+
 Patterns => Carried {
     Patterns -> First -> (
         * None { "" }
@@ -1076,7 +1102,7 @@ Expr * Scope => Compiled {
 }
 
 Code * Named * Scope * Steps => Compiled {
-    Steps -> First -> (
+    Steps -> Fused -> First -> (
         * None { Code -> Lowered(Scope.Locals * Named) -> Compiled }
         * Some<Step> {
             Step -> (
@@ -1166,6 +1192,7 @@ Code * Named * Scope * Steps => Compiled {
                                     * Scope.Yields
                                 )
                             * Steps
+                                -> Fused
                                 -> Skip(1)
                                 -> Steps
                         )
@@ -1618,7 +1645,17 @@ Arguments * Code * Named * Scope * Type => Compiled {
         -> Eq("wait-for")
         -> Or(Type.Named -> Eq("get-arguments"))
         -> Or(Type.Named -> Eq("get-initial-cwd"))
-        -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List"))) -> (
+        -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List")))
+        -> Or(
+            Type.Named
+                -> Eq("String")
+                -> And(Scope.Items -> Rooted(Named) -> Eq("List"))
+                -> And(
+                    Scope.Items
+                        -> Rooted(Scope.Items -> Element(Named) -> Named)
+                        -> Eq("String")
+                )
+        ) -> (
         * False {
             Scope.Items -> Rooted(Named) -> Eq("Float") -> And(Type.Named -> Eq("Print")) -> (
                 * False {
@@ -1884,6 +1921,22 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         -> Lowered(Scope.Locals * Named)
                         -> Compiled
                 }
+                * "String" {
+                    Code
+                        -> Joined(
+                            Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                                -> Concatenated(Scope.Items)
+                        )
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127 * 127 * 127 * 127 * 127))
+                                -> Locals
+                            * Named("String")
+                        )
+                        -> Compiled
+                }
                 * "get-arguments" {
                     Code
                         -> Joined(Scope -> Argued)
@@ -2067,6 +2120,8 @@ Parked * Scope * Type * Variants => Compiled {
     )
 }
 
+Unwrapped = Bool
+
 Pieces * Prefix * Scope => Compiled {
     Pieces -> First -> (
         * None { Prefix -> Code -> Lowered(Scope.Locals * Named("String")) -> Compiled }
@@ -2135,7 +2190,29 @@ Pieces * Prefix * Scope => Compiled {
     )
 }
 
-Unwrapped = Bool
+Items * Local => Concatenated {
+    Local
+        -> Held
+        -> Joined(List(65 * 0 * 33))
+        -> Joined(Local -> Sum(3) -> Leb)
+        -> Joined(List(65 * 0 * 33))
+        -> Joined(Local -> Sum(4) -> Leb)
+        -> Joined(Local -> Header)
+        -> Joined(List(32))
+        -> Joined(Local -> Sum(3) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Local -> Sum(4) -> Leb)
+        -> Joined(Items -> Loaded(Local -> Sum(2) -> Local * Offset(8) * Named("String")))
+        -> Joined(List(16 * 12 * 33))
+        -> Joined(Local -> Sum(4) -> Leb)
+        -> Joined(List(33))
+        -> Joined(Local -> Sum(3) -> Leb)
+        -> Joined(Local -> Footer)
+        -> Joined(List(32))
+        -> Joined(Local -> Sum(3) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Local -> Sum(4) -> Leb)
+}
 
 Variant * Variants => Concrete {
     Variant.Type.Types -> Length -> Eq(0) -> (
@@ -2197,6 +2274,12 @@ Arguments * Code * Named * Scope * Type => Constructed {
             )
         }
     )
+}
+
+Arguments * Type => Converter {
+    Arguments
+        -> Call(Type)
+        -> Some
 }
 
 Named => Converter {
@@ -2511,6 +2594,39 @@ Arguments * Code * Named * Scope * Type => Formed {
                         }
                     )
                 }
+            )
+        }
+    )
+}
+
+Call * Steps => Fused {
+    Call.Type.Named
+        -> Eq("Unfolded")
+        -> And(Call.Arguments -> Length -> Eq(1))
+        -> And(Steps -> Skip(1) -> Steps -> Capping -> Length -> Eq(1)) -> (
+        * False { Steps }
+        * True {
+            Call.Arguments
+                -> Joined(Steps -> Skip(1) -> Steps -> Capping)
+                -> Arguments
+                -> Converter(Call.Type)
+                -> Stepped
+                -> Joined(Steps -> Skip(2))
+                -> Steps
+        }
+    )
+}
+
+Steps => Fused {
+    Steps -> First -> (
+        * None { Steps }
+        * Some<Step> {
+            Step -> (
+                * Call { Call -> Fused(Steps) }
+                * Field { Steps }
+                * Match { Steps }
+                * Method { Steps }
+                * Try { Steps }
             )
         }
     )
@@ -3017,6 +3133,16 @@ Scope * Type => Payload {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Bindings * Items * Named * Types => Picked {
     Bindings -> Looked(Gathered(1) * Named) -> (
         * None {
@@ -3028,16 +3154,6 @@ Bindings * Items * Named * Types => Picked {
         * Some<Binding> { Binding -> Some }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Code * Named * Scope => Raising {
     Scope.Items

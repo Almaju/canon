@@ -62,6 +62,10 @@ const PINNED: &[&str] = &[
     "canonc/src/mangled.can: Actuals * Formals * Types => Substituted",
     "canonc/src/mangled.can: Named * Typedef => Specialized",
     "canonc/src/retyped.can: Actuals * Formals * Type => Retyped",
+    // canonc's stream fusion: an Unfolded followed by a Take takes the
+    // bound as its own argument, so an infinite unfold stops.
+    "canonc/src/compiled.can: Call * Steps => Fused",
+    "canonc/src/compiled.can: Steps => Fused",
     // canonc's lambda hoisting: a lambda handed to a function-typed input
     // becomes a carrier type, and the tree is rewritten around it.
     "canonc/src/hoisted.can: Arm * Rewrite => Rearm",
