@@ -654,7 +654,19 @@ Arguments * Type => Bundled {
 Arity * Gathered * Index * Items * Named * Sought => Callee {
     Items -> Nearest(Arity * Gathered * Index * Named * Sought) -> (
         * None {
-            Arity -> Eq(1) -> And(Items -> Rooted(Sought -> Named) -> Eq(Named)) -> (
+            Arity
+                -> Eq(1)
+                -> And(
+                    Items
+                        -> Rooted(Sought -> Named)
+                        -> Eq(Named)
+                        -> Or(
+                            Items
+                                -> Rooted(Named)
+                                -> Eq(Named)
+                                -> And(Items -> Rooted(Sought -> Named) -> Eq("Unit"))
+                        )
+                ) -> (
                 * False {
                     Items
                         -> Candidate(Arity * Gathered * Index * Named * Sought * False() -> Strict) -> (
@@ -2428,7 +2440,22 @@ Arguments * Code * Named * Scope * Type => Formed {
                                         -> Hexed
                                         -> Eq(Scope.Items -> Valtypes(Type.Named) -> Code -> Hexed) -> (
                                         * False {
-                                            Failure(`a {Named} is not a {Type.Named}`) -> Compiled
+                                            Scope.Items -> Valtypes(Type.Named) -> Length -> Eq(0) -> (
+                                                * False {
+                                                    Failure(`a {Named} is not a {Type.Named}`)
+                                                        -> Compiled
+                                                }
+                                                * True {
+                                                    Code
+                                                        -> Joined(
+                                                            Scope.Items
+                                                                -> Valtypes(Named)
+                                                                -> List((Int) => Int { 26 })
+                                                        )
+                                                        -> Lowered(Scope.Locals * Type.Named)
+                                                        -> Compiled
+                                                }
+                                            )
                                         }
                                         * True {
                                             Code
