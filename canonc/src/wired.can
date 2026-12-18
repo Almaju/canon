@@ -1,16 +1,12 @@
 Fragment = String
 
-Rewired = Item
+Native = String
 
-Sleeping = Item
+Rewired = Item
 
 Unfutured = Type
 
-Waiting = Body
-
 Wired = Items
-
-Wiring = Body
 
 Arrow => Fragment {
     Arrow.Body -> Length -> Eq(1) -> (
@@ -42,18 +38,49 @@ Arrow => Fragment {
     )
 }
 
-Arrow => Rewired {
-    Wiring()
-        -> Body
-        -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
-        -> Item
-}
-
-Arrow => Sleeping {
-    Waiting()
-        -> Body
-        -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow -> Unfutured)
-        -> Item
+Native * Unfutured => Rewired {
+    Native -> Source -> Tree(Cursor(1)) -> (
+        * Failure {
+            List()
+                -> Body
+                -> Arrow(List() -> Inputs * List() -> Parameters * Unfutured)
+                -> Item
+        }
+        * Items {
+            Items -> First -> (
+                * None {
+                    List()
+                        -> Body
+                        -> Arrow(List() -> Inputs * List() -> Parameters * Unfutured)
+                        -> Item
+                }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Body
+                                -> List(
+                                    (Expr) => Expr {
+                                        List("now" * "wait-for" * "write-via-stream")
+                                            -> Actuals
+                                            -> Recast(
+                                                Expr
+                                                * List("Clocked" * "Waited" * "Wrote") -> Formals
+                                                * List() -> Items
+                                            )
+                                    }
+                                )
+                                -> Body
+                                -> Arrow(Arrow.Inputs * Arrow.Parameters * Unfutured)
+                                -> Item
+                        }
+                        * Import { Import -> Item }
+                        * Signature { Signature -> Item }
+                        * Typedef { Typedef -> Item }
+                    )
+                }
+            )
+        }
+    )
 }
 
 Arrow => Unfutured {
@@ -68,38 +95,6 @@ Arrow => Unfutured {
     )
 }
 
-Unit => Waiting {
-    Source("(Duration) => Slept { Duration -> Waited }") -> Tree(Cursor(1)) -> (
-        * Failure { List() }
-        * Items {
-            Items -> First -> (
-                * None { List() }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow {
-                            Arrow.Body
-                                -> List(
-                                    (Expr) => Expr {
-                                        List("wait-for")
-                                            -> Actuals
-                                            -> Recast(
-                                                Expr
-                                                * List("Waited") -> Formals
-                                                * List() -> Items
-                                            )
-                                    }
-                                )
-                        }
-                        * Import { List() }
-                        * Signature { List() }
-                        * Typedef { List() }
-                    )
-                }
-            )
-        }
-    )
-}
-
 Items => Wired {
     Items
         -> List(
@@ -107,8 +102,18 @@ Items => Wired {
                 Item -> (
                     * Arrow {
                         Arrow -> Fragment -> (
-                            * "wait-for" { Arrow -> Sleeping }
-                            * "write-via-stream" { Arrow -> Rewired }
+                            * "now" {
+                                Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "wait-for" {
+                                Native("(Int) => Unit { Int -> Waited }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "write-via-stream" {
+                                Native("(Stream<String>) => Unit { Stream -> String -> Wrote Ok() }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
                             * String { Arrow -> Item }
                         )
                     }
@@ -118,36 +123,4 @@ Items => Wired {
                 )
             }
         )
-}
-
-Unit => Wiring {
-    Source("(Stream<String>) => Printed { Stream -> String -> Wrote Ok() }") -> Tree(Cursor(1)) -> (
-        * Failure { List() }
-        * Items {
-            Items -> First -> (
-                * None { List() }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow {
-                            Arrow.Body
-                                -> List(
-                                    (Expr) => Expr {
-                                        List("write-via-stream")
-                                            -> Actuals
-                                            -> Recast(
-                                                Expr
-                                                * List("Wrote") -> Formals
-                                                * List() -> Items
-                                            )
-                                    }
-                                )
-                        }
-                        * Import { List() }
-                        * Signature { List() }
-                        * Typedef { List() }
-                    )
-                }
-            )
-        }
-    )
 }

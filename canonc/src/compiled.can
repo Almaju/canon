@@ -568,6 +568,12 @@ Rooted * Scope * Type => Builtin {
                 * String { None() }
             )
         }
+        * "Unit" {
+            Type.Named -> Eq("now") -> (
+                * False { None() }
+                * True { List(16) -> Joined(Leb(1000002)) -> Op(Named("Int")) -> Some }
+            )
+        }
         * String { None() }
     )
 }
@@ -1266,7 +1272,17 @@ Operand * Scope => Compiled {
         * Template { Template -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) }
         * Word {
             Scope.Bindings -> Reverse -> Bindings -> Looked(Gathered(1) * Word -> String -> Named) -> (
-                * None { Failure(`{Word} is not in scope`) -> Compiled }
+                * None {
+                    Scope.Items -> Rooted(Word -> String -> Named) -> Eq("Unit") -> (
+                        * False { Failure(`{Word} is not in scope`) -> Compiled }
+                        * True {
+                            List()
+                                -> Code
+                                -> Lowered(Scope.Locals * Word -> String -> Named)
+                                -> Compiled
+                        }
+                    )
+                }
                 * Some<Binding> {
                     Binding
                         -> Fetched(Scope.Items)
@@ -2993,13 +3009,6 @@ Expr * Scope => Repeated {
     )
 }
 
-Bindings * Gathered => Repeated {
-    Bindings -> Length -> Gt(1) -> (
-        * False { None() }
-        * True { Bindings -> At(Gathered) }
-    )
-}
-
 Valtypes = List<Int>
 
 Waitables = Code
@@ -3009,6 +3018,13 @@ Wrapped = Compiled
 Written = Code
 
 Yields = Named
+
+Bindings * Gathered => Repeated {
+    Bindings -> Length -> Gt(1) -> (
+        * False { None() }
+        * True { Bindings -> At(Gathered) }
+    )
+}
 
 Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
     Arguments -> At(Gathered) -> (
