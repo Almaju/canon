@@ -72,6 +72,12 @@ const PINNED: &[&str] = &[
     "canonc/src/hoisted.can: Rewrite * Step => Moved",
     // A WIT binding canonc implements itself gets its body rewritten.
     "canonc/src/wired.can: Items => Wired",
+    // A program that calls an extern gets its function indices moved past
+    // the extra imports: each body is rewritten with its calls renumbered.
+    "canonc/src/relocated.can: Bodies * Externs => Relocated",
+    "canonc/src/relocated.can: Caret * Code * Externs => Retraced",
+    "canonc/src/relocated.can: Code * Externs => Rebased",
+    "canonc/src/relocated.can: Code * Externs => Rehomed",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
