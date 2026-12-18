@@ -1,8 +1,27 @@
+FleshedTakesTheScrutineeActual = TestResult
+
 InferredBindsAFormal = TestResult
 
 MangledSpellsArguments = TestResult
 
 PositionFindsAFormal = TestResult
+
+RootedSubstitutesArguments = TestResult
+
+Unit => FleshedTakesTheScrutineeActual {
+    List(Named("Found<Int>"))
+        -> Actuals
+        -> Fleshed(
+            Exponent(1)
+                -> Type(
+                    Named("Some<Found>")
+                    * List(Exponent(1) -> Type(Named("Found") * List() -> Types)) -> Types
+                )
+        )
+        -> Spoken
+        -> Eq("Some<Found>:Found<Int>")
+        -> TestResult
+}
 
 Unit => InferredBindsAFormal {
     List(Named(""))
@@ -28,7 +47,7 @@ Unit => PositionFindsAFormal {
         -> TestResult
 }
 
-RootedSubstitutesArguments = TestResult
+Spoken = String
 
 Unit => RootedSubstitutesArguments {
     Source("Box<T> = T") -> Tree(Cursor(1)) -> (
@@ -38,6 +57,11 @@ Unit => RootedSubstitutesArguments {
 }
 
 StemCutsArguments = TestResult
+
+Fleshed => Spoken {
+    Fleshed.Type.Types
+        -> Folded(`{Fleshed.Type.Named}:` * (Spoken * Type) => Spoken { `{Spoken}{Type.Named}` })
+}
 
 Unit => StemCutsArguments {
     Named("Box<T>")
