@@ -1546,6 +1546,7 @@ Arms * Code * Named * Scope => Compiled {
                 * Some<Variants> {
                     Arms
                         -> Specified(Variants)
+                        -> Actualized(Named -> Actuals)
                         -> Arms
                         -> Unioned(
                             Gathered(1)
@@ -1570,6 +1571,7 @@ Arms * Code * Named * Scope => Compiled {
                                         -> Switched(
                                             Arms
                                                 -> Specified(Variants)
+                                                -> Actualized(Named -> Actuals)
                                                 -> Arms
                                             * Gathered(1)
                                             * Scope.Params
