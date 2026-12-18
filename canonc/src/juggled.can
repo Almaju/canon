@@ -1,0 +1,228 @@
+Juggled = Compiled
+
+Juggling = Code
+
+Pending = Int
+
+Racing = Bool
+
+Sleeper = Arguments
+
+Sleepers = Arguments
+
+Slumber = Arguments
+
+Expr * Scope => Juggled {
+    List() -> Applied -> Compiled(Expr -> Sleepers * List() -> Code -> Op(Named("Int")) * Scope) -> (
+        * Failure { Failure -> Juggled }
+        * Lowered {
+            Lowered.Code
+                -> Joined(
+                    Expr
+                        -> Racing
+                        -> Juggling(Scope.Params -> Sum(Lowered.Locals -> Length) -> Pending)
+                )
+                -> Code
+                -> Compiled(
+                    Expr -> Racing -> (
+                        * False => Named { "List<Slept>" }
+                        * True => Named { "Slept" }
+                    )
+                    * Lowered.Locals
+                        -> Joined(List(127 * 127 * 127 * 127 * 127 * 127))
+                        -> Locals
+                        -> Scope(
+                            Scope.Bindings
+                            * Scope.Items
+                            * Scope.Params
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                    * Expr.Steps
+                        -> Skip(1)
+                        -> Steps
+                )
+        }
+    )
+}
+
+Pending * Racing => Juggling {
+    List(16)
+        -> Joined(Leb(1000000))
+        -> Joined(List(33))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000000))
+        -> Joined(List(33))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(65 * 15 * 113 * 65 * 2 * 70 * 33))
+        -> Joined(Pending -> Sum(4) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(65 * 15 * 113 * 65 * 2 * 70 * 33))
+        -> Joined(Pending -> Sum(5) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(65 * 4 * 118 * 33))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(65 * 4 * 118 * 33))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(16 * 5 * 33))
+        -> Joined(Pending -> Sum(2) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(4) -> Leb)
+        -> Joined(List(69 * 4 * 64 * 32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(2) -> Leb)
+        -> Joined(List(16 * 6 * 11 * 32))
+        -> Joined(Pending -> Sum(5) -> Leb)
+        -> Joined(List(69 * 4 * 64 * 32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(2) -> Leb)
+        -> Joined(List(16 * 6 * 11 * 65 * 8 * 16 * 10 * 33))
+        -> Joined(Pending -> Sum(3) -> Leb)
+        -> Joined(List(2 * 64 * 3 * 64 * 32))
+        -> Joined(Pending -> Sum(4) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(5) -> Leb)
+        -> Joined(Racing -> ( * False => Code { List(113) } * True => Code { List(114) }))
+        -> Joined(List(13 * 1 * 32))
+        -> Joined(Pending -> Sum(2) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Pending -> Sum(3) -> Leb)
+        -> Joined(List(16 * 7 * 26 * 32))
+        -> Joined(Pending -> Sum(3) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 65 * 2 * 71 * 13 * 0 * 32))
+        -> Joined(Pending -> Sum(3) -> Leb)
+        -> Joined(List(40 * 2 * 0 * 32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(70 * 4 * 64 * 65 * 1 * 33))
+        -> Joined(Pending -> Sum(4) -> Leb)
+        -> Joined(List(11 * 32))
+        -> Joined(Pending -> Sum(3) -> Leb)
+        -> Joined(List(40 * 2 * 0 * 32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(70 * 4 * 64 * 65 * 1 * 33))
+        -> Joined(Pending -> Sum(5) -> Leb)
+        -> Joined(List(11 * 12 * 0 * 11 * 11))
+        -> Joined(
+            Racing -> (
+                * False => Code { List() }
+                * True => Code {
+                    List(32)
+                        -> Joined(Pending -> Sum(4) -> Leb)
+                        -> Joined(List(69 * 4 * 64 * 32))
+                        -> Joined(Pending -> Leb)
+                        -> Joined(List(65 * 0 * 16 * 6 * 32))
+                        -> Joined(Pending -> Leb)
+                        -> Joined(List(16))
+                        -> Joined(Leb(1000003))
+                        -> Joined(List(26 * 11 * 32))
+                        -> Joined(Pending -> Sum(5) -> Leb)
+                        -> Joined(List(69 * 4 * 64 * 32))
+                        -> Joined(Pending -> Sum(1) -> Leb)
+                        -> Joined(List(65 * 0 * 16 * 6 * 32))
+                        -> Joined(Pending -> Sum(1) -> Leb)
+                        -> Joined(List(16))
+                        -> Joined(Leb(1000003))
+                        -> Joined(List(26 * 11))
+                }
+            )
+        )
+        -> Joined(List(32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(4 * 64 * 32))
+        -> Joined(Pending -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000001))
+        -> Joined(List(11 * 32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(4 * 64 * 32))
+        -> Joined(Pending -> Sum(1) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000001))
+        -> Joined(List(11 * 32))
+        -> Joined(Pending -> Sum(2) -> Leb)
+        -> Joined(List(16 * 8))
+        -> Joined(Racing -> ( * False => Code { List(65 * 2 * 16 * 19) } * True => Code { List() }))
+}
+
+Expr => Racing {
+    Expr.Steps -> First -> (
+        * None { False() }
+        * Some<Step> {
+            Step -> (
+                * Call { Call.Type.Named -> Eq("Race") }
+                * Field { False() }
+                * Match { False() }
+                * Method { False() }
+                * Try { False() }
+            )
+        }
+    )
+}
+
+Step => Sleeper {
+    Step -> (
+        * Call {
+            Call.Type.Named
+                -> Eq("Parallel")
+                -> Or(Call.Type.Named -> Eq("Race"))
+                -> And(Call.Arguments -> Length -> Eq(1)) -> (
+                * False { List() }
+                * True {
+                    Call.Arguments -> First -> (
+                        * None { List() }
+                        * Some<Expr> {
+                            Expr.Steps -> Length -> Eq(0) -> (
+                                * False { List() }
+                                * True { Expr.Operand -> Slumber }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+        * Field { List() }
+        * Match { List() }
+        * Method { List() }
+        * Try { List() }
+    )
+}
+
+Expr => Sleepers {
+    Expr.Operand
+        -> Slumber
+        -> Joined(
+            Expr.Steps -> First -> (
+                * None => Arguments { List() }
+                * Some<Step> => Arguments { Step -> Sleeper }
+            )
+        )
+}
+
+Operand => Slumber {
+    Operand -> (
+        * Array { List() }
+        * Arrow { List() }
+        * Call {
+            Call.Type.Named -> Eq("Slept") -> And(Call.Arguments -> Length -> Eq(1)) -> (
+                * False { List() }
+                * True { Call.Arguments }
+            )
+        }
+        * Decimal { List() }
+        * Markup { List() }
+        * Number { List() }
+        * Object { List() }
+        * Quoted { List() }
+        * Template { List() }
+        * Word { List() }
+    )
+}
