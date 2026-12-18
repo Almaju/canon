@@ -2727,23 +2727,28 @@ Arity * Gathered * Index * Items * Named * Sought => Nearest {
 }
 
 Expr * Scope => Operated {
-    Expr.Operand -> Compiled(Scope) -> (
-        * Failure { Failure -> Compiled }
-        * Lowered {
-            Lowered.Code
-                -> Compiled(
-                    Lowered.Named
-                    * Lowered.Locals
-                        -> Scope(
-                            Scope.Bindings
-                            * Scope.Items
-                            * Scope.Params
-                            * Scope.Shelf
-                            * Scope.Yields
+    Expr -> Sleepers -> Length -> Eq(2) -> (
+        * False {
+            Expr.Operand -> Compiled(Scope) -> (
+                * Failure { Failure -> Compiled }
+                * Lowered {
+                    Lowered.Code
+                        -> Compiled(
+                            Lowered.Named
+                            * Lowered.Locals
+                                -> Scope(
+                                    Scope.Bindings
+                                    * Scope.Items
+                                    * Scope.Params
+                                    * Scope.Shelf
+                                    * Scope.Yields
+                                )
+                            * Expr.Steps
                         )
-                    * Expr.Steps
-                )
+                }
+            )
         }
+        * True { Expr -> Juggled(Scope) }
     )
 }
 
