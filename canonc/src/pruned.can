@@ -57,17 +57,17 @@ Calls * Laments * Roots => Covered {
 }
 
 Calls * Index * Toured => Live {
-    Index -> Lt(34) -> Or(Toured -> At(Index -> Difference(33)) -> Reached) -> (
+    Index -> Lt(35) -> Or(Toured -> At(Index -> Difference(34)) -> Reached) -> (
         * False {
-            Calls -> At(Index -> Difference(33)) -> (
+            Calls -> At(Index -> Difference(34)) -> (
                 * None { Toured -> Live }
                 * Some<Callees> {
                     Callees
                         -> Folded(
                             Toured
-                                -> Take(Index -> Difference(34))
+                                -> Take(Index -> Difference(35))
                                 -> Joined(List(True()))
-                                -> Joined(Toured -> Skip(Index -> Difference(33)))
+                                -> Joined(Toured -> Skip(Index -> Difference(34)))
                                 -> Toured
                                 -> Live
                             * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
@@ -85,7 +85,7 @@ Assembly * Items => Pruned {
         -> Bodies
         -> List((Code) => Callees { Code -> Callees })
         -> Calls
-        -> Covered(Items -> Roots(Gathered(1) * Index(34)) * Assembly.Laments)
+        -> Covered(Items -> Roots(Gathered(1) * Index(35)) * Assembly.Laments)
         -> Live
         -> Audited(Assembly * Gathered(1))
         -> Pruned
