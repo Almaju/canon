@@ -279,37 +279,7 @@ Bodies * Count * Custom * Data * Exported * Exports * Externs * Functypes * Nint
         )
         -> Joined(Section(2) -> Framed(Count -> Imported(Externs * Ninth)))
         -> Joined(Section(3) -> Framed(Count -> Leb -> Joined(Count -> Indices(Index(0))) -> Code))
-        -> Joined(
-            Section(5)
-                -> Framed(
-                    List(1 * 0)
-                        -> Joined(Data -> Length -> Sum(65543) -> Quotient(65536) -> Leb)
-                        -> Code
-                )
-        )
-        -> Joined(
-            Section(6)
-                -> Framed(
-                    List(1 * 127 * 1 * 65)
-                        -> Joined(Data -> Length -> Sum(15) -> Quotient(8) -> Product(8) -> Sleb)
-                        -> Joined(List(11))
-                        -> Code
-                )
-        )
-        -> Joined(Section(7) -> Framed(Exported -> Leb -> Joined(Exports) -> Code))
-        -> Joined(
-            Section(10)
-                -> Framed(Count -> Leb -> Joined(Bodies -> Relocated(Externs) -> Flat) -> Code)
-        )
-        -> Joined(
-            Section(11)
-                -> Framed(
-                    List(1 * 0 * 65 * 8 * 11)
-                        -> Joined(Data -> Length -> Leb)
-                        -> Joined(Data)
-                        -> Code
-                )
-        )
+        -> Joined(Bodies -> Relocated(Externs) -> Bodies -> Tail(Count * Data * Exported * Exports))
         -> Joined(Custom)
         -> Built
 }
@@ -373,7 +343,12 @@ Data * Items * Shelf => Emitted {
             Assembly -> Pruned(Items) -> Assembled -> (
                 * Assembly {
                     Assembly
-                        -> Sealed(Data * Items -> Entry(Gathered(1) * Index(50)) * Items -> Served)
+                        -> Sealed(
+                            Data
+                            * Items -> Entry(Gathered(1) * Index(50))
+                            * Items
+                            * Items -> Served
+                        )
                         -> Wasm
                         -> Emitted
                 }
@@ -468,20 +443,6 @@ Code * Section => Framed {
         -> Joined(Code)
 }
 
-Sealed = Wasm
-
-Section = Int
-
-Served = Bool
-
-Spelt = Code
-
-Tags = Code
-
-Upto = Int
-
-Wasm = List<Int>
-
 Lowered => Function {
     Lowered.Locals
         -> Length
@@ -493,6 +454,22 @@ Lowered => Function {
         -> Counted
         -> Function
 }
+
+Sealed = Wasm
+
+Section = Int
+
+Served = Bool
+
+Spelt = Code
+
+Tags = Code
+
+Tail = Code
+
+Upto = Int
+
+Wasm = List<Int>
 
 Assembly * Data * Index => Handled {
     Assembly.Bodies
@@ -672,23 +649,28 @@ Index => Responder {
         -> Responder
 }
 
-Assembly * Data * Entry * Served => Sealed {
+Assembly * Data * Entry * Items * Served => Sealed {
     Entry -> (
         * None {
-            Assembly.Bodies
-                -> Built(
-                    Assembly.Count
-                    * List() -> Custom
-                    * Data
-                    * Assembly.Exported
-                    * Assembly.Exports
-                    * List() -> Externs
-                    * Assembly.Functypes
-                    * Nibbles("1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00")
-                        -> Unhexed
-                        -> Code
-                        -> Ninth
-                )
+            Items -> Faced(Asked(1) * Gathered(1) * Index(50) * Items -> Modeled) -> (
+                * None {
+                    Assembly.Bodies
+                        -> Built(
+                            Assembly.Count
+                            * List() -> Custom
+                            * Data
+                            * Assembly.Exported
+                            * Assembly.Exports
+                            * List() -> Externs
+                            * Assembly.Functypes
+                            * Nibbles("1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00")
+                                -> Unhexed
+                                -> Code
+                                -> Ninth
+                        )
+                }
+                * Some<Int> { Assembly -> Browsed(Data * Items) }
+            )
         }
         * Some<Int> {
             Served -> (
@@ -796,6 +778,36 @@ Int => Tags {
         }
         * True { List() }
     )
+}
+
+Bodies * Count * Data * Exported * Exports => Tail {
+    Section(5)
+        -> Framed(
+            List(1 * 0)
+                -> Joined(Data -> Length -> Sum(65543) -> Quotient(65536) -> Leb)
+                -> Code
+        )
+        -> Joined(
+            Section(6)
+                -> Framed(
+                    List(1 * 127 * 1 * 65)
+                        -> Joined(Data -> Length -> Sum(15) -> Quotient(8) -> Product(8) -> Sleb)
+                        -> Joined(List(11))
+                        -> Code
+                )
+        )
+        -> Joined(Section(7) -> Framed(Exported -> Leb -> Joined(Exports) -> Code))
+        -> Joined(Section(10) -> Framed(Count -> Leb -> Joined(Bodies -> Flat) -> Code))
+        -> Joined(
+            Section(11)
+                -> Framed(
+                    List(1 * 0 * 65 * 8 * 11)
+                        -> Joined(Data -> Length -> Leb)
+                        -> Joined(Data)
+                        -> Code
+                )
+        )
+        -> Tail
 }
 
 Gathered * Inputs * Items => Valtypes {

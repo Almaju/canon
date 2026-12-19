@@ -1,0 +1,18 @@
+Init = Model
+
+Model = Float
+
+Model => Html {
+    <b>{Model -> String}</b>
+}
+
+Unit => Init {
+    Model(20.5)
+}
+
+Model * Msg => Model {
+    Msg -> (
+        * "Increment" { Model -> Sum(0.25) -> Model }
+        * String { Model }
+    )
+}

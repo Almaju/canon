@@ -1,0 +1,53 @@
+Modeled = String
+
+Penned = String
+
+Role = Int
+
+Items => Modeled {
+    Items -> Rooted(Items -> Bared(Named("Init")) -> Named) -> (
+        * "String" { "" }
+        * String { Items -> Bared(Named("Init")) }
+    )
+}
+
+Inputs => Penned {
+    Inputs -> Arity -> Eq(0) -> (
+        * False {
+            Inputs
+                -> Skip(1)
+                -> Inputs
+                -> Folded(
+                    Inputs -> First -> (
+                        * None => String { "" }
+                        * Some<Type> => String { Type.Named }
+                    )
+                    * (String * Type) => String { `{String} * {Type.Named}` }
+                )
+                -> Penned
+        }
+        * True { "Unit" }
+    )
+}
+
+Arrow * Modeled => Role {
+    `{Arrow.Inputs -> Penned} => {Arrow.Type.Named}` -> (
+        * "Unit => Init" { 1 }
+        * String {
+            String -> Eq(`{Modeled} * Msg => {Modeled}`) -> (
+                * False {
+                    String -> Eq(`{Modeled} => Html`) -> (
+                        * False {
+                            String -> Eq(`Msg * {Modeled} => {Modeled}`) -> (
+                                * False { 0 }
+                                * True { 4 }
+                            )
+                        }
+                        * True { 3 }
+                    )
+                }
+                * True { 2 }
+            )
+        }
+    )
+}
