@@ -114,7 +114,8 @@ Gathered * Index * Items => Roots {
                                         -> Eq("Program")
                                         -> And(Arrow.Inputs -> Arity -> Eq(0))
                                 )
-                                -> Or(Arrow -> Handles) -> (
+                                -> Or(Arrow -> Handles)
+                                -> Or(Arrow -> Role(Items -> Modeled) -> Gt(0)) -> (
                                 * False => Roots { List() }
                                 * True => Roots { List(Index -> Int) }
                             ) -> Joined(Items -> Roots(Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index))

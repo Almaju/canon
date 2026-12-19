@@ -465,6 +465,118 @@ fn canonc_serves_what_the_reference_serves() {
     );
 }
 
+/// Every web app under `tests/canonc/web/` (`Unit => Init`, `Model =>
+/// Html`, `Model * Msg => Model`) built by both compilers: driven through
+/// `init`, then `update` with each message, the two must render the same
+/// HTML at every step.
+#[test]
+fn canonc_renders_what_the_reference_renders() {
+    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    dir.push("tests/canonc/web");
+    let mut apps: Vec<PathBuf> = fs::read_dir(&dir)
+        .expect("tests/canonc/web exists")
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("can"))
+        .collect();
+    apps.sort();
+    let mut disagreements = vec![];
+    for path in &apps {
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        let copy = scratch(&format!("web-{name}/{name}.can"));
+        fs::create_dir_all(copy.parent().unwrap()).expect("create the app folder");
+        fs::copy(path, &copy).expect("copy the app");
+        let built = canon()
+            .arg("build")
+            .arg(&copy)
+            .output()
+            .expect("canon build");
+        assert!(
+            built.status.success(),
+            "the reference rejects {name}: {}",
+            String::from_utf8_lossy(&built.stderr)
+        );
+        let reference = fs::read(copy.with_file_name(format!("build/{name}/{name}.wasm")))
+            .expect("the reference's web module");
+        let loaded = canon::loader::load_module(path).expect("load the app");
+        let whole = scratch(&format!("web-{name}.whole.can"));
+        fs::write(&whole, canon::checker::reachable_source(&loaded))
+            .expect("write the whole source");
+        let out = canon()
+            .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
+            .output()
+            .expect("canon run canonc");
+        let renders = [Ok(reference), core_of(&out.stdout)]
+            .map(|module| module.and_then(|bytes| rendered(&bytes)));
+        if renders[0] != renders[1] {
+            disagreements.push(format!(
+                "{name}: the reference renders {:?}, canonc {:?}",
+                renders[0], renders[1]
+            ));
+        }
+    }
+    assert!(
+        disagreements.is_empty(),
+        "canonc renders differently:\n{}",
+        disagreements.join("\n")
+    );
+}
+
+/// The HTML a web module's `view` gives after `init`, then after each
+/// message in turn.
+fn rendered(bytes: &[u8]) -> Result<Vec<String>, String> {
+    let engine = wasmtime::Engine::default();
+    let module = wasmtime::Module::new(&engine, bytes).map_err(|e| format!("invalid: {e}"))?;
+    let mut store = wasmtime::Store::new(&engine, ());
+    let mut linker = wasmtime::Linker::new(&engine);
+    linker
+        .define_unknown_imports_as_traps(&module)
+        .map_err(|e| format!("imports: {e}"))?;
+    let instance = linker
+        .instantiate(&mut store, &module)
+        .map_err(|e| format!("does not instantiate: {e}"))?;
+    let init = instance
+        .get_typed_func::<(), i64>(&mut store, "init")
+        .map_err(|e| format!("init: {e}"))?;
+    let update = instance
+        .get_typed_func::<(i64, i32, i32), i64>(&mut store, "update")
+        .map_err(|e| format!("update: {e}"))?;
+    let view = instance
+        .get_typed_func::<i64, (i32, i32)>(&mut store, "view")
+        .map_err(|e| format!("view: {e}"))?;
+    let alloc = instance
+        .get_typed_func::<i32, i32>(&mut store, "alloc")
+        .map_err(|e| format!("alloc: {e}"))?;
+    let memory = instance
+        .get_memory(&mut store, "memory")
+        .ok_or("no memory export")?;
+    let mut model = init
+        .call(&mut store, ())
+        .map_err(|e| format!("init: {e}"))?;
+    let mut pages = vec![];
+    for msg in ["", "Increment", "Increment", "Decrement", "Rename", "Other"] {
+        if !msg.is_empty() {
+            let ptr = alloc
+                .call(&mut store, msg.len() as i32)
+                .map_err(|e| format!("alloc: {e}"))?;
+            memory
+                .write(&mut store, ptr as usize, msg.as_bytes())
+                .map_err(|e| format!("write: {e}"))?;
+            model = update
+                .call(&mut store, (model, ptr, msg.len() as i32))
+                .map_err(|e| format!("update {msg}: {e}"))?;
+        }
+        let (ptr, len) = view
+            .call(&mut store, model)
+            .map_err(|e| format!("view: {e}"))?;
+        let mut html = vec![0u8; len as usize];
+        memory
+            .read(&store, ptr as usize, &mut html)
+            .map_err(|e| format!("read: {e}"))?;
+        pages.push(String::from_utf8_lossy(&html).into_owned());
+    }
+    Ok(pages)
+}
+
 /// The response to a `POST /items?q=1` carrying an `x-name` header and
 /// a body, without its `date` header, once the server listens.
 fn answer(addr: &str) -> Result<String, String> {

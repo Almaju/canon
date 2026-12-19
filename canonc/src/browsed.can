@@ -1,0 +1,225 @@
+Asked = Int
+
+Browsed = Wasm
+
+Faced = Option<Int>
+
+Narrowing = Code
+
+Slot = Int
+
+Updating = Code
+
+Widening = Code
+
+Assembly * Data * Items => Browsed {
+    List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
+        -> Joined(
+            Section(1)
+                -> Framed(
+                    Assembly.Count
+                        -> Sum(13)
+                        -> Leb
+                        -> Joined(Assembly.Functypes)
+                        -> Joined(Nibbles("6000017e60037e7f7f017e60017e027f7f") -> Unhexed)
+                        -> Joined(
+                            Nibbles("60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00")
+                                -> Unhexed
+                        )
+                        -> Code
+                )
+        )
+        -> Joined(
+            Section(2)
+                -> Framed(
+                    List(5)
+                        -> Joined(
+                            Nibbles("15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00")
+                                -> Unhexed
+                        )
+                        -> Joined(Assembly.Count -> Sum(3) -> Leb)
+                        -> Joined(
+                            Nibbles("15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00")
+                                -> Unhexed
+                        )
+                        -> Joined(Assembly.Count -> Sum(4) -> Leb)
+                        -> Joined(
+                            Nibbles("15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00")
+                                -> Unhexed
+                        )
+                        -> Joined(Assembly.Count -> Sum(5) -> Leb)
+                        -> Joined(
+                            Nibbles("15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00")
+                                -> Unhexed
+                        )
+                        -> Joined(Assembly.Count -> Sum(6) -> Leb)
+                        -> Joined(
+                            Nibbles("15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00")
+                                -> Unhexed
+                        )
+                        -> Joined(Assembly.Count -> Sum(7) -> Leb)
+                        -> Code
+                )
+        )
+        -> Joined(
+            Section(3)
+                -> Framed(
+                    Assembly.Count
+                        -> Sum(8)
+                        -> Leb
+                        -> Joined(
+                            Assembly.Count
+                                -> Sum(13)
+                                -> Count
+                                -> Indices(Assembly.Count -> Sum(8) -> Index)
+                        )
+                        -> Joined(Assembly.Count -> Indices(Index(0)))
+                        -> Joined(
+                            Assembly.Count
+                                -> Sum(3)
+                                -> Count
+                                -> Indices(Assembly.Count -> Index)
+                        )
+                        -> Code
+                )
+        )
+        -> Joined(
+            List(List(3 * 0 * 0 * 11) -> Code)
+                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> Joined(Assembly.Bodies)
+                -> Joined(
+                    List(
+                        List(0 * 16)
+                            -> Joined(Items -> Slot(Asked(1)) -> Leb)
+                            -> Joined(Items -> Widening)
+                            -> Joined(List(11))
+                            -> Code
+                            -> Counted
+                            -> Code
+                    )
+                )
+                -> Joined(List(Items -> Updating -> Counted -> Code))
+                -> Joined(
+                    List(
+                        List(0 * 32 * 0)
+                            -> Joined(Items -> Narrowing)
+                            -> Joined(List(16))
+                            -> Joined(Items -> Slot(Asked(3)) -> Leb)
+                            -> Joined(List(11))
+                            -> Code
+                            -> Counted
+                            -> Code
+                    )
+                )
+                -> Bodies
+                -> Tail(
+                    Assembly.Count
+                        -> Sum(8)
+                        -> Count
+                    * Data
+                    * Exported(5)
+                    * Nibbles("066d656d6f7279020005616c6c6f63000a04696e697400")
+                        -> Unhexed
+                        -> Joined(Assembly.Count -> Sum(10) -> Leb)
+                        -> Joined(Nibbles("0675706461746500") -> Unhexed)
+                        -> Joined(Assembly.Count -> Sum(11) -> Leb)
+                        -> Joined(Nibbles("047669657700") -> Unhexed)
+                        -> Joined(Assembly.Count -> Sum(12) -> Leb)
+                        -> Exports
+                )
+        )
+        -> Browsed
+}
+
+Asked * Gathered * Index * Items * Modeled => Faced {
+    Items -> At(Gathered) -> (
+        * None { None() }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    Arrow.Parameters -> Length -> Eq(0) -> (
+                        * False {
+                            Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                        }
+                        * True {
+                            Arrow -> Role(Modeled) -> Eq(Asked) -> (
+                                * False {
+                                    Items
+                                        -> Faced(
+                                            Asked
+                                            * Gathered
+                                                -> Sum(1)
+                                                -> Gathered
+                                            * Index
+                                                -> Sum(1)
+                                                -> Index
+                                            * Modeled
+                                        )
+                                }
+                                * True { Index -> Int -> Some }
+                            )
+                        }
+                    )
+                }
+                * Import {
+                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                }
+                * Signature {
+                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                }
+                * Typedef {
+                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                }
+            )
+        }
+    )
+}
+
+Items => Narrowing {
+    Items -> Rooted(Items -> Modeled -> Named) -> (
+        * "Float" { List(191) }
+        * "Int" { List() }
+        * String { List(167) }
+    )
+}
+
+Asked * Items => Slot {
+    Items -> Faced(Asked * Gathered(1) * Index(50) * Items -> Modeled) -> (
+        * None { 0 }
+        * Some<Int> { Int }
+    )
+}
+
+Items => Updating {
+    Items -> Faced(Asked(2) * Gathered(1) * Index(50) * Items -> Modeled) -> (
+        * None {
+            List(0 * 32 * 0 * 32 * 1 * 32 * 2)
+                -> Joined(Items -> Narrowing)
+                -> Joined(List(16))
+                -> Joined(Items -> Slot(Asked(4)) -> Leb)
+                -> Joined(Items -> Widening)
+                -> Joined(List(11))
+                -> Updating
+        }
+        * Some<Int> {
+            List(0 * 32 * 0)
+                -> Joined(Items -> Narrowing)
+                -> Joined(List(32 * 1 * 32 * 2 * 16))
+                -> Joined(Int -> Leb)
+                -> Joined(Items -> Widening)
+                -> Joined(List(11))
+                -> Updating
+        }
+    )
+}
+
+Items => Widening {
+    Items -> Rooted(Items -> Modeled -> Named) -> (
+        * "Float" { List(189) }
+        * "Int" { List() }
+        * String { List(173) }
+    )
+}

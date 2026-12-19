@@ -1,0 +1,23 @@
+Clicks = Int
+
+Init = Model
+
+Model = Clicks * Name
+
+Name = String
+
+Model => Html {
+    <p>{Model.Name}: {Model.Clicks -> String}</p>
+}
+
+Unit => Init {
+    Clicks(0) -> Model(Name("Ada"))
+}
+
+Model * Msg => Model {
+    Msg -> (
+        * "Increment" { Model.Clicks -> Sum(1) -> Clicks -> Model(Model.Name) }
+        * "Rename" { Model.Clicks -> Model(Name("Grace")) }
+        * String { Model }
+    )
+}
