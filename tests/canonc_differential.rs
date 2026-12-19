@@ -466,14 +466,13 @@ fn canonc_serves_what_the_reference_serves() {
 }
 
 /// Every web app under `tests/canonc/web/` (`Unit => Init`, `Model =>
-/// Html`, `Model * Msg => Model`) built by both compilers: driven through
-/// `init`, then `update` with each message, the two must render the same
-/// HTML at every step.
+/// Html`, `Model * Msg => Model`), and the web apps of `examples/`, built
+/// by both compilers: driven through `init`, then `update` with each
+/// message, the two must render the same HTML at every step.
 #[test]
 fn canonc_renders_what_the_reference_renders() {
-    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    dir.push("tests/canonc/web");
-    let mut apps: Vec<PathBuf> = fs::read_dir(&dir)
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut apps: Vec<PathBuf> = fs::read_dir(root.join("tests/canonc/web"))
         .expect("tests/canonc/web exists")
         .map(|e| e.expect("dir entry").path())
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("can"))
@@ -485,34 +484,52 @@ fn canonc_renders_what_the_reference_renders() {
         let copy = scratch(&format!("web-{name}/{name}.can"));
         fs::create_dir_all(copy.parent().unwrap()).expect("create the app folder");
         fs::copy(path, &copy).expect("copy the app");
-        let built = canon()
-            .arg("build")
-            .arg(&copy)
-            .output()
-            .expect("canon build");
-        assert!(
-            built.status.success(),
-            "the reference rejects {name}: {}",
-            String::from_utf8_lossy(&built.stderr)
-        );
-        let reference = fs::read(copy.with_file_name(format!("build/{name}/{name}.wasm")))
-            .expect("the reference's web module");
-        let loaded = canon::loader::load_module(path).expect("load the app");
-        let whole = scratch(&format!("web-{name}.whole.can"));
-        fs::write(&whole, canon::checker::reachable_source(&loaded))
-            .expect("write the whole source");
-        let out = canon()
-            .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
-            .output()
-            .expect("canon run canonc");
-        let renders = [Ok(reference), core_of(&out.stdout)]
-            .map(|module| module.and_then(|bytes| rendered(&bytes)));
-        if renders[0] != renders[1] {
-            disagreements.push(format!(
-                "{name}: the reference renders {:?}, canonc {:?}",
-                renders[0], renders[1]
-            ));
-        }
+        let built = copy.with_file_name(format!("build/{name}/{name}.wasm"));
+        let messages = ["", "Increment", "Increment", "Decrement", "Rename", "Other"];
+        disagreements.extend(renders_alike(&copy, &copy, &built, &messages));
+    }
+    let examples: [(&str, &str, &str, &[&str]); 3] = [
+        (
+            "markdown-web",
+            "main.can",
+            "markdown-web.wasm",
+            &["", "Show:guide", "Show:intro", "Show:nope"],
+        ),
+        (
+            "tic-tac-toe",
+            "game.can",
+            "tic-tac-toe.wasm",
+            &[
+                "", "Play:1", "Play:5", "Play:2", "Play:9", "Play:3", "Play:x", "Reset",
+            ],
+        ),
+        (
+            "todo-fullstack",
+            "web.can",
+            "todo-fullstack.wasm",
+            &[
+                "",
+                "Add:milk",
+                "Add:eggs",
+                "Toggle:1",
+                "Delete:2",
+                r#"Load:[{"done":true,"id":7,"title":"x"}]"#,
+                "Clear",
+            ],
+        ),
+    ];
+    for (example, entry, wasm, messages) in examples {
+        let copy = scratch(&format!("web/{example}"));
+        let _ = fs::remove_dir_all(&copy);
+        copied(&root.join("examples").join(example), &copy);
+        let _ = fs::remove_dir_all(copy.join("build"));
+        let built = copy.join("build").join(wasm);
+        disagreements.extend(renders_alike(
+            &copy,
+            &copy.join("src").join(entry),
+            &built,
+            messages,
+        ));
     }
     assert!(
         disagreements.is_empty(),
@@ -521,9 +538,56 @@ fn canonc_renders_what_the_reference_renders() {
     );
 }
 
-/// The HTML a web module's `view` gives after `init`, then after each
-/// message in turn.
-fn rendered(bytes: &[u8]) -> Result<Vec<String>, String> {
+/// `from` copied into `to`, folders and all.
+fn copied(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create the copy");
+    for entry in fs::read_dir(from).expect("read the folder") {
+        let path = entry.expect("dir entry").path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copied(&path, &target);
+        } else {
+            fs::copy(&path, &target).expect("copy a file");
+        }
+    }
+}
+
+/// Why the web app `entry` renders differently through canonc than through
+/// the reference's `canon build` of `target`, which writes `built`; `None`
+/// when every step renders the same.
+fn renders_alike(target: &Path, entry: &Path, built: &Path, messages: &[&str]) -> Option<String> {
+    let name = entry.display();
+    let out = canon()
+        .arg("build")
+        .arg(target)
+        .output()
+        .expect("canon build");
+    assert!(
+        out.status.success(),
+        "the reference rejects {name}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let reference = fs::read(built).expect("the reference's web module");
+    let loaded = canon::loader::load_module(entry).expect("load the app");
+    let whole = entry.with_extension("whole");
+    fs::write(&whole, canon::checker::reachable_source(&loaded)).expect("write the whole source");
+    let out = canon()
+        .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
+        .output()
+        .expect("canon run canonc");
+    let renders = [Ok(reference), core_of(&out.stdout)]
+        .map(|module| module.and_then(|bytes| rendered(&bytes, messages)));
+    (renders[0] != renders[1]).then(|| {
+        format!(
+            "{name}: the reference renders {:?}, canonc {:?}",
+            renders[0], renders[1]
+        )
+    })
+}
+
+/// The HTML a web module's `view` gives after `init`, then after each of
+/// `messages` in turn (an empty one renders without an update).
+fn rendered(bytes: &[u8], messages: &[&str]) -> Result<Vec<String>, String> {
     let engine = wasmtime::Engine::default();
     let module = wasmtime::Module::new(&engine, bytes).map_err(|e| format!("invalid: {e}"))?;
     let mut store = wasmtime::Store::new(&engine, ());
@@ -553,7 +617,7 @@ fn rendered(bytes: &[u8]) -> Result<Vec<String>, String> {
         .call(&mut store, ())
         .map_err(|e| format!("init: {e}"))?;
     let mut pages = vec![];
-    for msg in ["", "Increment", "Increment", "Decrement", "Rename", "Other"] {
+    for msg in messages.iter().copied() {
         if !msg.is_empty() {
             let ptr = alloc
                 .call(&mut store, msg.len() as i32)
