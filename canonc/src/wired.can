@@ -70,6 +70,7 @@ Native * Unfutured => Rewired {
                                             * "get-initial-cwd"
                                             * "get-random-u64"
                                             * "now"
+                                            * "system-now"
                                             * "wait-for"
                                             * "write-via-stream"
                                         )
@@ -86,6 +87,7 @@ Native * Unfutured => Rewired {
                                                     * "Homed"
                                                     * "Rolled"
                                                     * "Clocked"
+                                                    * "Dated"
                                                     * "Waited"
                                                     * "Wrote"
                                                 )
@@ -152,8 +154,19 @@ Items => Wired {
                                     -> Rewired(Arrow -> Unfutured)
                             }
                             * "now" {
-                                Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
-                                    -> Rewired(Arrow -> Unfutured)
+                                Arrow.Inputs -> First -> (
+                                    * None => Bool { False() }
+                                    * Some<Type> => Bool { Type.Named -> Eq("SystemClock") }
+                                ) -> (
+                                    * False {
+                                        Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
+                                            -> Rewired(Arrow -> Unfutured)
+                                    }
+                                    * True {
+                                        Native("(SystemClock) => Unit { SystemClock -> Dated }")
+                                            -> Rewired(Arrow -> Unfutured)
+                                    }
+                                )
                             }
                             * "wait-for" {
                                 Native("(Int) => Unit { Int -> Waited }")

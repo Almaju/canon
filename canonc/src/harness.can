@@ -1,0 +1,63 @@
+Harness = String
+
+Probes = String
+
+Testing = String
+
+Items => Harness {
+    Items -> Entry(Gathered(1) * Index(0)) -> (
+        * None {
+            Items -> Probes -> Eq("") -> (
+                * False {
+                    ` Unit => Program {{ 0{Items -> Probes} -> Eq(0) -> ( * False {{ Err("") }} * True {{ Ok() }} ) }}`
+                }
+                * True { "" }
+            )
+        }
+        * Some<Int> { "" }
+    )
+}
+
+Items => Probes {
+    Items
+        -> Folded(
+            ""
+            * (Item * String) => String {
+                Item -> (
+                    * Arrow { String }
+                    * Import { String }
+                    * Signature { String }
+                    * Typedef {
+                        Typedef -> Testing -> Eq("") -> (
+                            * False {
+                                `{String} -> Sum({Typedef -> Testing}() -> ( * Err<String> => Int {{ "[FAIL] {
+                                    Typedef -> Testing
+                                }: " -> Joined(String) -> Print 1 }} * Ok<Unit> => Int {{ "[ ok ] {
+                                    Typedef -> Testing
+                                }" -> Print 0 }} ))`
+                            }
+                            * True { String }
+                        )
+                    }
+                )
+            }
+        )
+        -> Probes
+}
+
+Typedef => Testing {
+    Typedef.Shape -> (
+        * Factors {
+            Factors -> First -> (
+                * None { "" }
+                * Some<Type> {
+                    Type.Named -> Eq("TestResult") -> And(Factors -> Length -> Eq(1)) -> (
+                        * False { "" }
+                        * True { Typedef.Type.Named }
+                    )
+                }
+            )
+        }
+        * Variants { "" }
+    )
+}

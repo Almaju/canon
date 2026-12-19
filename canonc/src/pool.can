@@ -217,7 +217,7 @@ Steps => Pool {
 }
 
 Pool => Shelf {
-    Pool -> Stocked(Address(4120) * Gathered(1) * Bare() -> Shelf)
+    Pool -> Stocked(Address(5144) * Gathered(1) * Bare() -> Shelf)
 }
 
 Address * Gathered * Pool * Shelf => Stocked {

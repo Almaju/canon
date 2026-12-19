@@ -907,11 +907,11 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         return Ok(());
     }
     let before = ctx.items.len();
-    for reader in derived {
+    for (k, reader) in derived.into_iter().enumerate() {
         let file = ctx.files[reader.type_index];
         let home = ctx.homes[reader.type_index].clone();
         let path = crate::error::file_path(file).unwrap_or_default();
-        let text = crate::error::file_id(&format!("{path} (derived {})", reader.type_index));
+        let text = crate::error::file_id(&format!("{path} (derived {k})"));
         ctx.texts.insert(text, reader.source.clone());
         let mut scanner = Scanner::in_file(&reader.source, text);
         let mut module = Parser::new(scanner.scan_tokens()?).parse()?;

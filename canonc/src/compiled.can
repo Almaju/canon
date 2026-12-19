@@ -48,6 +48,8 @@ Carried = String
 
 Caught = String
 
+Celled = Code
+
 Chained = Code
 
 Choices = Option<Variants>
@@ -67,6 +69,8 @@ Concrete = Variant
 Constructed = Compiled
 
 Converter = Option<Call>
+
+Dated = Code
 
 Delivered = Compiled
 
@@ -839,6 +843,22 @@ Patterns => Caught {
     )
 }
 
+Params * Tag => Celled {
+    Tag -> Lt(64) -> (
+        * False {
+            List(65 * 16 * 16 * 10 * 33)
+                -> Joined(Params -> Leb)
+                -> Joined(List(32))
+                -> Joined(Params -> Leb)
+                -> Joined(List(65))
+                -> Joined(Tag -> Sleb)
+                -> Joined(List(54 * 2 * 0 * 32))
+                -> Joined(Params -> Leb)
+        }
+        * True { List(65) -> Joined(Tag -> Product(16) -> Sum(4120) -> Sleb) }
+    )
+}
+
 Arms * Gathered * Items * Local * Lowerings * Shelf => Chained {
     Arms -> At(Gathered) -> (
         * None { List() }
@@ -1317,28 +1337,12 @@ Operand * Scope => Compiled {
                                             )
                                         }
                                         * Some<Typedef> {
-                                            List(65 * 16 * 16 * 10 * 33)
-                                                -> Joined(Scope.Params -> Leb)
-                                                -> Joined(List(32))
-                                                -> Joined(Scope.Params -> Leb)
-                                                -> Joined(List(65))
-                                                -> Joined(
-                                                    Typedef.Shape -> (
-                                                        * Factors => Tag { 0 }
-                                                        * Variants => Tag {
-                                                            Variants
-                                                                -> Tag(
-                                                                    Gathered(1)
-                                                                    * Call.Type.Named
-                                                                )
-                                                        }
-                                                    ) -> Sleb
-                                                )
-                                                -> Joined(List(54 * 2 * 0 * 32))
-                                                -> Joined(Scope.Params -> Leb)
-                                                -> Code
-                                                -> Lowered(Scope.Locals * Typedef -> Owned(Scope))
-                                                -> Compiled
+                                            Typedef.Shape -> (
+                                                * Factors => Tag { 0 }
+                                                * Variants => Tag {
+                                                    Variants -> Tag(Gathered(1) * Call.Type.Named)
+                                                }
+                                            ) -> Celled(Scope.Params) -> Code -> Lowered(Scope.Locals * Typedef -> Owned(Scope)) -> Compiled
                                         }
                                     )
                                 }
@@ -1703,6 +1707,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
         -> Eq("wait-for")
         -> Or(Type.Named -> Eq("get-arguments"))
         -> Or(Type.Named -> Eq("get-initial-cwd"))
+        -> Or(Type.Named -> Eq("system-now"))
         -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List")))
         -> Or(
             Type.Named
@@ -2017,6 +2022,12 @@ Arguments * Code * Named * Scope * Type => Compiled {
                         )
                         -> Compiled
                 }
+                * "system-now" {
+                    Code
+                        -> Joined(Scope -> Dated)
+                        -> Lowered(Scope.Locals -> Joined(List(127)) -> Locals * Named("Instant"))
+                        -> Compiled
+                }
                 * String {
                     Code
                         -> Joined(Scope -> Awaiting)
@@ -2136,6 +2147,8 @@ Factors * Parked * Scope * Type => Compiled {
     )
 }
 
+Unwrapped = Bool
+
 Parked * Scope * Type * Variants => Compiled {
     Parked.Bindings -> First -> (
         * None { Failure(`nothing to make a {Type.Named}`) -> Compiled }
@@ -2177,8 +2190,6 @@ Parked * Scope * Type * Variants => Compiled {
         }
     )
 }
-
-Unwrapped = Bool
 
 Pieces * Prefix * Scope => Compiled {
     Pieces -> First -> (
@@ -2345,6 +2356,20 @@ Named => Converter {
         -> Arguments
         -> Call(Exponent(1) -> Type(Named * List() -> Types))
         -> Some
+}
+
+Scope => Dated {
+    List(65 * 24 * 16 * 10 * 34)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(65 * 8 * 106 * 16))
+        -> Joined(Leb(1000048))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(53 * 2 * 16 * 55 * 3 * 0 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Dated
 }
 
 Lowered * Scope => Delivered {
@@ -3184,13 +3209,6 @@ Gathered * Items * Named => Owner {
     )
 }
 
-Scope * Type => Payload {
-    Type.Named -> (
-        * "Err" { Scope -> Erring -> String -> Payload }
-        * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
-    )
-}
-
 Valtypes = List<Int>
 
 Waitables = Code
@@ -3200,6 +3218,13 @@ Wrapped = Compiled
 Written = Code
 
 Yields = Named
+
+Scope * Type => Payload {
+    Type.Named -> (
+        * "Err" { Scope -> Erring -> String -> Payload }
+        * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
+    )
+}
 
 Bindings * Items * Named * Types => Picked {
     Bindings -> Looked(Gathered(1) * Named) -> (
