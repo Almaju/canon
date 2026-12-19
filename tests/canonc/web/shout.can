@@ -1,0 +1,19 @@
+Init = Model
+
+Model = String
+
+Model => Html {
+    <h1>{Model}</h1>
+}
+
+Unit => Init {
+    Model("hi")
+}
+
+Model * Msg => Model {
+    Msg -> (
+        * "Increment" { Model(`{Model}!`) }
+        * "Rename" { Model("Grace") }
+        * String { Model }
+    )
+}
