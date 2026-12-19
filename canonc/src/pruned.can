@@ -57,17 +57,17 @@ Calls * Laments * Roots => Covered {
 }
 
 Calls * Index * Toured => Live {
-    Index -> Lt(42) -> Or(Toured -> At(Index -> Difference(41)) -> Reached) -> (
+    Index -> Lt(46) -> Or(Toured -> At(Index -> Difference(45)) -> Reached) -> (
         * False {
-            Calls -> At(Index -> Difference(41)) -> (
+            Calls -> At(Index -> Difference(45)) -> (
                 * None { Toured -> Live }
                 * Some<Callees> {
                     Callees
                         -> Folded(
                             Toured
-                                -> Take(Index -> Difference(42))
+                                -> Take(Index -> Difference(46))
                                 -> Joined(List(True()))
-                                -> Joined(Toured -> Skip(Index -> Difference(41)))
+                                -> Joined(Toured -> Skip(Index -> Difference(45)))
                                 -> Toured
                                 -> Live
                             * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
@@ -85,7 +85,7 @@ Assembly * Items => Pruned {
         -> Bodies
         -> List((Code) => Callees { Code -> Callees })
         -> Calls
-        -> Covered(Items -> Roots(Gathered(1) * Index(42)) * Assembly.Laments)
+        -> Covered(Items -> Roots(Gathered(1) * Index(46)) * Assembly.Laments)
         -> Live
         -> Audited(Assembly * Gathered(1))
         -> Pruned
@@ -113,7 +113,8 @@ Gathered * Index * Items => Roots {
                                     Arrow.Type.Named
                                         -> Eq("Program")
                                         -> And(Arrow.Inputs -> Arity -> Eq(0))
-                                ) -> (
+                                )
+                                -> Or(Arrow -> Handles) -> (
                                 * False => Roots { List() }
                                 * True => Roots { List(Index -> Int) }
                             ) -> Joined(Items -> Roots(Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index))

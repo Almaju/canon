@@ -61,7 +61,9 @@ Native * Unfutured => Rewired {
                                 -> List(
                                     (Expr) => Expr {
                                         List(
-                                            "[method]descriptor.read-directory"
+                                            "[constructor]fields"
+                                            * "[static]response.new"
+                                            * "[method]descriptor.read-directory"
                                             * "[method]descriptor.read-via-stream"
                                             * "[method]descriptor.write-via-stream"
                                             * "get-arguments"
@@ -75,7 +77,9 @@ Native * Unfutured => Rewired {
                                             -> Recast(
                                                 Expr
                                                 * List(
-                                                    "Listing"
+                                                    "Fielded"
+                                                    * "Responded"
+                                                    * "Listing"
                                                     * "Slurped"
                                                     * "Filed"
                                                     * "Gotten"
@@ -163,7 +167,27 @@ Items => Wired {
                         )
                     }
                     * Import { Import -> Item }
-                    * Signature { Signature -> Item }
+                    * Signature {
+                        Signature.Named -> String -> (
+                            * "Headers" {
+                                Native("Unit => Unit { Unit -> Fielded }")
+                                    -> Rewired(Signature.Type)
+                            }
+                            * "Response" {
+                                Signature.Inputs -> First -> (
+                                    * None => Bool { False() }
+                                    * Some<Type> => Bool { Type.Named -> Eq("Body") }
+                                ) -> (
+                                    * False { Signature -> Item }
+                                    * True {
+                                        Native("(Body * Headers * Status) => Unit { Body -> Responded(Headers * Status) }")
+                                            -> Rewired(Signature.Type)
+                                    }
+                                )
+                            }
+                            * String { Signature -> Item }
+                        )
+                    }
                     * Typedef { Typedef -> Item }
                 )
             }

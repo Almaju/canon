@@ -629,12 +629,20 @@ Rooted * Scope * Type => Builtin {
                         -> Op(Named("Result<Stored,FsCode>"))
                         -> Some
                 }
+                * "[static]response.new" { List(16 * 42) -> Op(Named("Response")) -> Some }
                 * "write-via-stream" { List(16 * 33) -> Op(Named("Unit")) -> Some }
                 * String { None() }
             )
         }
         * "Unit" {
             Type.Named -> (
+                * "[constructor]fields" {
+                    List(16)
+                        -> Joined(Leb(1000024))
+                        -> Joined(List(173))
+                        -> Op(Named("Headers"))
+                        -> Some
+                }
                 * "get-random-u64" { List(16) -> Joined(Leb(1000023)) -> Op(Named("Int")) -> Some }
                 * "now" { List(16) -> Joined(Leb(1000002)) -> Op(Named("Int")) -> Some }
                 * String { None() }
@@ -1176,7 +1184,20 @@ Code * Named * Scope * Steps => Compiled {
                     )
                 }
                 * Match => Compiled { Match -> Arms -> Compiled(Code * Named * Scope) }
-                * Method => Compiled { Failure("a method call") -> Compiled }
+                * Method => Compiled {
+                    Method.Named -> (
+                        * "set" {
+                            Code
+                                -> Applied
+                                -> Compiled(
+                                    Method.Arguments
+                                    * List(16 * 43) -> Op(Named("Headers"))
+                                    * Scope
+                                )
+                        }
+                        * String { Failure(`a method {Method.Named}`) -> Compiled }
+                    )
+                }
                 * Try => Compiled { Code -> Tried(Named * Scope) }
             ) -> (
                 * Failure { Failure -> Compiled }
@@ -1239,7 +1260,7 @@ Operand * Scope => Compiled {
                                 -> Callee(
                                     Arity(1)
                                     * Gathered(1)
-                                    * Index(42)
+                                    * Index(46)
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1674,7 +1695,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             Scope.Items
                                                 -> Commanded(
                                                     Gathered(1)
-                                                    * Index(42)
+                                                    * Index(46)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 )
@@ -1688,7 +1709,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Sum(1)
                                                         -> Arity
                                                     * Gathered(1)
-                                                    * Index(42)
+                                                    * Index(46)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1714,7 +1735,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                     Scope.Items
                                                                         -> Commanded(
                                                                             Gathered(1)
-                                                                            * Index(42)
+                                                                            * Index(46)
                                                                             * Scope.Items
                                                                                 -> Bared(Named)
                                                                                 -> Named
@@ -1777,7 +1798,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> Sum(1)
                                                                         -> Arity
                                                                     * Gathered(1)
-                                                                    * Index(42)
+                                                                    * Index(46)
                                                                     * Typedef.Type.Named
                                                                     * Type.Named -> Sought
                                                                 ) -> (
