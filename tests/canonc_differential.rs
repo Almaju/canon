@@ -314,7 +314,7 @@ fn canonc_runs_the_runtime_programs_it_accepts() {
 }
 
 /// How many `*_test.can` files `canonc` must at least accept.
-const TEST_FILES_ACCEPTED: usize = 31;
+const TEST_FILES_ACCEPTED: usize = 36;
 
 /// `canonc` builds a test file the way `canon test` does, with an entry
 /// that runs each test: one it accepts must print what `canon test` prints

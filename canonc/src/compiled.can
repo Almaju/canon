@@ -74,11 +74,15 @@ Dated = Code
 
 Delivered = Compiled
 
+Drawn = Code
+
 Element = String
 
 Erring = Named
 
 Escapes = Code
+
+Exiting = Compiled
 
 Exits = Bool
 
@@ -247,7 +251,13 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
                         )
                 ) -> (
                 * False {
-                    Inputs -> Accepts(Gathered -> Sum(1) -> Gathered * Items * Named * Strict)
+                    Strict -> (
+                        * False {
+                            Inputs
+                                -> Accepts(Gathered -> Sum(1) -> Gathered * Items * Named * Strict)
+                        }
+                        * True { False() }
+                    )
                 }
                 * True { True() }
             )
@@ -1707,6 +1717,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
         -> Eq("wait-for")
         -> Or(Type.Named -> Eq("get-arguments"))
         -> Or(Type.Named -> Eq("get-initial-cwd"))
+        -> Or(Type.Named -> Eq("get-random-bytes"))
         -> Or(Type.Named -> Eq("system-now"))
         -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List")))
         -> Or(
@@ -2019,6 +2030,17 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                 -> Joined(List(127))
                                 -> Locals
                             * Named("Option<String>")
+                        )
+                        -> Compiled
+                }
+                * "get-random-bytes" {
+                    Code
+                        -> Joined(Scope -> Drawn)
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127 * 127 * 127))
+                                -> Locals
+                            * Named("List<Int>")
                         )
                         -> Compiled
                 }
@@ -2398,6 +2420,38 @@ Lowered * Scope => Delivered {
     )
 }
 
+Scope => Drawn {
+    List(65 * 8 * 16 * 10 * 34)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000049))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 16 * 19 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(65 * 0 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(2 * 64 * 3 * 64 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 79 * 13 * 1 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(65 * 3 * 116 * 106 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 0 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(106 * 49 * 0 * 0 * 55 * 3 * 8 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(65 * 1 * 106 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(12 * 0 * 11 * 11 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Drawn
+}
+
 Items * Named => Element {
     Named -> Stem -> Eq("List") -> (
         * False {
@@ -2446,6 +2500,53 @@ Gathered * Local * Members * Variants => Escapes {
                 }
                 * True => Code { List() }
             ) -> Joined(Members -> Escapes(Gathered -> Sum(1) -> Gathered * Local * Variants))
+        }
+    )
+}
+
+Code * Named * Scope => Exiting {
+    List(32)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Code
+        -> Compiled(
+            Named("None")
+            * Scope.Locals
+                -> Joined(List(127))
+                -> Locals
+                -> Scope(Scope.Bindings * Scope.Items * Scope.Params * Scope.Shelf * Scope.Yields)
+            * Scope.Yields
+                -> String
+                -> Named
+                -> Converter
+                -> Stepped
+        ) -> (
+        * Failure { Failure -> Exiting }
+        * Lowered {
+            Code
+                -> Joined(List(33))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+                -> Joined(List(32))
+                -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+                -> Joined(List(40 * 2 * 0 * 69 * 4 * 64))
+                -> Joined(Lowered.Code)
+                -> Joined(List(15 * 11))
+                -> Joined(
+                    Scope.Items
+                        -> Loaded(
+                            Scope.Params
+                                -> Sum(Scope.Locals -> Length)
+                                -> Local
+                            * Named
+                                -> Actuals
+                                -> Succeeded
+                                -> String
+                                -> Named
+                            * Offset(8)
+                        )
+                )
+                -> Code
+                -> Lowered(Lowered.Locals * Named -> Actuals -> Succeeded -> String -> Named)
+                -> Exiting
         }
     )
 }
@@ -3178,6 +3279,16 @@ Scope * Typedef => Owned {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Gathered * Items * Named => Owner {
     Items -> At(Gathered) -> (
         * None {
@@ -3208,16 +3319,6 @@ Gathered * Items * Named => Owner {
         }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Scope * Type => Payload {
     Type.Named -> (
@@ -3788,9 +3889,7 @@ Code * Named * Scope => Tried {
     Named -> Stem -> (
         * "Option" {
             Scope -> Exits(Named("None")) -> (
-                * False {
-                    Failure(`a ? on {Named} in a declaration returning {Scope.Yields}`) -> Compiled
-                }
+                * False { Code -> Exiting(Named * Scope) }
                 * True {
                     List(Exponent(1) -> Type(List() -> Types * Named("None")))
                         -> Joined(Named -> Actuals -> Members)

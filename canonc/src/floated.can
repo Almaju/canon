@@ -1,3 +1,5 @@
+Exact = Bool
+
 Floated = Code
 
 Mantissa = Int
@@ -6,7 +8,21 @@ Places = Int
 
 Point = Int
 
+Powered = Code
+
 Tens = Int
+
+Mantissa => Exact {
+    Mantissa -> Gt(9007199254740992) -> (
+        * False { True() }
+        * True {
+            Mantissa -> Remainder(2) -> Eq(0) -> (
+                * False { False() }
+                * True { Mantissa -> Quotient(2) -> Mantissa -> Exact }
+            )
+        }
+    )
+}
 
 Decimal => Floated {
     Decimal
@@ -16,18 +32,31 @@ Decimal => Floated {
                 -> Substring(Decimal -> Point(Place(1)) -> Sum(1) -> From * Decimal -> Length -> To)
         )
         -> Numeral
-        -> Magnitude(Place(1) * Running(0)) -> (
-        * None { List() -> Floated }
-        * Some<Int> {
-            Int
-                -> Mantissa
-                -> Floated(Decimal -> Length -> Difference(Decimal -> Point(Place(1))) -> Places)
+        -> Floated(Decimal -> Length -> Difference(Decimal -> Point(Place(1))) -> Places)
+}
+
+Numeral * Places => Floated {
+    Numeral
+        -> Length
+        -> Gt(1)
+        -> And(Numeral -> Substring(Numeral -> Length -> From * Numeral -> Length -> To) -> Eq("0")) -> (
+        * False {
+            Numeral -> Magnitude(Place(1) * Running(0)) -> (
+                * None { List() -> Floated }
+                * Some<Int> { Int -> Mantissa -> Floated(Places) }
+            )
+        }
+        * True {
+            Numeral
+                -> Substring(From(1) * Numeral -> Length -> Difference(1) -> To)
+                -> Numeral
+                -> Floated(Places -> Difference(1) -> Places)
         }
     )
 }
 
 Mantissa * Places => Floated {
-    Places -> Gt(0) -> And(Mantissa -> Remainder(10) -> Eq(0)) -> (
+    Places -> Lt(0) -> (
         * False {
             Places -> Gt(18) -> Or(Places -> Gt(0) -> And(Mantissa -> Gt(9007199254740992))) -> (
                 * False {
@@ -50,10 +79,17 @@ Mantissa * Places => Floated {
             )
         }
         * True {
-            Mantissa
-                -> Quotient(10)
-                -> Mantissa
-                -> Floated(Places -> Difference(1) -> Places)
+            Places -> Lt(0 -> Difference(22)) -> Or(Mantissa -> Exact -> Not) -> (
+                * False {
+                    List(66)
+                        -> Joined(Mantissa -> Sleb)
+                        -> Joined(List(185))
+                        -> Joined(Places -> Powered)
+                        -> Joined(List(162))
+                        -> Floated
+                }
+                * True { List() -> Floated }
+            )
         }
     )
 }
@@ -66,6 +102,23 @@ Decimal * Place => Point {
                 * False { Decimal -> Point(Place -> Sum(1) -> Place) }
                 * True { Place -> Point }
             )
+        }
+    )
+}
+
+Places => Powered {
+    Places -> Lt(0 -> Difference(18)) -> (
+        * False {
+            List(66)
+                -> Joined(0 -> Difference(Places) -> Places -> Tens(Running(1)) -> Sleb)
+                -> Joined(List(185))
+        }
+        * True {
+            List(66)
+                -> Joined(Places(18) -> Tens(Running(1)) -> Sleb)
+                -> Joined(List(185 * 66))
+                -> Joined(0 -> Difference(Places -> Sum(18)) -> Places -> Tens(Running(1)) -> Sleb)
+                -> Joined(List(185 * 162))
         }
     )
 }
