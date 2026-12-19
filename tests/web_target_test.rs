@@ -337,3 +337,92 @@ fn web_fullstack_example_loop_and_replay() {
         "replaying the message log must reproduce the persisted view"
     );
 }
+
+const NAV_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <a href="/p/1" data-nav="Url:">{Model}</a>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// The host itself, under node with a stub DOM: a `data-nav` click
+/// pushes the address and sends `Url:` + the path, and boot and Back
+/// send the current one. Needs `node`; a machine without it skips.
+const NAV_DRIVER: &str = r#"
+const fs = require("fs");
+const [js, wasm] = process.argv.slice(2);
+let url = new URL("http://app/start");
+const on = {};
+globalThis.location = { get pathname() { return url.pathname; }, get search() { return url.search; }, get hash() { return url.hash; } };
+globalThis.history = { pushState(_, __, href) { url = new URL(href, url); } };
+globalThis.window = { addEventListener(t, f) { on[t] = f; }, scrollTo() {} };
+globalThis.document = { addEventListener() {} };
+globalThis.fetch = async () => new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
+const link = { dataset: { nav: "Url:" }, href: "http://app/p/1" };
+const root = {
+  innerHTML: "",
+  addEventListener(t, f) { on["root:" + t] = f; },
+  contains() { return true; },
+  querySelector(sel) { return sel === "[data-nav]" && this.innerHTML.includes("data-nav") ? link : null; },
+  querySelectorAll() { return []; },
+};
+const seen = () => root.innerHTML.replace(/<[^>]*>/g, "");
+eval(fs.readFileSync(js, "utf8"));
+(async () => {
+  await window.canonWebStart("app.wasm", root);
+  const boot = seen();
+  on["root:click"]({ target: { closest: (s) => (s === "a[data-nav]" ? link : null) }, preventDefault() {} });
+  const click = seen() + " " + url.pathname;
+  url = new URL("http://app/start");
+  on.popstate({});
+  console.log([boot, click, seen()].join("|"));
+})();
+"#;
+
+#[test]
+fn web_data_nav_follows_the_address() {
+    let node_ok = Command::new("node").arg("--version").output();
+    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
+        eprintln!("skipping: node not found");
+        return;
+    }
+    let workdir = std::env::temp_dir().join(format!("canon_web_nav_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("nav.can");
+    std::fs::write(&src_path, NAV_SRC).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&src_path)
+        .output()
+        .expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bundle = workdir.join("build").join("nav");
+    let driver = workdir.join("driver.js");
+    std::fs::write(&driver, NAV_DRIVER).unwrap();
+    let run = Command::new("node")
+        .arg(&driver)
+        .arg(bundle.join("canon-web.js"))
+        .arg(bundle.join("nav.wasm"))
+        .output()
+        .expect("node must spawn");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "Url:/start|Url:/p/1 /p/1|Url:/start",
+        "stderr:\n{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
