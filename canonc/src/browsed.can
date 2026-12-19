@@ -6,9 +6,9 @@ Faced = Option<Int>
 
 Narrowing = Code
 
-Slot = Int
+Roomed = Code
 
-Updating = Code
+Slot = Int
 
 Widening = Code
 
@@ -92,16 +92,32 @@ Assembly * Data * Items => Browsed {
                 -> Joined(Assembly.Bodies)
                 -> Joined(
                     List(
-                        List(0 * 16)
+                        Items
+                            -> Roomed
+                            -> Joined(List(16))
                             -> Joined(Items -> Slot(Asked(1)) -> Leb)
-                            -> Joined(Items -> Widening)
+                            -> Joined(Items -> Widening(Local(0)))
                             -> Joined(List(11))
                             -> Code
                             -> Counted
                             -> Code
                     )
                 )
-                -> Joined(List(Items -> Updating -> Counted -> Code))
+                -> Joined(
+                    List(
+                        Items
+                            -> Roomed
+                            -> Joined(List(32 * 0))
+                            -> Joined(Items -> Narrowing)
+                            -> Joined(List(32 * 1 * 32 * 2 * 16))
+                            -> Joined(Items -> Slot(Asked(2)) -> Leb)
+                            -> Joined(Items -> Widening(Local(3)))
+                            -> Joined(List(11))
+                            -> Code
+                            -> Counted
+                            -> Code
+                    )
+                )
                 -> Joined(
                     List(
                         List(0 * 32 * 0)
@@ -182,7 +198,15 @@ Items => Narrowing {
     Items -> Rooted(Items -> Modeled -> Named) -> (
         * "Float" { List(191) }
         * "Int" { List() }
+        * "String" { List(167 * 40 * 2 * 0 * 32 * 0 * 167 * 40 * 2 * 4) }
         * String { List(167) }
+    )
+}
+
+Items => Roomed {
+    Items -> Rooted(Items -> Modeled -> Named) -> (
+        * "String" { List(1 * 3 * 127) }
+        * String { List(0) }
     )
 }
 
@@ -193,33 +217,17 @@ Asked * Items => Slot {
     )
 }
 
-Items => Updating {
-    Items -> Faced(Asked(2) * Gathered(1) * Index(50) * Items -> Modeled) -> (
-        * None {
-            List(0 * 32 * 0 * 32 * 1 * 32 * 2)
-                -> Joined(Items -> Narrowing)
-                -> Joined(List(16))
-                -> Joined(Items -> Slot(Asked(4)) -> Leb)
-                -> Joined(Items -> Widening)
-                -> Joined(List(11))
-                -> Updating
-        }
-        * Some<Int> {
-            List(0 * 32 * 0)
-                -> Joined(Items -> Narrowing)
-                -> Joined(List(32 * 1 * 32 * 2 * 16))
-                -> Joined(Int -> Leb)
-                -> Joined(Items -> Widening)
-                -> Joined(List(11))
-                -> Updating
-        }
-    )
-}
-
-Items => Widening {
+Items * Local => Widening {
     Items -> Rooted(Items -> Modeled -> Named) -> (
         * "Float" { List(189) }
         * "Int" { List() }
+        * "String" {
+            List(33 * Local -> Sum(1) * 33 * Local * 65 * 8 * 16 * 10 * 34 * Local -> Sum(2))
+                -> Joined(
+                    List(32 * Local * 54 * 2 * 0 * 32 * Local -> Sum(2) * 32 * Local -> Sum(1))
+                )
+                -> Joined(List(54 * 2 * 4 * 32 * Local -> Sum(2) * 173))
+        }
         * String { List(173) }
     )
 }

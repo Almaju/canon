@@ -5,10 +5,9 @@ Penned = String
 Role = Int
 
 Items => Modeled {
-    Items -> Rooted(Items -> Bared(Named("Init")) -> Named) -> (
-        * "String" { "" }
-        * String { Items -> Bared(Named("Init")) }
-    )
+    Items
+        -> Bared(Named("Init"))
+        -> Modeled
 }
 
 Inputs => Penned {
@@ -37,12 +36,7 @@ Arrow * Modeled => Role {
             String -> Eq(`{Modeled} * Msg => {Modeled}`) -> (
                 * False {
                     String -> Eq(`{Modeled} => Html`) -> (
-                        * False {
-                            String -> Eq(`Msg * {Modeled} => {Modeled}`) -> (
-                                * False { 0 }
-                                * True { 4 }
-                            )
-                        }
+                        * False { 0 }
                         * True { 3 }
                     )
                 }
