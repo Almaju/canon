@@ -394,8 +394,8 @@ fn canonc_serves_what_the_reference_serves() {
     );
 }
 
-/// The response to `GET /`, without its `date` header, once the server
-/// listens.
+/// The response to a `POST /items?q=1` carrying an `x-name` header and
+/// a body, without its `date` header, once the server listens.
 fn answer(addr: &str) -> Result<String, String> {
     use std::io::{Read, Write};
     let start = std::time::Instant::now();
@@ -412,7 +412,7 @@ fn answer(addr: &str) -> Result<String, String> {
         .set_read_timeout(Some(std::time::Duration::from_secs(10)))
         .map_err(|e| e.to_string())?;
     stream
-        .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        .write_all(b"POST /items?q=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nx-name: ada\r\ncontent-length: 5\r\n\r\nhello")
         .map_err(|e| e.to_string())?;
     let mut response = String::new();
     stream
