@@ -57,7 +57,7 @@ as a string; no serialization crosses the boundary. `-> Print` maps to
 
 ## Events
 
-The host renders `view`'s HTML with `innerHTML` and event-delegates three
+The host renders `view`'s HTML with `innerHTML` and event-delegates these
 declarative attributes:
 
 | Attribute | Trigger | Message sent |
@@ -66,6 +66,13 @@ declarative attributes:
 | `data-msg-form="X:"` | form submit | `X:` + first input's value (then clears it) |
 | `data-msg-input="X:"` | change | `X:` + the control's value |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
+| `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
+| `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
+
+A `data-load` URL is fetched once per appearance: a render that keeps
+the same URL fetches nothing, so the view reloads by changing it
+(`/inbox?v=` + a counter the model bumps). Load responses stay out of
+the persisted log -- the next boot loads afresh.
 
 Payload-carrying messages are plain string composition
 (`"Toggle:" -> Joined(Id -> String)`) decoded by the reducer with
@@ -127,7 +134,8 @@ build` writes the bundle (named after the package) and the server's
 ## Current limits
 
 - **No extern imports.** The browser host implements only the print stubs.
-  Persistence needs no import (it is host-side message replay). A
-  `canon:web/host` interface (fetch, timers) is the natural next step.
+  Persistence needs no import (it is host-side message replay), and
+  fetches go through `data-fetch`/`data-load`. Timers are the natural
+  next step.
 - **`Msg` is `String`.** A typed `Msg` union with automatic encode/decode is
   future work; literal dispatch keeps the string form readable meanwhile.
