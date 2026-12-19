@@ -68,11 +68,19 @@ declarative attributes:
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
+| `<a href="/p" data-nav="X:">` | click, then boot and Back/Forward | `X:` + the path (`X:/p`), the address changed without a reload |
 
 A `data-load` URL is fetched once per appearance: a render that keeps
 the same URL fetches nothing, so the view reloads by changing it
 (`/inbox?v=` + a counter the model bumps). Load responses stay out of
 the persisted log -- the next boot loads afresh.
+
+A `data-nav` link pushes its `href` onto the browser history. On boot
+and on Back/Forward the host sends the current path (and query) with
+the prefix of the first `data-nav` in the page, so the view follows
+the address bar; the server answers the app's page for each such
+path. Like the responses, these messages stay out of the persisted
+log: the address carries them.
 
 Payload-carrying messages are plain string composition
 (`"Toggle:" -> Joined(Id -> String)`) decoded by the reducer with

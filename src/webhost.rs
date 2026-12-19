@@ -26,6 +26,11 @@
 //!     first appears in a render, with no click. A URL the previous
 //!     render already held is not fetched again, so the view reloads
 //!     by changing the URL. Responses are not persisted.
+//!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
+//!     onto the browser history without a reload and sends prefix +
+//!     the path. On boot and on Back/Forward the host sends the same
+//!     message for the current path, with the prefix of the first
+//!     `data-nav` in the page.
 //!   - a click on an `<a href="…/page.md">` (a relative link ending in
 //!     `.md`, as the Markdown renderer emits for a cross-reference) is
 //!     intercepted and sent as `Nav:<basename>` — so a docs app can
@@ -224,11 +229,27 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     }
     window.addEventListener("hashchange", renderHash);
 
+    // ── History routing ─────────────────────────────────────────────
+    // `data-nav` routes on the real path: the address is the source of
+    // truth, so it is not persisted either.
+    function route(nav = root.querySelector("[data-nav]")) {
+      if (nav) send(nav.dataset.nav + location.pathname + location.search, false);
+    }
+    window.addEventListener("popstate", () => route());
+
     root.addEventListener("click", (e) => {
       const ft = e.target.closest("[data-fetch]:not(form)");
       if (ft && root.contains(ft)) {
         e.preventDefault();
         request(ft.dataset.fetch, null, ft.dataset.fetchMsg, true);
+        return;
+      }
+      const nav = e.target.closest("a[data-nav]");
+      if (nav && root.contains(nav)) {
+        e.preventDefault();
+        history.pushState(null, "", nav.href);
+        route(nav);
+        scrollTop();
         return;
       }
       const t = e.target.closest("[data-msg]");
@@ -271,9 +292,10 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     });
 
     // Honour a deep link (`…/#page`) on first paint; otherwise show the
-    // model from `init` (and any replayed log).
+    // model from `init` (and any replayed log). Then route the path.
     if (hashPage()) renderHash();
     else render();
+    route();
   }
 
   window.canonWebStart = canonWebStart;
