@@ -313,6 +313,77 @@ fn canonc_runs_the_runtime_programs_it_accepts() {
     );
 }
 
+/// How many `*_test.can` files `canonc` must at least accept.
+const TEST_FILES_ACCEPTED: usize = 31;
+
+/// `canonc` builds a test file the way `canon test` does, with an entry
+/// that runs each test: one it accepts must print what `canon test` prints
+/// for it, and exit the same way.
+#[test]
+fn canonc_runs_the_test_files_it_accepts() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut files: Vec<PathBuf> = ["tests/canon", "packages/canon/src", "canonc/src"]
+        .iter()
+        .flat_map(|dir| fs::read_dir(root.join(dir)).expect("a test folder"))
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.to_string_lossy().ends_with("_test.can"))
+        .collect();
+    files.sort();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let verdicts: Vec<(String, Result<bool, String>)> = std::thread::scope(|scope| {
+        files
+            .chunks(files.len().div_ceil(threads))
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .map(|path| {
+                            let name = path.to_string_lossy().to_string();
+                            let reference =
+                                canon().arg("test").arg(path).output().expect("canon test");
+                            let printed = String::from_utf8_lossy(&reference.stdout)
+                                .lines()
+                                .filter(|line| !line.starts_with("running "))
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            let want = format!(
+                                "{}\nexit {}",
+                                printed.trim_end_matches('\n'),
+                                reference.status.code().unwrap_or(-1)
+                            );
+                            let verdict = match canonc_answer(path, false, true) {
+                                Ok(out) if out == want => Ok(true),
+                                Ok(out) => Err(format!("prints {out:?}, not {want:?}")),
+                                Err(e) if e.starts_with("canonc rejected it") => Ok(false),
+                                Err(e) => Err(e),
+                            };
+                            (name, verdict)
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("a worker panicked"))
+            .collect()
+    });
+    let wrong: Vec<String> = verdicts
+        .iter()
+        .filter_map(|(name, v)| v.as_ref().err().map(|e| format!("{name}: {e}")))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "canonc accepts but miscompiles:\n{}",
+        wrong.join("\n")
+    );
+    let accepted = verdicts.iter().filter(|(_, v)| v == &Ok(true)).count();
+    assert!(
+        accepted >= TEST_FILES_ACCEPTED,
+        "canonc accepts {accepted} of {} test files, fewer than {TEST_FILES_ACCEPTED}",
+        files.len()
+    );
+}
+
 /// `canonc` also builds `Request => Response` handlers: each program under
 /// `tests/canonc/http/` is served twice, by the reference (`canon run
 /// --addr`) and by `canonc`'s module made a component, and one request must
