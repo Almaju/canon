@@ -519,8 +519,10 @@ fn canonc_renders_what_the_reference_renders() {
         ),
     ];
     for (example, entry, wasm, messages) in examples {
-        let copy = scratch(&format!("web-{example}"));
+        let copy = scratch(&format!("web/{example}"));
+        let _ = fs::remove_dir_all(&copy);
         copied(&root.join("examples").join(example), &copy);
+        let _ = fs::remove_dir_all(copy.join("build"));
         let built = copy.join("build").join(wasm);
         disagreements.extend(renders_alike(
             &copy,
