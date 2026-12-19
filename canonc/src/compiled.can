@@ -634,9 +634,10 @@ Rooted * Scope * Type => Builtin {
             )
         }
         * "Unit" {
-            Type.Named -> Eq("now") -> (
-                * False { None() }
-                * True { List(16) -> Joined(Leb(1000002)) -> Op(Named("Int")) -> Some }
+            Type.Named -> (
+                * "get-random-u64" { List(16) -> Joined(Leb(1000023)) -> Op(Named("Int")) -> Some }
+                * "now" { List(16) -> Joined(Leb(1000002)) -> Op(Named("Int")) -> Some }
+                * String { None() }
             )
         }
         * String { None() }
