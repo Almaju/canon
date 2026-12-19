@@ -17,9 +17,15 @@
 //!   - `data-msg-input="SetFilter:"` on an input/select — a `change`
 //!     sends the prefix + the current value.
 //!   - `data-fetch="URL"` + `data-fetch-msg="Loaded:"` — clicking
-//!     GETs the URL and sends prefix + response body. This is the
+//!     GETs the URL and sends prefix + response body. On a `<form>`,
+//!     submitting POSTs its fields as `text/plain` (`name=value\r\n`
+//!     each, as the browser encodes them) instead. This is the
 //!     host-mediated effect that lets a (pure) web app talk to a
 //!     Canon backend without any guest-side fetch import.
+//!   - `data-load="URL"` (+ `data-fetch-msg`) — GETs the URL when it
+//!     first appears in a render, with no click. A URL the previous
+//!     render already held is not fetched again, so the view reloads
+//!     by changing the URL. Responses are not persisted.
 //!   - a click on an `<a href="…/page.md">` (a relative link ending in
 //!     `.md`, as the Markdown renderer emits for a cross-reference) is
 //!     intercepted and sent as `Nav:<basename>` — so a docs app can
@@ -153,11 +159,35 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (typeof globalThis.canonAfterRender === "function") {
         try { globalThis.canonAfterRender(root); } catch (e) { console.error("canonAfterRender:", e); }
       }
+      load();
     }
 
-    function send(msg) {
+    // Fetch each `data-load` URL the previous render did not hold.
+    // `loaded` is swapped before any response lands, so the render a
+    // response triggers never fetches it twice.
+    let loaded = new Set();
+    function load() {
+      const now = new Set();
+      for (const el of root.querySelectorAll("[data-load]")) {
+        now.add(el.dataset.load);
+        if (!loaded.has(el.dataset.load)) request(el.dataset.load, null, el.dataset.fetchMsg, false);
+      }
+      loaded = now;
+    }
+
+    // GET (`body` null) or POST `body` as text/plain, then send the
+    // prefix + the response body; `keep` false leaves it out of the log.
+    function request(url, body, prefix, keep) {
+      const init = body === null ? {} : { method: "POST", headers: { "content-type": "text/plain" }, body };
+      fetch(url, init)
+        .then((r) => r.text())
+        .then((text) => send((prefix || "") + text, keep))
+        .catch((err) => console.error("canon-web: fetch failed:", err));
+    }
+
+    function send(msg, keep) {
       model = apply(model, msg);
-      if (persist) {
+      if (persist && keep !== false) {
         log.push(msg);
         try { localStorage.setItem(persistKey, JSON.stringify(log)); } catch (_) {}
       }
@@ -195,13 +225,10 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     window.addEventListener("hashchange", renderHash);
 
     root.addEventListener("click", (e) => {
-      const ft = e.target.closest("[data-fetch]");
+      const ft = e.target.closest("[data-fetch]:not(form)");
       if (ft && root.contains(ft)) {
         e.preventDefault();
-        fetch(ft.dataset.fetch)
-          .then((r) => r.text())
-          .then((body) => send((ft.dataset.fetchMsg || "") + body))
-          .catch((err) => console.error("canon-web: fetch failed:", err));
+        request(ft.dataset.fetch, null, ft.dataset.fetchMsg, true);
         return;
       }
       const t = e.target.closest("[data-msg]");
@@ -221,6 +248,14 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       }
     });
     root.addEventListener("submit", (e) => {
+      const post = e.target.closest("form[data-fetch]");
+      if (post) {
+        e.preventDefault();
+        const fields = [...new FormData(post, e.submitter)].map(([k, v]) => k + "=" + v + "\r\n");
+        request(post.dataset.fetch, fields.join(""), post.dataset.fetchMsg, true);
+        post.reset();
+        return;
+      }
       const form = e.target.closest("[data-msg-form]");
       if (!form) return;
       e.preventDefault();
