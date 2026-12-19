@@ -1323,6 +1323,11 @@ impl Expander {
             }
             _ => self.aliases.get(name)?.clone(),
         };
+        // `List = List<Int>` names a builtin after itself: the checker
+        // reports the duplicate, unaliasing it would never end.
+        if matches!(&body, TypeExpr::Named { name: own, .. } if own == name) {
+            return None;
+        }
         matches!(body, TypeExpr::Named { .. } | TypeExpr::Function { .. }).then_some(body)
     }
 
