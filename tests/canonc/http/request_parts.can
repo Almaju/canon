@@ -1,0 +1,14 @@
+Request => Response {
+    Request.header("x-name") -> (
+        * None { Body(`{Request.method()} none`) -> Response(Headers() * Status(200)) }
+        * Some<String> {
+            Request.path() -> (
+                * None { Body("nopath") -> Response(Headers() * Status(200)) }
+                * Some<String> {
+                    Body(`{Request.method()} {String} {Request.body() -> String}`)
+                        -> Response(Headers() * Status(200))
+                }
+            )
+        }
+    )
+}

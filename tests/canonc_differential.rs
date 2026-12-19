@@ -63,15 +63,7 @@ fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<Strin
             String::from_utf8_lossy(&out.stderr)
         ));
     }
-    let hex = String::from_utf8(out.stdout).expect("utf-8 stdout");
-    let hex = hex.trim();
-    if !hex.starts_with("0061736d") {
-        return Err(format!("canonc rejected it: {hex}"));
-    }
-    let bytes: Vec<u8> = (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex pair"))
-        .collect();
+    let bytes = core_of(&out.stdout)?;
     if is_program {
         return program_output(path, &bytes);
     }
@@ -110,6 +102,19 @@ fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<Strin
             .map(|v| v.to_string())
             .map_err(|e| format!("`answer` trapped: {e}"))
     }
+}
+
+/// The module `canonc` printed as hex, or the diagnostic it printed instead.
+fn core_of(stdout: &[u8]) -> Result<Vec<u8>, String> {
+    let hex = String::from_utf8_lossy(stdout);
+    let hex = hex.trim();
+    if !hex.starts_with("0061736d") {
+        return Err(format!("canonc rejected it: {hex}"));
+    }
+    Ok((0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex pair"))
+        .collect())
 }
 
 /// Where a componentized program's output starts and ends on the child
@@ -306,4 +311,130 @@ fn canonc_runs_the_runtime_programs_it_accepts() {
         "canonc accepts {accepted} of {} runtime programs, fewer than {RUNTIME_PROGRAMS_ACCEPTED}",
         programs.len()
     );
+}
+
+/// `canonc` also builds `Request => Response` handlers: each program under
+/// `tests/canonc/http/` is served twice, by the reference (`canon run
+/// --addr`) and by `canonc`'s module made a component, and one request must
+/// get the same status, headers and body from both.
+#[test]
+fn canonc_serves_what_the_reference_serves() {
+    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    dir.push("tests/canonc/http");
+    let mut handlers: Vec<PathBuf> = fs::read_dir(&dir)
+        .expect("tests/canonc/http exists")
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("can"))
+        .collect();
+    handlers.sort();
+    let mut disagreements = vec![];
+    for (k, path) in handlers.iter().enumerate() {
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        let loaded = canon::loader::load_module(path).expect("load the handler");
+        let whole = scratch(&format!("http-{name}.whole.can"));
+        fs::write(&whole, canon::checker::reachable_source(&loaded))
+            .expect("write the whole source");
+        let out = canon()
+            .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
+            .output()
+            .expect("canon run canonc");
+        let component = core_of(&out.stdout).and_then(|core| {
+            wit_component::ComponentEncoder::default()
+                .validate(true)
+                .module(&core)
+                .and_then(|e| e.encode())
+                .map_err(|e| format!("canonc's module is not a component: {e:?}"))
+        });
+        let component = match component {
+            Ok(c) => c,
+            Err(e) => {
+                disagreements.push(format!("{name}: {e}"));
+                continue;
+            }
+        };
+        let wasm = scratch(&format!("http-{name}.wasm"));
+        fs::write(&wasm, component).expect("write the component");
+        let port = 38600 + 2 * k as u16;
+        let reference = format!("127.0.0.1:{port}");
+        let ours = format!("127.0.0.1:{}", port + 1);
+        let mut servers = [
+            canon()
+                .arg("run")
+                .arg(path)
+                .args(["--addr", &reference])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .expect("serve the reference"),
+            Command::new(std::env::current_exe().expect("this test binary"))
+                .args(["--exact", "serve_the_component_named_in_the_environment"])
+                .env("CANONC_HANDLER", &wasm)
+                .env("CANONC_ADDR", &ours)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .expect("serve canonc's component"),
+        ];
+        let answers = [answer(&reference), answer(&ours)];
+        for server in &mut servers {
+            let _ = server.kill();
+            let _ = server.wait();
+        }
+        if answers[0] != answers[1] {
+            disagreements.push(format!(
+                "{name}: the reference answers {:?}, canonc {:?}",
+                answers[0], answers[1]
+            ));
+        }
+    }
+    assert!(
+        disagreements.is_empty(),
+        "canonc serves differently:\n{}",
+        disagreements.join("\n")
+    );
+}
+
+/// The response to a `POST /items?q=1` carrying an `x-name` header and
+/// a body, without its `date` header, once the server listens.
+fn answer(addr: &str) -> Result<String, String> {
+    use std::io::{Read, Write};
+    let start = std::time::Instant::now();
+    let mut stream = loop {
+        match std::net::TcpStream::connect(addr) {
+            Ok(s) => break s,
+            Err(_) if start.elapsed() < std::time::Duration::from_secs(20) => {
+                std::thread::sleep(std::time::Duration::from_millis(100))
+            }
+            Err(e) => return Err(format!("{addr} never listened: {e}")),
+        }
+    };
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_secs(10)))
+        .map_err(|e| e.to_string())?;
+    stream
+        .write_all(b"POST /items?q=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nx-name: ada\r\ncontent-length: 5\r\n\r\nhello")
+        .map_err(|e| e.to_string())?;
+    let mut response = String::new();
+    stream
+        .read_to_string(&mut response)
+        .map_err(|e| e.to_string())?;
+    Ok(response
+        .lines()
+        .filter(|line| !line.starts_with("date:"))
+        .collect::<Vec<_>>()
+        .join("\n"))
+}
+
+/// The child half of `canonc_serves_what_the_reference_serves`: serves the
+/// component the variable names. Nothing to do in an ordinary run.
+#[test]
+fn serve_the_component_named_in_the_environment() {
+    let (Ok(path), Ok(addr)) = (
+        std::env::var("CANONC_HANDLER"),
+        std::env::var("CANONC_ADDR"),
+    ) else {
+        return;
+    };
+    let bytes = fs::read(path).expect("read the component");
+    canon::runtime::serve_component(&bytes, addr.parse().expect("an address"), None);
 }
