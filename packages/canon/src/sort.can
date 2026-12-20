@@ -1,0 +1,50 @@
+After<T> = List<T>
+
+Before<T> = List<T>
+
+Inserted<T> = List<T>
+
+Placed<T> = T
+
+Sort<T> = Sorted<T>
+
+Sorted<T> = List<T>
+
+<T: Ord>(Placed<T> * Sorted<T>) => After<T> {
+    Sorted
+        -> Folded(
+            List()
+            * (List<T> * T) => List<T> {
+                T -> Ord(Placed) -> (
+                    * Equal { List }
+                    * Greater { List -> Append(T) }
+                    * Less { List }
+                )
+            }
+        )
+}
+
+<T: Ord>(Placed<T> * Sorted<T>) => Before<T> {
+    Sorted
+        -> Folded(
+            List()
+            * (List<T> * T) => List<T> {
+                T -> Ord(Placed) -> (
+                    * Equal { List -> Append(T) }
+                    * Greater { List }
+                    * Less { List -> Append(T) }
+                )
+            }
+        )
+}
+
+<T: Ord>(Placed<T> * Sorted<T>) => Inserted<T> {
+    Sorted
+        -> Before(Placed)
+        -> Append(Placed)
+        -> Joined(Sorted -> After(Placed))
+}
+
+<T: Ord>(List<T>) => Sort<T> {
+    List -> Folded(List() * (List<T> * T) => List<T> { List -> Sorted -> Inserted(T -> Placed) })
+}

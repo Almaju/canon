@@ -1,0 +1,21 @@
+Shown = String
+
+SortOrdersIntsAscending = TestResult
+
+Unit => SortOrdersIntsAscending {
+    List(3 * 1 * 2 * 1)
+        -> Sort
+        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> Eq("1 1 2 3 ")
+        -> TestResult
+}
+
+SortOrdersStringsAscending = TestResult
+
+Unit => SortOrdersStringsAscending {
+    List("pear" * "apple" * "fig")
+        -> Sort
+        -> Folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` })
+        -> Eq("apple fig pear ")
+        -> TestResult
+}

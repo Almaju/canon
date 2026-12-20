@@ -9,8 +9,9 @@ Listed = Files * Folders
 Folder * ReadDirectory => Files {
     ReadDirectory
         -> Split(Separator("/"))
-        -> Sort
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("5") })
+        -> Lines
+        -> Sort
         -> List(
             (String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` }
         )
@@ -19,8 +20,9 @@ Folder * ReadDirectory => Files {
 Folder * ReadDirectory => Folders {
     ReadDirectory
         -> Split(Separator("/"))
-        -> Sort
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("2") })
+        -> Lines
+        -> Sort
         -> List(
             (String) => Folder {
                 `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}`
