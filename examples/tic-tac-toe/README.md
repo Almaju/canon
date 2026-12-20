@@ -17,9 +17,10 @@ answers with O at once, **Play again** resets.
 ## What it demonstrates
 
 - **A game is a fold.** The whole state is a `Board`, a list of nine
-  `Mark`s (`Blank + O + X`); a click is the message `Play:5`; `update`
-  places the X with `ReplacedAt`, then the computer's O, and `view`
-  redraws. No mutation anywhere.
+  `Mark`s (`Blank + O + X`); a click is the message `Play(5)`, one
+  variant of `Message = Play + Reset`, which the host delivers as JSON;
+  `update` places the X with `ReplacedAt`, then the computer's O, and
+  `view` redraws. No mutation anywhere.
 - **Packages in the browser.** `deps/almaju/ui@…`, `deps/almaju/lists@…`
   and `deps/almaju/prng@…` are vendored with `canon add` from
   canon-packages; the compiled bundle imports nothing but the print stubs.

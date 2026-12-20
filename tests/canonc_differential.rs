@@ -493,14 +493,21 @@ fn canonc_renders_what_the_reference_renders() {
             "markdown-web",
             "main.can",
             "markdown-web.wasm",
-            &["", "Show:guide", "Show:intro", "Show:nope"],
+            &["", r#""guide""#, r#""intro""#, r#""nope""#, "Show:guide"],
         ),
         (
             "tic-tac-toe",
             "game.can",
             "tic-tac-toe.wasm",
             &[
-                "", "Play:1", "Play:5", "Play:2", "Play:9", "Play:3", "Play:x", "Reset",
+                "",
+                r#"{"play":1}"#,
+                r#"{"play":5}"#,
+                r#"{"play":2}"#,
+                r#"{"play":9}"#,
+                r#"{"play":3}"#,
+                r#"{"play":"x"}"#,
+                r#""reset""#,
             ],
         ),
         (
