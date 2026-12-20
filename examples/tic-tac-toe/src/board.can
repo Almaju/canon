@@ -1,1 +1,1 @@
-Board = String
+Board = List<Mark>

@@ -1,20 +1,11 @@
 Filled = Bool
 
-Line = String
+Line = List<Square>
 
 Line * Board * Piece => Filled {
-    Line -> ByteAt(1) -> (
-        * None { True() }
-        * Some<Byte> {
-            Checked(0)
-                -> Matches(Piece -> Pattern * Byte -> Difference(48) -> Position * Board)
-                -> And(
-                    Line
-                        -> Substring(From(2) * Line -> Length -> To)
-                        -> Line
-                        -> Filled(Board * Piece)
-                )
-                -> Filled
-        }
-    )
+    Line
+        -> Filter((Square) => Bool { Square -> Piece(Board) -> Eq(Piece) })
+        -> Length
+        -> Eq(3)
+        -> Filled
 }

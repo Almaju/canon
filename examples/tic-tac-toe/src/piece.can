@@ -1,1 +1,16 @@
 Piece = String
+
+Mark => Piece {
+    Mark -> (
+        * Blank { "." }
+        * O { "O" }
+        * X { "X" }
+    )
+}
+
+Square * Board => Piece {
+    Board -> At(Square) -> (
+        * None { "" }
+        * Some<Mark> { Mark -> Piece }
+    )
+}

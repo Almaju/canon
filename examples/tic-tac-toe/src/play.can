@@ -1,16 +1,13 @@
-Play = Int
+ReplacedAt <- lists
+
+Play = Square
 
 Board * Play => Board {
     Board -> Over -> (
         * False {
-            Board -> ByteAt(Play) -> (
-                * None { Board }
-                * Some<Byte> {
-                    Byte -> Eq(46) -> (
-                        * False { Board }
-                        * True { Board -> Place(Piece("X") * Play -> Square) -> Reply }
-                    )
-                }
+            Play -> Square -> Piece(Board) -> Eq(".") -> (
+                * False { Board }
+                * True { Board -> ReplacedAt(Play -> Position * X()) -> Board -> Reply }
             )
         }
         * True { Board }
