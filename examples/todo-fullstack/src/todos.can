@@ -1,3 +1,5 @@
+RemovedAt * ReplacedAt <- lists
+
 Add = String
 
 Clear = Unit
@@ -40,37 +42,18 @@ Todos * Clear => Todos {
 }
 
 Todos * Delete => Todos {
-    Todos -> First -> (
-        * None { Todos }
-        * Some<Todo> {
-            Delete -> Eq(1) -> (
-                * False {
-                    List(Todo)
-                        -> Joined(Todos -> Skip(1) -> Todos -> Delete(Delete -> Difference(1)))
-                        -> Todos
-                }
-                * True { Todos -> Skip(1) -> Todos }
-            )
-        }
-    )
+    Todos
+        -> RemovedAt(Delete -> Position)
+        -> Todos
 }
 
 Todos * Toggle => Todos {
-    Todos -> First -> (
+    Todos -> At(Toggle) -> (
         * None { Todos }
         * Some<Todo> {
-            Toggle -> Eq(1) -> (
-                * False {
-                    List(Todo)
-                        -> Joined(Todos -> Skip(1) -> Todos -> Toggle(Toggle -> Difference(1)))
-                        -> Todos
-                }
-                * True {
-                    List(Todo.Done -> Not -> Done -> Todo(Todo.Title))
-                        -> Joined(Todos -> Skip(1))
-                        -> Todos
-                }
-            )
+            Todos
+                -> ReplacedAt(Toggle -> Position * Todo.Done -> Not -> Done -> Todo(Todo.Title))
+                -> Todos
         }
     )
 }
