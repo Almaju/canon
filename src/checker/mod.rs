@@ -4681,8 +4681,9 @@ fn list_elem_type(expr: &Expr, symbols: &SymbolTable) -> Option<String> {
                     }) => Some(name.clone()),
                     _ => None,
                 },
-                "take" | "skip" | "reverse" | "sort" | "append" | "concat" | "Filter"
-                | "Stream" => list_elem_type(receiver, symbols),
+                "take" | "skip" | "sort" | "append" | "concat" | "Filter" | "Stream" => {
+                    list_elem_type(receiver, symbols)
+                }
                 "unfold" => {
                     let seed = expr_type_name_in_scope(receiver, symbols);
                     unfold_step(args.first()?, &seed, symbols).map(|(chunk, _)| chunk)
@@ -5453,7 +5454,6 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
                 | ("fold", 2)
                 | ("take", 1)
                 | ("skip", 1)
-                | ("reverse", 0)
                 | ("sort", 0)
                 | ("append", 1)
                 | ("concat", 1)
@@ -6257,7 +6257,7 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "byteAt") => "Option".to_string(),
         ("String", "eq" | "lt") => "Bool".to_string(),
         ("List", "length") => "Int".to_string(),
-        ("List", "take" | "skip" | "reverse" | "sort") => "List".to_string(),
+        ("List", "take" | "skip" | "sort") => "List".to_string(),
         ("List", "first") => "Option".to_string(),
         ("List", "get") => "Option".to_string(),
         ("List", "append" | "concat") => "List".to_string(),

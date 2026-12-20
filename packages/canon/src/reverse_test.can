@@ -1,0 +1,20 @@
+ReverseOfAnEmptyListIsEmpty = TestResult
+
+Unit => ReverseOfAnEmptyListIsEmpty {
+    List(1)
+        -> Skip(1)
+        -> Reverse
+        -> Length
+        -> Eq(0)
+        -> TestResult
+}
+
+ReverseTurnsAListBackToFront = TestResult
+
+Unit => ReverseTurnsAListBackToFront {
+    List(1 * 2 * 3)
+        -> Reverse
+        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> Eq("3 2 1 ")
+        -> TestResult
+}
