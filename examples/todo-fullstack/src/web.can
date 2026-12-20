@@ -1,14 +1,18 @@
-Button * Div * Endpoint * Form * Input * Placeholder * Ul <- ui
+Button * Div * Endpoint * Form * Href * Input * NavLink * P * Placeholder * Ul <- ui
 
 AddForm = Form
 
 ClearButton = Button
 
-Init = Todos
+Filters = P
+
+Init = Model
 
 LoadButton = Button
 
 Prefix = String
+
+Updated = Todos
 
 Unit => AddForm {
     Msg("Add:") -> Form(Placeholder("What needs doing?") -> Input -> String)
@@ -18,25 +22,49 @@ Unit => ClearButton {
     Msg("Clear") -> Button("Clear completed")
 }
 
-Todos => Html {
-    Div(`<h1>Canon Todos</h1>{AddForm() -> String}{1 -> RenderedItems(Todos) -> Ul}{
-        ClearButton() -> String
-    }{LoadButton() -> String}`)
+Unit => Filters {
+    P(`{Href("/") -> NavLink(Msg("Path:") * "All")} · {
+        Href("/actives") -> NavLink(Msg("Path:") * "Active")
+    } · {Href("/faites") -> NavLink(Msg("Path:") * "Done")}`)
+}
+
+Model => Html {
+    Div(`<h1>Canon Todos</h1>{AddForm() -> String}{Filters() -> String}{
+        1
+            -> RenderedItems(Model.Shown * Model.Todos)
+            -> Ul
+    }{ClearButton() -> String}{LoadButton() -> String}`)
 }
 
 Unit => Init {
-    List(
-        False() -> Todo(Title("build the canon frontend"))
-        * False() -> Todo(Title("check the canon backend"))
-    )
-        -> Todos
+    All()
+        -> Model(
+            List(
+                False() -> Todo(Title("build the canon frontend"))
+                * False() -> Todo(Title("check the canon backend"))
+            )
+                -> Todos
+        )
 }
 
 Unit => LoadButton {
     Endpoint("/todos") -> Button(Msg("Load:") * "Load todos from the server")
 }
 
-Todos * Msg => Todos {
+Model * Msg => Model {
+    Msg -> Substring(From(1) * To(4)) -> Prefix -> (
+        * "Path" {
+            Msg
+                -> Substring(From(6) * Msg -> Length -> To)
+                -> Path
+                -> Shown
+                -> Model(Model.Todos)
+        }
+        * Prefix { Model.Shown -> Model(Model.Todos -> Updated(Msg)) }
+    )
+}
+
+Msg * Todos => Updated {
     Msg -> Substring(From(1) * To(4)) -> Prefix -> (
         * "Add:" { Todos -> Add(Msg -> Substring(From(5) * Msg -> Length -> To)) }
         * "Clea" { Todos -> Clear }

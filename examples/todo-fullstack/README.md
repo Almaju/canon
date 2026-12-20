@@ -10,7 +10,9 @@ canon run examples/todo-fullstack
 ```
 
 Open <http://127.0.0.1:8080>: add todos through the form, toggle and
-remove them, clear the completed ones, then press **“Load todos from
+remove them, clear the completed ones, filter them with **All · Active · Done**
+(the address follows: `/`, `/actives`, `/faites`, Back and Forward
+included, with no reload), then press **“Load todos from
 the server”** — the button fetches `/todos` from the Canon backend *on
 the same origin* and the frontend decodes it with the same shared code
 that produced it. The list persists across reloads via `localStorage`,
@@ -33,7 +35,8 @@ both artifacts into `build/`.
 | `src/line.can` | **Shared.** One todo line: the `Flipped` toggle and the `<li>` renderer with its `Toggle:`/`Delete:` message buttons. |
 | `src/title.can` | **Shared.** The `Title` newtype. |
 | `src/seeded.can` | **Shared.** The seed list the server serves. |
-| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Todos` as the model. Messages are prefix-parsed strings (`Add:`, `Clear`, `Toggle:N`, `Delete:N`, `Load:payload`). |
+| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`). Messages are prefix-parsed strings (`Add:`, `Clear`, `Toggle:N`, `Delete:N`, `Load:payload`, and `Path:/…` from the `NavLink` filters). |
+| `src/model.can`, `src/shown.can`, `src/path.can`, `src/kept.can` | **Frontend.** The filter: `Shown` read off the address, and which todos it keeps. |
 | `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list in the shared encoding. |
 
 ## What it demonstrates

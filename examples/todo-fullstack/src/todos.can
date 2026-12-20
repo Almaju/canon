@@ -16,15 +16,14 @@ Todos = List<Todo>
 
 Toggle = Int
 
-Int * Todos => RenderedItems {
+Int * Shown * Todos => RenderedItems {
     Todos -> First -> (
         * None { Html("") }
         * Some<Todo> {
-            Int
-                -> RenderedItem(Todo)
-                -> String
-                -> Joined(Int -> Sum(1) -> RenderedItems(Todos -> Skip(1) -> Todos) -> String)
-                -> Html
+            Todo -> Kept(Shown) -> Bool -> (
+                * False => String { "" }
+                * True => String { Int -> RenderedItem(Todo) -> String }
+            ) -> Joined(Int -> Sum(1) -> RenderedItems(Shown * Todos -> Skip(1) -> Todos) -> String) -> Html
         }
     )
 }
