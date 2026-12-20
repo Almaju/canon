@@ -389,7 +389,8 @@ pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
 ///   - **view** — `Model => Html`: renders the model.
 ///   - **init** — `Unit => Init` where `Init = Model`: the initial model.
 ///   - **update** — `Model * Msg => Model`: the model's command for the
-///     stdlib `Msg`, the message the host delivers. `Init` is a
+///     stdlib `Msg`, the message the host delivers — or for `Json`, the
+///     message as JSON (see `web_message_reader`). `Init` is a
 ///     model-alias marker newtype that gives `init` a constructor key of
 ///     its own (it would otherwise be the model's nullary constructor).
 ///
@@ -495,10 +496,42 @@ pub fn message_shape(func: &FunctionDef) -> Option<(String, String)> {
 /// user type (excluding primitive receivers filters out stdlib `Escaped`,
 /// which converts `Html`/`Int`/`String` to `Html`). From the model,
 /// `init` is the unique nullary constructor whose result aliases the
-/// model, and `update` the model's command for `Msg` — `Model * Msg =>
-/// Model`, the message the host delivers. Returns `None` unless all
-/// three resolve uniquely.
+/// model, and `update` the model's command for `Msg` or `Json` —
+/// `Model * Msg => Model`, the message the host delivers. Returns `None`
+/// unless all three resolve uniquely.
 pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
+    web_entry_by(items, |message| matches!(message, "Msg" | "Json"))
+}
+
+/// The web app whose update takes a message type of its own: `Model *
+/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), read
+/// from the JSON the host delivers. The loader writes the update the host
+/// calls, `Model * Json => Model`, which reads the `Message` and applies
+/// it, leaving the model as it was when the JSON is no `Message`.
+pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
+    if find_web_entry(items).is_some() {
+        return None;
+    }
+    let unions: HashSet<&str> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if matches!(td.body, TypeExpr::Union { .. }) => {
+                Some(td.name.name.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    let entry = web_entry_by(items, |message| unions.contains(message))?;
+    let (model, message) = (entry.model, entry.update);
+    let source = format!(
+        "{model} * Json => {model} {{\n    Json -> {message} -> (\n        \
+         * Err<MalformedJson> {{ {model} }}\n        \
+         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )\n}}\n"
+    );
+    Some((model, source))
+}
+
+fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
     use std::collections::HashMap;
 
     // Newtype alias map (`X = Y`) for resolving marker types to the model.
@@ -599,7 +632,7 @@ pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
             .iter()
             .filter(|f| aliases(&f.return_ty, &model))
             .filter_map(|f| message_shape(f))
-            .filter(|(receiver, message)| *receiver == model && message == "Msg")
+            .filter(|(receiver, message)| *receiver == model && accepts(message))
             .collect();
         let [(_, msg)] = updates.as_slice() else {
             continue;
@@ -904,7 +937,6 @@ const BUILTIN_ALIASES: &[(&str, &str)] = &[
     ("Folded", "fold"),
     ("Take", "take"),
     ("Skip", "skip"),
-    ("Sort", "sort"),
     ("First", "first"),
     ("At", "get"),
     ("Append", "append"),

@@ -1,0 +1,6 @@
+{"delete":3}
+"clear"
+{"add":"milk \"2%\""}
+"clear"
+{"rename":{"name":"bread","place":2}}
+no Message is {"remove":1}

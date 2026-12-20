@@ -497,14 +497,21 @@ fn canonc_renders_what_the_reference_renders() {
             "markdown-web",
             "main.can",
             "markdown-web.wasm",
-            &["", "Show:guide", "Show:intro", "Show:nope"],
+            &["", r#""guide""#, r#""intro""#, r#""nope""#, "Show:guide"],
         ),
         (
             "tic-tac-toe",
             "game.can",
             "tic-tac-toe.wasm",
             &[
-                "", "Play:1", "Play:5", "Play:2", "Play:9", "Play:3", "Play:x", "Reset",
+                "",
+                r#"{"play":1}"#,
+                r#"{"play":5}"#,
+                r#"{"play":2}"#,
+                r#"{"play":9}"#,
+                r#"{"play":3}"#,
+                r#"{"play":"x"}"#,
+                r#""reset""#,
             ],
         ),
         (
@@ -513,15 +520,15 @@ fn canonc_renders_what_the_reference_renders() {
             "todo-fullstack.wasm",
             &[
                 "",
-                "Add:milk",
-                "Add:eggs",
-                "Toggle:1",
-                "Path:/faites",
-                "Path:/actives",
-                "Delete:2",
-                "Path:/",
-                r#"Load:[{"done":true,"id":7,"title":"x"}]"#,
-                "Clear",
+                r#"{"add":"milk"}"#,
+                r#"{"add":"eggs"}"#,
+                r#"{"toggle":1}"#,
+                r#"{"path":"/faites"}"#,
+                r#"{"path":"/actives"}"#,
+                r#"{"delete":2}"#,
+                r#"{"path":"/"}"#,
+                r#"{"load":"[{\"done\":true,\"title\":\"x\"}]"}"#,
+                r#""clear""#,
             ],
         ),
     ];
@@ -610,6 +617,7 @@ fn rendered(bytes: &[u8], messages: &[&str]) -> Result<Vec<String>, String> {
         .map_err(|e| format!("init: {e}"))?;
     let update = instance
         .get_typed_func::<(i64, i32, i32), i64>(&mut store, "update")
+        .or_else(|_| instance.get_typed_func::<(i64, i32, i32), i64>(&mut store, "update-json"))
         .map_err(|e| format!("update: {e}"))?;
     let view = instance
         .get_typed_func::<i64, (i32, i32)>(&mut store, "view")

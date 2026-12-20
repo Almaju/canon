@@ -1,0 +1,44 @@
+Add = String
+
+Clear = Unit
+
+Delete = Int
+
+Unit => Program {
+    Delete(3)
+        -> Message
+        -> Encoded
+        -> Print
+    Clear()
+        -> Message
+        -> Encoded
+        -> Print
+    {"add":"milk \"2%\""}
+        -> Message?
+        -> Encoded
+        -> Print
+    Json("\"clear\"")?
+        -> Message?
+        -> Encoded
+        -> Print
+    {"rename":{"name":"bread","place":2}}
+        -> Message?
+        -> Encoded
+        -> Print
+    {"remove":1} -> Message -> (
+        * Err<MalformedJson> => Unit { MalformedJson -> Print }
+        * Ok<Message> => Unit { "read" -> Print }
+    )
+    Ok()
+}
+
+Message = Add
+  + Clear
+  + Delete
+  + Rename
+
+Name = String
+
+Place = Int
+
+Rename = Name * Place

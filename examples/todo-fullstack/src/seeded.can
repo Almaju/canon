@@ -1,4 +1,4 @@
-Seeded = Wire
+Seeded = Encoded
 
 Unit => Seeded {
     List(
@@ -6,5 +6,5 @@ Unit => Seeded {
         * False() -> Todo(Title("write a todo of your own"))
     )
         -> Todos
-        -> Wire
+        -> Encoded
 }

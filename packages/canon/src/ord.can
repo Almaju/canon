@@ -2,6 +2,18 @@ Ord = Equal
   + Greater
   + Less
 
+Float^2 => Ord {
+    Float.1 -> Lt(Float.2) -> (
+        * False {
+            Float.1 -> Eq(Float.2) -> (
+                * False { Greater() }
+                * True { Equal() }
+            )
+        }
+        * True { Less() }
+    )
+}
+
 Int^2 => Ord {
     Int.1 -> Lt(Int.2) -> (
         * False {
