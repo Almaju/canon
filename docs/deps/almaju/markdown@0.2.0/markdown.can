@@ -1,3 +1,5 @@
+Highlighted * Syntax <- highlight
+
 BodyCells = Frag
 
 BodyRows = Frag
@@ -176,7 +178,6 @@ Int * String => FenceBody {
                                             -> Difference(1)
                                             -> To
                                     )
-                                    -> Escaped
                             }\n{Int -> LineEnd(String) -> Sum(1) -> FenceBody(String)}`
                         }
                     )
@@ -782,6 +783,7 @@ Int * String => RenderedFence {
             -> LineEnd(String)
             -> Sum(1)
             -> FenceBody(String)
+            -> Highlighted(Int -> FenceInfo(String) -> Syntax)
     }</code></pre>{Int -> LineEnd(String) -> Sum(1) -> FenceEnd(String) -> RenderedBlocks(String)}`
 }
 

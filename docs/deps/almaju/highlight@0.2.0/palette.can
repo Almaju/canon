@@ -1,0 +1,5 @@
+Palette = Html
+
+Unit => Palette {
+    Html("<style>:root{--hl-comment:#6e7781;--hl-keyword:#cf222e;--hl-string:#0a3069;--hl-number:#0550ae;--hl-type:#953800;--hl-function:#8250df;--hl-property:#116329;--hl-variable:#953800;--hl-inserted:#116329;--hl-inserted-bg:#dafbe1;--hl-deleted:#82071e;--hl-deleted-bg:#ffebe9}@media (prefers-color-scheme:dark){:root{--hl-comment:#8b949e;--hl-keyword:#ff7b72;--hl-string:#a5d6ff;--hl-number:#79c0ff;--hl-type:#ffa657;--hl-function:#d2a8ff;--hl-property:#7ee787;--hl-variable:#ffa657;--hl-inserted:#aff5b4;--hl-inserted-bg:#033a16;--hl-deleted:#ffdcd7;--hl-deleted-bg:#67060c}}.hl-comment{color:var(--hl-comment);font-style:italic}.hl-keyword{color:var(--hl-keyword)}.hl-string{color:var(--hl-string)}.hl-number{color:var(--hl-number)}.hl-type{color:var(--hl-type)}.hl-function{color:var(--hl-function)}.hl-property{color:var(--hl-property)}.hl-variable{color:var(--hl-variable)}.hl-inserted{color:var(--hl-inserted);background:var(--hl-inserted-bg)}.hl-deleted{color:var(--hl-deleted);background:var(--hl-deleted-bg)}</style>")
+}
