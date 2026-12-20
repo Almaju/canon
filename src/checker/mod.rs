@@ -2024,7 +2024,7 @@ fn check_endomorphism_input(
     }
 }
 
-fn is_primitive_type_name(name: &str) -> bool {
+pub(crate) fn is_primitive_type_name(name: &str) -> bool {
     matches!(
         name,
         "Bool" | "Float" | "Int" | "String" | "Unit" | "Never" | "List" | "Option" | "Result"

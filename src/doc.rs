@@ -63,6 +63,8 @@ struct DeclDoc {
     /// Inputs, left to right. The first is what a call pipes in.
     inputs: Vec<TypeExpr>,
     return_ty: TypeExpr,
+    /// The declaration's type parameters (`K`, `V`), which name no type.
+    generics: Vec<String>,
     module: String,
     /// The body, as written, dedented: in a language without comments,
     /// the few lines that say what the constructor does.
@@ -427,6 +429,11 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
                     });
                     decls.push(DeclDoc {
                         body: body_source(&source, &f),
+                        generics: f
+                            .generic_params
+                            .iter()
+                            .map(|g| g.name.name.clone())
+                            .collect(),
                         inputs: decl_inputs(&f.params, f.receiver.as_ref().map(|r| &*r.name)),
                         name: f.name.name,
                         return_ty: f.return_ty,
@@ -889,6 +896,22 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
         Form::Definition,
     ));
     body.push_str(&decl_list(api, root, "Pipes into", &piped, Form::Call));
+    // A newtype passes wherever the type it names is taken: `Div = Html`
+    // pipes into what an `Html` does.
+    for alias in aliases(api, name) {
+        let via: Vec<&DeclDoc> = api
+            .decls
+            .iter()
+            .filter(|d| d.name != name && d.inputs.first().and_then(head) == Some(&alias))
+            .collect();
+        body.push_str(&decl_list(
+            api,
+            root,
+            &format!("Pipes into, as {alias}"),
+            &via,
+            Form::Call,
+        ));
+    }
     body.push_str(&decl_list(
         api,
         root,
@@ -938,6 +961,300 @@ fn references(ty: &TypeExpr, name: &str) -> bool {
             params, return_ty, ..
         } => params.iter().any(|p| references(p, name)) || references(return_ty, name),
     }
+}
+
+// ── Paths ───────────────────────────────────────────────────────────────────
+
+/// A map larger than this many types is a wall, not a picture: the
+/// prelude's index goes without one.
+const MAP_LIMIT: usize = 60;
+
+/// One arrow of the map: a constructor taking `from` to build `to`, or,
+/// `alias`, a newtype `from = to` passing wherever a `to` is taken.
+struct Edge {
+    from: String,
+    to: String,
+    alias: bool,
+    /// How the arrow is written, shown on hover.
+    titles: BTreeSet<String>,
+}
+
+/// The type a result names, its `Result`/`Option`/`Future` peeled.
+fn peeled(ty: &TypeExpr) -> Option<&str> {
+    match ty {
+        TypeExpr::Named { name, generics, .. }
+            if matches!(name.as_str(), "Future" | "Option" | "Result") =>
+        {
+            generics.first().and_then(peeled)
+        }
+        TypeExpr::Named { name, .. } => Some(name),
+        _ => None,
+    }
+}
+
+/// The newtypes `name` stands for, nearest first: `Div = Html` passes
+/// wherever an `Html` is taken. The chain stops at a primitive, which
+/// every scalar type erases to and which would say nothing.
+fn aliases(api: &Api, name: &str) -> Vec<String> {
+    let mut chain: Vec<String> = Vec::new();
+    let mut cur = name;
+    while let Some(next) = api
+        .types
+        .get(cur)
+        .and_then(|t| t.body.as_ref())
+        .and_then(|b| b.simple_name())
+        .filter(|n| {
+            !crate::checker::is_primitive_type_name(n)
+                && *n != name
+                && !chain.iter().any(|c| c == n)
+        })
+    {
+        chain.push(next.to_string());
+        cur = next;
+    }
+    chain
+}
+
+/// The package's paths, as columns of type names left to right and the
+/// arrows between them: where a program starts (a primitive, `Unit`, a
+/// type of another package, a newtype built from a literal), what the
+/// package's constructors build from it, and where it arrives (a type
+/// nothing in the package consumes). When the package has tests, a type
+/// built from the package's own types that no test names is plumbing
+/// (`TagEnd`, built from `Html` to place a class) and stays off the map:
+/// the tests are the package's public face.
+fn paths(api: &Api) -> Option<(Vec<Vec<String>>, Vec<Edge>)> {
+    let outside = |ty: &TypeExpr| peeled(ty).is_none_or(|n| !api.types.contains_key(n));
+    let built_from_outside = |t: &str| {
+        let made: Vec<&DeclDoc> = api
+            .decls
+            .iter()
+            .filter(|d| d.name == t && command_message(d).is_none())
+            .collect();
+        match api.types.get(t).and_then(|d| d.body.as_ref()) {
+            _ if !made.is_empty() => made.iter().all(|d| d.inputs.iter().all(outside)),
+            Some(TypeExpr::Product { fields, .. }) => fields.iter().all(outside),
+            Some(body) => outside(body),
+            None => false,
+        }
+    };
+    let mut shown: BTreeSet<String> = api
+        .types
+        .keys()
+        .filter(|t| {
+            api.examples.is_empty()
+                || built_from_outside(t)
+                || api.examples.iter().any(|e| e.mentions.contains(*t))
+        })
+        .cloned()
+        .collect();
+    shown.retain(|t| !is_tag(api, t));
+    for t in shown.clone() {
+        shown.extend(aliases(api, &t));
+    }
+
+    let mut edges: BTreeMap<(String, String, bool), BTreeSet<String>> = BTreeMap::new();
+    let mut arrow = |from: &str, to: &str, alias: bool, title: String| {
+        if from != to {
+            edges
+                .entry((from.to_string(), to.to_string(), alias))
+                .or_default()
+                .insert(title);
+        }
+    };
+    // A source the package does not declare (a primitive, another
+    // package's type) is drawn; one of its own types the map leaves out
+    // is plumbing, and so is the arrow from it.
+    let drawn = |t: &str| shown.contains(t) || !api.types.contains_key(t);
+    for d in &api.decls {
+        let Some(to) = peeled(&d.return_ty).filter(|t| shown.contains(*t)) else {
+            continue;
+        };
+        let call = call_form(d);
+        let inputs: Vec<&TypeExpr> = match command_message(d) {
+            Some(message) => vec![message],
+            None => d.inputs.iter().collect(),
+        };
+        if inputs.is_empty() {
+            arrow("Unit", to, false, call.clone());
+        }
+        for from in inputs.into_iter().filter_map(peeled) {
+            if drawn(from) && !d.generics.iter().any(|g| g == from) {
+                arrow(from, to, false, call.clone());
+            }
+        }
+    }
+    for t in &shown {
+        if let Some(to) = aliases(api, t).first() {
+            arrow(t, to, true, format!("{t} = {to}"));
+        }
+        // A product with no constructor of its own is built from its
+        // fields.
+        if let Some(TypeExpr::Product { fields, .. }) =
+            api.types.get(t).and_then(|d| d.body.as_ref())
+        {
+            if !api.decls.iter().any(|d| &d.name == t) {
+                for f in fields.iter().filter_map(peeled).filter(|f| drawn(f)) {
+                    arrow(
+                        f,
+                        t,
+                        false,
+                        emit_type_expr(api.types[t].body.as_ref().unwrap()),
+                    );
+                }
+            }
+        }
+    }
+
+    // A type no arrow reaches or leaves has no path to show.
+    let mut nodes: BTreeSet<String> = BTreeSet::new();
+    for (from, to, _) in edges.keys() {
+        nodes.insert(from.clone());
+        nodes.insert(to.clone());
+    }
+    if nodes.len() > MAP_LIMIT || edges.is_empty() {
+        return None;
+    }
+
+    // A cycle's closing arrow is left out, so the map reads left to
+    // right: a depth-first walk from the sources drops each arrow back
+    // into the path it is on.
+    let outgoing = |n: &str| -> Vec<&String> {
+        edges
+            .keys()
+            .filter(|(f, _, _)| f == n)
+            .map(|(_, t, _)| t)
+            .collect()
+    };
+    let has_incoming = |n: &str| edges.keys().any(|(_, t, _)| t == n);
+    let mut kept: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut done: BTreeSet<String> = BTreeSet::new();
+    let roots: Vec<&String> = nodes
+        .iter()
+        .filter(|n| !has_incoming(n))
+        .chain(nodes.iter().filter(|n| has_incoming(n)))
+        .collect();
+    for root in roots {
+        let mut stack: Vec<(String, usize)> = Vec::new();
+        if done.insert(root.clone()) {
+            stack.push((root.clone(), 0));
+        }
+        while let Some((n, i)) = stack.pop() {
+            let next = outgoing(&n);
+            if let Some(&to) = next.get(i) {
+                stack.push((n.clone(), i + 1));
+                if !stack.iter().any(|(s, _)| s == to) {
+                    kept.insert((n.clone(), to.clone()));
+                    if done.insert(to.clone()) {
+                        stack.push((to.clone(), 0));
+                    }
+                }
+            }
+        }
+    }
+
+    // Each type sits one column right of its furthest source; a type
+    // nothing consumes is an arrival, drawn in the last column.
+    let mut layer: BTreeMap<&String, usize> = nodes.iter().map(|n| (n, 0)).collect();
+    for _ in 0..nodes.len() {
+        for (from, to) in &kept {
+            let l = layer[from] + 1;
+            if layer[to] < l {
+                layer.insert(nodes.get(to).expect("a node"), l);
+            }
+        }
+    }
+    let last = layer.values().copied().max().unwrap_or(0);
+    let mut columns: Vec<Vec<String>> = vec![Vec::new(); last + 1];
+    for n in &nodes {
+        let sink = has_incoming(n) && !kept.iter().any(|(f, _)| f == n);
+        columns[if sink { last } else { layer[n] }].push(n.clone());
+    }
+    let edges = edges
+        .into_iter()
+        .filter(|((f, t, _), _)| kept.contains(&(f.clone(), t.clone())))
+        .map(|((from, to, alias), titles)| Edge {
+            from,
+            to,
+            alias,
+            titles,
+        })
+        .collect();
+    Some((columns, edges))
+}
+
+/// The paths as an SVG: one box per type, a link to its page when the
+/// package documents it, columns left to right, a constructor an arrow
+/// and a newtype a dashed one. Static: no script, the arrow's call form
+/// in its `<title>`.
+fn paths_svg(api: &Api, root: &str) -> String {
+    let Some((columns, edges)) = paths(api) else {
+        return String::new();
+    };
+    const ROW: usize = 30;
+    const BOX: usize = 22;
+    const GAP: usize = 96;
+    const TOP: usize = 28;
+    let width_of = |col: &Vec<String>| col.iter().map(|n| n.len()).max().unwrap_or(0) * 8 + 20;
+    let rows = columns.iter().map(Vec::len).max().unwrap_or(0);
+    let mut at: BTreeMap<&str, (usize, usize, usize)> = BTreeMap::new();
+    let mut x = 1;
+    for col in &columns {
+        let w = width_of(col);
+        let y0 = TOP + (rows - col.len()) * ROW / 2;
+        for (i, n) in col.iter().enumerate() {
+            at.insert(n, (x, y0 + i * ROW, w));
+        }
+        x += w + GAP;
+    }
+    let width = x - GAP + 1;
+    let height = TOP + rows * ROW;
+
+    let mut svg = format!(
+        "<div class=\"map\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" \
+         height=\"{height}\" viewBox=\"0 0 {width} {height}\" role=\"img\" \
+         aria-label=\"Paths between the types of {pkg}\">\n\
+         <defs><marker id=\"tip\" viewBox=\"0 0 8 8\" refX=\"8\" refY=\"4\" markerWidth=\"7\" \
+         markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\"/></marker></defs>\n\
+         <text class=\"head\" x=\"1\" y=\"14\">start from</text>\
+         <text class=\"head\" x=\"{right}\" y=\"14\" text-anchor=\"end\">arrive at</text>\n",
+        pkg = escape(&api.package),
+        right = width - 1,
+    );
+    for e in &edges {
+        let (fx, fy, fw) = at[e.from.as_str()];
+        let (tx, ty, _) = at[e.to.as_str()];
+        let (x1, y1, x2, y2) = (fx + fw, fy + BOX / 2, tx - 2, ty + BOX / 2);
+        let mid = (x1 + x2) / 2;
+        svg.push_str(&format!(
+            "<path class=\"{}\" d=\"M{x1},{y1} C{mid},{y1} {mid},{y2} {x2},{y2}\" \
+             marker-end=\"url(#tip)\"><title>{}</title></path>\n",
+            if e.alias { "edge alias" } else { "edge" },
+            escape(&e.titles.iter().cloned().collect::<Vec<_>>().join("\n"))
+        ));
+    }
+    for (n, &(x, y, w)) in &at {
+        let shape = format!(
+            "<rect x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{BOX}\" rx=\"5\"/>\
+             <text x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text>",
+            x + w / 2,
+            y + 15,
+            escape(n)
+        );
+        if api.types.contains_key(*n) {
+            svg.push_str(&format!(
+                "<a class=\"node\" href=\"{root}type/{n}.html\">{shape}</a>\n"
+            ));
+        } else {
+            svg.push_str(&format!("<g class=\"node ext\">{shape}</g>\n"));
+        }
+    }
+    svg.push_str("</svg></div>\n");
+    format!(
+        "<h2>Paths</h2>\n<p class=\"meta\">Where a program starts, what the package builds \
+         from it, and where it arrives. An arrow is a constructor; a dashed one, a newtype \
+         that passes where the type it names is taken.</p>\n{svg}"
+    )
 }
 
 fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
@@ -1040,6 +1357,7 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
         api.examples.len(),
         install(&api.package)
     );
+    body.push_str(&paths_svg(api, root));
 
     body.push_str("<h2>Types</h2>\n<ul class=\"types\">");
     for (name, doc) in &api.types {
@@ -1050,12 +1368,33 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
             "<a href=\"type/{name}.html\">{}</a>",
             escape(&type_head(name, &doc.params))
         );
-        let head = match &doc.body {
+        let line = match &doc.body {
             Some(ty) => format!(
                 "<code class=\"sig\">{link} = {}</code>",
                 linkify(&emit_type_expr(ty), api, root)
             ),
             None => link,
+        };
+        // How a program reaches the type, in call form: its
+        // constructors, or, for a message, the command it is piped as.
+        let mut calls: Vec<String> = api
+            .decls
+            .iter()
+            .filter(|d| match command_message(d) {
+                Some(message) => head(message) == Some(name),
+                None => &d.name == name,
+            })
+            .map(call_form)
+            .collect();
+        calls.sort();
+        calls.dedup();
+        let line = if calls.is_empty() {
+            line
+        } else {
+            format!(
+                "{line}<code class=\"sig calls\">{}</code>",
+                linkify(&calls.join("\n"), api, root)
+            )
         };
         let says: Vec<String> = api
             .examples
@@ -1072,7 +1411,7 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
             })
             .collect();
         body.push_str(&format!(
-            "<li>{head}{}</li>",
+            "<li>{line}{}</li>",
             if says.is_empty() {
                 String::new()
             } else {
@@ -1167,8 +1506,22 @@ h3.ex + .def { margin-top: .5em; }
 .types { list-style: none; margin: 0; padding: 0; }
 .types > li { padding: 10px 2px; border-top: 1px solid var(--line); }
 .types > li:first-child { border-top: 0; }
+.calls { display: block; color: var(--dim); margin: 2px 0 0 1.2rem; }
+.calls a { color: var(--body); }
 .examples { list-style: none; margin: 4px 0 0; padding: 0 0 0 1.2rem; font-size: 13.5px; }
 .examples li::before { content: "\2713  "; color: var(--dim); }
+.map { overflow-x: auto; margin: .8em 0 0; }
+.map svg { display: block; font: 12.5px var(--mono); }
+.map .head { fill: var(--dim); font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.map rect { fill: var(--panel); stroke: var(--line-hi); }
+.map .node text { fill: var(--fg); }
+.map a.node:hover rect { stroke: var(--accent); }
+.map .ext rect { fill: none; stroke-dasharray: 3 3; }
+.map .ext text { fill: var(--dim); }
+.map .edge { fill: none; stroke: var(--dim); stroke-opacity: .55; }
+.map .edge:hover { stroke: var(--accent); stroke-opacity: 1; }
+.map .alias { stroke-dasharray: 4 3; }
+.map marker path { fill: var(--dim); }
 
 @media (max-width: 52rem) {
   body { grid-template-columns: 1fr; }

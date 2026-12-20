@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 
 use canon::doc;
 
+mod common;
+
 fn std_src() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src")
 }
@@ -386,5 +388,45 @@ fn the_reference_explains_with_code() {
     assert!(
         segments.contains("id=\"SegmentsKeepOrder\""),
         "an example has no anchor"
+    );
+}
+
+/// A package's index draws its paths: where a program starts, what the
+/// package builds from it, where it arrives. Golden: the section is the
+/// picture, so the whole of it is the assertion.
+#[test]
+fn the_index_draws_the_paths_between_types() {
+    let out = tmpdir("paths");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let router = package_api("router", &root.join("tests/fixtures/packages/router/src"));
+    doc::render(&router, &out).expect("render");
+
+    let index = fs::read_to_string(out.join("index.html")).expect("index");
+    let start = index.find("<h2>Paths</h2>").expect("no paths section");
+    let end = index.find("<h2>Types</h2>").expect("no types section");
+    common::compare_or_update_golden(
+        &root.join("tests/fixtures/doc/router-paths.html"),
+        &index[start..end],
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        index.contains("<code class=\"sig calls\"><a href=\"type/RoutePath.html\">RoutePath</a> -&gt; <a href=\"type/Segments.html\">Segments</a>"),
+        "the index does not say how a type is reached:\n{index}"
+    );
+
+    // Past a few dozen types the picture is a wall: the prelude has none.
+    let prelude_out = tmpdir("paths_prelude");
+    doc::render(&api(), &prelude_out).expect("render");
+    let prelude = fs::read_to_string(prelude_out.join("index.html")).expect("prelude index");
+    assert!(
+        !prelude.contains("<h2>Paths</h2>"),
+        "the prelude draws a map"
+    );
+
+    // A newtype pipes into what the type it names does.
+    let encoded = fs::read_to_string(prelude_out.join("type/Encoded.html")).expect("Encoded page");
+    assert!(
+        encoded.contains("<h2>Pipes into, as Json</h2>"),
+        "`Encoded = Json` does not list what a Json pipes into"
     );
 }

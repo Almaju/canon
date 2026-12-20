@@ -1,0 +1,40 @@
+<h2>Paths</h2>
+<p class="meta">Where a program starts, what the package builds from it, and where it arrives. An arrow is a constructor; a dashed one, a newtype that passes where the type it names is taken.</p>
+<div class="map"><svg xmlns="http://www.w3.org/2000/svg" width="462" height="238" viewBox="0 0 462 238" role="img" aria-label="Paths between the types of router">
+<defs><marker id="tip" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z"/></marker></defs>
+<text class="head" x="1" y="14">start from</text><text class="head" x="461" y="14" text-anchor="end">arrive at</text>
+<path class="edge" d="M69,39 C116,39 116,54 163,54" marker-end="url(#tip)"><title>Html -&gt; HtmlResponse</title></path>
+<path class="edge alias" d="M281,54 C328,54 328,129 375,129" marker-end="url(#tip)"><title>HtmlResponse = Response</title></path>
+<path class="edge" d="M69,69 C116,69 116,84 163,84" marker-end="url(#tip)"><title>Json -&gt; JsonResponse</title></path>
+<path class="edge alias" d="M281,84 C328,84 328,129 375,129" marker-end="url(#tip)"><title>JsonResponse = Response</title></path>
+<path class="edge" d="M69,99 C222,99 222,99 375,99" marker-end="url(#tip)"><title>Pairs -&gt; Param(Key&lt;String&gt;)
+Query -&gt; Param(Key&lt;String&gt;)</title></path>
+<path class="edge alias" d="M281,114 C328,114 328,129 375,129" marker-end="url(#tip)"><title>NotFound = Response</title></path>
+<path class="edge" d="M69,129 C222,129 222,99 375,99" marker-end="url(#tip)"><title>Pairs -&gt; Param(Key&lt;String&gt;)</title></path>
+<path class="edge" d="M281,144 C328,144 328,99 375,99" marker-end="url(#tip)"><title>Query -&gt; Param(Key&lt;String&gt;)</title></path>
+<path class="edge" d="M281,174 C328,174 328,159 375,159" marker-end="url(#tip)"><title>RoutePath -&gt; Segments</title></path>
+<path class="edge" d="M69,159 C116,159 116,204 163,204" marker-end="url(#tip)"><title>Status -&gt; TextResponse(String)</title></path>
+<path class="edge" d="M69,189 C116,189 116,144 163,144" marker-end="url(#tip)"><title>String -&gt; Query</title></path>
+<path class="edge" d="M69,189 C116,189 116,174 163,174" marker-end="url(#tip)"><title>String -&gt; RoutePath</title></path>
+<path class="edge" d="M69,189 C222,189 222,159 375,159" marker-end="url(#tip)"><title>String -&gt; Segments</title></path>
+<path class="edge" d="M69,189 C116,189 116,204 163,204" marker-end="url(#tip)"><title>Status -&gt; TextResponse(String)
+String -&gt; TextResponse</title></path>
+<path class="edge alias" d="M281,204 C328,204 328,129 375,129" marker-end="url(#tip)"><title>TextResponse = Response</title></path>
+<path class="edge" d="M69,219 C116,219 116,114 163,114" marker-end="url(#tip)"><title>Unit -&gt; NotFound</title></path>
+<g class="node ext"><rect x="1" y="28" width="68" height="22" rx="5"/><text x="35" y="43" text-anchor="middle">Html</text></g>
+<a class="node" href="type/HtmlResponse.html"><rect x="165" y="43" width="116" height="22" rx="5"/><text x="223" y="58" text-anchor="middle">HtmlResponse</text></a>
+<g class="node ext"><rect x="1" y="58" width="68" height="22" rx="5"/><text x="35" y="73" text-anchor="middle">Json</text></g>
+<a class="node" href="type/JsonResponse.html"><rect x="165" y="73" width="116" height="22" rx="5"/><text x="223" y="88" text-anchor="middle">JsonResponse</text></a>
+<g class="node ext"><rect x="1" y="88" width="68" height="22" rx="5"/><text x="35" y="103" text-anchor="middle">Key</text></g>
+<a class="node" href="type/NotFound.html"><rect x="165" y="103" width="116" height="22" rx="5"/><text x="223" y="118" text-anchor="middle">NotFound</text></a>
+<a class="node" href="type/Pairs.html"><rect x="1" y="118" width="68" height="22" rx="5"/><text x="35" y="133" text-anchor="middle">Pairs</text></a>
+<a class="node" href="type/Param.html"><rect x="377" y="88" width="84" height="22" rx="5"/><text x="419" y="103" text-anchor="middle">Param</text></a>
+<a class="node" href="type/Query.html"><rect x="165" y="133" width="116" height="22" rx="5"/><text x="223" y="148" text-anchor="middle">Query</text></a>
+<g class="node ext"><rect x="377" y="118" width="84" height="22" rx="5"/><text x="419" y="133" text-anchor="middle">Response</text></g>
+<a class="node" href="type/RoutePath.html"><rect x="165" y="163" width="116" height="22" rx="5"/><text x="223" y="178" text-anchor="middle">RoutePath</text></a>
+<a class="node" href="type/Segments.html"><rect x="377" y="148" width="84" height="22" rx="5"/><text x="419" y="163" text-anchor="middle">Segments</text></a>
+<g class="node ext"><rect x="1" y="148" width="68" height="22" rx="5"/><text x="35" y="163" text-anchor="middle">Status</text></g>
+<g class="node ext"><rect x="1" y="178" width="68" height="22" rx="5"/><text x="35" y="193" text-anchor="middle">String</text></g>
+<a class="node" href="type/TextResponse.html"><rect x="165" y="193" width="116" height="22" rx="5"/><text x="223" y="208" text-anchor="middle">TextResponse</text></a>
+<g class="node ext"><rect x="1" y="208" width="68" height="22" rx="5"/><text x="35" y="223" text-anchor="middle">Unit</text></g>
+</svg></div>
