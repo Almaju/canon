@@ -394,7 +394,9 @@ fn build_state(args: &[&str]) -> State {
 /// `web` is the fullstack mode: when a web bundle is given, GET requests
 /// for the paths it owns (`/`, `/index.html`, `/canon-web.js`,
 /// `/<stem>.wasm`) are answered from memory and every other request
-/// dispatches to the guest — frontend and backend on one origin.
+/// dispatches to the guest — frontend and backend on one origin. A
+/// browser navigation (`Accept: text/html`) the guest answers `404`
+/// gets `index.html`, so a client-side route survives a reload.
 ///
 /// This blocks the calling thread until the listener is shut down
 /// (currently never — there's no graceful-shutdown wiring yet; killing
@@ -502,15 +504,28 @@ async fn serve_connection(
         let web = web.clone();
         async move {
             // Fullstack mode: the web bundle owns its four paths; the
-            // guest never sees them. Everything else is the backend's.
-            if let Some(assets) = &web {
-                if req.method() == http::Method::GET {
-                    if let Some((mime, body)) = assets.get(req.uri().path()) {
-                        return Ok(asset_response(mime, body));
-                    }
-                }
+            // guest never sees them. Everything else is the backend's,
+            // except a page navigation the backend has no answer for:
+            // it gets the shell, so the app routes the address itself.
+            let Some(assets) = web.filter(|_| req.method() == http::Method::GET) else {
+                return dispatch_request(service, store, req).await;
+            };
+            if let Some((mime, body)) = assets.get(req.uri().path()) {
+                return Ok(asset_response(mime, body));
             }
-            dispatch_request(service, store, req).await
+            let navigation = req
+                .headers()
+                .get(http::header::ACCEPT)
+                .and_then(|accept| accept.to_str().ok())
+                .is_some_and(|accept| accept.contains("text/html"));
+            let response = dispatch_request(service, store, req).await?;
+            match (navigation, response.status()) {
+                (true, http::StatusCode::NOT_FOUND) => {
+                    let (mime, body) = assets.get("/").expect("the bundle owns `/`");
+                    Ok(asset_response(mime, body))
+                }
+                _ => Ok(response),
+            }
         }
     });
 

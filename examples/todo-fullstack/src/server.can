@@ -1,24 +1,18 @@
-PlainText = Headers
-
-Unit => PlainText {
-    Headers().set("content-type" * "text/plain")
-}
+NotFound * TextResponse <- router
 
 Request => Response {
     Request.method() -> (
         * "GET" {
             Request.path() -> (
-                * None { Body("bad request") -> Response(Status(400) * PlainText()) }
+                * None { Status(400) -> TextResponse("bad request") }
                 * Some<String> {
                     String -> (
-                        * "/todos" {
-                            Status(200) -> Response(PlainText() * Seeded() -> String -> Body)
-                        }
-                        * String { Body("not found") -> Response(Status(404) * PlainText()) }
+                        * "/todos" { Seeded() -> String -> TextResponse }
+                        * String { NotFound() }
                     )
                 }
             )
         }
-        * String { Body("method not allowed") -> Response(Status(405) * PlainText()) }
+        * String { Status(405) -> TextResponse("method not allowed") }
     )
 }

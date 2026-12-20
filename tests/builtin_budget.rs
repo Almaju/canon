@@ -2,8 +2,7 @@
 //! (CLAUDE.md, `docs/src/spec/types-only.md`) admits one only for wasm
 //! numerics, linear-memory layout, canonical-ABI machinery or a host
 //! boundary; everything else is Canon in `packages/canon`. `REASONS` gives
-//! each name in `BUILTIN_ALIASES` (`src/ast.rs`) its reason, and
-//! `CouldBeCanon` marks the debt still to move into the prelude.
+//! each name in `BUILTIN_ALIASES` (`src/ast.rs`) its reason.
 
 use std::fs;
 use std::path::Path;
@@ -11,7 +10,6 @@ use std::path::Path;
 #[derive(Debug, PartialEq)]
 enum Reason {
     CanonicalAbi,
-    CouldBeCanon,
     HostBoundary,
     MemoryLayout,
     WasmNumerics,
@@ -42,8 +40,10 @@ const REASONS: &[(&str, Reason)] = &[
     ("Remainder", WasmNumerics),
     ("ShiftedLeft", WasmNumerics),
     ("ShiftedRight", WasmNumerics),
-    ("Skip", CouldBeCanon),
-    ("Sort", CouldBeCanon),
+    // A view n slots into the contiguous list, no copy. Written in Canon
+    // it copies the rest (O(n) a call), and canonc's `Skip(1)` recursions
+    // over its token lists then outgrow 4 GiB of linear memory.
+    ("Skip", MemoryLayout),
     ("Substring", MemoryLayout),
     ("Sum", WasmNumerics),
     ("Take", MemoryLayout),

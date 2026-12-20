@@ -13,7 +13,8 @@ Shown<T> = String
 }
 
 Unit => Program {
-    One(1.0)
+    List(1)
+        -> One
         -> Bag
         -> Shown
         -> Print

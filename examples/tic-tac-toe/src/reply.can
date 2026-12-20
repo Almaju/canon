@@ -1,3 +1,4 @@
+ReplacedAt <- lists
 Below * Bound * Next * Seed <- prng
 
 Reply = Unit
@@ -6,17 +7,21 @@ Board * Reply => Board {
     Board -> Over -> (
         * False {
             Board
-                -> Place(
-                    Piece("O")
-                    * Board
+                -> Free
+                -> At(
+                    Board
+                        -> Folded(
+                            ""
+                            * (Mark * String) => String { String -> Joined(Mark -> Piece) }
+                        )
                         -> Seed
                         -> Next
-                        -> Below(Board -> Free -> Bound)
+                        -> Below(Board -> Free -> Length -> Bound)
                         -> Sum(1)
-                        -> Nth
-                        -> Index(Board * Cursor(1))
-                        -> Square
-                )
+                ) -> (
+                * None { Board }
+                * Some<Square> { Board -> ReplacedAt(Square -> Position * O()) -> Board }
+            )
         }
         * True { Board }
     )

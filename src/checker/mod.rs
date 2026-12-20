@@ -4681,7 +4681,7 @@ fn list_elem_type(expr: &Expr, symbols: &SymbolTable) -> Option<String> {
                     }) => Some(name.clone()),
                     _ => None,
                 },
-                "take" | "skip" | "sort" | "append" | "concat" | "Filter" | "Stream" => {
+                "take" | "skip" | "append" | "concat" | "Filter" | "Stream" => {
                     list_elem_type(receiver, symbols)
                 }
                 "unfold" => {
@@ -4859,20 +4859,6 @@ fn check_builtin_args(
                     errors.push(CanonError::CheckError {
                         message: format!(
                             "`{method}` on `List<{elem}>`: a stream carries `String` chunks, so only a `List<String>` streams"
-                        ),
-                        span,
-                    });
-                }
-            }
-        }
-        ("List", "sort", []) => {
-            // The order is the element's own (`Lt`), which only scalars
-            // and strings have.
-            if let Some(elem) = list_elem_type(receiver, symbols) {
-                if scalar_primitive_root(symbols, &elem).is_none() {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "`{method}` orders by `Lt`, which `{elem}` has no; sort a list of `Int`, `Float`, or `String`"
                         ),
                         span,
                     });
@@ -5454,7 +5440,6 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
                 | ("fold", 2)
                 | ("take", 1)
                 | ("skip", 1)
-                | ("sort", 0)
                 | ("append", 1)
                 | ("concat", 1)
                 | ("Json", 0)
@@ -6257,7 +6242,7 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("String", "byteAt") => "Option".to_string(),
         ("String", "eq" | "lt") => "Bool".to_string(),
         ("List", "length") => "Int".to_string(),
-        ("List", "take" | "skip" | "sort") => "List".to_string(),
+        ("List", "take" | "skip") => "List".to_string(),
         ("List", "first") => "Option".to_string(),
         ("List", "get") => "Option".to_string(),
         ("List", "append" | "concat") => "List".to_string(),

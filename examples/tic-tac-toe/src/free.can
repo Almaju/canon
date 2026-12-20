@@ -1,8 +1,7 @@
-Free = Int
+Free = List<Square>
 
 Board => Free {
-    Board
-        -> Split(Separator("."))
-        -> Length
-        -> Difference(1)
+    Squares()
+        -> Filter((Square) => Bool { Square -> Piece(Board) -> Eq(".") })
+        -> Free
 }

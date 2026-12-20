@@ -80,8 +80,10 @@ the persisted log -- the next boot loads afresh.
 A `data-nav` link pushes its `href` onto the browser history. On boot
 and on Back/Forward the host sends the current path (and query) with
 the prefix of the first `data-nav` in the page, so the view follows
-the address bar; the server answers the app's page for each such
-path. Like the responses, these messages stay out of the persisted
+the address bar. So a reload or a shared link lands on the app too,
+`canon run` answers a navigation (`GET` with `Accept: text/html`)
+that no file -- nor, in a fullstack package, the handler -- answers
+(`404`) with the app's page. Like the responses, these messages stay out of the persisted
 log: the address carries them.
 
 The prelude provides `Escaped` (HTML-escapes user content); the
@@ -156,7 +158,8 @@ canon run examples/todo-fullstack     # http://127.0.0.1:8080
 ```
 
 The bundle owns `/`, `/index.html`, `/canon-web.js`, and the app's
-`.wasm`; every other request dispatches to the server component.
+`.wasm`; every other request dispatches to the server component, and
+a navigation it answers `404` gets the app's page.
 Frontend and backend share an origin, so a `data-fetch` URL is
 relative (`data-fetch="/todos"`) and CORS never comes up. `canon
 build` writes the bundle (named after the package) and the server's

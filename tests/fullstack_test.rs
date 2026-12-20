@@ -50,7 +50,15 @@ Model * Msg => Model {
     std::fs::write(
         src.join("http-side.can"),
         r#"Request => Response {
-    Body("api: ok") -> Response(Headers() * Status(200))
+    Request.path() -> (
+        * None { Body("missing") -> Response(Headers() * Status(404)) }
+        * Some<String> {
+            String -> (
+                * "/api" { Body("api: ok") -> Response(Headers() * Status(200)) }
+                * String { Body("missing") -> Response(Headers() * Status(404)) }
+            )
+        }
+    )
 }
 "#,
     )
@@ -132,6 +140,25 @@ Model * Msg => Model {
         "GET /api: expected the guest body, got:\n{response}"
     );
 
+    // A browser navigation the backend answers 404 gets the app's page,
+    // so a reload on a client-side route lands on the app; the same
+    // path fetched by code stays the backend's 404, and a navigation
+    // the backend answers keeps its answer.
+    for (path, accept, expected) in [
+        ("/done", "text/html,application/xhtml+xml", "canonWebStart"),
+        ("/done", "*/*", "missing"),
+        ("/api", "text/html", "api: ok"),
+    ] {
+        let response = get_accepting(&addr, path, accept).unwrap_or_else(|e| {
+            let _ = child.kill();
+            panic!("GET {path} failed: {e}");
+        });
+        assert!(
+            response.contains(expected),
+            "GET {path} (Accept: {accept}): expected {expected:?}, got:\n{response}"
+        );
+    }
+
     let _ = child.kill();
     let _ = child.wait();
     let _ = std::fs::remove_dir_all(&workdir);
@@ -175,11 +202,15 @@ fn conflicting_entries_are_an_error() {
 }
 
 fn get(addr: &str, path: &str) -> std::io::Result<String> {
+    get_accepting(addr, path, "*/*")
+}
+
+fn get_accepting(addr: &str, path: &str, accept: &str) -> std::io::Result<String> {
     let mut stream = TcpStream::connect(addr)?;
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
     write!(
         stream,
-        "GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: {addr}\r\nAccept: {accept}\r\nConnection: close\r\n\r\n"
     )?;
     stream.flush()?;
     let mut buf = Vec::new();
