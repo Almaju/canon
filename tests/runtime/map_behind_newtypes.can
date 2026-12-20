@@ -1,0 +1,28 @@
+Entity = Int
+
+Names = Map<Entity, String>
+
+Positions = Map<Int, Int>
+
+Speed = Int
+
+Entity => Positions {
+    Map<Int, Int>()
+        -> Positions
+        -> Insert(Entity.Int -> Key * Speed(2) -> Sum(1) -> Value)
+}
+
+Unit => Program {
+    Entity(4) -> Positions -> Value(4) -> (
+        * None => Unit { "none" -> Print }
+        * Some<Int> => Unit { Int -> String -> Print }
+    )
+    Map<Entity, String>()
+        -> Names
+        -> Insert(Entity(2) -> Key * Value("b"))
+        -> Insert(Entity(1) -> Key * Value("a"))
+        -> Values
+        -> Json
+        -> Print
+    Ok()
+}

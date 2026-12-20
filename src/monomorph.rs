@@ -466,9 +466,17 @@ impl Expander {
         let Some(head) = head_of(message).map(str::to_string) else {
             return;
         };
-        // A declared generic type's instantiation brings its family.
-        if head_of(value).is_some_and(|v| self.type_schemas.contains_key(v)) {
-            return;
+        // A declared generic type's instantiation brings its family,
+        // also behind a newtype (`Positions = Map<Int, Int>`).
+        let mut ty = self.structured(value);
+        for _ in 0..=self.aliases.len() {
+            if head_of(&ty).is_some_and(|v| self.type_schemas.contains_key(v)) {
+                return;
+            }
+            match self.unalias(&ty) {
+                Some(next) => ty = next,
+                None => break,
+            }
         }
         let mut found = None;
         for (surface, members) in &self.func_schemas {
@@ -923,10 +931,26 @@ impl Expander {
             let TypeExpr::Named { name: arg_name, .. } = arg else {
                 continue;
             };
-            if self
-                .constraint_impls
-                .contains(&(bound.clone(), arg_name.clone()))
-            {
+            // A newtype inherits its base's operations, bounds included:
+            // `Entity = Int` is `Ord` because `Int` is.
+            let mut cur = arg_name.as_str();
+            let mut satisfied = false;
+            for _ in 0..=self.aliases.len() {
+                if self
+                    .constraint_impls
+                    .contains(&(bound.clone(), cur.to_string()))
+                {
+                    satisfied = true;
+                    break;
+                }
+                match self.aliases.get(cur) {
+                    Some(TypeExpr::Named { name, generics, .. }) if generics.is_empty() => {
+                        cur = name
+                    }
+                    _ => break,
+                }
+            }
+            if satisfied {
                 continue;
             }
             if !reported.insert((bound.clone(), arg_name.clone())) {
@@ -1125,9 +1149,20 @@ impl Expander {
             Expr::MethodCall {
                 receiver, method, ..
             } => match method.name.as_str() {
+                // An inherited operation is the base's, result included:
+                // `Speed -> Sum(1)` is an `Int`.
                 "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
-                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" | "Joined" | "Append"
-                | "Skip" | "Take" => self.static_type(receiver),
+                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" => {
+                    let mut ty = self.static_type(receiver)?;
+                    for _ in 0..=self.aliases.len() {
+                        match self.unalias(&ty) {
+                            Some(base) => ty = base,
+                            None => break,
+                        }
+                    }
+                    Some(ty)
+                }
+                "Joined" | "Append" | "Skip" | "Take" => self.static_type(receiver),
                 name if head_of(&named(name, Vec::new()))
                     .is_some_and(|h| self.messages.contains(h)) =>
                 {
@@ -1167,6 +1202,13 @@ impl Expander {
                 receiver, field, ..
             } => {
                 let recv = self.static_type(receiver)?;
+                // A newtype's one component is named by its base
+                // (`Entity.Int` on `Entity = Int`).
+                if let Some(base) = self.unalias(&recv) {
+                    if head_of(&base) == Some(field.name.as_str()) {
+                        return Some(base);
+                    }
+                }
                 let TypeExpr::Product { fields, .. } = self.body_of(&recv)? else {
                     return None;
                 };
