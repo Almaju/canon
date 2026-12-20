@@ -36,22 +36,13 @@ always the type.
 
 ## Canonical Call Form
 
-A call applies one PascalCase name to an input product. The three
-spellings -- `Name(a * b)`, `a.Name(b)`, and `a -> Name(b)` -- denote the
-*same* call. The receiver is not privileged: it is one component of the
-input product like any other, and which component it is follows from its
-type (see [Commutative Calling](functions.md)), not from where it was
-written. Since the choice between them is discretionary, the compiler
-picks one canonical form and `canon check --fix` rewrites the rest to it,
-backstopped by the checker -- the same instrument that enforces
-alphabetical ordering.
+A call applies one PascalCase name to an input product. `Name(a * b)`,
+`a.Name(b)`, and `a -> Name(b)` denote the *same* call (the receiver is
+one component like any other -- [Commutative
+Calling](./functions.md#commutative-calling)), so `canon check --fix`
+rewrites them to one canonical form, backstopped by the checker.
 
-**Values flow through pipes; literals are born in the parens.**
-
-The pipe carries a value that already exists -- a parameter reference, a
-prior result. A scalar literal (string, int, float, backtick)
-springs into existence at the call site, so it rides inside the call
-instead of pretending to flow:
+**Values flow through pipes; literals are born in the parens:**
 
 ```text
 Greeting("hi")                    # not  "hi" -> Greeting
@@ -63,25 +54,18 @@ list -> Take(n)                  # computed values always pipe
 The full rule, case by case:
 
 - **A computed first input pipes**, and the rest ride in the parens:
-  `a -> Name(b)` reads as "apply `Name`, which already carries `b`, to
-  `a`" -- a partial application fed the flowing value. `B(A)` with a
-  computed `A` is never canonical: it becomes `A -> B`.
+  `B(A)` with a computed `A` becomes `A -> B`.
 - **A lone scalar literal never pipes into a construction** --
   `"hi" -> Greeting` is rewritten to `Greeting("hi")`, `42 -> Show` to
   `Show(42)`. A chain then *starts* with that construction and
   *continues* with `->`: `Path("./data.json") -> File -> Read? -> String`.
 - **Wrapping a literal in its own primitive constructor is ceremony** --
-  `Int(3)`, `String("foo")`, `Float(1.5)` unwrap to the
-  bare literal (which already desugars to exactly that construction),
-  the same way a hole-less backtick string collapses to a plain one.
+  `Int(3)`, `String("foo")`, `Float(1.5)` unwrap to the bare literal.
   Cross-kind construction (`String(42)` decimal rendering, `Int("42")`
   parsing) is a real conversion and stays.
 - **Builtins keep the pipe** -- `Sum`, `Print`, `Joined`, and the rest of
-  the compiler's builtin vocabulary are receiver-oriented machine
-  operations, not constructions; they have no prefix call form, so
-  `1 -> Sum(2)` and `"hello" -> Print` stay pipes. The set shrinks as
-  builtins migrate to stdlib newtypes (`Maximum(3 * 5)` already
-  constructs).
+  the [builtin vocabulary](../reference/builtins.md) have no prefix call
+  form, so `1 -> Sum(2)` and `"hello" -> Print` stay pipes.
 - **Zero-input calls stay prefix** -- `Now()`, `Map<String, Int>()`, `None()`.
 - **Lines hold 100 columns.** Past that, a chain breaks before each
   `->`, a call's arguments open onto their own lines, a lambda's body
@@ -102,32 +86,15 @@ The full rule, case by case:
       )
   ```
 
-  The same `* X` opens a dispatch arm, but the two never meet: arms are
-  read from the parenthesis that follows `->` directly, never from an
-  argument list. Without this, a product built from more than a few
-  components had no multi-line spelling at all -- the one place line
-  length was unbounded, which matters most where a model rebuild
-  restates every component and the semantic diff between two arms is a
-  single term.
-- **`List(...)` keeps its elements** -- a list is an ordered sequence, not
-  a subject-bearing call, so `List(1 * 2 * 3)` is left as written.
-- **Operand order is positional and never reordered.** The pipe receiver
-  is always the first operand (`0 -> Difference(5)` is -5), and literal
-  operands keep their written order. Where written order would decide a
-  binding -- two untagged values competing for slots that share an
-  underlying type -- the construction is a compile error requiring the
-  tags ([Types § Products](./types.md#products)), whether the slots are
-  a product type's fields (`Node`'s `Key` and `Value`) or a
-  constructor's input components (`Int * Width => Padded`, called as
-  `5 -> Padded(Width(4))`). Where order genuinely *is* the meaning, the
-  input is a repetition (`Int^2 => Gt`), which binds positionally and is
-  exempt. So reshuffling accepted operands never changes meaning. Only an
-  all-computed input list (where every operand carries its type
-  syntactically) is sorted for determinism before the first pipes.
-
-Because the spellings denote the same call, every rewrite is
-semantics-preserving: the compiler treats a piped call to a type
-constructor exactly as the prefix construction `Name(A * rest)`.
+  The same `* X` opens a dispatch arm only in the parenthesis that
+  follows `->` directly, never in an argument list.
+- **`List(...)` keeps its elements**: `List(1 * 2 * 3)` is left as
+  written.
+- **Operand order is never reordered** ([Ordering
+  Rules](./ordering.md#where-it-applies)): the pipe receiver is the first
+  operand (`0 -> Difference(5)` is -5) and literal operands keep their
+  written order. Only an all-computed input list, where every operand
+  carries its type syntactically, is sorted before the first pipes.
 
 ## Function Bodies
 
@@ -159,15 +126,10 @@ writer controls are the sequencing constructs:
 - **Pipeline stages** evaluate strictly left to right: in
   `a -> F(b) -> G`, each stage runs only after its input completes.
 
-Evaluation order *among sibling operands* of a single call or product
-construction is the **canonical order** -- deterministic, chosen by
-the compiler, never by the writer. This is the ordering rule applied
-to time: operand order is not discretionary spelling (`canon check --fix`
-may sort an all-computed operand list), so it cannot carry sequencing
-intent either, and a `--fix` rewrite can never change what a program
-does. Effects that must happen in a specific order belong in a
-pipeline or on separate lines, never side by side in one argument
-list.
+Evaluation order *among sibling operands* of one call or product
+construction is chosen by the compiler, never by the writer, so a
+`--fix` sort never changes what a program does. Effects that must
+happen in order belong in a pipeline or on separate lines.
 
 ## Dispatch
 
@@ -193,11 +155,7 @@ Ord => Sign {
 }
 ```
 
-The `->` is the same pipe that carries a value into a constructor: the
-scrutinee flows into the dispatch. The parentheses group the arms -- they
-isolate the match, they do not declare arguments. (The legacy spelling
-`Ord.( ... )` has been retired -- it is now a parse error; `.` no longer
-executes anything.)
+The parentheses group the arms; they declare no arguments.
 
 Rules:
 
@@ -209,33 +167,16 @@ Rules:
   every variant must be handled; there is no wildcard arm.
 - Dispatch is an expression; all arms must produce the same type.
 
-Algebraically, dispatch is the isomorphism
-
-```
-(A + B + C) -> R  ~=  (A -> R) * (B -> R) * (C -> R)
-```
-
-made literal: a sum value applied to a product of handlers.
-
 ### Arm Types
 
-An arm's type is fully determined wherever the dispatch is a **return
-value** -- the last expression of a function, lambda, or arm body --
-so spelling it there is ceremony, and the elided form above
-(`* Equal { … }`) is canonical:
-
-- **In return position, arms elide their type**; each elided arm takes
-  the enclosing declaration's return type. An explicit annotation that
-  restates that type is a format error (`canon check --fix` strips it),
-  and one that restates it *through an alias chain* (`=> Unit` inside a
-  `Unit => Program` entry, `=> TestResult` inside a test newtype's
-  constructor) is a checker error directing to the elided spelling --
-  the same rule, backstopped where the purely syntactic formatter
-  cannot see aliases.
-- **Anywhere else** -- a dispatch on a non-final body line, or nested
-  mid-chain -- there is no context type to elide into, so the arm
-  spells its type: `* Pattern => Type { … }`. An elided arm outside
-  return position is a checker error.
+- **In return position** -- the last expression of a function, lambda,
+  or arm body -- **arms elide their type** and take the enclosing
+  declaration's return type. An annotation restating it is a format
+  error (`--fix` strips it), and one restating it through an alias chain
+  (`=> Unit` inside a `Unit => Program` entry) is a checker error.
+- **Anywhere else** -- a non-final body line, mid-chain -- the arm
+  spells its type: `* Pattern => Type { … }`; an elided arm there is a
+  checker error.
 - An annotation that genuinely *differs* from the context type (an arm
   producing a compatible newtype) survives in either position.
 
@@ -264,20 +205,16 @@ Outcome => Message {
   Right * Value`): write just the variant name; the matched value is in
   scope under that name, fields accessible through it.
 
-A variant with no payload (`True`, `None`) binds nothing: its arm is
-the whole of what it says, and a value of it is built as `True()`.
+A variant with no payload (`True`, `None`) binds nothing.
 
 Dispatch also follows newtype alias chains: given
 `MessageContent = Option<Content>`, a `MessageContent` value dispatches
 on `(None, Some<Content>)` directly.
 
-**Shadowing.** An arm binding is an ordinary lexical binding: inside
-the arm body it shadows any outer component of the same type name. A
-function that already has a `String` component and dispatches over a
-`Result<String, E>` sees the *payload* as `String` inside the
-`Ok<String>` arm. When both values are needed in the same arm,
-disambiguate the outer one with a newtype alias before dispatching,
-the same rule as same-typed parameters.
+**Shadowing.** Inside the arm body a binding shadows any outer
+component of the same type name: over a `Result<String, E>`, `String`
+in the `Ok<String>` arm is the payload. To use both, give the outer one
+a newtype before dispatching.
 
 ### Literal Dispatch
 
@@ -311,16 +248,12 @@ Rules:
 - Inside every arm body (including literal arms) the scrutinee value is
   in scope under its type name, exactly like a bound payload.
 
-Nested dispatch composes: dispatch on a union, then literal-dispatch
-the payload inside an arm. This is the shape of every HTTP route table.
 
 ### Binding Dispatch
 
 A dispatch with a **single arm naming the scrutinee's own type** always
-matches: nothing is compared, and the arm binds the scrutinee under
-that name for the body. With no local variables, this is the one way
-to use a computed value twice -- the value gets a name the same way
-every dispatch arm binds one, and the name is its type:
+matches and binds the scrutinee, evaluated once, under that name: the
+one way to use a computed value twice.
 
 ```canon
 Unit => Program {
@@ -346,9 +279,6 @@ Unit => Program {
   newtype alias chain; any other single-arm pattern is a checker
   error. A single *variant* arm is not a binding dispatch -- it falls
   under the union rules and fails exhaustiveness.
-- The scrutinee is evaluated exactly once, before the body runs; inside
-  the body it is in scope under the arm's pattern name, exactly like a
-  literal dispatch's catch-all binding.
 
 ## The `?` Operator
 
@@ -394,14 +324,10 @@ Unit => Program {
 }
 ```
 
-Inside `Unit => Program` (`Program = Result<Unit, String>`), `Read?`
-on a `Result<Read, IoError>` lets `Err<IoError>` leave — `Program` has
-`Err<String>` — and `Ok<Read>` continue down the chain: `Program` has no
-`Ok<Read>` to receive it. The same `?` in a declaration returning
-`Option<T>` is an error: neither variant has a place to go.
-
-`Option<T>` and `Result<T, E>` are deliberately distinct: `None` means
-*absent*, `Err` means *failed*. A `?` cannot leave a lambda.
+Here `Err<IoError>` leaves into `Program`'s `Err<String>`, and
+`Ok<Read>`, which `Program` cannot receive, continues. The same `?` in a
+declaration returning `Option<T>` is an error. A `?` cannot leave a
+lambda.
 
 ## Literals With Holes
 
@@ -412,19 +338,14 @@ rule set:
 - A hole `{...}` holds an arbitrary Canon expression, converted through
   the family named for the target: `-> String` in a format string,
   `-> Encoded` (`Encoded = Json`) in JSON, `-> Escaped` (`Escaped = Html`)
-  in HTML. A hole is a piped construction; interpolation is construction
-  all the way down.
+  in HTML.
 - `{{` and `}}` escape literal braces.
-- Literal holes (`{42}`, `{"a"}`) fold to static text at parse time, so
-  an all-constant literal costs one string constant at runtime.
-- **The literal is the only spelling of a static document.** Feeding the
-  validating `Json("…")` or `Html("…")` constructor a static string the
-  literal form can already express is a checker error -- the parse can
-  never fail, so the constructor would be a second way to write the
-  literal. Those constructors are for strings built at runtime.
-- **Holes break like code.** A hole whose expression would push its line
-  past the width limit opens onto its own indented lines -- the braces
-  stay glued to the surrounding text, which is content and never moves:
+- Literal holes (`{42}`, `{"a"}`) fold to static text at parse time.
+- **The literal is the only spelling of a static document**: feeding
+  `Json("…")` or `Html("…")` a static string the literal can express is
+  a checker error; those constructors are for strings built at runtime.
+- **Holes break like code**: past the width limit a hole opens onto its
+  own indented lines, the braces glued to the text around them:
 
   ```text
   `<td>{
@@ -455,27 +376,18 @@ Int => Report {
 }
 ```
 
-A hole converts through `String` construction -- an `Int` renders as
-decimal digits, a `String` passes through. This replaces hand-written
-`Joined` chains, and the replacement is enforced: `canon check --fix`
-folds a `Joined` chain containing literal text into a format string
-(`"<" -> Joined(x) -> Joined(">")` becomes `` `<{x}>` ``). An
-all-computed chain keeps the pipe -- `Joined` is also list
-concatenation, and only literal text proves the chain builds a string.
-A backtick string with no holes is rewritten to the plain-quoted form.
+`canon check --fix` folds a `Joined` chain containing literal text into
+a format string (`"<" -> Joined(x) -> Joined(">")` becomes `` `<{x}>` ``);
+an all-computed chain keeps the pipe, since `Joined` is also list
+concatenation. A backtick string with no holes becomes a plain one.
 ``\` `` escapes a backtick; `\n` / `\t` / `\\` / `\u….` work as in a
 double-quoted string, and a format string may span source lines.
 
-Unlike `Json` and `Html`, a format string needs no prelude -- `String`
-construction is intrinsic -- so it works in every world, including
-`wasi:http/service` handlers.
+A format string needs no prelude, so it works in every world.
 
 ### JSON Literals
 
-Object and array literals produce `Json` values. The compiler knows
-`Json = String` intrinsically and the loader pulls in `canon/Json`
-the moment a program uses its machinery (interpolation, the validating
-constructor, or the `Encoded` family).
+Object and array literals produce `Json` values (`Json = String`).
 
 ```canon
 Label = Json
@@ -485,10 +397,8 @@ Int => Label {
 }
 ```
 
-Static members (strings, numbers, `true`/`false`/`null`, nested static
-literals) bake into a constant at parse time, so a fully static literal
-imposes no imports and works in every world. Layout is canonical like
-all Canon code: no spaces after `:` or `,`. A `Float` member renders
+A fully static literal is a constant and works in every world. Layout
+is canonical: no spaces after `:` or `,`. A `Float` member renders
 its shortest round-trip decimal; `NaN` and the infinities, which JSON
 cannot spell, render as `null`.
 
@@ -530,25 +440,6 @@ String => Row {
 }
 ```
 
-Holes work in attribute values too (`<button data-msg="{Msg}">`). The
-`ui` package's tag-newtype constructors (`Button`, `Div`, … `= Html`)
-are for markup *computed* from values; static structure belongs in the
-literal.
-`Html` is a prelude type (`Html = String` intrinsically), and HTML
-literals power the [web target](../reference/web-target.md)'s `view`.
-
-## Operator and Sigil Glossary
-
-| Symbol | Meaning |
-|---|---|
-| `+` | union (sum) |
-| `*` | product (type-level and value-level) |
-| `T^N` | fixed repetition |
-| `<T>` | generic parameter |
-| `.` | field access — reads a component (dot-*calls* survive only for camelCase FFI bindings) |
-| `-> ( )` | dispatch: pipe the scrutinee into an arm group |
-| `?` | dispatch where the types decide: one variant continues, the rest return |
-| `"..."` | string literal |
-| `` `...{expr}...` `` | format string (interpolating) |
-| `{"k":v}` / `[v]` | JSON literal |
-| `<tag>...</tag>` | HTML literal |
+Holes work in attribute values too (`<button data-msg="{Msg}">`).
+`Html = String` is a prelude type, and HTML literals power the [web
+target](../reference/web-target.md)'s view.

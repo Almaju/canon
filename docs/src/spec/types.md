@@ -50,22 +50,16 @@ Username = String
 - For repeated or anonymous components (from `^N`), access is by
   1-based position: `byte.1`, `byte.2`.
 - **Construction is positionless.** A value binds to the field whose
-  type it is, not to the slot it is written in, so
+  type it is, not to the slot it is written in:
   `User(Username("ada") * Birthday("..."))` and
-  `User(Birthday("...") * Username("ada"))` build the same value -- position
-  never carries meaning. Because the components are distinct types, each
-  value's type selects its field; `canon check --fix` canonicalises the written
-  order alphabetically when every input carries its type syntactically
-  (a tagged construction, a typed reference). Where two fields share an
-  underlying type (`Key = String` and `Value = String` in
-  `Node = Height * Key * Left * Right * Value`), tag the values with the newtype --
-  `Node(Key("k") * Value("v") * ...)` -- so each still selects its field.
-  When types alone cannot decide -- two untagged values competing for
-  fields that share an underlying type -- the construction is a
-  **compile error** naming the fields to tag: written order never
-  silently carries the meaning. A single untagged value stays legal
-  when its field is forced (every other same-base field is already
-  bound by an exact match).
+  `User(Birthday("...") * Username("ada"))` are the same value. Where
+  fields share an underlying type (`Key = String`, `Value = String`),
+  tag the values -- `Node(Key("k") * Value("v") * ...)`. Two untagged
+  values competing for such fields are a **compile error** naming the
+  fields to tag; a single untagged value stays legal when its field is
+  forced (every other same-base field is bound by an exact match). The
+  same holds for a constructor's input components (`Int * Width =>
+  Padded`, called as `5 -> Padded(Width(4))`).
 - **A product piped into its own type is rebuilt.** `scan -> Scan(Prev("q"))`
   is `scan` with its `Prev` replaced and every other field kept: each value
   replaces the field its type selects, by the same rule as construction. A
@@ -99,8 +93,7 @@ Rules:
   `A(b)` wraps a `B`.
 - **Distinctness.** For product-membership and disambiguation purposes,
   `A` and `B` are different types.
-- **Multi-step chains** unwrap one step at a time: with `A = B` and
-  `B = C`, reach the bottom via `aValue.B.C`.
+- **Multi-step chains** unwrap one step at a time: `aValue.B.C`.
 
 ## Repetition (`^N`)
 
@@ -117,48 +110,28 @@ Channel = Int
 Rgb = Channel^3
 ```
 
-`Rgb(2 * 5 * 8)` builds one, the values filling `.1`, `.2`, `.3` in
-the order written, and a body over an `Rgb` reads them back as `Rgb.1`
-… `Rgb.3` (`.4` is a checker error). Position *is* the identity of a
-component, so a repetition is exempt from by-type construction and from
-alphabetical ordering, and `Rgb(255 * 0 * 128)` is as readable as its
-domain. Use it where order is the honest semantic -- colour channels,
-coordinates (`Point = Float^2`), address octets; where components mean
-different things, name them (`User = Birthday * Username`). Nested
-inside a product or a union a repetition has no name to construct or
-read through, so `Pixel = Channel^3 * Alpha` is an error: give the
-repetition its own name and use that.
+`Rgb(2 * 5 * 8)` fills `.1`, `.2`, `.3` in the order written, read back
+as `Rgb.1` … `Rgb.3` (`.4` is a checker error). Position *is* the
+identity of a component, so a repetition is exempt from by-type
+construction and from alphabetical ordering: use it where order is the
+honest semantic (`Point = Float^2`), and name components that mean
+different things. Nested inside a product or a union a repetition has
+no name to construct or read through, so `Pixel = Channel^3 * Alpha` is
+an error. The same shape is a constructor input, bound positionally
+([Functions § The Binding Rule](./functions.md#the-binding-rule)), its
+components `Int.1` / `Int.2` in the body (a bare `Int` is an error). A
+count below 2 is an error: `T^1` is a plain `T`.
 
-The same shape is a **constructor input**: `Int^2 => Ord` binds two
-positional `Int` components, reached as `Int.1` / `Int.2` in the body
-(a bare `Int` reference is an error), and bound positionally at call
-sites (`3 -> Ord(5)`: the receiver is `.1`). See [Functions § The
-Binding Rule](./functions.md#the-binding-rule) and the stdlib's `Ord`
-for the reference use. A count below 2 is an error either way: `T^1`
-is a plain `T`.
-
-`List<T>` is itself compiler-supplied, not derived from `T^*` --
-`List(...)` is its value-level constructor, and `T` is any type: a
-scalar, a string, a product, a union, another list. Its vocabulary
-(`Folded`, `First`, `At`, `Joined`, `Length`, the commands `Take`,
-`Skip`, `Reverse`, `Sort`, `Append` and `Filter`, and `List((T) => U { … })`) is listed on the
-[Builtins](../reference/builtins.md) page. Indexing is **1-based** everywhere
-(`list -> At(1)` is the first element, `string -> ByteAt(1)` the first
-byte): one origin, matching positional product access `.1`.
+`List<T>` is compiler-supplied, `List(...)` its constructor, `T` any
+type; its vocabulary is on the [Builtins](../reference/builtins.md)
+page. Indexing is **1-based** everywhere (`list -> At(1)`,
+`string -> ByteAt(1)`, `.1`).
 
 ## Generics
 
-Types may be parameterized with angle brackets. For the
-compiler-supplied types (`List<T>`, `Option<T>`, `Result<T, E>`,
-`Future<T>`, `Stream<T>`), type arguments are the one thing the
-compiler fills in from a call site's declared argument types
-(`List(1 * 2) -> List(f)` instantiates `T = Int`) — signatures
-themselves are always written in full ([No Signature
-Inference](#no-signature-inference) is about signatures, not type
-arguments).
-
-User declarations take parameters the same way, on both typedefs and
-constructor arrows:
+Types may be parameterized with angle brackets, on both typedefs and
+constructor arrows, as the compiler-supplied `List<T>`, `Option<T>`,
+`Result<T, E>`, `Future<T>` and `Stream<T>` are:
 
 ```canon
 Box<T> = T
@@ -186,11 +159,10 @@ Unit => Program {
   piped in and the arguments — by matching them against the callee's
   inputs through their aliases: `Box(42)` is a `Box<Int>`,
   `store -> Inserted("a" * 1)` binds `K` and `V` from `store`'s type,
-  and `map -> Length` reaches `<K, V>(Map<K, V>) => Length`, whose
-  result type carries no parameter at all. What the values cannot
-  give is written, and written in full: a root with nothing handed
+  and `map -> Length` reaches `<K, V>(Map<K, V>) => Length`. What the
+  values cannot give is written in full: a root with nothing handed
   (`Store<String, Int>()`) and every signature. Writing arguments the
-  values give is an error — one spelling per call.
+  values give is an error.
 - **A family shares its parameter names.** Inside a generic body, a
   bare reference to a sibling declaration — the zero-data variant, a
   result newtype, the recursive call — resolves each of the sibling's
@@ -202,12 +174,9 @@ Unit => Program {
   body, and a dispatch arm fills its arguments from the value it
   tests (`* Some<Value> { Value }` on an `Option<Value<String>>`).
 - **Instantiation is expansion.** Each distinct application mints a
-  concrete copy of the declaration (and, transitively, of everything
-  it references) with the parameters substituted; the copy is ordinary
-  Canon, checked in full — a generic body is checked through its
-  instantiations, and codegen only ever sees concrete types. Two
-  instantiations are two distinct types: `Store<String, Int>` and
-  `Store<Int, String>` coexist with separate variants and layouts.
+  concrete copy of the declaration and everything it references,
+  checked in full; a generic body is checked through its
+  instantiations. Two instantiations are two distinct types.
 
 A parameter may carry a bound, `<K: Ord>`: the family it names must
 have a member taking the argument, checked where the parameter is
@@ -232,13 +201,6 @@ Value = Int
 
 There is no user-visible `Box<T>`; the compiler chooses the indirection.
 
-The stdlib's `Map` and `Set` (`canon/Map`, `canon/Set`) are
-recursive unions in exactly this shape -- `Map<K, V> = Empty +
-Node<K, V>` with `Node<K, V> = Height * Key<K> * Left<K, V> *
-Right<K, V> * Value<V>` and `Left<K, V> = Map<K, V>` (likewise
-`Right`), a balanced binary tree -- and double as reference code for
-the pattern.
-
 ## Validated Constructors
 
 By default every type `T` has a total constructor `T(inner)`. A file may
@@ -256,9 +218,6 @@ String => Result<Url, InvalidUrl> {
 }
 ```
 
-(The named spelling `Url = (String) => …` repeats the name the
-signature already carries; `canon check --fix` rewrites it to the arrow.)
-
 - If a constructor is declared, it *is* the constructor; the implicit
   total one is gone.
 - The signature is unconstrained: total (`=> Url`), fallible
@@ -266,10 +225,8 @@ signature already carries; `canon check --fix` rewrites it to the arrow.)
 - Call sites keep ordinary constructor syntax (`Url("...")`), but the
   expression's type is the constructor's return type, so a fallible
   constructor forces `?` or dispatch at every use.
-- External callers cannot bypass it: only functions declared in the same
-  file as the type may touch the raw inner representation. This is the
-  language's entire encapsulation story; see
-  [visibility](./modules.md#visibility).
+- Only functions declared in the type's own file may touch the raw
+  inner representation ([visibility](./modules.md#visibility)).
 
 ## Conversions
 
@@ -298,22 +255,12 @@ unwrapped by `?`), `2` (a `Float` truncates toward zero), `A` (a `Byte`
 renders as its character), and `[1,2]` (a list of JSON values as a JSON
 array).
 
-- Infallible conversions return the target type; the function's name
-  *is* its return type, so it cannot lie about what it produces.
 - Fallible conversions are [validated
-  constructors](#validated-constructors) returning `Result<T, E>` --
-  `Int(String)` forces `?` or dispatch exactly like `Url(String)`.
-- `T(value)` and `value -> T` are the same declaration (the commutative
-  call rule), so what Rust splits into `From` and `Into` is one
-  function here.
+  constructors](#validated-constructors) returning `Result<T, E>`.
 - Ambiguity is resolved by newtypes: `String(42)` renders decimal
-  digits, `String(Byte(42))` is the one-byte string `"*"` -- wrapping
-  to mean the other thing is what newtypes are for.
-
-User types opt in the same way the stdlib does: declare the anonymous
-constructor arrow from the source type.
-`Fahrenheit => Celsius { ... }` enables both `Celsius(f)` and
-`f -> Celsius`.
+  digits, `String(Byte(42))` is the one-byte string `"*"`.
+- A user type opts in with the arrow from the source type:
+  `Fahrenheit => Celsius { ... }` enables `Celsius(f)` and `f -> Celsius`.
 
 ### Reading and Writing JSON
 
@@ -366,14 +313,10 @@ FooBar => JsonKey {
 }
 ```
 
-There is no annotation and no option: the key is a fact about the type,
-the same for every product it is part of, and a discriminating field
-(`"type": "text"`) is an ordinary part whose type is a union. Turning
-the wire shape into a domain type is a conversion like any other,
-`PersonDto => Result<Person, String>`. The loader writes each reader and
-writer in Canon over the prelude's `Field`, `Elements`, `Decoded`,
-`Number`, `Bool` and `Encoded`, so declaring `Json => T` or
-`T => Encoded` yourself replaces it.
+The key is a fact about the type, the same in every product, and a
+discriminating field (`"type": "text"`) is an ordinary part whose type
+is a union. Declaring `Json => T` or `T => Encoded` yourself replaces
+the derived one.
 
 ## Zero-Data Types
 
@@ -383,39 +326,24 @@ variant) has exactly one value, produced with an empty argument list:
 arguments (`String()`, `User()`) is a compile error: absence belongs in
 `Option<T>`, not in a default value.
 
-Two escape hatches exist, both deliberate:
+Two escape hatches exist:
 
-- `List()` is the **empty list** -- the type's zero value, and the base
-  case that recursive builders grow from via `-> Joined(...)` /
-  `-> Append(...)`.
+- `List()` is the **empty list**.
 - A type may declare its own nullary [validated
   constructor](#validated-constructors): `<K, V>(Unit) => Map<K, V> {
   Empty() }` in `canon/Map` makes `Map<String, Int>()` the empty map.
 
 ## No Signature Inference
 
-Every signature is written explicitly: function signatures, lambda
-signatures, and the dispatch arm types context doesn't already spell
-(an arm in return position takes the enclosing declaration's written
-return type -- [Expressions § Arm Types](./expressions.md#arm-types) --
-which is propagation from a declared signature, not inference).
-Declared signature and checked signature must match exactly. The rule
-is about *signatures*, not about inference generally -- the compiler
-infers plenty below the signature line (generic instantiation,
-suspension and await points, boxing, argument-to-component binding,
-imports), but never a type the writer should have declared.
+Every signature is written explicitly: functions, lambdas, and the
+dispatch arm types context doesn't already spell ([Expressions § Arm
+Types](./expressions.md#arm-types)). Declared and checked signature
+must match exactly. Below the signature line the compiler infers
+(type arguments, suspension, boxing, binding, imports), but never a
+type the writer should have declared.
 
 ## Dead Code
 
-A **program's** declarations must be reachable from its entry point.
-`canon check` walks the reference graph from the entry and reports
-every unreachable type and function as a hard error:
-
-```
-error: `unused` is never used: dead code is not allowed to
-accumulate; delete it or wire it into the program
-```
-
-Libraries are exempt: with no private visibility, every declaration in
-a library *is* exported surface, so its dead code shows up downstream,
-in the programs that stopped calling it.
+A **program's** declarations must be reachable from its entry point:
+every unreachable type and function is a hard error. Libraries are
+exempt, since every declaration in a library is exported surface.

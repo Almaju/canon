@@ -20,14 +20,10 @@ writing the same program produce the same bytes.
 
 One deliberate non-rule: **call operands are never reordered**. The
 piped value is the first operand and literal arguments keep their
-written order — operand position is meaning (`0 -> Difference(5)` is
-not `5 -> Difference(0)`, and repeated components `T^N` bind
-positionally), and where position carries meaning, order is not
-discretionary, so the alphabetical rule does not apply. Where position
-would otherwise *silently* carry meaning — untagged values competing
-for product fields that share an underlying type — the construction is
-a compile error requiring the field tags
-([Types § Products](./types.md#products)).
+written order (`0 -> Difference(5)` is not `5 -> Difference(0)`; `T^N`
+binds positionally). Where position would *silently* carry meaning,
+the construction is an error requiring tags ([Types §
+Products](./types.md#products)).
 
 ## The Exact Comparison
 
@@ -46,38 +42,18 @@ message (``` `x` should come before `y` ```) will tell you.
 
 ## Exemptions
 
-- **The entry point** (`main`, the HTTP handler, or a synthesised test
-  entry) is exempt from the function-declaration rule and keeps its
-  position: it is a distinguished role, not a regular free function.
-- **Dispatch arms** are not free to be alphabetical on their own: they
-  must follow the scrutinee union's variant order. Since variant order
-  is alphabetical, these coincide; the arm rule is still "match the
-  union", not "sort your arms".
-- **Project configuration** has no ordering rules because there is
-  none to order: the manifest left the language ([Modules and
-  Packages](./modules.md#no-manifest)), and the trees that replaced it
-  (`wit/`, `deps/`, `bindgen/`) are directories — the filesystem keeps
-  them sorted.
+**The entry point** (the CLI or HTTP entry, or a synthesised test
+entry) is exempt from the declaration rule and keeps its position.
 
 ## Auto-Fixing
 
-The canonical order is mechanical, so you never sort by hand:
-
-```sh
-canon check file.can        # sort order + types, no codegen
-canon check --fix file.can  # same, sorting everything into canonical order first
-```
-
-`canon check --fix` sorts type definitions, function declarations, and
-dispatch arms into canonical order before checking; since `canon check`
-and `canon run` refuse files that are not canonically formatted,
-violations surface immediately rather than in review.
+`canon check --fix` sorts everything above into canonical order before
+checking; `canon check` reports what it would move.
 
 ## Source-Level Only, Never a Wire Format
 
-Alphabetical order is a *source-level* canon. Union variants are
-numbered by their alphabetical position internally, so adding a variant
-renumbers everything after it. Serialized values must therefore always
-carry variant **names**, not indices. At the Component Model boundary
+Union variants are numbered by their alphabetical position, so adding
+one renumbers those after it: serialized values carry variant
+**names**, not indices. At the Component Model boundary
 the WIT file's declared order governs the ABI, and the compiler maps
 between the two.
