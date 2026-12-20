@@ -192,7 +192,10 @@ fn tokens(src: &str) -> String {
 }
 
 fn assert_round_trips(path: &Path) {
+    // `canonc` compiled by the reference generator, which builds it
+    // faster than it builds itself.
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .env("CANON_REFERENCE", "1")
         .args(["run", "canonc", path.to_str().expect("utf-8 path"), "tree"])
         .output()
         .expect("canon run canonc");
