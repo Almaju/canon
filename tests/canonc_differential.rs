@@ -25,8 +25,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The CLI on the reference generator: `canonc` itself is compiled by
+/// it, and its answers are checked against it.
 fn canon() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_canon"))
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    canon.env("CANON_REFERENCE", "1");
+    canon
 }
 
 fn scratch(name: &str) -> PathBuf {
