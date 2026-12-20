@@ -1,0 +1,16 @@
+Reverse<T> = Reversed<T>
+
+Reversed<T> = List<T>
+
+<T>(List<T>) => Reverse<T> {
+    List
+        -> Folded(
+            List() -> Reversed
+            * (Reversed<T> * T) => Reversed<T> {
+                List -> At(List -> Length -> Difference(Reversed -> Length)) -> (
+                    * None { Reversed }
+                    * Some<T> { Reversed -> Append(T) -> Reversed }
+                )
+            }
+        )
+}

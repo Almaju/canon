@@ -1778,7 +1778,7 @@ impl<'m> WasmGen<'m> {
                 // A command keeps its receiver's type: the builtins, and
                 // one whose message is a lambda (`Filter`, specialized
                 // into a `Lambda#n` method).
-                "Take" | "Skip" | "Reverse" | "Sort" | "Append" | "Joined" => {
+                "Take" | "Skip" | "Sort" | "Append" | "Joined" => {
                     return self.list_elem_name(inner);
                 }
                 name if name.starts_with("Lambda#") => return self.list_elem_name(inner),

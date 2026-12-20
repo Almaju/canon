@@ -10,7 +10,9 @@ canon run examples/todo-fullstack
 ```
 
 Open <http://127.0.0.1:8080>: add todos through the form, toggle and
-remove them, clear the completed ones, then press **“Load todos from
+remove them, clear the completed ones, filter them with **All · Active · Done**
+(the address follows: `/`, `/actives`, `/faites`, Back and Forward
+included, with no reload), then press **“Load todos from
 the server”** — the button fetches `/todos` from the Canon backend *on
 the same origin* and the frontend decodes it with the same shared code
 that produced it. The list persists across reloads via `localStorage`,
@@ -29,13 +31,14 @@ both artifacts into `build/`.
 
 | File | Role |
 |---|---|
-| `src/todos.can` | **Shared.** The `Todos` state, its commands (`Add`, `Clear`, `Delete`, `Toggle`) and the list renderer. Compiled into *both* wasm binaries. |
-| `src/message.can` | **Shared.** `Message`, the union of those commands the host delivers as JSON. |
+| `src/todos.can` | **Shared.** The `Todos` state, its commands (`Add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
+| `src/message.can` | **Shared.** `Message`, the union of those commands and the `Path` the filters route on, which the host delivers as JSON. |
 | `src/rendered-item.can` | **Shared.** One todo's `<li>`, with its `Toggle`/`Delete` buttons. |
 | `src/load.can` | **Frontend.** The fetched list, read back from JSON into `Todos`. |
 | `src/title.can` | **Shared.** The `Title` newtype. |
 | `src/seeded.can` | **Shared.** The seed list the server serves. |
-| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Todos` as the model, `update` taking a `Message`. |
+| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`), `update` taking a `Message`. |
+| `src/model.can`, `src/shown.can`, `src/path.can`, `src/kept.can` | **Frontend.** The filter: `Shown` read off the address, and which todos it keeps. |
 | `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list as JSON. |
 
 ## What it demonstrates
@@ -56,7 +59,7 @@ both artifacts into `build/`.
   same story: the model is a fold over the message history, so the
   host saves the *message log* to `localStorage` and replays it on
   load — see [The Web Target](../../docs/src/reference/web-target.md).
-- **Typed messages**: `Message = Add + Clear + Delete + Load + Toggle`
-  travels as JSON (`{"toggle":3}`, `"clear"`), read and written by
+- **Typed messages**: `Message = Add + Clear + Delete + Load + Path + Toggle`
+  travels as JSON (`{"toggle":3}`, `{"path":"/faites"}`, `"clear"`), read and written by
   readers the compiler derives from the types — no text is split by
   hand.

@@ -1,19 +1,17 @@
-Attr * Button * Div * ElAttr * Tag * Ul <- ui
+Button * Div * Endpoint * Form * Href * Input * NavLink * P * Placeholder * Ul <- ui
 
-AddForm = ElAttr
+AddForm = Form
 
 ClearButton = Button
 
-Init = Todos
+Filters = P
 
-LoadButton = ElAttr
+Init = Model
+
+LoadButton = Button
 
 Unit => AddForm {
-    Attr("data-msg-form=\"add\"")
-        -> ElAttr(
-            Attr("placeholder=\"What needs doing?\"") -> ElAttr("" * Tag("input"))
-            * Tag("form")
-        )
+    Msg("add") -> Form(Placeholder("What needs doing?") -> Input -> String)
 }
 
 Unit => ClearButton {
@@ -23,31 +21,42 @@ Unit => ClearButton {
         -> Button("Clear completed")
 }
 
-Todos => Html {
-    Div(`<h1>Canon Todos</h1>{AddForm() -> String}{1 -> RenderedItems(Todos) -> Ul}{
-        ClearButton() -> String
-    }{LoadButton() -> String}`)
+Unit => Filters {
+    P(`{Href("/") -> NavLink(Msg("path") * "All")} · {
+        Href("/actives") -> NavLink(Msg("path") * "Active")
+    } · {Href("/faites") -> NavLink(Msg("path") * "Done")}`)
+}
+
+Model => Html {
+    Div(`<h1>Canon Todos</h1>{AddForm() -> String}{Filters() -> String}{
+        1
+            -> RenderedItems(Model.Shown * Model.Todos)
+            -> Ul
+    }{ClearButton() -> String}{LoadButton() -> String}`)
 }
 
 Unit => Init {
-    List(
-        False() -> Todo(Title("build the canon frontend"))
-        * False() -> Todo(Title("check the canon backend"))
-    )
-        -> Todos
+    All()
+        -> Model(
+            List(
+                False() -> Todo(Title("build the canon frontend"))
+                * False() -> Todo(Title("check the canon backend"))
+            )
+                -> Todos
+        )
 }
 
 Unit => LoadButton {
-    Attr("data-fetch=\"/todos\" data-fetch-msg=\"load\"")
-        -> ElAttr("Load todos from the server" * Tag("button"))
+    Endpoint("/todos") -> Button(Msg("load") * "Load todos from the server")
 }
 
-Todos * Message => Todos {
+Model * Message => Model {
     Message -> (
-        * Add { Todos -> Add(Add) }
-        * Clear { Todos -> Clear(Clear) }
-        * Delete { Todos -> Delete(Delete) }
-        * Load { Load -> Todos }
-        * Toggle { Todos -> Toggle(Toggle) }
+        * Add { Model.Shown -> Model(Model.Todos -> Add(Add)) }
+        * Clear { Model.Shown -> Model(Model.Todos -> Clear(Clear)) }
+        * Delete { Model.Shown -> Model(Model.Todos -> Delete(Delete)) }
+        * Load { Model.Shown -> Model(Load -> Todos) }
+        * Path { Path -> Shown -> Model(Model.Todos) }
+        * Toggle { Model.Shown -> Model(Model.Todos -> Toggle(Toggle)) }
     )
 }

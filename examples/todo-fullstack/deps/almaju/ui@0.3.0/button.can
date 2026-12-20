@@ -1,0 +1,9 @@
+Button = Html
+
+Msg * String => Button {
+    Html(`<button data-msg="{Msg}">{String}</button>`)
+}
+
+Endpoint * Msg * String => Button {
+    Html(`<button data-fetch="{Endpoint -> Escaped}" data-fetch-msg="{Msg}">{String}</button>`)
+}

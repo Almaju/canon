@@ -919,7 +919,7 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     for (k, reader) in derived.into_iter().enumerate() {
         derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }
-    for module in ["canon/Int", "canon/Json"] {
+    for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
         if let Some((pkg, file)) = resolve_bundled_use(module) {
             if ctx
                 .seen_bundled

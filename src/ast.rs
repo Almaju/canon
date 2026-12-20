@@ -937,7 +937,6 @@ const BUILTIN_ALIASES: &[(&str, &str)] = &[
     ("Folded", "fold"),
     ("Take", "take"),
     ("Skip", "skip"),
-    ("Reverse", "reverse"),
     ("Sort", "sort"),
     ("First", "first"),
     ("At", "get"),

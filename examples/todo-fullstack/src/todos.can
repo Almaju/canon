@@ -1,3 +1,5 @@
+RemovedAt * ReplacedAt <- lists
+
 Add = String
 
 Clear = Unit
@@ -14,15 +16,14 @@ Todos = List<Todo>
 
 Toggle = Int
 
-Int * Todos => RenderedItems {
+Int * Shown * Todos => RenderedItems {
     Todos -> First -> (
         * None { Html("") }
         * Some<Todo> {
-            Int
-                -> RenderedItem(Todo)
-                -> String
-                -> Joined(Int -> Sum(1) -> RenderedItems(Todos -> Skip(1) -> Todos) -> String)
-                -> Html
+            Todo -> Kept(Shown) -> Bool -> (
+                * False => String { "" }
+                * True => String { Int -> RenderedItem(Todo) -> String }
+            ) -> Joined(Int -> Sum(1) -> RenderedItems(Shown * Todos -> Skip(1) -> Todos) -> String) -> Html
         }
     )
 }
@@ -41,8 +42,7 @@ Todos * Clear => Todos {
 
 Todos * Delete => Todos {
     Todos
-        -> Take(Delete -> Difference(1))
-        -> Joined(Todos -> Skip(Delete))
+        -> RemovedAt(Delete -> Position)
         -> Todos
 }
 
@@ -51,9 +51,7 @@ Todos * Toggle => Todos {
         * None { Todos }
         * Some<Todo> {
             Todos
-                -> Take(Toggle -> Difference(1))
-                -> Append(Todo.Done -> Not -> Done -> Todo(Todo.Title))
-                -> Joined(Todos -> Skip(Toggle))
+                -> ReplacedAt(Toggle -> Position * Todo.Done -> Not -> Done -> Todo(Todo.Title))
                 -> Todos
         }
     )

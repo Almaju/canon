@@ -86,8 +86,9 @@ log: the address carries them.
 
 The prelude provides `Escaped` (HTML-escapes user content); the
 [`ui` package](./packages.md) provides the
-element vocabulary — `Button` (renders `data-msg`), `Form`, `Input`,
-`ElAttr` (arbitrary attributes), and the rest.
+element vocabulary — `Button` (renders `data-msg`, or `data-fetch`
+given an `Endpoint`), `Form`, `Input`, `Load` (`data-load`, `-> Every`
+for `data-every`), `ElAttr` (arbitrary attributes), and the rest.
 
 There is no virtual DOM: `view` returns the whole page and the host swaps it
 in. The focused field survives the swap when the new page has an element of

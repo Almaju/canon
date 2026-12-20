@@ -2,6 +2,7 @@ Message = Add
   + Clear
   + Delete
   + Load
+  + Path
   + Toggle
 
 Message => Msg {
