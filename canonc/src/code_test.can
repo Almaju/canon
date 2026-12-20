@@ -32,6 +32,17 @@ Unit => SignedEncodesSixtyFour {
         -> TestResult
 }
 
+UnhexedReadsEveryByteInOrder = TestResult
+
+Unit => UnhexedReadsEveryByteInOrder {
+    Nibbles("0061736d01000000ff")
+        -> Unhexed
+        -> Code
+        -> Hexed
+        -> Eq("0061736d01000000ff")
+        -> TestResult
+}
+
 UnsignedEncodesSixHundredTwentyFour = TestResult
 
 Unit => UnsignedEncodesSixHundredTwentyFour {
