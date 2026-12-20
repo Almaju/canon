@@ -1,0 +1,24 @@
+Attempt = (Unit) => Result<Int, String>
+
+Label = String
+
+Tried = Int
+
+Attempt * Label => Result<Tried, String> {
+    Unit -> Attempt -> (
+        * Err<String> { Err(`{Label}: {String}`) }
+        * Ok<Int> { Int -> Tried -> Ok }
+    )
+}
+
+Unit => Program {
+    Label("first") -> Tried((Unit) => Result<Int, String> { Err("down") }) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Tried> => Unit { Tried -> String -> Print }
+    )
+    Label("second") -> Tried((Unit) => Result<Int, String> { Ok(7) }) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Tried> => Unit { Tried -> String -> Print }
+    )
+    Ok()
+}
