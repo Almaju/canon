@@ -37,7 +37,7 @@ both artifacts into `build/`.
 | `src/seeded.can` | **Shared.** The seed list the server serves. |
 | `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`). Messages are prefix-parsed strings (`Add:`, `Clear`, `Toggle:N`, `Delete:N`, `Load:payload`, and `Path:/…` from the `NavLink` filters). |
 | `src/model.can`, `src/shown.can`, `src/path.can`, `src/kept.can` | **Frontend.** The filter: `Shown` read off the address, and which todos it keeps. |
-| `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list in the shared encoding. |
+| `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list in the shared encoding; the responses (`TextResponse`, `NotFound`) come from the vendored `router` package. |
 
 ## What it demonstrates
 
