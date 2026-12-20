@@ -603,11 +603,31 @@ Int => Launch {
 }
 
 String => Octets {
-    String -> ByteAt(1) -> (
-        * None { List() }
-        * Some<Byte> {
-            List(Byte -> Int)
-                -> Joined(String -> Substring(From(2) * String -> Length -> To) -> Octets)
+    String -> Length -> Gt(1) -> (
+        * False {
+            String -> ByteAt(1) -> (
+                * None { List() }
+                * Some<Byte> { List(Byte -> Int) }
+            )
+        }
+        * True {
+            String
+                -> Substring(From(1) * String -> Length -> Quotient(2) -> To)
+                -> Octets
+                -> Joined(
+                    String
+                        -> Substring(
+                            String
+                                -> Length
+                                -> Quotient(2)
+                                -> Sum(1)
+                                -> From
+                            * String
+                                -> Length
+                                -> To
+                        )
+                        -> Octets
+                )
         }
     )
 }

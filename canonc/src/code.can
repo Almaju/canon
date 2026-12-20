@@ -63,23 +63,43 @@ Int => Sleb {
 }
 
 Nibbles => Unhexed {
-    Nibbles -> ByteAt(1) -> (
-        * None { List() }
-        * Some<Byte> {
-            List(
-                Byte
-                    -> Nibble
-                    -> Product(16)
-                    -> Sum(
-                        Nibbles -> ByteAt(2) -> (
-                            * None => Int { 0 }
-                            * Some<Byte> => Int { Byte -> Nibble }
-                        )
+    Nibbles -> Length -> Gt(3) -> (
+        * False {
+            Nibbles -> ByteAt(1) -> (
+                * None { List() }
+                * Some<Byte> {
+                    List(
+                        Byte
+                            -> Nibble
+                            -> Product(16)
+                            -> Sum(
+                                Nibbles -> ByteAt(2) -> (
+                                    * None => Int { 0 }
+                                    * Some<Byte> => Int { Byte -> Nibble }
+                                )
+                            )
                     )
+                }
             )
+        }
+        * True {
+            Nibbles
+                -> Substring(From(1) * Nibbles -> Length -> Quotient(4) -> Product(2) -> To)
+                -> Nibbles
+                -> Unhexed
                 -> Joined(
                     Nibbles
-                        -> Substring(From(3) * Nibbles -> Length -> To)
+                        -> Substring(
+                            Nibbles
+                                -> Length
+                                -> Quotient(4)
+                                -> Product(2)
+                                -> Sum(1)
+                                -> From
+                            * Nibbles
+                                -> Length
+                                -> To
+                        )
                         -> Nibbles
                         -> Unhexed
                 )
