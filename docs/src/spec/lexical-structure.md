@@ -17,11 +17,8 @@ Two identifier classes, distinguished by their first character:
 The case split is load-bearing: in Canon, **the only names are type
 names**, and type names are PascalCase. A camelCase declaration is a
 **checker error** everywhere except one place: binding files (the FFI
-boundary -- camelCase means exactly "this identifier is foreign").
-`canon test` declarations are no exception -- a test is a result
-newtype of `TestResult` named for what it asserts
-(`SumAddsOperands = TestResult` plus its `Unit => SumAddsOperands`
-constructor). There is no third class: no SCREAMING_CASE constants, no
+boundary -- camelCase means exactly "this identifier is foreign"),
+tests included. There is no third class: no SCREAMING_CASE constants, no
 leading underscores with special meaning.
 
 ## Keywords
@@ -33,13 +30,9 @@ being a keyword: no declaration may be named `Self` (the compiler uses
 it internally to normalize constructors), exactly as an entry may not
 be named `main`.
 
-There is no `let`, `if`, `else`, `match`, `while`, `for`, `return`,
-`async`, `await`, `pub`, `mod`, or `use` (an import is `Name <- path`
-at the top of a file -- [Modules and Packages](./modules.md#imports)).
-There is also no `extern` and no `bindings` keyword: the grammar has zero packaging or FFI vocabulary,
-and a [binding file](./compilation.md) is recognized by its shape and
-path alone. The absences are deliberate; [The Philosophy](../philosophy.md)
-lists what replaces each.
+There is no `let`, `if`, `match`, `return`, `async`, `pub`, `mod`,
+`use` or `extern`: [The Philosophy](../philosophy.md) lists what
+replaces each.
 
 ## Literals
 
@@ -74,11 +67,9 @@ A `String` is a byte sequence interpreted as UTF-8. Indexing (`ByteAt`) yields
 bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
 constructors, not language built-ins.
 
-Strings carry the same comparison surface as `Int` -- `Eq`, `Ne`, `Lt`,
-`Le`, `Gt`, `Ge` -- one spelling for comparison regardless of type.
-Order is byte-wise lexicographic, shorter-first on a shared prefix
-(`"app" -> Lt("apple")` is `True`): the same order the compiler
-enforces on declarations, now available to programs.
+Strings carry the same comparisons as `Int`
+([Numerics](./numerics.md#comparison)), ordered byte-wise,
+shorter-first on a shared prefix (`"app" -> Lt("apple")` is `True`).
 
 ## No Comments
 
@@ -95,7 +86,5 @@ prose belongs outside the source file.
   with `->`).
 - Layout is **canonical**: `canon check --fix` defines the one accepted
   formatting, and `canon check` / `canon run` refuse files that deviate
-  from it. Formatting is part of the language surface, not a style
-  choice. The formatter also sorts everything the
-  [ordering rules](./ordering.md) cover, so it is the auto-fixer as
-  well as the pretty-printer.
+  from it, and the formatter also applies the [ordering
+  rules](./ordering.md).

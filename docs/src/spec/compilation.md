@@ -1,12 +1,9 @@
 # Compilation and the ABI
 
-This chapter describes what the compiler does with a checked program and
-what the resulting artifact is. The pipeline is **source -> lexer ->
-parser -> checker -> codegen**. Codegen emits a WebAssembly core module
-and wraps it into a **Component Model component** in-process:
-`wasm-encoder` and `wit-component` produce the final `.wasm`, no
-external toolchain is invoked, and `canon run` executes the result on an
-embedded wasmtime.
+The pipeline is **source -> lexer -> parser -> checker -> codegen**.
+Codegen emits a WebAssembly core module and wraps it into a
+**Component Model component** in-process, with no external toolchain;
+`canon run` executes it on an embedded wasmtime.
 
 ## Artifacts
 
@@ -26,19 +23,15 @@ either match their host exactly or fail loudly at instantiation.
 
 ## Worlds
 
-The [entry-point rule](./functions.md#the-entry-point) selects the
-world:
+The [entry](./functions.md#the-entry-point) selects the world:
 
 | Entry signature | World | Export |
 |---|---|---|
 | `Unit => Program` | `wasi:cli/command` | `wasi:cli/run.run` |
-| `Request => Response` | `wasi:http/service` | `wasi:http/handler.handle` |
+| `Request => Response` (or `Result<Response, _>`) | `wasi:http/service` | `wasi:http/handler.handle` |
 | `Model => Html` triple (+ `Unit => Init`, `Model * Msg => Model`) | browser ([web target](../reference/web-target.md)) | core module + JS host |
 
-The CLI and HTTP entries are lifted async and block where they wait,
-letting nested suspending calls yield through the canonical ABI. The web target emits a
-plain core module, not a component (browsers instantiate core wasm
-directly).
+The CLI and HTTP entries are lifted [async](./effects-and-async.md#suspension-is-inferred).
 
 ## Memory Model
 
@@ -52,13 +45,9 @@ syntax. Every value lowers to one of two places:
 
 The bump heap is an arena: allocation moves a pointer forward, nothing
 is freed mid-run, and the whole heap is reclaimed when the instance
-ends (a CLI run, one served HTTP connection). Recursive types are
-boxed into it automatically -- there is no user-visible `Box<T>`.
-There are no lifetimes, no `&`/`&mut`, no `Rc` in source, and no
-program is ever rejected for memory reasons: every checked program
-has a valid lowering. Values are immutable, so the arena model is
-observationally equivalent to precise reclamation -- the trade is
-peak memory during a run, not correctness.
+ends (a CLI run, one served HTTP connection). No program is rejected
+for memory reasons, and since values are immutable the arena is
+observationally equivalent to precise reclamation.
 
 ## Binding Files
 
@@ -117,8 +106,7 @@ input is a resource declared in the same file
 `wasi:http/types` binding file, whose calls the HTTP world emits
 inline. The loader rewrites those to
 `<urn>#[method]<resource>.<kebab-case-name>`. Any other camelCase
-declaration -- in a binding file or anywhere else -- is a checker
-error. Bound functions are first-class values like any other function.
+declaration is a checker error.
 
 Bindings are produced mechanically:
 
@@ -164,28 +152,14 @@ Identifier case converts mechanically: WIT `kebab-case` becomes
 `Handle` is a non-copyable, non-printable language primitive with
 linear ownership: it can only be passed to binding functions and
 dropped by going out of scope (the compiler emits the matching
-`resource.drop`). WIT's `own<T>` / `borrow<T>` distinction is read off
-the WIT and handled by the compiler; source never mentions it.
-
-The resource's members become ordinary body-less functions: a
-`[method]foo.bar` maps to a function whose first parameter is `Foo`
-(the prefix is implicit), a `[static]foo.bar` to one with no `Handle`
-parameter, and a `[constructor]foo` to one returning `Foo`.
+`resource.drop`). WIT's `own<T>` / `borrow<T>` is handled by the
+compiler; source never mentions it.
 
 ## The Stdlib Layering
 
-The shipped standard library demonstrates the intended architecture and
-has no privileged mechanism:
-
-- **generated bindings** (under the stdlib's `bindgen/`): raw,
-  machine-produced from vendored WASI WIT, regenerated and never
-  hand-edited;
-- **curated wrappers** (`canon/...`): hand-written Canon presenting
-  one primary type per file with capability discipline.
-
-Idiomatic code imports only `canon/...`. A direct import of a raw
-binding works (everything is public) but gives up the curated naming
-and discipline.
+The standard library has no privileged mechanism: **generated
+bindings** under its `bindgen/`, never hand-edited, and hand-written
+**wrappers** over them, which idiomatic code uses.
 
 ## Inspecting the Pipeline
 
@@ -193,7 +167,3 @@ and discipline.
 canon inspect tokens hello.can   # lexer output
 canon inspect ast hello.can      # parser output
 ```
-
-`inspect ast` is the fastest way to see how the parser understood a
-Canon construct (dispatch, heap allocation, string handling, async
-plumbing) before it reaches the checker or code generator.

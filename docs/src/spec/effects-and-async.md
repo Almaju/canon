@@ -66,17 +66,8 @@ SqliteConnection => Query {
 }
 ```
 
-The signature declares the requirement; the pipe shows the flow. There
-is no inferred filling of an omitted argument from the enclosing scope —
-an earlier design supplied a missing dependency automatically whenever
-exactly one in-scope value matched, but that made the call site's
-spelling optional (`Query()` and `SqliteConnection -> Query` were the
-same program), and the rule "wherever a choice is discretionary, the
-compiler removes it" cuts against optional spellings hardest of all.
-Since the inference could never be canonicalised by `canon check --fix` (the
-formatter is purely syntactic and cannot see scope), the pipe is the one
-spelling: a call names every value it consumes, and an omitted argument
-is a plain missing-argument error.
+A call names every value it consumes: an omitted argument is a
+missing-argument error, even when exactly one in-scope value matches.
 
 ## Suspension Is Inferred
 
@@ -108,18 +99,10 @@ Unit => Program {
 }
 ```
 
-`Url` and `Fetched` return futures; the user writes a flat chain. The
-two keywords other languages build their async story on do not exist in
-the grammar. `Future<T>` appears in **binding signatures only**;
-ordinary code consumes the unwrapped `T`.
-
-Two precise consequences:
-
-- **No function coloring.** `f(x)` is `f(x)`; the calling convention is
-  decided at codegen from the suspending set, not at the source level.
-- **No executor choice.** The runtime is the host's implementation of
-  WASI Preview 3's async ABI, fixed by the Component Model, not
-  selectable by libraries.
+`Url` and `Fetched` return futures; the chain stays flat. `Future<T>`
+appears in **binding signatures only**. There is no function coloring
+(the calling convention follows the suspending set) and no executor
+choice (the host's WASI Preview 3 async ABI is the runtime).
 
 ## Streams
 
@@ -193,29 +176,9 @@ Race     = <T>(Future<T> * Future<T>) => Future<T>
 ```
 
 `a -> Parallel(b)` awaits both and returns results in receiver-then-argument
-order; `a -> Race(b)` returns the first and cancels the loser. There is no
-bare call form: `Parallel(a * b)` is a compile error. The auto-await
-rule fires when the composed future is consumed, still with no keyword.
+order; `a -> Race(b)` returns the first and cancels the loser.
+`Parallel(a * b)` is a compile error.
 
-(The runtime fixtures exercise these through `Slept`, the binding to
-`wasi:clocks`' asynchronous `wait-for`; `Parallel`/`Race` themselves
-are the language surface.)
-
-**Cancellation** has no primitive. It is a consequence of composition:
-`Race` cancels its losing branch; a stream nothing pulls from is never
-read. To abandon a future, stop using it.
-
-## Where Async Is Visible
-
-Three places, all diagnostic:
-
-1. **Binding files**: `Future<T>` in a generated signature is the
-   ground truth of "this interface suspends".
-2. **Type errors**: pathological cases can surface `Future<T>` in a
-   message before auto-await resolves it.
-3. **`canon inspect`**: shows which functions the compiler marked
-   suspending.
-
-Day-to-day code sees none of it. See the [Async
-chapter](../tour/async.md) for the working
-introduction.
+**Cancellation** has no primitive: `Race` cancels its losing branch, and
+a future nothing uses is abandoned. The [Async chapter](../tour/async.md)
+is the working introduction.

@@ -30,25 +30,17 @@ Greeting * Name => Line {
 }
 ```
 
-The anonymous arrow is the **only** bodied declaration form in
-canonical Canon. A named declaration whose name is just the constructed
-type spells the name twice, so `canon check --fix` rewrites it to the
-anonymous arrow (`Url = (String) => Result<Url, InvalidUrl>` becomes
-`String => Result<Url, InvalidUrl>`); a named declaration whose name is
-anything else is a checker error. The checker enforces the
-boundary from both sides:
+The anonymous arrow is the **only** bodied declaration form. A named
+declaration whose name is the constructed type is rewritten to it by
+`canon check --fix` (`Url = (String) => Result<Url, InvalidUrl>` becomes
+`String => Result<Url, InvalidUrl>`):
 
 - A bodied declaration's name must be the **type it constructs**
-  (modulo `Result`/`Option`/`Future` peeling and newtype chains).
-  Anything else -- an arbitrary verb wearing PascalCase, like
-  `Frobnicated = (Int) => Int` with no `Frobnicated` newtype anywhere
-  -- is a checker error: *a name carries no information the types
-  don't*.
+  (modulo `Result`/`Option`/`Future` peeling and newtype chains);
+  anything else (`Frobnicated = (Int) => Int`) is a checker error.
 - An arrow that constructs one of its own inputs is a **command**, and
-  the types of a command cannot identify it -- insert, remove, and update
-  all share `Map * String => Map` -- so a command takes exactly one other
-  input, its **message**: a type declared for the operation, holding its
-  arguments. `Insert = Key * Value` plus `Map * Insert => Map { ... }`. A
+  takes exactly one other input, its **message**: a type declared for
+  the operation, holding its arguments. `Insert = Key * Value` plus `Map * Insert => Map { ... }`. A
   message is a declared, non-primitive type that is not a part of the
   value it applies to (`Key` is a part of `Map`, so `Map * Key => Map` is
   an error); a message with no payload is a `Unit` newtype (`Clear =
@@ -62,14 +54,10 @@ everywhere except [binding files](./compilation.md).
 - Components follow the [alphabetical rule](./ordering.md):
   `Greeting * Name => Line` is legal, `Name * Greeting => Line` is a
   compile error.
-- Components must be distinct types; disambiguate duplicates with a
-  newtype (`OtherUser = User`).
-- Inside the body, each component is referenced by **its type name**:
-  `Greeting` is the greeting value, `Name` the name value.
-- `Unit` is the name of "no input": a nullary constructor is
-  `Unit => X`, and call sites write `X()` -- the `Unit` is
-  auto-supplied.
-- There are no local variables.
+- Components must be distinct types ([Types §
+  Products](./types.md#products)), each referenced in the body by **its
+  type name**.
+- A nullary constructor is `Unit => X`, called as `X()`.
 
 ## Commutative Calling
 
@@ -81,10 +69,9 @@ Greeting("hi ") -> Line(Name("ada"))
 Name("ada") -> Line(Greeting("hi "))
 ```
 
-Both are the same call, a consequence of `*`'s commutativity: the piped
-position is not privileged, it merely selects which component the
-caller writes on the left. For arities above two, the remaining
-components are passed as a product value:
+Both are the same call: the piped position is not privileged. For
+arities above two, the remaining components are passed as a product
+value:
 
 ```canon
 0 -> Digits(Pos(1) * String)
@@ -101,11 +88,9 @@ todos -> Clear
 Node.Rest -> Insert(Insert)
 ```
 
-`map -> Insert(…)` applies `Map * Insert => Map` to `map`; the
-expression's type is the command's return type (`Map`, or
-`Result<Map, E>` for a fallible command, unwrapped by `?` as usual). A
-value that already is the message passes through, which is the shape a
-recursive body takes. Constructing the receiver's type around the
+`map -> Insert(…)` applies `Map * Insert => Map` to `map`, typed as the
+command's return type. A value that already is the message passes
+through, as in a recursive body. Constructing the receiver's type around the
 message (`map -> Map(Insert(…))`) is an error: one spelling.
 
 ### The Binding Rule
@@ -122,20 +107,12 @@ ambiguity. Arguments (including the receiver) bind to components by:
    slot of its newtype, but a sibling (`Tag` for `Attr`, both `String`)
    fills neither.
 3. **Anything else is a compile error.** If two same-typed bare values
-   could each fill two alias-related slots, the call is ambiguous and
-   the caller must wrap one explicitly. For
-   `Ord = (OtherUser * User) => Ord`, `alice -> Ord(bob)` is rejected:
-   which value is the `OtherUser` decides `Less` versus `Greater`.
-   Write `alice -> Ord(OtherUser(bob))`.
+   could each fill two alias-related slots, the call is ambiguous:
+   write `alice -> Ord(OtherUser(bob))`, not `alice -> Ord(bob)`.
 
-**Repeated components bind positionally.** A constructor over a fixed
-repetition, such as `User^2 => Merged`, has positional components
-(`.1`, `.2`, ...), so binding is positional too: the piped value fills
-`.1`, remaining arguments fill `.2` and onward in the order written.
-Commutative reordering does not apply, because position *is* the
-identity of a repeated component. Use `T^N` when order is the honest
-semantic (pairs, coordinates); use distinct newtypes when components
-mean different things.
+**Repeated components bind positionally.** For `User^2 => Merged`, the
+piped value fills `.1` and the remaining arguments fill `.2` onward in
+the order written; commutative reordering does not apply.
 
 ## Lambdas
 
@@ -152,10 +129,8 @@ Numbers => Tripled {
 }
 ```
 
-Lambda syntax is declaration syntax with the parentheses kept and no
-top-level name: the same `=>` arrow that declares every constructor.
-A lambda's body reads the values around it as any body does, by their
-type names.
+A lambda is a declaration with its parentheses kept and no top-level
+name; its body reads the values around it by their type names.
 
 ### Function Types
 
@@ -192,62 +167,38 @@ Threshold => Program {
 }
 ```
 
-`Keep` is the message of a command here, so `list -> Keep(…)` hands
-the lambda over and `T -> Keep` applies it; an input handed on to
-another call (`rest -> Keep(Keep)`) passes it along. A function type's
+`list -> Keep(…)` hands the lambda over and `T -> Keep` applies it;
+`rest -> Keep(Keep)` passes it along. A function type's
 only values are lambdas, and a lambda is only ever handed to a call: a
 function type inside another type, a return type or a type argument is
 a checker error, and so is a lambda nothing receives. The compiler
-specializes each declaration for each lambda it is handed, so no
-function value exists at run time.
+specializes each declaration for each lambda it is handed.
 
 ## Operations Have No Names
 
 There is no trait system and no shape declaration: a body-less
-signature is a function type, whose values are lambdas, and never a
-type family to implement. One name shared across many
-receivers is spelled as a **result newtype plus a family of anonymous
-arrows** — `Length = Int` is declared by `Map`, `Set`, `String`, and
-`List` alike, each contributing its own `… => Length` arrow, and the
-structural merge makes them one type.
-
-The literal boundary needs no exception either: a JSON hole converts
-through the `Encoded = Json` family, an HTML hole through
-`Escaped = Html`, and a format-string hole through `String` itself.
-Interpolation is construction all the way down.
+signature is a function type, never a type family to implement. One
+name shared across many receivers is a **result newtype plus a family
+of anonymous arrows** -- `Length = Int` is declared by `Map`, `Set`,
+`String`, and `List` alike, each contributing its own `… => Length`,
+and the structural merge makes them one type. Literal holes convert
+through such families too (`Encoded`, `Escaped`).
 
 ## The Entry Point
 
 A module becomes a runnable program when **exactly one** anonymous
-arrow returns a type matching a known WASI world's primary export.
-Entries have no name -- selection is by signature only, and giving the
-entry a name (a literal `main =` is the classic mistake) is a checker
-error. The CLI entry is `Unit => Program { ... }` (`Program =
-Result<Unit, String>`, from `canon`) -- no arguments in, mirroring the
-HTTP entry's `Request => Response { ... }` in anonymity:
+arrow returns a world type. Entries have no name: selection is by
+signature ([Compilation § Worlds](./compilation.md#worlds)), and a
+literal `main` is a checker error. The CLI entry `Unit => Program`
+(`Program = Result<Unit, String>`) ends `Ok()`; an `Err` it ends on, or
+that a `?` lets out, prints its message and exits 1. `Args()` reads
+`argv` from any body, and `Exited(n)` exits with an exact code. The
+HTTP entry is `Request => Response` or `Request => Result<Response, _>`.
 
-| Signature | World | Export |
-|---|---|---|
-| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run.run` |
-| `Request => Response`, `Request => Result<Response, _>` | `wasi:http/service` | `wasi:http/handler.handle` |
-
-The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
-and returns a `result`, which `Program` spells. A body ends `Ok()`; an
-`Err` it ends on -- or that a `?` lets out -- prints its message and
-the process exits 1. The argument vector is
-fetched, not passed -- `Args()` (`= List<String>`, from `canon`, bound from
-`wasi:cli/environment#get-arguments`) reads `argv` from any body -- and
-an exact exit code is the hard `Exited(n)`
-(`wasi:cli/exit#exit-with-code`) escape hatch.
-
-A third world -- the browser [web target](../reference/web-target.md) -- is
-selected by a **triple of anonymous, type-selected constructors**:
-`Model => Html` (the view), `Unit => Init` (init, `Init` a model-alias
-marker), and `Model * Msg => Model` (update -- the model's one command,
-`Msg` its message). Detection anchors on the view -- the sole `Model =>
-Html` with a user-type receiver -- then finds the model's nullary
-constructor and its command. The triple compiles to a core wasm module plus a generated
-JS host rather than a component.
+The browser [web target](../reference/web-target.md) is selected by a
+**triple**: `Model => Html` (the view, the sole one with a user-type
+receiver), `Unit => Init` (`Init` a model-alias marker), and
+`Model * Msg => Model` (the model's one command, `Msg` its message).
 
 Rules the compiler enforces:
 
@@ -255,22 +206,14 @@ Rules the compiler enforces:
   entry). **Helpers must return ordinary data**, never `Response`.
 - Mixed worlds in one module: compile error; a component exports
   exactly one world.
-- Zero matches: the module is a library, usable by reference from
-  other modules, not runnable; built, a component exporting its
-  constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
-- The entry is lifted **async** at the Component Model boundary and
-  blocks where it waits, so suspending calls anywhere beneath it yield
-  without trapping ([Effects and the Async Model](./effects-and-async.md)).
+- Zero matches: the module is a library; built, a component exporting
+  its constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
 
-The same shape-driven selection powers testing: every result newtype
-`X = TestResult` with a nullary `Unit => X` constructor in a file is a
-test under `canon test` ([Testing](../tour/testing.md)) -- the name is
-a type name, and the arrow stays anonymous.
+Every result newtype `X = TestResult` with a `Unit => X` constructor is
+a test under `canon test` ([Testing](../tour/testing.md)).
 
 ## Declaration Order
 
-Declarations in a file must appear in alphabetical order; the checker
-enforces this at compile time. The entry point and other
-compiler-synthesised arrows are exempt (they are distinguished by
-role, not name). A declaration nothing reaches -- **dead code** -- is a
-hard error, not a warning. See [Ordering Rules](./ordering.md).
+Declarations in a file are alphabetical, the entry exempt ([Ordering
+Rules](./ordering.md)); unreachable ones are [dead
+code](./types.md#dead-code), an error.
