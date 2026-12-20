@@ -1,1 +1,1 @@
-error[tests/checker/fail/generic_bound_unsatisfied.can:7:2]: `List` does not satisfy `Ord`: no `Ord` constructor accepts a `List`
+error[tests/checker/fail/generic_bound_unsatisfied.can:19:12]: `Shown` needs `List` to satisfy `Ord`: no `Ord` constructor accepts a `List`

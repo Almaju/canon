@@ -2,7 +2,7 @@
 
 Canon is a small, radically opinionated language that compiles straight
 to **WebAssembly**. It has no `if`, no loops, no local variables, no
-imports, and no comments — and it is not missing any of them. What is
+hand-written imports, and no comments — and it is not missing any of them. What is
 left is a language where **types do everything**: they name your values,
 route your logic, guard your effects, and even decide what kind of
 program you are writing.

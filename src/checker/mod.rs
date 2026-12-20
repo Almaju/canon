@@ -230,12 +230,32 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             import_error(src, file).or_else(|| crate::formatter::format_error(&src.source, file))
         })
         .collect();
-    errors.extend(loaded.expand_errors.iter().cloned());
-    errors.extend(check_entry(
-        &loaded.module,
-        loaded.entry_items_start,
-        loaded.library,
-    ));
+    errors.extend(check_semantics(loaded));
+    errors
+}
+
+/// What a loaded program's meaning gets wrong: the generic-instantiation
+/// errors, then the checker's.
+pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
+    let mut errors = loaded.expand_errors.clone();
+    let entry = check_entry(&loaded.module, loaded.entry_items_start, loaded.library);
+    // A type argument failing a bound (`Sort` of a `Person` without
+    // `Ord`) is reported at the program's call; what it then breaks
+    // inside the bundled schemas says nothing more.
+    let unsatisfied = loaded
+        .expand_errors
+        .iter()
+        .any(|e| e.message().contains(crate::monomorph::UNSATISFIED));
+    let local: HashSet<u32> = loaded
+        .local_sources
+        .iter()
+        .map(|src| crate::loader::file_id_of(&src.path))
+        .collect();
+    errors.extend(
+        entry
+            .into_iter()
+            .filter(|e| !unsatisfied || local.contains(&e.span().file)),
+    );
     errors
 }
 
