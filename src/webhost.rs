@@ -421,6 +421,18 @@ impl WebAssets {
         }
     }
 
+    /// What `serve_bundle` answers for `path`: a generated artifact, else
+    /// a file under `dir`, else the generated `index.html`.
+    fn serve(&self, path: &str) -> Option<(&'static str, std::borrow::Cow<'_, [u8]>)> {
+        if let Some((mime, body)) = self.generated(path) {
+            return Some((mime, body.into()));
+        }
+        if let Some((mime, body)) = self.file(path) {
+            return Some((mime, body.into()));
+        }
+        self.get(path).map(|(mime, body)| (mime, body.into()))
+    }
+
     /// The two artifacts this run compiled. Disk never overrides them.
     fn generated(&self, path: &str) -> Option<(&'static str, &[u8])> {
         match path {
@@ -480,20 +492,21 @@ fn serve_one(mut stream: TcpStream, assets: &WebAssets) -> std::io::Result<()> {
 
     // Freshly compiled artifacts first, then the build directory, then
     // the generated `index.html` — so an on-disk page a build step has
-    // augmented wins over the template, but a stale wasm never does.
-    let generated = assets.generated(path);
-    let from_dir = if generated.is_none() {
-        assets.file(path)
-    } else {
-        None
-    };
-    let (status, mime, body): (&str, &str, &[u8]) = match (generated, &from_dir) {
-        (Some((mime, body)), _) => ("200 OK", mime, body),
-        (None, Some((mime, body))) => ("200 OK", mime, body),
-        (None, None) => match assets.get(path) {
-            Some((mime, body)) => ("200 OK", mime, body),
-            None => ("404 Not Found", "text/plain; charset=utf-8", b"not found"),
-        },
+    // augmented wins over the template, but a stale wasm never does. A
+    // navigation nothing answers gets the page: the app routes it.
+    let navigation = head
+        .lines()
+        .any(|line| line.to_ascii_lowercase().starts_with("accept:") && line.contains("text/html"));
+    let found = assets
+        .serve(path)
+        .or_else(|| navigation.then(|| assets.serve("/")).flatten());
+    let (status, mime, body) = match &found {
+        Some((mime, body)) => ("200 OK", *mime, body.as_ref()),
+        None => (
+            "404 Not Found",
+            "text/plain; charset=utf-8",
+            &b"not found"[..],
+        ),
     };
     stream.write_all(
         format!(
