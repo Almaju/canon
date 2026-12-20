@@ -1,0 +1,9 @@
+Path = String
+
+Path => Shown {
+    Path -> (
+        * "/actives" { Active() }
+        * "/faites" { Completed() }
+        * Path { All() }
+    )
+}
