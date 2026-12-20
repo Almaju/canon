@@ -3,15 +3,18 @@
 //! Unchecked prose drifts — six of the fifteen commits before this test
 //! were "docs: fix non-compiling example". This test closes that class:
 //! every ` ```canon ` block in `docs/src/**/*.md` must pass `canon
-//! check`, and a block with an entry must also `canon build` — the
-//! checker accepting a program the code generator then cannot build is
-//! the bug, not the snippet.
+//! check`, and a block with an entry must also `canon build`, and run
+//! when the entry is `Unit => Program` — the checker accepting a program
+//! the code generator then cannot build or run is the bug, not the
+//! snippet.
 //!
 //! A block that is a fragment (declarations without an entry point) is
 //! fine: the one error `canon check` is allowed to report is the missing
 //! entry. Anything else — parse error, unknown type, non-canonical
 //! format, a failed build — fails the test with the page and block line
-//! number.
+//! number. A block with a `Unit => Program` entry must also `canon run`
+//! without a trap or a compiler panic; its output is not compared, and
+//! its own `Err` (no network, no file, the error a page shows) passes.
 //!
 //! A block quoted verbatim from a `.can` file under `examples/` or
 //! `packages/` is exempt from the standalone check: it belongs to a
@@ -34,7 +37,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 struct Snippet {
     page: String,
@@ -123,13 +126,34 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
             .current_dir(dir)
             .output()
             .expect("run canon build");
-        if build.status.success() {
+        if !build.status.success() {
+            let stderr = String::from_utf8_lossy(&build.stderr);
+            let first = stderr.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+            return Some(format!(
+                "{}:{} — checks, but `canon build` fails:\n    {first}",
+                snippet.page, snippet.line
+            ));
+        }
+        if !snippet.body.contains("Unit => Program") {
             return None;
         }
-        let stderr = String::from_utf8_lossy(&build.stderr);
-        let first = stderr.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+        let run = Command::new(canon)
+            .arg("run")
+            .arg(&file)
+            .current_dir(dir)
+            .stdin(Stdio::null())
+            .output()
+            .expect("run canon run");
+        // The program's own `Err` (a missing file, no network, the
+        // error a page demonstrates) is a run that worked; a trap is
+        // the host's `error:` line, a compiler panic exit code 101.
+        let stderr = String::from_utf8_lossy(&run.stderr);
+        let first = stderr
+            .lines()
+            .find(|l| l.starts_with("error:"))
+            .or((run.status.code() == Some(101)).then_some(""))?;
         return Some(format!(
-            "{}:{} — checks, but `canon build` fails:\n    {first}",
+            "{}:{} — builds, but `canon run` fails:\n    {first}",
             snippet.page, snippet.line
         ));
     }
