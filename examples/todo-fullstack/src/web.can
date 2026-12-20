@@ -12,8 +12,6 @@ LoadButton = Button
 
 Prefix = String
 
-Updated = Todos
-
 Unit => AddForm {
     Msg("Add:") -> Form(Placeholder("What needs doing?") -> Input -> String)
 }
@@ -60,11 +58,11 @@ Model * Msg => Model {
                 -> Shown
                 -> Model(Model.Todos)
         }
-        * Prefix { Model.Shown -> Model(Model.Todos -> Updated(Msg)) }
+        * Prefix { Model.Shown -> Model(Model.Todos -> Msg(Msg)) }
     )
 }
 
-Msg * Todos => Updated {
+Todos * Msg => Todos {
     Msg -> Substring(From(1) * To(4)) -> Prefix -> (
         * "Add:" { Todos -> Add(Msg -> Substring(From(5) * Msg -> Length -> To)) }
         * "Clea" { Todos -> Clear }
