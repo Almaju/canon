@@ -236,20 +236,21 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
     Inputs -> At(Gathered) -> (
         * None { False() }
         * Some<Type> {
-            Type.Named
-                -> Erased
-                -> Eq(Named -> Erased)
-                -> Or(
-                    Strict
-                        -> Not
-                        -> And(
+            Type.Named -> Erased -> Eq(Named -> Erased) -> (
+                * False => Bool {
+                    Strict -> (
+                        * False {
                             Named -> (
-                                * "Int" => Bool { Items -> Rooted(Type.Named) -> Eq("Int") }
-                                * "String" => Bool { Items -> Rooted(Type.Named) -> Eq("String") }
-                                * String => Bool { Items -> Reaches(Named * Type.Named -> Sought) }
+                                * "Int" { Items -> Rooted(Type.Named) -> Eq("Int") }
+                                * "String" { Items -> Rooted(Type.Named) -> Eq("String") }
+                                * String { Items -> Reaches(Named * Type.Named -> Sought) }
                             )
-                        )
-                ) -> (
+                        }
+                        * True { False() }
+                    )
+                }
+                * True => Bool { True() }
+            ) -> (
                 * False {
                     Strict -> (
                         * False {
@@ -728,7 +729,12 @@ Arity * Gathered * Index * Items * Named * Sought * Strict => Candidate {
                                 -> Eq(Sought)
                                 -> Or(Arrow.Type -> Receives(Sought -> Named -> Receiver))
                         }
-                    ) -> And(Arrow.Parameters -> Length -> Eq(0)) -> And(Arrow.Inputs -> Length -> Eq(Arity)) -> And(Arrow.Inputs -> Accepts(Gathered(1) * Items * Named * Strict)) -> (
+                    ) -> And(Arrow.Parameters -> Length -> Eq(0)) -> And(Arrow.Inputs -> Length -> Eq(Arity)) -> (
+                        * False => Bool { False() }
+                        * True => Bool {
+                            Arrow.Inputs -> Accepts(Gathered(1) * Items * Named * Strict)
+                        }
+                    ) -> (
                         * False {
                             Items
                                 -> Candidate(
