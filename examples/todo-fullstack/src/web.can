@@ -1,21 +1,17 @@
-Attr * Button * Div * ElAttr * Tag * Ul <- ui
+Button * Div * Endpoint * Form * Input * Placeholder * Ul <- ui
 
-AddForm = ElAttr
+AddForm = Form
 
 ClearButton = Button
 
 Init = Todos
 
-LoadButton = ElAttr
+LoadButton = Button
 
 Prefix = String
 
 Unit => AddForm {
-    Attr("data-msg-form=\"Add:\"")
-        -> ElAttr(
-            Attr("placeholder=\"What needs doing?\"") -> ElAttr("" * Tag("input"))
-            * Tag("form")
-        )
+    Msg("Add:") -> Form(Placeholder("What needs doing?") -> Input -> String)
 }
 
 Unit => ClearButton {
@@ -37,8 +33,7 @@ Unit => Init {
 }
 
 Unit => LoadButton {
-    Attr("data-fetch=\"/todos\" data-fetch-msg=\"Load:\"")
-        -> ElAttr("Load todos from the server" * Tag("button"))
+    Endpoint("/todos") -> Button(Msg("Load:") * "Load todos from the server")
 }
 
 Todos * Msg => Todos {
