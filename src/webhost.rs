@@ -35,6 +35,10 @@
 //!     the path. On boot and on Back/Forward the host sends the same
 //!     message for the current path, with the prefix of the first
 //!     `data-nav` in the page.
+//!
+//!   An app whose update reads JSON (`Model * Json => Model`, exported
+//!   as `update-json`) gets prefix and value as `{"prefix":"value"}`
+//!   instead of joined.
 //!   - a click on an `<a href="…/page.md">` (a relative link ending in
 //!     `.md`, as the Markdown renderer emits for a cross-reference) is
 //!     intercepted and sent as `Nav:<basename>` — so a docs app can
@@ -100,6 +104,11 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       { [STDOUT]: stdout },
     );
     exports = instance.exports;
+    // An app whose update reads JSON (`update-json`) gets each value as
+    // a JSON object of one key, the prefix; otherwise prefix + value.
+    const json = !exports.update;
+    const update = exports.update || exports["update-json"];
+    const message = (prefix, value) => json ? JSON.stringify({ [prefix]: value }) : prefix + value;
 
     const persist = typeof persistKey === "string" && persistKey.length > 0
       && typeof localStorage !== "undefined";
@@ -111,7 +120,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const bytes = enc.encode(msg);
       const ptr = exports.alloc(bytes.length);
       new Uint8Array(exports.memory.buffer, ptr, bytes.length).set(bytes);
-      return exports.update(model, ptr, bytes.length);
+      return update(model, ptr, bytes.length);
     }
 
     let model = exports.init();
@@ -204,7 +213,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const init = body === null ? {} : { method: "POST", headers: { "content-type": "text/plain" }, body };
       fetch(url, init)
         .then((r) => r.text())
-        .then((text) => send((prefix || "") + text, keep))
+        .then((text) => send(prefix ? message(prefix, text) : text, keep))
         .catch((err) => console.error("canon-web: fetch failed:", err));
     }
 
@@ -251,7 +260,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     // `data-nav` routes on the real path: the address is the source of
     // truth, so it is not persisted either.
     function route(nav = root.querySelector("[data-nav]")) {
-      if (nav) send(nav.dataset.nav + location.pathname + location.search, false);
+      if (nav) send(message(nav.dataset.nav, location.pathname + location.search), false);
     }
     window.addEventListener("popstate", () => route());
 
@@ -299,13 +308,13 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (!form) return;
       e.preventDefault();
       const input = form.querySelector("input, textarea, select");
-      send(form.dataset.msgForm + (input ? input.value : ""));
+      send(message(form.dataset.msgForm, input ? input.value : ""));
       if (input) input.value = "";
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
       if (t.dataset && t.dataset.msgInput !== undefined) {
-        send(t.dataset.msgInput + t.value);
+        send(message(t.dataset.msgInput, t.value));
       }
     });
 

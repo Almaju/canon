@@ -76,6 +76,7 @@ impl<'m> WasmGen<'m> {
     ///
     ///   init()                       -> i64        opaque model
     ///   update(model, msg_ptr, len)  -> i64        msg is UTF-8 in guest memory
+    ///                                              (`update-json` when it is JSON)
     ///   view(model)                  -> (i32, i32) UTF-8 HTML (ptr, len)
     ///   alloc(size)                  -> i32        lets JS place the msg bytes
     ///   memory
@@ -95,7 +96,7 @@ impl<'m> WasmGen<'m> {
         // Elm triple (`Model => Html` view + `init`/`update`) is present.
         let web = crate::ast::find_web_entry(&self.ast.items)
             .expect("checker guarantees a web entry exists");
-        let model = web.model;
+        let model = web.model.clone();
 
         // Dynamic type registrations shared with `compile()` plus the
         // three wrapper shapes.
@@ -313,7 +314,14 @@ impl<'m> WasmGen<'m> {
         exports.export("memory", ExportKind::Memory, 0);
         exports.export("alloc", ExportKind::Func, self.fn_alloc);
         exports.export("init", ExportKind::Func, self.fn_start);
-        exports.export("update", ExportKind::Func, self.fn_start + 1);
+        // The name tells the host how to spell a message: `update` takes
+        // the prefix and the value joined, `update-json` a JSON object
+        // of one key, the prefix (`Model * Json => Model`).
+        let update = match web.update.as_str() {
+            "Json" => "update-json",
+            _ => "update",
+        };
+        exports.export(update, ExportKind::Func, self.fn_start + 1);
         exports.export("view", ExportKind::Func, self.fn_start + 2);
         m.section(&exports);
         m.section(&self.stream_element_section());

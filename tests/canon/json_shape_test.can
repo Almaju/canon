@@ -134,7 +134,7 @@ User = String
 
 Unit => UnknownVariantIsAnError {
     {"admin":true,"age":36,"role":"guest","user":"Ada"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> Eq("no Role is `guest`") -> TestResult }
+        * Err<MalformedJson> { MalformedJson -> Eq("no Role is \"guest\"") -> TestResult }
         * Ok<Person> { Err("guest is no Role") }
     )
 }
