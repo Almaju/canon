@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 
 use canon::doc;
 
+mod common;
+
 fn std_src() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src")
 }
@@ -386,5 +388,45 @@ fn the_reference_explains_with_code() {
     assert!(
         segments.contains("id=\"SegmentsKeepOrder\""),
         "an example has no anchor"
+    );
+}
+
+/// A package's index opens with a program that compiles as shown: the
+/// import line its names need, derived, then the README's first
+/// ` ```canon ` block, every name a link — the package's to its page, the
+/// prelude's and the compiler's to the docs that explain them. Golden:
+/// the program is the assertion.
+#[test]
+fn the_index_opens_with_a_complete_example() {
+    let out = tmpdir("lead");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let router = package_api("router", &root.join("tests/fixtures/packages/router/src"));
+    doc::render(&router, &out).expect("render");
+
+    let index = fs::read_to_string(out.join("index.html")).expect("index");
+    let start = index.find("<h2>Example</h2>").expect("no example");
+    let end = index.find("<h2>Types</h2>").expect("no types section");
+    common::compare_or_update_golden(
+        &root.join("tests/fixtures/doc/router-example.html"),
+        &index[start..end],
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+
+    // Without a README, the first test is the example, whole; the
+    // prelude's names need no import.
+    let prelude_out = tmpdir("lead_prelude");
+    doc::render(&api(), &prelude_out).expect("render");
+    let prelude = fs::read_to_string(prelude_out.join("index.html")).expect("prelude index");
+    let lead = &prelude[prelude
+        .find("<h2>Example</h2>")
+        .expect("no prelude example")
+        ..prelude.find("<h2>Types</h2>").expect("no types section")];
+    assert!(
+        lead.contains(" = <a href=\"type/TestResult.html\">TestResult</a>\n\nUnit =&gt; "),
+        "the prelude's example is not its first test, whole:\n{lead}"
+    );
+    assert!(
+        !lead.contains("&lt;-"),
+        "the prelude's example imports:\n{lead}"
     );
 }

@@ -1,0 +1,11 @@
+<h2>Example</h2>
+<p class="meta">from README.md</p>
+<pre class="def"><code><a href="type/Param.html">Param</a> * <a href="type/Query.html">Query</a> &lt;- router
+
+Unit =&gt; <a href="https://almaju.github.io/canon/doc/api/canon/type/Program.html">Program</a> {
+    <a href="type/Query.html">Query</a>(&quot;/notes?sort=date&quot;) -&gt; <a href="type/Param.html">Param</a>(<a href="https://almaju.github.io/canon/doc/api/canon/type/Key.html">Key</a>(&quot;sort&quot;)) -&gt; (
+        * <a href="https://almaju.github.io/canon/doc/#errors">None</a> =&gt; <a href="https://almaju.github.io/canon/doc/api/canon/type/String.html">String</a> { &quot;unsorted&quot; }
+        * <a href="https://almaju.github.io/canon/doc/#errors">Some</a>&lt;<a href="type/Param.html">Param</a>&gt; =&gt; <a href="https://almaju.github.io/canon/doc/api/canon/type/String.html">String</a> { <a href="type/Param.html">Param</a> }
+    ) -&gt; <a href="https://almaju.github.io/canon/doc/#builtins">Print</a>
+    <a href="https://almaju.github.io/canon/doc/#errors">Ok</a>()
+}</code></pre>

@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, MatchArm, TypeExpr};
 use crate::error::CanonError;
 use crate::formatter::emit_type_expr;
-use crate::lexer::Scanner;
+use crate::lexer::{Scanner, TokenKind};
 use crate::loader::PRELUDE;
 use crate::parser::Parser;
 
@@ -87,6 +87,22 @@ struct ExampleDoc {
     mentions: BTreeSet<String>,
 }
 
+/// The program a package's index opens with, complete enough to compile
+/// as shown: the import line its names need, then the README's first
+/// ` ```canon ` block or, without one, the package's first test.
+struct Lead {
+    /// Where the code comes from: `README.md`, or the test's caption.
+    from: String,
+    /// The import line(s) then the code.
+    program: String,
+    /// The names the program takes from the prelude or the compiler, each
+    /// with the docs page that explains it.
+    prelude: BTreeMap<String, String>,
+}
+
+/// The docs site, whose `api/` is the prelude's reference.
+const DOCS: &str = "https://almaju.github.io/canon/doc/";
+
 /// Everything `canon doc` renders for one package.
 pub struct Api {
     pub package: String,
@@ -94,6 +110,7 @@ pub struct Api {
     types: BTreeMap<String, TypeDoc>,
     decls: Vec<DeclDoc>,
     examples: Vec<ExampleDoc>,
+    lead: Option<Lead>,
 }
 
 impl Api {
@@ -367,6 +384,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     // variant that *is* declared elsewhere keeps its own module.
     let mut variants: Vec<(String, String)> = Vec::new();
     let mut examples: Vec<ExampleDoc> = Vec::new();
+    let mut first_test: Option<(String, String)> = None;
 
     for path in &paths {
         let module = module_path(root, path);
@@ -386,7 +404,21 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         .map_err(|err| (path.clone(), err))?;
 
         if module.ends_with("_test") {
-            examples.extend(examples_of(&source, &items));
+            let found = examples_of(&source, &items);
+            if first_test.is_none() {
+                first_test = items.iter().find_map(|item| match item {
+                    Item::Function(f) if found.iter().any(|e| e.name == f.name.name) => Some((
+                        caption(&f.name.name),
+                        format!(
+                            "{} = TestResult\n\n{}",
+                            f.name.name,
+                            &source[f.span.start..f.span.end]
+                        ),
+                    )),
+                    _ => None,
+                });
+            }
+            examples.extend(found);
             continue;
         }
         module_types.entry(module.clone()).or_default();
@@ -498,13 +530,150 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     }
     examples.sort_by(|a, b| a.caption.cmp(&b.caption));
 
+    let lead = root
+        .parent()
+        .and_then(|dir| fs::read_to_string(dir.join("README.md")).ok())
+        .and_then(|readme| readme_example(&readme))
+        .map(|code| ("README.md".to_string(), code))
+        .or(first_test)
+        .map(|(from, code)| lead(package, &types, from, &code));
+
     Ok(Api {
         package: package.to_string(),
         modules,
         types,
         decls,
         examples,
+        lead,
     })
+}
+
+/// The first ` ```canon ` block of a README, its import lines dropped:
+/// the index derives them from the names the code uses.
+fn readme_example(readme: &str) -> Option<String> {
+    let mut lines = readme.lines();
+    lines.find(|l| l.trim_start().starts_with("```canon"))?;
+    let code: Vec<&str> = lines
+        .take_while(|l| !l.trim_start().starts_with("```"))
+        .skip_while(|l| l.contains(" <- ") || l.trim().is_empty())
+        .collect();
+    Some(code.join("\n"))
+}
+
+/// The lead program: `code` behind the import line its names need — one
+/// line per module of the package it reaches, as `canon check --fix`
+/// writes them — with the prelude's names it uses picked out for linking.
+fn lead(package: &str, types: &BTreeMap<String, TypeDoc>, from: String, code: &str) -> Lead {
+    let names: BTreeSet<String> = Scanner::new(code)
+        .scan_tokens()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| t.kind == TokenKind::Ident)
+        .map(|t| t.lexeme)
+        .collect();
+    let prelude: BTreeMap<String, String> = if package == PRELUDE {
+        BTreeMap::new()
+    } else {
+        let declared = prelude_types();
+        names
+            .iter()
+            .filter_map(|n| prelude_href(n, &declared).map(|href| (n.clone(), href)))
+            .collect()
+    };
+    let mut imports: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+    if package != PRELUDE {
+        for name in names.iter().filter(|n| !prelude.contains_key(*n)) {
+            if let Some(module) = types.get(name).and_then(|t| t.modules.first()) {
+                imports
+                    .entry(import_path(package, module))
+                    .or_default()
+                    .insert(name);
+            }
+        }
+    }
+    let imports: Vec<String> = imports
+        .iter()
+        .map(|(path, names)| {
+            format!(
+                "{} <- {path}",
+                names.iter().copied().collect::<Vec<_>>().join(" * ")
+            )
+        })
+        .collect();
+    let program = if imports.is_empty() {
+        code.to_string()
+    } else {
+        format!("{}\n\n{code}", imports.join("\n"))
+    };
+    Lead {
+        from,
+        program,
+        prelude,
+    }
+}
+
+/// How another package imports a module of `package`: the package's
+/// name, then the module's folder (`ui`, `acme/router` → `router`,
+/// `time/date` → `canon.time`).
+fn import_path(package: &str, module: &str) -> String {
+    let name = package.rsplit('/').next().unwrap_or(package);
+    match module.rsplit_once('/') {
+        Some((folder, _)) => format!("{name}.{}", folder.replace('/', ".")),
+        None => name.to_string(),
+    }
+}
+
+/// The page explaining a name every program has: its prelude type page,
+/// the builtins list, or the tour's page on `Result` and `Option`, whose
+/// tags are the compiler's.
+fn prelude_href(name: &str, declared: &BTreeSet<String>) -> Option<String> {
+    if declared.contains(name) {
+        Some(format!("{DOCS}api/canon/type/{name}.html"))
+    } else if crate::ast::is_builtin_pipe_vocabulary(name) {
+        Some(format!("{DOCS}#builtins"))
+    } else if matches!(name, "Err" | "None" | "Ok" | "Option" | "Result" | "Some") {
+        Some(format!("{DOCS}#errors"))
+    } else {
+        None
+    }
+}
+
+/// The prelude's type names, read from the copy baked into the compiler:
+/// global, so never imported, even where the package constructs one.
+fn prelude_types() -> BTreeSet<String> {
+    let Some(pkg) = crate::loader::bundled_package(PRELUDE) else {
+        return BTreeSet::new();
+    };
+    let mut names = BTreeSet::new();
+    for file in pkg.files {
+        let Ok(tokens) = Scanner::new(file.source).scan_tokens() else {
+            continue;
+        };
+        let Ok(program) = Parser::new(tokens).parse() else {
+            continue;
+        };
+        for item in program.items {
+            match item {
+                Item::TypeDef(td) if is_type_name(&td.name.name) => {
+                    if let TypeExpr::Union { variants, .. } = &td.body {
+                        names.extend(
+                            variants
+                                .iter()
+                                .filter_map(|v| v.simple_name())
+                                .filter(|n| is_type_name(n))
+                                .map(str::to_string),
+                        );
+                    }
+                    names.insert(td.name.name);
+                }
+                Item::Function(f) if is_type_name(&f.name.name) => {
+                    names.insert(f.name.name);
+                }
+                _ => {}
+            }
+        }
+    }
+    names
 }
 
 fn collect_can_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -637,19 +806,24 @@ fn escape(s: &str) -> String {
 /// unambiguous, so an identifier either is a type in this package or is
 /// a primitive with no page.
 fn linkify(sig: &str, api: &Api, root: &str) -> String {
+    linkify_by(sig, |ident| {
+        api.types
+            .contains_key(ident)
+            .then(|| format!("{root}type/{ident}.html"))
+    })
+}
+
+/// Escape `sig` for HTML, linking each identifier `href` gives a page.
+fn linkify_by(sig: &str, href: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(sig.len());
     let mut ident = String::new();
     let flush = |ident: &mut String, out: &mut String| {
         if ident.is_empty() {
             return;
         }
-        if api.types.contains_key(ident.as_str()) {
-            out.push_str(&format!(
-                "<a href=\"{}type/{}.html\">{}</a>",
-                root, ident, ident
-            ));
-        } else {
-            out.push_str(&escape(ident));
+        match href(ident) {
+            Some(url) => out.push_str(&format!("<a href=\"{url}\">{ident}</a>")),
+            None => out.push_str(&escape(ident)),
         }
         ident.clear();
     };
@@ -1040,6 +1214,22 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
         api.examples.len(),
         install(&api.package)
     );
+    if let Some(lead) = &api.lead {
+        let code = linkify_by(&lead.program, |ident| {
+            if let Some(href) = lead.prelude.get(ident) {
+                Some(href.clone())
+            } else {
+                api.types
+                    .contains_key(ident)
+                    .then(|| format!("type/{ident}.html"))
+            }
+        });
+        body.push_str(&format!(
+            "<h2>Example</h2>\n<p class=\"meta\">from {}</p>\n\
+             <pre class=\"def\"><code>{code}</code></pre>\n",
+            escape(&lead.from)
+        ));
+    }
 
     body.push_str("<h2>Types</h2>\n<ul class=\"types\">");
     for (name, doc) in &api.types {
