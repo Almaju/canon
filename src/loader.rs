@@ -899,24 +899,25 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
 /// module they go through. All of it goes ahead of the entry file's own items, like
 /// any declaration the program did not write.
 fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
+    let before = ctx.items.len();
+    if let Some((model, source)) = crate::ast::web_message_reader(&ctx.items) {
+        let index = ctx
+            .items
+            .iter()
+            .position(|item| matches!(item, Item::TypeDef(td) if td.name.name == model));
+        if let Some(index) = index {
+            derived_items(ctx, index, "update", &source)?;
+        }
+    }
     let homes = &ctx.homes;
     let derived = crate::derive::json_codecs(&ctx.items, |i| {
         !matches!(homes[i].origin, Origin::Bundled(_))
     });
-    if derived.is_empty() {
+    if ctx.items.len() == before && derived.is_empty() {
         return Ok(());
     }
-    let before = ctx.items.len();
     for (k, reader) in derived.into_iter().enumerate() {
-        let file = ctx.files[reader.type_index];
-        let home = ctx.homes[reader.type_index].clone();
-        let path = crate::error::file_path(file).unwrap_or_default();
-        let text = crate::error::file_id(&format!("{path} (derived {k})"));
-        ctx.texts.insert(text, reader.source.clone());
-        let mut scanner = Scanner::in_file(&reader.source, text);
-        let mut module = Parser::new(scanner.scan_tokens()?).parse()?;
-        resolve_new_syntax(&mut module);
-        ctx.extend_items(module.items, home, file);
+        derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }
     for module in ["canon/Int", "canon/Json"] {
         if let Some((pkg, file)) = resolve_bundled_use(module) {
@@ -936,6 +937,21 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     ctx.items.splice(at..at, items);
     ctx.homes.splice(at..at, homes);
     ctx.files.splice(at..at, files);
+    Ok(())
+}
+
+/// Loads `source`, written by the compiler, as if declared beside the
+/// type at `type_index`.
+fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
+    let file = ctx.files[type_index];
+    let home = ctx.homes[type_index].clone();
+    let path = crate::error::file_path(file).unwrap_or_default();
+    let text = crate::error::file_id(&format!("{path} (derived {label})"));
+    ctx.texts.insert(text, source.to_string());
+    let mut scanner = Scanner::in_file(source, text);
+    let mut module = Parser::new(scanner.scan_tokens()?).parse()?;
+    resolve_new_syntax(&mut module);
+    ctx.extend_items(module.items, home, file);
     Ok(())
 }
 

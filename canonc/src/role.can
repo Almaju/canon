@@ -36,7 +36,12 @@ Arrow * Modeled => Role {
             String -> Eq(`{Modeled} * Msg => {Modeled}`) -> (
                 * False {
                     String -> Eq(`{Modeled} => Html`) -> (
-                        * False { 0 }
+                        * False {
+                            String -> Eq(`{Modeled} * Json => {Modeled}`) -> (
+                                * False { 0 }
+                                * True { 4 }
+                            )
+                        }
                         * True { 3 }
                     )
                 }

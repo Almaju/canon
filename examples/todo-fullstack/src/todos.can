@@ -40,37 +40,21 @@ Todos * Clear => Todos {
 }
 
 Todos * Delete => Todos {
-    Todos -> First -> (
-        * None { Todos }
-        * Some<Todo> {
-            Delete -> Eq(1) -> (
-                * False {
-                    List(Todo)
-                        -> Joined(Todos -> Skip(1) -> Todos -> Delete(Delete -> Difference(1)))
-                        -> Todos
-                }
-                * True { Todos -> Skip(1) -> Todos }
-            )
-        }
-    )
+    Todos
+        -> Take(Delete -> Difference(1))
+        -> Joined(Todos -> Skip(Delete))
+        -> Todos
 }
 
 Todos * Toggle => Todos {
-    Todos -> First -> (
+    Todos -> At(Toggle) -> (
         * None { Todos }
         * Some<Todo> {
-            Toggle -> Eq(1) -> (
-                * False {
-                    List(Todo)
-                        -> Joined(Todos -> Skip(1) -> Todos -> Toggle(Toggle -> Difference(1)))
-                        -> Todos
-                }
-                * True {
-                    List(Todo.Done -> Not -> Done -> Todo(Todo.Title))
-                        -> Joined(Todos -> Skip(1))
-                        -> Todos
-                }
-            )
+            Todos
+                -> Take(Toggle -> Difference(1))
+                -> Append(Todo.Done -> Not -> Done -> Todo(Todo.Title))
+                -> Joined(Todos -> Skip(Toggle))
+                -> Todos
         }
     )
 }

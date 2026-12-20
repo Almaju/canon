@@ -22,7 +22,8 @@ Model * Msg => Model { ... }       # update -- the model's command, a fold over 
 
 All three are anonymous, type-selected constructors -- no names. `Model`
 is any user type, `Msg` the message type (`Msg = String` from
-`canon/web`, what the host delivers). `Init` is a **model-alias marker
+`canon/web`, what the host delivers) -- or a union of your own, see
+[Typed messages](#typed-messages). `Init` is a **model-alias marker
 newtype** (`Init = Model`): `init` produces the model from nothing and
 would otherwise be the model's nullary constructor. `update` is the
 model's one command ([Functions § Declaration](../spec/functions.md)),
@@ -83,9 +84,6 @@ the address bar; the server answers the app's page for each such
 path. Like the responses, these messages stay out of the persisted
 log: the address carries them.
 
-Payload-carrying messages are plain string composition
-(`"Toggle:" -> Joined(Id -> String)`) decoded by the reducer with
-`Substring`/`ByteAt` -- the same pure-Canon parsing the JSON validator uses.
 The prelude provides `Escaped` (HTML-escapes user content); the
 [`ui` package](./packages.md) provides the
 element vocabulary — `Button` (renders `data-msg`), `Form`, `Input`,
@@ -104,6 +102,27 @@ mousedown was headed for and the browser would never fire its `click`.
 The message still folds the moment it is sent; only the swap defers, so
 editing a field and clicking a button in one gesture applies both, in
 order.
+
+## Typed messages
+
+An update may take a union of your own instead of `Msg`:
+
+```text
+Message = Add + Clear + Toggle   # Add = String, Clear = Unit, Toggle = Int
+
+Todos * Message => Todos { Message -> ( * Add { … } * Clear { … } * Toggle { … } ) }
+```
+
+The host then delivers each message as JSON, read as a `Message`
+([Types § Reading and Writing JSON](../spec/types.md#reading-and-writing-json)):
+a `data-msg` is the JSON the view wrote (`Toggle(3) -> Message ->
+Encoded`, HTML-escaped), and every other attribute's prefix becomes the
+key its value goes under -- `data-msg-form="add"` sends `{"add":"what
+was typed"}`, `data-fetch-msg="load"` sends the response body as the
+string under `"load"`. JSON that is no `Message` leaves the model as it
+was. The loader writes the update the host calls, `Todos * Json =>
+Todos`, which reads the `Message` and applies it; declaring that
+command yourself takes the JSON as it comes.
 
 ## Persistence
 
@@ -148,5 +167,3 @@ build` writes the bundle (named after the package) and the server's
   Persistence needs no import (it is host-side message replay), and
   fetches go through `data-fetch`/`data-load`, and the one timer is
   `data-every`.
-- **`Msg` is `String`.** A typed `Msg` union with automatic encode/decode is
-  future work; literal dispatch keeps the string form readable meanwhile.

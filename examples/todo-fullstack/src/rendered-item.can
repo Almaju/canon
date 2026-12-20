@@ -1,0 +1,26 @@
+Button * Li <- ui
+
+RenderedItem = Html
+
+Int * Todo => RenderedItem {
+    Todo.Done -> (
+        * False {
+            Li(`{Todo.Title -> Escaped} {Int -> Toggle -> Message -> Msg -> Button("done")} {
+                Int
+                    -> Delete
+                    -> Message
+                    -> Msg
+                    -> Button("remove")
+            }`)
+        }
+        * True {
+            Li(`<s>{Todo.Title -> Escaped}</s> {Int -> Toggle -> Message -> Msg -> Button("undo")} {
+                Int
+                    -> Delete
+                    -> Message
+                    -> Msg
+                    -> Button("remove")
+            }`)
+        }
+    )
+}

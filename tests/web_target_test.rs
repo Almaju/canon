@@ -96,7 +96,10 @@ impl WebApp {
             .instantiate(&mut store, &module)
             .expect("instantiation must succeed with only stdout stubs");
         let init = instance.get_typed_func(&mut store, "init").unwrap();
-        let update = instance.get_typed_func(&mut store, "update").unwrap();
+        let update = instance
+            .get_typed_func(&mut store, "update")
+            .or_else(|_| instance.get_typed_func(&mut store, "update-json"))
+            .unwrap();
         let view = instance.get_typed_func(&mut store, "view").unwrap();
         let alloc = instance.get_typed_func(&mut store, "alloc").unwrap();
         WebApp {
@@ -279,7 +282,12 @@ fn web_fullstack_example_loop_and_replay() {
 
     // Messages the browser host would send, driving the whole feature
     // set. The same sequence is replayed below.
-    let log = ["Add:buy milk", "Toggle:3", "Delete:1", "Clear"];
+    let log = [
+        r#"{"add":"buy milk"}"#,
+        r#"{"toggle":3}"#,
+        r#"{"delete":1}"#,
+        r#""clear""#,
+    ];
 
     let mut app = WebApp::load(&wasm);
     let mut model = app.init();
@@ -290,7 +298,7 @@ fn web_fullstack_example_loop_and_replay() {
     );
     assert_eq!(count(&html, "<li>"), 2, "two seed items: {html}");
     assert!(
-        html.contains("data-msg-form=\"Add:\""),
+        html.contains("data-msg-form=\"add\""),
         "add form must be present: {html}"
     );
 

@@ -4,7 +4,8 @@
 //! payload-less variants already says how it reads and writes: `Message =
 //! Content * StopReason` is an object with `"content"` and
 //! `"stop_reason"`, `Content = List<Block>` an array, `Type = Text +
-//! Thinking` the string `"text"` or `"thinking"`. A key the name can't
+//! Thinking` the string `"text"` or `"thinking"`, and a variant carrying
+//! a value an object of one key, `Toggle = Int` written `{"toggle":3}`. A key the name can't
 //! spell is declared beside the type, `FooBar => JsonKey { "fooBar" }`.
 //! For every such type a program reads (`json -> Message?`) or writes
 //! (`message -> Encoded`, a `{"m":Message}` hole) without a `Json =>
@@ -198,7 +199,16 @@ impl<'a> Shapes<'a> {
                 !matches!(self.part(&generics[0]), Some(Part::Optional(_)))
                     && self.part_reads(&generics[0], writing, seen)
             }
-            Some(TypeExpr::Union { variants, .. }) => self.unit_variants(variants).is_some(),
+            Some(TypeExpr::Union { variants, .. }) => {
+                variants.iter().all(|v| match self.variant(v) {
+                    Some(None) => true,
+                    Some(Some(payload)) => {
+                        !matches!(self.part(payload), Some(Part::Optional(_)))
+                            && self.part_reads(payload, writing, seen)
+                    }
+                    None => false,
+                })
+            }
             _ => false,
         }
     }
@@ -248,24 +258,21 @@ impl<'a> Shapes<'a> {
         None
     }
 
-    /// The variants of a union whose every variant carries nothing —
-    /// declared `= Unit`, or not declared at all.
-    fn unit_variants(&self, variants: &'a [TypeExpr]) -> Option<Vec<&'a str>> {
-        variants
-            .iter()
-            .map(|v| match v {
-                TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
-                    match self.defs.get(name.as_str()).map(|(_, body)| *body) {
-                        None => Some(name.as_str()),
-                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => {
-                            Some(name.as_str())
-                        }
-                        Some(_) => None,
-                    }
-                }
-                _ => None,
-            })
-            .collect()
+    /// A union's variant: `Some(None)` when it carries nothing —
+    /// declared `= Unit`, or not declared at all — and `Some(Some(v))`
+    /// when it carries a value, read as a part.
+    fn variant(&self, v: &'a TypeExpr) -> Option<Option<&'a TypeExpr>> {
+        let TypeExpr::Named { name, generics, .. } = v else {
+            return None;
+        };
+        if !generics.is_empty() {
+            return None;
+        }
+        match self.defs.get(name.as_str()).map(|(_, body)| *body) {
+            None => Some(None),
+            Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => Some(None),
+            Some(_) => Some(Some(v)),
+        }
     }
 
     /// The Canon source of `name`'s reader, and the shapes it reaches.
@@ -339,21 +346,50 @@ impl<'a> Shapes<'a> {
                 )
             }
             TypeExpr::Union { variants, .. } => {
-                let arms: String = self
-                    .unit_variants(variants)
-                    .expect("a reading union's variants carry nothing")
+                let named = |v: &'a TypeExpr| match v {
+                    TypeExpr::Named { name, .. } => name.as_str(),
+                    _ => unreachable!("variants are named"),
+                };
+                let empty: Vec<&str> = variants
                     .iter()
-                    .map(|v| {
-                        format!(
-                            "        * \"{}\" {{ {v}() -> {name} -> Ok }}\n",
-                            escaped(&self.key(v))
-                        )
-                    })
+                    .filter(|v| matches!(self.variant(v), Some(None)))
+                    .map(named)
                     .collect();
-                format!(
-                    "Json => Result<{name}, MalformedJson> {{\n    Json -> Decoded? -> (\n{arms}        \
-                     * String {{ MalformedJson(`no {name} is \\`{{String}}\\``) -> Err }}\n    )\n}}\n"
-                )
+                // A variant carrying a value is an object of one key: each
+                // is tried in turn, and a value that is none of them is the
+                // string of a variant carrying nothing.
+                let none = format!("MalformedJson(`no {name} is {{Json}}`) -> Err");
+                let unread = match empty.as_slice() {
+                    [] => none,
+                    _ => {
+                        let arms: String = empty
+                            .iter()
+                            .map(|v| {
+                                format!(
+                                    "* \"{}\" {{ {v}() -> {name} -> Ok }}\n",
+                                    escaped(&self.key(v))
+                                )
+                            })
+                            .collect();
+                        format!(
+                            "Json -> Decoded -> (\n* Err<MalformedJson> {{ {none} }}\n\
+                             * Ok<Decoded> {{\nDecoded -> (\n{arms}* String {{ {none} }}\n)\n}}\n)"
+                        )
+                    }
+                };
+                let body = variants
+                    .iter()
+                    .filter(|v| !matches!(self.variant(v), Some(None)))
+                    .rev()
+                    .fold(unread, |rest, v| {
+                        let value = read(v, "Field".to_string());
+                        format!(
+                            "Json -> Field(\"{}\") -> (\n* Err<MalformedJson> {{\n{rest}\n}}\n\
+                             * Ok<Field> {{ {value} -> {name} -> Ok }}\n)",
+                            escaped(&self.key(named(v)))
+                        )
+                    });
+                format!("Json => Result<{name}, MalformedJson> {{\n{body}\n}}\n")
             }
             _ => unreachable!("only reading shapes get a reader"),
         };
@@ -461,13 +497,23 @@ impl<'a> Shapes<'a> {
                 format!("{name} -> List(({element}) => Json {{ {element} -> Encoded }}) -> Json")
             }
             TypeExpr::Union { variants, .. } => {
-                let arms: String = self
-                    .unit_variants(variants)
-                    .expect("a writing union's variants carry nothing")
+                let arms: String = variants
                     .iter()
                     .map(|v| {
-                        let key = escaped(&escaped(&self.key(v)));
-                        format!("        * {v} {{ \"\\\"{key}\\\"\" }}\n")
+                        let TypeExpr::Named { name: v_name, .. } = v else {
+                            unreachable!("variants are named")
+                        };
+                        let key = escaped(&self.key(v_name));
+                        match self.variant(v) {
+                            Some(None) => {
+                                let key = escaped(&key);
+                                format!("        * {v_name} {{ \"\\\"{key}\\\"\" }}\n")
+                            }
+                            _ => {
+                                reach(v);
+                                format!("        * {v_name} {{ {{\"{key}\":{v_name}}} }}\n")
+                            }
+                        }
                     })
                     .collect();
                 format!("{name} -> (\n{arms}    )")

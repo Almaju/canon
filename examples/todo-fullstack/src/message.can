@@ -1,0 +1,12 @@
+Message = Add
+  + Clear
+  + Delete
+  + Load
+  + Toggle
+
+Message => Msg {
+    Message
+        -> Encoded
+        -> Escaped
+        -> Msg
+}

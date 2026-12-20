@@ -8,10 +8,8 @@ Init = Todos
 
 LoadButton = ElAttr
 
-Prefix = String
-
 Unit => AddForm {
-    Attr("data-msg-form=\"Add:\"")
+    Attr("data-msg-form=\"add\"")
         -> ElAttr(
             Attr("placeholder=\"What needs doing?\"") -> ElAttr("" * Tag("input"))
             * Tag("form")
@@ -19,7 +17,10 @@ Unit => AddForm {
 }
 
 Unit => ClearButton {
-    Msg("Clear") -> Button("Clear completed")
+    Clear()
+        -> Message
+        -> Msg
+        -> Button("Clear completed")
 }
 
 Todos => Html {
@@ -37,27 +38,16 @@ Unit => Init {
 }
 
 Unit => LoadButton {
-    Attr("data-fetch=\"/todos\" data-fetch-msg=\"Load:\"")
+    Attr("data-fetch=\"/todos\" data-fetch-msg=\"load\"")
         -> ElAttr("Load todos from the server" * Tag("button"))
 }
 
-Todos * Msg => Todos {
-    Msg -> Substring(From(1) * To(4)) -> Prefix -> (
-        * "Add:" { Todos -> Add(Msg -> Substring(From(5) * Msg -> Length -> To)) }
-        * "Clea" { Todos -> Clear }
-        * "Dele" {
-            Msg -> Substring(From(8) * Msg -> Length -> To) -> Int -> (
-                * Err<MalformedInt> { Todos }
-                * Ok<Int> { Todos -> Delete(Int) }
-            )
-        }
-        * "Load" { Msg -> Substring(From(6) * Msg -> Length -> To) -> Wire -> Todos }
-        * "Togg" {
-            Msg -> Substring(From(8) * Msg -> Length -> To) -> Int -> (
-                * Err<MalformedInt> { Todos }
-                * Ok<Int> { Todos -> Toggle(Int) }
-            )
-        }
-        * Prefix { Todos }
+Todos * Message => Todos {
+    Message -> (
+        * Add { Todos -> Add(Add) }
+        * Clear { Todos -> Clear(Clear) }
+        * Delete { Todos -> Delete(Delete) }
+        * Load { Load -> Todos }
+        * Toggle { Todos -> Toggle(Toggle) }
     )
 }

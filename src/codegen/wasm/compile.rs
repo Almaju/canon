@@ -1972,8 +1972,22 @@ impl<'m> WasmGen<'m> {
             self.type_defs.get(method),
             Some(TypeExpr::Product { .. } | TypeExpr::Repeat { .. })
         ) && !member_takes;
+        // A variant's bare value widens to its union (`json -> Rename? ->
+        // Message`) even beside a family member of the union's own, its
+        // `Json => Message` reader; a variant just built (`text -> Name ->
+        // Token`) already is the union and takes the method path below.
+        let variant_of = |name: &str| self.variant_parent.get(name).is_some_and(|p| p == method);
+        let built = match receiver {
+            Expr::MethodCall { method, .. } => variant_of(&method.name),
+            Expr::Constructor { name, .. } => variant_of(&name.name),
+            _ => false,
+        };
+        let widens = !built
+            && self
+                .infer_ctor_arg_type_name(receiver)
+                .is_some_and(|r| variant_of(&r));
         let is_ctor_name = (!is_builtin_op
-            && (!has_func_body || builds_product)
+            && (!has_func_body || builds_product || widens)
             && crate::ast::is_type_name(method)
             && (self.type_defs.contains_key(method)
                 || self.variant_parent.contains_key(method)
