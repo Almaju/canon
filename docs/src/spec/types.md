@@ -327,7 +327,7 @@ of its own, when `T` is one of these:
 |---|---|
 | a product `A * B` | an object, each part under its type's name in snake case (`StopReason` is `"stop_reason"`) |
 | `List<E>` | an array of `E` |
-| a union of payload-less variants `Owner + Viewer` | the string `"owner"` or `"viewer"` |
+| a union `Clear + Toggle` | a variant carrying nothing as its name, `"clear"`; one carrying a value as an object of one key, `{"toggle":3}` for `Toggle = Int` |
 | a newtype of `String`, `Int`, `Bool` or `Json` | a string, a number, `true`/`false`, or the value unread (read only) |
 | a newtype of `Option<T>`, as a product's part | its key, absent or `null` read as `None`, `None` written as `null` |
 

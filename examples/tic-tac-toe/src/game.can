@@ -2,16 +2,10 @@ Button * Class <- ui
 
 Init = Board
 
-Board * Msg => Board {
-    Msg -> Substring(From(1) * To(5)) -> (
-        * "Play:" {
-            Msg -> Substring(From(6) * Msg -> Length -> To) -> Int -> (
-                * Err<MalformedInt> { Board }
-                * Ok<Int> { Board -> Play(Int) }
-            )
-        }
-        * "Reset" { Init() -> Board }
-        * String { Board }
+Board * Message => Board {
+    Message -> (
+        * Play { Board -> Play(Play) }
+        * Reset { Init() -> Board }
     )
 }
 
@@ -21,7 +15,7 @@ Board => Html {
         <h1>Tic-tac-toe</h1>
         <p class="verdict">{Board -> Verdict}</p>
         <div class="grid">{Cursor(1) -> Cells(Board)}</div>
-        {Msg("Reset") -> Button("Play again") -> Class("reset")}
+        {Reset() -> Message -> Msg -> Button("Play again") -> Class("reset")}
     </div>
 }
 

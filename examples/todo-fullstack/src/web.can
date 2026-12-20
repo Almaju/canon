@@ -10,20 +10,21 @@ Init = Model
 
 LoadButton = Button
 
-Prefix = String
-
 Unit => AddForm {
-    Msg("Add:") -> Form(Placeholder("What needs doing?") -> Input -> String)
+    Msg("add") -> Form(Placeholder("What needs doing?") -> Input -> String)
 }
 
 Unit => ClearButton {
-    Msg("Clear") -> Button("Clear completed")
+    Clear()
+        -> Message
+        -> Msg
+        -> Button("Clear completed")
 }
 
 Unit => Filters {
-    P(`{Href("/") -> NavLink(Msg("Path:") * "All")} · {
-        Href("/actives") -> NavLink(Msg("Path:") * "Active")
-    } · {Href("/faites") -> NavLink(Msg("Path:") * "Done")}`)
+    P(`{Href("/") -> NavLink(Msg("path") * "All")} · {
+        Href("/actives") -> NavLink(Msg("path") * "Active")
+    } · {Href("/faites") -> NavLink(Msg("path") * "Done")}`)
 }
 
 Model => Html {
@@ -46,39 +47,16 @@ Unit => Init {
 }
 
 Unit => LoadButton {
-    Endpoint("/todos") -> Button(Msg("Load:") * "Load todos from the server")
+    Endpoint("/todos") -> Button(Msg("load") * "Load todos from the server")
 }
 
-Model * Msg => Model {
-    Msg -> Substring(From(1) * To(4)) -> Prefix -> (
-        * "Path" {
-            Msg
-                -> Substring(From(6) * Msg -> Length -> To)
-                -> Path
-                -> Shown
-                -> Model(Model.Todos)
-        }
-        * Prefix { Model.Shown -> Model(Model.Todos -> Msg(Msg)) }
-    )
-}
-
-Todos * Msg => Todos {
-    Msg -> Substring(From(1) * To(4)) -> Prefix -> (
-        * "Add:" { Todos -> Add(Msg -> Substring(From(5) * Msg -> Length -> To)) }
-        * "Clea" { Todos -> Clear }
-        * "Dele" {
-            Msg -> Substring(From(8) * Msg -> Length -> To) -> Int -> (
-                * Err<MalformedInt> { Todos }
-                * Ok<Int> { Todos -> Delete(Int) }
-            )
-        }
-        * "Load" { Msg -> Substring(From(6) * Msg -> Length -> To) -> Wire -> Todos }
-        * "Togg" {
-            Msg -> Substring(From(8) * Msg -> Length -> To) -> Int -> (
-                * Err<MalformedInt> { Todos }
-                * Ok<Int> { Todos -> Toggle(Int) }
-            )
-        }
-        * Prefix { Todos }
+Model * Message => Model {
+    Message -> (
+        * Add { Model.Shown -> Model(Model.Todos -> Add(Add)) }
+        * Clear { Model.Shown -> Model(Model.Todos -> Clear(Clear)) }
+        * Delete { Model.Shown -> Model(Model.Todos -> Delete(Delete)) }
+        * Load { Model.Shown -> Model(Load -> Todos) }
+        * Path { Path -> Shown -> Model(Model.Todos) }
+        * Toggle { Model.Shown -> Model(Model.Todos -> Toggle(Toggle)) }
     )
 }

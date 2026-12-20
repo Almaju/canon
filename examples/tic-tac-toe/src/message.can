@@ -1,0 +1,8 @@
+Message = Play + Reset
+
+Message => Msg {
+    Message
+        -> Encoded
+        -> Escaped
+        -> Msg
+}

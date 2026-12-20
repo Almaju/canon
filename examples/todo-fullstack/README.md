@@ -31,19 +31,21 @@ both artifacts into `build/`.
 
 | File | Role |
 |---|---|
-| `src/todos.can` | **Shared.** The `Todos` wire/state encoding (newline-separated `flag\|title` lines), its commands as messages (`Add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package), the list renderer, and the pure-Canon string helpers they need. Compiled into *both* wasm binaries. |
-| `src/line.can` | **Shared.** One todo line: the `Flipped` toggle and the `<li>` renderer with its `Toggle:`/`Delete:` message buttons. |
+| `src/todos.can` | **Shared.** The `Todos` state, its commands (`Add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
+| `src/message.can` | **Shared.** `Message`, the union of those commands and the `Path` the filters route on, which the host delivers as JSON. |
+| `src/rendered-item.can` | **Shared.** One todo's `<li>`, with its `Toggle`/`Delete` buttons. |
+| `src/load.can` | **Frontend.** The fetched list, read back from JSON into `Todos`. |
 | `src/title.can` | **Shared.** The `Title` newtype. |
 | `src/seeded.can` | **Shared.** The seed list the server serves. |
-| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`). Messages are prefix-parsed strings (`Add:`, `Clear`, `Toggle:N`, `Delete:N`, `Load:payload`, and `Path:/…` from the `NavLink` filters). |
+| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`), `update` taking a `Message`. |
 | `src/model.can`, `src/shown.can`, `src/path.can`, `src/kept.can` | **Frontend.** The filter: `Shown` read off the address, and which todos it keeps. |
-| `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list in the shared encoding; the responses (`TextResponse`, `NotFound`) come from the vendored `router` package. |
+| `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list as JSON; the responses (`TextResponse`, `NotFound`) come from the vendored `router` package. |
 
 ## What it demonstrates
 
 - **Shared types across the stack**: `Todos` and its operations are
-  written once. The backend serves the encoding; the frontend's
-  `Load:` message swaps it straight into the model. There is no JSON
+  written once. The backend serves `Todos` as JSON; the frontend's
+  `Load` message reads it straight into the model. There is no JSON
   schema, no client codegen — the type file is the protocol.
 - **One language, two worlds, one command**: `src/server.can` compiles
   to a standard `wasi:http/service` component; `src/web.can` compiles
@@ -57,6 +59,7 @@ both artifacts into `build/`.
   same story: the model is a fold over the message history, so the
   host saves the *message log* to `localStorage` and replays it on
   load — see [The Web Target](../../docs/src/reference/web-target.md).
-- **Pure-Canon parsing**: message payloads (`Toggle:3`) and the wire
-  encoding are decoded with recursive `Substring`/`ByteAt` functions —
-  the same style as the stdlib JSON validator, no host help.
+- **Typed messages**: `Message = Add + Clear + Delete + Load + Path + Toggle`
+  travels as JSON (`{"toggle":3}`, `{"path":"/faites"}`, `"clear"`), read and written by
+  readers the compiler derives from the types — no text is split by
+  hand.
