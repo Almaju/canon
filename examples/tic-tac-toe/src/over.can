@@ -4,6 +4,6 @@ Board => Over {
     Board
         -> Won(Piece("X"))
         -> Or(Board -> Won(Piece("O")))
-        -> Or(Board -> Free -> Eq(0))
+        -> Or(Board -> Free -> Length -> Eq(0))
         -> Over
 }

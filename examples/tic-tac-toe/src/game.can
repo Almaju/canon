@@ -10,7 +10,7 @@ Board * Msg => Board {
                 * Ok<Int> { Board -> Play(Int) }
             )
         }
-        * "Reset" { Board(".........") }
+        * "Reset" { Init() -> Board }
         * String { Board }
     )
 }
@@ -26,5 +26,7 @@ Board => Html {
 }
 
 Unit => Init {
-    Board(".........")
+    Squares()
+        -> List((Square) => Mark { Blank() })
+        -> Init
 }
