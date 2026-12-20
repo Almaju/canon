@@ -1127,7 +1127,7 @@ impl Expander {
             } => match method.name.as_str() {
                 "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
                 | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" | "Joined" | "Append"
-                | "Reverse" | "Skip" | "Sort" | "Take" => self.static_type(receiver),
+                | "Skip" | "Sort" | "Take" => self.static_type(receiver),
                 name if head_of(&named(name, Vec::new()))
                     .is_some_and(|h| self.messages.contains(h)) =>
                 {

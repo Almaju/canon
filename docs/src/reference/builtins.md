@@ -85,7 +85,6 @@ Changing a list is a command, piped into it: `list -> Take(3)`.
 |---|---|---|
 | `Skip` | `Int` | everything after the first *n* elements |
 | `Take` | `Int` | the first *n* elements |
-| `Reverse` | — | `List<T>` |
 | `Sort` | — | `List<T>` in ascending `Lt` order; `T` is `Int`, `Float`, or `String` |
 | `Append` | `T` | `List<T>` with the element at the end |
 | `Filter` | `(T) => Bool { … }` | the elements the lambda keeps |
@@ -97,9 +96,10 @@ it, and the next list built from it fills that room in place. An older
 version, or any other list, copies.
 
 A new list is built from another by constructing it: `list -> List((T)
-=> U { … })` holds what the lambda gives for each element. `Filter` and
-that `List` constructor are Canon in the prelude (`filter.can`,
-`list.can`), written over `Folded`; a lambda body reads its parameters
+=> U { … })` holds what the lambda gives for each element. `Filter`,
+that `List` constructor and `list -> Reverse` (back to front) are Canon
+in the prelude (`filter.can`, `list.can`, `reverse.can`), written over
+`Folded`; a lambda body reads its parameters
 and the values around it by their type names.
 
 ```canon

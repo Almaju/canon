@@ -330,7 +330,7 @@ impl<'a> Shapes<'a> {
                 let element = read(&generics[0], "Json".to_string());
                 format!(
                     "Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Elements? -> Reverse -> Elements -> {name}\n}}\n\n\
+                     Json -> Elements? -> Reverse<Json> -> Elements -> {name}\n}}\n\n\
                      Elements => Result<{name}, MalformedJson> {{\n    \
                      Elements -> First -> (\n        \
                      * None {{ List() -> {name} -> Ok }}\n        \

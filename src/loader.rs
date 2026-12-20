@@ -918,7 +918,7 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         resolve_new_syntax(&mut module);
         ctx.extend_items(module.items, home, file);
     }
-    for module in ["canon/Int", "canon/Json"] {
+    for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
         if let Some((pkg, file)) = resolve_bundled_use(module) {
             if ctx
                 .seen_bundled

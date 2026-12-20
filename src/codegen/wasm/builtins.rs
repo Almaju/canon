@@ -590,59 +590,6 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
                 Ty::List
             }
-            ("reverse", Ty::List) => {
-                // Copy the raw 8-byte slots into a fresh list back to
-                // front. No user code runs, so the scratch locals are
-                // safe: `tmp_i32` = len, `tmp_i32_b` = src,
-                // `addr_scratch` = dst, `rbool` = i. Stack: [ptr, len].
-                let mem64 = mem_arg(0, 3);
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
-                f.instruction(&Instruction::LocalSet(scope.tmp_i32_b()));
-                // dst = alloc(len*8 + 8) — the +8 keeps a zero-length
-                // list from handing $alloc a zero size.
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::Call(self.fn_alloc));
-                f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
-                f.instruction(&Instruction::I32Const(0));
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                f.instruction(&Instruction::Block(BlockType::Empty));
-                f.instruction(&Instruction::Loop(BlockType::Empty));
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32GeU);
-                f.instruction(&Instruction::BrIf(1));
-                // dst[i] = src[len - 1 - i]
-                f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32_b()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Sub);
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::I32Sub);
-                f.instruction(&Instruction::I32Const(8));
-                f.instruction(&Instruction::I32Mul);
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::I64Load(mem64));
-                f.instruction(&Instruction::I64Store(mem64));
-                f.instruction(&Instruction::LocalGet(scope.rbool()));
-                f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::I32Add);
-                f.instruction(&Instruction::LocalSet(scope.rbool()));
-                f.instruction(&Instruction::Br(0));
-                f.instruction(&Instruction::End);
-                f.instruction(&Instruction::End);
-                f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
-                Ty::List
-            }
             ("Stream", Ty::List) => self.compile_list_to_stream(scope, f),
             ("fold", Ty::List) => {
                 // `list -> Folded(init * (Acc * Elem) => Acc { … })`:
