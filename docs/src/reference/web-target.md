@@ -68,6 +68,7 @@ declarative attributes:
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
+| `data-every="MS"` beside a `data-load` | every MS milliseconds while the URL stays in the render | the same `X:` + body, fetched again |
 | `<a href="/p" data-nav="X:">` | click, then boot and Back/Forward | `X:` + the path (`X:/p`), the address changed without a reload |
 
 A `data-load` URL is fetched once per appearance: a render that keeps
@@ -91,8 +92,10 @@ element vocabulary — `Button` (renders `data-msg`), `Form`, `Input`,
 `ElAttr` (arbitrary attributes), and the rest.
 
 There is no virtual DOM: `view` returns the whole page and the host swaps it
-in. Focus does not survive a re-render, which is why typing flows through
-`data-msg-form` (read at submit) rather than per-keystroke updates.
+in. The focused field survives the swap when the new page has an element of
+the same `id`: the host moves its text, caret and focus there, so a
+`data-every` refresh never eats what is being typed. Typing still flows
+through `data-msg-form` (read at submit) rather than per-keystroke updates.
 
 The swap waits for a pointer interaction to finish. A `data-msg-input`
 control fires `change` on blur -- that is, on the *next* control's
@@ -143,7 +146,7 @@ build` writes the bundle (named after the package) and the server's
 
 - **No extern imports.** The browser host implements only the print stubs.
   Persistence needs no import (it is host-side message replay), and
-  fetches go through `data-fetch`/`data-load`. Timers are the natural
-  next step.
+  fetches go through `data-fetch`/`data-load`, and the one timer is
+  `data-every`.
 - **`Msg` is `String`.** A typed `Msg` union with automatic encode/decode is
   future work; literal dispatch keeps the string form readable meanwhile.

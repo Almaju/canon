@@ -8,7 +8,9 @@
 //!
 //! The JS host is deliberately minimal — no virtual DOM, no diffing.
 //! `view` returns the whole page as an HTML string and the host swaps
-//! it in with `innerHTML` on every update. Events are declarative:
+//! it in with `innerHTML` on every update, keeping the focused field's
+//! text and caret when the new page has an element of the same id.
+//! Events are declarative:
 //!
 //!   - `data-msg="Increment"` on any element — clicking it sends the
 //!     string to `update`.
@@ -25,7 +27,9 @@
 //!   - `data-load="URL"` (+ `data-fetch-msg`) — GETs the URL when it
 //!     first appears in a render, with no click. A URL the previous
 //!     render already held is not fetched again, so the view reloads
-//!     by changing the URL. Responses are not persisted.
+//!     by changing the URL. Responses are not persisted. With
+//!     `data-every="MS"` beside it, the URL is fetched again every MS
+//!     milliseconds for as long as it stays in the render.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
 //!     onto the browser history without a reload and sends prefix +
 //!     the path. On boot and on Back/Forward the host sends the same
@@ -156,7 +160,16 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (pointerHeld) { renderPending = true; return; }
       renderPending = false;
       const [ptr, len] = exports.view(model);
+      // The swap keeps the field being typed in: its text and caret
+      // move to the element of the same id in the new page.
+      const was = document.activeElement;
       root.innerHTML = dec.decode(new Uint8Array(exports.memory.buffer, ptr, len));
+      const is = was && was.id && document.getElementById(was.id);
+      if (is && is !== was && root.contains(is)) {
+        is.value = was.value;
+        is.focus();
+        try { is.setSelectionRange(was.selectionStart, was.selectionEnd); } catch (_) {}
+      }
       // Optional post-render hook: a page can define `canonAfterRender`
       // to enhance the freshly-swapped DOM (e.g. syntax-highlight code or
       // wire up run buttons). Errors are contained so a broken enhancer
@@ -169,14 +182,19 @@ pub const CANON_WEB_JS: &str = r#""use strict";
 
     // Fetch each `data-load` URL the previous render did not hold.
     // `loaded` is swapped before any response lands, so the render a
-    // response triggers never fetches it twice.
+    // response triggers never fetches it twice. A `data-every` beside
+    // it refetches every that many milliseconds while the URL stays.
     let loaded = new Set();
+    const every = new Map();
     function load() {
       const now = new Set();
       for (const el of root.querySelectorAll("[data-load]")) {
-        now.add(el.dataset.load);
-        if (!loaded.has(el.dataset.load)) request(el.dataset.load, null, el.dataset.fetchMsg, false);
+        const { load: url, fetchMsg, every: ms } = el.dataset;
+        now.add(url);
+        if (!loaded.has(url)) request(url, null, fetchMsg, false);
+        if (ms && !every.has(url)) every.set(url, setInterval(() => request(url, null, fetchMsg, false), +ms));
       }
+      for (const [url, timer] of every) if (!now.has(url)) { clearInterval(timer); every.delete(url); }
       loaded = now;
     }
 

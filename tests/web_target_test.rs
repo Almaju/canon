@@ -426,3 +426,94 @@ fn web_data_nav_follows_the_address() {
         String::from_utf8_lossy(&run.stderr)
     );
 }
+
+const EVERY_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div data-load="/n" data-every="5000" data-fetch-msg="N:">{Model}<input id="a"></div>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// The host under node with a stub DOM: a `data-every` URL is fetched
+/// again at each tick, and the swap the answer triggers keeps the text
+/// and caret of the focused field. Needs `node`; a machine without it
+/// skips.
+const EVERY_DRIVER: &str = r#"
+const fs = require("fs");
+const [js, wasm] = process.argv.slice(2);
+let fetched = 0;
+const ticks = [];
+globalThis.setInterval = (f, ms) => ticks.push([f, ms]);
+globalThis.location = { pathname: "/", search: "", hash: "" };
+globalThis.window = { addEventListener() {}, scrollTo() {} };
+const typed = { id: "a", value: "half", selectionStart: 2, selectionEnd: 4 };
+const fresh = { id: "a", value: "", focus() { this.focused = true; }, setSelectionRange(a, b) { this.caret = a + "-" + b; } };
+globalThis.document = { addEventListener() {}, activeElement: typed, getElementById: (id) => (id === "a" ? fresh : null) };
+globalThis.fetch = async (url) => url === "/n" ? new Response("" + ++fetched) : new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
+const root = {
+  innerHTML: "",
+  addEventListener() {},
+  contains() { return true; },
+  querySelector() { return null; },
+  querySelectorAll() { return [{ dataset: { load: "/n", every: "5000", fetchMsg: "N:" } }]; },
+};
+const seen = () => root.innerHTML.replace(/<[^>]*>/g, "");
+const settle = () => new Promise((r) => setTimeout(r, 50));
+eval(fs.readFileSync(js, "utf8"));
+(async () => {
+  await window.canonWebStart("app.wasm", root);
+  await settle();
+  const first = seen();
+  ticks[0][0]();
+  await settle();
+  console.log([first, seen(), ticks.length + "x" + ticks[0][1], fresh.value, fresh.caret, fresh.focused].join("|"));
+})();
+"#;
+
+#[test]
+fn web_data_every_refreshes_and_keeps_the_focused_field() {
+    let node_ok = Command::new("node").arg("--version").output();
+    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
+        eprintln!("skipping: node not found");
+        return;
+    }
+    let workdir = std::env::temp_dir().join(format!("canon_web_every_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("every.can");
+    std::fs::write(&src_path, EVERY_SRC).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&src_path)
+        .output()
+        .expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bundle = workdir.join("build").join("every");
+    let driver = workdir.join("driver.js");
+    std::fs::write(&driver, EVERY_DRIVER).unwrap();
+    let run = Command::new("node")
+        .arg(&driver)
+        .arg(bundle.join("canon-web.js"))
+        .arg(bundle.join("every.wasm"))
+        .output()
+        .expect("node must spawn");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "N:1|N:2|1x5000|half|2-4|true",
+        "stderr:\n{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
