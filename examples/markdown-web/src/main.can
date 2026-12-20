@@ -2,8 +2,6 @@ Content = Html
 
 Init = Page
 
-Msg = String
-
 Page = String
 
 Page => Content {
@@ -17,8 +15,8 @@ Page => Html {
     <div class="doc">
         {Styles()}
         <nav>
-            <button data-msg="Show:intro">Intro</button>
-            <button data-msg="Show:guide">Guide</button>
+            <button data-msg='"intro"'>Intro</button>
+            <button data-msg='"guide"'>Guide</button>
         </nav>
         <hr>
         {Page -> Content}
@@ -29,9 +27,9 @@ Unit => Init {
     Page("intro")
 }
 
-Page * Msg => Page {
-    Msg -> Substring(From(1) * To(5)) -> (
-        * "Show:" { Msg -> Substring(From(6) * Msg -> Length -> To) -> Page }
-        * String { Page }
+Page * Json => Page {
+    Json -> Decoded -> (
+        * Err<MalformedJson> { Page }
+        * Ok<Decoded> { Decoded -> Page }
     )
 }

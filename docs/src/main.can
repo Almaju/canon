@@ -17,8 +17,6 @@ Lesson = Html
 
 Model = Page * Query
 
-Msg = String
-
 NavItem = Html
 
 Next = Html
@@ -118,9 +116,9 @@ Model => Html {
     <div class="app">
         {Styles()}
         <header class="top">
-            <a class="brand" data-msg="Nav:introduction"><b>&#10033;</b> canon</a>
+            <a class="brand" data-msg="{Slug("introduction") -> Visit}"><b>&#10033;</b> canon</a>
             {Model.Page -> Tabs}
-            <form class="search" data-msg-form="Find:"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form>
+            <form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form>
         </header>
         <div class="shell">
             {Model -> Side}
@@ -133,25 +131,24 @@ Unit => Init {
     Page("introduction") -> Model(Query(""))
 }
 
-Model * Msg => Model {
-    Msg -> Substring(From(1) * To(4)) -> (
-        * "Find" { Model.Page -> Model(Msg -> Substring(From(6) * Msg -> Length -> To) -> Query) }
-        * "Nav:" { Msg -> Substring(From(5) * Msg -> Length -> To) -> Page -> Model(Query("")) }
-        * String { Model }
+Model * Message => Model {
+    Message -> (
+        * Find { Model.Page -> Model(Find -> Query) }
+        * Nav { Nav -> Page -> Model(Query("")) }
     )
 }
 
 Page * Slug * Label => NavItem {
     Page.String -> Eq(Slug.String) -> (
-        * False { Html(`<button data-msg="Nav:{Slug.String}">{Label.String}</button>`) }
+        * False { Html(`<button data-msg="{Slug -> Visit}">{Label.String}</button>`) }
         * True {
-            Html(`<button class="active" aria-current="page" data-msg="Nav:{Slug.String}">{Label.String}</button>`)
+            Html(`<button class="active" aria-current="page" data-msg="{Slug -> Visit}">{Label.String}</button>`)
         }
     )
 }
 
 Slug * Label => Next {
-    Html(`<a class="pager-link pager-next" data-msg="Nav:{Slug.String}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label.String}</span></a>`)
+    Html(`<a class="pager-link pager-next" data-msg="{Slug -> Visit}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
 Page => Pager {
@@ -293,7 +290,7 @@ Unit => Play {
 }
 
 Slug * Label => Prev {
-    Html(`<a class="pager-link pager-prev" data-msg="Nav:{Slug.String}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
+    Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
 Page => Rail {
@@ -320,10 +317,10 @@ Page => Rail {
 Page * Slug * Index => RailDot {
     Page.String -> Eq(Slug.String) -> (
         * False {
-            Html(`<button class="rail-dot" data-msg="Nav:{Slug.String}">{Index -> String}</button>`)
+            Html(`<button class="rail-dot" data-msg="{Slug -> Visit}">{Index -> String}</button>`)
         }
         * True {
-            Html(`<button class="rail-dot active" aria-current="step" data-msg="Nav:{Slug.String}">{
+            Html(`<button class="rail-dot active" aria-current="step" data-msg="{Slug -> Visit}">{
                 Index -> String
             }</button>`)
         }
@@ -420,9 +417,9 @@ Page => SpecShut {
 
 Section * Owner * Slug * Label => Tab {
     Section.String -> Eq(Owner.String) -> (
-        * False { Html(`<button class="tab" data-msg="Nav:{Slug.String}">{Label.String}</button>`) }
+        * False { Html(`<button class="tab" data-msg="{Slug -> Visit}">{Label.String}</button>`) }
         * True {
-            Html(`<button class="tab active" aria-current="page" data-msg="Nav:{Slug.String}">{Label.String}</button>`)
+            Html(`<button class="tab active" aria-current="page" data-msg="{Slug -> Visit}">{Label.String}</button>`)
         }
     )
 }

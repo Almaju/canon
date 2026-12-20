@@ -7,7 +7,7 @@ Cursor * Board => Cell {
         * None { <button class="cell taken" disabled></button> }
         * Some<Mark> {
             Mark -> (
-                * Blank { Msg(`Play:{Cursor}`) -> Button("") -> Class("cell") }
+                * Blank { Cursor -> Play -> Message -> Msg -> Button("") -> Class("cell") }
                 * O { <button class="cell taken" disabled>O</button> }
                 * X { <button class="cell taken" disabled>X</button> }
             )
