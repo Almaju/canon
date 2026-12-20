@@ -114,6 +114,24 @@ fn lambda_signature(
     })
 }
 
+/// Where a constructor's return type names what it constructs (`r`):
+/// the whole type, or the first argument of the `Result`, `Option` or
+/// `Future` wrapping it.
+fn constructed_slot<'a>(ty: &'a mut TypeExpr, r: &str) -> Option<&'a mut TypeExpr> {
+    let is_it = |t: &TypeExpr| matches!(t, TypeExpr::Named { name, .. } if name == r || type_expr_canonical(t) == r);
+    if is_it(ty) {
+        return Some(ty);
+    }
+    match ty {
+        TypeExpr::Named { name, generics, .. }
+            if matches!(name.as_str(), "Result" | "Option" | "Future") =>
+        {
+            generics.first_mut().filter(|g| is_it(g))
+        }
+        _ => None,
+    }
+}
+
 fn type_name(ty: &TypeExpr) -> Option<String> {
     match ty {
         TypeExpr::Named { .. } => Some(type_expr_canonical(ty)),
@@ -568,32 +586,31 @@ impl Specializer {
         // type, which a `Lambda#n` holding one capture erases to: each
         // specialized constructor builds a type of its own, `Built#n`, a
         // newtype of what it constructs, so the call names it outright.
-        let built = (f.name.name == "Self" && crate::ast::message_shape(&f).is_none())
-            .then(|| match (&f.receiver, &f.return_ty) {
-                (Some(r), TypeExpr::Named { name, .. }) if *name == r.name => {
-                    Some(f.return_ty.clone())
-                }
-                _ => None,
-            })
-            .flatten()
-            .map(|constructed| {
-                let built = format!("Built#{}", self.specialized.len());
-                self.out.push(Item::TypeDef(TypeDef {
-                    name: Ident {
-                        name: built.clone(),
+        let built = match (&f.receiver, f.name.name == "Self") {
+            (Some(r), true) if crate::ast::message_shape(&f).is_none() => {
+                let r = r.name.clone();
+                constructed_slot(&mut f.return_ty, &r).map(|constructed| {
+                    let built = format!("Built#{}", self.specialized.len());
+                    self.out.push(Item::TypeDef(TypeDef {
+                        name: Ident {
+                            name: built.clone(),
+                            span: f.span,
+                        },
+                        generic_params: Vec::new(),
+                        body: std::mem::replace(constructed, named(&built, f.span)),
                         span: f.span,
-                    },
-                    generic_params: Vec::new(),
-                    body: constructed,
-                    span: f.span,
-                }));
-                f.receiver = Some(Ident {
-                    name: built.clone(),
-                    span: f.span,
-                });
-                f.return_ty = named(&built, f.span);
-                built
+                    }));
+                    built
+                })
+            }
+            _ => None,
+        };
+        if let Some(built) = &built {
+            f.receiver = Some(Ident {
+                name: built.clone(),
+                span: f.span,
             });
+        }
         self.specialized.insert(key, built.clone());
         let mut renamed: HashMap<String, usize> = HashMap::new();
         let mut next = fills.iter();
