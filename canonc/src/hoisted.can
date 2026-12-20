@@ -322,7 +322,7 @@ Step => Invocations {
 }
 
 Site => Keyed {
-    `{List(Site.Arrow -> Item) -> Items -> Rendered}|{Site.Named}`
+    `{Site.Arrow -> Item -> Stated}|{Site.Named}`
 }
 
 Call => Lambdas {
