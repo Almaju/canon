@@ -35,7 +35,7 @@ A capability's name is a value only where a parameter binds it, so a
 declaration that reaches the host says so in its signature. The entry's
 inputs are the program's authority: its world imports those interfaces
 and no others. `Print` and `Eprint` write through theirs (`-> Print(Stdout)`,
-`-> Eprint(Stderr)`), and a test (`Unit => X`), receiving none, is pure.
+`-> Eprint(Stderr)`); a test receives those it names (`Unit => X`: pure).
 Files remain a gap: a `Path` still comes from a `String`, not a host
 preopen.
 

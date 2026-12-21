@@ -95,8 +95,8 @@ with the signature, because effects are **values**:
 - Reaching the host requires its **capability**: the clock is a
   `SystemClock`, standard output a `Stdout`, the arguments an
   `Environment`. Only the entry receives them (`Stdout * SystemClock =>
-  Run`), so every function that reads the clock says so in its
-  signature, and a test, which receives none, is pure.
+  Run`) or a test, so every function that reads the clock says so in
+  its signature, and a test that names none is pure.
 - Dependencies thread explicitly. A function that queries a database
   takes the connection as an input; there are no globals, no
   singletons, no service locators, and no hidden filling-in of an

@@ -1,0 +1,8 @@
+MarkMovesForward = TestResult
+
+MonotonicClock => MarkMovesForward {
+    MonotonicClock
+        -> Mark
+        -> Gt(0)
+        -> TestResult
+}
