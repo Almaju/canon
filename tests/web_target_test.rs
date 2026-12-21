@@ -736,11 +736,7 @@ Init = Model
 
 Keys = String
 
-Message = Frame + Reset
-
 Model = String
-
-Reset = Unit
 
 Model => Html {
     <div data-msg-frame="frame">{Model}</div>
@@ -750,21 +746,17 @@ Unit => Init {
     Model("boot")
 }
 
-Model * Message => Model {
-    Message -> (
-        * Frame {
-            Frame.Held
-                -> Folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
-                -> Model
-        }
-        * Reset { Model("") }
-    )
+Model * Frame => Model {
+    Frame.Held
+        -> Folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
+        -> Model
 }
 "#;
 
 /// While a `data-msg-frame` element is in the render, every animation
 /// frame (driven here by hand) sends the milliseconds since the
-/// previous one and the keys held, read as the app's `Frame`; the first
+/// previous one and the keys held, read as the app's one message type,
+/// `Frame`, with no union around it; the first
 /// frame only starts the clock, and frames stay out of the persisted log.
 const FRAME_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
 <script>
