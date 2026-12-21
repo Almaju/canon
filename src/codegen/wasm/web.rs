@@ -52,6 +52,7 @@ impl<'m> WasmGen<'m> {
         // The three export wrappers (init/update/view) take the slots
         // after `alloc`; `fn_start` doubles as the init-wrapper index.
         gen.fn_print_str = WEB_BASE_DEFINED;
+        gen.fn_eprint_str = WEB_BASE_DEFINED;
         gen.fn_alloc = WEB_BASE_DEFINED + 1;
         gen.fn_start = WEB_BASE_DEFINED + 2; // init wrapper; update/view at +3/+4
         gen.fn_list_to_json_array = WEB_BASE_DEFINED + 5;

@@ -43,7 +43,8 @@ Database * User => Result<Saved, DbError> {
 There is no other way to reach the effect. No globals, no singletons,
 no ambient authority. The one exception is deliberate:
 `Print = (String) => Unit` writes to stdout with no token, lowered
-against `wasi:cli/stdout`.
+against `wasi:cli/stdout`, and `Eprint` to stderr, against
+`wasi:cli/stderr`.
 
 ## Dependencies Thread Explicitly
 

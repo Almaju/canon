@@ -25,6 +25,7 @@ const REASONS: &[(&str, Reason)] = &[
     ("BitXor", WasmNumerics),
     ("ByteAt", MemoryLayout),
     ("Difference", WasmNumerics),
+    ("Eprint", HostBoundary),
     ("Eq", WasmNumerics),
     ("First", MemoryLayout),
     ("Folded", MemoryLayout),

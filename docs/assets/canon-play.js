@@ -174,19 +174,25 @@
     var memory = function () { return program.instance.exports.memory; };
 
     var imports = {};
-    imports["wasi:cli/stdout" + VERSION] = {
-      "write-via-stream": function () { return 1; },
-      "[stream-new-0]write-via-stream": function () { return (2n << 32n) | 1n; },
-      "[async-lower][stream-write-0]write-via-stream": function (writer, ptr, len) {
-        sink(dec.decode(new Uint8Array(memory().buffer, Number(ptr), Number(len))), false);
-        return 0;
-      },
-      "[stream-drop-writable-0]write-via-stream": function () { return 0; },
-      "[future-drop-readable-1]write-via-stream": function () { return 0; },
-      // A stream written through `Printed` completes at once, with
-      // nothing to report (`DROPPED`, no value): the write succeeded.
-      "[async-lower][future-read-1]write-via-stream": function () { return 1; },
+    // stdout and stderr are one writer each, told apart by the sink's
+    // error flag (`Print` vs `Eprint`).
+    var writer = function (isError) {
+      return {
+        "write-via-stream": function () { return 1; },
+        "[stream-new-0]write-via-stream": function () { return (2n << 32n) | 1n; },
+        "[async-lower][stream-write-0]write-via-stream": function (writer, ptr, len) {
+          sink(dec.decode(new Uint8Array(memory().buffer, Number(ptr), Number(len))), isError);
+          return 0;
+        },
+        "[stream-drop-writable-0]write-via-stream": function () { return 0; },
+        "[future-drop-readable-1]write-via-stream": function () { return 0; },
+        // A stream written through `Printed` completes at once, with
+        // nothing to report (`DROPPED`, no value): the write succeeded.
+        "[async-lower][future-read-1]write-via-stream": function () { return 1; },
+      };
     };
+    imports["wasi:cli/stderr" + VERSION] = writer(true);
+    imports["wasi:cli/stdout" + VERSION] = writer(false);
     // The browser has no stdin: a read ends the stream at once
     // (`DROPPED`, no bytes), so `Stdin()` is the empty string.
     imports["wasi:cli/stdin" + VERSION] = {

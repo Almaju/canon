@@ -420,6 +420,12 @@ impl<'m> WasmGen<'m> {
     /// under `wit-component`'s names for a function's stream and future
     /// builtins (`[stream-new-0]write-via-stream`, …).
     pub(super) fn build_print_str(&self) -> Function {
+        self.build_write_str(FN_STDOUT_WRITE_VIA_STREAM)
+    }
+
+    /// `print_str` handing the stream to `write`, a `write-via-stream`
+    /// import: stdout's, or stderr's for `eprint_str`.
+    pub(super) fn build_write_str(&self, write: u32) -> Function {
         // Locals declared in order:
         //   0..1 — params (ptr, len)
         //   2    — i64: packed handles from stream.new
@@ -444,7 +450,7 @@ impl<'m> WasmGen<'m> {
 
         // future = write-via-stream(reader)
         f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::Call(FN_STDOUT_WRITE_VIA_STREAM));
+        f.instruction(&Instruction::Call(write));
         f.instruction(&Instruction::LocalSet(5));
 
         // stream.write<u8>(writer, ptr, len)  — status code dropped.
@@ -1079,7 +1085,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Eqz);
         f.instruction(&Instruction::If(BlockType::Empty));
         self.load_payload_at(scope.alloc_ptr(), 4, &Ty::Str, f);
-        self.emit_print(Ty::Str, scope, f);
+        self.emit_print(self.fn_print_str, Ty::Str, scope, f);
         f.instruction(&Instruction::I32Const(1));
         f.instruction(&Instruction::Call(self.fn_task_return));
         f.instruction(&Instruction::Else);
@@ -2318,7 +2324,11 @@ impl<'m> WasmGen<'m> {
         // `.print()` is a universal zero-arg method that delegates to the
         // type-aware `emit_print` helper.
         if method == "print" && args.is_empty() {
-            self.emit_print(recv_ty, scope, f);
+            self.emit_print(self.fn_print_str, recv_ty, scope, f);
+            return Ty::Unit;
+        }
+        if method == "eprint" && args.is_empty() {
+            self.emit_print(self.fn_eprint_str, recv_ty, scope, f);
             return Ty::Unit;
         }
 
@@ -2690,7 +2700,9 @@ impl<'m> WasmGen<'m> {
 
     // ── Print helpers ──────────────────────────────────────────────────────────
 
-    pub(super) fn emit_print(&mut self, ty: Ty, scope: &LocalScope, f: &mut Function) {
+    /// Write a value and a newline through `write`, a `print_str`-shaped
+    /// helper (stdout's or stderr's).
+    pub(super) fn emit_print(&mut self, write: u32, ty: Ty, scope: &LocalScope, f: &mut Function) {
         // Scalars render through the stdlib `String` constructor family
         // (`canon/string.can`) and then print as the string they
         // became — one print path, one newline convention.
@@ -2706,10 +2718,10 @@ impl<'m> WasmGen<'m> {
                 // (the byte at `MEM_NEWLINE`) so `.print` produces one
                 // line of output whether the receiver is a literal or a
                 // host-returned string.
-                f.instruction(&Instruction::Call(self.fn_print_str));
+                f.instruction(&Instruction::Call(write));
                 f.instruction(&Instruction::I32Const(MEM_NEWLINE as i32));
                 f.instruction(&Instruction::I32Const(1));
-                f.instruction(&Instruction::Call(self.fn_print_str));
+                f.instruction(&Instruction::Call(write));
             }
             Ty::I64
             | Ty::F64
@@ -2912,6 +2924,7 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
         codes.function(&self.build_str_concat());
+        codes.function(&self.build_write_str(FN_STDERR_WRITE_VIA_STREAM));
         // User functions — one body per `compiled_user_funcs` entry, in
         // func-index order (matches the function section below exactly).
         let ordered_funcs: Vec<FunctionDef> = self
@@ -3016,6 +3029,11 @@ impl<'m> WasmGen<'m> {
             "[future-read-1]write-via-stream",
             EntityType::Function(ty_waitable_set_wait), // (i32, i32) -> i32
         );
+        imports.import(
+            STDERR_MODULE,
+            "write-via-stream",
+            EntityType::Function(TY_STDOUT_WRITE_VIA_STREAM),
+        );
         self.import_externs(&mut imports);
         // `task.return` for the async-stackful `run` lift: the bare
         // `result` discriminant. A library's exports return their own.
@@ -3042,12 +3060,13 @@ impl<'m> WasmGen<'m> {
         funcs.function(list_append_ty); // list append
         funcs.function(list_concat_ty); // list concat
         funcs.function(list_concat_ty); // string concat: the same shape
-                                        // User-compiled functions only — extern imports are already declared
-                                        // in the import section and must NOT get a defined-function slot.
-                                        // `compiled_user_funcs` is the single source of truth shared
-                                        // with the code section below: one entry per compiled body, in
-                                        // func-index order, immune to `func_table` key collisions
-                                        // (constructor families register several bodies per name).
+        funcs.function(TY_PRINT_STR); // eprint_str
+                                      // User-compiled functions only — extern imports are already declared
+                                      // in the import section and must NOT get a defined-function slot.
+                                      // `compiled_user_funcs` is the single source of truth shared
+                                      // with the code section below: one entry per compiled body, in
+                                      // func-index order, immune to `func_table` key collisions
+                                      // (constructor families register several bodies per name).
         for (_, type_idx, _) in &self.compiled_user_funcs {
             funcs.function(*type_idx);
         }

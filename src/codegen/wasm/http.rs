@@ -74,6 +74,7 @@ impl<'m> WasmGen<'m> {
         gen.fn_task_return = u32::MAX;
         let base_defined = base_waitable + 6;
         gen.fn_print_str = base_defined;
+        gen.fn_eprint_str = base_defined;
         gen.fn_alloc = base_defined + 1;
         gen.fn_start = base_defined + 2; // the `handle` wrapper slot
         gen.fn_list_to_json_array = base_defined + 3;
