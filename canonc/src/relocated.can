@@ -594,6 +594,11 @@ Gathered * Index => Linked {
                 -> Unhexed
                 -> Joined(Index -> Leb)
         }
+        * 71 {
+            Nibbles("1a776173693a636c692f656e7669726f6e6d656e7440302e332e330f6765742d656e7669726f6e6d656e7400")
+                -> Unhexed
+                -> Joined(Index -> Leb)
+        }
         * Int {
             Nibbles("18776173693a72616e646f6d2f72616e646f6d40302e332e33106765742d72616e646f6d2d627974657300")
                 -> Unhexed
@@ -603,7 +608,7 @@ Gathered * Index => Linked {
 }
 
 Gathered * Heard => Needed {
-    Gathered -> Lt(71) -> (
+    Gathered -> Lt(72) -> (
         * False { List() }
         * True {
             Heard -> Calling(Gathered -> Sum(1000000) -> Target) -> (
