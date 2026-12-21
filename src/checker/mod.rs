@@ -806,9 +806,12 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
             ..
         } => {
             out.insert(method.name.clone());
-            // `Print` renders its receiver through the `String` family
-            // (`emit_render_to_str`) without naming it.
-            if method.name == "Print" || method.name == "print" {
+            // `Print` and `Eprint` render their receiver through the
+            // `String` family (`emit_render_to_str`) without naming it.
+            if matches!(
+                method.name.as_str(),
+                "Print" | "print" | "Eprint" | "eprint"
+            ) {
                 out.insert("String".to_string());
             }
             collect_expr_names(receiver, out);
@@ -5429,7 +5432,7 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     // checker-accepts-runs-wrong hole.
     if matches!(
         (receiver_ty, method, arg_count),
-        ("String", "print", 0) | ("Int", "print", 0) | ("Float", "print", 0) | ("Bool", "print", 0)
+        ("String" | "Int" | "Float" | "Bool", "print" | "eprint", 0)
     ) {
         return true;
     }
@@ -5769,7 +5772,7 @@ fn did_you_mean(name: &str, symbols: &SymbolTable) -> String {
         .filter(|c| *c != name && c.starts_with(|ch: char| ch.is_ascii_uppercase()))
         .map(|c| (edit_distance(name, c), c))
         .filter(|(d, _)| *d <= budget)
-        .min()
+        .min_by_key(|&(d, c)| (d, edit_distance(&name.to_lowercase(), &c.to_lowercase()), c))
         .map(|(_, c)| format!(" — did you mean `{c}`?"))
         .unwrap_or_default()
 }
@@ -6274,9 +6277,7 @@ pub(crate) fn fold_result_type(method: &str, args: &[Expr]) -> Option<String> {
 pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
     let method = crate::ast::builtin_method_alias(method).unwrap_or(method);
     match (receiver_ty, method) {
-        ("String", "print") | ("Int", "print") | ("Float", "print") | ("Bool", "print") => {
-            "Unit".to_string()
-        }
+        ("String" | "Int" | "Float" | "Bool", "print" | "eprint") => "Unit".to_string(),
         (
             "Int",
             "add" | "sub" | "mul" | "div" | "rem" | "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr",

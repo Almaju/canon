@@ -112,7 +112,12 @@ const FN_STDOUT_STREAM_WRITE: u32 = 2; // (i32, i32, i32) -> i32
 const FN_STDOUT_STREAM_DROP_WRITABLE: u32 = 3; // (i32) -> ()
 const FN_STDOUT_FUTURE_DROP_READABLE: u32 = 4; // (i32) -> ()
 const FN_STDOUT_FUTURE_READ: u32 = 5; // (i32, i32) -> i32  (CLI mode only)
-const FIRST_EXTERN_IMPORT_FN: u32 = 6; // first index of a user `extern Wasm` import
+/// The core import module of `wasi:cli/stderr`, which `Eprint` writes
+/// to. Its stream and future are the same component types as stdout's,
+/// so stdout's builtins serve them.
+const STDERR_MODULE: &str = "wasi:cli/stderr@0.3.3";
+const FN_STDERR_WRITE_VIA_STREAM: u32 = 6; // (i32) -> i32  (CLI mode only)
+const FIRST_EXTERN_IMPORT_FN: u32 = 7; // first index of a user `extern Wasm` import
 
 // ── HTTP-mode import indices ─────────────────────────────────────────
 // In HTTP encoder mode (`http_mode`, see `compile_http`) the import
@@ -303,6 +308,9 @@ struct WasmGen<'m> {
     //                                                  i32 result is the new
     //                                                  CallState; we drop it.
     fn_print_str: u32,
+    /// `print_str` to standard error: a CLI program's own helper; an
+    /// HTTP service and a web app write both through `print_str`.
+    fn_eprint_str: u32,
     fn_alloc: u32,
     fn_start: u32, // exported as "run"
     /// Helper that converts a `List<String>` (list of pre-encoded JSON
@@ -391,11 +399,12 @@ impl<'m> WasmGen<'m> {
     ) -> Self {
         let n_externs: u32 = extern_imports.iter().map(ExternImport::import_slots).sum();
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
-        // indices 0..5 and the N extern Wasm import slots at 6..6+N, the
+        // indices 0..5, stderr's `write-via-stream` at 6 and the N extern
+        // Wasm import slots at 7..7+N, the
         // next block is the 6 waitable intrinsics and `run`'s task-return
         // (a library's exports' instead), then the defined functions
         // follow.
-        let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 6 + N
+        let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 7 + N
         let task_returns = library.as_ref().map_or(1, library::Plan::task_returns);
         let base_defined = base_waitable + 6 + task_returns;
         WasmGen {
@@ -428,7 +437,8 @@ impl<'m> WasmGen<'m> {
             fn_list_append: base_defined + 5,
             fn_list_concat: base_defined + 6,
             fn_str_concat: base_defined + 7,
-            fn_user_start: base_defined + 8,
+            fn_eprint_str: base_defined + 8,
+            fn_user_start: base_defined + 9,
             fn_decoders: 0,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],

@@ -3,6 +3,7 @@ package root:component;
 world root {
   import wasi:cli/environment@0.3.3;
   import wasi:cli/types@0.3.3;
+  import wasi:cli/stderr@0.3.3;
   import wasi:cli/stdout@0.3.3;
 
   export canon:palette/palette;

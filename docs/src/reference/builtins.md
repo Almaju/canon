@@ -19,15 +19,21 @@ library](./stdlib.md), written over these.
 | Builtin | Receiver | Result |
 |---|---|---|
 | `Print` | `String`, `Int`, `Float`, `Bool` | `Unit` — writes the value and a newline to stdout |
+| `Eprint` | `String`, `Int`, `Float`, `Bool` | `Unit` — writes the value and a newline to stderr |
 
 ```canon
 Unit => Program {
     "hello" -> Print
     42 -> Print
     True() -> Print
+    "a warning" -> Eprint
     Ok()
 }
 ```
+
+A CLI program's `Eprint` reaches `wasi:cli/stderr`; an HTTP service
+and a web app have no separate error stream here, so theirs writes
+where `Print` does.
 
 ## Numbers
 
