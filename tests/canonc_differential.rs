@@ -700,3 +700,46 @@ fn serve_the_component_named_in_the_environment() {
     let bytes = fs::read(path).expect("read the component");
     canon::runtime::serve_component(&bytes, addr.parse().expect("an address"), None);
 }
+
+/// `EnvironmentVariable` reads `wasi:cli/environment`'s `get-environment`
+/// list: `canonc` lowers it itself, with no fallback to the reference.
+#[test]
+fn canonc_reads_environment_variables() {
+    let mut dir = scratch("canonc-environment");
+    fs::create_dir_all(&dir).expect("create the program's folder");
+    dir.push("main.can");
+    fs::write(
+        &dir,
+        "Unit => Program {
+    EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
+        * None => Unit { \"unset\" -> Print }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+    )
+    EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
+        * None => Unit { \"unset\" -> Print }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+    )
+    Ok()
+}
+",
+    )
+    .expect("write source");
+    let loaded = canon::loader::load_module(&dir).expect("load");
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "canonc refused the program"
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .args(["run", dir.to_str().expect("utf-8 path")])
+        .env("CANONC_PROBE_SET", "found")
+        .env_remove("CANONC_PROBE_UNSET")
+        .env_remove("CANON_REFERENCE")
+        .output()
+        .expect("canon run");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "found\nunset\n",
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}

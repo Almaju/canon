@@ -1,0 +1,6 @@
+Unit => Program {
+    "a" -> Eq("b") -> (
+        * False { "no" -> Print }
+        * True { Ok() }
+    )
+}

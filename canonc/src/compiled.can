@@ -78,6 +78,8 @@ Drawn = Code
 
 Element = String
 
+Environed = Code
+
 Erring = Named
 
 Escapes = Code
@@ -1756,6 +1758,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
     Type.Named
         -> Eq("wait-for")
         -> Or(Type.Named -> Eq("get-arguments"))
+        -> Or(Type.Named -> Eq("get-environment"))
         -> Or(Type.Named -> Eq("get-initial-cwd"))
         -> Or(Type.Named -> Eq("get-random-bytes"))
         -> Or(Type.Named -> Eq("system-now"))
@@ -2072,6 +2075,17 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                 -> Joined(List(127 * 127))
                                 -> Locals
                             * Named("List<String>")
+                        )
+                        -> Compiled
+                }
+                * "get-environment" {
+                    Code
+                        -> Joined(Scope -> Environed)
+                        -> Lowered(
+                            Scope.Locals
+                                -> Joined(List(127 * 127 * 127))
+                                -> Locals
+                            * Named("List<GetEnvironmentItem>")
                         )
                         -> Compiled
                 }
@@ -2523,6 +2537,38 @@ Items * Named => Element {
             )
         }
     )
+}
+
+Scope => Environed {
+    List(65 * 8 * 16 * 10 * 34)
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(16))
+        -> Joined(Leb(1000072))
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 16 * 19 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(65 * 0 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(2 * 64 * 3 * 64 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 79 * 13 * 1 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Joined(List(40 * 2 * 4 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(65 * 3 * 116 * 106 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
+        -> Joined(List(40 * 2 * 0 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(65 * 4 * 116 * 106 * 54 * 2 * 8 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(65 * 1 * 106 * 33))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(2) -> Leb)
+        -> Joined(List(12 * 0 * 11 * 11 * 32))
+        -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
+        -> Environed
 }
 
 Scope => Erring {

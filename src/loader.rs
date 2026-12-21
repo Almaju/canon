@@ -688,7 +688,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     ctx.texts.insert(file_id_of(path), source.to_string());
     let mut entry_items_start =
         load_entry_sources(&[(source.to_string(), file_id_of(path))], dir, &mut ctx)?;
-    derive_json_codecs(&mut ctx, &mut entry_items_start)?;
+    derive_from_shapes(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -796,7 +796,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         sources.push((source, file_id_of(&path)));
     }
     let mut entry_items_start = load_entry_sources(&sources, dir, &mut ctx)?;
-    derive_json_codecs(&mut ctx, &mut entry_items_start)?;
+    derive_from_shapes(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, &mut ctx);
     ctx.finish_imports();
@@ -891,11 +891,12 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
 }
 
 /// The JSON readers and writers `crate::derive` writes for the types
-/// the program reads from or writes to JSON, each loaded with its type's
+/// the program reads from or writes to JSON, and the `T => String` of
+/// each error type it returns without one, each loaded with its type's
 /// home and file as if declared beside it, together with the prelude
 /// module they go through. All of it goes ahead of the entry file's own items, like
 /// any declaration the program did not write.
-fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
+fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
     let before = ctx.items.len();
     if let Some((model, source)) = crate::ast::web_message_reader(&ctx.items) {
         let index = ctx
@@ -907,16 +908,29 @@ fn derive_json_codecs(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         }
     }
     let homes = &ctx.homes;
-    let derived = crate::derive::json_codecs(&ctx.items, |i| {
-        !matches!(homes[i].origin, Origin::Bundled(_))
-    });
-    if ctx.items.len() == before && derived.is_empty() {
+    let written = |i: usize| !matches!(homes[i].origin, Origin::Bundled(_));
+    let derived = crate::derive::json_codecs(&ctx.items, written);
+    let shown = crate::derive::shown(&ctx.items, written);
+    let json = ctx.items.len() != before || !derived.is_empty();
+    let displays = !shown.is_empty();
+    if !json && !displays {
         return Ok(());
+    }
+    for (k, display) in shown.into_iter().enumerate() {
+        derived_items(
+            ctx,
+            display.type_index,
+            &format!("shown {k}"),
+            &display.source,
+        )?;
     }
     for (k, reader) in derived.into_iter().enumerate() {
         derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }
-    for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
+    let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
+        .into_iter()
+        .filter(|_| json);
+    for module in modules.chain(displays.then_some("canon/String")) {
         if let Some((pkg, file)) = resolve_bundled_use(module) {
             if ctx
                 .seen_bundled

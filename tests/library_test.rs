@@ -2,7 +2,8 @@
 //! exporting its constructors as the WIT interface
 //! `canon:<package>/<package>`, which a host that is not Canon calls.
 //! `tests/fixtures/libraries/palette` exercises each WIT shape: an enum,
-//! a record, a variant whose payloads join, a list, a result, families
+//! a record, a variant whose payloads join, a list (and one built with a
+//! lambda), a result, families
 //! and a name a type takes, and an export that may block.
 
 use std::fs;
@@ -136,6 +137,15 @@ fn a_list_of_records_passes_and_a_blocking_export_is_async() {
     let swatches = Val::List(vec![swatch("teal", "dark"), swatch("rose", "light")]);
     assert_eq!(call("count-from-swatches", &[swatches]), Val::S64(2));
     assert_eq!(call("count-from-unit", &[]), Val::S64(0));
+}
+
+#[test]
+fn a_list_built_with_a_lambda_passes() {
+    let swatches = Val::List(vec![swatch("teal", "dark"), swatch("rose", "light")]);
+    assert_eq!(
+        call("names", &[swatches]),
+        Val::List(vec![string("teal"), string("rose")])
+    );
 }
 
 #[test]
