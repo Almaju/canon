@@ -582,3 +582,56 @@ fn web_data_saved_reads_and_data_save_writes_local_storage() {
     };
     assert_eq!(answer, "T:dark|theme=boot,theme=T:dark");
 }
+
+const DRAG_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div id="sheet" style="position:relative;width:200px;height:100px;transform:scale(2);transform-origin:0 0">
+        <b id="knob" style="position:absolute;left:10px;top:20px" data-msg-drag="M:" data-msg="Click">{Model}</b>
+    </div>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// A `data-msg-drag` element sends where it now sits in its offset
+/// parent, in the parent's pixels when the parent is scaled; the log
+/// keeps only the drag's last message, and the click that ends the
+/// drag is not sent.
+const DRAG_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  localStorage.clear();
+  await canonWebStart("/app.wasm", app, "drag");
+  const knob = () => document.getElementById("knob");
+  const box = knob().getBoundingClientRect();
+  const at = (type, x, y, el) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: box.left + 4 + x, clientY: box.top + 4 + y }));
+  at("pointerdown", 0, 0, knob());
+  at("pointermove", 1, 1, window);
+  const still = app.textContent.trim();
+  at("pointermove", 20, 10, window);
+  at("pointermove", 40, 60, window);
+  at("pointerup", 40, 60, window);
+  knob().click();
+  document.getElementById("out").textContent = [still, app.textContent.trim(), localStorage.getItem("drag")].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_data_msg_drag_sends_the_place_in_the_parent() {
+    let Some(answer) = in_browser("drag", DRAG_SRC, DRAG_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, r#"boot|M:30,50|["M:30,50"]"#);
+}
