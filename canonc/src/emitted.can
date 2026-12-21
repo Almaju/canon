@@ -70,7 +70,7 @@ Inputs => Arity {
     )
 }
 
-Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * Shelf => Assembled {
+Bodies * Catalog * Count * Exported * Exports * Functypes * Gathered * Items * Laments * Shelf => Assembled {
     Items -> At(Gathered) -> (
         * None { Bodies -> Assembly(Count * Exported * Exports * Functypes * Laments) -> Assembled }
         * Some<Item> {
@@ -80,7 +80,8 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                         * False {
                             Bodies
                                 -> Assembled(
-                                    Count
+                                    Catalog
+                                    * Count
                                     * Exported
                                     * Exports
                                     * Functypes
@@ -93,7 +94,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                                 )
                         }
                         * True {
-                            Arrow -> Attempted(Gathered * Items * Shelf) -> Compiled -> (
+                            Arrow -> Attempted(Catalog * Gathered * Items * Shelf) -> Compiled -> (
                                 * Failure { Failure -> Assembled }
                                 * Lowered {
                                     Bodies
@@ -120,6 +121,7 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                                                     )
                                                 )
                                                 -> Laments
+                                            * Catalog
                                             * Count
                                                 -> Sum(1)
                                                 -> Count
@@ -183,7 +185,8 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                 * Import {
                     Bodies
                         -> Assembled(
-                            Count
+                            Catalog
+                            * Count
                             * Exported
                             * Exports
                             * Functypes
@@ -198,7 +201,8 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                 * Signature {
                     Bodies
                         -> Assembled(
-                            Count
+                            Catalog
+                            * Count
                             * Exported
                             * Exports
                             * Functypes
@@ -213,7 +217,8 @@ Bodies * Count * Exported * Exports * Functypes * Gathered * Items * Laments * S
                 * Typedef {
                     Bodies
                         -> Assembled(
-                            Count
+                            Catalog
+                            * Count
                             * Exported
                             * Exports
                             * Functypes
@@ -327,7 +332,8 @@ Data * Items * Shelf => Emitted {
         -> Helpers
         -> Bodies
         -> Assembled(
-            Count(41)
+            Items -> Catalog
+            * Count(41)
             * Exported(1)
             * List(6 * 109 * 101 * 109 * 111 * 114 * 121 * 2 * 0) -> Exports
             * Nibbles("60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f60017e027f7f60027f7e017f60017f017f60037f7f7f017f60027f7e017f60027f7e017f60017f017f60027f7f017f60027f7f0060037f7f7f017f60047f7f7f7f017f60017f027f7f60017f027f7f60047f7f7f7f017f60027f7f017f60027c7c017c60027f7f0060027f7f017f60027f7f017f60047f7f7f7f017f60027f7f017f60047f7f7f7f017f60027f7f0060017f0060017f017f60047f7f7e7e017e60057e7f7f7f7f017e60027e7f0060027f7f017f60017e017f60017e027f7f60037e7f7f017f60017e017f600c7f7f7f7f7f7f7f7f7f7f7f7f017f")

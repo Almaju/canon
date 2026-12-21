@@ -1,6 +1,6 @@
 Attempted = Compiled
 
-Arrow * Gathered * Items * Shelf => Attempted {
+Arrow * Catalog * Gathered * Items * Shelf => Attempted {
     Arrow.Body
         -> Tailed
         -> Body
@@ -8,7 +8,8 @@ Arrow * Gathered * Items * Shelf => Attempted {
             Arrow.Inputs
                 -> Bindings(Gathered(1) * Items * Params(0))
                 -> Scope(
-                    Items
+                    Catalog
+                    * Items
                     * List(127) -> Locals
                     * Arrow.Inputs
                         -> Breadth(Gathered(1) * Items)
