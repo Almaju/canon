@@ -1,0 +1,45 @@
+Answer = Int
+
+Flags = Int
+
+Halves = Int
+
+Letters = Int
+
+Unit => Answer {
+    Letters()
+        -> Sum(Halves())
+        -> Sum(Flags())
+        -> Sum(List(7) -> Append(8) -> Length)
+}
+
+Unit => Flags {
+    List(False()) -> Append(True()) -> At(2) -> (
+        * None { 0 }
+        * Some<Bool> {
+            Bool -> (
+                * False { 0 }
+                * True { 100 }
+            )
+        }
+    )
+}
+
+Unit => Halves {
+    List(1.5) -> Append(2.5) -> At(2) -> (
+        * None { 0 }
+        * Some<Float> {
+            Float -> Eq(2.5) -> (
+                * False { 0 }
+                * True { 10 }
+            )
+        }
+    )
+}
+
+Unit => Letters {
+    List("a" * "b") -> Append("cde") -> At(3) -> (
+        * None { 0 }
+        * Some<String> { String -> Length }
+    )
+}
