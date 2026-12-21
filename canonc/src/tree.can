@@ -8,6 +8,8 @@ Ended = Int
 
 Failure = String
 
+Head = Int
+
 IsName = Bool
 
 ItemAt = Cursor * Item
@@ -21,6 +23,8 @@ NamesAt = Cursor * Names * Separator
 NamesParsed = Failure + NamesAt
 
 Next = Int
+
+Opens = Bool
 
 ParameterAt = Cursor * Parameter
 
@@ -152,23 +156,31 @@ Cursor * Source => ItemParsed {
                 -> ItemParsed(Source)
         }
         * String {
-            Cursor -> TypeParsed(Source) -> (
-                * Failure { Failure -> ItemParsed }
-                * TypeAt {
-                    TypeAt.Cursor -> Spelled(Source) -> (
-                        * "=" { TypeAt -> ItemParsed(Source) }
-                        * String {
-                            Cursor -> NamesParsed(Source) -> (
-                                * Failure { Failure -> ItemParsed }
-                                * NamesAt {
-                                    NamesAt.Cursor -> Spelled(Source) -> (
-                                        * "<-" { NamesAt -> ItemParsed(Source) }
-                                        * String {
-                                            Cursor
-                                                -> ArrowParsed(List() -> Parameters * Source)?
-                                                -> ItemParsed
-                                        }
-                                    )
+            Cursor -> Opens(Source) -> (
+                * False { Cursor -> Head -> ItemParsed(Source) }
+                * True { Cursor -> ExprParsed(Source)? -> ItemParsed(Source) }
+            )
+        }
+    )
+}
+
+Head * Source => ItemParsed {
+    Head -> Cursor -> TypeParsed(Source) -> (
+        * Failure { Failure -> ItemParsed }
+        * TypeAt {
+            TypeAt.Cursor -> Spelled(Source) -> (
+                * "=" { TypeAt -> ItemParsed(Source) }
+                * String {
+                    Head -> Cursor -> NamesParsed(Source) -> (
+                        * Failure { Failure -> ItemParsed }
+                        * NamesAt {
+                            NamesAt.Cursor -> Spelled(Source) -> (
+                                * "<-" { NamesAt -> ItemParsed(Source) }
+                                * String {
+                                    Head
+                                        -> Cursor
+                                        -> ArrowParsed(List() -> Parameters * Source)?
+                                        -> ItemParsed
                                 }
                             )
                         }
@@ -176,6 +188,38 @@ Cursor * Source => ItemParsed {
                 }
             )
         }
+    )
+}
+
+Body * Cursor => ItemParsed {
+    Exponent(1)
+        -> Type(Named("=") * List() -> Types)
+        -> Arrow(Body * List() -> Inputs * List() -> Parameters)
+        -> Item
+        -> ItemAt(Cursor)
+        -> ItemParsed
+}
+
+Expr * ExprAt => ItemParsed {
+    List(
+        Expr.Steps
+            -> Append(
+                List(ExprAt.Expr)
+                    -> Arguments
+                    -> Call(Exponent(1) -> Type(Named("Eq") * List() -> Types))
+                    -> Step
+            )
+            -> Steps
+            -> Expr(Expr.Operand)
+    )
+        -> Body
+        -> ItemParsed(ExprAt.Cursor)
+}
+
+ExprAt * Source => ItemParsed {
+    ExprAt.Cursor -> Consumed(Source * Wanted("=")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past { ExprAt.Expr -> ItemParsed(Past -> Cursor -> ExprParsed(Source)?) }
     )
 }
 
@@ -329,6 +373,13 @@ Cursor * Source => Next {
     Cursor -> Offset -> Lexed(Source) -> (
         * Lexeme { Lexeme.Cursor }
         * Unexpected { Cursor }
+    )
+}
+
+Cursor * Source => Opens {
+    Cursor -> IsName(Source) -> (
+        * False { True() }
+        * True { Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> Eq("(") }
     )
 }
 

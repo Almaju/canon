@@ -284,6 +284,30 @@ fn example_source(source: &str, func: &crate::ast::FunctionDef) -> String {
     dedent(&text)
 }
 
+/// The equations of one file, each its own example, captioned by what
+/// it says.
+fn equations_of(source: &str, items: &[Item], module: &str) -> Vec<ExampleDoc> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Function(f) if f.sides().is_some() => {
+                let mut refs = BTreeSet::new();
+                f.body.exprs.iter().for_each(|e| expr_names(e, &mut refs));
+                refs.remove("Eq");
+                let text = source[f.span.start..f.span.end].to_string();
+                Some(ExampleDoc {
+                    name: format!("{}-{}", module.replace('/', "-"), f.span.line),
+                    caption: text.clone(),
+                    body: text,
+                    mentions: refs.clone(),
+                    refs,
+                })
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// The examples in one test file: every `Unit => Name` whose `Name`
 /// the file declares as a `TestResult` newtype.
 fn examples_of(source: &str, items: &[Item]) -> Vec<ExampleDoc> {
@@ -385,6 +409,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         })()
         .map_err(|err| (path.clone(), err))?;
 
+        examples.extend(equations_of(&source, &items, &module));
         if module.ends_with("_test") {
             examples.extend(examples_of(&source, &items));
             continue;
@@ -908,10 +933,18 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
     if !examples.is_empty() {
         body.push_str("<h2>Examples</h2>\n");
         for e in examples {
+            // An equation says what it shows: it needs no caption.
+            let head = if e.caption == e.body {
+                format!("<pre class=\"def\" id=\"{}\">", e.name)
+            } else {
+                format!(
+                    "<h3 class=\"ex\" id=\"{}\">{}</h3>\n<pre class=\"def\">",
+                    e.name,
+                    escape(&e.caption)
+                )
+            };
             body.push_str(&format!(
-                "<h3 class=\"ex\" id=\"{}\">{}</h3>\n<pre class=\"def\"><code>{}</code></pre>\n",
-                e.name,
-                escape(&e.caption),
+                "{head}<code>{}</code></pre>\n",
                 linkify(&e.body, api, root)
             ));
         }

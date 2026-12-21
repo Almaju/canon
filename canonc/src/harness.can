@@ -1,6 +1,10 @@
 Harness = String
 
+Label = String
+
 Probes = String
+
+Seat = Int
 
 Testing = String
 
@@ -18,13 +22,45 @@ Items => Harness {
     )
 }
 
+Seat * String => Label {
+    String -> ByteAt(Seat) -> (
+        * None { "" }
+        * Some<Byte> {
+            `{
+                Byte -> Int -> (
+                    * 10 => String { "\\n" }
+                    * 34 => String { "\\\"" }
+                    * 92 => String { "\\\\" }
+                    * Int => String { Byte -> String }
+                )
+            }{Seat -> Sum(1) -> Seat -> Label(String)}`
+        }
+    )
+}
+
 Items => Probes {
     Items
         -> Folded(
             ""
             * (Item * String) => String {
                 Item -> (
-                    * Arrow { String }
+                    * Arrow {
+                        Arrow.Type.Named -> Eq("=") -> (
+                            * False { String }
+                            * True {
+                                Arrow.Body -> First -> (
+                                    * None { String }
+                                    * Some<Expr> {
+                                        `{String} -> Sum({Expr -> Linear} -> ( * False => Int {{ "[FAIL] {
+                                            Seat(1) -> Label(Arrow.Body -> Equated)
+                                        }" -> Print 1 }} * True => Int {{ "[ ok ] {
+                                            Seat(1) -> Label(Arrow.Body -> Equated)
+                                        }" -> Print 0 }} ))`
+                                    }
+                                )
+                            }
+                        )
+                    }
                     * Import { String }
                     * Signature { String }
                     * Typedef {
