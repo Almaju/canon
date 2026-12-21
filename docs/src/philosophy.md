@@ -134,7 +134,7 @@ Canon has none:
 - **No manifest.** A directory with `.can` files under `src/` is a
   package (its entry file found by shape, like the entry itself); a
   directory of packages is a workspace; a WIT file under `wit/` is an
-  external import; a vendored directory under `deps/` is a dependency,
+  external import; a `<name>@<version>` entry of `src/` is a dependency,
   and its name is the version pin. There is no `canon.toml` and no
   lockfile, because the file tree already says everything they would.
 - **No entry-point registration.** A program is whatever its types say
@@ -167,7 +167,7 @@ A few choices look wrong until the principle behind them is visible:
 | function names | constructors and messages |
 | comments | types and names the compiler checks |
 | `import` / `use` | references resolved by file naming |
-| package manifest, lockfile | directory structure (`src/`, `wit/`, `deps/`) |
+| package manifest, lockfile | directory structure (`src/`, `wit/`, `<name>@<version>`) |
 | `async` / `await` | inferred suspension and auto-await |
 | `null` | `Option<T>` |
 | exceptions | `Result<T, E>` and `?` |

@@ -250,23 +250,30 @@ pub fn unchunked(raw: String) -> String {
     format!("{head}\r\n\r\n{body}")
 }
 
-/// Copy the `deps/` tree of `example` (a directory of the repository,
-/// such as `examples/notes-api`) into `project`: the packages the
-/// repository vendors for its own programs, vendored once more.
+/// Copy the dependencies of `example` (a directory of the repository,
+/// such as `examples/notes-api`) into `project`: each `<name>@<version>`
+/// entry of its sources, and the bindings of its `bindgen/`.
 pub fn vendor_from(example: &str, project: &Path) {
     fn copy(from: &Path, to: &Path) {
-        std::fs::create_dir_all(to).expect("create deps dir");
-        for entry in std::fs::read_dir(from).expect("read deps dir").flatten() {
-            let target = to.join(entry.file_name());
-            if entry.path().is_dir() {
-                copy(&entry.path(), &target);
-            } else {
-                std::fs::copy(entry.path(), target).expect("copy dep file");
-            }
+        if from.is_file() {
+            std::fs::copy(from, to).expect("copy dependency");
+            return;
+        }
+        std::fs::create_dir_all(to).expect("create dependency dir");
+        for entry in std::fs::read_dir(from).expect("read dependency dir").flatten() {
+            copy(&entry.path(), &to.join(entry.file_name()));
         }
     }
-    let from = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(example)
-        .join("deps");
-    copy(&from, &project.join("deps"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(example);
+    let src = root.join("src");
+    let sources = if src.is_dir() { src } else { root.clone() };
+    std::fs::create_dir_all(project).expect("create project");
+    for entry in std::fs::read_dir(&sources).expect("read sources").flatten() {
+        if entry.file_name().to_string_lossy().contains('@') {
+            copy(&entry.path(), &project.join(entry.file_name()));
+        }
+    }
+    if root.join("bindgen").is_dir() {
+        copy(&root.join("bindgen"), &project.join("bindgen"));
+    }
 }

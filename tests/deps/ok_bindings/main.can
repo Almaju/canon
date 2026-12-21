@@ -1,4 +1,4 @@
-Seed <- random.random
+Seed <- wasi.random.random
 
 Unit => Program {
     Seed()

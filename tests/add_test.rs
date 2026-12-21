@@ -1,8 +1,8 @@
-//! `canon add` vendors a package into a project's `deps/` tree from one
-//! of two sources the argument's shape selects: a package bundled with
-//! the toolchain (`canon/sandbox`), or a git repository at a tag
-//! (`<git-url>@<tag>`, where a local repository stands in for the
-//! remote — git clones a path the same way it clones a URL).
+//! `canon add` puts a dependency in a project's `src/` from one of two
+//! sources the argument's shape selects: a package bundled with the
+//! toolchain (`canon/sandbox`), copied in place, or a git repository at
+//! a tag (`<git-url>@<tag>`, where a local repository stands in for the
+//! remote — git clones a path the same way it clones a URL), pinned.
 //!
 //! The bundled packages are invisible to name resolution until vendored
 //! — that split is the whole point — so both halves are pinned: a
@@ -50,9 +50,17 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
+/// Run `canon` in `cwd`, fetching into a store of the test's own: the
+/// scratch directory `cwd` sits in.
 fn canon(args: &[&str], cwd: &Path) -> Output {
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("add-test-tmp");
+    let test = cwd
+        .ancestors()
+        .find(|a| a.parent() == Some(tmp.as_path()))
+        .unwrap_or(&tmp);
     Command::new(canon_bin())
         .args(args)
+        .env("CANON_INSTALL", test.join(".canon"))
         .current_dir(cwd)
         .output()
         .expect("run canon")
@@ -114,7 +122,7 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
         String::from_utf8_lossy(&add.stderr)
     );
     let vendored = dir
-        .join("deps/canon")
+        .join("src")
         .join(format!("sandbox@{}", canon::add::VERSION));
     assert!(
         vendored.join("wit/sandbox.wit").is_file(),
@@ -123,7 +131,7 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     assert_eq!(
         String::from_utf8_lossy(&add.stdout).trim(),
         format!(
-            "added canon/sandbox@{v} -> deps/canon/sandbox@{v} (1 file)",
+            "added canon/sandbox@{v} -> src/sandbox@{v} (1 file)",
             v = canon::add::VERSION
         )
     );
@@ -150,7 +158,10 @@ fn a_package_that_left_the_toolchain_names_its_new_home() {
         "stderr: {}",
         String::from_utf8_lossy(&add.stderr)
     );
-    assert!(!dir.join("deps").exists(), "a refused add wrote something");
+    assert!(
+        fs::read_dir(dir.join("src")).unwrap().count() == 1,
+        "a refused add wrote something"
+    );
 }
 
 #[test]
@@ -171,18 +182,76 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
         "{}",
         String::from_utf8_lossy(&add.stderr)
     );
-    assert!(
-        project.join("deps/acme/greet@1.2.0/shouted.can").is_file(),
-        "the tag's `src/` is vendored under the URL's last two segments"
-    );
-    assert!(
-        project.join("deps/acme/greet@1.2.0/wit/echo.wit").is_file(),
-        "the tag's `wit/` is vendored beside its sources"
+    assert_eq!(
+        fs::read_to_string(project.join("src/greet@1.2.0")).unwrap(),
+        format!("{}\n", source.trim_end_matches("@v1.2.0")),
+        "the pin holds the repository, its name the URL's last segment and the tag's version"
     );
     assert!(
         String::from_utf8_lossy(&add.stdout).starts_with("added acme/greet@1.2.0 -> "),
         "stdout: {}",
         String::from_utf8_lossy(&add.stdout)
+    );
+
+    let run = canon(&["run", "."], &project);
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
+}
+
+/// A package's own dependencies are pins in its `src/` like any
+/// project's, so adding it reaches them: the program reads `greet`, which
+/// reads `shout`, and only `greet`'s pin is written.
+#[test]
+fn a_package_brings_its_own_dependencies() {
+    let dir = scratch("git-deps");
+    let shout = dir.join("acme").join("shout");
+    fs::create_dir_all(shout.join("src")).unwrap();
+    fs::write(
+        shout.join("src").join("loud.can"),
+        "Loud = Uppercased\n\nString => Loud {\n    String -> Uppercased\n}\n",
+    )
+    .unwrap();
+    git(&shout, &["init", "--quiet", "--initial-branch=main"]);
+    git(&shout, &["add", "."]);
+    git(&shout, &["commit", "--quiet", "-m", "shout"]);
+    git(&shout, &["tag", "v0.3.0"]);
+    let greet = dir.join("acme").join("greet");
+    fs::create_dir_all(greet.join("src")).unwrap();
+    fs::write(
+        greet.join("src").join("greeting.can"),
+        "Loud <- shout\n\nGreeting = Loud\n\nString => Greeting {\n    String -> Loud\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        greet.join("src").join("shout@0.3.0"),
+        format!("{}\n", shout.display()),
+    )
+    .unwrap();
+    git(&greet, &["init", "--quiet", "--initial-branch=main"]);
+    git(&greet, &["add", "."]);
+    git(&greet, &["commit", "--quiet", "-m", "greet"]);
+    git(&greet, &["tag", "v1.0.0"]);
+    let project = dir.join("app");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(
+        project.join("src/main.can"),
+        "Greeting <- greet\n\nUnit => Program {\n    Greeting(\"hello\") -> Print\n    Ok()\n}\n",
+    )
+    .unwrap();
+
+    let add = canon(&["add", &format!("{}@v1.0.0", greet.display())], &project);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    assert!(
+        !project.join("src/shout@0.3.0").exists(),
+        "a dependency's dependency stays its own"
     );
 
     let run = canon(&["run", "."], &project);
@@ -251,21 +320,19 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
         "{}",
         String::from_utf8_lossy(&add.stderr)
     );
-    let vendored = project.join("deps/acme/greet@0.1.0");
     assert!(
-        vendored.join("shouted.can").is_file(),
-        "the folder's `src/`"
+        project.join("src/greet@0.1.0").is_file(),
+        "the folder is pinned under its own name"
     );
+    let fetched = dir.join(".canon/deps/acme/greet@0.1.0");
+    assert!(fetched.join("shouted.can").is_file(), "the folder's `src/`");
+    assert!(fetched.join("wit/echo.wit").is_file(), "the folder's `wit/`");
     assert!(
-        vendored.join("wit/echo.wit").is_file(),
-        "the folder's `wit/`"
-    );
-    assert!(
-        !vendored.join("shouted_test.can").exists(),
+        !fetched.join("shouted_test.can").exists(),
         "the package's tests"
     );
     assert!(
-        !vendored.join("unused.can").exists(),
+        !fetched.join("unused.can").exists(),
         "another folder's sources"
     );
 
@@ -281,7 +348,7 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
 #[test]
 fn adding_replaces_another_vendored_version() {
     let dir = project("replace", "", "    Unit()\n");
-    let stale = dir.join("deps/canon/sandbox@0.0.1");
+    let stale = dir.join("src/sandbox@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
     fs::write(stale.join("stale.can"), "Stale = String\n").expect("write stale copy");
 
@@ -297,10 +364,11 @@ fn adding_replaces_another_vendored_version() {
         "stdout: {}",
         String::from_utf8_lossy(&add.stdout)
     );
-    let entries = fs::read_dir(dir.join("deps/canon"))
-        .expect("read deps")
+    let versions = fs::read_dir(dir.join("src"))
+        .expect("read src")
+        .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with("sandbox@"))
         .count();
-    assert_eq!(entries, 1, "one version of a package at a time");
+    assert_eq!(versions, 1, "one version of a package at a time");
 }
 
 #[test]
@@ -328,7 +396,10 @@ fn unknown_names_missing_tags_and_the_prelude_are_refused() {
         String::from_utf8_lossy(&prelude.stderr).contains("prelude"),
         "the prelude cannot be added"
     );
-    assert!(!dir.join("deps").exists(), "a refused add wrote something");
+    assert!(
+        fs::read_dir(dir.join("src")).unwrap().count() == 1,
+        "a refused add wrote something"
+    );
 }
 
 #[test]
@@ -356,7 +427,7 @@ fn a_package_component_is_linked_into_the_program() {
     fs::write(dir.join("src/main.can"), NOTES).expect("write entry");
     copy_tree(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/sqlite"),
-        &dir.join("deps/acme/sqlite@0.1.0"),
+        &dir.join("src/sqlite@0.1.0"),
     );
     for count in ["1", "2"] {
         let run = canon(&["run", "."], &dir);

@@ -295,14 +295,14 @@ fn resources_records_and_variants_round_trip() {
     );
 }
 
-/// A dependency carries the WIT its bindings import: vendored with its
-/// `wit/` (`deps/<ns>/<name>@<version>/wit/`), it gets its own
+/// A dependency carries the WIT its bindings import: copied in place with
+/// its `wit/` (`<name>@<version>/wit/`), it gets its own
 /// `bindgen/`, imported in its sources as in its own repository, and
 /// the program built from it imports the dependency's interface.
 #[test]
 fn a_dependency_brings_its_own_wit() {
     let root = tmpdir("dep-wit");
-    let dep = root.join("deps").join("acme").join("greet@1.0.0");
+    let dep = root.join("greet@1.0.0");
     fs::create_dir_all(dep.join("wit")).expect("create dep wit dir");
     fs::write(
         dep.join("wit").join("greet.wit"),

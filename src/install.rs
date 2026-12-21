@@ -192,13 +192,13 @@ fn wit_packages(project_root: &Path) -> Vec<PathBuf> {
     roots
 }
 
-/// The project itself, then each vendored dependency
-/// (`deps/<ns>/<name>@<version>/`).
+/// The project itself, then each dependency, as [`crate::deps::dir`]
+/// lays them out (`<ns>/<name>@<version>/`).
 fn packages(project_root: &Path) -> Vec<PathBuf> {
-    let mut deps: Vec<PathBuf> = fs::read_dir(project_root.join("deps"))
+    let deps_dir = crate::deps::dir(project_root).ok().flatten();
+    let mut deps: Vec<PathBuf> = deps_dir
         .into_iter()
-        .flatten()
-        .flatten()
+        .flat_map(|d| fs::read_dir(d).into_iter().flatten().flatten())
         .flat_map(|ns| fs::read_dir(ns.path()).into_iter().flatten().flatten())
         .map(|pkg| pkg.path())
         .collect();
@@ -287,7 +287,7 @@ pub fn find_project_root(start: &Path) -> Option<PathBuf> {
 
 /// The structural project-root test: a directory is a project root when
 /// it holds a `src/` tree of `.can` sources or any of the conventional
-/// project trees (`wit/`, `bindgen/`, `deps/`). Structure is the only
+/// project trees (`wit/`, `bindgen/`). Structure is the only
 /// marker — no manifest file, and no reserved filename: which `src/`
 /// file is the entry point is a question of *shape* (the world-shaped
 /// declaration it contains), answered where targets are resolved.
@@ -295,7 +295,6 @@ pub fn is_project_root(dir: &Path) -> bool {
     has_can_file(&dir.join("src"))
         || dir.join("wit").is_dir()
         || dir.join("bindgen").is_dir()
-        || dir.join("deps").is_dir()
 }
 
 /// Whether `dir` directly contains a `.can` file. The `src/`-marker

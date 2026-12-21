@@ -637,8 +637,9 @@ fn urn_for_bindgen_file(current_file: &str) -> Option<String> {
     // Project vendored-tree lookup.
     let path = PathBuf::from(current_file);
     let project_root = find_project_root_from(&path)?;
-    for root in ["bindgen", "deps"] {
-        if let Ok(rel) = path.strip_prefix(project_root.join(root)) {
+    let deps_dir = crate::deps::dir(&project_root).ok().flatten();
+    for root in std::iter::once(project_root.join("bindgen")).chain(deps_dir) {
+        if let Ok(rel) = path.strip_prefix(root) {
             let rel_str = rel.to_string_lossy().replace('\\', "/");
             return crate::loader::urn_base_for_bundled_path(&rel_str);
         }

@@ -2,7 +2,7 @@
 
 The prelude — the bundled `canon` package the [Standard
 Library](./stdlib.md) page describes — is what every program sees by
-name. Everything else is a package: vendored under `deps/` by
+name. Everything else is a package: a `<name>@<version>` entry of `src/` written by
 [`canon add`](../getting-started/building-and-running.md#add-a-dependency),
 reached by name like anything else once it is there, and invisible
 until then.

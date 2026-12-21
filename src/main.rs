@@ -1283,7 +1283,7 @@ fn collect_packages(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
         let name = name.to_string_lossy();
         if !path.is_dir()
             || name.starts_with('.')
-            || ["src", "bindgen", "wit", "build", "deps"].contains(&name.as_ref())
+            || ["src", "bindgen", "wit", "build"].contains(&name.as_ref())
         {
             continue;
         }

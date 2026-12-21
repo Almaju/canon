@@ -748,12 +748,12 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
     let project_root = find_project_root(dir);
-    let deps_dir = project_root
-        .as_deref()
-        .unwrap_or(dir)
-        .join("deps")
-        .canonicalize()
-        .ok();
+    let deps_dir = crate::deps::dir(dir)
+        .map_err(|message| CanonError::CheckError {
+            message,
+            span: Span::default(),
+        })?
+        .and_then(|d| d.canonicalize().ok());
     let bindgen_dir = project_root
         .as_ref()
         .map(|root| root.join("bindgen"))
@@ -2033,7 +2033,7 @@ impl LoadCtx {
     }
 }
 
-const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "deps", "target"];
+const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
 
 /// Declaration index over an on-disk tree: every top-level name each
 /// `.can` file declares, mapped to the declaring files. Files that fail
@@ -2051,7 +2051,10 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
             if path.is_dir() {
                 if skip_nested_roots {
                     let name = e.file_name().to_string_lossy().to_string();
-                    if name.starts_with('.') || SKIPPED_DIR_NAMES.contains(&name.as_str()) {
+                    if name.starts_with('.')
+                        || SKIPPED_DIR_NAMES.contains(&name.as_str())
+                        || crate::deps::is_dependency(&name)
+                    {
                         continue;
                     }
                 }
@@ -2221,12 +2224,10 @@ fn bundled_decl_matches(
 pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
     let items = &module.items;
     let project_root = find_project_root(dir);
-    let deps_dir = project_root
-        .as_deref()
-        .unwrap_or(dir)
-        .join("deps")
-        .canonicalize()
-        .ok();
+    let deps_dir = crate::deps::dir(dir)
+        .ok()
+        .flatten()
+        .and_then(|d| d.canonicalize().ok());
     let bindgen_dir = project_root
         .as_ref()
         .map(|root| root.join("bindgen"))
@@ -2538,7 +2539,7 @@ struct DepsPkg {
 
 /// True for a lowercase-kebab package namespace or name segment
 /// (matching the OCI / wkg package-name grammar Canon adopts).
-fn valid_pkg_seg(seg: &str) -> bool {
+pub(crate) fn valid_pkg_seg(seg: &str) -> bool {
     !seg.is_empty()
         && seg
             .chars()
@@ -2547,7 +2548,7 @@ fn valid_pkg_seg(seg: &str) -> bool {
 
 /// True for a non-empty semver-ish version string (`1.2.3`,
 /// `0.3.3`, …).
-fn valid_pkg_version(version: &str) -> bool {
+pub(crate) fn valid_pkg_version(version: &str) -> bool {
     !version.is_empty()
         && version
             .chars()

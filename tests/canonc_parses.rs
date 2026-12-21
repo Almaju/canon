@@ -215,13 +215,13 @@ fn assert_round_trips(path: &Path) {
     );
 }
 
-/// Every `.can` file under `dir`, past build outputs and vendored deps.
+/// Every `.can` file under `dir`, past build outputs and dependencies.
 fn sources(dir: &Path, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).expect("read dir") {
         let path = entry.expect("entry").path();
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         if path.is_dir() {
-            if !matches!(name, "build" | "deps" | "fail") {
+            if !matches!(name, "build" | "fail") && !name.contains('@') {
                 sources(&path, found);
             }
         } else if name.ends_with(".can") {
