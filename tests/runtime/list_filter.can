@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     List(1 * 2 * 3 * 4 * 5)
         -> Filter((Int) => Bool { Int -> Le(2) })
         -> Length

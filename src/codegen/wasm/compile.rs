@@ -1034,7 +1034,7 @@ impl<'m> WasmGen<'m> {
             return f;
         }
         // Locate the entry (`main`, the resolver's name for the
-        // anonymous `Unit => Program`).
+        // anonymous `Unit => Run`).
         let main_func: Option<FunctionDef> = self.ast.items.iter().find_map(|item| {
             if let Item::Function(func) = item {
                 if func.name.name == "main" && func.receiver.is_none() {
@@ -1050,7 +1050,7 @@ impl<'m> WasmGen<'m> {
                 .as_ref()
                 .map_or(0, |func| max_arm_depth(&func.body)),
         ));
-        // `Program` is a `Result`: an `Err` the body ends on — or a `?`
+        // `Run` is a `Result`: an `Err` the body ends on — or a `?`
         // leaves with — prints its message and exits 1 (`finish_entry`).
         self.in_entry = true;
         let result_ty = main_func
@@ -1074,7 +1074,7 @@ impl<'m> WasmGen<'m> {
         f
     }
 
-    /// Deliver the run `result` for the `Program` in `alloc_ptr` via
+    /// Deliver the run `result` for the `Run` in `alloc_ptr` via
     /// `task.return` — the async-stackful lift's completion signal: an
     /// `Err` writes its message to stderr and reports failure (exit 1), an `Ok`
     /// success. An exact exit code goes through the hard `Exited(n)`

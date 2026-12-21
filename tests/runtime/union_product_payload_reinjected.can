@@ -26,7 +26,7 @@ Chain => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Head(3)
         -> Link(Stop() -> Chain -> Tail)
         -> Chain

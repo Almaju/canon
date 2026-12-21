@@ -12,7 +12,7 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Program {
+Unit => Run {
     One()
     Equal()
     Birthday("1990")

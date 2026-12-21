@@ -4,7 +4,7 @@ Shape<T> = (T) => Total
 
 Bag<T> = List<T>
 
-Unit => Program {
+Unit => Run {
     List(1 * 2) -> List((Int) => Total {
         Int -> Eq(1) -> (
             * True => Total { 1 }
@@ -14,8 +14,8 @@ Unit => Program {
         * True => Bool { `{True() -> ( * True => String { "y" } * False => String { "n" } )}` -> Eq("y") }
         * False => Bool { False() }
     ) -> (
-        * True => Program { Ok() }
-        * False => Program { Err("no") }
+        * True => Run { Ok() }
+        * False => Run { Err("no") }
     )
 }
 

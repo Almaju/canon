@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Contents("written from canon")
         -> Written(Path("/tmp/canon-fs-write-test.txt"))?
         -> File

@@ -16,7 +16,7 @@ Attempt * Tries => Result<Retried, String> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Tries(1)
         -> Retried(
             (Tries) => Result<Int, String> {

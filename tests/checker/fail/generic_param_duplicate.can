@@ -1,6 +1,6 @@
 Pair<T, T> = List<T>
 
-Unit => Program {
+Unit => Run {
     "hi" -> Print
     Ok()
 }

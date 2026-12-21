@@ -6,7 +6,7 @@ Unit => Answer {
     Count -> Sum(1)
 }
 
-Unit => Program {
+Unit => Run {
     Answer()
         -> String
         -> Print

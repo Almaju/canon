@@ -24,7 +24,7 @@ it. This page is the prose the generator has no way to write.
 ## Clocks and Randomness
 
 ```canon
-Unit => Program {
+Unit => Run {
     Mark() -> Print
     Random() -> Print
     Now() -> Print
@@ -51,7 +51,7 @@ Civil => Ymd {
     `{Civil.Year -> String}/{Civil.Month -> String}/{Civil.Day -> String}`
 }
 
-Unit => Program {
+Unit => Run {
     Unix()
         -> Date
         -> Ymd
@@ -76,7 +76,7 @@ everything else here.
 ## Environment: `EnvironmentVariable`
 
 ```canon
-Unit => Program {
+Unit => Run {
     EnvironmentVariable("HOME")
         -> Required("HOME is not set")?
         -> Print
@@ -90,7 +90,7 @@ is unset, read from `wasi:cli/environment`'s `get-environment`.
 ## Standard input: `Stdin`
 
 ```canon
-Unit => Program {
+Unit => Run {
     Stdin()?
         -> String
         -> Lines
@@ -112,7 +112,7 @@ them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 ## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
-Unit => Program {
+Unit => Run {
     Contents("hello from canon")
         -> Written(Path("/tmp/greeting.txt"))?
         -> Path
@@ -167,7 +167,7 @@ iteration order is alphabetical by key, whatever the insertion order
 (of course it is).
 
 ```canon
-Unit => Program {
+Unit => Run {
     Map<String, String>()
         -> Insert(Key("b") * Value("2"))
         -> Insert(Key("a") * Value("1"))
@@ -219,7 +219,7 @@ map ASCII case.
 ## Slicing: `From`, `To`
 
 ```canon
-Unit => Program {
+Unit => Run {
     "canonical"
         -> Substring(From(1) * To(5))
         -> Print
@@ -235,7 +235,7 @@ what lies inside the string, so `Substring` never reads beyond it.
 ## Splitting: `Split`, `Lines`
 
 ```canon
-Unit => Program {
+Unit => Run {
     "a,b,c"
         -> Split(Separator(","))
         -> Length
@@ -259,7 +259,7 @@ so a split allocates each piece once and copies no text.
 ## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
 
 ```canon
-Unit => Program {
+Unit => Run {
     Trimmed("  # title  ") -> (
         * Trimmed => Unit {
             Trimmed
@@ -283,7 +283,7 @@ newlines at both ends with one `Substring`. All four are pure Canon over
 ## HTTP Client: `Url`, `Fetched`
 
 ```canon
-Unit => Program {
+Unit => Run {
     Url("https://example.com")?
         -> Fetched?
         -> Print
@@ -313,7 +313,7 @@ service before it answers.
 ## TCP: `Host`, `Port`, `Socket`
 
 ```canon
-Unit => Program {
+Unit => Run {
     Host("localhost")
         -> Socket(Port(6379))?
         -> Bytes("PING\r\n")?
@@ -381,7 +381,7 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
 }
 
-Unit => Program {
+Unit => Run {
     Doc("[1, 2, 3]")
         -> Json?
         -> Print

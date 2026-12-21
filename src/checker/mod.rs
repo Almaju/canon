@@ -378,7 +378,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Malformed: no entry shape is present.
         (false, 0, false) => {
             errors.push(CanonError::CheckError {
-                message: "no entry point defined: expected a CLI entry (`Unit => Program`), an \
+                message: "no entry point defined: expected a CLI entry (`Unit => Run`), an \
                           HTTP handler (`Request => Response`), or a web-app triple (a \
                           `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` \
                           constructors)."
@@ -392,7 +392,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     if is_retired_args_entry(func) {
                         errors.push(CanonError::CheckError {
                             message: "`Args => Exit` is no longer an entry: write \
-                                      `Unit => Program` and fetch the argument vector with \
+                                      `Unit => Run` and fetch the argument vector with \
                                       `Args()`. An exact exit code is `Exited(n)`; a failure \
                                       is the `Err` the body returns."
                                 .to_string(),
@@ -405,7 +405,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Mixed worlds: a component exports exactly one world.
         (true, n, _) if n > 0 => errors.push(CanonError::CheckError {
             message: format!(
-                "mixed worlds: this module defines a CLI entry (`Unit => Program`) and also `{}` \
+                "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also `{}` \
                   returning `Response` (HTTP entry). A component exports exactly one world. \
                   Remove one.",
                 http_entries[0].name.name
@@ -413,7 +413,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
             span: http_entries[0].span,
         }),
         (true, 0, true) => errors.push(CanonError::CheckError {
-            message: "mixed worlds: this module defines a CLI entry (`Unit => Program`) and also \
+            message: "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also \
                       the `init`/`update`/`view` triple (web app). A component exports \
                       exactly one world. Remove one."
                 .to_string(),
@@ -2297,7 +2297,7 @@ fn check_function(
     if func.name.name == "main" {
         if *main_found {
             errors.push(CanonError::CheckError {
-                message: "duplicate entry point: only one CLI entry (`Unit => Program { … }`) \
+                message: "duplicate entry point: only one CLI entry (`Unit => Run { … }`) \
                           may be defined"
                     .to_string(),
                 span: func.span,
@@ -2313,14 +2313,14 @@ fn check_function(
         }
 
         // Entries are anonymous, selected by their world-shaped return
-        // (`Unit => Program`). A literal `main` name is a leftover of
+        // (`Unit => Run`). A literal `main` name is a leftover of
         // the pre-types-only surface. Anonymous entries reach here
         // already renamed to the internal `main` by
         // `resolve_new_syntax`, distinguished by the `anonymous` flag.
         if !func.anonymous {
             errors.push(CanonError::CheckError {
                 message: "`main` is not a name: entries are anonymous and selected by their \
-                          world-shaped return — write `Unit => Program { … }`"
+                          world-shaped return — write `Unit => Run { … }`"
                     .to_string(),
                 span: func.name.span,
             });
@@ -3054,7 +3054,7 @@ fn push_param_names(ty: &TypeExpr, names: &mut Vec<String>) {
 /// The canonicity backstop for elided arm types. The formatter strips
 /// an arm annotation that *syntactically* restates the context type;
 /// it cannot see alias chains, so an annotation that restates the
-/// context through an alias (`=> Unit` inside a `Unit => Program`
+/// context through an alias (`=> Unit` inside a `Unit => Run`
 /// entry, `=> TestResult` inside a test newtype's constructor) would
 /// survive as a second spelling of the elided form. The checker owns
 /// the alias table, so it closes the leak: such an annotation is an
@@ -3368,7 +3368,7 @@ fn check_block(
                 "function returns `{}` but last expression has type `{}`{}",
                 return_ty_name,
                 last_ty,
-                if return_ty_name == "Program" && alias_compatible(&last_ty, "Unit") {
+                if return_ty_name == "Run" && alias_compatible(&last_ty, "Unit") {
                     ": a program ends `Ok()`"
                 } else {
                     ""
@@ -4406,13 +4406,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 };
                 let found = expr_type_name_in_scope(last, symbols);
                 // A `Unit` leaves nothing where a value is due: an arm
-                // of a `Program` ends `Ok()`, as the body would.
+                // of a `Run` ends `Ok()`, as the body would.
                 if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit"
                 {
                     errors.push(CanonError::CheckError {
                         message: format!(
                             "this arm is a `{name}`, but its value is a `{found}`{}",
-                            if name == "Program" {
+                            if name == "Run" {
                                 ": a program ends `Ok()`"
                             } else {
                                 ""

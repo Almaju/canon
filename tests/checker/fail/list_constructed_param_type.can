@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     List("a" * "b") -> List((Int) => Int { Int -> Sum(1) }) -> At(1) -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> Print }

@@ -1,6 +1,6 @@
 Doc = String
 
-Unit => Program {
+Unit => Run {
     Doc("{\"model\":\"gpt-4\"}")
         -> Field?
         -> Print

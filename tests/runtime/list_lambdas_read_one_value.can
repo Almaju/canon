@@ -2,7 +2,7 @@ File = String
 
 Folder = String
 
-Folder => Program {
+Folder => Run {
     List("x" * "y")
         -> List((String) => File { `{Folder}/{String}` })
         -> Folded("" * (File * String) => String { String -> Joined(File) })
@@ -14,6 +14,6 @@ Folder => Program {
     Ok()
 }
 
-Unit => Program {
-    Folder("f") -> Program
+Unit => Run {
+    Folder("f") -> Run
 }

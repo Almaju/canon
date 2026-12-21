@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     String(42) -> Print
     String(0) -> Print
     0

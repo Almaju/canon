@@ -17,7 +17,7 @@ Unit => Option<Listed> {
     Some("done")
 }
 
-Unit => Program {
+Unit => Run {
     Listed() -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }

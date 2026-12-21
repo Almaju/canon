@@ -16,7 +16,7 @@ Unit => MakePass {
     Pass()
 }
 
-Unit => Program {
+Unit => Run {
     MakeFail() -> (
         * Fail => Unit { Fail -> Print }
         * Pass => Unit { "got pass" -> Print }

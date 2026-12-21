@@ -14,7 +14,7 @@ Token = Number
 
 Tokens = Cons + Nil
 
-Unit => Program {
+Unit => Run {
     Nil() -> Tokens -> Cons(Text("hi") -> Number -> Token -> Head) -> Tokens -> (
         * Cons => Unit { Cons.Head.Number.Text -> Print }
         * Nil => Unit { "none" -> Print }

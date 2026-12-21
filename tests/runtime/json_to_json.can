@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Encoded(42) -> Print
     Encoded("hello") -> Print
     Encoded(1.5) -> Print

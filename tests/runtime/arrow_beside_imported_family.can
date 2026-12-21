@@ -6,7 +6,7 @@ Nick * Label => Badge {
     `{Label} {Nick}`
 }
 
-Unit => Program {
+Unit => Run {
     Nick("ada")
         -> Badge(Label("by"))
         -> Print

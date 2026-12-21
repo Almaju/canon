@@ -12,7 +12,7 @@ Entity => Positions {
         -> Insert(Entity.Int -> Key * Speed(2) -> Sum(1) -> Value)
 }
 
-Unit => Program {
+Unit => Run {
     Entity(4) -> Positions -> Value(4) -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> String -> Print }

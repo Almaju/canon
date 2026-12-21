@@ -10,7 +10,7 @@ Trial => Result<Votes, MalformedJson> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     {"verdicts":[1,2]}
         -> Trial
         -> Votes?

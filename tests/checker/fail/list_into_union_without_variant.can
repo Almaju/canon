@@ -13,7 +13,7 @@ Thing => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     List(1 * 2 * 3)
         -> Thing
         -> Shown

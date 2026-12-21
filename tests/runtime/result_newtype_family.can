@@ -12,7 +12,7 @@ Name => Shown {
     "Alice"
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("hi")
         -> Shown
         -> Print

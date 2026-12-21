@@ -1,1 +1,1 @@
-error[tests/checker/fail/program_arm_ends_with_unit.can:3:19]: this arm is a `Program`, but its value is a `Unit`: a program ends `Ok()`
+error[tests/checker/fail/program_arm_ends_with_unit.can:3:19]: this arm is a `Run`, but its value is a `Unit`: a program ends `Ok()`

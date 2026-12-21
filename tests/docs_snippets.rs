@@ -6,7 +6,7 @@
 //! prelude's `packages/canon/README.md`, and
 //! every code window of the landing page, must pass `canon check`, and a
 //! block with an entry must also `canon build`, and run when the entry is
-//! `Unit => Program` — the checker accepting a program
+//! `Unit => Run` — the checker accepting a program
 //! the code generator then cannot build or run is the bug, not the
 //! snippet.
 //!
@@ -14,7 +14,7 @@
 //! fine: the one error `canon check` is allowed to report is the missing
 //! entry. Anything else — parse error, unknown type, non-canonical
 //! format, a failed build — fails the test with the page and block line
-//! number. A block with a `Unit => Program` entry must also `canon run`
+//! number. A block with a `Unit => Run` entry must also `canon run`
 //! without a trap or a compiler panic; its output is not compared, and
 //! its own `Err` (no network, no file, the error a page shows) passes.
 //!
@@ -169,7 +169,7 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
                 snippet.page, snippet.line
             ));
         }
-        if !snippet.body.contains("Unit => Program") {
+        if !snippet.body.contains("Unit => Run") {
             return None;
         }
         let run = Command::new(canon)

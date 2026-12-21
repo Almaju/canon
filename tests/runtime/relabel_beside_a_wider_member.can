@@ -17,7 +17,7 @@ Acc * Digits * Int => Point {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Point(7)
         -> String
         -> Print

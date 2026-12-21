@@ -19,7 +19,7 @@ Code * Tokens => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Nil()
         -> Tokens
         -> Cons(Head(7))

@@ -350,7 +350,7 @@ fn resolve_dir_target(path: &Path, arg: &str) -> Target {
 /// The entry files a shape scan found under a package's `src/`, one
 /// list per world. See `scan_src_entries`.
 struct SrcEntries {
-    /// Files declaring a CLI entry (`Unit => Program`).
+    /// Files declaring a CLI entry (`Unit => Run`).
     cli: Vec<PathBuf>,
     /// Files declaring an HTTP entry (a free `Request => Response`).
     http: Vec<PathBuf>,
@@ -1684,7 +1684,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     };
     // The harness main is the compiler's own, not user source — mark it
     // anonymous so the checker's "entries are anonymous" rule sees it
-    // exactly like a user-written `Unit => Program { … }`.
+    // exactly like a user-written `Unit => Run { … }`.
     for item in &mut synth_items {
         if let Item::Function(f) = item {
             if f.name.name == "main" {

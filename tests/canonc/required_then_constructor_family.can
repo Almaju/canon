@@ -15,7 +15,7 @@ Int => Result<Sextet, Malformed> {
         -> Sextet
 }
 
-Unit => Program {
+Unit => Run {
     "AB" -> ByteAt(2) -> Sextet -> (
         * Err<Malformed> => Unit { Malformed -> Print }
         * Ok<Sextet> => Unit { Sextet -> String -> Print }

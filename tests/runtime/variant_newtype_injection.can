@@ -27,7 +27,7 @@ Text => Token {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Text("abc")
         -> Token
         -> Picked

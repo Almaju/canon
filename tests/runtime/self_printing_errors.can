@@ -25,7 +25,7 @@ Missing => Printed {
     Printed(`missing key: {Missing}`)
 }
 
-Unit => Program {
+Unit => Run {
     Code(500)
         -> HttpError(Reason("boom"))
         -> Printed

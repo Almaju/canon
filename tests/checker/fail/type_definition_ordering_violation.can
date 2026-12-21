@@ -2,7 +2,7 @@ Zebra = String
 
 Apple = String
 
-Unit => Program {
+Unit => Run {
     "a" -> Apple
     "z" -> Zebra
     "ok" -> Print

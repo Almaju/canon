@@ -4,7 +4,7 @@ Count = Int
     0
 }
 
-Unit => Program {
+Unit => Run {
     Count()
         -> String
         -> Print

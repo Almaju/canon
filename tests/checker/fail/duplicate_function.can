@@ -8,7 +8,7 @@ Int => Doubled {
     Int.mul(3)
 }
 
-Unit => Program {
+Unit => Run {
     2 -> Doubled -> Print
     Ok()
 }

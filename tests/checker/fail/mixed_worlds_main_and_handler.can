@@ -2,7 +2,7 @@ Request => Response {
     Response(Body("") * Headers() * Status(200))
 }
 
-Unit => Program {
+Unit => Run {
     "ok" -> Print
     Ok()
 }

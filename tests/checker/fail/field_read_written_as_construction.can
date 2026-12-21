@@ -4,7 +4,7 @@ Nums = List<Int>
 
 State = Flag * Nums
 
-Unit => Program {
+Unit => Run {
     List(1 * 2)
         -> Nums
         -> State(True() -> Flag)

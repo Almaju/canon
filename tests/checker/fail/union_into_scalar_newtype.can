@@ -16,7 +16,7 @@ Sack => Twice {
 
 Twice = Sack
 
-Unit => Program {
+Unit => Run {
     Empty()
         -> Sack
         -> Twice

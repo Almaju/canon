@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Greeter("hi")
         -> Shout
         -> Print

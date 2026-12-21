@@ -9,7 +9,7 @@ Remaining => Done {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Remaining(10000000)
         -> Done
         -> Print

@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     "hello\tworld\n" -> Print
     "quote: \"hi\"" -> Print
     "backslash: \\" -> Print

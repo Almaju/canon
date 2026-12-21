@@ -183,7 +183,7 @@ Threshold = Int
         )
 }
 
-Threshold => Program {
+Threshold => Run {
     List(1 * 5 * 3 * 8)
         -> Keep((Int) => Bool { Int -> Gt(Threshold) })
         -> Length
@@ -222,17 +222,17 @@ A module becomes a runnable program when **exactly one** anonymous
 arrow returns a type matching a known WASI world's primary export.
 Entries have no name -- selection is by signature only, and giving the
 entry a name (a literal `main =` is the classic mistake) is a checker
-error. The CLI entry is `Unit => Program { ... }` (`Program =
+error. The CLI entry is `Unit => Run { ... }` (`Run =
 Result<Unit, String>`, from `canon`) -- no arguments in, mirroring the
 HTTP entry's `Request => Response { ... }` in anonymity:
 
 | Signature | World | Export |
 |---|---|---|
-| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Unit => Run` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request => Response`, `Request => Result<Response, _>` | `wasi:http/service` | `wasi:http/handler.handle` |
 
 The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
-and returns a `result`, which `Program` spells. A body ends `Ok()`; an
+and returns a `result`, which `Run` spells under the export's name. A body ends `Ok()`; an
 `Err` it ends on -- or that a `?` lets out -- writes its message to stderr and
 the process exits 1. The argument vector is
 fetched, not passed -- `Args()` (`= List<String>`, from `canon`, bound from
