@@ -5,6 +5,7 @@ pub mod checker;
 pub mod codegen;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod compose;
+pub mod deps;
 pub mod derive;
 pub mod doc;
 pub mod error;

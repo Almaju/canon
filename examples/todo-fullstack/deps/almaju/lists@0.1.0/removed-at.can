@@ -1,7 +1,0 @@
-RemovedAt<T> = List<T>
-
-<T>(Position * List<T>) => RemovedAt<T> {
-    List
-        -> Take(Position -> Difference(1))
-        -> Joined(List -> Skip(Position))
-}

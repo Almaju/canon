@@ -1,13 +1,11 @@
 Load = String
 
 Load => Todos {
-    Load -> Json -> (
-        * Err<MalformedJson> { List() -> Todos }
-        * Ok<Json> {
-            Json -> Todos -> (
-                * Err<MalformedJson> { List() -> Todos }
-                * Ok<Todos> { Todos }
-            )
-        }
-    )
+    Load
+        -> Json?
+        -> Todos?
+}
+
+MalformedJson => Todos {
+    List() -> Todos
 }

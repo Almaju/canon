@@ -146,6 +146,15 @@ Unit => EncodedInt {
         -> TestResult
 }
 
+EncodedPassesThroughJson = TestResult
+
+Unit => EncodedPassesThroughJson {
+    {"a":1}
+        -> Encoded
+        -> Eq("{\"a\":1}")
+        -> TestResult
+}
+
 EncodedStringEscapes = TestResult
 
 Unit => EncodedStringEscapes {

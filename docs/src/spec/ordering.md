@@ -56,7 +56,7 @@ message (``` `x` should come before `y` ```) will tell you.
 - **Project configuration** has no ordering rules because there is
   none to order: the manifest left the language ([Modules and
   Packages](./modules.md#no-manifest)), and the trees that replaced it
-  (`wit/`, `deps/`, `bindgen/`) are directories — the filesystem keeps
+  (`wit/`, `bindgen/`, `src/`) are directories — the filesystem keeps
   them sorted.
 
 ## Auto-Fixing
