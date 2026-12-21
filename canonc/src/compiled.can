@@ -727,7 +727,15 @@ Arity * Catalog * Handed * Items * Named * Sought => Callee {
                             * Sought
                             * False() -> Strict
                         ) -> (
-                        * None { Items -> Instantiable(Arity * Gathered(1) * Named * Sought) }
+                        * None {
+                            Items
+                                -> Instantiable(
+                                    Arity
+                                    * Named
+                                    * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+                                    * Sought
+                                )
+                        }
                         * Some<Found> { Found -> Some }
                     )
                 }
@@ -1403,7 +1411,12 @@ Operand * Scope => Compiled {
                                     * Call.Type.Named -> Sought
                                 ) -> (
                                 * None {
-                                    Scope.Items -> Owner(Gathered(1) * Call.Type.Named) -> (
+                                    Scope.Items
+                                        -> Owner(
+                                            Call.Type.Named
+                                            * Scope.Catalog.Roster
+                                                -> Seating(Call.Type.Named -> Stem -> Key)
+                                        ) -> (
                                         * None {
                                             Scope.Items -> Rooted(Call.Type.Named) -> Eq("Unit") -> (
                                                 * False {
@@ -1845,7 +1858,12 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                     * Type.Named -> Sought
                                                 ) -> (
                                                 * None {
-                                                    Scope.Items -> Owner(Gathered(1) * Named) -> (
+                                                    Scope.Items
+                                                        -> Owner(
+                                                            Named
+                                                            * Scope.Catalog.Roster
+                                                                -> Seating(Named -> Stem -> Key)
+                                                        ) -> (
                                                         * None {
                                                             Scope.Items
                                                                 -> Bared(Named)
@@ -2253,7 +2271,8 @@ Factors * Parked * Scope * Type => Compiled {
                 -> Joined(
                     Parked.Bindings
                         -> Filled(
-                            Factors
+                            Scope.Catalog
+                            * Factors
                             * Gathered(1)
                             * Scope.Items
                             * Scope.Params
@@ -2725,7 +2744,7 @@ Binding * Items => Fetched {
     )
 }
 
-Bindings * Gathered * Inputs * Items * Spare => Fetched {
+Bindings * Catalog * Gathered * Inputs * Items * Spare => Fetched {
     Inputs -> At(Gathered) -> (
         * None { List() }
         * Some<Type> {
@@ -2745,7 +2764,7 @@ Bindings * Gathered * Inputs * Items * Spare => Fetched {
                                 * None { List() }
                                 * Some<Binding> {
                                     Binding
-                                        -> Lift(Items * Spare)
+                                        -> Lift(Catalog * Items * Spare)
                                         -> Joined(
                                             Spare
                                                 -> Local
@@ -2772,12 +2791,12 @@ Bindings * Gathered * Inputs * Items * Spare => Fetched {
                         * Some<Binding> { Binding -> Fetched(Items) }
                     )
                 }
-            ) -> Joined(Bindings -> Fetched(Gathered -> Sum(1) -> Gathered * Inputs * Items * Spare))
+            ) -> Joined(Bindings -> Fetched(Catalog * Gathered -> Sum(1) -> Gathered * Inputs * Items * Spare))
         }
     )
 }
 
-Bindings * Factors * Gathered * Items * Local * Offset * Spare => Filled {
+Bindings * Catalog * Factors * Gathered * Items * Local * Offset * Spare => Filled {
     Factors -> At(Gathered) -> (
         * None { List() }
         * Some<Type> {
@@ -2795,7 +2814,7 @@ Bindings * Factors * Gathered * Items * Local * Offset * Spare => Filled {
                         * None { List() }
                         * Some<Binding> {
                             Binding
-                                -> Lift(Items * Spare)
+                                -> Lift(Catalog * Items * Spare)
                                 -> Joined(
                                     Spare
                                         -> Local
@@ -2806,7 +2825,7 @@ Bindings * Factors * Gathered * Items * Local * Offset * Spare => Filled {
                     )
                 }
                 * Some<Binding> => Code { Binding -> Written(Items * Local * Offset) }
-            ) -> Joined(Bindings -> Filled(Factors * Gathered -> Sum(1) -> Gathered * Items * Local * Offset -> Sum(Items -> Size(Type.Named)) -> Offset * Spare))
+            ) -> Joined(Bindings -> Filled(Catalog * Factors * Gathered -> Sum(1) -> Gathered * Items * Local * Offset -> Sum(Items -> Size(Type.Named)) -> Offset * Spare))
         }
     )
 }
@@ -3041,7 +3060,8 @@ Arguments * Code * Found * Named * Scope * Type => Invoked {
                                 -> Joined(
                                     Parked.Bindings
                                         -> Fetched(
-                                            Found.Arrow.Inputs
+                                            Scope.Catalog
+                                            * Found.Arrow.Inputs
                                             * Gathered(1)
                                             * Scope.Items
                                             * Scope.Params
@@ -3138,8 +3158,8 @@ Code * Members * Named * Scope => Leaving {
     )
 }
 
-Binding * Items * Spare => Lift {
-    Items -> Owner(Gathered(1) * Binding.Named) -> (
+Binding * Catalog * Items * Spare => Lift {
+    Items -> Owner(Binding.Named * Catalog.Roster -> Seating(Binding.Named -> Stem -> Key)) -> (
         * None { List() }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -3436,8 +3456,8 @@ Scope * Typedef => Owned {
     )
 }
 
-Gathered * Items * Named => Owner {
-    Items -> At(Gathered) -> (
+Items * Named * Seating => Owner {
+    Seating -> First -> (
         * None {
             Named -> (
                 * "Err" { Items -> Declared(Named("Result")) }
@@ -3446,18 +3466,25 @@ Gathered * Items * Named => Owner {
                 * String { None() }
             )
         }
-        * Some<Item> {
-            Item -> (
-                * Arrow { Items -> Owner(Gathered -> Sum(1) -> Gathered * Named) }
-                * Import { Items -> Owner(Gathered -> Sum(1) -> Gathered * Named) }
-                * Signature { Items -> Owner(Gathered -> Sum(1) -> Gathered * Named) }
-                * Typedef {
-                    Typedef.Shape -> (
-                        * Factors { Items -> Owner(Gathered -> Sum(1) -> Gathered * Named) }
-                        * Variants {
-                            Variants -> Tag(Gathered(1) * Named) -> Lt(0) -> (
-                                * False { Typedef -> Some }
-                                * True { Items -> Owner(Gathered -> Sum(1) -> Gathered * Named) }
+        * Some<Gathered> {
+            Items -> At(Gathered) -> (
+                * None { None() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                        * Import { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                        * Signature { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                        * Typedef {
+                            Typedef.Shape -> (
+                                * Factors { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                                * Variants {
+                                    Variants -> Tag(Gathered(1) * Named) -> Lt(0) -> (
+                                        * False { Typedef -> Some }
+                                        * True {
+                                            Items -> Owner(Named * Seating -> Skip(1) -> Seating)
+                                        }
+                                    )
+                                }
                             )
                         }
                     )
