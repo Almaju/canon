@@ -64,13 +64,57 @@ Stdout => Run {{
 }}
 "#
     );
-    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("ranking");
+    run_both("ranking", &program, "3211\n");
+}
+
+// The plan checker reasons about abstract ranks. Exercise the emitter,
+// cursor arithmetic and both Wasm backends with distinguishable ties.
+#[test]
+fn every_small_priority_list_is_stable() {
+    let tickets = include_str!("runtime/stable_tickets.can");
+    let (defs, run) = tickets.split_once("Stdout => Run {").unwrap();
+    let (_, fold) = run.split_once("-> Sort").unwrap();
+    let (fold, _) = fold.split_once("Ok()").unwrap();
+    let mut program = format!("{defs}Stdout => Run {{\n");
+    program.push_str(&format!(
+        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> Sort{fold}"#
+    ));
+    let mut expected = String::from("\n");
+    for len in 1..=4 {
+        for pattern in 0..3usize.pow(len) {
+            let mut items = Vec::new();
+            let mut ids = Vec::new();
+            for i in 0..len {
+                let key = pattern / 3usize.pow(i) % 3;
+                let id = (b'A' + i as u8) as char;
+                items.push(format!(r#"Id("{id}") -> Ticket(Priority({key}))"#));
+                ids.push((key, id));
+            }
+            program.push_str(&format!("List({}) -> Sort{}\n", items.join(" * "), fold));
+            ids.sort_by_key(|&(key, _)| key);
+            expected.extend(ids.iter().map(|&(_, id)| id));
+            expected.push('\n');
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("priorities", &program, &expected);
+}
+
+fn run_both(name: &str, program: &str, expected: &str) {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("main.can"),
-        canon::formatter::format(&program).unwrap(),
+        canon::formatter::format(program).unwrap(),
     )
     .unwrap();
+    if std::env::var_os("CANON_REFERENCE").is_none() {
+        let loaded = canon::loader::load_module(&dir.join("main.can")).unwrap();
+        assert!(
+            canon::codegen::canonc::generate(&loaded).is_some(),
+            "unexpected fallback to reference for {name}"
+        );
+    }
     for reference in [false, true] {
         let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
         cmd.current_dir(&dir).args(["run", "main.can"]);
@@ -85,6 +129,6 @@ Stdout => Run {{
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        assert_eq!(out.stdout, b"3211\n");
+        assert_eq!(out.stdout, expected.as_bytes());
     }
 }
