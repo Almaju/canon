@@ -4,8 +4,8 @@ Byte = Bit^8
 
 ByteSlot = Option<Byte>
 
-Unit => Run {
+Stdout => Run {
     None() -> ByteSlot
-    "byte type defined" -> Print
+    "byte type defined" -> Print(Stdout)
     Ok()
 }

@@ -1,6 +1,6 @@
 Total = Int
 
-Unit => Run {
-    `{Total}!` -> Print
+Stdout => Run {
+    `{Total}!` -> Print(Stdout)
     Ok()
 }

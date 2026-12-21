@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     "hi"
         -> Joined(3)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

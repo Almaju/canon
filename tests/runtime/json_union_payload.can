@@ -4,30 +4,30 @@ Clear = Unit
 
 Delete = Int
 
-Unit => Run {
+Stdout => Run {
     Delete(3)
         -> Message
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     Clear()
         -> Message
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     {"add":"milk \"2%\""}
         -> Message?
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     Json("\"clear\"")?
         -> Message?
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     {"rename":{"name":"bread","place":2}}
         -> Message?
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     {"remove":1} -> Message -> (
-        * Err<MalformedJson> => Unit { MalformedJson -> Print }
-        * Ok<Message> => Unit { "read" -> Print }
+        * Err<MalformedJson> => Unit { MalformedJson -> Print(Stdout) }
+        * Ok<Message> => Unit { "read" -> Print(Stdout) }
     )
     Ok()
 }

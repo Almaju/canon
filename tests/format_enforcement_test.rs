@@ -12,15 +12,15 @@ use canon::formatter::{format, format_error};
 use std::path::PathBuf;
 use std::process::Command;
 
-/// `Print("hello")` is the prefix-call spelling; canonical form pipes
-/// the first input (`"hello" -> Print`), so line 2 diverges at the
-/// first non-indent character (column 5).
-const UNFORMATTED: &str = "Unit => Run {\n    Print(\"hello\")\n    Ok()\n}\n";
+/// `Print("hello" * Stdout)` is the prefix-call spelling; canonical form
+/// pipes the first input (`"hello" -> Print(Stdout)`), so line 2 diverges
+/// at the first non-indent character (column 5).
+const UNFORMATTED: &str = "Stdout => Run {\n    Print(\"hello\" * Stdout)\n    Ok()\n}\n";
 
 /// Dispatch arms out of canonical order (`True` before `False`) — a
 /// checker error on its own, and mechanically fixable: the formatter
 /// sorts arms, so `--fix` repairs it before the checker runs.
-const UNSORTED_ARMS: &str = "Unit => Run {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> Print\n        }\n        * False => Unit {\n            \"no\" -> Print\n        }\n    )\n    Ok()\n}\n";
+const UNSORTED_ARMS: &str = "Stdout => Run {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> Print(Stdout)\n        }\n        * False => Unit {\n            \"no\" -> Print(Stdout)\n        }\n    )\n    Ok()\n}\n";
 
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
@@ -182,7 +182,7 @@ fn fix_covers_a_package_s_test_files() {
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Unit => Run {\n    \"hi\" -> Print\n    Ok()\n}\n",
+        "Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
     let test_file = src.join("sum_test.can");

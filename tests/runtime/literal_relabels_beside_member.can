@@ -6,8 +6,8 @@ Name = String
 
 Shift = Int
 
-Name => Ext {
-    "constructed" -> Print
+Name * Stdout => Ext {
+    "constructed" -> Print(Stdout)
     Name.String -> Ext
 }
 
@@ -18,13 +18,13 @@ Shift => Floored {
     )
 }
 
-Unit => Run {
-    Ext("x") -> Print
+Stdout => Run {
+    Ext("x") -> Print(Stdout)
     Shift(3)
         -> Floored
-        -> Print
+        -> Print(Stdout)
     Shift(4)
         -> Floored
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

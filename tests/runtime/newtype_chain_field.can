@@ -10,11 +10,11 @@ Dedent => Shown {
         -> String
 }
 
-Unit => Run {
+Stdout => Run {
     Indent(4)
         -> Dedent
         -> Shown
-        -> Print
-    "after" -> Print
+        -> Print(Stdout)
+    "after" -> Print(Stdout)
     Ok()
 }

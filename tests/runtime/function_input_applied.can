@@ -6,9 +6,9 @@ Attempt * Int => Doubled {
     Int -> Attempt
 }
 
-Unit => Run {
+Stdout => Run {
     3
         -> Doubled((Int) => Int { Int -> Product(2) })
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

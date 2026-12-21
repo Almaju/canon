@@ -11,10 +11,10 @@ MessageContent => Described {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Some("hi")
         -> MessageContent
         -> Described
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -4,7 +4,7 @@ Description = String
     "a stream"
 }
 
-Unit => Run {
-    Description("x") -> Print
+Stdout => Run {
+    Description("x") -> Print(Stdout)
     Ok()
 }

@@ -1,13 +1,13 @@
 Row = List<Int>
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2)
         -> List((Int) => Row { List(Int * Int) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(1 * 2) -> List((Int) => Row { List(Int * Int * Int) }) -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Row> => Unit { Row -> Length -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Row> => Unit { Row -> Length -> Print(Stdout) }
     )
     Ok()
 }

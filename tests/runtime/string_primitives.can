@@ -1,33 +1,33 @@
-Unit => Run {
+Stdout => Run {
     "hello"
         -> Length
-        -> Print
+        -> Print(Stdout)
     "hello" -> ByteAt(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
     )
     "hello" -> ByteAt(5) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
     )
     "hello" -> ByteAt(6) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
     )
     "hello"
         -> Substring(From(2) * To(4))
-        -> Print
+        -> Print(Stdout)
     "hello" -> Eq("hello") -> (
-        * False => Unit { "ne" -> Print }
-        * True => Unit { "eq" -> Print }
+        * False => Unit { "ne" -> Print(Stdout) }
+        * True => Unit { "eq" -> Print(Stdout) }
     )
     "hello" -> Eq("world") -> (
-        * False => Unit { "ne" -> Print }
-        * True => Unit { "eq" -> Print }
+        * False => Unit { "ne" -> Print(Stdout) }
+        * True => Unit { "eq" -> Print(Stdout) }
     )
     "hello" -> Eq("hell") -> (
-        * False => Unit { "ne" -> Print }
-        * True => Unit { "eq" -> Print }
+        * False => Unit { "ne" -> Print(Stdout) }
+        * True => Unit { "eq" -> Print(Stdout) }
     )
     Ok()
 }

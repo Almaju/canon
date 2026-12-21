@@ -1721,11 +1721,11 @@ fn synthesise_test_main(tests: &[String]) -> String {
         }
         src.push_str(&format!("{}() -> (\n", name));
         src.push_str(&format!(
-            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print() 1 }}\n",
+            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print(Unit) 1 }}\n",
             name
         ));
         src.push_str(&format!(
-            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print() 0 }}\n",
+            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print(Unit) 0 }}\n",
             name
         ));
         src.push_str("    )");

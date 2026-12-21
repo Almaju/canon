@@ -10,12 +10,12 @@ Msg => Tagged {
     <button data-msg="{Msg}">go</button>
 }
 
-Unit => Run {
-    <ul>{Row("a & b")}{Row("x<y")}</ul> -> Print
-    <span>{1 -> Sum(41)}</span> -> Print
+Stdout => Run {
+    <ul>{Row("a & b")}{Row("x<y")}</ul> -> Print(Stdout)
+    <span>{1 -> Sum(41)}</span> -> Print(Stdout)
     Msg("inc")
         -> Tagged
-        -> Print
-    <p>5 &lt; 6 &amp; 7</p> -> Print
+        -> Print(Stdout)
+    <p>5 &lt; 6 &amp; 7</p> -> Print(Stdout)
     Ok()
 }

@@ -1,10 +1,10 @@
 Doc = String
 
-Unit => Run {
+Stdout => Run {
     Doc("{\"model\":\"gpt-4\",\"stream\":true}")
         -> Json?
         -> Field("model")?
         -> Decoded?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

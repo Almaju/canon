@@ -1,4 +1,4 @@
-Unit => Run {
-    Styled("Hi") -> Print
+Stdout => Run {
+    Styled("Hi") -> Print(Stdout)
     Ok()
 }

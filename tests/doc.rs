@@ -66,9 +66,9 @@ fn every_stdlib_type_gets_a_page() {
         "Node",
         "Now",
         "Run",
-        "Random",
         "Set",
         "TestResult",
+        "Unix",
         "Url",
     ] {
         assert!(names.contains(expected), "no page for `{}`", expected);

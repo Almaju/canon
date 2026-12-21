@@ -28,10 +28,10 @@ Level => Line {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Warn()
         -> Line
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -41,13 +41,13 @@ used more than once: the arm names it by its type, and the body reads
 it as often as it likes.
 
 ```canon,run
-Unit => Run {
+Stdout => Run {
     Trimmed("  hello  ") -> (
         * Trimmed => Unit {
-            Trimmed -> Print
+            Trimmed -> Print(Stdout)
             Trimmed
                 -> Length
-                -> Print
+                -> Print(Stdout)
         }
     )
     Ok()

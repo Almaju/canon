@@ -21,14 +21,14 @@ Items => Out {
         -> Done
 }
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2) -> Items -> Out -> (
-        * Done => Unit { Done -> String -> Print }
-        * Other => Unit { Other -> Print }
+        * Done => Unit { Done -> String -> Print(Stdout) }
+        * Other => Unit { Other -> Print(Stdout) }
     )
     List(1 * 2) -> Items -> Out(Extra(3)) -> (
-        * Done => Unit { Done -> String -> Print }
-        * Other => Unit { Other -> Print }
+        * Done => Unit { Done -> String -> Print(Stdout) }
+        * Other => Unit { Other -> Print(Stdout) }
     )
     Ok()
 }

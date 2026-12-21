@@ -82,6 +82,10 @@ pub struct SymbolTable {
     /// Used to distinguish user-defined types (which resolve to themselves
     /// in method lookup) from bare variant tags (which widen to the parent).
     pub standalone_types: HashSet<String>,
+    /// The WASI interfaces' capabilities (`SystemClock`, `Stdout`): the
+    /// zero-data type a binding file names after its interface. Only the entry
+    /// receives one: its name is a value only where a parameter binds it.
+    pub capabilities: HashSet<String>,
     /// Free functions — functions declared *without* a receiver, like
     /// `Now = () -> Now` or `randomInt = () -> Int`. The user invokes them
     /// with constructor syntax (`Now()`, `randomInt()`), which the parser
@@ -378,7 +382,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Malformed: no entry shape is present.
         (false, 0, false) => {
             errors.push(CanonError::CheckError {
-                message: "no entry point defined: expected a CLI entry (`Unit => Run`), an \
+                message: "no entry point defined: expected a CLI entry (`Stdout => Run`), an \
                           HTTP handler (`Request => Response`), or a web-app triple (a \
                           `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` \
                           constructors)."
@@ -392,8 +396,9 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     if is_retired_args_entry(func) {
                         errors.push(CanonError::CheckError {
                             message: "`Args => Exit` is no longer an entry: write \
-                                      `Unit => Run` and fetch the argument vector with \
-                                      `Args()`. An exact exit code is `Exited(n)`; a failure \
+                                      `Environment => Run` and read the argument vector with \
+                                      `Environment -> Args`. An exact exit code is \
+                                      `Exit -> Exited(n)`; a failure \
                                       is the `Err` the body returns."
                                 .to_string(),
                             span: func.span,
@@ -405,7 +410,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Mixed worlds: a component exports exactly one world.
         (true, n, _) if n > 0 => errors.push(CanonError::CheckError {
             message: format!(
-                "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also `{}` \
+                "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also `{}` \
                   returning `Response` (HTTP entry). A component exports exactly one world. \
                   Remove one.",
                 http_entries[0].name.name
@@ -413,7 +418,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
             span: http_entries[0].span,
         }),
         (true, 0, true) => errors.push(CanonError::CheckError {
-            message: "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also \
+            message: "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also \
                       the `init`/`update`/`view` triple (web app). A component exports \
                       exactly one world. Remove one."
                 .to_string(),
@@ -1022,7 +1027,8 @@ pub fn codegen_gap_errors(
             if crate::codegen::extern_takes_stream(&ext.path)
                 && !func
                     .params
-                    .first()
+                    .iter()
+                    .find(|p| !type_roots_at(&p.ty, "Unit", &type_defs))
                     .is_some_and(|p| type_roots_at(&p.ty, "Stream", &type_defs))
             {
                 errors.push(gap_error(
@@ -1832,6 +1838,25 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             standalone_types.insert(td.name.name.clone());
         }
     }
+    // A WASI interface's capability is the type its binding file names
+    // after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
+    // declares `SystemClock = Unit`): the program reaches the host
+    // through it, so only the entry receives one.
+    let capabilities: HashSet<String> = module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td)
+                if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
+            {
+                let path = crate::error::file_path(td.span.file)?;
+                let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
+                let interface = format!("/{}/main.can", crate::loader::kebab_case(bare));
+                (path.ends_with(&interface) && path.contains('@')).then(|| td.name.name.clone())
+            }
+            _ => None,
+        })
+        .collect();
 
     // Type aliases: `A = B` or `A = B<...>` where the right-hand side is a
     // single named type. The checker uses these to resolve method lookups
@@ -1952,6 +1977,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         product_fields,
         ctor_components,
         standalone_types,
+        capabilities,
         free_funcs,
         aliases,
         elem_of,
@@ -2294,10 +2320,13 @@ fn check_function(
     if let Some((name, span)) = misplaced {
         errors.push(function_type_misplaced(&name, span));
     }
+    if func.receiver.is_none() && entry_world_of(&func.return_ty) == Some(EntryWorld::Http) {
+        entry_inputs_are_capabilities(func, "Request", symbols, errors);
+    }
     if func.name.name == "main" {
         if *main_found {
             errors.push(CanonError::CheckError {
-                message: "duplicate entry point: only one CLI entry (`Unit => Run { … }`) \
+                message: "duplicate entry point: only one CLI entry (`Stdout => Run { … }`) \
                           may be defined"
                     .to_string(),
                 span: func.span,
@@ -2311,6 +2340,10 @@ fn check_function(
                 span: func.span,
             });
         }
+        // The entry receives what the program may reach on the host, and
+        // nothing else: each input is a capability (`Stdout * SystemClock
+        // => Run`), and the world imports exactly those.
+        entry_inputs_are_capabilities(func, "", symbols, errors);
 
         // Entries are anonymous, selected by their world-shaped return
         // (`Unit => Run`). A literal `main` name is a leftover of
@@ -2320,7 +2353,7 @@ fn check_function(
         if !func.anonymous {
             errors.push(CanonError::CheckError {
                 message: "`main` is not a name: entries are anonymous and selected by their \
-                          world-shaped return — write `Unit => Run { … }`"
+                          world-shaped return — write `Stdout => Run { … }`"
                     .to_string(),
                 span: func.name.span,
             });
@@ -3534,6 +3567,46 @@ fn check_literal_dispatch(
     }
 }
 
+/// An entry's inputs, beside the HTTP handler's `Request`, are the
+/// capabilities it receives (`Stdout * SystemClock => Run`, `Client *
+/// Request => Response`): its world imports those interfaces and no others.
+fn entry_inputs_are_capabilities(
+    func: &FunctionDef,
+    beside: &str,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let inputs = func.params.iter().flat_map(|p| match &p.ty {
+        TypeExpr::Product { fields, .. } => fields.iter().collect::<Vec<_>>(),
+        ty => vec![ty],
+    });
+    for ty in inputs {
+        let name = crate::ast::type_expr_canonical(ty);
+        if name != beside && !symbols.capabilities.contains(&name) {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "the entry receives capabilities only, and `{name}` is not one: a \
+                     capability is a WASI interface the program reaches (`Environment`, \
+                     `Stdout`, `SystemClock`, …)"
+                ),
+                span: ty.span(),
+            });
+        }
+    }
+}
+
+/// A capability named where nothing binds it: only the entry receives one,
+/// and every declaration on the way down takes it as an input.
+fn capability_out_of_scope(name: &str, span: Span) -> CanonError {
+    CanonError::CheckError {
+        message: format!(
+            "`{name}` is a capability: only the entry receives it (`{name} => Run`) — take it as \
+             an input of this declaration and pass it down"
+        ),
+        span,
+    }
+}
+
 fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
     match expr {
         Expr::Ident(ident) => {
@@ -3560,8 +3633,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // too.
             // `Unit` is the exception, and the only one: it is the
             // single-value type, so its name carries a value with no
-            // data to have come from anywhere. A binding's zero-arg
-            // receiver is spelled that way (`MonotonicClock -> Now`).
+            // data to have come from anywhere. A capability is not: it
+            // is the authority to reach the host, and only the entry
+            // receives it (`SystemClock => Run`).
+            if symbols.capabilities.contains(&ident.name) && !scope.contains(&ident.name) {
+                errors.push(capability_out_of_scope(&ident.name, ident.span));
+                return;
+            }
             let is_unit_valued = !symbols.variant_of.contains_key(&ident.name)
                 && symbols.resolve_alias(&ident.name) == "Unit";
             // A bare tag's arm binds nothing: the arm is the whole of what
@@ -3657,6 +3735,10 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             span,
         } => {
             check_expr_type_args(&name.name, type_args, errors);
+            if args.is_empty() && symbols.capabilities.contains(&name.name) {
+                errors.push(capability_out_of_scope(&name.name, name.span));
+                return;
+            }
             let is_variant = symbols.variant_of.contains_key(&name.name);
             // A free function with this exact name (like `Now = () -> Now`
             // or `randomInt = () -> Int`) makes the "constructor" call legal
@@ -3861,6 +3943,27 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // reporting that again would only echo the first error.
             let receiver_reported = errors.len() > errors_before_receiver;
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
+            if let Some(stream) = match method.name.as_str() {
+                "Print" | "print" => Some("Stdout"),
+                "Eprint" | "eprint" => Some("Stderr"),
+                _ => None,
+            } {
+                let given = args.first().map(|a| expr_type_name_in_scope(a, symbols));
+                // `canon test`'s harness is the compiler's own (span file
+                // 0): it prints the verdicts with no capability to hand.
+                let through = given.is_some_and(|ty| {
+                    symbols.capabilities.contains(&ty) && ty.rsplit('.').next() == Some(stream)
+                });
+                if method.span.file != 0 && (args.len() != 1 || !through) {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "`{}` writes through its stream's capability: `-> {}({stream})`",
+                            method.name, method.name
+                        ),
+                        span: method.span,
+                    });
+                }
+            }
             if check_lambda_element(
                 receiver,
                 &recv_ty,
@@ -5514,13 +5617,11 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     // camelCase builtin; only consulted here after user/stdlib lookup
     // missed, so a same-named function still wins.
     let method = crate::ast::builtin_method_alias(method).unwrap_or(method);
-    // `print` is strictly zero-arg. The legacy capability-passing form
-    // `.print(Stdout)` compiled to a silent no-op (the builtin only
-    // fires on zero args), so accepting it here was a
-    // checker-accepts-runs-wrong hole.
+    // `print` takes its stream's capability: `-> Print(Stdout)`,
+    // `-> Eprint(Stderr)` (`check_expr` checks which).
     if matches!(
         (receiver_ty, method, arg_count),
-        ("String" | "Int" | "Float" | "Bool", "print" | "eprint", 0)
+        ("String" | "Int" | "Float" | "Bool", "print" | "eprint", 1)
     ) {
         return true;
     }
@@ -5965,8 +6066,8 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             {
                 // A zero-arg construction takes the nullary constructor's
                 // declared return type — an accessor-style constructor may
-                // construct into a wrapper (`Unit => Option<Cwd>`), and the
-                // dispatch/`?` on `Cwd()` must see `Option<Cwd>`, not `Cwd`.
+                // construct into a wrapper (`Unit => Option<Head>`), and the
+                // dispatch/`?` on `Head()` must see `Option<Head>`, not `Head`.
                 sig.return_ty.clone()
             } else {
                 name.name.clone()

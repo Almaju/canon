@@ -8,9 +8,9 @@ Profile = Home * Label
 
 Zip = Int
 
-Unit => Run {
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Label -> Print
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.City -> Print
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.Zip -> Print
+Stdout => Run {
+    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Label -> Print(Stdout)
+    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.City -> Print(Stdout)
+    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.Zip -> Print(Stdout)
     Ok()
 }

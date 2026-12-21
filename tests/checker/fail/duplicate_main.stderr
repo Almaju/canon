@@ -1,1 +1,1 @@
-error[tests/checker/fail/duplicate_main.can:6:1]: duplicate entry point: only one CLI entry (`Unit => Run { … }`) may be defined
+error[tests/checker/fail/duplicate_main.can:6:1]: duplicate entry point: only one CLI entry (`Stdout => Run { … }`) may be defined

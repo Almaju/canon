@@ -11,10 +11,10 @@ Acc * Left => Grown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Acc("")
         -> Grown(Left(2))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

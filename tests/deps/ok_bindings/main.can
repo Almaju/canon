@@ -1,8 +1,8 @@
 Seed <- wasi.random.random
 
-Unit => Run {
+Stdout => Run {
     Seed()
         -> Product(0)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

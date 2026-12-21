@@ -41,11 +41,11 @@ fn recovers_across_top_level_items() {
 /// either side of it are still recovered.
 #[test]
 fn recovers_across_dispatch_arms() {
-    let src = "Unit => Run {\n    \
+    let src = "Stdout => Run {\n    \
                True() -> (\n        \
-               * False => Unit { \"a\" -> Print }\n        \
-               * 1 2 3 => Unit { \"b\" -> Print }\n        \
-               * True => Unit { \"c\" -> Print }\n    )\n}\n";
+               * False => Unit { \"a\" -> Print(Stdout) }\n        \
+               * 1 2 3 => Unit { \"b\" -> Print(Stdout) }\n        \
+               * True => Unit { \"c\" -> Print(Stdout) }\n    )\n}\n";
     let (module, errors) = recover(src);
     assert_eq!(errors.len(), 1, "expected exactly one arm error");
 

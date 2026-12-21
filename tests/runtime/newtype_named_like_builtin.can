@@ -11,14 +11,14 @@ Count => First {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Count(0)
         -> First
         -> String
-        -> Print
+        -> Print(Stdout)
     Count(1)
         -> First
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

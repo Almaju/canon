@@ -1,11 +1,11 @@
-Unit => Run {
+Stdout => Run {
     List("alpha" * "beta")
         -> List((String) => String { `{String}!` })
         -> Json
-        -> Print
+        -> Print(Stdout)
     List("xx" * "yyy" * "z") -> List((String) => Int { String -> Length }) -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }

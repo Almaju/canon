@@ -2347,13 +2347,13 @@ impl<'m> WasmGen<'m> {
             }
         }
 
-        // `.print()` is a universal zero-arg method that delegates to the
-        // type-aware `emit_print` helper.
-        if method == "print" && args.is_empty() {
+        // `-> Print(Stdout)` is a universal method that delegates to the
+        // type-aware `emit_print` helper; its capability carries no value.
+        if method == "print" && args.len() == 1 {
             self.emit_print(self.fn_print_str, recv_ty, scope, f);
             return Ty::Unit;
         }
-        if method == "eprint" && args.is_empty() {
+        if method == "eprint" && args.len() == 1 {
             self.emit_print(self.fn_eprint_str, recv_ty, scope, f);
             return Ty::Unit;
         }

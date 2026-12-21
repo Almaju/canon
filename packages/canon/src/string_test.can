@@ -5,10 +5,3 @@ Unit => JoinedConcatenates {
         -> Eq("hello world")
         -> TestResult
 }
-
-PrintEmitsString = TestResult
-
-Unit => PrintEmitsString {
-    "hello" -> Print
-    Ok()
-}

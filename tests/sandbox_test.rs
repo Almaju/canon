@@ -61,11 +61,12 @@ fn base64(bytes: &[u8]) -> String {
 
 const ECHO: &str = "Shown = String
 
-Unit => Run {
-    Args()
+Environment * Exit * Stdout => Run {
+    Environment
+        -> Args
         -> Folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
-        -> Print
-    Exited(3)
+        -> Print(Stdout)
+    Exit -> Exited(3)
     Ok()
 }
 ";
@@ -79,10 +80,10 @@ Int => Spun {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Spun(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
@@ -96,31 +97,41 @@ Int => Block {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Block(30)
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
 
-const HOST: &str = "Shown = String
+const HOST: &str = "Stdout <- canon.wasi.cli.stdout
+
+Shown = String
 
 Path => Result<Shown, String> {
     Path -> String -> File -> Read? -> String -> Base64 -> Compiled? -> Ran(List(\"a\" * \"b\")) -> (
-        * Err<String> { `error: {String}` -> Shown -> Ok }
-        * Ok<Ran> { `exit {Ran.Output.ExitCode}: {Ran.Output.Stdout}` -> Shown -> Ok }
+        * Err<String> { Shown(`error: {String}`) -> Ok }
+        * Ok<Ran> { Shown(`exit {Ran.Output.ExitCode}: {Ran.Output.Stdout}`) -> Ok }
     )
 }
 
-Unit => Run {
-    Path(\"echo.b64\") -> Shown? -> Print
-    Path(\"echo.b64\") -> Shown? -> Print
-    Path(\"spin.b64\") -> Shown? -> Print
-    Path(\"hog.b64\") -> Shown? -> Print
+Stdout => Run {
+    Path(\"echo.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"echo.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"spin.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"hog.b64\")
+        -> Shown?
+        -> Print(Stdout)
     Base64(\"aGVsbG8=\") -> Compiled -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Compiled> => Unit { \"compiled\" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Compiled> => Unit { \"compiled\" -> Print(Stdout) }
     )
     Ok()
 }

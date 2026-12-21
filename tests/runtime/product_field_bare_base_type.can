@@ -4,9 +4,9 @@ Node = Key * String * Value
 
 Value = String
 
-Unit => Run {
-    Value("v") -> Node("bare" * Key("k")).Key -> Print
-    Value("v") -> Node("bare" * Key("k")).String -> Print
-    Value("v") -> Node("bare" * Key("k")).Value -> Print
+Stdout => Run {
+    Value("v") -> Node("bare" * Key("k")).Key -> Print(Stdout)
+    Value("v") -> Node("bare" * Key("k")).String -> Print(Stdout)
+    Value("v") -> Node("bare" * Key("k")).Value -> Print(Stdout)
     Ok()
 }

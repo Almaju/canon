@@ -4,10 +4,10 @@ Pair = Left * Right
 
 Right = String
 
-Unit => Run {
+Stdout => Run {
     "a"
         -> Pair("b")
         -> Left
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

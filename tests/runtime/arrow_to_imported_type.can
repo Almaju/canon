@@ -8,11 +8,11 @@ Path * Source => Nums {
     List(1 * 2) -> Nums
 }
 
-Unit => Run {
+Stdout => Run {
     Source("b")
         -> Nums(Path("x"))
         -> Length
-        -> Print
-    "after" -> Print
+        -> Print(Stdout)
+    "after" -> Print(Stdout)
     Ok()
 }

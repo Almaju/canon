@@ -25,14 +25,14 @@ Limbs^2 => Longer {
         -> Longer
 }
 
-Unit => Run {
+Stdout => Run {
     Steps(0)
         -> Halves(List(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8) * List(1))
-        -> Print
+        -> Print(Stdout)
     List(1 * 2 * 3)
         -> Limbs
         -> Longer(List(1))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

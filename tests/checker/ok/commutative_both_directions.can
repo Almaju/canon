@@ -8,9 +8,9 @@ Greeting * Name => Greeted {
     Greeting
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("hello") -> Greeted(Name("world"))
     Name("world") -> Greeted(Greeting("hello"))
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

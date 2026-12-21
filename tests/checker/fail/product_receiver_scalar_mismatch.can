@@ -6,10 +6,10 @@ Port = Int
 
 Serial = String
 
-Unit => Run {
+Stdout => Run {
     "example.com"
         -> Config(3000)
         -> Serial
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

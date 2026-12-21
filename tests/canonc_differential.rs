@@ -5,7 +5,7 @@
 //! `Answer = Int` or `Answer = String`. Each is compiled twice: `canonc`
 //! emits a core module whose `answer` export evaluates the declaration,
 //! and the reference compiler runs the same source with a `Unit =>
-//! Run { Answer() -> Print }` entry appended. The two answers must
+//! Run { Answer() -> Print(Stdout) }` entry appended. The two answers must
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
@@ -182,7 +182,9 @@ fn reference_answer(name: &str, source: &str, is_program: bool) -> Result<String
     fs::create_dir_all(&path).expect("create the program's folder");
     path.push(name);
     let source = match is_program {
-        false => format!("{source}\nUnit => Run {{\n    Answer() -> Print\n    Ok()\n}}\n"),
+        false => {
+            format!("{source}\nStdout => Run {{\n    Answer() -> Print(Stdout)\n    Ok()\n}}\n")
+        }
         true => source.to_string(),
     };
     fs::write(&path, source).expect("write source");
@@ -700,14 +702,14 @@ fn canonc_reads_environment_variables() {
     dir.push("main.can");
     fs::write(
         &dir,
-        "Unit => Run {
-    EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
-        * None => Unit { \"unset\" -> Print }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+        "Environment * Stdout => Run {
+    Environment -> EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
+        * None => Unit { \"unset\" -> Print(Stdout) }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print(Stdout) }
     )
-    EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
-        * None => Unit { \"unset\" -> Print }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+    Environment -> EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
+        * None => Unit { \"unset\" -> Print(Stdout) }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print(Stdout) }
     )
     Ok()
 }

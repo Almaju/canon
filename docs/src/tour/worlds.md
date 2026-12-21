@@ -20,13 +20,13 @@ may return a world type:
 | `Model => Html` + `Unit => Init` + `Model * Msg => Model` | a browser app |
 
 The CLI entry takes nothing, because `wasi:cli/run.run` takes nothing:
-the argument vector is *fetched*, not passed, so `Args()` reads `argv`
+the argument vector is *fetched*, not passed, so `Environment -> Args` reads `argv`
 from any body that wants it. Next:
 [install the compiler](../getting-started/installation.md).
 
 ```canon,run
-Unit => Run {
-    "one language, three worlds" -> Print
+Stdout => Run {
+    "one language, three worlds" -> Print(Stdout)
     Ok()
 }
 ```

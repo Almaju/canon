@@ -8,14 +8,14 @@ String => Result<First, String> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     "A" -> First -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<First> => Unit { First -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<First> => Unit { First -> Print(Stdout) }
     )
     "" -> First -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<First> => Unit { First -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<First> => Unit { First -> Print(Stdout) }
     )
     Ok()
 }

@@ -2,10 +2,10 @@ Frobnicated = (Int) => Int {
     Int -> Sum(1)
 }
 
-Unit => Run {
+Stdout => Run {
     1
         -> Frobnicated
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

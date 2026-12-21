@@ -29,14 +29,14 @@ Chain => Length {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     "a"
         -> Link("b" -> Link("c" -> Link(Stop())))
         -> Length
-        -> Print
+        -> Print(Stdout)
     "a"
         -> Link("b" -> Link(Stop()))
         -> LastLabel
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

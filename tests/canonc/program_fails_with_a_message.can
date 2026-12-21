@@ -1,4 +1,4 @@
-Unit => Run {
-    "before" -> Print
+Stdout => Run {
+    "before" -> Print(Stdout)
     Err("boom")
 }
