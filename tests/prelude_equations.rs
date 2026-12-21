@@ -70,23 +70,19 @@ fn preserves_the_entire_prelude_interface() {
 }
 
 #[test]
-fn prelude_suite_on_both_backends() {
-    for reference in [false, true] {
-        let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
-        cmd.args(["test", "packages/canon/src"]);
-        if reference {
-            cmd.env("CANON_REFERENCE", "1");
-        } else {
-            cmd.env_remove("CANON_REFERENCE");
-        }
-        let out = cmd.output().unwrap();
-        assert!(
-            out.status.success(),
-            "reference={reference}\n{}\n{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        );
-    }
+fn prelude_suite_on_reference_backend() {
+    // tests/canon_tests.rs already exercises the default generator.
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+        .args(["test", "packages/canon/src"])
+        .env("CANON_REFERENCE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]
