@@ -200,8 +200,6 @@ Size = Int
 
 Slotted = Code
 
-Sorting = Code
-
 Sought = String
 
 Spare = Int
@@ -1870,11 +1868,6 @@ Arguments * Code * Named * Scope * Type => Compiled {
         -> Or(Type.Named -> Eq("system-now"))
         -> Or(
             Type.Named
-                -> Eq("Sort")
-                -> And(Scope.Items -> Rooted(Scope.Catalog * Named) -> Eq("List"))
-        )
-        -> Or(
-            Type.Named
                 -> Eq("String")
                 -> And(Scope.Items -> Rooted(Scope.Catalog * Named) -> Eq("List"))
                 -> And(
@@ -2182,16 +2175,6 @@ Arguments * Code * Named * Scope * Type => Compiled {
         }
         * True {
             Type.Named -> String -> (
-                * "Sort" {
-                    Code
-                        -> Joined(
-                            List(65)
-                                -> Joined(Scope.Items -> Sorting(Scope.Catalog * Named))
-                                -> Joined(List(16 * 34))
-                        )
-                        -> Lowered(Scope.Locals * Named)
-                        -> Compiled
-                }
                 * "String" {
                     Code
                         -> Joined(
@@ -4079,14 +4062,6 @@ Bindings * Catalog * Gathered * Items * Local => Slotted {
                     Bindings -> Slotted(Catalog * Gathered -> Sum(1) -> Gathered * Items * Local)
                 )
         }
-    )
-}
-
-Catalog * Items * Named => Sorting {
-    Items -> Rooted(Catalog * Items -> Element(Catalog * Named) -> Named) -> (
-        * "Float" { List(1) }
-        * "String" { List(2) }
-        * String { List(0) }
     )
 }
 
