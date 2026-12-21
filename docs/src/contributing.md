@@ -23,9 +23,11 @@ Three kinds of files live under `docs/src/`:
   colored by the `highlight` package beside it, each with a copy button. Markdown stays in `.md` files, never in Canon string
   literals.
 - **`main.can`** — the app shell. It holds the router (a dispatch on the
-  page name), the top bar, the sidebar, and the `init` / `view` /
+  page name), the sidebar and the bar above the page (components of the
+  [`kit`](https://github.com/Almaju/canon-packages/tree/main/kit) package,
+  pinned beside it, as on the packages site), and the `init` / `view` /
   `update` triple. Adding a page means dropping a `.md` file next to the
-  others, then wiring a dispatch arm and a sidebar `<button>` here.
+  others, then wiring a dispatch arm and a sidebar `Entry` here.
 - **`styles.can`** — the stylesheet, emitted as a `<style>` element from
   the `view`.
 
@@ -61,8 +63,8 @@ step's program. The view lifts it out of the prose (`Excerpt` of the
 program the page is about. Fence it ` ```canon,run ` for a step the
 browser can run, or ` ```canon ` for one that needs a real host — that
 variant loses its run button and says so. The step needs an arm in
-`Page => Chapter` naming its file, and an entry in `Page => Rail` to
-take its place in the numbered rail.
+`Page => Chapter` naming its file, one in `Page => Section`, and an
+entry under the Tour group of `Page => Side`.
 
 ## Previewing the Docs Locally
 

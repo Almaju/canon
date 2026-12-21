@@ -169,6 +169,11 @@ does. Effects that must happen in a specific order belong in a
 pipeline or on separate lines, never side by side in one argument
 list.
 
+`And` and `Or` on a `Bool` evaluate their argument only when the
+receiver leaves the answer open: `False() -> And(x)` and `True() ->
+Or(x)` never evaluate `x`. A chain of conditions costs only the
+conditions it reaches.
+
 ## Dispatch
 
 Dispatch is the language's only branching construct. The scrutinee (a
