@@ -6,7 +6,7 @@ a host boundary (the [minimal-primitives
 doctrine](../spec/types-only.md)). They have no prefix form — a builtin
 is something a value is piped *into*, `x -> Sum(1)`, never `Sum(x, 1)` —
 and because they are not declarations, the [generated API
-reference](api/index.html) cannot list them. This page is that list.
+reference](https://almaju.github.io/canon-packages/canon/api/) cannot list them. This page is that list.
 
 Everything else — `And`/`Or`/`Not`, `Ne`/`Le`/`Gt`/`Ge`, `Uppercased`,
 `Map`, `Set`, JSON, HTML — is ordinary Canon in the [standard

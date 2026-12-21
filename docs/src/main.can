@@ -48,7 +48,7 @@ Page => Bar {
                 -> CurrentCrumb
         }`)
             -> Breadcrumbs
-    }{Spacer()}{Address("api/index.html") -> Ghost("Prelude API")}{
+    }{Spacer()}{Address("https://almaju.github.io/canon-packages/canon/") -> Ghost("Prelude")}{
         Address("https://almaju.github.io/canon-packages/") -> Ghost("Packages")
     }{Address("https://github.com/Almaju/canon") -> Ghost("GitHub")}`)
 }
