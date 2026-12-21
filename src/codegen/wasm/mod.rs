@@ -1077,6 +1077,7 @@ pub fn generate_library(
         span: module.span,
         wit: module.wit.clone(),
     };
+    let module = &crate::specialize::lambdas(module);
     // Planned twice: over every root to choose the exports, then over
     // only what they reach, which is all the component compiles.
     let probe = WasmGen::probe(module);
