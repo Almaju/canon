@@ -52,6 +52,43 @@ fn prelude_inventory() {
     assert_eq!((generated, handwritten), (165, 84));
 }
 
+// Signatures and type definitions shipped by main at 483eb898.
+// Modules may be regrouped and identical aliases shared.
+#[test]
+fn preserves_the_entire_prelude_interface() {
+    let mut api = std::collections::BTreeSet::new();
+    let pkg = canon::loader::bundled_package("canon").unwrap();
+    for file in pkg.files {
+        for block in file.source.trim().split("\n\n") {
+            let head = block.split(" {\n").next().unwrap();
+            api.insert(head.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    for signature in include_str!("prelude_api.txt").lines() {
+        assert!(api.contains(signature), "missing {signature}");
+    }
+}
+
+#[test]
+fn prelude_suite_on_both_backends() {
+    for reference in [false, true] {
+        let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
+        cmd.args(["test", "packages/canon/src"]);
+        if reference {
+            cmd.env("CANON_REFERENCE", "1");
+        } else {
+            cmd.env_remove("CANON_REFERENCE");
+        }
+        let out = cmd.output().unwrap();
+        assert!(
+            out.status.success(),
+            "reference={reference}\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
 #[test]
 fn case_partitions_require_complete_disjoint_rows() {
     let table = r#"Choice = Int
@@ -315,11 +352,23 @@ fn order_needs_a_unique_lawful_answer() {
 #[test]
 fn total_float_order_and_user_orders_work_in_both_generators() {
     let program = r#"
+FloatCode = String
+
 Id = Int
 
 Pair = Id * Rank
 
 Rank = Int
+
+Float => FloatCode {
+    Float -> Eq(Float) -> (
+        * False { "N" }
+        * True { Float -> Lt(2.0) -> (
+            * False { "3" }
+            * True { "1" }
+        ) }
+    )
+}
 
 Pair^2 => Ord {
     Pair.1.Rank -> Ord(Pair.2.Rank) -> (
@@ -332,7 +381,7 @@ Pair^2 => Ord {
 Stdout => Run {
     List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
         -> Sort
-        -> Folded("" * (Float * String) => String { `{String}{Float}` })
+        -> Folded("" * (Float * String) => String { `{String}{Float -> FloatCode}` })
         -> Print(Stdout)
     List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
         -> Sort
@@ -341,7 +390,7 @@ Stdout => Run {
     Ok()
 }
 "#;
-    run_both("orders", program, "13NaNNaN\n312\n");
+    run_both("orders", program, "13NN\n312\n");
 }
 
 // Reuse the exact same grammar with a fresh name and the opposite

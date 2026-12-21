@@ -426,6 +426,6 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
         assert!(html.contains(law), "{page}");
         assert!(!html.contains(unrelated), "{page}");
     }
-    let helper = fs::read_to_string(out.join("type/SortHead.html")).unwrap();
+    let helper = fs::read_to_string(out.join("type/Placed.html")).unwrap();
     assert!(!helper.contains("Prelude equations"));
 }

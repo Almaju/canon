@@ -1,16 +1,17 @@
-EscapedHtmlByte = String
+EscapedHtmlByte = Escaped
 
-EscapedHtmlSpan = String
+EscapedHtmlSpan = Escaped
 
 Int => EscapedHtmlByte {
-    "&quot;" = 34
-    "&amp;" = 38
-    "&lt;" = 60
-    "&gt;" = 62
-    Int -> Byte -> String = _
+    Html("&quot;") = 34
+    Html("&amp;") = 38
+    Html("&lt;") = 60
+    Html("&gt;") = 62
+    Int -> Byte -> String -> Html = _
 }
 
 From * String * To => EscapedHtmlSpan {
     F(A ++ B) = F(A) ++ F(B)
+    F([]) = Html("")
     F([Byte]) = Byte -> EscapedHtmlByte
 }

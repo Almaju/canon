@@ -3,9 +3,7 @@ Escaped = Html
 Html = String
 
 String => Escaped {
-    String
-        -> EscapedHtmlSpan(From(1) * String -> Length -> To)
-        -> Html
+    String -> EscapedHtmlSpan(From(1) * String -> Length -> To)
 }
 
 Html => Escaped {

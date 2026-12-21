@@ -23,6 +23,7 @@ pub fn derive(
     }
     let mut order = None;
     let mut singleton = None;
+    let mut unit = None;
     for &(lhs, rhs) in laws {
         match lhs {
             "F(A ++ B)" if order.is_none() => {
@@ -31,6 +32,13 @@ pub fn derive(
                     "F(B) ++ F(A)" => true,
                     _ => return Err("expected both factors exactly once".into()),
                 })
+            }
+            "F([])" if unit.is_none() && input == "From * String * To" => {
+                unit = Some(
+                    rhs.strip_suffix("(\"\")")
+                        .filter(|s| super::identifier(s))
+                        .ok_or("expected a wrapper around the empty string")?,
+                );
             }
             "F([T])" | "F([Byte])" if singleton.is_none() => singleton = Some((lhs, rhs)),
             _ => return Err(format!("unknown or duplicate word equation {lhs}")),
@@ -52,17 +60,23 @@ pub fn derive(
             let b = format!(
                 "From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> {output}(String * To)"
             );
-            let both = join(&a, &b, backwards);
+            let mut both = join(&a, &b, backwards);
+            let empty = if let Some(wrapper) = unit {
+                both.push_str(&format!(" -> {wrapper}"));
+                format!("{wrapper}(\"\")")
+            } else {
+                "\"\"".into()
+            };
             Ok(format!(
                 r#"To -> Lt(From) -> (
                 * False {{ From -> Eq(To) -> (
                     * False {{ {both} }}
                     * True {{ String -> ByteAt(From) -> (
-                        * None {{ "" }}
+                        * None {{ {empty} }}
                         * Some<Byte> {{ {image} }}
                     ) }}
                 ) }}
-                * True {{ "" }}
+                * True {{ {empty} }}
             )"#
             ))
         }

@@ -242,18 +242,18 @@ pub fn derive(source: &str) -> Result<String, String> {
 fn emit(name: &str, plan: &Plan) -> String {
     let step = |side| {
         let (a, b, value) = match side {
-            Left => ("", "\n                                -> Sum(1)\n                                -> @operationFrontAt", "@operationHead"),
-            Right => ("\n                                -> Sum(1)\n                                -> @operationBackAt", "", "T"),
+            Left => ("", "\n                                -> Sum(1)\n                                -> @scopeFrontAt", "@scopePlaced"),
+            Right => ("\n                                -> Sum(1)\n                                -> @scopeBackAt", "", "T"),
         };
         format!(
-            "@operationCursors.@operationBack
-                        -> @operationCursors(
-                            @operationCursors.@operationBackAt{a}
-                            * @operationCursors.@operationFront
-                            * @operationCursors.@operationFrontAt{b}
-                            * @operationCursors.@operationPrefix
+            "@scopeMerging.@scopeBack
+                        -> @scopeMerging(
+                            @scopeMerging.@scopeBackAt{a}
+                            * @scopeMerging.@scopeFront
+                            * @scopeMerging.@scopeFrontAt{b}
+                            * @scopeMerging.@scopeOrdered
                                 -> Append({value})
-                                -> @operationPrefix
+                                -> @scopeOrdered
                         )
                         -> @operation"
         )
@@ -264,6 +264,9 @@ fn emit(name: &str, plan: &Plan) -> String {
         "1"
     };
     let call = |slice: Slice| if slice.recurse { "-> @operation" } else { "" };
+    // The prelude exposes its helper types to existing users. Fresh
+    // operations must be able to coexist with them in the same program.
+    let scope = if name == "Sort" { "" } else { name };
     include_str!("cursors.can.in")
         .replace("@cut", cut)
         .replace("@left", call(plan.left))
@@ -271,6 +274,7 @@ fn emit(name: &str, plan: &Plan) -> String {
         .replace("@less", &step(plan.next[slot(Less)]))
         .replace("@greater", &step(plan.next[slot(Greater)]))
         .replace("@equal", &step(plan.next[slot(Equal)]))
+        .replace("@scope", scope)
         .replace("@operation", name)
 }
 
