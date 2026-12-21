@@ -1,0 +1,111 @@
+Closed = Lined
+
+FenceAt = Int
+
+Fenced = Html
+
+Found = Walked
+
+InfoStop = Int
+
+Lined = Found
+
+Past = Int
+
+Shut = Int
+
+Tail = Int
+
+Walked = String
+
+FenceAt * InfoStop * Past * Shut * String => Closed {
+    Shut -> (
+        * 0 { String -> Length -> Sum(1) -> Shut -> Closed(FenceAt * InfoStop * Past * String) }
+        * Shut {
+            `{String -> Substring(Past -> From * FenceAt -> Tail(String) -> To) -> Escaped}<pre data-info="{
+                String
+                    -> Substring(FenceAt -> Sum(3) -> From * InfoStop -> Difference(1) -> To)
+                    -> Escaped
+            }"><code>{
+                String
+                    -> Substring(InfoStop -> Sum(1) -> From * Shut -> Difference(1) -> To)
+                    -> Highlighted(
+                        String
+                            -> Substring(
+                                FenceAt
+                                    -> Sum(3)
+                                    -> From
+                                * InfoStop
+                                    -> Difference(1)
+                                    -> To
+                            )
+                            -> Syntax
+                    )
+            }</code></pre>{Shut -> Sum(4) -> Past(String) -> Walked(String)}`
+        }
+    )
+}
+
+String => Fenced {
+    Past(1)
+        -> Walked(String)
+        -> Html
+}
+
+FenceAt * Past * String => Found {
+    FenceAt -> (
+        * 0 { String -> Substring(Past -> From * String -> Length -> To) -> Escaped }
+        * FenceAt {
+            FenceAt
+                -> Position
+                -> Cut(Separator("\n") * String)
+                -> InfoStop
+                -> Lined(FenceAt * Past * String)
+        }
+    )
+}
+
+FenceAt * InfoStop * Past * String => Lined {
+    InfoStop -> (
+        * 0 { String -> Substring(Past -> From * String -> Length -> To) -> Escaped }
+        * InfoStop {
+            InfoStop
+                -> Position
+                -> Cut(Separator("\n```") * String)
+                -> Shut
+                -> Closed(FenceAt * InfoStop * Past * String)
+        }
+    )
+}
+
+Int * String => Past {
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
+                * False { Int }
+                * True { Int -> Sum(1) }
+            )
+        }
+    )
+}
+
+FenceAt * String => Tail {
+    String -> ByteAt(FenceAt -> Difference(1)) -> (
+        * None { FenceAt -> Difference(1) }
+        * Some<Byte> {
+            Byte -> Eq(10) -> (
+                * False { FenceAt -> Difference(1) }
+                * True { FenceAt -> Difference(2) }
+            )
+        }
+    )
+}
+
+Past * String => Walked {
+    Past
+        -> Position
+        -> Cut(Separator("```") * String)
+        -> FenceAt
+        -> Found(Past * String)
+}
