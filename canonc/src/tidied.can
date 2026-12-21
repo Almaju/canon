@@ -28,8 +28,6 @@ Groomed = Arms
 
 Heavier = Patterns
 
-Heft = String
-
 Hushed = Body
 
 Kin = Items
@@ -190,18 +188,6 @@ Pattern => Heft {
         }
         * Quoted { `0{Quoted}` }
         * Variant { `1{Variant.Type -> Linear}` }
-    )
-}
-
-Type => Heft {
-    Type.Named -> Stem -> String -> (
-        * "Future" + "Option" + "Result" {
-            Type.Types -> First -> (
-                * None { `{Type.Named -> Stem}` }
-                * Some<Type> { Type -> Heft }
-            )
-        }
-        * String { `{String}` }
     )
 }
 

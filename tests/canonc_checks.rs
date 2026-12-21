@@ -12,7 +12,7 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-const FLOOR: usize = 8;
+const FLOOR: usize = 24;
 
 fn checked(path: &Path) -> Vec<String> {
     let out = common::canonc().run(&[path.to_str().expect("utf-8 path"), "check"]);
