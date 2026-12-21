@@ -1,0 +1,21 @@
+Same = Bool
+
+(List<Int>) => Same {
+    True()
+}
+
+(List<String>) => Same {
+    False()
+}
+
+Unit => Run {
+    List(1)
+        -> Same
+        -> String
+        -> Print
+    List("a")
+        -> Same
+        -> String
+        -> Print
+    Ok()
+}

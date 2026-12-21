@@ -1,0 +1,48 @@
+Container = Named
+
+Handed = List<Named>
+
+Type => Container {
+    Type.Named -> (
+        * "Err" { "Result" }
+        * "List" { "List" }
+        * "None" { "Option" }
+        * "Ok" { "Result" }
+        * "Some" { "Option" }
+        * String { "" }
+    )
+}
+
+Arguments => Handed {
+    Arguments
+        -> List(
+            (Expr) => Named {
+                Expr.Steps -> Reverse -> First -> (
+                    * None {
+                        Expr.Operand -> (
+                            * Array { "" }
+                            * Arrow { "" }
+                            * Call { Call.Type -> Container }
+                            * Decimal { "" }
+                            * Markup { "" }
+                            * Number { "" }
+                            * Object { "" }
+                            * Quoted { "" }
+                            * Template { "" }
+                            * Word { "" }
+                        )
+                    }
+                    * Some<Step> {
+                        Step -> (
+                            * Call { Call.Type -> Container }
+                            * Field { "" }
+                            * Match { "" }
+                            * Method { "" }
+                            * Try { "" }
+                        )
+                    }
+                )
+            }
+        )
+        -> Handed
+}
