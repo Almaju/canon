@@ -1076,7 +1076,7 @@ impl<'m> WasmGen<'m> {
 
     /// Deliver the run `result` for the `Program` in `alloc_ptr` via
     /// `task.return` — the async-stackful lift's completion signal: an
-    /// `Err` prints its message and reports failure (exit 1), an `Ok`
+    /// `Err` writes its message to stderr and reports failure (exit 1), an `Ok`
     /// success. An exact exit code goes through the hard `Exited(n)`
     /// (`exit-with-code`) escape hatch instead.
     pub(super) fn finish_entry(&mut self, scope: &LocalScope, f: &mut Function) {
@@ -1085,7 +1085,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I32Eqz);
         f.instruction(&Instruction::If(BlockType::Empty));
         self.load_payload_at(scope.alloc_ptr(), 4, &Ty::Str, f);
-        self.emit_print(self.fn_print_str, Ty::Str, scope, f);
+        self.emit_print(self.fn_eprint_str, Ty::Str, scope, f);
         f.instruction(&Instruction::I32Const(1));
         f.instruction(&Instruction::Call(self.fn_task_return));
         f.instruction(&Instruction::Else);
@@ -1841,6 +1841,32 @@ impl<'m> WasmGen<'m> {
             } else {
                 self.compile_race(&combined, scope, f)
             };
+        }
+
+        // `And` / `Or` on a `Bool` read their argument only when the
+        // receiver leaves the answer open (spec § Evaluation Order).
+        if matches!(method, "And" | "Or")
+            && args.len() == 1
+            && self.infer_ctor_arg_type_name(receiver).is_some_and(|name| {
+                matches!(
+                    resolve_alias_terminal_name(&name, &self.type_defs).as_str(),
+                    "Bool" | "False" | "True"
+                )
+            })
+        {
+            self.compile_expr(receiver, scope, f);
+            f.instruction(&Instruction::If(BlockType::Result(ValType::I32)));
+            if method == "And" {
+                self.compile_expr(&args[0], scope, f);
+                f.instruction(&Instruction::Else);
+                f.instruction(&Instruction::I32Const(0));
+            } else {
+                f.instruction(&Instruction::I32Const(1));
+                f.instruction(&Instruction::Else);
+                self.compile_expr(&args[0], scope, f);
+            }
+            f.instruction(&Instruction::End);
+            return Ty::I32;
         }
 
         // The pipe form of prefix construction: `A -> B(C)` is the same

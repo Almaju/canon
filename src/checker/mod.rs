@@ -4263,11 +4263,20 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     }
                 } else if let Some(recv_scalar) = scalar_primitive_root(symbols, &recv_ty)
                     .or_else(|| (symbols.resolve_alias(&recv_ty) == "Unit").then_some("Unit"))
+                    .or_else(|| {
+                        let root = repr_root(&recv_ty, symbols);
+                        ["List", "Stream"].into_iter().find(|c| {
+                            *c == root
+                                && symbols
+                                    .union_members
+                                    .contains_key(symbols.resolve_alias(&method.name))
+                        })
+                    })
                 {
-                    // The other direction: a scalar piped into a union
-                    // has no variant to become — the erasure fallback
-                    // would hand the union a string or number where its
-                    // tagged pointer belongs.
+                    // The other direction: a scalar or a bare container
+                    // piped into a union has no variant to become — the
+                    // erasure fallback would hand the union a string,
+                    // number or list where its tagged pointer belongs.
                     let target = symbols.resolve_alias(&method.name);
                     if let Some(kind) = non_scalar_kind(symbols, &method.name) {
                         if args.is_empty()
@@ -5294,7 +5303,16 @@ fn check_repeated_inputs(
 /// value does not select a newtype's member). Such a pipe is a call; one
 /// no member takes relabels its argument.
 fn member_takes(ty: &str, name: &str, symbols: &SymbolTable) -> bool {
-    method_known_via_aliases(ty, name, 0, symbols) || symbols.free_funcs.contains_key(name)
+    method_known_via_aliases(ty, name, 0, symbols)
+        || symbols.free_funcs.contains_key(name)
+        || std::iter::successors(Some(ty), |t| symbols.aliases.get(*t).map(String::as_str))
+            .take(20)
+            .any(|t| {
+                symbols
+                    .member_arities
+                    .get(&(t.to_string(), name.to_string()))
+                    .is_some_and(|arities| arities.contains(&0))
+            })
 }
 
 /// Whether a value of type `ty` is one of `union`'s variants (through
@@ -5458,10 +5476,13 @@ fn method_known_via_aliases(
         if is_known_method(current, method, arg_count) {
             return true;
         }
+        // Every member's arity, not the one `methods` keeps per key:
+        // `Caption -> Tile("b")` is the `Caption * String` member even
+        // beside `Actions * Caption * String => Tile`.
         if symbols
-            .methods
+            .member_arities
             .get(&(current.to_string(), method.to_string()))
-            .is_some_and(|m| m.arity == arg_count)
+            .is_some_and(|arities| arities.contains(&arg_count))
         {
             return true;
         }

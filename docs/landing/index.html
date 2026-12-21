@@ -12,23 +12,21 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
+  /* colours come from kit's Theme and highlight's Palette, put in front of
+     this sheet at deploy, light or dark with the reader's system */
   :root {
-    --bg: #0a0a0a;
-    --panel: #0e0e0f;
-    --border: #1e1e21;
-    --border-hi: #2c2c31;
-    --text: #ededed;
-    --muted: #a1a1aa;
-    --dim: #63636b;
-    --accent: #e8a24b;
-    --accent-dim: rgba(232, 162, 75, .55);
-    /* code */
-    --c-type: #8ad4c0;
-    --c-op: #e8a24b;
-    --c-str: #a9c181;
-    --c-num: #d699b6;
-    --c-punct: #7c7c85;
-    --c-comment: #55555e;
+    color-scheme: light dark;
+    --bg: var(--kit-canvas);
+    --panel: var(--kit-bg);
+    --border: var(--kit-line);
+    --text: var(--kit-fg);
+    --muted: var(--kit-muted);
+    --dim: color-mix(in srgb, var(--kit-muted) 70%, var(--kit-canvas));
+    --accent: #9a6a10;
+    --accent-dim: rgba(154, 106, 16, .45);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --accent: #e8a24b; --accent-dim: rgba(232, 162, 75, .55); }
   }
 
   html { scroll-behavior: smooth; }
@@ -52,7 +50,7 @@
   .lede a, .copytext a { color: var(--accent); }
   .lede a:hover, .copytext a:hover { color: var(--text); }
 
-  ::selection { background: rgba(232, 162, 75, .28); }
+  ::selection { background: var(--kit-tint); }
 
   .wrap { max-width: 1024px; margin: 0 auto; padding: 0 24px; }
 
@@ -63,7 +61,7 @@
     top: 0;
     z-index: 10;
     border-bottom: 1px solid var(--border);
-    background: rgba(10, 10, 10, .72);
+    background: color-mix(in srgb, var(--kit-canvas) 78%, transparent);
     backdrop-filter: blur(12px) saturate(1.4);
     -webkit-backdrop-filter: blur(12px) saturate(1.4);
   }
@@ -92,7 +90,7 @@
     border-radius: 6px;
     transition: color .15s, background .15s;
   }
-  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .nav-links a:hover { color: var(--text); background: var(--kit-hover); }
 
   /* ── hero ────────────────────────────────────────────── */
 
@@ -108,7 +106,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(circle, rgba(255,255,255,.055) 1px, transparent 1px);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--kit-fg) 9%, transparent) 1px, transparent 1px);
     background-size: 26px 26px;
     -webkit-mask-image: radial-gradient(ellipse 68% 78% at 50% 32%, #000 30%, transparent 72%);
     mask-image: radial-gradient(ellipse 68% 78% at 50% 32%, #000 30%, transparent 72%);
@@ -137,10 +135,10 @@
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 12.5px;
     color: var(--muted);
-    border: 1px solid var(--border-hi);
     border-radius: 999px;
     padding: 5px 14px;
-    background: rgba(255,255,255,.02);
+    background: var(--kit-bg);
+    box-shadow: var(--kit-shadow);
   }
   .badge .dot {
     width: 6px; height: 6px; border-radius: 50%;
@@ -156,10 +154,6 @@
     font-weight: 700;
     line-height: 1.06;
     letter-spacing: -.035em;
-    background: linear-gradient(180deg, #ffffff 30%, #9d9da6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
   }
 
   .sub {
@@ -172,8 +166,7 @@
   .sub code {
     font-size: .88em;
     color: var(--text);
-    background: rgba(255,255,255,.06);
-    border: 1px solid var(--border);
+    background: var(--kit-soft);
     border-radius: 5px;
     padding: 1.5px 6px;
   }
@@ -197,10 +190,10 @@
     border: 1px solid transparent;
     transition: background .15s, border-color .15s, color .15s;
   }
-  .btn-primary { background: #ededed; color: #0a0a0a; }
-  .btn-primary:hover { background: #fff; }
-  .btn-ghost { border-color: var(--border-hi); color: var(--muted); }
-  .btn-ghost:hover { border-color: #45454d; color: var(--text); }
+  .btn-primary { background: var(--kit-fg); color: var(--kit-bg); }
+  .btn-primary:hover { opacity: .88; }
+  .btn-ghost { background: var(--kit-bg); box-shadow: var(--kit-shadow); color: var(--muted); }
+  .btn-ghost:hover { box-shadow: var(--kit-pop); color: var(--text); }
 
   .install {
     margin: 40px auto 0;
@@ -209,9 +202,9 @@
     justify-content: space-between;
     gap: 12px;
     max-width: 620px;
-    border: 1px solid var(--border-hi);
     border-radius: 10px;
     background: var(--panel);
+    box-shadow: var(--kit-shadow);
     padding: 12px 14px 12px 18px;
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 13px;
@@ -235,27 +228,23 @@
     align-items: center;
     justify-content: center;
     width: 32px; height: 32px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 7px;
-    background: transparent;
-    color: var(--dim);
+    background: var(--kit-soft);
+    color: var(--muted);
     cursor: pointer;
     transition: color .15s, border-color .15s;
   }
-  .copy:hover { color: var(--text); border-color: var(--border-hi); }
+  .copy:hover { color: var(--text); }
   .copy svg { width: 14px; height: 14px; }
 
   /* ── code window ─────────────────────────────────────── */
 
   .window {
     min-width: 0;
-    border: 1px solid var(--border-hi);
     border-radius: 12px;
-    background: linear-gradient(180deg, #101012, #0c0c0d);
-    box-shadow:
-      0 0 0 1px rgba(0,0,0,.4),
-      0 24px 60px -24px rgba(0,0,0,.8),
-      0 0 120px -40px rgba(232, 162, 75, .14);
+    background: var(--panel);
+    box-shadow: var(--kit-pop);
     overflow: hidden;
     text-align: left;
   }
@@ -267,7 +256,7 @@
     padding: 11px 16px;
     border-bottom: 1px solid var(--border);
   }
-  .window-bar .b { width: 11px; height: 11px; border-radius: 50%; background: #232327; }
+  .window-bar .b { width: 11px; height: 11px; border-radius: 50%; background: var(--kit-line); }
   .window-bar .name {
     margin-left: 8px;
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -312,7 +301,7 @@
     width: 100%;
     height: 520px;
     border: 0;
-    background: #0d1117;
+    background: var(--bg);
   }
   .embed .open {
     display: inline-flex;
@@ -323,14 +312,6 @@
     color: var(--accent);
   }
   .embed .open:hover { color: var(--text); }
-
-  /* canon syntax */
-  .t { color: var(--c-type); }
-  .o { color: var(--c-op); }
-  .s { color: var(--c-str); }
-  .n { color: var(--c-num); }
-  .p { color: var(--c-punct); }
-  .cm { color: var(--c-comment); font-style: italic; }
 
   /* ── manifesto strip ─────────────────────────────────── */
 
@@ -381,8 +362,7 @@
   .lede code {
     font-size: .88em;
     color: var(--text);
-    background: rgba(255,255,255,.06);
-    border: 1px solid var(--border);
+    background: var(--kit-soft);
     border-radius: 5px;
     padding: 1.5px 6px;
   }
@@ -400,11 +380,11 @@
   }
 
   .cell {
-    background: var(--bg);
+    background: var(--panel);
     padding: 28px 26px 30px;
     transition: background .2s;
   }
-  .cell:hover { background: var(--panel); }
+  .cell:hover { background: var(--kit-soft); }
 
   .cell .glyph {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -450,8 +430,7 @@
   .split .copytext code {
     font-size: .88em;
     color: var(--text);
-    background: rgba(255,255,255,.06);
-    border: 1px solid var(--border);
+    background: var(--kit-soft);
     border-radius: 5px;
     padding: 1.5px 6px;
   }
@@ -461,9 +440,9 @@
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 13px;
     color: var(--muted);
-    border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--panel);
+    box-shadow: var(--kit-shadow);
     padding: 12px 16px;
     overflow-x: auto;
     white-space: nowrap;
@@ -585,23 +564,23 @@
         <span class="b"></span><span class="b"></span><span class="b"></span>
         <span class="name">main.can</span>
       </div>
-      <pre><code><span class="t">Advice</span> <span class="o">=</span> <span class="t">String</span>
+      <pre><code>Advice = String
 
-<span class="t">Weather</span> <span class="o">=</span> <span class="t">Rain</span> <span class="o">+</span> <span class="t">Sun</span>
+Weather = Rain + Sun
 
-<span class="t">Weather</span> <span class="o">=&gt;</span> <span class="t">Advice</span> <span class="p">{</span>
-    <span class="t">Weather</span> <span class="o">-&gt;</span> <span class="p">(</span>
-        <span class="o">*</span> <span class="t">Rain</span> <span class="p">{</span> <span class="s">"take an umbrella"</span> <span class="p">}</span>
-        <span class="o">*</span> <span class="t">Sun</span> <span class="p">{</span> <span class="s">"wear a hat"</span> <span class="p">}</span>
-    <span class="p">)</span>
-<span class="p">}</span>
+Weather =&gt; Advice {
+    Weather -&gt; (
+        * Rain { "take an umbrella" }
+        * Sun { "wear a hat" }
+    )
+}
 
-<span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">Program</span> <span class="p">{</span>
-    <span class="t">Rain</span><span class="p">(</span><span class="p">)</span>
-        <span class="o">-&gt;</span> <span class="t">Advice</span>
-        <span class="o">-&gt;</span> <span class="t">Print</span>
-    <span class="t">Ok</span><span class="p">(</span><span class="p">)</span>
-<span class="p">}</span></code></pre>
+Unit =&gt; Program {
+    Rain()
+        -&gt; Advice
+        -&gt; Print
+    Ok()
+}</code></pre>
     </div>
   </div>
 </header>
@@ -715,29 +694,29 @@
           <span class="b"></span><span class="b"></span><span class="b"></span>
           <span class="name">main.can</span>
         </div>
-        <pre><code><span class="t">Greeting</span> <span class="o">=</span> <span class="t">Response</span>
+        <pre><code>Greeting = Response
 
-<span class="t">NotFound</span> <span class="o">=</span> <span class="t">Response</span>
+NotFound = Response
 
-<span class="t">Request</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span>
-    <span class="t">Request</span><span class="p">.</span>path<span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="p">(</span>
-        <span class="o">*</span> <span class="t">None</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
-        <span class="o">*</span> <span class="t">Some&lt;String&gt;</span> <span class="p">{</span>
-            <span class="t">String</span> <span class="o">-&gt;</span> <span class="p">(</span>
-                <span class="o">*</span> <span class="s">"/hello"</span> <span class="p">{</span> <span class="t">Greeting</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
-                <span class="o">*</span> <span class="t">String</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
-            <span class="p">)</span>
-        <span class="p">}</span>
-    <span class="p">)</span>
-<span class="p">}</span>
+Request =&gt; Response {
+    Request.path() -&gt; (
+        * None { NotFound() }
+        * Some&lt;String&gt; {
+            String -&gt; (
+                * "/hello" { Greeting() }
+                * String { NotFound() }
+            )
+        }
+    )
+}
 
-<span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">Greeting</span> <span class="p">{</span>
-    <span class="t">Body</span><span class="p">(</span><span class="s">"hello from canon"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="t">Response</span><span class="p">(</span><span class="t">Status</span><span class="p">(</span><span class="n">200</span><span class="p">)</span> <span class="o">*</span> <span class="t">Headers</span><span class="p">(</span><span class="p">)</span><span class="p">)</span>
-<span class="p">}</span>
+Unit =&gt; Greeting {
+    Body("hello from canon") -&gt; Response(Status(200) * Headers())
+}
 
-<span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">NotFound</span> <span class="p">{</span>
-    <span class="t">Body</span><span class="p">(</span><span class="s">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="t">Response</span><span class="p">(</span><span class="t">Status</span><span class="p">(</span><span class="n">404</span><span class="p">)</span> <span class="o">*</span> <span class="t">Headers</span><span class="p">(</span><span class="p">)</span><span class="p">)</span>
-<span class="p">}</span></code></pre>
+Unit =&gt; NotFound {
+    Body("") -&gt; Response(Status(404) * Headers())
+}</code></pre>
       </div>
     </div>
   </div>
@@ -767,7 +746,7 @@
         <p>
           <a href="https://almaju.github.io/canon-packages/">Browse packages&thinsp;&nearr;</a>
           &nbsp;&middot;&nbsp;
-          <a href="doc/api/index.html">Prelude API&thinsp;&nearr;</a>
+          <a href="https://almaju.github.io/canon-packages/canon/">Prelude API&thinsp;&nearr;</a>
         </p>
       </div>
       <div class="term"><span class="p">$</span> canon add https://github.com/Almaju/canon-packages//postgres@v0.1.0</div>
@@ -826,7 +805,7 @@
     <div class="footer-links">
       <a href="doc/">Docs</a>
       <a href="https://almaju.github.io/canon-packages/">Packages</a>
-      <a href="doc/api/index.html">Prelude API</a>
+      <a href="https://almaju.github.io/canon-packages/canon/">Prelude API</a>
       <a href="doc/spec/index.html">Spec</a>
       <a href="https://github.com/Almaju/canon">GitHub</a>
       <a href="https://github.com/Almaju/canon/blob/main/LICENSE">MIT</a>
