@@ -43,9 +43,9 @@ folder from its package's root: folder names as written, in
 kebab-case and without their `@version`, joined by dots (`north.user`,
 `wasi.clocks.monotonic-clock`), and the root itself by the package's
 name. In another package the path starts with that package's name --
-`canon` for the standard library, the `<name>` of
-`deps/<ns>/<name>@<version>/` for a dependency (`greet`,
-`greet.loud`); the local package's name is its directory's. An import
+`canon` for the standard library, the `<name>` of a
+`<name>@<version>` dependency (`greet`, `greet.loud`); the local
+package's name is its directory's. An import
 loads the files of that folder that declare the name, binding files
 and dependencies included.
 
@@ -81,9 +81,9 @@ that name without being named after it, which the loader reports
 directly: the fix is the file's name, not the call site the checker
 would point at.
 
-Version pins live in the filesystem, never in source: a vendored
-package occupies `deps/<ns>/<name>@<version>/`, the directory name is
-the pin, and an import of `Decoder` carries no `@version`.
+Version pins live in the filesystem, never in source: a dependency is
+the entry `<name>@<version>` of `src/`, its name is the pin, and an
+import of `Decoder` carries no `@version`.
 
 ## Visibility
 
@@ -107,12 +107,11 @@ entirely by its layout:
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
 | `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |
-| `deps/` | vendored Canon-package dependencies, `deps/<ns>/<name>@<version>/` — the directory name is the pin |
 | `build/` | compiler output (gitignored) |
 
 The nearest ancestor directory carrying one of these markers is the
-project root; `wit/`, `bindgen/`, and `deps/` are resolved there. A
-vendored dependency keeps its own `wit/` and `bindgen/` at its root.
+project root; `wit/` and `bindgen/` are resolved there. A dependency
+keeps its own `wit/` and `bindgen/` at its root.
 
 ## External Imports (`wit/`)
 
@@ -138,25 +137,44 @@ The `sqlite` package works this way: its `wit/` declares `spin:sqlite`, and its
 `components/sqlite.wasm`, SQLite built for WASI, exports it. Under any
 WASI runtime, a database is then a file in the program's directory.
 
-## Dependencies (`deps/`)
+## Dependencies
 
-A dependency is a Canon package vendored under
-`deps/<ns>/<name>@<version>/`. **The directory tree is the lockfile**:
-the version pin is the directory name. There is no `canon.lock`.
+A dependency is an entry of `src/` named `<name>@<version>`, the name
+being the pin — there is no `canon.lock`. The entry is either a
+directory, the other package's sources in place, or a **pin**: a file
+whose one line is the git repository the package comes from. The two
+are the same to a program — `Shouted <- greet` either way — as a
+folder of one's own sources and a module are; a version in the name is
+what makes it another package, whose imports start from its own root.
 
-`canon add` does the copy. `canon add <ns>/<name>` vendors a package
+```text
+src/
+  main.can
+  user/            a module of this package
+  crypto@0.1.0/    a dependency, in place
+  mcp@0.2.0        a dependency, pinned: https://github.com/Almaju/canon-packages//mcp
+```
+
+A pin is fetched on first use, by `canon check`, `build`, `run` or
+`test`: the repository is cloned at the tag `v<version>` (for a
+`<git-url>//<folder>` pin, the folder's own tag `<folder>@v<version>`)
+and its `src/`, `wit/` and `components/` land once in a store,
+`~/.canon/deps/` (`$CANON_INSTALL/deps/`). A dependency's own
+dependencies are entries of its `src/` like any other, so they come
+with it: depending on a package commits one line. A project holds one
+version of each package; two entries reaching one at two versions are
+an error.
+
+`canon add` writes the entry. `canon add <ns>/<name>` copies a package
 that ships with the toolchain (`canon add` alone lists them) at the
-toolchain's version; `canon add <git-url>@<tag>` clones a git tag and
-vendors the repository's `src/`, and its `wit/` and `components/` beside it
-(`https://github.com/acme/greet@v1.2.0`
-lands under `deps/acme/greet@1.2.0/`), so publishing a package is
-pushing a tag. A repository holding several packages names one by its
-folder after `//`, and versions each folder by its own tag
-`<folder>@<tag>`: `https://github.com/acme/packages//rust@v0.1.0`
-clones the tag `rust@v0.1.0` and vendors the `rust/` folder's `src/`, `wit/` and `components/` under
-`deps/acme/rust@0.1.0/`. A copy at another version is replaced — the loader
-accepts one version of a package — and removing a dependency is
-deleting its directory.
+toolchain's version; `canon add <git-url>@<tag>` fetches the tag and
+writes the pin (`https://github.com/acme/greet@v1.2.0` writes
+`src/greet@1.2.0`), so publishing a package is pushing a tag. A
+repository holding several packages names one by its folder after
+`//`, and versions each folder by its own tag `<folder>@<tag>`:
+`https://github.com/acme/packages//rust@v0.1.0` fetches the tag
+`rust@v0.1.0` and writes `src/rust@0.1.0`. An entry at another version
+is replaced, and removing a dependency is deleting its entry.
 
 ## Workspaces
 
@@ -178,5 +196,5 @@ There is no privileged stdlib path.
 
 The packages beside it in the binary — `canon/<name>`, the ecosystem
 built on the prelude — are not resolved by name: a program sees one
-once `canon add` has vendored it under `deps/`. The prelude's names
+once `canon add` has put it in `src/`. The prelude's names
 are the only global ones.

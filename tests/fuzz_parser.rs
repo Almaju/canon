@@ -230,7 +230,7 @@ fn collect_can(dir: &Path, out: &mut Vec<PathBuf>) {
             // Skip generated binding trees — they aren't hand-authored
             // and add nothing over the source programs.
             let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            if name == "bindgen" || name == "deps" || name == "build" {
+            if name == "bindgen" || name == "build" || name.contains('@') {
                 continue;
             }
             collect_can(&path, out);

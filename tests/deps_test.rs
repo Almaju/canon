@@ -1,23 +1,17 @@
-//! Vendored-dependency (`deps/`) resolution tests.
+//! Dependency resolution tests.
 //!
 //! Each subdirectory of `tests/deps/` is a committed miniature project:
-//! a `main.can` entry plus a hand-vendored `deps/` tree. The `ok_*`
-//! projects must load, check, and run; the `fail_*` projects must be
-//! rejected by the loader with a message naming the specific rule they
-//! break. Messages are asserted by substring (not goldens) because the
-//! full text contains machine-specific absolute paths for some errors.
+//! a `main.can` entry beside its dependencies, each an entry named
+//! `<name>@<version>` (here a directory holding the package in place).
+//! The `ok_*` projects must load, check, and run; the `fail_*` projects
+//! must be rejected with a message naming the specific rule they break.
+//! Messages are asserted by substring (not goldens) because the full
+//! text contains machine-specific absolute paths for some errors.
 //!
-//! The vendored layout is the path-carried one: a package occupies
-//! `deps/<ns>/<name>@<version>/`, the directory name is the pin, and
-//! the files are pure source — no `package` directive exists (the
-//! keyword left the language with slice 7). Binding files are
-//! recognized by shape: string-anchored constructors in an interface
-//! module's `<iface>/main.can` bind to the WIT interface the path
-//! spells (`ok_bindings` pins that end-to-end).
-//!
-//! Each project is nothing but files — a `deps/` tree next to the
-//! entry is the whole declaration, which is exactly the layout modules
-//! & packages (docs/src/spec/modules.md) specifies.
+//! Binding files are recognized by shape: string-anchored constructors
+//! in an interface module's `<iface>/main.can` under a versioned
+//! `bindgen/` path bind to the WIT interface the path spells
+//! (`ok_bindings` pins that end-to-end).
 
 mod common;
 
@@ -63,7 +57,7 @@ fn vendored_package_loads_checks_and_runs() {
 
 #[test]
 fn path_derived_bindings_load_and_run() {
-    // `deps/wasi/random@0.3.3/random.can` holds a
+    // `bindgen/wasi/random@0.3.3/random/main.can` holds a
     // string-anchored constructor and nothing else — no `bindings`
     // directive. The loader derives the
     // `wasi:random/random@0.3.3` URN from the path alone
@@ -107,27 +101,14 @@ fn path_derived_bindings_load_and_run() {
 }
 
 #[test]
-fn unversioned_package_dir_is_rejected() {
-    let msg = load_error("fail_unversioned");
-    assert!(
-        msg.contains("missing its version"),
-        "unexpected message: {msg}"
-    );
-    assert!(
-        msg.contains("deps/acme/greet@<version>/"),
-        "message should show the expected versioned shape: {msg}"
-    );
-}
-
-#[test]
 fn malformed_version_is_rejected() {
     let msg = load_error("fail_malformed");
     assert!(
-        msg.contains("malformed vendored package directory"),
+        msg.contains("malformed dependency"),
         "unexpected message: {msg}"
     );
     assert!(
-        msg.contains("deps/acme/greet@1.0_beta/"),
+        msg.contains("greet@1.0_beta"),
         "message should name the offending directory: {msg}"
     );
 }
@@ -148,17 +129,11 @@ fn check_errors(project: &str) -> Vec<String> {
 }
 
 #[test]
-fn two_vendored_versions_are_rejected() {
-    // Two versioned siblings both declare `Shouted` with the same
-    // signature. Co-declaring a function name is legal (families), but
-    // two implementations on the same receiver with the same first
-    // input are a duplicate — the checker names the collision (install
-    // removes old versions, so this only arises from manual tampering).
-    let msgs = check_errors("fail_two_versions");
+fn two_versions_of_a_package_are_rejected() {
+    let msg = load_error("fail_two_versions");
     assert!(
-        msgs.iter()
-            .any(|m| m.contains("duplicate constructor: `Shouted` already has a constructor whose first input is `String`")),
-        "expected a duplicate-function error, got: {msgs:?}"
+        msg.contains("`greet` is needed at two versions, 1.0.0 and 1.1.0"),
+        "unexpected message: {msg}"
     );
 }
 

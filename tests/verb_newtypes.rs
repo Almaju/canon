@@ -115,7 +115,7 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
     for path in entries {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         if path.is_dir() {
-            if name != "deps" && name != "bindgen" && name != "build" && name != "target" {
+            if !name.contains('@') && name != "bindgen" && name != "build" && name != "target" {
                 collect(&path, out);
             }
         } else if path.extension().is_some_and(|e| e == "can") {
