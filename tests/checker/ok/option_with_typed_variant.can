@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Some("hello") -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { "some" -> Print }

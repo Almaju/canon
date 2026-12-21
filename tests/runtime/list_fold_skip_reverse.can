@@ -2,7 +2,7 @@ Acc = String
 
 Total = Int
 
-Unit => Program {
+Unit => Run {
     List(1 * 2 * 3 * 4)
         -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
         -> Print

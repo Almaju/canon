@@ -1,6 +1,6 @@
 Counter = Int
 
-Unit => Program {
+Unit => Run {
     Counter(1)
         -> Unfolded((Counter) => Option<Counter> { Counter -> Sum(1) -> Counter -> Some })
         -> String

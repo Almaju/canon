@@ -29,7 +29,7 @@ Chain => Length {
     )
 }
 
-Unit => Program {
+Unit => Run {
     "a"
         -> Link("b" -> Link("c" -> Link(Stop())))
         -> Length

@@ -13,7 +13,7 @@ splices, so `<p>{Name}</p>` cannot inject markup. Interpolation is
 construction all the way down.
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     `two plus three is {2 -> Sum(3)}` -> Print
     `{Uppercased("ada")} says {{hello}}` -> Print
     Ok()

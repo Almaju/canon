@@ -12,7 +12,7 @@ world-shaped entry, found the same way the entry declaration itself is
 ```text
 my-app/
   src/
-    my-app.can      # declares `Unit => Program` — that shape makes it the entry
+    my-app.can      # declares `Unit => Run` — that shape makes it the entry
     helpers.can
   build/           # compiler output (gitignored)
     my-app.wasm

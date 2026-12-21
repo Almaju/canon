@@ -2,7 +2,7 @@ Pairs <- shadowed
 
 Key = Int
 
-Unit => Program {
+Unit => Run {
     Key(7)
         -> Sum(1)
         -> Print

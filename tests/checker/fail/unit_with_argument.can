@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Unit("12")
     "x" -> Print
     Ok()

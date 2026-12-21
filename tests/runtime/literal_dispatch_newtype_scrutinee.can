@@ -9,7 +9,7 @@ Int * String => Routed {
     )
 }
 
-Unit => Program {
+Unit => Run {
     10
         -> Routed("Add:xyz")
         -> Print

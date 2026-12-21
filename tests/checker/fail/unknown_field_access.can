@@ -4,7 +4,7 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Program {
+Unit => Run {
     User(Birthday("1990") * Username("alice")).Mystery.print()
     Ok()
 }

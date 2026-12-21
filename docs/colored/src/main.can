@@ -61,7 +61,7 @@ Chunks * Separator => Glued {
     )
 }
 
-Unit => Program {
+Unit => Run {
     File("docs/landing/index.html")
         -> Read?
         -> String

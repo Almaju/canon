@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     42 -> Print
     1.0 -> Print
     Ok()

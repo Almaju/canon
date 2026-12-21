@@ -1,6 +1,6 @@
 Unused = String
 
-Unit => Program {
+Unit => Run {
     "hi" -> Print
     Ok()
 }

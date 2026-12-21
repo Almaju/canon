@@ -12,11 +12,11 @@ visible as a `?` at the exact call that can fail.
 
 To *handle* a failure instead of propagating it, dispatch — `Result`
 and `Option` are ordinary unions. The entry is honest about failure
-too: `Program = Result<Unit, String>`, so a body ends `Ok()`, an
+too: `Run = Result<Unit, String>`, so a body ends `Ok()`, an
 `Err` it ends on (or a `?` lets out) writes its message to stderr and exits 1.
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     Int("42")?
         -> Sum(8)
         -> Print
@@ -31,10 +31,10 @@ Unit => Program {
 Absence becomes failure where the program says what was missing.
 `Required("why")` turns an `Option<T>` into a `Result<Required<T>,
 String>`: `None` is `Err("why")`, `Some` is `Ok`. A `?` behind it
-then lets the message out of a `Program` or a test:
+then lets the message out of a `Run` or a test:
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     List(7)
         -> At(1)
         -> Required("empty list")?

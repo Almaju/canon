@@ -4,7 +4,7 @@ Same<T> = T
     T
 }
 
-Unit => Program {
+Unit => Run {
     Same(7)
         -> String
         -> Print

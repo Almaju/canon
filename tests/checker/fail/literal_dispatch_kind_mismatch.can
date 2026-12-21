@@ -7,7 +7,7 @@ Int => Described {
     )
 }
 
-Unit => Program {
+Unit => Run {
     0 -> Described -> Print
     Ok()
 }

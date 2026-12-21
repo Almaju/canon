@@ -27,7 +27,7 @@ User => Line {
     User.Username -> Line
 }
 
-Unit => Program {
+Unit => Run {
     Birthday("1815-12-10")
         -> User(Username("ada"))
         -> Line

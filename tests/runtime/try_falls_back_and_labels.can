@@ -22,7 +22,7 @@ String => Names {
         -> Names?
 }
 
-Unit => Program {
+Unit => Run {
     Names("[\"a\",\"b\"]")
         -> Length
         -> Print

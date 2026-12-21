@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Json(`{{"answer":{Encoded(42)},"label":{Encoded("life")}}}`)? -> Print
     Ok()
 }

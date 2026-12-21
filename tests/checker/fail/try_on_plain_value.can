@@ -1,6 +1,6 @@
 Width = Int
 
-Unit => Program {
+Unit => Run {
     Width(3)? -> Print
     Ok()
 }

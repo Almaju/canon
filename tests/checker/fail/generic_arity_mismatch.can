@@ -1,6 +1,6 @@
 Wrong = Option<Int, String>
 
-Unit => Program {
+Unit => Run {
     "hi" -> Print
     Ok()
 }

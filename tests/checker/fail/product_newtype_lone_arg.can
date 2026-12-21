@@ -6,7 +6,7 @@ Parsed = User
 
 User = Age * Name
 
-Unit => Program {
+Unit => Run {
     Parsed("not a user").User.Age -> Print
     Ok()
 }

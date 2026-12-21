@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     `words: {List("a" * "b")}` -> Print
     Ok()
 }

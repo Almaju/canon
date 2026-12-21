@@ -9,7 +9,7 @@ Body * Endpoint => Result<Reply, String> {
         -> Reply
 }
 
-Unit => Program {
+Unit => Run {
     Body("{")
         -> Reply(Endpoint("}"))?
         -> Print

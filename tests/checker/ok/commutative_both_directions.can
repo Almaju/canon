@@ -8,7 +8,7 @@ Greeting * Name => Greeted {
     Greeting
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("hello") -> Greeted(Name("world"))
     Name("world") -> Greeted(Greeting("hello"))
     "ok" -> Print

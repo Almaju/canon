@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     "a" -> Eq("b") -> (
         * False { "no" -> Print }
         * True { Ok() }

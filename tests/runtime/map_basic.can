@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Map<String, String>()
         -> Insert(Key("b") * Value("banana"))
         -> Insert(Key("a") * Value("apple"))

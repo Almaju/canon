@@ -1,6 +1,6 @@
 Doc = String
 
-Unit => Program {
+Unit => Run {
     Doc("{\"hello\":\"world\",\"answer\":42}")
         -> Json?
         -> Print

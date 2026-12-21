@@ -2,7 +2,7 @@ Channel = Int
 
 Pixel = Channel^3 * String
 
-Unit => Program {
+Unit => Run {
     1 -> Pixel(2 * 3 * "x")
     "nested" -> Print
     Ok()

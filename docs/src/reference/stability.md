@@ -16,7 +16,7 @@ by every later 1.x toolchain and behaves the same. That covers:
 - **The prelude.** Every name the `canon` package declares, and every
   constructor's inputs and result. New names may be added; none are
   removed or changed.
-- **The entry shapes and their worlds.** `Unit => Program`,
+- **The entry shapes and their worlds.** `Unit => Run`,
   `Request => Response` and the web triple, and the WIT world each
   compiles to.
 - **The project layout.** `src/`, `wit/`, `bindgen/` and

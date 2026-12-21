@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     1 -> Lt(4) -> (
         * False => Unit { "no" -> Print }
         * True => Unit { True -> String -> Print }

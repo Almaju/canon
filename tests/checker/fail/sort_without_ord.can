@@ -4,7 +4,7 @@ Name = String
 
 Person = Age * Name
 
-Unit => Program {
+Unit => Run {
     List(Name("bob") -> Person(Age(50)) * Name("ada") -> Person(Age(36)))
         -> Sort
         -> Length

@@ -10,7 +10,7 @@ Greeting => Loud {
     Loud(`{Greeting.String}!`)
 }
 
-Unit => Program {
+Unit => Run {
     Greeting(7)
         -> Loud
         -> Print

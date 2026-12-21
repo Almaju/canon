@@ -6,7 +6,7 @@ Bytes = Byte^*
 
 BytesSlot = Option<Bytes>
 
-Unit => Program {
+Unit => Run {
     None() -> BytesSlot
     "kleene star type defined" -> Print
     Ok()

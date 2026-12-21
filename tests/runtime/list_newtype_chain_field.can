@@ -6,7 +6,7 @@ Inner = List<String>
 
 Outer = Inner
 
-Unit => Program {
+Unit => Run {
     List("a" * "b")
         -> Inner
         -> Outer
