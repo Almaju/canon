@@ -182,6 +182,7 @@ Gathered => Imprinted {
         * 45 { List(96 * 1 * 127 * 1 * 127) }
         * 46 { List(96 * 4 * 127 * 127 * 127 * 127 * 0) }
         * 49 { List(96 * 2 * 126 * 127 * 0) }
+        * 50 { List(96 * 1 * 127 * 1 * 127) }
         * Int { List(96 * 1 * 127 * 0) }
     )
 }
@@ -445,6 +446,11 @@ Gathered * Index => Linked {
                 -> Unhexed
                 -> Joined(Index -> Leb)
         }
+        * 50 {
+            Nibbles("15776173693a636c692f73746465727240302e332e331077726974652d7669612d73747265616d00")
+                -> Unhexed
+                -> Joined(Index -> Leb)
+        }
         * Int {
             Nibbles("18776173693a72616e646f6d2f72616e646f6d40302e332e33106765742d72616e646f6d2d627974657300")
                 -> Unhexed
@@ -454,7 +460,7 @@ Gathered * Index => Linked {
 }
 
 Gathered * Heard => Needed {
-    Gathered -> Lt(50) -> (
+    Gathered -> Lt(51) -> (
         * False { List() }
         * True {
             Heard -> Calling(Gathered -> Sum(1000000) -> Target) -> (
