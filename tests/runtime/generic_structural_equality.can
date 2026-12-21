@@ -1,0 +1,150 @@
+Actual<T> = T
+
+Equation<T> = Actual<T> * Expected<T>
+
+ErrAgainst<T, E> = Actual<E> * Expected<Result<T, E>>
+
+Expected<T> = T
+
+Holds = Bool
+
+OkAgainst<T, E> = Actual<T> * Expected<Result<T, E>>
+
+SomeAgainst<T> = Actual<T> * Expected<Option<T>>
+
+<T, E>(ErrAgainst<T, E>) => Holds {
+    ErrAgainst.Expected -> (
+        * Err<E> { E -> Expected -> Equation(ErrAgainst.Actual) -> Holds }
+        * Ok<T> { False() }
+    )
+}
+
+(Equation<Int>) => Holds {
+    Equation.Actual -> Eq(Equation.Expected)
+}
+
+<T>(Equation<List<T>>) => Holds {
+    Equation.Actual -> Length -> Eq(Equation.Expected -> Length) -> (
+        * False { False() }
+        * True {
+            Equation.Actual -> Length -> Eq(0) -> (
+                * False {
+                    Equation.Actual
+                        -> First
+                        -> Actual
+                        -> Equation(Equation.Expected -> First -> Expected)
+                        -> Holds -> (
+                        * False { False() }
+                        * True {
+                            Equation.Actual
+                                -> Skip(1)
+                                -> Actual
+                                -> Equation(Equation.Expected -> Skip(1) -> Expected)
+                                -> Holds
+                        }
+                    )
+                }
+                * True { True() }
+            )
+        }
+    )
+}
+
+<T>(Equation<Option<T>>) => Holds {
+    Equation.Actual -> (
+        * None {
+            Equation.Expected -> (
+                * None { True() }
+                * Some<T> { False() }
+            )
+        }
+        * Some<T> { Equation.Expected -> SomeAgainst(T -> Actual) -> Holds }
+    )
+}
+
+<T, E>(Equation<Result<T, E>>) => Holds {
+    Equation.Actual -> (
+        * Err<E> { E -> Actual -> ErrAgainst(Equation.Expected) -> Holds }
+        * Ok<T> { Equation.Expected -> OkAgainst(T -> Actual) -> Holds }
+    )
+}
+
+(Equation<MalformedInt>) => Holds {
+    Equation.Actual -> Eq(Equation.Expected)
+}
+
+(Equation<String>) => Holds {
+    Equation.Actual -> Eq(Equation.Expected)
+}
+
+<T, E>(OkAgainst<T, E>) => Holds {
+    OkAgainst.Expected -> (
+        * Err<E> { False() }
+        * Ok<T> { OkAgainst.Actual -> Equation(T -> Expected) -> Holds }
+    )
+}
+
+<T>(SomeAgainst<T>) => Holds {
+    SomeAgainst.Expected -> (
+        * None { False() }
+        * Some<T> { SomeAgainst.Actual -> Equation(T -> Expected) -> Holds }
+    )
+}
+
+Unit => Program {
+    Int("12")
+        -> Actual
+        -> Equation(Ok(12) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Int("12")
+        -> Actual
+        -> Equation(Ok(13) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Some(1)
+        -> Actual
+        -> Equation(Some(1) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Some(1)
+        -> Actual
+        -> Equation(Some(2) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    List(1 * 2)
+        -> Actual
+        -> Equation(List(1 * 2) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    List(1 * 2)
+        -> Actual
+        -> Equation(List(1 * 3) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Int("x")
+        -> Actual
+        -> Equation(MalformedInt("invalid integer") -> Err -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Int("x")
+        -> Actual
+        -> Equation(Ok(1) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    List(Some(1) * None())
+        -> Actual
+        -> Equation(List(Some(1) * None()) -> Expected)
+        -> Holds
+        -> String
+        -> Print
+    Ok()
+}
