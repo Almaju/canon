@@ -16,7 +16,7 @@ use std::sync::{Mutex, OnceLock};
 /// `Item::Function`s with `extern_wasm` populated, when the file is a
 /// binding file — recognized by *shape and path*, never by a header.
 /// `seed_urn` is the WIT interface URN the
-/// file's vendored path spells (`deps/<ns>/<name>@<ver>/<iface>/main.can`),
+/// file's dependency path spells (`<ns>/<name>@<ver>/<iface>/main.can`),
 /// and `None` means the file is ordinary source and nothing is
 /// rewritten.
 ///
@@ -274,7 +274,7 @@ fn single_string_body(block: &Block) -> Option<String> {
 // `bundled_packages.rs` — drop a new file under `packages/<ns>/<pkg>/` and
 // the next `cargo build` picks it up. Only the prelude (`canon`) is reached
 // by name resolution; every other bundled package is a source for
-// `canon add`, which vendors it into a project's `deps/`.
+// `canon add`, which copies it into a project's `src/`.
 
 /// One package shipped with the compiler.
 #[derive(Debug, Clone, Copy)]
@@ -317,7 +317,7 @@ include!(concat!(env!("OUT_DIR"), "/bundled_packages.rs"));
 
 /// The one bundled package every program sees without vendoring it: the
 /// standard library. Its names are global; the other bundled packages'
-/// names reach a program only through its `deps/` tree.
+/// names reach a program only as its dependencies.
 pub const PRELUDE: &str = "canon";
 
 /// The prelude file whose source `path` is, when the compiler runs
@@ -521,7 +521,7 @@ struct LoadCtx {
     /// Lazily-built declaration index over `<project_root>/bindgen/`:
     /// declared name → declaring files.
     bindgen_decls: Option<HashMap<String, Vec<PathBuf>>>,
-    /// Lazily-built declaration index over the project's `deps/` tree.
+    /// Lazily-built declaration index over the dependencies.
     deps_decls: Option<HashMap<String, Vec<PathBuf>>>,
     /// References that resolved nowhere, paired with a local `.can` that
     /// *declares* the name. Resolution is name → file, so a file no
@@ -539,8 +539,8 @@ struct LoadCtx {
     local_sources: Vec<LoadedSource>,
     /// Root of the project that contains the entry file, identified by
     /// the nearest ancestor directory carrying a structural project
-    /// marker (a `src/` tree of `.can` files, `wit/`, `bindgen/`, or
-    /// `deps/`). `None`
+    /// marker (a `src/` tree of `.can` files, `wit/`, or `bindgen/`).
+    /// `None`
     /// when the entry is a loose `.can` file outside any project (in that
     /// case references resolve via the local tree and bundled packages
     /// only).
@@ -549,15 +549,12 @@ struct LoadCtx {
     /// where `canon install` writes the bindings materialized from the
     /// project's `wit/` sources.
     project_root: Option<PathBuf>,
-    /// Canonicalized path of the project's vendored-dependency tree
-    /// (`<root>/deps/`, see modules & packages (docs/src/spec/modules.md)),
-    /// when it exists on disk. The
-    /// root is the project root when there is one, otherwise the entry
-    /// file's directory — so a loose file next to a `deps/` tree still
-    /// resolves it.
+    /// Canonicalized view of every dependency the entry's sources reach
+    /// (`crate::deps::dir`, laid out `<ns>/<name>@<version>/`), when they
+    /// have one.
     ///
     /// `Some` enables two things: reference discovery resolves names
-    /// against the `deps/` tree, and `load_into` recognizes files under
+    /// against the dependencies, and `load_into` recognizes files under
     /// this prefix as vendored, deriving each top-level file's binding
     /// URN from its path (identity lives in the path, not a directive).
     deps_dir: Option<PathBuf>,
@@ -570,7 +567,7 @@ struct LoadCtx {
 
 /// Walk up from `start` looking for the nearest project root — a
 /// directory carrying one of the structural markers: a `src/` tree of
-/// `.can` files, or a `wit/`, `bindgen/`, or `deps/` tree (see
+/// `.can` files, or a `wit/` or `bindgen/` tree (see
 /// `install::is_project_root`; there is no manifest file). Returns
 /// that directory, or `None` if the walk reaches the filesystem root
 /// without finding one. Used to anchor the `bindgen/` lookup so a
@@ -1273,10 +1270,10 @@ fn expr_uses_json_machinery(expr: &Expr) -> bool {
 // against, in this order of *search* (not precedence):
 //
 //   1. the referencing file's own directory tree (recursive):
-//      `<kebab(Z)>.can` or `<kebab(Z)>/main.can`, skipping `deps/`,
+//      `<kebab(Z)>.can` or `<kebab(Z)>/main.can`, skipping dependencies (`<name>@<version>`),
 //      `bindgen/`, `target/`, and hidden directories;
 //   2. the project's `bindgen/` tree, by declared name;
-//   3. the project's `deps/` tree (vendored packages), by declared name;
+//   3. the dependencies, by declared name;
 //   4. the prelude (the bundled package `canon`), by declared name.
 //
 // The non-local roots are *declaration-indexed* rather than
@@ -2429,7 +2426,7 @@ fn discover_bundled_references(
 /// So `Notes()` is the document and `Notes() -> Html` renders it — the
 /// markdown lives in the `.md` file, never in a `.can` string literal.
 /// The `= Markdown` alias reaches the `markdown` renderer through
-/// the project's `deps/`.
+/// the project's dependencies.
 fn markdown_asset_source(path: &Path, content: &str) -> String {
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Doc");
     let name = crate::bindgen::naming::kebab_to_pascal(stem);
