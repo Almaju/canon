@@ -87,7 +87,9 @@ fn module(source: &str) -> Result<String, String> {
             if input != "String" || !identifier(span) {
                 return Err("expected a byte span over a string".into());
             }
-            Ok(format!("String -> {span}(From(1) * String -> Length -> To)"))
+            Ok(format!(
+                "String -> {span}(From(1) * String -> Length -> To)"
+            ))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
             words::derive(input, output, &laws, &types)
         } else if matches!(input, "Int * String" | "Position * String") {

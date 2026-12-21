@@ -46,7 +46,9 @@ pub fn derive(laws: &[(&str, &str)]) -> Result<String, String> {
 // A zero-based digit at a given weight in a mixed-radix representation.
 // Reducing modulo the period first avoids multiplying the input.
 pub fn digit(input: &str, output: &str, spec: &str) -> Result<String, String> {
-    let (weight, radix) = spec.split_once(" mod ").ok_or("expected weight mod radix")?;
+    let (weight, radix) = spec
+        .split_once(" mod ")
+        .ok_or("expected weight mod radix")?;
     let positive = |s: &str| s.parse::<i64>().ok().filter(|n| *n > 0);
     let weight = positive(weight).ok_or("invalid weight")?;
     let radix = positive(radix).filter(|n| *n > 1).ok_or("invalid radix")?;
