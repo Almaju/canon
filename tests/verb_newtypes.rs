@@ -55,7 +55,6 @@ const PINNED: &[&str] = &[
     "canonc/src/instance.can: Actuals * Formals * Items * Operand => Reworded",
     "canonc/src/instance.can: Actuals * Formals * Items * Step => Restepped",
     "canonc/src/instance.can: Actuals * Formals * Items * Type => Generalized",
-    "canonc/src/compiled.can: Arguments * Type => Bundled",
     "canonc/src/spread.can: Inputs => Unrolled",
     "canonc/src/spread.can: Items => Spread",
     "canonc/src/instantiable.can: Actuals * Arrow * Named => Completed",

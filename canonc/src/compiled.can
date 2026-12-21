@@ -36,8 +36,6 @@ Branched = Failure + Lowerings
 
 Builtin = Option<Op>
 
-Bundled = Arguments
-
 Callee = Option<Found>
 
 Candidate = Option<Found>
@@ -700,20 +698,6 @@ Rooted * Scope * Type => Builtin {
         }
         * String { None() }
     )
-}
-
-Arguments * Type => Bundled {
-    Type.Named -> Eq("Append") -> (
-        * False => Arguments { Arguments }
-        * True => Arguments {
-            List(
-                Arguments
-                    -> Call(Exponent(1) -> Type(Named("List") * List() -> Types))
-                    -> Operand
-                    -> Expr(List() -> Steps)
-            )
-        }
-    ) -> Bundled
 }
 
 Arity * Catalog * Handed * Items * Named * Sought => Callee {
@@ -2127,8 +2111,6 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                 -> Applied
                                                 -> Compiled(
                                                     Arguments
-                                                        -> Bundled(Type)
-                                                        -> Arguments
                                                     * Op.Code
                                                         -> Op(
                                                             Op.Named -> Eq("") -> (
@@ -2157,7 +2139,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                         * Some<Expr> {
                                             Code
                                                 -> Applied
-                                                -> Shorted(Expr * Op * Scope)
+                                                -> Shorted(Expr * Named * Op * Scope)
                                                 -> Compiled
                                         }
                                     )
@@ -3968,49 +3950,84 @@ Lowerings => Settled {
 }
 
 Arguments * Op => Short {
-    Arguments -> Length -> Eq(1) -> And(Op.Code -> Length -> Eq(1)) -> (
+    Arguments -> Length -> Eq(1) -> (
         * False { None() }
         * True {
-            Op.Code -> First -> (
-                * None { None() }
-                * Some<Int> {
-                    Int -> Eq(113) -> Or(Int -> Eq(114)) -> (
-                        * False { None() }
-                        * True { Arguments -> First }
-                    )
-                }
+            Op.Code -> Hexed -> (
+                * "101f" + "71" + "72" { Arguments -> First }
+                * String { None() }
             )
         }
     )
 }
 
-Applied * Expr * Op * Scope => Shorted {
+Applied * Expr * Named * Op * Scope => Shorted {
     Expr -> Compiled(Scope) -> (
         * Failure { Failure -> Shorted }
         * Lowered {
-            Applied
-                -> Joined(
-                    Op.Code -> First -> (
-                        * None => Code { List() }
-                        * Some<Int> => Code {
-                            Int -> Eq(113) -> (
-                                * False {
-                                    List(4 * 127 * 65 * 1 * 5)
-                                        -> Joined(Lowered.Code)
-                                        -> Joined(List(11))
-                                }
-                                * True {
-                                    List(4 * 127)
-                                        -> Joined(Lowered.Code)
-                                        -> Joined(List(5 * 65 * 0 * 11))
+            Op.Code -> Hexed -> (
+                * "71" {
+                    Applied
+                        -> Joined(List(4 * 127))
+                        -> Joined(Lowered.Code)
+                        -> Joined(List(5 * 65 * 0 * 11))
+                        -> Code
+                        -> Lowered(Lowered.Locals * Named("Bool"))
+                        -> Shorted
+                }
+                * "72" {
+                    Applied
+                        -> Joined(List(4 * 127 * 65 * 1 * 5))
+                        -> Joined(Lowered.Code)
+                        -> Joined(List(11))
+                        -> Code
+                        -> Lowered(Lowered.Locals * Named("Bool"))
+                        -> Shorted
+                }
+                * String {
+                    Applied
+                        -> Joined(Lowered.Code)
+                        -> Joined(
+                            Scope.Items
+                                -> Valtypes(Scope.Catalog * Lowered.Named)
+                                -> Code
+                                -> Hexed -> (
+                                * "" => Code { List(66 * 0) }
+                                * "7c" => Code { List(189) }
+                                * "7e" => Code { List() }
+                                * "7f" => Code { List(173) }
+                                * String => Code {
+                                    List(33)
+                                        -> Joined(
+                                            Scope.Params
+                                                -> Sum(Lowered.Locals -> Length)
+                                                -> Leb
+                                        )
+                                        -> Joined(List(173 * 32))
+                                        -> Joined(
+                                            Scope.Params
+                                                -> Sum(Lowered.Locals -> Length)
+                                                -> Leb
+                                        )
+                                        -> Joined(List(173 * 66 * 32 * 134 * 132))
                                 }
                             )
-                        }
-                    )
-                )
-                -> Code
-                -> Lowered(Lowered.Locals * Named("Bool"))
-                -> Shorted
+                        )
+                        -> Joined(Op.Code)
+                        -> Code
+                        -> Lowered(
+                            Scope.Items
+                                -> Valtypes(Scope.Catalog * Lowered.Named)
+                                -> Length
+                                -> Gt(1) -> (
+                                * False => Locals { Lowered.Locals }
+                                * True => Locals { Lowered.Locals -> Joined(List(127)) }
+                            )
+                            * Scope.Items -> Arithmetic(Scope.Catalog * Named)
+                        )
+                        -> Shorted
+                }
+            )
         }
     )
 }
