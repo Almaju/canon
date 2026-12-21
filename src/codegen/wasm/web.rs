@@ -55,12 +55,11 @@ impl<'m> WasmGen<'m> {
         gen.fn_eprint_str = WEB_BASE_DEFINED;
         gen.fn_alloc = WEB_BASE_DEFINED + 1;
         gen.fn_start = WEB_BASE_DEFINED + 2; // init wrapper; update/view at +3/+4
-        gen.fn_list_to_json_array = WEB_BASE_DEFINED + 5;
-        gen.fn_str_cmp = WEB_BASE_DEFINED + 6;
-        gen.fn_list_append = WEB_BASE_DEFINED + 7;
-        gen.fn_list_concat = WEB_BASE_DEFINED + 8;
-        gen.fn_str_concat = WEB_BASE_DEFINED + 9;
-        gen.fn_user_start = WEB_BASE_DEFINED + 10;
+        gen.fn_str_cmp = WEB_BASE_DEFINED + 5;
+        gen.fn_list_append = WEB_BASE_DEFINED + 6;
+        gen.fn_list_concat = WEB_BASE_DEFINED + 7;
+        gen.fn_str_concat = WEB_BASE_DEFINED + 8;
+        gen.fn_user_start = WEB_BASE_DEFINED + 9;
         gen.fn_waitable_set_new = u32::MAX;
         gen.fn_waitable_join = u32::MAX;
         gen.fn_waitable_set_wait = u32::MAX;
@@ -101,8 +100,6 @@ impl<'m> WasmGen<'m> {
 
         // Dynamic type registrations shared with `compile()` plus the
         // three wrapper shapes.
-        let list_to_json_array_ty =
-            self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32, ValType::I32]);
         let str_cmp_ty = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32]);
         let list_append_ty = self.get_or_add_wasm_type(
             &[ValType::I32, ValType::I32, ValType::I64],
@@ -197,7 +194,6 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_web_init_wrapper(init_info.func_idx, model_shape));
         codes.function(&self.build_web_update_wrapper(update_info.func_idx, model_shape));
         codes.function(&self.build_web_view_wrapper(view_info.func_idx, model_shape));
-        codes.function(&self.build_list_to_json_array());
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
@@ -278,7 +274,6 @@ impl<'m> WasmGen<'m> {
         funcs.function(ty_init_wrapper);
         funcs.function(ty_update_wrapper);
         funcs.function(ty_view_wrapper);
-        funcs.function(list_to_json_array_ty);
         funcs.function(str_cmp_ty);
         funcs.function(list_append_ty);
         funcs.function(list_concat_ty);

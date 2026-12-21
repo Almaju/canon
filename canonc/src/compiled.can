@@ -618,7 +618,6 @@ Rooted * Scope * Type => Builtin {
                 * "At" { List(16 * 18) -> Op(Named("Option")) -> Some }
                 * "First" { List(66 * 1 * 16 * 18) -> Op(Named("Option")) -> Some }
                 * "Joined" { List(16 * 24) -> Op(Named("")) -> Some }
-                * "Json" { List(16 * 29) -> Op(Named("Json")) -> Some }
                 * "Length" { List(40 * 2 * 0 * 173) -> Op(Named("Int")) -> Some }
                 * "Reverse" { List(16 * 23) -> Op(Named("")) -> Some }
                 * "Skip" { List(16 * 21) -> Op(Named("")) -> Some }

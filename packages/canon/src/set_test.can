@@ -61,7 +61,7 @@ Unit => SetListSorted {
         -> Add("a")
         -> Items
         -> Json
-        -> Eq("[a,b,c]")
+        -> Eq("[\"a\",\"b\",\"c\"]")
         -> TestResult
 }
 
@@ -85,7 +85,7 @@ Unit => SetRemoveDropsValue {
         -> Remove("a")
         -> Items
         -> Json
-        -> Eq("[b]")
+        -> Eq("[\"b\"]")
         -> TestResult
 }
 
@@ -98,6 +98,6 @@ Unit => SetRemoveRecursesPastNonMatchingItem {
         -> Remove("b")
         -> Items
         -> Json
-        -> Eq("[a]")
+        -> Eq("[\"a\"]")
         -> TestResult
 }

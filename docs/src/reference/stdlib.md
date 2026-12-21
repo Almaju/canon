@@ -399,6 +399,8 @@ Unit => Run {
   `String`; newtype chains follow to their base member). `Float`
   renders its shortest round-trip decimal; `NaN` and the infinities
   render as `null`.
+- A list is an array: `-> Json` encodes each element through
+  `-> Encoded` (`List("a" * "b") -> Json` is `["a","b"]`).
 - `Json("…")` validates a *runtime-built* string (full JSON grammar,
   pure Canon); feeding it a static literal the literal form can
   express is a checker error — the literal is the one spelling.

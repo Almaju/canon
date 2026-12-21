@@ -291,7 +291,7 @@ fn resources_records_and_variants_round_trip() {
     });
     assert_eq!(
         printed,
-        "no such database\n[select=a,b,n=-7,flag=True,nothing=null]\n"
+        "no such database\n[\"select=a,b\",\"n=-7\",\"flag=True\",\"nothing=null\"]\n"
     );
 }
 

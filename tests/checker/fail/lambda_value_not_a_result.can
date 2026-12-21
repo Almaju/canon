@@ -1,0 +1,10 @@
+Unit => Run {
+    List(1 * 2)
+        -> List((Int) => Run { List(Int * Int) })
+        -> Length
+        -> Print
+    1 -> (
+        * 1 { "one" }
+        * Int { Ok() }
+    )
+}

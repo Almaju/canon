@@ -3357,6 +3357,12 @@ fn check_block(
 
     let last = block.exprs.last().unwrap();
     let last_ty = expr_type_name_in_scope(last, symbols);
+    // An instance named by its inputs (`Json<List<Int>>`) is the type
+    // its member builds.
+    let last_ty = match symbols.aliases.get(&last_ty) {
+        Some(built) if last_ty.contains('<') => built.clone(),
+        _ => last_ty,
+    };
     let return_ty_name = match return_ty {
         TypeExpr::Named { name, .. } => name.clone(),
         _ => "<complex>".to_string(),
@@ -4431,45 +4437,11 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     span: arm.span,
                 });
             }
-            // An arm's value takes the arm's representation: a `String`
-            // where an `Int` is declared is no newtype of it, and the
-            // dispatch would leave the wrong values on the stack.
             for arm in arms {
-                let (TypeExpr::Named { name, .. }, Some(last)) =
+                if let (TypeExpr::Named { name, .. }, Some(last)) =
                     (&arm.return_ty, arm.body.exprs.last())
-                else {
-                    continue;
-                };
-                let found = expr_type_name_in_scope(last, symbols);
-                // A `Unit` leaves nothing where a value is due: an arm
-                // of a `Run` ends `Ok()`, as the body would.
-                if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit"
                 {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "this arm is a `{name}`, but its value is a `{found}`{}",
-                            if name == "Run" {
-                                ": a program ends `Ok()`"
-                            } else {
-                                ""
-                            }
-                        ),
-                        span: last.span(),
-                    });
-                }
-                if let (Some(declared), Some(given)) = (
-                    scalar_primitive_root(symbols, name),
-                    scalar_primitive_root(symbols, &found),
-                ) {
-                    if declared != given {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "this arm is a `{name}`, a `{declared}`, but its value is a \
-                                 `{found}`, a `{given}`"
-                            ),
-                            span: last.span(),
-                        });
-                    }
+                    check_branch_value("arm", name, last, symbols, errors);
                 }
             }
             let scrutinee_ty = expr_type_name_in_scope(scrutinee, symbols);
@@ -4793,11 +4765,69 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             for expr in &body.exprs {
                 check_expr(expr, &inner_scope, symbols, errors);
             }
+            if let (TypeExpr::Named { name, .. }, Some(last)) = (return_ty, body.exprs.last()) {
+                check_branch_value("lambda", name, last, symbols, errors);
+            }
         }
         // Await nodes are inserted by the checker itself and are
         // never produced by the parser. Nothing to validate structurally.
         Expr::Await { inner, .. } => {
             check_expr(inner, scope, symbols, errors);
+        }
+    }
+}
+
+/// A dispatch arm's or a lambda's value takes its declared
+/// representation: a `String` where an `Int` is declared is no newtype of
+/// it, and the wrong values would be left on the stack.
+fn check_branch_value(
+    what: &str,
+    name: &str,
+    last: &Expr,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let found = expr_type_name_in_scope(last, symbols);
+    // A `Unit` leaves nothing where a value is due: an arm of a `Run`
+    // ends `Ok()`, as the body would.
+    if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit" {
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "this {what} is a `{name}`, but its value is a `{found}`{}",
+                if name == "Run" {
+                    ": a program ends `Ok()`"
+                } else {
+                    ""
+                }
+            ),
+            span: last.span(),
+        });
+    }
+    // Nor is a plain value a `Result`: it would leave a string or a list
+    // where a cell is due.
+    if symbols.resolve_alias(name) == "Result"
+        && matches!(
+            symbols.resolve_alias(&found),
+            "Float" | "Int" | "List" | "String"
+        )
+    {
+        errors.push(CanonError::CheckError {
+            message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
+            span: last.span(),
+        });
+    }
+    if let (Some(declared), Some(given)) = (
+        scalar_primitive_root(symbols, name),
+        scalar_primitive_root(symbols, &found),
+    ) {
+        if declared != given {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "this {what} is a `{name}`, a `{declared}`, but its value is a \
+                     `{found}`, a `{given}`"
+                ),
+                span: last.span(),
+            });
         }
     }
 }
@@ -5588,8 +5618,6 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
     {
         return true;
     }
-    // `list.Json()` — conversion-is-construction spelling of "encode this
-    // list of pre-rendered JSON values as a JSON array".
     if receiver_ty == "List"
         && matches!(
             (method, arg_count),
@@ -5602,7 +5630,6 @@ fn is_known_method(receiver_ty: &str, method: &str, arg_count: usize) -> bool {
                 | ("skip", 1)
                 | ("append", 1)
                 | ("concat", 1)
-                | ("Json", 0)
                 | ("Stream", 0)
         )
     {
@@ -6420,7 +6447,6 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("List", "first") => "Option".to_string(),
         ("List", "get") => "Option".to_string(),
         ("List", "append" | "concat") => "List".to_string(),
-        ("List", "Json") => "Json".to_string(),
         ("List", "Stream") | ("Stream", "map" | "take") | (_, "unfold") => "Stream".to_string(),
         ("Stream", "first") => "Option".to_string(),
         _ => "<unknown>".to_string(),

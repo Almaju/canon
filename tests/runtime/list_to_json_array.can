@@ -1,11 +1,17 @@
 Unit => Run {
-    List("\"a\"" * "\"b\"" * "\"c\"")
+    List("a" * "b \"quoted\"")
         -> Json
         -> Print
-    List("1" * "2" * "3")
+    List(1 * 2 * 3)
         -> Json
         -> Print
-    List("\"only\"")
+    List(1.5 * 2.0)
+        -> Json
+        -> Print
+    List(True() * False())
+        -> Json
+        -> Print
+    List({"x":1} * {"y":[2]})
         -> Json
         -> Print
     Ok()

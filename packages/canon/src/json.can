@@ -90,6 +90,8 @@ KeyParsed = Json
 
 KeyStart = Int
 
+Members = String
+
 Number = Int
 
 OpenedObject = Json
@@ -560,6 +562,21 @@ ParseStep * String => Result<Json, MalformedJson> {
     ParseStep -> (
         * ParseFail { ParseFail.String -> MalformedJson -> Err }
         * ParsePos { String -> Ok }
+    )
+}
+
+<T>(List<T>) => Json {
+    List
+        -> Folded(
+            Members("")
+            * (Members * T) => Members {
+                Members -> (
+                    * "" { T -> Encoded -> Members }
+                    * Members { `{Members},{T -> Encoded}` }
+                )
+            }
+        ) -> (
+        * Members { `[{Members}]` }
     )
 }
 
