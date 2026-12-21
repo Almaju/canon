@@ -27,3 +27,21 @@ Bool => Apple {
         * False => Bool { True() } 
     ) -> Not
 }
+
+Color = Red + Green + Blue
+
+Person = Name * Age
+
+Kept = Zebra^2 * Apple
+
+Name = String
+
+Age = Int
+
+Red = Unit
+
+Green = Unit
+
+Blue = Unit
+
+Picked<T> = Some<T> + Option<T> + Bag<T>

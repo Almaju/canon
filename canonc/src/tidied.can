@@ -2,6 +2,10 @@ Above = Items
 
 Aft = Names
 
+Aligned = Shape
+
+Alphabetized = Types
+
 Arranged = Arms
 
 Bar = String
@@ -13,6 +17,8 @@ Called = Names
 Defs = Items
 
 Earlier = Arms
+
+Earliest = Types
 
 Fore = Names
 
@@ -33,6 +39,8 @@ Kind = Int
 Kneaded = Datum
 
 Later = Arms
+
+Latest = Types
 
 Lettering = Names
 
@@ -76,6 +84,8 @@ Trodden = Step
 
 Voiced = Body
 
+Wedged = Types
+
 Worded = String
 
 Bar * Items => Above {
@@ -84,6 +94,25 @@ Bar * Items => Above {
 
 Bar * Names => Aft {
     Names -> Filter((Type) => Bool { Bar -> Lt(Type.Named) })
+}
+
+Shape => Aligned {
+    Shape -> (
+        * Factors { Factors -> Types -> Alphabetized -> Factors -> Shape }
+        * Variants { Variants -> Types -> Alphabetized -> Variants -> Shape }
+    )
+}
+
+Types => Alphabetized {
+    Types -> Filter((Type) => Bool { Type.Exponent -> Eq(1) -> Not }) -> Length -> Eq(0) -> (
+        * False { Types }
+        * True {
+            Types -> First -> (
+                * None { List() }
+                * Some<Type> { Types -> Skip(1) -> Types -> Alphabetized -> Types -> Wedged(Type) }
+            )
+        }
+    )
 }
 
 Arms => Arranged {
@@ -113,6 +142,10 @@ Items => Called {
 
 Arms * Bar => Earlier {
     Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) })
+}
+
+Bar * Types => Earliest {
+    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) })
 }
 
 Bar * Names => Fore {
@@ -208,6 +241,10 @@ Datum => Kneaded {
 
 Arms * Bar => Later {
     Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) -> Not })
+}
+
+Bar * Types => Latest {
+    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) -> Not })
 }
 
 Names => Lettering {
@@ -455,7 +492,7 @@ Items => Tidied {
                     }
                     * Import { Import -> Item }
                     * Signature { Signature -> Item }
-                    * Typedef { Typedef -> Item }
+                    * Typedef { Typedef.Shape -> Aligned -> Shape -> Typedef(Typedef.Type) -> Item }
                 )
             }
         )
@@ -516,6 +553,14 @@ Returned * Step => Trodden {
 
 Body * Returned => Voiced {
     Body -> List((Expr) => Expr { Expr -> Pressed(Returned) })
+}
+
+Type * Types => Wedged {
+    Types
+        -> Earliest(Type.Named -> Stem -> Bar)
+        -> Types
+        -> Joined(List(Type))
+        -> Joined(Types -> Latest(Type.Named -> Stem -> Bar))
 }
 
 Returned => Worded {

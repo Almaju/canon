@@ -102,6 +102,11 @@ const PINNED: &[&str] = &[
     "packages/canon/src/json.can: ParseStep * String => ParsedObjectTail",
     // canonc's formatter: canonical order and elided arm types make a new
     // tree, sorted and walked part by part.
+    "canonc/src/tidied.can: Bar * Types => Earliest",
+    "canonc/src/tidied.can: Bar * Types => Latest",
+    "canonc/src/tidied.can: Shape => Aligned",
+    "canonc/src/tidied.can: Type * Types => Wedged",
+    "canonc/src/tidied.can: Types => Alphabetized",
     "canonc/src/tidied.can: Arm * Arms => Sequenced",
     "canonc/src/tidied.can: Arm * Returned => Trimmed",
     "canonc/src/tidied.can: Arms * Bar => Earlier",
