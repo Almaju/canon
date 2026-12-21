@@ -49,6 +49,8 @@
   }
 
   a { color: inherit; text-decoration: none; }
+  .lede a, .copytext a { color: var(--accent); }
+  .lede a:hover, .copytext a:hover { color: var(--text); }
 
   ::selection { background: rgba(232, 162, 75, .28); }
 
@@ -352,7 +354,7 @@
 
   section { border-top: 1px solid var(--border); }
 
-  .section-inner { padding: 88px 0; }
+  .section-inner { padding-block: 88px; }
 
   .kicker {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -533,7 +535,7 @@
   @media (max-width: 560px) {
     .grid { grid-template-columns: 1fr; }
     .hero { padding-top: 76px; }
-    .section-inner { padding: 64px 0; }
+    .section-inner { padding-block: 64px; }
     .nav-links .wide { display: none; }
   }
 </style>
@@ -546,7 +548,7 @@
     <div class="nav-links">
       <a href="doc/">Docs</a>
       <a class="wide" href="doc/#hello">Learn</a>
-      <a class="wide" href="doc/#packages">Packages</a>
+      <a class="wide" href="https://almaju.github.io/canon-packages/">Packages</a>
       <a class="wide" href="doc/#overview">Spec</a>
       <a href="https://github.com/Almaju/canon">GitHub</a>
     </div>
@@ -555,15 +557,15 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="badge"><span class="dot"></span>Compiles straight to WebAssembly components</span>
+    <span class="badge"><span class="dot"></span>Written by agents, reviewed by humans</span>
 
     <h1>Every program has exactly one form.</h1>
 
     <p class="sub">
-      Canon is a maximally opinionated programming language.
-      No <code>let</code>, no <code>if</code>, no comments, no local variables.
-      Wherever ordering is discretionary, the compiler enforces
-      alphabetical order.
+      Canon is a programming language for the code machines write and people
+      review. One spelling, one order, one layout, enforced by the compiler,
+      so a diff only ever shows meaning. No comments: types and tests say
+      what the code does, and the documentation is generated from them.
     </p>
 
     <div class="cta-row">
@@ -581,16 +583,24 @@
     <div class="window hero-window">
       <div class="window-bar">
         <span class="b"></span><span class="b"></span><span class="b"></span>
-        <span class="name">hello.can</span>
+        <span class="name">main.can</span>
       </div>
-      <pre><code><span class="t">Bool</span> <span class="o">=</span> <span class="t">False</span> <span class="o">+</span> <span class="t">True</span>
+      <pre><code><span class="t">Advice</span> <span class="o">=</span> <span class="t">String</span>
+
+<span class="t">Weather</span> <span class="o">=</span> <span class="t">Rain</span> <span class="o">+</span> <span class="t">Sun</span>
+
+<span class="t">Weather</span> <span class="o">=&gt;</span> <span class="t">Advice</span> <span class="p">{</span>
+    <span class="t">Weather</span> <span class="o">-&gt;</span> <span class="p">(</span>
+        <span class="o">*</span> <span class="t">Rain</span> <span class="p">{</span> <span class="s">"take an umbrella"</span> <span class="p">}</span>
+        <span class="o">*</span> <span class="t">Sun</span> <span class="p">{</span> <span class="s">"wear a hat"</span> <span class="p">}</span>
+    <span class="p">)</span>
+<span class="p">}</span>
 
 <span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">Program</span> <span class="p">{</span>
-    <span class="t">List</span><span class="p">(</span><span class="n">1</span> <span class="o">*</span> <span class="n">2</span> <span class="o">*</span> <span class="n">3</span><span class="p">)</span>
-        <span class="o">-&gt;</span> <span class="t">Mapped</span><span class="p">((</span><span class="t">Int</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="t">Int</span> <span class="p">{</span> <span class="t">Int</span> <span class="o">-&gt;</span> <span class="t">Product</span><span class="p">(</span><span class="n">2</span><span class="p">)</span> <span class="p">})</span>
-        <span class="o">-&gt;</span> <span class="t">Length</span>
+    <span class="t">Rain</span><span class="p">(</span><span class="p">)</span>
+        <span class="o">-&gt;</span> <span class="t">Advice</span>
         <span class="o">-&gt;</span> <span class="t">Print</span>
-    <span class="t">Ok</span><span class="p">()</span>
+    <span class="t">Ok</span><span class="p">(</span><span class="p">)</span>
 <span class="p">}</span></code></pre>
     </div>
   </div>
@@ -605,45 +615,75 @@
   </p>
 </div>
 
-<section id="principles">
+<section id="agents">
   <div class="wrap section-inner">
-    <span class="kicker">The rules</span>
-    <h2>Small surface. Sharp edges.</h2>
+    <span class="kicker">Built for the agent era</span>
+    <h2>Machines write it. You review meaning.</h2>
     <p class="lede">
-      Style is not a choice, so a diff only ever shows meaning.
-      What most languages leave to taste, Canon decides once, in the compiler.
+      Most code will soon be written by agents. What slows a reviewer down
+      is everything that could have been written another way. Canon removes
+      it, and makes the compiler say why a program is wrong.
     </p>
 
     <div class="grid">
       <div class="cell">
-        <span class="glyph">a→z</span>
-        <h3>Alphabetical, enforced</h3>
-        <p>Product fields, union variants, functions, dispatch arms, imports: everything sorts. <code>canon check --fix</code> does it; unsorted source is a compile error.</p>
+        <span class="glyph">1</span>
+        <h3>One shape per program</h3>
+        <p>Two programs that do the same thing look the same. Source in any other form is a compile error, and <code>canon check --fix</code> writes the one form, imports included.</p>
       </div>
+      <div class="cell">
+        <span class="glyph">//</span>
+        <h3>No comments</h3>
+        <p>There is nothing beside the code to go stale. The only names are type names, so a signature reads as a sentence: <code>Weather =&gt; Advice</code>.</p>
+      </div>
+      <div class="cell">
+        <span class="glyph">=</span>
+        <h3>Tests are the documentation</h3>
+        <p><code>canon doc</code> shows each package's tests as its examples, on the page of every type they name. A reviewer reads what the code does, proven.</p>
+      </div>
+      <div class="cell">
+        <span class="glyph">&#10003;</span>
+        <h3>Accepted means it runs</h3>
+        <p>A program the checker accepts always compiles and runs. What the compiler can't do yet is a checker error, never a surprise at runtime.</p>
+      </div>
+      <div class="cell">
+        <span class="glyph">-&gt; R</span>
+        <h3>Effects are values</h3>
+        <p>You must hold the value to do the thing: a <code>File</code> comes only from a <code>Path</code>. What a function can touch shows in its inputs.</p>
+      </div>
+      <div class="cell">
+        <span class="glyph">a&rarr;z</span>
+        <h3>Alphabetical, enforced</h3>
+        <p>Fields, variants, declarations, dispatch arms and imports sort. Where an order would be a matter of taste, the compiler picks it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="principles">
+  <div class="wrap section-inner">
+    <span class="kicker">The rules</span>
+    <h2>Small enough to hold in your head.</h2>
+    <p class="lede">
+      What most languages leave to taste, Canon decides once, in the compiler.
+      The whole language reads in an afternoon.
+    </p>
+
+    <div class="grid">
       <div class="cell">
         <span class="glyph">*(&hellip;)</span>
         <h3>Branching is dispatch</h3>
         <p>There is no <code>if</code>. A union is a set of cases and a dispatch handles all of them. Forgetting one is a type error, not a 3&thinsp;a.m. page.</p>
       </div>
       <div class="cell">
+        <span class="glyph">?</span>
+        <h3>Errors are values</h3>
+        <p>A failure is a <code>Result</code>, and <code>?</code> passes it on. Nothing throws, and every way out of a function is in its type.</p>
+      </div>
+      <div class="cell">
         <span class="glyph">.wasm</span>
         <h3>WebAssembly, natively</h3>
         <p>Every build is a standard WASI&nbsp;P3 component. No external toolchain, no transpile step. <code>canon run</code> executes it on embedded wasmtime.</p>
-      </div>
-      <div class="cell">
-        <span class="glyph">(A * B)</span>
-        <h3>No privileged receiver</h3>
-        <p>Functions are defined over compositions of types. <code>a.f(b)</code> and <code>b.f(a)</code> are the same call; composition is commutative.</p>
-      </div>
-      <div class="cell">
-        <span class="glyph">-&gt; R</span>
-        <h3>Effects are capabilities</h3>
-        <p>A function that touches the world says so in its signature. Effects are passed in as values. Purity is the default, not a discipline.</p>
-      </div>
-      <div class="cell">
-        <span class="glyph">§ 1</span>
-        <h3>One-based, on purpose</h3>
-        <p>Indexing starts at 1 and ranges include both ends, everywhere. The convention you explain to no one.</p>
       </div>
     </div>
   </div>
@@ -667,26 +707,70 @@
           catch-all arm means an unhandled route can’t exist. The same
           program serves locally and runs on any component host.
         </p>
-        <div class="term"><span class="p">$</span> canon run notes.can<br><span class="out">HTTP handler detected: serving on http://127.0.0.1:8080</span></div>
+        <div class="term"><span class="p">$</span> canon run hello<br><span class="out">HTTP handler detected: serving on http://127.0.0.1:8080</span></div>
       </div>
 
       <div class="window">
         <div class="window-bar">
           <span class="b"></span><span class="b"></span><span class="b"></span>
-          <span class="name">notes.can</span>
+          <span class="name">main.can</span>
         </div>
-        <pre><code><span class="t">Request</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span>
-    <span class="t">Request</span><span class="p">.</span>path<span class="p">()</span> <span class="o">-&gt;</span> <span class="p">(</span>
-        <span class="o">*</span> <span class="t">None</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">()</span> <span class="p">}</span>
-        <span class="o">*</span> <span class="t">Some&lt;String&gt;</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span>
+        <pre><code><span class="t">Greeting</span> <span class="o">=</span> <span class="t">Response</span>
+
+<span class="t">NotFound</span> <span class="o">=</span> <span class="t">Response</span>
+
+<span class="t">Request</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span>
+    <span class="t">Request</span><span class="p">.</span>path<span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="p">(</span>
+        <span class="o">*</span> <span class="t">None</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
+        <span class="o">*</span> <span class="t">Some&lt;String&gt;</span> <span class="p">{</span>
             <span class="t">String</span> <span class="o">-&gt;</span> <span class="p">(</span>
-                <span class="o">*</span> <span class="s">"/notes"</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span> <span class="t">Index</span><span class="p">()</span> <span class="p">}</span>
-                <span class="o">*</span> <span class="t">String</span> <span class="o">=&gt;</span> <span class="t">Response</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">()</span> <span class="p">}</span>
+                <span class="o">*</span> <span class="s">"/hello"</span> <span class="p">{</span> <span class="t">Greeting</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
+                <span class="o">*</span> <span class="t">String</span> <span class="p">{</span> <span class="t">NotFound</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span>
             <span class="p">)</span>
         <span class="p">}</span>
     <span class="p">)</span>
+<span class="p">}</span>
+
+<span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">Greeting</span> <span class="p">{</span>
+    <span class="t">Body</span><span class="p">(</span><span class="s">"hello from canon"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="t">Response</span><span class="p">(</span><span class="t">Status</span><span class="p">(</span><span class="n">200</span><span class="p">)</span> <span class="o">*</span> <span class="t">Headers</span><span class="p">(</span><span class="p">)</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="t">Unit</span> <span class="o">=&gt;</span> <span class="t">NotFound</span> <span class="p">{</span>
+    <span class="t">Body</span><span class="p">(</span><span class="s">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="t">Response</span><span class="p">(</span><span class="t">Status</span><span class="p">(</span><span class="n">404</span><span class="p">)</span> <span class="o">*</span> <span class="t">Headers</span><span class="p">(</span><span class="p">)</span><span class="p">)</span>
 <span class="p">}</span></code></pre>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap section-inner">
+    <span class="kicker">Packages</span>
+    <h2>A small prelude, one package per need.</h2>
+    <p class="lede">
+      The prelude holds what every program needs: lists, maps, JSON, files,
+      HTTP, time. Everything else is a package of
+      <a href="https://almaju.github.io/canon-packages/">canon-packages</a>, vendored with one command,
+      documented from its tests, and published as a component any language
+      can call.
+    </p>
+
+    <div class="split">
+      <div class="copytext">
+        <h3>Databases, APIs, formats, UI</h3>
+        <p>
+          <code>postgres</code>, <code>sqlite</code>, <code>redis</code>,
+          <code>anthropic</code>, <code>openai</code>, <code>github</code>,
+          <code>markdown</code>, <code>router</code>, <code>ui</code> and more,
+          each with its examples and its API reference.
+        </p>
+        <p>
+          <a href="https://almaju.github.io/canon-packages/">Browse packages&thinsp;&nearr;</a>
+          &nbsp;&middot;&nbsp;
+          <a href="doc/api/index.html">Prelude API&thinsp;&nearr;</a>
+        </p>
+      </div>
+      <div class="term"><span class="p">$</span> canon add https://github.com/Almaju/canon-packages//postgres@v0.1.0</div>
     </div>
   </div>
 </section>
@@ -699,7 +783,7 @@
       The panel below isn't a screenshot. It's the Canon documentation,
       compiled to a WebAssembly module and running in your browser — the
       Elm-architecture triple (<code>Model =&gt; Html</code> to view,
-      <code>Unit =&gt; Init</code>, <code>Model * Msg =&gt; Update</code>),
+      <code>Unit =&gt; Init</code>, <code>Model * Msg =&gt; Model</code>),
       rendering Markdown to HTML with no JavaScript framework. Click a
       page in its sidebar.
     </p>
@@ -719,9 +803,9 @@
 <section>
   <div class="wrap cli-strip">
     <div class="tools">
-      <span><b>canon</b> run</span><span><b>canon</b> build</span><span><b>canon</b> check</span><span><b>canon</b> test</span><span><b>canon</b> fmt</span><span><b>canon</b> bindgen</span><span><b>canon</b> lsp</span>
+      <span><b>canon</b> run</span><span><b>canon</b> build</span><span><b>canon</b> check</span><span><b>canon</b> test</span><span><b>canon</b> doc</span><span><b>canon</b> add</span><span><b>canon</b> lsp</span>
     </div>
-    <p class="note">One binary. The formatter has no options.</p>
+    <p class="note">One binary. The formatter is the checker, and it has no options.</p>
   </div>
 </section>
 
@@ -741,7 +825,8 @@
     <a class="wordmark" href="./"><span class="glyph">*</span>canon</a>
     <div class="footer-links">
       <a href="doc/">Docs</a>
-      <a href="doc/#packages">Packages</a>
+      <a href="https://almaju.github.io/canon-packages/">Packages</a>
+      <a href="doc/api/index.html">Prelude API</a>
       <a href="doc/spec/index.html">Spec</a>
       <a href="https://github.com/Almaju/canon">GitHub</a>
       <a href="https://github.com/Almaju/canon/blob/main/LICENSE">MIT</a>

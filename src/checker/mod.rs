@@ -1566,6 +1566,18 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     for item in &module.items {
         if let Item::Function(func) = item {
             let Some(recv) = &func.receiver else { continue };
+            // A module's own arrow to a type another module declares
+            // (`Saved * Msg => Load` beside ui's `Endpoint * Msg =>
+            // Load`) lands as a member on its first input, named after
+            // the type: it makes the family a choice too.
+            if func.name.name != "Self"
+                && !func.params.is_empty()
+                && constructed_type_expr(&func.return_ty)
+                    .and_then(TypeExpr::simple_name)
+                    .is_some_and(|t| t == func.name.name)
+            {
+                ctor_ambiguous.insert(func.name.name.clone());
+            }
             if func.name.name != "Self" || crate::ast::message_shape(func).is_some() {
                 continue;
             }
@@ -5751,8 +5763,24 @@ fn check_product_rebuild(
 /// meant as, or nothing when no name is close. The vocabulary is every
 /// name in scope, every builtin, and every prelude declaration — loaded
 /// or not, since a misspelt reference is exactly the one that loaded
-/// nothing.
+/// nothing. A name a package of canon-packages declares is not a typo:
+/// the hint is the command that adds that package.
 fn did_you_mean(name: &str, symbols: &SymbolTable) -> String {
+    match crate::add::declaring_packages(name).as_slice() {
+        [] => {}
+        [package] => {
+            return format!(
+                " — the package `{package}` declares it: `{}`",
+                crate::add::moved_add(package)
+            )
+        }
+        several => {
+            return format!(
+                " — the packages `{}` declare it (https://almaju.github.io/canon-packages/)",
+                several.join("`, `")
+            )
+        }
+    }
     let budget = (name.chars().count() / 3).max(1);
     let in_scope = symbols
         .types
