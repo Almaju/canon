@@ -378,6 +378,35 @@ writer in Canon over the prelude's `Field`, `Elements`, `Decoded`,
 given. A hole whose value has no writer, declared or derived, is a
 checker error.
 
+### Showing a Value
+
+A union or product returned as the error of a `Result`, or held by one,
+gets a `T => String` derived from its shape when it declares none, and
+shows as Canon builds it:
+
+```canon
+Code = Int
+
+Note = String
+
+Stuck = Code * Note
+
+Code => Result<Note, Stuck> {
+    Code
+        -> Stuck(Note("jam"))
+        -> Err
+}
+
+Unit => Program {
+    Code(7) -> Note?
+    Ok()
+}
+```
+
+This ends with `Stuck(Code(7) * Note("jam"))`, the `?` letting
+`Err<Stuck>` out through the derived `Stuck => String`; a declared one
+replaces it. A type holding a list or a generic gets none.
+
 ## Zero-Data Types
 
 A type with no underlying data (`Unit`, `True`, `False`, a payload-less

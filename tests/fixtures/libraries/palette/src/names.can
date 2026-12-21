@@ -1,0 +1,5 @@
+Names = List<Name>
+
+Swatches => Names {
+    Swatches -> List((Swatch) => Name { Swatch.Name })
+}
