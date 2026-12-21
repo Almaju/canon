@@ -1,0 +1,1166 @@
+Ahead = String
+
+Armed = String
+
+Atomic = Bool
+
+Blocked = String
+
+Broken = String
+
+Column = Int
+
+Deepened = Int
+
+Fanned = String
+
+Forked = Bool
+
+Forks = Int
+
+Formatted = String
+
+Founded = String
+
+Further = Int
+
+Headed = String
+
+Importing = Bool
+
+Indentation = Int
+
+Indented = Int
+
+Inked = String
+
+Line = String
+
+Linear = String
+
+Lined = String
+
+Margin = Int
+
+Pad = String
+
+Passed = String
+
+Expr * Margin => Ahead {
+    Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Sum(2) -> Gt(100) -> (
+        * False { Expr -> Linear -> Ahead }
+        * True {
+            Expr.Steps -> Length -> Eq(Expr -> Reach) -> (
+                * False { Expr -> Broken(Margin) -> Ahead }
+                * True { Expr -> Founded(Margin) -> Ahead }
+            )
+        }
+    )
+}
+
+Arm * Margin => Armed {
+    Arm.Body
+        -> Forked
+        -> Bool
+        -> Or(
+            Arm.Body -> Length -> Eq(1) -> (
+                * False => Bool { True() }
+                * True => Bool { Margin -> Product(4) -> Sum(Arm -> Linear -> Length) -> Gt(98) }
+            )
+        ) -> (
+        * False { Arm -> Linear -> Armed }
+        * True {
+            `{Arm.Patterns -> Linear}{Arm.Returned -> Linear} {{\n{
+                Arm.Body -> Lined(Margin -> Sum(1) -> Margin)
+            }{Margin -> Pad(Shift(0))}}}`
+        }
+    )
+}
+
+Expr => Atomic {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False { Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> Steps -> Atomic }
+        * True {
+            Expr.Operand -> (
+                * Array { False() -> Atomic }
+                * Arrow { False() -> Atomic }
+                * Call { False() -> Atomic }
+                * Decimal { False() -> Atomic }
+                * Markup { False() -> Atomic }
+                * Number { False() -> Atomic }
+                * Object { False() -> Atomic }
+                * Quoted { False() -> Atomic }
+                * Template { False() -> Atomic }
+                * Word { True() -> Atomic }
+            )
+        }
+    )
+}
+
+Steps => Atomic {
+    Steps -> First -> (
+        * None { False() -> Atomic }
+        * Some<Step> {
+            Step -> (
+                * Call { False() -> Atomic }
+                * Field { True() -> Atomic }
+                * Match { False() -> Atomic }
+                * Method { False() -> Atomic }
+                * Try { False() -> Atomic }
+            )
+        }
+    )
+}
+
+Arms * Margin => Blocked {
+    `(\n{Arms -> Rowed(Margin)}{Margin -> Pad(Shift(0))})`
+}
+
+Expr * Margin => Broken {
+    `{Expr.Operand -> Expr(Expr.Steps -> Take(Expr -> Reach) -> Steps) -> Founded(Margin)}{
+        Expr.Steps
+            -> Skip(Expr -> Reach)
+            -> Steps
+            -> Stacked(Margin)
+    }`
+}
+
+Text * Indented => Deepened {
+    Text -> Torn(Text -> Length -> Seek) -> (
+        * None { Indented -> Deepened }
+        * Some<String> { String -> Line -> Indentation(Seek(1)) -> Deepened }
+    )
+}
+
+Arguments * Margin => Fanned {
+    Arguments -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            `\n{Margin -> Pad(Shift(1))}{Expr -> Typeset(Margin -> Sum(1) -> Margin)}\n{
+                Arguments
+                    -> Skip(1)
+                    -> Arguments
+                    -> Tined(Margin)
+            }{Margin -> Pad(Shift(0))}`
+        }
+    )
+}
+
+Arguments => Forked {
+    Arguments
+        -> Filter((Expr) => Bool { Expr -> Forked -> Bool })
+        -> Length
+        -> Gt(0)
+        -> Forked
+}
+
+Body => Forked {
+    Body
+        -> Filter((Expr) => Bool { Expr -> Forked -> Bool })
+        -> Length
+        -> Gt(0)
+        -> Forked
+}
+
+Expr => Forked {
+    Expr.Steps
+        -> Forks
+        -> Gt(0)
+        -> Or(Expr.Operand -> Forked -> Bool)
+        -> Or(Expr.Steps -> Filter((Step) => Bool { Step -> Forked -> Bool }) -> Length -> Gt(0))
+        -> Forked
+}
+
+Operand => Forked {
+    Operand -> (
+        * Array { False() -> Forked }
+        * Arrow { Arrow.Body -> Forked }
+        * Call { Call.Arguments -> Forked }
+        * Decimal { False() -> Forked }
+        * Markup { False() -> Forked }
+        * Number { False() -> Forked }
+        * Object { False() -> Forked }
+        * Quoted { False() -> Forked }
+        * Template { False() -> Forked }
+        * Word { False() -> Forked }
+    )
+}
+
+Step => Forked {
+    Step -> (
+        * Call { Call.Arguments -> Forked }
+        * Field { False() -> Forked }
+        * Match { True() -> Forked }
+        * Method { Method.Arguments -> Forked }
+        * Try { False() -> Forked }
+    )
+}
+
+Steps => Forks {
+    Steps
+        -> Filter(
+            (Step) => Bool {
+                Step -> (
+                    * Call { False() }
+                    * Field { False() }
+                    * Match { True() }
+                    * Method { False() }
+                    * Try { False() }
+                )
+            }
+        )
+        -> Length
+        -> Forks
+}
+
+Items * Importing => Formatted {
+    Items -> First -> (
+        * None { "" }
+        * Some<Item> {
+            Item -> (
+                * Arrow {
+                    `\n{Item -> Stated}\n{
+                        Items
+                            -> Skip(1)
+                            -> Items
+                            -> Formatted(False() -> Importing)
+                    }`
+                }
+                * Import {
+                    `{Importing -> ( * False => Formatted { "\n" } * True => Formatted { "" })}{
+                        Item -> Stated
+                    }\n{Items -> Skip(1) -> Items -> Formatted(True() -> Importing)}`
+                }
+                * Signature {
+                    `\n{Item -> Stated}\n{
+                        Items
+                            -> Skip(1)
+                            -> Items
+                            -> Formatted(False() -> Importing)
+                    }`
+                }
+                * Typedef {
+                    `\n{Item -> Stated}\n{
+                        Items
+                            -> Skip(1)
+                            -> Items
+                            -> Formatted(False() -> Importing)
+                    }`
+                }
+            )
+        }
+    )
+}
+
+Arrow * Margin => Founded {
+    Arrow.Body
+        -> Length
+        -> Gt(1)
+        -> Or(Margin -> Product(4) -> Sum(Arrow -> Linear -> Length) -> Gt(100)) -> (
+        * False { Arrow -> Linear -> Founded }
+        * True {
+            `({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear} {{\n{
+                Arrow.Body -> Lined(Margin -> Sum(1) -> Margin)
+            }{Margin -> Pad(Shift(0))}}}`
+        }
+    )
+}
+
+Arguments * Margin * Type => Founded {
+    Arguments -> Length -> Eq(1) -> (
+        * False { Arguments -> Summoned(Margin * Type) -> Founded }
+        * True {
+            Arguments -> First -> (
+                * None { Arguments -> Summoned(Margin * Type) -> Founded }
+                * Some<Expr> {
+                    Expr.Steps -> Length -> Eq(0) -> (
+                        * False { Arguments -> Summoned(Margin * Type) -> Founded }
+                        * True {
+                            Expr.Operand -> (
+                                * Array { `{Type -> Linear}({Expr.Operand -> Linear})` }
+                                * Arrow { Arguments -> Summoned(Margin * Type) -> Founded }
+                                * Call { Arguments -> Summoned(Margin * Type) -> Founded }
+                                * Decimal { Arguments -> Summoned(Margin * Type) -> Founded }
+                                * Markup {
+                                    `{Type -> Linear}({
+                                        Markup
+                                            -> Pieces
+                                            -> Inked(
+                                                Margin
+                                                * Margin
+                                                    -> Product(4)
+                                                    -> Sum(Type -> Linear -> Length)
+                                                    -> Sum(1)
+                                                    -> Column
+                                                * Margin
+                                                    -> Product(4)
+                                                    -> Indented
+                                            )
+                                    })`
+                                }
+                                * Number { Arguments -> Summoned(Margin * Type) -> Founded }
+                                * Object { `{Type -> Linear}({Expr.Operand -> Linear})` }
+                                * Quoted { Arguments -> Summoned(Margin * Type) -> Founded }
+                                * Template {
+                                    `{Type -> Linear}(\`{
+                                        Template
+                                            -> Pieces
+                                            -> Inked(
+                                                Margin
+                                                * Margin
+                                                    -> Product(4)
+                                                    -> Sum(Type -> Linear -> Length)
+                                                    -> Sum(2)
+                                                    -> Column
+                                                * Margin
+                                                    -> Product(4)
+                                                    -> Indented
+                                            )
+                                    }\`)`
+                                }
+                                * Word { Arguments -> Summoned(Margin * Type) -> Founded }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Expr * Margin => Founded {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False {
+            Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Gt(100) -> (
+                * False { Expr -> Linear -> Founded }
+                * True {
+                    `{
+                        Expr.Operand
+                            -> Expr(
+                                Expr.Steps
+                                    -> Take(Expr.Steps -> Length -> Difference(1))
+                                    -> Steps
+                            )
+                            -> Typeset(Margin)
+                    }{Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> Steps -> Linear}`
+                }
+            )
+        }
+        * True { Expr.Operand -> Founded(Margin) }
+    )
+}
+
+Operand * Margin => Founded {
+    Operand -> (
+        * Array { Operand -> Linear -> Founded }
+        * Arrow { Arrow -> Founded(Margin) }
+        * Call { Call.Arguments -> Founded(Margin * Call.Type) }
+        * Decimal { Operand -> Linear -> Founded }
+        * Markup {
+            Markup
+                -> Pieces
+                -> Inked(Margin * Margin -> Product(4) -> Column * Margin -> Product(4) -> Indented)
+                -> Founded
+        }
+        * Number { Operand -> Linear -> Founded }
+        * Object { Operand -> Linear -> Founded }
+        * Quoted { Operand -> Linear -> Founded }
+        * Template {
+            `\`{
+                Template
+                    -> Pieces
+                    -> Inked(
+                        Margin
+                        * Margin
+                            -> Product(4)
+                            -> Sum(1)
+                            -> Column
+                        * Margin
+                            -> Product(4)
+                            -> Indented
+                    )
+            }\``
+        }
+        * Word { Operand -> Linear -> Founded }
+    )
+}
+
+Text * Column => Further {
+    Text -> Torn(Text -> Length -> Seek) -> (
+        * None { Column -> Sum(Text -> Length) -> Further }
+        * Some<String> { String -> Length -> Further }
+    )
+}
+
+Arrow => Headed {
+    Arrow.Parameters
+        -> Length
+        -> Gt(0)
+        -> Or(
+            Arrow.Inputs -> First -> (
+                * None => Bool { False() }
+                * Some<Type> => Bool { Type.Types -> Length -> Gt(0) }
+            )
+        ) -> (
+        * False {
+            Arrow.Inputs -> Length -> Eq(0) -> (
+                * False {
+                    `{Arrow.Inputs -> Names -> Linear(Separator(" * "))} => {Arrow.Type -> Linear}`
+                }
+                * True { `Unit => {Arrow.Type -> Linear}` }
+            )
+        }
+        * True {
+            `{
+                Arrow.Parameters -> Length -> Eq(0) -> (
+                    * False => Headed { `<{Arrow.Parameters -> Linear}>` }
+                    * True => Headed { "" }
+                )
+            }({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear}`
+        }
+    )
+}
+
+Pipes = Int
+
+Prior = Int
+
+Reach = Int
+
+Rested = Int
+
+Rowed = String
+
+Seek = Int
+
+Shift = Int
+
+Spanned = String
+
+Stacked = String
+
+Stated = String
+
+Stiff = Bool
+
+Summoned = String
+
+Tined = String
+
+Titled = String
+
+Torn = Option<String>
+
+Trailed = String
+
+Typeset = String
+
+Line * Seek => Indentation {
+    Line -> ByteAt(Seek) -> (
+        * None { Seek -> Difference(1) -> Indentation }
+        * Some<Byte> {
+            Byte -> Eq(32) -> (
+                * False { Seek -> Difference(1) -> Indentation }
+                * True { Line -> Indentation(Seek -> Sum(1) -> Seek) }
+            )
+        }
+    )
+}
+
+Pieces * Column * Indented * Margin => Inked {
+    Pieces -> First -> (
+        * None { "" }
+        * Some<Piece> {
+            Piece -> (
+                * Hole {
+                    Hole.Expr
+                        -> Atomic
+                        -> Bool
+                        -> Or(Column -> Sum(Hole.Expr -> Linear -> Length) -> Lt(99)) -> (
+                        * False {
+                            `{{\n{Indented -> Rested(Margin) -> Margin -> Pad(Shift(1))}{
+                                Hole.Expr -> Typeset(Indented -> Rested(Margin) -> Sum(1) -> Margin)
+                            }\n{Indented -> Rested(Margin) -> Margin -> Pad(Shift(0))}}}{
+                                Pieces
+                                    -> Skip(1)
+                                    -> Pieces
+                                    -> Inked(
+                                        Margin
+                                        * Indented
+                                            -> Rested(Margin)
+                                            -> Product(4)
+                                            -> Sum(1)
+                                            -> Column
+                                        * Indented
+                                            -> Rested(Margin)
+                                            -> Product(4)
+                                            -> Indented
+                                    )
+                            }`
+                        }
+                        * True {
+                            `{{{Hole.Expr -> Linear}}}{
+                                Pieces
+                                    -> Skip(1)
+                                    -> Pieces
+                                    -> Inked(
+                                        Indented
+                                        * Margin
+                                        * Column
+                                            -> Sum(Hole.Expr -> Linear -> Length)
+                                            -> Sum(2)
+                                            -> Column
+                                    )
+                            }`
+                        }
+                    )
+                }
+                * Text {
+                    `{Text}{
+                        Pieces
+                            -> Skip(1)
+                            -> Pieces
+                            -> Inked(
+                                Margin
+                                * Text
+                                    -> Further(Column)
+                                    -> Column
+                                * Text
+                                    -> Deepened(Indented)
+                                    -> Indented
+                            )
+                    }`
+                }
+            )
+        }
+    )
+}
+
+Arguments => Linear {
+    Arguments -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            Arguments -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Expr -> Linear} * {Arguments -> Skip(1) -> Arguments -> Linear}` }
+                * True { Expr -> Linear }
+            )
+        }
+    )
+}
+
+Arm => Linear {
+    `{Arm.Patterns -> Linear}{Arm.Returned -> Linear} {{ {Arm.Body -> Linear} }}`
+}
+
+Arrow => Linear {
+    `({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear} {{ {
+        Arrow.Body -> Linear
+    } }}`
+}
+
+Body => Linear {
+    Body -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            Body -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Expr -> Linear} {Body -> Skip(1) -> Body -> Linear}` }
+                * True { Expr -> Linear }
+            )
+        }
+    )
+}
+
+Datum => Linear {
+    Datum -> (
+        * Array { `[{Array -> Linear}]` }
+        * Hole { Hole.Expr -> Linear }
+        * Keyword { `{Keyword}` }
+        * Negative { `-{Negative.Expr -> Linear}` }
+        * Object { `{{{Object -> Linear}}}` }
+    )
+}
+
+Array => Linear {
+    Array -> First -> (
+        * None { "" }
+        * Some<Datum> {
+            Array -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Datum -> Linear},{Array -> Skip(1) -> Array -> Linear}` }
+                * True { Datum -> Linear }
+            )
+        }
+    )
+}
+
+Expr => Linear {
+    `{Expr.Operand -> Linear}{Expr.Steps -> Linear}`
+}
+
+Member => Linear {
+    `"{Member.Label}":{Member.Datum -> Linear}`
+}
+
+Names * Separator => Linear {
+    Names -> First -> (
+        * None { "" }
+        * Some<Type> {
+            Names -> Skip(1) -> Length -> Eq(0) -> (
+                * False {
+                    `{Type -> Linear}{Separator}{Names -> Skip(1) -> Names -> Linear(Separator)}`
+                }
+                * True { Type -> Linear }
+            )
+        }
+    )
+}
+
+Object => Linear {
+    Object -> First -> (
+        * None { "" }
+        * Some<Member> {
+            Object -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Member -> Linear},{Object -> Skip(1) -> Object -> Linear}` }
+                * True { Member -> Linear }
+            )
+        }
+    )
+}
+
+Operand => Linear {
+    Operand -> (
+        * Array { `[{Array -> Linear}]` }
+        * Arrow { Arrow -> Linear }
+        * Call { `{Call.Type -> Linear}({Call.Arguments -> Linear})` }
+        * Decimal { `{Decimal}` }
+        * Markup { Markup -> Pieces -> Linear }
+        * Number { `{Number}` }
+        * Object { `{{{Object -> Linear}}}` }
+        * Quoted { `"{Quoted}"` }
+        * Template { `\`{Template -> Pieces -> Linear}\`` }
+        * Word { `{Word}` }
+    )
+}
+
+Parameter => Linear {
+    Parameter.Bound -> (
+        * None { `{Parameter.Named}` }
+        * Some<Type> { `{Parameter.Named}: {Type -> Linear}` }
+    )
+}
+
+Parameters => Linear {
+    Parameters -> First -> (
+        * None { "" }
+        * Some<Parameter> {
+            Parameters -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Parameter -> Linear}, {Parameters -> Skip(1) -> Parameters -> Linear}` }
+                * True { Parameter -> Linear }
+            )
+        }
+    )
+}
+
+Pattern => Linear {
+    Pattern -> (
+        * Number { `{Number}` }
+        * Quoted { `"{Quoted}"` }
+        * Variant { Variant.Type -> Linear }
+    )
+}
+
+Patterns => Linear {
+    Patterns -> First -> (
+        * None { "" }
+        * Some<Pattern> {
+            Patterns -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Pattern -> Linear} + {Patterns -> Skip(1) -> Patterns -> Linear}` }
+                * True { Pattern -> Linear }
+            )
+        }
+    )
+}
+
+Pieces => Linear {
+    Pieces -> First -> (
+        * None { "" }
+        * Some<Piece> {
+            `{
+                Piece -> (
+                    * Hole => Linear { `{{{Hole.Expr -> Linear}}}` }
+                    * Text => Linear { `{Text}` }
+                )
+            }{Pieces -> Skip(1) -> Pieces -> Linear}`
+        }
+    )
+}
+
+Returned => Linear {
+    Returned -> (
+        * None { "" }
+        * Some<Type> { ` => {Type -> Linear}` }
+    )
+}
+
+Step => Linear {
+    Step -> (
+        * Call {
+            Call.Arguments -> Length -> Eq(0) -> (
+                * False { ` -> {Call.Type -> Linear}({Call.Arguments -> Linear})` }
+                * True { ` -> {Call.Type -> Linear}` }
+            )
+        }
+        * Field { `.{Field}` }
+        * Match { ` -> ({Match -> Arms -> Linear})` }
+        * Method { `.{Method.Named}({Method.Arguments -> Linear})` }
+        * Try { "?" }
+    )
+}
+
+Arms => Linear {
+    Arms -> First -> (
+        * None { "" }
+        * Some<Arm> { ` * {Arm -> Linear}{Arms -> Skip(1) -> Arms -> Linear}` }
+    )
+}
+
+Steps => Linear {
+    Steps -> First -> (
+        * None { "" }
+        * Some<Step> { `{Step -> Linear}{Steps -> Skip(1) -> Steps -> Linear}` }
+    )
+}
+
+Type => Linear {
+    `{Type.Named -> Stem -> String}{
+        Type.Types -> Length -> Eq(0) -> (
+            * False => Linear { `<{Type.Types -> Names -> Linear(Separator(", "))}>` }
+            * True => Linear { "" }
+        )
+    }{Type.Exponent -> Eq(1) -> ( * False => Linear { `^{Type.Exponent}` } * True => Linear { "" })}`
+}
+
+Body * Margin => Lined {
+    Body -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            `{Margin -> Pad(Shift(0))}{Expr -> Typeset(Margin)}\n{
+                Body
+                    -> Skip(1)
+                    -> Body
+                    -> Lined(Margin)
+            }`
+        }
+    )
+}
+
+Margin * Shift => Pad {
+    "                                                                                                    "
+        -> Substring(From(1) * Margin -> Sum(Shift) -> Product(4) -> To)
+}
+
+Arguments * Column * Margin => Passed {
+    Column -> Sum(Arguments -> Linear -> Length) -> Lt(100) -> Or(Arguments -> Stiff -> Bool) -> (
+        * False { Arguments -> Fanned(Margin) -> Passed }
+        * True { Arguments -> Linear -> Passed }
+    )
+}
+
+Steps => Pipes {
+    Steps
+        -> Filter(
+            (Step) => Bool {
+                Step -> (
+                    * Call { True() }
+                    * Field { False() }
+                    * Match { False() }
+                    * Method { True() }
+                    * Try { False() }
+                )
+            }
+        )
+        -> Length
+        -> Pipes
+}
+
+Steps => Prior {
+    Steps -> First -> (
+        * None { 0 }
+        * Some<Step> {
+            Step -> (
+                * Call { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+                * Field { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+                * Match { 0 }
+                * Method { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+                * Try { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+            )
+        }
+    )
+}
+
+Expr => Reach {
+    Expr.Steps -> Reach
+}
+
+Steps => Reach {
+    Steps
+        -> Skip(
+            Steps -> Length -> Difference(1) -> Gt(0) -> (
+                * False => Int { 0 }
+                * True => Int { Steps -> Length -> Difference(1) }
+            )
+        )
+        -> First -> (
+        * None { 0 }
+        * Some<Step> {
+            Step -> (
+                * Call { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
+                * Field { Steps -> Length -> Reach }
+                * Match { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
+                * Method { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
+                * Try { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
+            )
+        }
+    )
+}
+
+Indented * Margin => Rested {
+    Indented -> Quotient(4) -> Gt(Margin) -> (
+        * False { Margin -> Rested }
+        * True { Indented -> Quotient(4) -> Rested }
+    )
+}
+
+Arms * Margin => Rowed {
+    Arms -> First -> (
+        * None { "" }
+        * Some<Arm> {
+            `{Margin -> Pad(Shift(1))}* {Arm -> Armed(Margin -> Sum(1) -> Margin)}\n{
+                Arms
+                    -> Skip(1)
+                    -> Arms
+                    -> Rowed(Margin)
+            }`
+        }
+    )
+}
+
+Expr * Margin => Spanned {
+    Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Length -> Eq(0) -> (
+        * False {
+            Expr.Steps
+                -> Skip(Expr -> Reach)
+                -> Steps
+                -> Prior
+                -> Eq(Expr.Steps -> Skip(Expr -> Reach) -> Length) -> (
+                * False {
+                    `{
+                        Expr.Operand
+                            -> Expr(
+                                Expr.Steps
+                                    -> Take(
+                                        Expr
+                                            -> Reach
+                                            -> Sum(
+                                                Expr.Steps
+                                                    -> Skip(Expr -> Reach)
+                                                    -> Steps
+                                                    -> Prior
+                                            )
+                                    )
+                                    -> Steps
+                            )
+                            -> Ahead(Margin)
+                    }{
+                        Expr.Steps
+                            -> Skip(
+                                Expr
+                                    -> Reach
+                                    -> Sum(Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Prior)
+                            )
+                            -> Steps
+                            -> Trailed(Margin)
+                    }`
+                }
+                * True { Expr -> Broken(Margin) -> Spanned }
+            )
+        }
+        * True { Expr -> Founded(Margin) -> Spanned }
+    )
+}
+
+Steps * Margin => Stacked {
+    Steps -> First -> (
+        * None { "" }
+        * Some<Step> {
+            `{
+                Step -> (
+                    * Call => Stacked {
+                        Call.Arguments -> Length -> Eq(0) -> (
+                            * False {
+                                `\n{Margin -> Pad(Shift(1))}-> {Call.Type -> Linear}({
+                                    Call.Arguments
+                                        -> Passed(
+                                            Margin
+                                                -> Sum(1)
+                                                -> Margin
+                                            * Margin
+                                                -> Product(4)
+                                                -> Sum(Call.Type -> Linear -> Length)
+                                                -> Sum(8)
+                                                -> Column
+                                        )
+                                })`
+                            }
+                            * True { `\n{Margin -> Pad(Shift(1))}-> {Call.Type -> Linear}` }
+                        )
+                    }
+                    * Field => Stacked { Step -> Linear -> Stacked }
+                    * Match => Stacked {
+                        `\n{Margin -> Pad(Shift(1))}-> {
+                            Match
+                                -> Arms
+                                -> Blocked(Margin -> Sum(1) -> Margin)
+                        }`
+                    }
+                    * Method => Stacked {
+                        `\n{Margin -> Pad(Shift(1))}.{Method.Named}({
+                            Method.Arguments
+                                -> Passed(
+                                    Margin
+                                        -> Sum(1)
+                                        -> Margin
+                                    * Margin
+                                        -> Product(4)
+                                        -> Sum(Method.Named -> Length)
+                                        -> Sum(6)
+                                        -> Column
+                                )
+                        })`
+                    }
+                    * Try => Stacked { "?" }
+                )
+            }{Steps -> Skip(1) -> Steps -> Stacked(Margin)}`
+        }
+    )
+}
+
+Item => Stated {
+    Item -> (
+        * Arrow { `{Arrow -> Headed} {{\n{Arrow.Body -> Lined(Margin(1))}}}` }
+        * Import { `{Import.Names -> Names -> Linear(Separator(" * "))} <- {Import.Path}` }
+        * Signature {
+            `{Signature.Named -> Titled} = ({Signature.Inputs -> Names -> Linear(Separator(" * "))}) => {
+                Signature.Type -> Linear
+            }`
+        }
+        * Typedef {
+            Typedef.Shape -> (
+                * Factors {
+                    Factors
+                        -> Length
+                        -> Gt(1)
+                        -> And(
+                            Typedef.Type
+                                -> Linear
+                                -> Length
+                                -> Sum(Factors -> Names -> Linear(Separator(" * ")) -> Length)
+                                -> Gt(97)
+                        ) -> (
+                        * False {
+                            `{Typedef.Type -> Linear} = {
+                                Factors
+                                    -> Names
+                                    -> Linear(Separator(" * "))
+                            }`
+                        }
+                        * True {
+                            `{Typedef.Type -> Linear} = {
+                                Factors
+                                    -> Names
+                                    -> Linear(Separator("\n  * "))
+                            }`
+                        }
+                    )
+                }
+                * Variants {
+                    Variants
+                        -> Length
+                        -> Gt(2)
+                        -> Or(
+                            Typedef.Type
+                                -> Linear
+                                -> Length
+                                -> Sum(Variants -> Names -> Linear(Separator(" + ")) -> Length)
+                                -> Gt(97)
+                        ) -> (
+                        * False {
+                            `{Typedef.Type -> Linear} = {
+                                Variants
+                                    -> Names
+                                    -> Linear(Separator(" + "))
+                            }`
+                        }
+                        * True {
+                            `{Typedef.Type -> Linear} = {
+                                Variants
+                                    -> Names
+                                    -> Linear(Separator("\n  + "))
+                            }`
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Arguments => Stiff {
+    Arguments -> Length -> Eq(1) -> (
+        * False { False() -> Stiff }
+        * True {
+            Arguments -> First -> (
+                * None { False() -> Stiff }
+                * Some<Expr> {
+                    Expr.Steps -> Length -> Eq(0) -> (
+                        * False { False() -> Stiff }
+                        * True {
+                            Expr.Operand -> (
+                                * Array { False() -> Stiff }
+                                * Arrow { False() -> Stiff }
+                                * Call { False() -> Stiff }
+                                * Decimal { True() -> Stiff }
+                                * Markup { False() -> Stiff }
+                                * Number { True() -> Stiff }
+                                * Object { False() -> Stiff }
+                                * Quoted { True() -> Stiff }
+                                * Template { False() -> Stiff }
+                                * Word { True() -> Stiff }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Arguments * Margin * Type => Summoned {
+    Arguments
+        -> Length
+        -> Eq(0)
+        -> Or(
+            Margin
+                -> Product(4)
+                -> Sum(Arguments -> Linear -> Length -> Sum(Type -> Linear -> Length) -> Sum(2))
+                -> Lt(101)
+        )
+        -> Or(Arguments -> Stiff -> Bool) -> (
+        * False { `{Type -> Linear}({Arguments -> Fanned(Margin)})` }
+        * True { `{Type -> Linear}({Arguments -> Linear})` }
+    )
+}
+
+Arguments * Margin => Tined {
+    Arguments -> First -> (
+        * None { "" }
+        * Some<Expr> {
+            `{Margin -> Pad(Shift(1))}* {Expr -> Typeset(Margin -> Sum(1) -> Margin)}\n{
+                Arguments
+                    -> Skip(1)
+                    -> Arguments
+                    -> Tined(Margin)
+            }`
+        }
+    )
+}
+
+Named => Titled {
+    Named -> Actuals -> Length -> Eq(0) -> (
+        * False { `{Named -> Stem -> String}<{Named -> Actuals -> Titled}>` }
+        * True { `{Named}` }
+    )
+}
+
+Actuals => Titled {
+    Actuals -> First -> (
+        * None { "" }
+        * Some<Named> {
+            Actuals -> Skip(1) -> Length -> Eq(0) -> (
+                * False { `{Named -> Titled}, {Actuals -> Skip(1) -> Actuals -> Titled}` }
+                * True { Named -> Titled }
+            )
+        }
+    )
+}
+
+Text * Seek => Torn {
+    Seek -> Eq(0) -> (
+        * False {
+            Text -> ByteAt(Seek) -> (
+                * None { None() }
+                * Some<Byte> {
+                    Byte -> Eq(10) -> (
+                        * False { Text -> Torn(Seek -> Difference(1) -> Seek) }
+                        * True {
+                            Text
+                                -> Substring(Seek -> Sum(1) -> From * Text -> Length -> To)
+                                -> Some
+                        }
+                    )
+                }
+            )
+        }
+        * True { None() }
+    )
+}
+
+Steps * Margin => Trailed {
+    Steps -> First -> (
+        * None { "" }
+        * Some<Step> {
+            `{
+                Step -> (
+                    * Call => Trailed { Step -> Linear -> Trailed }
+                    * Field => Trailed { Step -> Linear -> Trailed }
+                    * Match => Trailed { ` -> {Match -> Arms -> Blocked(Margin)}` }
+                    * Method => Trailed { Step -> Linear -> Trailed }
+                    * Try => Trailed { "?" }
+                )
+            }{Steps -> Skip(1) -> Steps -> Trailed(Margin)}`
+        }
+    )
+}
+
+Expr * Margin => Typeset {
+    Expr.Steps
+        -> Skip(Expr -> Reach)
+        -> Steps
+        -> Forks
+        -> Gt(0)
+        -> Or(Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Pipes -> Gt(1)) -> (
+        * False {
+            Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Gt(100) -> (
+                * False { Expr -> Linear -> Typeset }
+                * True { Expr -> Spanned(Margin) -> Typeset }
+            )
+        }
+        * True { Expr -> Spanned(Margin) -> Typeset }
+    )
+}
+
+Items => Typeset {
+    Items -> Formatted(True() -> Importing) -> (
+        * "" { "" }
+        * String {
+            String -> ByteAt(1) -> (
+                * None { String -> Typeset }
+                * Some<Byte> {
+                    Byte -> Eq(10) -> (
+                        * False { String -> Typeset }
+                        * True { String -> Substring(From(2) * String -> Length -> To) -> Typeset }
+                    )
+                }
+            )
+        }
+    )
+}

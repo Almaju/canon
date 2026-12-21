@@ -53,8 +53,8 @@ Unit => InstanceSubstitutesTheBody {
                                 ) -> (
                                 * None { Err("none") }
                                 * Some<Arrow> {
-                                    Arrow -> Item -> Rendered -> (
-                                        * "Unit => Bag < Int > { Nil ( ) -> One ( Int ) } " { Ok() }
+                                    List(Arrow -> Item) -> Items -> Typeset -> (
+                                        * "Unit => Bag<Int> {\n    Nil() -> One(Int)\n}\n" { Ok() }
                                         * String { String -> Err }
                                     )
                                 }
