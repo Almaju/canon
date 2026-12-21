@@ -201,7 +201,7 @@ fn hrefs(html: &str) -> Vec<String> {
     html.split("href=\"")
         .skip(1)
         .filter_map(|rest| rest.split('"').next())
-        .filter(|h| !h.starts_with("http") && !h.starts_with('#'))
+        .filter(|h| !h.starts_with("http") && !h.starts_with("data:") && !h.starts_with('#'))
         .map(|h| h.split('#').next().unwrap_or(h).to_string())
         .collect()
 }
