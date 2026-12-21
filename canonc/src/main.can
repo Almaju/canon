@@ -1,7 +1,7 @@
 Unit => Program {
     Args()
         -> At(1)
-        -> Required("usage: canonc <file.can> [format]")?
+        -> Required("usage: canonc <file.can> [check|format]")?
         -> Path
         -> File
         -> Read?

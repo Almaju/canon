@@ -1,0 +1,352 @@
+Camel = String
+
+Canonical = String
+
+Claims = Spellings
+
+Clashed = String
+
+Cries = Spellings
+
+Faults = String
+
+Flaws = String
+
+Made = String
+
+Moniker = String
+
+Namesakes = List<String>
+
+Noticed = List<String>
+
+Opener = String
+
+Others = Inputs
+
+Redefined = String
+
+Selves = Inputs
+
+Shouted = Spellings
+
+Spelling = String
+
+Spellings = List<Spelling>
+
+Spotted = Noticed
+
+Strays = String
+
+Typedefs = List<Typedef>
+
+Verdict = String
+
+Typedef => Camel {
+    Typedef.Type.Named -> String -> ByteAt(1) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> Lt(97) -> (
+                * False {
+                    Byte -> Lt(123) -> (
+                        * False { "" }
+                        * True {
+                            `camelCase names are not allowed: types are PascalCase — rename \`{
+                                Typedef.Type.Named -> Stem
+                            }\`\n`
+                        }
+                    )
+                }
+                * True { "" }
+            )
+        }
+    )
+}
+
+Typedef => Canonical {
+    `{Typedef.Type -> Linear} = {
+        Typedef.Shape -> (
+            * Factors => Linear { Factors -> Names -> Linear(Separator(" * ")) }
+            * Variants => Linear { Variants -> Names -> Linear(Separator(" + ")) }
+        )
+    }`
+}
+
+Arrow => Claims {
+    Arrow.Type -> Heft -> String -> (
+        * "Program" + "Unit" { List() -> Spellings }
+        * "Response" { List(Spelling("duplicate function `Response`")) }
+        * String {
+            List(Spelling(`duplicate constructor: \`{String}\` already has {Arrow -> Opener}`))
+        }
+    )
+}
+
+Typedef * Typedefs => Clashed {
+    Typedefs -> Namesakes(Typedef.Type.Named -> Stem -> String -> Moniker) -> First -> (
+        * None { "" }
+        * Some<String> {
+            String -> Eq(Typedef -> Canonical) -> (
+                * False { `duplicate type definition \`{Typedef.Type.Named -> Stem}\`\n` }
+                * True { "" }
+            )
+        }
+    )
+}
+
+Patterns => Cries {
+    Patterns
+        -> Folded(
+            List() -> Spellings
+            * (Pattern * Spellings) => Spellings {
+                Pattern -> (
+                    * Number {
+                        Spellings
+                            -> Append(Spelling(`duplicate literal arm \`{Number}\` in dispatch`))
+                    }
+                    * Quoted {
+                        Spellings
+                            -> Append(Spelling(`duplicate literal arm \`"{Quoted}"\` in dispatch`))
+                    }
+                    * Variant { Spellings }
+                )
+            }
+        )
+}
+
+Noticed * Spellings => Faults {
+    Spellings -> First -> (
+        * None { "" }
+        * Some<Spelling> {
+            `{
+                Noticed -> Spotted(Spelling) -> Length -> Eq(0) -> (
+                    * False => String { `{Spelling}\n` }
+                    * True => String { "" }
+                )
+            }{Spellings -> Skip(1) -> Spellings -> Faults(Noticed -> Append(Spelling -> String))}`
+        }
+    )
+}
+
+Typedef => Flaws {
+    `{Typedef -> Camel}{
+        Typedef.Type.Types
+            -> List((Type) => Spelling { `duplicate type parameter \`{Type.Named -> Stem}\`` })
+            -> Spellings
+            -> Faults(List() -> Noticed)
+    }`
+}
+
+Type => Made {
+    Type.Named -> Stem -> String -> (
+        * "Future" + "Option" + "Result" {
+            Type.Types -> First -> (
+                * None { Type -> Linear }
+                * Some<Type> { Type -> Made }
+            )
+        }
+        * String { Type -> Linear }
+    )
+}
+
+Moniker * Typedefs => Namesakes {
+    Typedefs
+        -> Filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> Eq(Moniker) })
+        -> List((Typedef) => String { Typedef -> Canonical })
+}
+
+Arrow => Opener {
+    Arrow.Inputs -> First -> (
+        * None { "a zero-argument constructor" }
+        * Some<Type> {
+            Arrow.Inputs -> Length -> (
+                * 1 {
+                    Type -> Linear -> Eq("Unit") -> (
+                        * False { Type -> Opener }
+                        * True { "a zero-argument constructor" }
+                    )
+                }
+                * 2 {
+                    Arrow.Type -> Made -> Selves(Arrow.Inputs) -> Length -> Eq(1) -> (
+                        * False { Type -> Opener }
+                        * True {
+                            Arrow.Type -> Made -> Others(Arrow.Inputs) -> First -> (
+                                * None { Type -> Opener }
+                                * Some<Type> {
+                                    `a constructor whose first input is \`{Type.Named -> Stem}\``
+                                }
+                            )
+                        }
+                    )
+                }
+                * Int { Type -> Opener }
+            )
+        }
+    )
+}
+
+Type => Opener {
+    Type.Exponent -> Eq(1) -> (
+        * False { `a constructor whose first input is \`{Type.Named -> Stem}\`` }
+        * True { `a constructor whose first input is \`{Type -> Linear}\`` }
+    )
+}
+
+Inputs * Made => Others {
+    Inputs
+        -> Filter(
+            (Type) => Bool {
+                Type -> Linear -> Eq(Made) -> (
+                    * False { True() }
+                    * True { False() }
+                )
+            }
+        )
+}
+
+Typedefs => Redefined {
+    Typedefs
+        -> Folded("" * (String * Typedef) => String { `{String}{Typedef -> Clashed(Typedefs)}` })
+}
+
+Inputs * Made => Selves {
+    Inputs -> Filter((Type) => Bool { Type -> Linear -> Eq(Made) })
+}
+
+Arms => Shouted {
+    Arms
+        -> Folded(
+            List() -> Spellings
+            * (Arm * Spellings) => Spellings { Spellings -> Joined(Arm.Patterns -> Cries) }
+        )
+}
+
+Noticed * Spelling => Spotted {
+    Noticed -> Filter((String) => Bool { String -> Eq(Spelling) })
+}
+
+Arm => Strays {
+    Arm.Body -> Strays
+}
+
+Body => Strays {
+    Body -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+}
+
+Datum => Strays {
+    Datum -> (
+        * Array { Array -> Folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
+        * Hole { Hole.Expr -> Strays }
+        * Keyword { "" }
+        * Negative { Negative.Expr -> Strays }
+        * Object {
+            Object
+                -> Folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
+        }
+    )
+}
+
+Expr => Strays {
+    `{Expr.Operand -> Strays}{
+        Expr.Steps -> Folded("" * (Step * String) => String { `{String}{Step -> Strays}` })
+    }`
+}
+
+Operand => Strays {
+    Operand -> (
+        * Array { Array -> Folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
+        * Arrow { Arrow.Body -> Strays }
+        * Call {
+            Call.Arguments -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+        }
+        * Decimal { "" }
+        * Markup { Markup -> Pieces -> Strays }
+        * Number { "" }
+        * Object {
+            Object
+                -> Folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
+        }
+        * Quoted { "" }
+        * Template { Template -> Pieces -> Strays }
+        * Word { "" }
+    )
+}
+
+Pieces => Strays {
+    Pieces
+        -> Folded(
+            ""
+            * (Piece * String) => String {
+                Piece -> (
+                    * Hole { `{String}{Hole.Expr -> Strays}` }
+                    * Text { String }
+                )
+            }
+        )
+}
+
+Step => Strays {
+    Step -> (
+        * Call {
+            Call.Arguments -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+        }
+        * Field { "" }
+        * Match {
+            `{Match -> Arms -> Shouted -> Spellings -> Faults(List() -> Noticed)}{
+                Match
+                    -> Arms
+                    -> Folded("" * (Arm * String) => String { `{String}{Arm -> Strays}` })
+            }`
+        }
+        * Method {
+            Method.Arguments
+                -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+        }
+        * Try { "" }
+    )
+}
+
+Items => Verdict {
+    `{
+        Items
+            -> Folded(
+                List() -> Typedefs
+                * (Item * Typedefs) => Typedefs {
+                    Item -> (
+                        * Arrow { Typedefs }
+                        * Import { Typedefs }
+                        * Signature { Typedefs }
+                        * Typedef { Typedefs -> Append(Typedef) }
+                    )
+                }
+            )
+            -> Redefined
+    }{
+        Items
+            -> Folded(
+                List() -> Spellings
+                * (Item * Spellings) => Spellings {
+                    Item -> (
+                        * Arrow { Spellings -> Joined(Arrow -> Claims) }
+                        * Import { Spellings }
+                        * Signature { Spellings }
+                        * Typedef { Spellings }
+                    )
+                }
+            )
+            -> Faults(List() -> Noticed)
+    }{
+        Items
+            -> Folded(
+                ""
+                * (Item * String) => String {
+                    Item -> (
+                        * Arrow { `{String}{Arrow.Body -> Strays}` }
+                        * Import { String }
+                        * Signature { String }
+                        * Typedef { `{String}{Typedef -> Flaws}` }
+                    )
+                }
+            )
+    }`
+}
