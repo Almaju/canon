@@ -36,6 +36,8 @@ package canon:palette {
 
     name: func(shade: shade) -> string;
 
+    names: func(swatches: list<swatch>) -> list<string>;
+
     paint-from-name: func(name: string) -> paint;
 
     shade-from-name: func(name: string) -> result<shade, string>;
