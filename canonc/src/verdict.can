@@ -6,13 +6,31 @@ Claims = Spellings
 
 Clashed = String
 
+Closure = Noticed
+
 Cries = Spellings
+
+Dead = String
+
+Declarations = Typedefs
 
 Faults = String
 
+Findings = String
+
 Flaws = String
 
+Fresh = List<String>
+
+Link = Mentions * Sources
+
+Links = List<Link>
+
+Lit = Sources
+
 Made = String
+
+Mentions = Spellings
 
 Moniker = String
 
@@ -21,26 +39,6 @@ Namesakes = List<String>
 Noticed = List<String>
 
 Opener = String
-
-Others = Inputs
-
-Redefined = String
-
-Selves = Inputs
-
-Shouted = Spellings
-
-Spelling = String
-
-Spellings = List<Spelling>
-
-Spotted = Noticed
-
-Strays = String
-
-Typedefs = List<Typedef>
-
-Verdict = String
 
 Typedef => Camel {
     Typedef.Type.Named -> String -> ByteAt(1) -> (
@@ -94,6 +92,13 @@ Typedef * Typedefs => Clashed {
     )
 }
 
+Links * Noticed => Closure {
+    Links -> Fresh(Noticed) -> Length -> Eq(0) -> (
+        * False { Links -> Closure(Noticed -> Joined(Links -> Fresh(Noticed))) }
+        * True { Noticed }
+    )
+}
+
 Patterns => Cries {
     Patterns
         -> Folded(
@@ -114,6 +119,40 @@ Patterns => Cries {
         )
 }
 
+Noticed * Owners => Dead {
+    Owners -> First -> (
+        * None { "" }
+        * Some<Spelling> {
+            Noticed -> Spotted(Spelling) -> Length -> Eq(0) -> (
+                * False { Owners -> Skip(1) -> Owners -> Dead(Noticed) }
+                * True {
+                    `\`{Spelling}\` is never used: dead code is not allowed to accumulate; delete it or wire it into the program\n{
+                        Owners
+                            -> Skip(1)
+                            -> Owners
+                            -> Dead(Noticed -> Append(Spelling -> String))
+                    }`
+                }
+            )
+        }
+    )
+}
+
+Items => Declarations {
+    Items
+        -> Folded(
+            List() -> Typedefs
+            * (Item * Typedefs) => Typedefs {
+                Item -> (
+                    * Arrow { Typedefs }
+                    * Import { Typedefs }
+                    * Signature { Typedefs }
+                    * Typedef { Typedefs -> Append(Typedef) }
+                )
+            }
+        )
+}
+
 Noticed * Spellings => Faults {
     Spellings -> First -> (
         * None { "" }
@@ -128,6 +167,46 @@ Noticed * Spellings => Faults {
     )
 }
 
+Items => Findings {
+    `{Items -> Declarations -> Redefined}{
+        Items
+            -> Folded(
+                List() -> Spellings
+                * (Item * Spellings) => Spellings {
+                    Item -> (
+                        * Arrow { Spellings -> Joined(Arrow -> Claims) }
+                        * Import { Spellings }
+                        * Signature { Spellings }
+                        * Typedef { Spellings }
+                    )
+                }
+            )
+            -> Faults(List() -> Noticed)
+    }{
+        Items
+            -> Folded(
+                ""
+                * (Item * String) => String {
+                    Item -> (
+                        * Arrow { `{String}{Arrow.Body -> Strays}` }
+                        * Import { String }
+                        * Signature { String }
+                        * Typedef { `{String}{Typedef -> Flaws}` }
+                    )
+                }
+            )
+    }{
+        Items -> Owners -> Seeds -> Length -> Eq(0) -> (
+            * False => String {
+                Items
+                    -> Owners
+                    -> Dead(Items -> Links -> Closure(Items -> Owners -> Seeds))
+            }
+            * True => String { "" }
+        )
+    }`
+}
+
 Typedef => Flaws {
     `{Typedef -> Camel}{
         Typedef.Type.Types
@@ -135,6 +214,54 @@ Typedef => Flaws {
             -> Spellings
             -> Faults(List() -> Noticed)
     }`
+}
+
+Links * Noticed => Fresh {
+    Links
+        -> Filter(
+            (Link) => Bool {
+                Noticed -> Lit(Link.Sources) -> Length -> Eq(0) -> (
+                    * False { True() }
+                    * True { False() }
+                )
+            }
+        )
+        -> Folded(
+            List() -> Spellings
+            * (Link * Spellings) => Spellings { Spellings -> Joined(Link.Mentions) }
+        )
+        -> Filter((Spelling) => Bool { Noticed -> Spotted(Spelling) -> Length -> Eq(0) })
+        -> List((Spelling) => String { Spelling -> String })
+}
+
+Items => Links {
+    Items
+        -> Folded(
+            List() -> Links
+            * (Item * Links) => Links {
+                Item -> (
+                    * Arrow {
+                        Links
+                            -> Append(Arrow -> Wires -> Link(List(`{Arrow -> Moniker}`) -> Sources))
+                    }
+                    * Import { Links }
+                    * Signature { Links }
+                    * Typedef { Links -> Joined(Typedef -> Tethers) }
+                )
+            }
+        )
+}
+
+Noticed * Sources => Lit {
+    Sources
+        -> Filter(
+            (String) => Bool {
+                Noticed -> Spotted(String -> Spelling) -> Length -> Eq(0) -> (
+                    * False { True() }
+                    * True { False() }
+                )
+            }
+        )
 }
 
 Type => Made {
@@ -146,6 +273,190 @@ Type => Made {
             )
         }
         * String { Type -> Linear }
+    )
+}
+
+Arm => Mentions {
+    Arm.Body
+        -> Folded(
+            Arm.Patterns
+                -> Folded(
+                    Arm.Returned -> (
+                        * None => Mentions { List() -> Mentions }
+                        * Some<Type> => Mentions { Type -> Mentions }
+                    )
+                    * (Mentions * Pattern) => Mentions {
+                        Pattern -> (
+                            * Number { Mentions }
+                            * Quoted { Mentions }
+                            * Variant { Mentions -> Joined(Variant.Type -> Mentions) }
+                        )
+                    }
+                )
+            * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+        )
+}
+
+Datum => Mentions {
+    Datum -> (
+        * Array {
+            Array
+                -> Folded(
+                    List() -> Mentions
+                    * (Datum * Mentions) => Mentions { Mentions -> Joined(Datum -> Mentions) }
+                )
+        }
+        * Hole { List(Spelling("Encoded")) -> Mentions -> Joined(Hole.Expr -> Mentions) }
+        * Keyword { List() -> Mentions }
+        * Negative { Negative.Expr -> Mentions }
+        * Object {
+            Object
+                -> Folded(
+                    List() -> Mentions
+                    * (Member * Mentions) => Mentions { Mentions -> Joined(Member.Datum -> Mentions) }
+                )
+        }
+    )
+}
+
+Expr => Mentions {
+    Expr.Steps
+        -> Folded(
+            Expr.Operand -> Mentions
+            * (Mentions * Step) => Mentions { Mentions -> Joined(Step -> Mentions) }
+        )
+}
+
+Operand => Mentions {
+    Operand -> (
+        * Array {
+            Array
+                -> Folded(
+                    List() -> Mentions
+                    * (Datum * Mentions) => Mentions { Mentions -> Joined(Datum -> Mentions) }
+                )
+        }
+        * Arrow { Arrow -> Wires }
+        * Call {
+            Call.Arguments
+                -> Folded(
+                    Call.Type -> Mentions
+                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                )
+        }
+        * Decimal { List() -> Mentions }
+        * Markup {
+            Markup
+                -> Pieces
+                -> Folded(
+                    List(Spelling("Escaped")) -> Mentions
+                    * (Mentions * Piece) => Mentions { Mentions -> Joined(Piece -> Mentions) }
+                )
+        }
+        * Number { List() -> Mentions }
+        * Object {
+            Object
+                -> Folded(
+                    List() -> Mentions
+                    * (Member * Mentions) => Mentions { Mentions -> Joined(Member.Datum -> Mentions) }
+                )
+        }
+        * Quoted { List() -> Mentions }
+        * Template {
+            Template
+                -> Pieces
+                -> Folded(
+                    List(Spelling("String")) -> Mentions
+                    * (Mentions * Piece) => Mentions { Mentions -> Joined(Piece -> Mentions) }
+                )
+        }
+        * Word { List(Spelling(`{Word}`)) -> Mentions }
+    )
+}
+
+Piece => Mentions {
+    Piece -> (
+        * Hole { Hole.Expr -> Mentions }
+        * Text { List() -> Mentions }
+    )
+}
+
+Step => Mentions {
+    Step -> (
+        * Call {
+            Call.Arguments
+                -> Folded(
+                    Call.Type
+                        -> Mentions
+                        -> Joined(
+                            Call.Type.Named -> Stem -> String -> (
+                                * "Eprint" + "Print" => Mentions {
+                                    List(Spelling("String")) -> Mentions
+                                }
+                                * String => Mentions { List() -> Mentions }
+                            )
+                        )
+                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                )
+        }
+        * Field { List(Spelling(`{Field}`)) -> Mentions }
+        * Match {
+            Match
+                -> Arms
+                -> Folded(
+                    List() -> Mentions
+                    * (Arm * Mentions) => Mentions { Mentions -> Joined(Arm -> Mentions) }
+                )
+        }
+        * Method {
+            Method.Arguments
+                -> Folded(
+                    List(Spelling(`{Method.Named}`)) -> Mentions
+                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                )
+        }
+        * Try { List() -> Mentions }
+    )
+}
+
+Type => Mentions {
+    Type.Types
+        -> Folded(
+            List(Spelling(`{Type.Named -> Stem}`)) -> Mentions
+            * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+        )
+}
+
+Others = Inputs
+
+Owners = List<Spelling>
+
+Redefined = String
+
+Seeds = Noticed
+
+Selves = Inputs
+
+Shouted = Spellings
+
+Sources = List<String>
+
+Spelling = String
+
+Spellings = List<Spelling>
+
+Spotted = Noticed
+
+Strays = String
+
+Tethers = Links
+
+Typedefs = List<Typedef>
+
+Arrow => Moniker {
+    Arrow.Type -> Heft -> String -> (
+        * "Program" { "main" }
+        * String { String }
     )
 }
 
@@ -204,9 +515,37 @@ Inputs * Made => Others {
         )
 }
 
+Items => Owners {
+    Items
+        -> Folded(
+            List() -> Owners
+            * (Item * Owners) => Owners {
+                Item -> (
+                    * Arrow { Owners -> Append(Arrow -> Moniker -> Spelling) }
+                    * Import { Owners }
+                    * Signature { Owners }
+                    * Typedef { Owners -> Append(Spelling(`{Typedef.Type.Named -> Stem}`)) }
+                )
+            }
+        )
+}
+
 Typedefs => Redefined {
     Typedefs
         -> Folded("" * (String * Typedef) => String { `{String}{Typedef -> Clashed(Typedefs)}` })
+}
+
+Owners => Seeds {
+    Owners
+        -> Filter(
+            (Spelling) => Bool {
+                Spelling -> String -> (
+                    * "Response" + "main" { True() }
+                    * String { False() }
+                )
+            }
+        )
+        -> List((Spelling) => String { Spelling -> String })
 }
 
 Inputs * Made => Selves {
@@ -306,47 +645,63 @@ Step => Strays {
     )
 }
 
+Typedef => Tethers {
+    Typedef.Shape -> (
+        * Factors {
+            List(
+                Factors
+                    -> Folded(
+                        List() -> Mentions
+                        * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                    )
+                    -> Link(List(`{Typedef.Type.Named -> Stem}`) -> Sources)
+            )
+        }
+        * Variants {
+            List(
+                Variants
+                    -> Folded(
+                        List() -> Mentions
+                        * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                    )
+                    -> Link(List(`{Typedef.Type.Named -> Stem}`) -> Sources)
+                * List(Spelling(`{Typedef.Type.Named -> Stem}`))
+                    -> Mentions
+                    -> Link(
+                        Variants
+                            -> List((Type) => String { `{Type.Named -> Stem}` })
+                            -> Sources
+                    )
+            )
+        }
+    )
+}
+
+Verdict = String
+
+Wires = Mentions
+
 Items => Verdict {
-    `{
-        Items
-            -> Folded(
-                List() -> Typedefs
-                * (Item * Typedefs) => Typedefs {
-                    Item -> (
-                        * Arrow { Typedefs }
-                        * Import { Typedefs }
-                        * Signature { Typedefs }
-                        * Typedef { Typedefs -> Append(Typedef) }
-                    )
-                }
-            )
-            -> Redefined
-    }{
-        Items
-            -> Folded(
-                List() -> Spellings
-                * (Item * Spellings) => Spellings {
-                    Item -> (
-                        * Arrow { Spellings -> Joined(Arrow -> Claims) }
-                        * Import { Spellings }
-                        * Signature { Spellings }
-                        * Typedef { Spellings }
-                    )
-                }
-            )
-            -> Faults(List() -> Noticed)
-    }{
-        Items
-            -> Folded(
-                ""
-                * (Item * String) => String {
-                    Item -> (
-                        * Arrow { `{String}{Arrow.Body -> Strays}` }
-                        * Import { String }
-                        * Signature { String }
-                        * Typedef { `{String}{Typedef -> Flaws}` }
-                    )
-                }
-            )
-    }`
+    Items
+        -> Declarations
+        -> Filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> Eq("Self") })
+        -> Length
+        -> Eq(0) -> (
+        * False {
+            "the name `Self` is reserved for the compiler's constructor normalization — pick another type name"
+        }
+        * True { Items -> Findings }
+    )
+}
+
+Arrow => Wires {
+    Arrow.Body
+        -> Folded(
+            Arrow.Inputs
+                -> Folded(
+                    Arrow.Type -> Mentions
+                    * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                )
+            * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+        )
 }

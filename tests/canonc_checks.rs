@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const FLOOR: usize = 3;
+const FLOOR: usize = 7;
 
 fn checked(path: &Path) -> Vec<String> {
     // `canonc` compiled by the reference generator, which builds it
