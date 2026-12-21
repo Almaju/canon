@@ -662,11 +662,39 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I64Const(0));
         f.instruction(&Instruction::Call(write_fn));
         f.instruction(&Instruction::LocalSet(scope.par_event_ptr()));
+        // Write until every byte is taken or the stream is dropped: one
+        // write takes at most what the host buffers (64 KiB).
+        let (status, taken) = (scope.rptr(), scope.addr_scratch());
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(contents + 1));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
         f.instruction(&Instruction::LocalGet(scope.rbool()));
         f.instruction(&Instruction::LocalGet(contents));
         f.instruction(&Instruction::LocalGet(contents + 1));
         f.instruction(&Instruction::Call(imp(FileWriteImport::ContentsWrite)));
-        f.instruction(&Instruction::Drop);
+        f.instruction(&Instruction::LocalTee(status));
+        f.instruction(&Instruction::I32Const(4));
+        f.instruction(&Instruction::I32ShrU);
+        f.instruction(&Instruction::LocalTee(taken));
+        f.instruction(&Instruction::LocalGet(contents));
+        f.instruction(&Instruction::I32Add);
+        f.instruction(&Instruction::LocalSet(contents));
+        f.instruction(&Instruction::LocalGet(contents + 1));
+        f.instruction(&Instruction::LocalGet(taken));
+        f.instruction(&Instruction::I32Sub);
+        f.instruction(&Instruction::LocalSet(contents + 1));
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(0xF));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(taken));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::Br(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
         f.instruction(&Instruction::LocalGet(scope.rbool()));
         f.instruction(&Instruction::Call(imp(
             FileWriteImport::ContentsDropWritable,
