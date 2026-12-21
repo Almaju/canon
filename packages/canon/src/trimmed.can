@@ -1,17 +1,8 @@
-Blank = Bool
-
 Trimmed = String
 
 TrimmedFrom = Int
 
 TrimmedTo = Int
-
-Int => Blank {
-    Int -> (
-        * 9 + 10 + 13 + 32 { True() }
-        * Int { False() }
-    )
-}
 
 String => Trimmed {
     Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (

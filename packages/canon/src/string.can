@@ -4,14 +4,6 @@ Decimals = String
 
 Drained = String
 
-Ge = Bool
-
-Gt = Bool
-
-Le = Bool
-
-Ne = Bool
-
 Padded = String
 
 Width = Int
@@ -32,31 +24,6 @@ Int => Decimals {
     )
 }
 
-String^2 => Ge {
-    String.2 -> Lt(String.1) -> (
-        * False { String.1 -> Eq(String.2) }
-        * True { True() }
-    )
-}
-
-String^2 => Gt {
-    String.2 -> Lt(String.1)
-}
-
-String^2 => Le {
-    String.1 -> Lt(String.2) -> (
-        * False { String.1 -> Eq(String.2) }
-        * True { True() }
-    )
-}
-
-String^2 => Ne {
-    String.1 -> Eq(String.2) -> (
-        * False { True() }
-        * True { False() }
-    )
-}
-
 Int * Width => Padded {
     Int -> Quotient(10) -> Eq(0) -> (
         * False {
@@ -71,13 +38,6 @@ Int * Width => Padded {
                 * True { Int -> DecimalDigit }
             )
         }
-    )
-}
-
-Bool => String {
-    Bool -> (
-        * False { "False" }
-        * True { "True" }
     )
 }
 

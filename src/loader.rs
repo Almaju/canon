@@ -945,11 +945,14 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
         .into_iter()
         .filter(|_| json);
-    for module in modules
-        .chain(displays.then_some("canon/String"))
-        .chain(compares.then_some("canon/Eq"))
-    {
+    for module in modules {
         load_bundled_once(ctx, module)?;
+    }
+    if displays {
+        load_family(ctx, "String")?;
+    }
+    if compares {
+        load_family(ctx, "Eq")?;
     }
     let at = *entry_items_start;
     let items: Vec<Item> = ctx.items.drain(before..).collect();
@@ -1008,12 +1011,19 @@ fn inject_int_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
     if already_in_scope || !items_use_int_parse(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/Int") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
+    load_bundled_once(ctx, "canon/Int")
+}
+
+/// Members of an implicit constructor family can come from separate
+/// handwritten and synthesized modules, just like explicit references.
+fn load_family(ctx: &mut LoadCtx, name: &str) -> Result<()> {
+    for (pkg, file) in bundled_decl_matches(name, false) {
+        if ctx
+            .seen_bundled
+            .insert(format!("{}/{}", pkg.name, file.path))
+        {
+            load_bundled_source(pkg, file, ctx)?;
+        }
     }
     Ok(())
 }
@@ -1032,14 +1042,7 @@ fn inject_string_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> 
     if !items_use_rendering(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/String") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
-    }
-    Ok(())
+    load_family(ctx, "String")
 }
 
 fn items_use_rendering(items: &[Item]) -> bool {
@@ -2754,10 +2757,9 @@ fn load_bundled_source(
     let file = bundled_file_id(current);
     ctx.texts.insert(file, current.source.to_string());
     register_defined_names(&other_items, ctx, &home);
-    // Stdlib files render through `-> String` too (`web/html.can`'s
-    // escaping, `time/now.can`'s padding) — the same prelude rule
-    // applies to them. `seen_bundled` already holds `string.can`'s own
-    // key by the time its items get here, so this terminates.
+    // Bundled files also parse and render. JSON reading an integer must
+    // not depend on some other member happening to live in int.can.
+    inject_int_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
     discover_bundled_references(&imports, &other_items, current, &home, file, ctx)?;
     ctx.extend_items(other_items, home, file);

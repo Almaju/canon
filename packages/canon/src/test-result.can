@@ -1,8 +1,0 @@
-TestResult = Result<Unit, String>
-
-Bool => TestResult {
-    Bool -> (
-        * False { Err("") }
-        * True { Ok() }
-    )
-}

@@ -1,6 +1,7 @@
 //! Exercise the exact solver used by build.rs, including rejected inputs.
 #[path = "../src/synthesis/mod.rs"]
 mod synthesis;
+use canon::formatter;
 use synthesis::derive;
 
 const SORT: &str = include_str!("../packages/canon/src/sort.eq");
@@ -35,7 +36,7 @@ fn the_name_cannot_supply_a_missing_law() {
 
 #[test]
 fn order_needs_a_unique_lawful_answer() {
-    let int = ORD.split("\n\n").next().unwrap();
+    let int = ORD.split("\n\nString").next().unwrap();
     let partial = int.replace("    Less = Int.1 -> Lt(Int.2)\n", "");
     assert!(derive(&partial).unwrap_err().contains("ambiguous"));
     let broken = int.replace("Int.1 -> Lt(Int.2)", "Int.2 -> Lt(Int.1)");

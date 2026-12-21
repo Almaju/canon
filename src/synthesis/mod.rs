@@ -1,14 +1,21 @@
-//! Build-time experiment, limited to the prelude. The two equation
-//! fragments are closed: unsupported observations are build errors.
+//! Closed build-time fragments for the prelude. An unsupported or
+//! underdetermined specification must never turn into a default body.
+mod finite;
 mod lists;
 mod order;
 mod search;
+mod words;
+
+fn identifier(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_uppercase()) && s.chars().all(|c| c.is_ascii_alphanumeric())
+}
 
 pub fn derive(source: &str) -> Result<String, String> {
     let source = source.replace("\r\n", "\n");
-    if source.starts_with('<') {
-        lists::derive(&source)
+    let raw = if source.starts_with("<T: Ord>") {
+        lists::derive(&source)?
     } else {
-        order::derive(&source)
-    }
+        finite::derive(&source)?
+    };
+    crate::formatter::format(&raw).map_err(|e| format!("invalid synthesized Canon: {e:?}"))
 }

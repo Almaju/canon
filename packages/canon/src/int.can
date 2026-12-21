@@ -1,19 +1,5 @@
 Digits = Int
 
-Ge = Bool
-
-Gt = Bool
-
-IsIntDigit = Bool
-
-Le = Bool
-
-Maximum = Int
-
-Minimum = Int
-
-Ne = Bool
-
 Negated = Int
 
 Int * Pos * String => Result<Digits, MalformedInt> {
@@ -33,17 +19,6 @@ Int * Pos * String => Result<Digits, MalformedInt> {
     )
 }
 
-Int^2 => Ge {
-    Int.2 -> Lt(Int.1) -> (
-        * False { Int.1 -> Eq(Int.2) }
-        * True { True() }
-    )
-}
-
-Int^2 => Gt {
-    Int.2 -> Lt(Int.1)
-}
-
 String => Result<Int, MalformedInt> {
     String -> ByteAt(1) -> (
         * None { MalformedInt("empty string is not an Int") -> Err }
@@ -53,41 +28,6 @@ String => Result<Int, MalformedInt> {
                 * True { String -> Negated }
             )
         }
-    )
-}
-
-Int => IsIntDigit {
-    Int -> Ge(48) -> (
-        * False { False() }
-        * True { Int -> Le(57) }
-    )
-}
-
-Int^2 => Le {
-    Int.1 -> Lt(Int.2) -> (
-        * False { Int.1 -> Eq(Int.2) }
-        * True { True() }
-    )
-}
-
-Int^2 => Maximum {
-    Int.1 -> Lt(Int.2) -> (
-        * False { Int.1 }
-        * True { Int.2 }
-    )
-}
-
-Int^2 => Minimum {
-    Int.1 -> Lt(Int.2) -> (
-        * False { Int.2 }
-        * True { Int.1 }
-    )
-}
-
-Int^2 => Ne {
-    Int.1 -> Eq(Int.2) -> (
-        * False { True() }
-        * True { False() }
     )
 }
 

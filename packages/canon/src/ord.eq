@@ -1,3 +1,5 @@
+Ord = Equal + Greater + Less
+
 Int^2 => Ord {
     Greater = Int.2 -> Lt(Int.1)
     Less = Int.1 -> Lt(Int.2)

@@ -42,22 +42,6 @@ ElementsTail = List<Element>
 
 Encoded = Json
 
-EscapeChar = EscapeOther
-  + EscapePlain
-  + EscapeUnicode
-
-EscapeOther = Unit
-
-EscapePlain = Unit
-
-EscapeUnicode = Unit
-
-EscapedByte = String
-
-EscapedMeaning = String
-
-EscapedSpan = String
-
 Field = Json
 
 HexDigit = String
@@ -65,18 +49,6 @@ HexDigit = String
 HexDigits = Int
 
 HexQuad = Bool
-
-HexVal = Int
-
-IsDigit = Bool
-
-IsExpMarker = Bool
-
-IsHex = Bool
-
-IsSign = Bool
-
-IsWs = Bool
 
 Json = String
 
@@ -374,85 +346,6 @@ String => Encoded {
     `"{String -> EscapedSpan(From(1) * String -> Length -> To)}"`
 }
 
-Int => EscapeChar {
-    Int -> (
-        * 34 { EscapePlain() }
-        * 47 { EscapePlain() }
-        * 92 { EscapePlain() }
-        * 98 { EscapePlain() }
-        * 102 { EscapePlain() }
-        * 110 { EscapePlain() }
-        * 114 { EscapePlain() }
-        * 116 { EscapePlain() }
-        * 117 { EscapeUnicode() }
-        * Int { EscapeOther() }
-    )
-}
-
-Int => EscapedByte {
-    Int -> Lt(32) -> (
-        * False {
-            Int -> (
-                * 34 { "\\\"" }
-                * 92 { "\\\\" }
-                * Int { Int -> Byte -> String }
-            )
-        }
-        * True {
-            Int -> (
-                * 8 { "\\b" }
-                * 9 { "\\t" }
-                * 10 { "\\n" }
-                * 12 { "\\f" }
-                * 13 { "\\r" }
-                * Int { `\\u00{Int -> Quotient(16) -> HexDigit}{Int -> Remainder(16) -> HexDigit}` }
-            )
-        }
-    )
-}
-
-Int => EscapedMeaning {
-    Int -> (
-        * 34 { "\"" }
-        * 47 { "/" }
-        * 92 { "\\" }
-        * 98 { "\u0008" }
-        * 102 { "\u000C" }
-        * 110 { "\n" }
-        * 114 { "\r" }
-        * 116 { "\t" }
-        * Int { "" }
-    )
-}
-
-From * String * To => EscapedSpan {
-    To -> Lt(From) -> (
-        * False {
-            From -> Eq(To) -> (
-                * False {
-                    From
-                        -> EscapedSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(
-                            From
-                                -> Sum(To)
-                                -> Quotient(2)
-                                -> Sum(1)
-                                -> From
-                                -> EscapedSpan(String * To)
-                        )
-                }
-                * True {
-                    String -> ByteAt(From) -> (
-                        * None { "" }
-                        * Some<Byte> { Byte -> EscapedByte }
-                    )
-                }
-            )
-        }
-        * True { "" }
-    )
-}
-
 Json * String => Result<Field, MalformedJson> {
     1
         -> AfterWs(Json)
@@ -474,78 +367,6 @@ HexDigits * Int * Json => HexQuad {
                         * True { HexDigits -> Sum(1) -> HexDigits -> HexQuad(Int * Json) }
                     )
                 }
-            )
-        }
-        * True { True() }
-    )
-}
-
-Int => HexVal {
-    Int -> Le(57) -> (
-        * False {
-            Int -> Le(70) -> (
-                * False { Int -> Difference(87) }
-                * True { Int -> Difference(55) }
-            )
-        }
-        * True { Int -> Difference(48) }
-    )
-}
-
-Int => IsDigit {
-    Int -> Ge(48) -> (
-        * False { False() }
-        * True { Int -> Le(57) }
-    )
-}
-
-Int => IsExpMarker {
-    Int -> Eq(101) -> (
-        * False { Int -> Eq(69) }
-        * True { True() }
-    )
-}
-
-Int => IsHex {
-    Int -> IsDigit -> (
-        * False {
-            Int -> Ge(65) -> (
-                * False { False() }
-                * True {
-                    Int -> Le(70) -> (
-                        * False {
-                            Int -> Ge(97) -> (
-                                * False { False() }
-                                * True { Int -> Le(102) }
-                            )
-                        }
-                        * True { True() }
-                    )
-                }
-            )
-        }
-        * True { True() }
-    )
-}
-
-Int => IsSign {
-    Int -> Eq(43) -> (
-        * False { Int -> Eq(45) }
-        * True { True() }
-    )
-}
-
-Int => IsWs {
-    Int -> Eq(32) -> (
-        * False {
-            Int -> Eq(9) -> (
-                * False {
-                    Int -> Eq(10) -> (
-                        * False { Int -> Eq(13) }
-                        * True { True() }
-                    )
-                }
-                * True { True() }
             )
         }
         * True { True() }

@@ -2,12 +2,12 @@ Escaped = Html
 
 EscapedHtmlByte = Escaped
 
-EscapedHtmlSpan = Escaped
-
 Html = String
 
 String => Escaped {
-    String -> EscapedHtmlSpan(From(1) * String -> Length -> To)
+    String
+        -> EscapedHtmlSpan(From(1) * String -> Length -> To)
+        -> Html
 }
 
 Html => Escaped {
@@ -27,34 +27,5 @@ Int => EscapedHtmlByte {
         * 60 { Html("&lt;") }
         * 62 { Html("&gt;") }
         * Int { Int -> Byte -> String -> Html }
-    )
-}
-
-From * String * To => EscapedHtmlSpan {
-    To -> Lt(From) -> (
-        * False {
-            From -> Eq(To) -> (
-                * False {
-                    From
-                        -> EscapedHtmlSpan(From -> Sum(To) -> Quotient(2) -> To * String)
-                        -> Joined(
-                            From
-                                -> Sum(To)
-                                -> Quotient(2)
-                                -> Sum(1)
-                                -> From
-                                -> EscapedHtmlSpan(String * To)
-                        )
-                        -> Html
-                }
-                * True {
-                    String -> ByteAt(From) -> (
-                        * None { Html("") }
-                        * Some<Byte> { Byte -> EscapedHtmlByte }
-                    )
-                }
-            )
-        }
-        * True { Html("") }
     )
 }

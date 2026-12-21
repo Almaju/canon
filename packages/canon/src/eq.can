@@ -1,12 +1,5 @@
 Eq = Bool
 
-Bool^2 => Eq {
-    Bool.1 -> (
-        * False { Bool.2 -> Not }
-        * True { Bool.2 }
-    )
-}
-
 <T, E>(List<E> * Result<T, E>) => Eq {
     Result -> (
         * Err<E> { List -> Eq(List(E)) }

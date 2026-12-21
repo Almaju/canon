@@ -194,10 +194,7 @@ pub fn derive(source: &str) -> Result<String, String> {
         .next()
         .and_then(|s| s.strip_prefix("<T: Ord>(List<T>) => "))
         .and_then(|s| s.strip_suffix("<T> {"))
-        .filter(|s| {
-            s.starts_with(|c: char| c.is_ascii_uppercase())
-                && s.chars().all(|c| c.is_ascii_alphanumeric())
-        })
+        .filter(|s| super::identifier(s))
         .ok_or("expected a list constructor over T: Ord")?;
     let mut direction = None;
     let mut ties = false;
