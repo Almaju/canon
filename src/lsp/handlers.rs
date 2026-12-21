@@ -623,7 +623,7 @@ fn resolve_to_wit_declaration(current_file: &str, word: &str) -> Option<(PathBuf
 /// if it's a binding file. The URN is derived from the file's vendored
 /// path (`<ns>/<name>@<version>/<iface>/main.can` — see docs/src/spec/modules.md), for
 /// both bundled package files and files under a project's `bindgen/`
-/// or `deps/` root.
+/// or its dependencies.
 fn urn_for_bindgen_file(current_file: &str) -> Option<String> {
     // Bundled-package lookup.
     for pkg in BUNDLED_PACKAGES {
@@ -637,8 +637,9 @@ fn urn_for_bindgen_file(current_file: &str) -> Option<String> {
     // Project vendored-tree lookup.
     let path = PathBuf::from(current_file);
     let project_root = find_project_root_from(&path)?;
-    for root in ["bindgen", "deps"] {
-        if let Ok(rel) = path.strip_prefix(project_root.join(root)) {
+    let deps_dir = crate::deps::dir(&project_root).ok().flatten();
+    for root in std::iter::once(project_root.join("bindgen")).chain(deps_dir) {
+        if let Ok(rel) = path.strip_prefix(root) {
             let rel_str = rel.to_string_lossy().replace('\\', "/");
             return crate::loader::urn_base_for_bundled_path(&rel_str);
         }
@@ -771,7 +772,7 @@ fn find_wit_decl(wit_path: &Path, kebab_name: &str) -> Option<(u32, u32)> {
 
 /// Walk up from `start` looking for the nearest project root — a
 /// directory carrying one of the structural markers (`src/main.can`,
-/// `wit/`, `bindgen/`, `deps/`). See `install::is_project_root`.
+/// `wit/`, `bindgen/`). See `install::is_project_root`.
 fn find_project_root_from(start: &Path) -> Option<PathBuf> {
     crate::install::find_project_root(start)
 }

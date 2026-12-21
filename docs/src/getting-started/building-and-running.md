@@ -120,22 +120,21 @@ docs](api/index.html).
 
 ```sh
 canon add                                     # list the packages this toolchain ships
-canon add canon/sandbox                       # vendor one: deps/canon/sandbox@<version>/
-canon add https://github.com/acme/greet@v1.2.0  # or a git tag: deps/acme/greet@1.2.0/
+canon add canon/sandbox                       # copy one: src/sandbox@<version>/
+canon add https://github.com/acme/greet@v1.2.0  # or pin a git tag: src/greet@1.2.0
 canon add https://github.com/Almaju/canon-packages//ui@v0.1.0  # or a folder at its tag ui@v0.1.0
 ```
 
 The prelude is the only package a program sees by default. Everything
-else is vendored under `deps/` — the directory is the whole
-declaration, its name the version pin — and `canon add` does that copy:
-for a package that ships with the toolchain, at the toolchain's
-version; for a git repository, by cloning the tag and vendoring its
-`src/`, and its `wit/` and `components/` beside it, under the URL's last two path
-segments. A reference to any type
-the package declares then resolves ([Modules §
-Dependencies](../spec/modules.md#dependencies-deps)). Adding a package
-already vendored at another version replaces it; delete the directory
-to drop it. To publish a package, push a tag.
+else is an entry of `src/` named `<name>@<version>` — the name is the
+version pin — and `canon add` writes it: for a package that ships with
+the toolchain, a copy at the toolchain's version; for a git repository,
+a pin, a one-line file holding the URL, fetched at the tag into
+`~/.canon/` on first use with the dependencies it pins itself. A
+reference to any type the package declares then resolves ([Modules §
+Dependencies](../spec/modules.md#dependencies)). Adding a package
+already there at another version replaces it; delete the entry to drop
+it. To publish a package, push a tag.
 
 ## Everything Else
 

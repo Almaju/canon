@@ -42,7 +42,7 @@ Request => Response {
 }
 ```
 
-Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a vendored dependency under `deps/` gets one line, `Foo <- folder`, which `canon check --fix` writes.
+Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a dependency (a `name@version` entry of `src/`) gets one line, `Foo <- folder`, which `canon check --fix` writes.
 
 ---
 

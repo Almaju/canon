@@ -7,7 +7,7 @@
 //! prior `canon install` step). Both directories flatten into the same
 //! `BundledFile` namespace. The packages beside it (`packages/canon/<name>/`,
 //! bundled as `canon/<name>`) ship in the binary too, but only reach a
-//! program once `canon add` vendors them into its `deps/`.
+//! program once `canon add` copies them into its `src/`.
 //!
 //! The output is a generated Rust file (`bundled_packages.rs`) included by
 //! `src/loader.rs`. It contains a single `&[BundledPackage]` slice; each
@@ -195,7 +195,7 @@ fn discover_package(package_path: &Path, name: String) -> Option<DiscoveredPacka
     }
     files.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
     // The prelude's `wit/` is compiled in as the vendored WASI; an
-    // ecosystem package's travels with it into `deps/`.
+    // ecosystem package's travels with it into a project's `src/`.
     let mut assets = Vec::new();
     if name.contains('/') {
         for tree in ["wit", "components"] {
