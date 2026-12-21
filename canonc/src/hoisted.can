@@ -10,6 +10,8 @@ Carrying = Expr
 
 Constructing = Option<Call>
 
+Contested = Bool
+
 Copied = Item
 
 Facet = Option<Type>
@@ -135,6 +137,29 @@ Captures * Carrier => Constructing {
         -> Arguments
         -> Call(Exponent(1) -> Type(Carrier -> Named * List() -> Types))
         -> Some
+}
+
+Items * Named => Contested {
+    Items
+        -> Folded(
+            List() -> Flattened
+            * (Flattened * Item) => Flattened { Flattened -> Joined(Item -> Flattened) }
+        )
+        -> Folded(
+            List() -> Invocations
+            * (Expr * Invocations) => Invocations { Invocations -> Joined(Expr -> Invocations) }
+        )
+        -> Folded(
+            0
+            * (Call * Int) => Int {
+                Call.Type.Named -> Stem -> Eq(Named) -> And(Call -> Lambdas -> Length -> Gt(0)) -> (
+                    * False { Int }
+                    * True { Int -> Sum(1) }
+                )
+            }
+        )
+        -> Gt(1)
+        -> Contested
 }
 
 Arrow * Carrier * Items * Site => Copied {
@@ -322,7 +347,7 @@ Step => Invocations {
 }
 
 Site => Keyed {
-    `{List(Site.Arrow -> Item) -> Items -> Rendered}|{Site.Named}`
+    `{Site.Arrow -> Item -> Stated}|{Site.Named}`
 }
 
 Call => Lambdas {
@@ -618,7 +643,8 @@ Call * Items => Sited {
                         -> Captures
                         -> Length
                         -> Lt(2)
-                        -> And(Items -> Takers(Call.Type.Named -> Stem -> Named) -> Length -> Gt(0)) -> (
+                        -> And(Items -> Takers(Call.Type.Named -> Stem -> Named) -> Length -> Gt(0))
+                        -> And(Items -> Contested(Call.Type.Named -> Stem -> Named) -> Not) -> (
                         * False { None() }
                         * True { Arrow -> Site(Call.Type.Named -> Stem -> Named) -> Some }
                     )

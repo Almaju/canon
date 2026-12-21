@@ -30,7 +30,7 @@ Text = String
 Query * Slug * Label * Text => Hit {
     Text.String -> Holds(Query.String -> Needle * Start(1)) -> (
         * False { Html("") }
-        * True { <button class="result" data-msg="Nav:{Slug -> String}">{Label -> String}</button> }
+        * True { <button class="result" data-msg="{Slug -> Visit}">{Label -> String}</button> }
     )
 }
 

@@ -459,6 +459,13 @@ impl Planner<'_> {
     /// A type's variants, through its aliases; `None` when it isn't a
     /// union whose values are a tagged cell.
     fn variants_of(&self, ty: &TypeExpr) -> Option<Vec<Variant>> {
+        self.variants_within(ty, self.bodies.len())
+    }
+
+    /// `variants_of`, walking at most `steps` aliases: an alias cycle
+    /// (`Int = Int`) has no variants rather than no end.
+    fn variants_within(&self, ty: &TypeExpr, steps: usize) -> Option<Vec<Variant>> {
+        let steps = steps.checked_sub(1)?;
         let TypeExpr::Named { name, generics, .. } = ty else {
             return None;
         };
@@ -478,7 +485,7 @@ impl Planner<'_> {
             _ => {}
         }
         if !generics.is_empty() {
-            return self.variants_of(&named(&type_expr_canonical(ty), Vec::new()));
+            return self.variants_within(&named(&type_expr_canonical(ty), Vec::new()), steps);
         }
         match self.bodies.get(name)? {
             TypeExpr::Union { variants, .. } => Some(
@@ -491,7 +498,7 @@ impl Planner<'_> {
                     })
                     .collect(),
             ),
-            body @ TypeExpr::Named { .. } => self.variants_of(&body.clone()),
+            body @ TypeExpr::Named { .. } => self.variants_within(&body.clone(), steps),
             _ => None,
         }
     }

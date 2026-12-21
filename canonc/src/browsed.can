@@ -110,7 +110,12 @@ Assembly * Data * Items => Browsed {
                             -> Joined(List(32 * 0))
                             -> Joined(Items -> Narrowing)
                             -> Joined(List(32 * 1 * 32 * 2 * 16))
-                            -> Joined(Items -> Slot(Asked(2)) -> Leb)
+                            -> Joined(
+                                Items
+                                    -> Slot(Asked(2))
+                                    -> Sum(Items -> Slot(Asked(4)))
+                                    -> Leb
+                            )
                             -> Joined(Items -> Widening(Local(3)))
                             -> Joined(List(11))
                             -> Code
@@ -140,7 +145,12 @@ Assembly * Data * Items => Browsed {
                     * Nibbles("066d656d6f7279020005616c6c6f63000a04696e697400")
                         -> Unhexed
                         -> Joined(Assembly.Count -> Sum(10) -> Leb)
-                        -> Joined(Nibbles("0675706461746500") -> Unhexed)
+                        -> Joined(
+                            Items -> Slot(Asked(4)) -> Eq(0) -> (
+                                * False => Nibbles { Nibbles("0b7570646174652d6a736f6e00") }
+                                * True => Nibbles { Nibbles("0675706461746500") }
+                            ) -> Unhexed
+                        )
                         -> Joined(Assembly.Count -> Sum(11) -> Leb)
                         -> Joined(Nibbles("047669657700") -> Unhexed)
                         -> Joined(Assembly.Count -> Sum(12) -> Leb)

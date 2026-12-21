@@ -9,7 +9,8 @@
 //! So the fixpoint is: run `canonc` over its own source, and the wasm it
 //! emits is a compiler. Instantiate that, hand it the same source, and it
 //! emits the same bytes. From there the reference compiler is a bootstrap
-//! host, not a dependency.
+//! host, not a dependency: those bytes are the seed `canon` generates
+//! code with (`src/codegen/canonc.rs`).
 
 use std::process::Command;
 
@@ -97,6 +98,7 @@ fn canonc_compiles_itself() {
     std::fs::write(&path, &source).expect("write the source");
 
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .env("CANON_REFERENCE", "1")
         .args(["run", "canonc", path.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run canonc");
@@ -112,4 +114,35 @@ fn canonc_compiles_itself() {
         "the two stages should agree; the second gave {}",
         &second[..second.len().min(200)]
     );
+    // That fixpoint is the seed `canon` compiles with.
+    let seed = "src/codegen/canonc.wasm";
+    if std::env::var_os("CANON_UPDATE_FIXTURES").is_some() {
+        std::fs::write(seed, decode(&first)).expect("write the seed");
+    }
+    assert!(
+        std::fs::read(seed).expect("read the seed") == decode(&first),
+        "{seed} is not canonc compiled by itself: run `just update-fixtures`"
+    );
+}
+
+/// `canon` generates code with that seed: every example is a program it
+/// compiles, not one it hands back to the reference generator.
+#[test]
+fn canon_compiles_the_examples_with_canonc() {
+    for entry in [
+        "examples/args-echo/src/main.can",
+        "examples/dice-roll/src/main.can",
+        "examples/markdown-web/src/main.can",
+        "examples/multifile/src/main.can",
+        "examples/notes-api/src/main.can",
+        "examples/tic-tac-toe/src/game.can",
+        "examples/todo-fullstack/src/server.can",
+        "examples/todo-fullstack/src/web.can",
+    ] {
+        let loaded = canon::loader::load_module(std::path::Path::new(entry)).expect("load");
+        assert!(
+            canon::codegen::canonc::generate(&loaded).is_some(),
+            "canonc refused {entry}"
+        );
+    }
 }

@@ -430,7 +430,9 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
                 .filter(|i| matches!(i, Item::Function(_)))
                 .cloned(),
         );
-        if canon::ast::find_web_entry(&probe).is_some() {
+        if canon::ast::find_web_entry(&probe).is_some()
+            || canon::ast::web_message_reader(&probe).is_some()
+        {
             entries.web.push(path.clone());
         }
     }
@@ -1390,7 +1392,8 @@ fn codegen_module(loaded: &LoadResult) -> canon::ast::Module {
     checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
 }
 
-/// What `loaded`, entered at `entry`, compiles to: a component with the
+/// What `loaded`, entered at `entry`, compiles to — by `canonc`, or the
+/// reference generator where `canonc` refuses it: a component with the
 /// components its project ships linked in (`compose::plug`), or a web
 /// app's core module. `None` once a link failure is reported.
 fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
@@ -1417,7 +1420,7 @@ fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
             }
         }
     } else {
-        codegen::generate(&module)
+        codegen::canonc::generate(loaded).unwrap_or_else(|| codegen::generate(&module))
     };
     let root = canon::install::find_project_root(Path::new(entry));
     match root {
@@ -1912,7 +1915,8 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
     let Some(server) = load_fullstack_entry(&fs.server, false, false) else {
         process::exit(1);
     };
-    let web_bytes = codegen::generate(&codegen_module(&web));
+    let web_bytes =
+        codegen::canonc::generate(&web).unwrap_or_else(|| codegen::generate(&codegen_module(&web)));
     let Some(server_bytes) = compile(fs.server.entry_str(), &server) else {
         process::exit(1);
     };
