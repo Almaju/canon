@@ -546,6 +546,19 @@ pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
     Some((model, source))
 }
 
+/// Whether `items` hold a web app's triple, its update taking any
+/// message: a package's entry scan sees its own files only, and the
+/// message may be a dependency's type (`Frame <- game`).
+pub fn has_web_triple(items: &[Item]) -> bool {
+    web_entry_by(items, |message| {
+        !matches!(
+            message,
+            "Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"
+        )
+    })
+    .is_some()
+}
+
 fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
     // Newtype alias map (`X = Y`) for resolving marker types to the model.
     let mut alias: HashMap<&str, &str> = HashMap::new();
