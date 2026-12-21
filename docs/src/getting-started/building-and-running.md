@@ -101,6 +101,11 @@ Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
 
+For the prelude, the [stable sort](../reference/sorting.md) and comparison
+pages show their build-time equations above the generated declarations.
+Rebuild the toolchain after editing an `.eq` file so the embedded
+implementation and the equations being documented agree.
+
 There is nothing to configure and no prose to write. Canon has no
 comments, so the declaration surface *is* the documentation — which
 also means the output can never fall out of date with the code. The

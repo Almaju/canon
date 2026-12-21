@@ -5,11 +5,10 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Each module exposes a single primary type, written in ordinary Canon
-over [binding-file](../spec/compilation.md) declarations against
-standard [WASI](https://github.com/WebAssembly/WASI) interfaces — see
-[Using WASI Interfaces](./wasi.md) for the layering. Idiomatic code
-only ever reaches the wrappers below.
+Most modules contain ordinary Canon. The toolchain generates `Ord`
+and `Sort` from [equations for stable sorting](./sorting.md).
+For wrappers over standard WASI interfaces, see
+[Using WASI Interfaces](./wasi.md).
 
 Every type name `canon` declares is in scope without an import. A
 declaration of the same name in a file's own folder shadows it there
@@ -426,74 +425,3 @@ Stdout => Run {
   `json -> Elements` (an array's values, each one's raw text),
   `json -> Decoded` (a JSON string's contents, escapes handled),
   `json -> Number` (a number, as an `Int`) and `json -> Bool`.
-
-## Prelude equations experiment
-
-The toolchain build reads two small specifications in
-`packages/canon/src/`. Only the prelude build reads `.eq` files.
-Application code still uses ordinary Canon and `list -> Sort`.
-Equations in `.can` files keep their existing test semantics.
-
-In `ord.eq`, each equation says exactly when an output tag holds.
-
-```text
-Int^2 => Ord {
-    Greater = Int.2 -> Lt(Int.1)
-    Less = Int.1 -> Lt(Int.2)
-}
-```
-
-There are three possible observations of the two strict comparisons.
-For each row the build requires exactly one of `Less`, `Equal`, and
-`Greater`. It checks inversion and transitivity of the induced
-non-strict comparison. Three ranks cover every ordering of a triple,
-assuming the primitive strict order on integers and strings. Adding
-an unordered value exposes the problem with these equations on
-`Float`. They would identify `1` with `NaN` and `NaN` with `0` while
-still putting `1` after `0`.
-
-In `sort.eq`, `List` denotes the input and `Sort` denotes the unknown output.
-
-```text
-<T: Ord>(List<T>) => Sort<T> {
-    Sort -> Ascending = True()
-    (Pivot<T>) => (Sort -> Ties(Pivot) = List -> Ties(Pivot))
-}
-```
-
-- `Ascending` means each element is at most its successor.
-  The experiment also understands `Descending`.
-- For **every** pivot of type `T`, `Ties` selects the complete sequence
-  of elements that compare `Equal` to that pivot. Equality here preserves
-  each element and its position within the group. For tickets A, B, C
-  with priorities 2, 1, 2, the only valid result is B, A, C.
-
-For a total preorder, the groups partition the input. The first law
-fixes the order of the groups and the second fixes their contents,
-including duplicates. This characterizes a unique stable sort.
-A user-defined `Ord` remains an assumption. The generic bound alone
-checks availability of a constructor.
-
-### What runs at build time
-
-The search enumerates list expressions of up to eight nodes on small
-inputs. The examples guide the search. A separate check admits only
-plans it can justify by induction.
-
-1. Below length two, return the input. Otherwise the two pieces must
-   cover it in order without overlap. Recursive calls must shrink,
-   and each piece must be ordered before the two cursors start.
-2. Each step emits one head and advances that cursor. The checker
-   enumerates the relative ranks of both heads and an arbitrary
-   element of the opposite suffix. The emitted head must be no greater
-   than any remaining element. A right head may cross only strictly
-   greater left elements. With either side exhausted, append the other.
-3. Of the accepted plans, the build prefers balanced recursion.
-   The generated programs in Cargo's `OUT_DIR` use ordinary Canon.
-   The emitter, cursor arithmetic and WebAssembly lowering are trusted.
-   The checker establishes the abstract plan's obligations only.
-
-The observations are part of this small build-time experiment. They
-have no runtime representation. The generated `Sort<T>` alias preserves
-the existing call syntax. A value carrying that name alone provides
-no guarantee that a particular input was sorted.

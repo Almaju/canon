@@ -19,3 +19,11 @@ Stdout => Run {
 `Int("21")` is a `Result`, `?` leaves `Run` with its error, and the rest pipes the value through prelude constructors.
 
 What lives here and what is a package: the prelude holds the language's own types and one wrapper per [WASI](https://github.com/WebAssembly/WASI) interface, nothing else. Everything a program can live without is a package of this index, added with `canon add`.
+
+## Building the prelude
+
+The toolchain derives `Ord` and stable `Sort` from `src/ord.eq` and
+`src/sort.eq`. Run `cargo run -- doc packages/canon` from the repository
+root to see the equations and generated Canon together. The
+[stable sort guide](../../docs/src/reference/sorting.md) covers custom
+keys, ties and why `Float` has no default order.
