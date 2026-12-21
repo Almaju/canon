@@ -1875,25 +1875,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             standalone_types.insert(td.name.name.clone());
         }
     }
-    // A WASI interface's capability is the type its binding file names
-    // after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
-    // declares `SystemClock = Unit`): the program reaches the host
-    // through it, so only the entry receives one.
-    let capabilities: HashSet<String> = module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td)
-                if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
-            {
-                let path = crate::error::file_path(td.span.file)?;
-                let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
-                let interface = format!("/{}/main.can", crate::loader::kebab_case(bare));
-                (path.ends_with(&interface) && path.contains('@')).then(|| td.name.name.clone())
-            }
-            _ => None,
-        })
-        .collect();
+    let capabilities = capabilities(&module.items);
 
     // Type aliases: `A = B` or `A = B<...>` where the right-hand side is a
     // single named type. The checker uses these to resolve method lookups
@@ -3632,6 +3614,27 @@ fn check_literal_dispatch(
         }
         previous_first = arm.literals.first();
     }
+}
+
+/// A WASI interface's capability is the type its binding file names
+/// after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
+/// declares `SystemClock = Unit`): the program reaches the host through
+/// it, so only the entry receives one.
+pub fn capabilities(items: &[Item]) -> HashSet<String> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td)
+                if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
+            {
+                let path = crate::error::file_path(td.span.file)?;
+                let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
+                let interface = format!("/{}/main.can", crate::loader::kebab_case(bare));
+                (path.ends_with(&interface) && path.contains('@')).then(|| td.name.name.clone())
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// An entry's inputs, beside the HTTP handler's `Request`, are the
