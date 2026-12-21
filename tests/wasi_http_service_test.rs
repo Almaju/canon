@@ -401,6 +401,8 @@ fn wasi_http_service_notes_api_example() {
 /// A handler reaches WASI beyond `wasi:http/types`: an async import
 /// (`wait-for`, through the waitable intrinsics) and a clock read whose
 /// result is decoded, both imported after the handler's fixed block.
+/// The capabilities it receives sit beside the request, which it still
+/// reads.
 #[test]
 fn wasi_http_service_imports() {
     let workdir =
@@ -411,32 +413,49 @@ fn wasi_http_service_imports() {
         &src_path,
         r#"MonotonicClock * Request * SystemClock => Response {
     MonotonicClock -> Slept(1)
-    Status(200) -> Response(Body(`now {SystemClock -> Unix -> Now -> String}`) * Headers())
+    Request.path() -> (
+        * None { Status(404) -> Response(Body("") * Headers()) }
+        * Some<String> {
+            Status(200)
+                -> Response(Body(`{String} at {SystemClock -> Unix -> Now -> String}`) * Headers())
+        }
+    )
 }
 "#,
     )
     .unwrap();
 
     let addr = format!("127.0.0.1:{IMPORTS_TEST_PORT}");
-    let mut child = serve(&src_path, &addr);
-    let response = send_request(&addr).unwrap_or_else(|e| {
+    for reference in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+        if reference {
+            command.env("CANON_REFERENCE", "1");
+        }
+        let mut child = serve_with(command, &src_path, &addr);
+        let response = send_request(&addr).unwrap_or_else(|e| {
+            let _ = child.kill();
+            panic!("request failed: {e}");
+        });
         let _ = child.kill();
-        panic!("request failed: {e}");
-    });
-    let _ = child.kill();
-    let _ = child.wait();
+        let _ = child.wait();
+        assert!(
+            response.starts_with("HTTP/1.1 200") && response.contains("\r\n\r\n/ at 2"),
+            "expected the path and the clock's RFC 3339 time in the body (reference: {reference}), got:\n{response}"
+        );
+    }
     let _ = std::fs::remove_dir_all(&workdir);
-    assert!(
-        response.starts_with("HTTP/1.1 200") && response.contains("\r\n\r\nnow 2"),
-        "expected the clock's RFC 3339 time in the body, got:\n{response}"
-    );
 }
 
 /// `canon run --addr` on `target` (a file or a package directory);
 /// returns once the port accepts connections (the first request also
 /// pays component compilation, hence the generous cap).
 fn serve(target: &Path, addr: &str) -> Child {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_canon"))
+    serve_with(Command::new(env!("CARGO_BIN_EXE_canon")), target, addr)
+}
+
+/// `serve` through `command`, for a caller that sets its environment.
+fn serve_with(mut command: Command, target: &Path, addr: &str) -> Child {
+    let mut child = command
         .arg("run")
         .arg(target)
         .arg("--addr")
