@@ -11,23 +11,9 @@ Source => Output {
             Items -> Harness -> Eq("") -> (
                 * False { Source -> Joined(Items -> Harness) -> Source -> Output }
                 * True {
-                    Items -> Muddled(Gathered(1)) -> (
-                        * None {
-                            Items
-                                -> Spread
-                                -> Items
-                                -> Hoisted
-                                -> Items
-                                -> Wired
-                                -> Items
-                                -> Emitted -> (
-                                * Failure { Failure -> Output }
-                                * Wasm { Wasm -> Code -> Hexed -> Output }
-                            )
-                        }
-                        * Some<Named> {
-                            `{Named}: members told apart only by what their containers hold`
-                        }
+                    Items -> Spread -> Items -> Hoisted -> Items -> Wired -> Items -> Emitted -> (
+                        * Failure { Failure -> Output }
+                        * Wasm { Wasm -> Code -> Hexed -> Output }
                     )
                 }
             )

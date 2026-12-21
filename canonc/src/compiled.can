@@ -236,7 +236,16 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
     Inputs -> At(Gathered) -> (
         * None { False() }
         * Some<Type> {
-            Type.Named -> Erased -> Eq(Named -> Erased) -> (
+            Type.Named
+                -> Erased
+                -> Eq(Named -> Erased)
+                -> And(
+                    Type.Named
+                        -> Generic
+                        -> And(Named -> Generic)
+                        -> And(Type.Named -> Eq(Named) -> Not)
+                        -> Not
+                ) -> (
                 * False => Bool {
                     Strict -> (
                         * False {
