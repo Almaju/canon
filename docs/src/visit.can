@@ -1,10 +1,9 @@
-Visit = Html
+Visit = Msg
 
 Slug => Visit {
     Slug
         -> Nav
         -> Message
         -> Encoded
-        -> Escaped
         -> Visit
 }
