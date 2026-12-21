@@ -1,13 +1,25 @@
+Base64 * Base64Decoded * Base64Encoded * MalformedBase64 <- encoding
 BuildingAndRunning * Installation <- getting-started
+Highlighted * Palette * Syntax <- highlight
+Address * AppBar * Brand * Breadcrumbs * Canvas * Caption * Crumb * CurrentCrumb * Ghost * Layout * Main * NavCurrent * NavGroup * NavItem * Prose * Sidebar * Spacer * Theme <- kit
+Excerpt * Language * Markdown <- markdown
 Builtins * CodegenGaps * Deploying * Packages * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesOnly <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
 
+Bar = Html
+
 Body = Html
+
+Chapter = Markdown
 
 Content = Html
 
-Index = Int
+Draft = String
+
+Editing = String
+
+Entry = Html
 
 Init = Model
 
@@ -15,13 +27,9 @@ Label = String
 
 Lesson = Html
 
-Model = Page * Query
-
-NavItem = Html
+Model = Draft * Page * Query * Source
 
 Next = Html
-
-Owner = String
 
 Page = String
 
@@ -35,115 +43,168 @@ Prev = Html
 
 Query = String
 
-Rail = Html
+Reset = Html
 
-RailDot = Html
+Run = Html
+
+Runnable = Bool
 
 Section = String
 
+Seed = Source
+
+Shared = String
+
+Shown = String
+
 Side = Html
 
-Slug = String
+Slot = String
 
-SpecGroup = Html
-
-SpecLinks = Html
-
-SpecOpen = Html
-
-SpecShut = Html
-
-Tab = Html
-
-Tabs = Html
-
-Tour = Html
+Page => Bar {
+    Html(`{
+        Html(`{Slug("introduction") -> Nav -> Message -> Encoded -> Msg -> Crumb("canon")}{
+            Page
+                -> Section
+                -> Shown
+                -> CurrentCrumb
+        }`)
+            -> Breadcrumbs
+    }{Spacer()}{Address("api/index.html") -> Ghost("Prelude API")}{
+        Address("https://almaju.github.io/canon-packages/") -> Ghost("Packages")
+    }{Address("https://github.com/Almaju/canon") -> Ghost("GitHub")}`)
+}
 
 Model => Body {
     Model.Query -> Eq("") -> (
         * False { Model.Query -> Results }
-        * True { Model.Page -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+        * True { Model -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+    )
+}
+
+Page => Chapter {
+    Page -> (
+        * "async" { Async() }
+        * "calls" { Calls() }
+        * "capabilities" { Capabilities() }
+        * "constructors" { Constructors() }
+        * "dispatch" { Dispatch() }
+        * "errors" { Errors() }
+        * "format-strings" { FormatStrings() }
+        * "hello" { Hello() }
+        * "literal-dispatch" { LiteralDispatch() }
+        * "messages" { Messages() }
+        * "newtypes" { Newtypes() }
+        * "pipes" { Pipes() }
+        * "recursion" { Recursion() }
+        * "testing" { Testing() }
+        * "validated-constructors" { ValidatedConstructors() }
+        * "worlds" { Worlds() }
+        * String { Markdown("") }
     )
 }
 
 Page => Content {
     Page -> (
-        * "async" { Page -> Tour(Async() -> Html -> Lesson) }
         * "building-and-running" { BuildingAndRunning() -> Html }
         * "builtins" { Builtins() -> Html }
-        * "calls" { Page -> Tour(Calls() -> Html -> Lesson) }
-        * "capabilities" { Page -> Tour(Capabilities() -> Html -> Lesson) }
         * "codegen-gaps" { CodegenGaps() -> Html }
         * "compilation" { Compilation() -> Html }
-        * "constructors" { Page -> Tour(Constructors() -> Html -> Lesson) }
         * "contributing" { Contributing() -> Html }
         * "deploying" { Deploying() -> Html }
-        * "dispatch" { Page -> Tour(Dispatch() -> Html -> Lesson) }
         * "effects-and-async" { EffectsAndAsync() -> Html }
-        * "errors" { Page -> Tour(Errors() -> Html -> Lesson) }
         * "expressions" { Expressions() -> Html }
-        * "format-strings" { Page -> Tour(FormatStrings() -> Html -> Lesson) }
         * "functions" { Functions() -> Html }
-        * "hello" { Page -> Tour(Hello() -> Html -> Lesson) }
         * "installation" { Installation() -> Html }
         * "lexical-structure" { LexicalStructure() -> Html }
-        * "literal-dispatch" { Page -> Tour(LiteralDispatch() -> Html -> Lesson) }
-        * "messages" { Page -> Tour(Messages() -> Html -> Lesson) }
         * "modules" { Modules() -> Html }
-        * "newtypes" { Page -> Tour(Newtypes() -> Html -> Lesson) }
         * "numerics" { Numerics() -> Html }
         * "ordering" { Ordering() -> Html }
         * "overview" { Overview() -> Html }
         * "packages" { Packages() -> Html }
         * "philosophy" { Philosophy() -> Html }
-        * "pipes" { Page -> Tour(Pipes() -> Html -> Lesson) }
-        * "play" { Play() }
-        * "recursion" { Page -> Tour(Recursion() -> Html -> Lesson) }
         * "stability" { Stability() -> Html }
         * "stdlib" { Stdlib() -> Html }
-        * "testing" { Page -> Tour(Testing() -> Html -> Lesson) }
         * "types" { Types() -> Html }
         * "types-only" { TypesOnly() -> Html }
-        * "validated-constructors" { Page -> Tour(ValidatedConstructors() -> Html -> Lesson) }
         * "wasi" { Wasi() -> Html }
         * "web-target" { WebTarget() -> Html }
-        * "worlds" { Page -> Tour(Worlds() -> Html -> Lesson) }
         * String { Introduction() -> Html }
     )
 }
 
+Model => Content {
+    Model.Page -> (
+        * "play" { Model -> Play }
+        * String {
+            Model.Page -> Section -> (
+                * "tour" { Model -> Tour }
+                * String { Model.Page -> Content }
+            )
+        }
+    )
+}
+
+Unit => Draft {
+    "Unit => Program {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
+}
+
+Page * Slug * Label => Entry {
+    Page.String -> Eq(Slug.String) -> (
+        * False { Slug -> Nav -> Message -> Encoded -> Msg -> NavItem(Label.String) }
+        * True { Label.String -> NavCurrent }
+    )
+}
+
 Model => Html {
-    <div class="app">
-        {Styles()}
-        <header class="top">
-            <a class="brand" data-msg="{Slug("introduction") -> Visit}"><b>&#10033;</b> canon</a>
-            {Model.Page -> Tabs}
-            <form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form>
-        </header>
-        <div class="shell">
-            {Model -> Side}
-            <main class="main"><article class="doc">{Model -> Body}</article></main>
-        </div>
-    </div>
+    Html(`{Theme()}{Palette()}{Styles()}{
+        Html(`{
+            Html(`{
+                Html(`<a data-msg="{Slug("introduction") -> Visit}"><b>&#10033;</b> canon</a>`)
+                    -> Brand
+            }<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form><a hidden="hidden" href="" data-nav="opened"></a>{
+                Model.Page -> Side
+            }`)
+                -> Sidebar
+        }{Html(`{Model.Page -> Bar -> AppBar}{Model -> Body -> Prose -> Canvas}`) -> Main}`)
+            -> Layout
+    }`)
 }
 
 Unit => Init {
-    Page("introduction") -> Model(Query(""))
+    Draft() -> Model(Page("introduction") * Query("") * Source(""))
+}
+
+Excerpt => Lesson {
+    Excerpt.Rest -> Html
 }
 
 Model * Message => Model {
     Message -> (
-        * Find { Model.Page -> Model(Find -> Query) }
-        * Nav { Nav -> Page -> Model(Query("")) }
-    )
-}
-
-Page * Slug * Label => NavItem {
-    Page.String -> Eq(Slug.String) -> (
-        * False { Html(`<button data-msg="{Slug -> Visit}">{Label.String}</button>`) }
-        * True {
-            Html(`<button class="active" aria-current="page" data-msg="{Slug -> Visit}">{Label.String}</button>`)
+        * DraftEdit { DraftEdit -> Draft -> Model(Model.Page * Model.Query * Model.Source) }
+        * Find { Find -> Query -> Model(Model.Draft * Model.Page * Model.Source) }
+        * Nav { Model.Draft -> Model(Nav -> Page * Nav -> Page -> Seed -> Source * Query("")) }
+        * Opened {
+            Opened -> Split(Separator("code=")) -> At(2) -> (
+                * None { Model }
+                * Some<String> {
+                    String -> Split(Separator("&")) -> At(1) -> (
+                        * None { Model }
+                        * Some<String> {
+                            String -> Base64 -> Base64Decoded -> (
+                                * Err<MalformedBase64> { Model }
+                                * Ok<Base64Decoded> {
+                                    Base64Decoded
+                                        -> Draft
+                                        -> Model(Model.Page * Model.Query * Model.Source)
+                                }
+                            )
+                        }
+                    )
+                }
+            )
         }
+        * SourceEdit { Model.Draft -> Model(Model.Page * Model.Query * SourceEdit -> Source) }
     )
 }
 
@@ -261,18 +322,17 @@ Page => Pager {
     )
 }
 
-Unit => Pane {
+Editing * Slot * Reset * Runnable => Pane {
     <div class="pg">
         <div class="pg-bar">
-            <button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button>
-            <span class="pg-hint">&#8984;/Ctrl + Enter</span>
-            <button class="pg-share">share</button>
-            <button class="pg-reset">reset</button>
+            {Runnable -> Run}
+            <button class="pg-share" onclick="{Editing -> Shared}">share</button>
+            <button class="pg-reset" data-msg="{Reset}">reset</button>
             <span class="pg-status"></span>
         </div>
         <div class="pg-edit">
-            <pre class="pg-hl" aria-hidden="true"><code></code></pre>
-            <textarea class="pg-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Canon source"></textarea>
+            <pre class="pg-hl" aria-hidden="true"><code>{Editing -> Highlighted(Syntax("canon"))}</code></pre>
+            <textarea class="pg-editor" id="pg-{Slot}" data-msg-input="{Slot}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Canon source">{Editing}</textarea>
         </div>
         <div class="pg-panel">
             <div class="pg-panel-bar"><span class="dot"></span><span>output</span></div>
@@ -281,48 +341,61 @@ Unit => Pane {
     </div>
 }
 
-Unit => Play {
+Excerpt * Source => Pane {
+    Source
+        -> Editing
+        -> Pane(
+            Slot("source_edit")
+            * Excerpt.Code
+                -> SourceEdit
+                -> Message
+                -> Encoded
+                -> Escaped
+                -> Reset
+            * Excerpt.Info
+                -> Contains("run")
+                -> Runnable
+        )
+}
+
+Model => Play {
     <div class="pg-page">
         <h1>Playground</h1>
         <p>The Canon compiler is a WebAssembly module running in this tab. Your program is compiled to a component and executed here — nothing is sent to a server.</p>
-        {Pane()}
+        {
+            Model.Draft
+                -> Editing
+                -> Pane(
+                    Slot("draft_edit")
+                    * Draft()
+                        -> DraftEdit
+                        -> Message
+                        -> Encoded
+                        -> Escaped
+                        -> Reset
+                    * True() -> Runnable
+                )
+        }
     </div>
 }
+
+Slug = String
+
+Source = String
+
+Tour = Html
 
 Slug * Label => Prev {
     Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
-Page => Rail {
-    <nav class="rail" aria-label="Tour steps">
-        {Page -> RailDot(Slug("hello") * Index(1))}
-        {Page -> RailDot(Slug("pipes") * Index(2))}
-        {Page -> RailDot(Slug("newtypes") * Index(3))}
-        {Page -> RailDot(Slug("format-strings") * Index(4))}
-        {Page -> RailDot(Slug("constructors") * Index(5))}
-        {Page -> RailDot(Slug("calls") * Index(6))}
-        {Page -> RailDot(Slug("dispatch") * Index(7))}
-        {Page -> RailDot(Slug("literal-dispatch") * Index(8))}
-        {Page -> RailDot(Slug("recursion") * Index(9))}
-        {Page -> RailDot(Slug("messages") * Index(10))}
-        {Page -> RailDot(Slug("errors") * Index(11))}
-        {Page -> RailDot(Slug("validated-constructors") * Index(12))}
-        {Page -> RailDot(Slug("capabilities") * Index(13))}
-        {Page -> RailDot(Slug("async") * Index(14))}
-        {Page -> RailDot(Slug("testing") * Index(15))}
-        {Page -> RailDot(Slug("worlds") * Index(16))}
-    </nav>
-}
-
-Page * Slug * Index => RailDot {
-    Page.String -> Eq(Slug.String) -> (
+Bool => Run {
+    Bool -> (
         * False {
-            Html(`<button class="rail-dot" data-msg="{Slug -> Visit}">{Index -> String}</button>`)
+            <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>
         }
         * True {
-            Html(`<button class="rail-dot active" aria-current="step" data-msg="{Slug -> Visit}">{
-                Index -> String
-            }</button>`)
+            <span class="pg-go"><button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button><span class="pg-hint">&#8984;/Ctrl + Enter</span></span>
         }
     )
 }
@@ -350,93 +423,88 @@ Page => Section {
     )
 }
 
-Model => Side {
-    Model.Page -> Section -> (
-        * "docs" {
-            <aside class="side">
-                {Model.Page -> NavItem(Slug("introduction") * Label("Why Canon"))}
-                {Model.Page -> NavItem(Slug("philosophy") * Label("The Philosophy"))}
-                {Model.Page -> NavItem(Slug("installation") * Label("Installation"))}
-                {Model.Page -> NavItem(Slug("building-and-running") * Label("The canon CLI"))}
-                {Model.Page -> NavItem(Slug("stdlib") * Label("Standard Library"))}
-                {Model.Page -> NavItem(Slug("packages") * Label("Packages"))}
-                {Model.Page -> NavItem(Slug("builtins") * Label("Builtins"))}
-                {Model.Page -> NavItem(Slug("web-target") * Label("The Web Target"))}
-                {Model.Page -> NavItem(Slug("wasi") * Label("WASI Interfaces"))}
-                {Model.Page -> NavItem(Slug("deploying") * Label("Deploying"))}
-                {Model.Page -> NavItem(Slug("codegen-gaps") * Label("Known Codegen Gaps"))}
-                {Model.Page -> NavItem(Slug("stability") * Label("Stability"))}
-                {Model.Page -> NavItem(Slug("contributing") * Label("Contributing"))}
-                {Model.Page -> SpecGroup}
-            </aside>
-        }
-        * String { Html("") }
+Page => Seed {
+    Page
+        -> Chapter
+        -> Excerpt(Language("canon"))
+        -> Seed
+}
+
+Excerpt => Seed {
+    Excerpt.Code -> Source
+}
+
+Editing => Shared {
+    `navigator.clipboard.writeText(location.origin+location.pathname+'?code={
+        Editing -> Base64Encoded
+    }#play');this.textContent='copied';setTimeout(()=>this.textContent='share',1400)`
+}
+
+Section => Shown {
+    Section -> (
+        * "play" { Shown("Playground") }
+        * "tour" { Shown("Tour") }
+        * String { Shown("Docs") }
     )
 }
 
-Page => SpecGroup {
-    Page -> (
-        * "compilation" { Page -> SpecOpen }
-        * "effects-and-async" { Page -> SpecOpen }
-        * "expressions" { Page -> SpecOpen }
-        * "functions" { Page -> SpecOpen }
-        * "lexical-structure" { Page -> SpecOpen }
-        * "modules" { Page -> SpecOpen }
-        * "numerics" { Page -> SpecOpen }
-        * "ordering" { Page -> SpecOpen }
-        * "overview" { Page -> SpecOpen }
-        * "types" { Page -> SpecOpen }
-        * "types-only" { Page -> SpecOpen }
-        * String { Page -> SpecShut }
-    )
-}
-
-Page => SpecLinks {
-    <div class="grp-body">
-        {Page -> NavItem(Slug("overview") * Label("Overview"))}
-        {Page -> NavItem(Slug("lexical-structure") * Label("Lexical Structure"))}
-        {Page -> NavItem(Slug("types") * Label("Types"))}
-        {Page -> NavItem(Slug("numerics") * Label("Numerics"))}
-        {Page -> NavItem(Slug("expressions") * Label("Expressions &amp; Dispatch"))}
-        {Page -> NavItem(Slug("functions") * Label("Functions"))}
-        {Page -> NavItem(Slug("ordering") * Label("Ordering Rules"))}
-        {Page -> NavItem(Slug("modules") * Label("Modules &amp; Packages"))}
-        {Page -> NavItem(Slug("effects-and-async") * Label("Effects &amp; Async"))}
-        {Page -> NavItem(Slug("compilation") * Label("Compilation &amp; ABI"))}
-        {Page -> NavItem(Slug("types-only") * Label("Types-Only Canon"))}
+Page => Side {
+    <div class="nav">
+        {Caption("Docs") -> NavGroup}
+        {Page -> Entry(Slug("introduction") * Label("Why Canon"))}
+        {Page -> Entry(Slug("philosophy") * Label("The Philosophy"))}
+        {Page -> Entry(Slug("installation") * Label("Installation"))}
+        {Page -> Entry(Slug("building-and-running") * Label("The canon CLI"))}
+        {Page -> Entry(Slug("play") * Label("Playground"))}
+        {Page -> Entry(Slug("stdlib") * Label("Standard Library"))}
+        {Page -> Entry(Slug("packages") * Label("Packages"))}
+        {Page -> Entry(Slug("builtins") * Label("Builtins"))}
+        {Page -> Entry(Slug("web-target") * Label("The Web Target"))}
+        {Page -> Entry(Slug("wasi") * Label("WASI Interfaces"))}
+        {Page -> Entry(Slug("deploying") * Label("Deploying"))}
+        {Page -> Entry(Slug("codegen-gaps") * Label("Known Codegen Gaps"))}
+        {Page -> Entry(Slug("stability") * Label("Stability"))}
+        {Page -> Entry(Slug("contributing") * Label("Contributing"))}
+        {Caption("Tour") -> NavGroup}
+        {Page -> Entry(Slug("hello") * Label("1. Hello, Canon"))}
+        {Page -> Entry(Slug("pipes") * Label("2. Three Symbols"))}
+        {Page -> Entry(Slug("newtypes") * Label("3. Types Are the Vocabulary"))}
+        {Page -> Entry(Slug("format-strings") * Label("4. Strings With Holes"))}
+        {Page -> Entry(Slug("constructors") * Label("5. Conversion Is Construction"))}
+        {Page -> Entry(Slug("calls") * Label("6. Calls With More Than One Input"))}
+        {Page -> Entry(Slug("dispatch") * Label("7. Branching Is Dispatch"))}
+        {Page -> Entry(Slug("literal-dispatch") * Label("8. Dispatch on Literals"))}
+        {Page -> Entry(Slug("recursion") * Label("9. Loops Without Loops"))}
+        {Page -> Entry(Slug("messages") * Label("10. Commands Are Messages"))}
+        {Page -> Entry(Slug("errors") * Label("11. Failure Is a Value"))}
+        {Page -> Entry(Slug("validated-constructors") * Label("12. Constructors That Check"))}
+        {Page -> Entry(Slug("capabilities") * Label("13. Effects Are Values"))}
+        {Page -> Entry(Slug("async") * Label("14. Async Without a Keyword"))}
+        {Page -> Entry(Slug("testing") * Label("15. Tests Are Types"))}
+        {Page -> Entry(Slug("worlds") * Label("16. One Arrow, Three Worlds"))}
+        {Caption("Specification") -> NavGroup}
+        {Page -> Entry(Slug("overview") * Label("Overview"))}
+        {Page -> Entry(Slug("lexical-structure") * Label("Lexical Structure"))}
+        {Page -> Entry(Slug("types") * Label("Types"))}
+        {Page -> Entry(Slug("numerics") * Label("Numerics"))}
+        {Page -> Entry(Slug("expressions") * Label("Expressions & Dispatch"))}
+        {Page -> Entry(Slug("functions") * Label("Functions"))}
+        {Page -> Entry(Slug("ordering") * Label("Ordering Rules"))}
+        {Page -> Entry(Slug("modules") * Label("Modules & Packages"))}
+        {Page -> Entry(Slug("effects-and-async") * Label("Effects & Async"))}
+        {Page -> Entry(Slug("compilation") * Label("Compilation & ABI"))}
+        {Page -> Entry(Slug("types-only") * Label("Types-Only Canon"))}
     </div>
 }
 
-Page => SpecOpen {
-    <details class="grp" open="open"><summary>Specification</summary>{Page -> SpecLinks}</details>
-}
-
-Page => SpecShut {
-    <details class="grp"><summary>Specification</summary>{Page -> SpecLinks}</details>
-}
-
-Section * Owner * Slug * Label => Tab {
-    Section.String -> Eq(Owner.String) -> (
-        * False { Html(`<button class="tab" data-msg="{Slug -> Visit}">{Label.String}</button>`) }
-        * True {
-            Html(`<button class="tab active" aria-current="page" data-msg="{Slug -> Visit}">{Label.String}</button>`)
-        }
-    )
-}
-
-Page => Tabs {
-    <nav class="tabs">
-        {Page -> Section -> Tab(Owner("docs") * Slug("introduction") * Label("Docs"))}
-        {Page -> Section -> Tab(Owner("tour") * Slug("hello") * Label("Tour"))}
-        {Page -> Section -> Tab(Owner("play") * Slug("play") * Label("Playground"))}
-        <a class="tab" href="api/index.html">Prelude API &#8599;</a>
-        <a class="tab" href="https://almaju.github.io/canon-packages/">Packages &#8599;</a>
-    </nav>
-}
-
-Page * Lesson => Tour {
+Model => Tour {
     <div class="tour">
-        <div class="tour-doc">{Page -> Rail}{Lesson}</div>
-        <div class="tour-pane">{Pane()}</div>
+        <div class="tour-doc">{Model.Page -> Chapter -> Excerpt(Language("canon")) -> Lesson}</div>
+        <div class="tour-pane">{
+            Model.Page
+                -> Chapter
+                -> Excerpt(Language("canon"))
+                -> Pane(Model.Source)
+        }</div>
     </div>
 }
