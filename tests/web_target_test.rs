@@ -525,3 +525,97 @@ fn web_data_every_refreshes_and_keeps_the_focused_field() {
         String::from_utf8_lossy(&run.stderr)
     );
 }
+
+const SAVED_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <main>
+        <div data-saved="theme" data-fetch-msg="T:"></div>
+        <div data-save="theme" data-value="{Model}">{Model}</div>
+    </main>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// The host under node with a stub DOM: a `data-saved` key sends what
+/// `localStorage` holds under it, once, and a `data-save` writes its
+/// value each time the value changes. Needs `node`; a machine without
+/// it skips.
+const SAVED_DRIVER: &str = r#"
+const fs = require("fs");
+const [js, wasm] = process.argv.slice(2);
+const writes = [];
+globalThis.localStorage = { getItem: (k) => (k === "theme" ? "dark" : null), setItem: (k, v) => writes.push(k + "=" + v) };
+globalThis.location = { pathname: "/", search: "", hash: "" };
+globalThis.window = { addEventListener() {}, scrollTo() {} };
+globalThis.document = { addEventListener() {}, activeElement: null };
+globalThis.fetch = async () => new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
+const root = {
+  innerHTML: "",
+  addEventListener() {},
+  contains() { return true; },
+  querySelector() { return null; },
+  querySelectorAll(sel) {
+    const attr = sel.slice(1, -1);
+    return [...root.innerHTML.matchAll(/<div ([^>]*)>/g)]
+      .map(([, attrs]) => Object.fromEntries([...attrs.matchAll(/data-([\w-]+)="([^"]*)"/g)]
+        .map(([, k, v]) => [k.replace(/-(\w)/g, (_, c) => c.toUpperCase()), v])))
+      .filter((dataset) => attr.slice(5) in dataset)
+      .map((dataset) => ({ dataset }));
+  },
+};
+const settle = () => new Promise((r) => setTimeout(r, 50));
+eval(fs.readFileSync(js, "utf8"));
+(async () => {
+  await window.canonWebStart("app.wasm", root);
+  await settle();
+  console.log([root.innerHTML.replace(/<[^>]*>/g, "").trim(), writes.join(",")].join("|"));
+})();
+"#;
+
+#[test]
+fn web_data_saved_reads_and_data_save_writes_local_storage() {
+    let node_ok = Command::new("node").arg("--version").output();
+    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
+        eprintln!("skipping: node not found");
+        return;
+    }
+    let workdir = std::env::temp_dir().join(format!("canon_web_saved_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("saved.can");
+    std::fs::write(&src_path, SAVED_SRC).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&src_path)
+        .output()
+        .expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bundle = workdir.join("build").join("saved");
+    let driver = workdir.join("driver.js");
+    std::fs::write(&driver, SAVED_DRIVER).unwrap();
+    let run = Command::new("node")
+        .arg(&driver)
+        .arg(bundle.join("canon-web.js"))
+        .arg(bundle.join("saved.wasm"))
+        .output()
+        .expect("node must spawn");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "T:dark|theme=boot,theme=T:dark",
+        "stderr:\n{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}

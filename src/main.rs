@@ -91,7 +91,7 @@ fn print_help() {
     println!(
         "                            Generate Canon bindings from a WIT package or WASM component"
     );
-    println!("  add <package> [target]    Vendor a package into `<target>/deps/`: a name that");
+    println!("  add <package> [target]    Add a dependency to `<target>/src/`: a name that");
     println!("                            ships with the toolchain (`canon/sandbox`), or a git");
     println!("                            repository at a tag (`<git-url>@<tag>`). With no");
     println!("                            package, lists what ships.");
@@ -845,11 +845,9 @@ fn cmd_install(args: &[String]) {
     }
 }
 
-/// `canon add <package> [target]` — vendor a package into the target's
-/// `deps/` tree (`canon::add`). The target is the project root when the
-/// directory is inside one, else the directory itself: a `deps/` tree
-/// is a project marker, so adding to a bare directory makes it a
-/// project.
+/// `canon add <package> [target]` — write a dependency into the target's
+/// `src/` (`canon::add`). The target is the project root when the
+/// directory is inside one, else the directory itself.
 fn cmd_add(args: &[String]) {
     let mut positional: Vec<&str> = Vec::new();
     for arg in args {
@@ -864,10 +862,11 @@ fn cmd_add(args: &[String]) {
                 println!("  target       A directory inside the project. Defaults to the");
                 println!("               current directory.");
                 println!();
-                println!("Copies the package's sources to `deps/<ns>/<name>@<version>/` at");
-                println!("the project root — the directory is the whole declaration, and its");
-                println!("name is the version pin: the toolchain's for a bundled package, the");
-                println!("tag's for a git one. A copy at another version is replaced.");
+                println!("Writes `src/<name>@<version>` at the project root — the entry is the");
+                println!("whole declaration, and its name is the version pin: a copy of a");
+                println!("bundled package at the toolchain's version, or a pin (a file holding");
+                println!("the repository's URL) fetched at the tag on first use. An entry at");
+                println!("another version is replaced.");
                 return;
             }
             other if other.starts_with('-') => {

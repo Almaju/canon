@@ -2716,6 +2716,22 @@ impl<'m> WasmGen<'m> {
     /// The program's extern imports, then the waitable intrinsics their
     /// async calls wait through (`fn_waitable_*`, `fn_subtask_*`) — the
     /// import block CLI and HTTP modes share after their fixed prefix.
+    /// A fused sequence's imports carry their own core signatures
+    /// (`fused_imports`); register them before the type section is
+    /// emitted.
+    pub(super) fn register_fused_types(&mut self) {
+        let fused_shapes: Vec<IndirectReturnShape> = self
+            .extern_imports
+            .iter()
+            .filter_map(|e| e.indirect_return.clone())
+            .collect();
+        for shape in &fused_shapes {
+            for import in fused_imports(shape) {
+                self.get_or_add_wasm_type(import.params, import.results);
+            }
+        }
+    }
+
     pub(super) fn import_externs(&mut self, imports: &mut ImportSection) {
         let ty_waitable_set_wait =
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
@@ -2844,19 +2860,7 @@ impl<'m> WasmGen<'m> {
             &[ValType::I32, ValType::I32, ValType::I32],
         );
         let ty_cabi_realloc = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32]);
-        // A fused sequence's imports carry their own core signatures
-        // (`fused_imports`); register them before the type section is
-        // emitted.
-        let fused_shapes: Vec<IndirectReturnShape> = self
-            .extern_imports
-            .iter()
-            .filter_map(|e| e.indirect_return.clone())
-            .collect();
-        for shape in &fused_shapes {
-            for import in fused_imports(shape) {
-                self.get_or_add_wasm_type(import.params, import.results);
-            }
-        }
+        self.register_fused_types();
         // The stream stage type, and `$stream_next`'s index: after the
         // user functions and `cabi_realloc`. Both are needed by the
         // bodies, which compile next.

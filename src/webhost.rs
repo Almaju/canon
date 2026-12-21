@@ -30,6 +30,10 @@
 //!     by changing the URL. Responses are not persisted. With
 //!     `data-every="MS"` beside it, the URL is fetched again every MS
 //!     milliseconds for as long as it stays in the render.
+//!   - `data-saved="key"` (+ `data-fetch-msg`) — sends the value
+//!     `localStorage` holds under the key when it first appears in a
+//!     render (nothing when unset); `data-save="key"` beside
+//!     `data-value="v"` writes it. Neither is persisted in the log.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
 //!     onto the browser history without a reload and sends prefix +
 //!     the path. On boot and on Back/Forward the host sends the same
@@ -205,7 +209,26 @@ pub const CANON_WEB_JS: &str = r#""use strict";
         if (ms && !every.has(url)) every.set(url, setInterval(() => request(url, null, fetchMsg, false), +ms));
       }
       for (const [url, timer] of every) if (!now.has(url)) { clearInterval(timer); every.delete(url); }
+      // `localStorage`: a `data-saved` key sends its value (nothing
+      // when unset), a `data-save` writes its `data-value`; each once
+      // per appearance, like a `data-load`, and kept out of the log.
+      for (const el of root.querySelectorAll("[data-saved]")) {
+        const id = "saved\n" + el.dataset.saved;
+        now.add(id);
+        if (loaded.has(id)) continue;
+        const value = storage(() => localStorage.getItem(el.dataset.saved));
+        if (typeof value === "string") setTimeout(() => send(message(el.dataset.fetchMsg, value), false), 0);
+      }
+      for (const el of root.querySelectorAll("[data-save]")) {
+        const { save: key, value } = el.dataset;
+        const id = "save\n" + key + "\n" + value;
+        now.add(id);
+        if (!loaded.has(id)) storage(() => localStorage.setItem(key, value));
+      }
       loaded = now;
+    }
+    function storage(op) {
+      try { return op(); } catch (err) { console.error("canon-web: localStorage failed:", err); }
     }
 
     // GET (`body` null) or POST `body` as text/plain, then send the

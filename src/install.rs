@@ -7,9 +7,9 @@
 //! WASI vendor tree uses), a single `.wit` file, or a `.wasm` component
 //! (deferred until the composition pipeline lands). Putting a WIT
 //! source under `wit/` *is* the import declaration; there is nothing
-//! else to write. A vendored dependency carries its own `wit/`
-//! (`deps/<ns>/<name>@<version>/wit/`), installed the same way into its
-//! own `bindgen/`.
+//! else to write. A dependency carries its own `wit/`
+//! (`<name>@<version>/wit/`), installed the same way into its own
+//! `bindgen/`.
 //!
 //! For each WIT source this generates one Canon file per interface,
 //! writing them under the project's `bindgen/` directory at
@@ -183,8 +183,7 @@ fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, InstallError> {
 }
 
 /// The package roots of a project that import WIT: the project itself,
-/// then each vendored dependency (`deps/<ns>/<name>@<version>/`), the
-/// ones with a `wit/`. Each materializes its own `bindgen/`, so a
+/// then each dependency (`<name>@<version>`), the ones with a `wit/`. Each materializes its own `bindgen/`, so a
 /// dependency's bindings are spelled in it as in its own repository.
 fn wit_packages(project_root: &Path) -> Vec<PathBuf> {
     let mut roots = packages(project_root);
@@ -264,8 +263,7 @@ pub fn install(project_root: &Path) -> Result<InstallOutcome, InstallError> {
 
 /// Walk up from `start` looking for the nearest project root — a
 /// directory carrying any of the structural project markers: a `src/`
-/// tree of `.can` sources, or a `wit/`, `bindgen/`, or `deps/`
-/// tree. Returns `None` if the walk reaches the filesystem root
+/// tree of `.can` sources, or a `wit/` or `bindgen/` tree. Returns `None` if the walk reaches the filesystem root
 /// without finding one. `start` may be a file or a directory.
 ///
 /// Used by `ensure_installed` to anchor the staleness check; the

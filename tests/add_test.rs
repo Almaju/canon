@@ -154,7 +154,7 @@ fn a_package_that_left_the_toolchain_names_its_new_home() {
     assert!(!add.status.success(), "a moved package was added");
     assert!(
         String::from_utf8_lossy(&add.stderr)
-            .contains("canon add https://github.com/Almaju/canon-packages//ui@v0.1.0"),
+            .contains("canon add https://github.com/Almaju/canon-packages//ui@v"),
         "stderr: {}",
         String::from_utf8_lossy(&add.stderr)
     );

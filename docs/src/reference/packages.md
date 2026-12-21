@@ -20,6 +20,17 @@ its version, install command and an example, built from those folders:
 canon add https://github.com/Almaju/canon-packages//postgres@v0.1.0
 ```
 
+The line between the two is one rule: the prelude holds the
+language's own types and one wrapper per WASI interface (arguments and
+environment, files, HTTP, clocks, randomness); everything else is a
+package, one per need. A name the program uses but nothing declares is
+looked up among those packages, and the checker answers with the
+command that adds the one declaring it:
+
+```text
+error: unknown type `Styled` in constructor — the package `ansi` declares it: `canon add https://github.com/Almaju/canon-packages//ansi@v0.1.0`
+```
+
 Each one is a component too, for a program not written in Canon: its
 constructors exported as the WIT interface `canon:<name>/<name>`
 ([Publishing a library](./deploying.md#publishing-a-library)), pushed
