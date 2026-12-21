@@ -328,7 +328,8 @@ fn program_world_wit(module: &OModule) -> String {
 }
 
 /// The interfaces a program's world imports: every one its extern
-/// imports name, and `wasi:cli/stdout`, which `.print` reaches natively
+/// imports name, and `wasi:cli/stdout` and `wasi:cli/stderr`, which
+/// `Print` and `Eprint` reach natively
 /// (an HTTP world's own `wasi:http/types` aside).
 pub(super) fn world_imports(module: &OModule) -> Vec<String> {
     // A fused sequence reaches further than its own interface: the
@@ -348,6 +349,7 @@ pub(super) fn world_imports(module: &OModule) -> Vec<String> {
         imports.retain(|i| i != WASI_HTTP_TYPES_MODULE);
     } else {
         imports.push(STDOUT_INTERFACE.to_string());
+        imports.push(STDERR_INTERFACE.to_string());
     }
     imports.sort();
     imports.dedup();
@@ -356,6 +358,9 @@ pub(super) fn world_imports(module: &OModule) -> Vec<String> {
 
 /// The `wasi:cli/stdout` interface every CLI program imports.
 const STDOUT_INTERFACE: &str = "wasi:cli/stdout@0.3.3";
+
+/// The `wasi:cli/stderr` interface every CLI program imports.
+const STDERR_INTERFACE: &str = "wasi:cli/stderr@0.3.3";
 
 /// The world an HTTP program's imports extend.
 const WASI_HTTP_SERVICE: &str = "wasi:http/service@0.3.3";

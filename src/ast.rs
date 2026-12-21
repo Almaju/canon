@@ -908,6 +908,7 @@ pub const HTTP_WORLD_IMPORT_PREFIXES: &[&str] = &["wasi:http/types"];
 /// camelCase implementation name) for every compiler builtin.
 const BUILTIN_ALIASES: &[(&str, &str)] = &[
     // Effects
+    ("Eprint", "eprint"),
     ("Print", "print"),
     // Int / Float arithmetic — result-type nouns
     ("Sum", "add"),

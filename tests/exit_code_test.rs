@@ -259,3 +259,29 @@ Unit => Program {
     );
     assert_eq!(out.status.code(), Some(1), "a typed Err exits 1");
 }
+
+#[test]
+fn eprint_writes_to_stderr() {
+    let workdir = std::env::temp_dir().join(format!("canon_eprint_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let program = workdir.join("eprint.can");
+    std::fs::write(
+        &program,
+        r#"Unit => Program {
+    "out" -> Print
+    "err" -> Eprint
+    7 -> Eprint
+    Ok()
+}
+"#,
+    )
+    .unwrap();
+    let out = Command::new(PathBuf::from(env!("CARGO_BIN_EXE_canon")))
+        .arg("run")
+        .arg(&program)
+        .output()
+        .expect("canon run spawns");
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "out\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "err\n7\n");
+    assert_eq!(out.status.code(), Some(0));
+}
