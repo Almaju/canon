@@ -434,9 +434,7 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
                 .filter(|i| matches!(i, Item::Function(_)))
                 .cloned(),
         );
-        if canon::ast::find_web_entry(&probe).is_some()
-            || canon::ast::web_message_reader(&probe).is_some()
-        {
+        if canon::ast::has_web_triple(&probe) {
             entries.web.push(path.clone());
         }
     }

@@ -101,8 +101,9 @@ value under `data-save` writes it each time it changes, and the
 A `data-msg-frame` element is what makes a game: the model advances
 by `elapsed` each frame, reading the keys from `held`, and the view
 draws it (SVG works as any other markup). With typed messages, the
-prefix `frame` delivers each one as a `Frame = Elapsed * Held` variant
-of your union; the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
+prefix `frame` delivers each one as a `Frame = Elapsed * Held`, the
+update's message (`Model * Frame => Model`) or a variant of its union;
+the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
 and `Stage`, an SVG drawing that asks for frames. While the element
 is in the render, a held key's default action (the arrows and space
 scroll the page) is the game's, and time spent in a hidden tab is not
@@ -153,6 +154,11 @@ string under `"load"`. JSON that is no `Message` leaves the model as it
 was. The loader writes the update the host calls, `Todos * Json =>
 Todos`, which reads the `Message` and applies it; declaring that
 command yourself takes the JSON as it comes.
+
+An app with one kind of message takes it with no union around it: a
+product (`Model * Frame => Model`, `Frame = Elapsed * Held`) is read
+from under its snake-case key, `{"frame":{…}}`, as it would be as a
+variant.
 
 ## Persistence
 

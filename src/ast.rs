@@ -1,5 +1,5 @@
 use crate::error::Span;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
 pub struct Module {
@@ -504,36 +504,62 @@ pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
 }
 
 /// The web app whose update takes a message type of its own: `Model *
-/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), read
-/// from the JSON the host delivers. The loader writes the update the host
-/// calls, `Model * Json => Model`, which reads the `Message` and applies
-/// it, leaving the model as it was when the JSON is no `Message`.
+/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), or
+/// one product when the app has one kind of message (`Model * Frame =>
+/// Model`), read from the JSON the host delivers — a product under its
+/// snake-case key (`{"frame":{…}}`), as it would be as a union's variant.
+/// The loader writes the update the host calls, `Model * Json => Model`,
+/// which reads the message and applies it, leaving the model as it was
+/// when the JSON is no message.
 pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
     if find_web_entry(items).is_some() {
         return None;
     }
-    let unions: HashSet<&str> = items
+    let shapes: HashMap<&str, bool> = items
         .iter()
         .filter_map(|item| match item {
-            Item::TypeDef(td) if matches!(td.body, TypeExpr::Union { .. }) => {
-                Some(td.name.name.as_str())
-            }
+            Item::TypeDef(td) => match td.body {
+                TypeExpr::Union { .. } => Some((td.name.name.as_str(), true)),
+                TypeExpr::Product { .. } => Some((td.name.name.as_str(), false)),
+                _ => None,
+            },
             _ => None,
         })
         .collect();
-    let entry = web_entry_by(items, |message| unions.contains(message))?;
+    let entry = web_entry_by(items, |message| shapes.contains_key(message))?;
     let (model, message) = (entry.model, entry.update);
-    let source = format!(
-        "{model} * Json => {model} {{\n    Json -> {message} -> (\n        \
+    let read = format!(
+        "{message} -> (\n        \
          * Err<MalformedJson> {{ {model} }}\n        \
-         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )\n}}\n"
+         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )"
     );
+    let body = match shapes[message.as_str()] {
+        true => format!("Json -> {read}"),
+        false => format!(
+            "Json -> Field(\"{}\") -> (\n        \
+             * Err<MalformedJson> {{ {model} }}\n        \
+             * Ok<Field> {{ Field -> {read} }}\n    )",
+            crate::derive::snake_case(&message)
+        ),
+    };
+    let source = format!("{model} * Json => {model} {{\n    {body}\n}}\n");
     Some((model, source))
 }
 
-fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
-    use std::collections::HashMap;
+/// Whether `items` hold a web app's triple, its update taking any
+/// message: a package's entry scan sees its own files only, and the
+/// message may be a dependency's type (`Frame <- game`).
+pub fn has_web_triple(items: &[Item]) -> bool {
+    web_entry_by(items, |message| {
+        !matches!(
+            message,
+            "Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"
+        )
+    })
+    .is_some()
+}
 
+fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
     // Newtype alias map (`X = Y`) for resolving marker types to the model.
     let mut alias: HashMap<&str, &str> = HashMap::new();
     for item in items {
