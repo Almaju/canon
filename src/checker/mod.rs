@@ -3776,6 +3776,26 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 return;
             }
             let is_variant = symbols.variant_of.contains_key(&name.name);
+            // A type that carries nothing (`Red = Unit`, a bare tag like
+            // `None`) has no slot for a value: `None(1)` would drop it.
+            let carries_nothing = name.name != "Unit"
+                && (symbols.resolve_alias(&name.name) == "Unit"
+                    || matches!(name.name.as_str(), "False" | "None" | "True"));
+            if let [arg] = args.as_slice() {
+                let given = expr_type_name_in_scope(arg, symbols);
+                if carries_nothing
+                    && symbols.resolve_alias(&given) != "Unit"
+                    && !method_known_via_aliases(&given, &name.name, 0, symbols)
+                {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "`{0}` carries nothing, so it takes no `{given}`: build it as `{0}()`",
+                            name.name
+                        ),
+                        span: *span,
+                    });
+                }
+            }
             // A free function with this exact name (like `Now = () -> Now`
             // or `randomInt = () -> Int`) makes the "constructor" call legal
             // even when the name isn't a known type. Its presence is signalled

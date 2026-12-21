@@ -181,7 +181,7 @@ fn library(root: &Path) -> PathBuf {
         ),
         (
             "page.can",
-            "Page = String\n\nAddress => Result<Page, String> {\n    Address -> Url? -> Fetched -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
+            "Page = String\n\nAddress * Client => Result<Page, String> {\n    Address -> Url? -> Fetched(Client) -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
         ),
     ] {
         fs::write(dir.join("src").join(file), source).expect("write library");
@@ -207,7 +207,9 @@ fn serve_once(body: &'static str) -> String {
     address
 }
 
-const CALLER: &str = "Shown = String
+const CALLER: &str = "Stdout <- canon.wasi.cli.stdout
+
+Shown = String
 
 Arguments * Function => Result<Shown, String> {
     File(\"lib.b64\") -> Read? -> String -> Base64 -> Compiled? -> Called(Arguments * Function) -> (
@@ -216,12 +218,12 @@ Arguments * Function => Result<Shown, String> {
     )
 }
 
-Unit => Run {
-    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print
-    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print
-    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print
-    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print
-    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print
+Stdout => Run {
+    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
+    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print(Stdout)
+    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
+    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print(Stdout)
+    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print(Stdout)
     Ok()
 }
 ";
