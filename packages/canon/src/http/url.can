@@ -7,14 +7,12 @@ Url = String
 SchemeEnd * String => Result<HostChecked, InvalidUrl> {
     SchemeEnd -> Eq(0) -> (
         * False {
-            String -> ByteAt(SchemeEnd -> Sum(1)) -> (
-                * None { InvalidUrl(`invalid URL: empty host in {String}`) -> Err }
-                * Some<Byte> {
-                    Byte -> Eq(47) -> (
-                        * False { String -> Ok }
-                        * True { InvalidUrl(`invalid URL: empty host in {String}`) -> Err }
-                    )
-                }
+            String
+                -> ByteAt(SchemeEnd -> Sum(1))
+                -> Required(`invalid URL: empty host in {String}`)?
+                -> Eq(47) -> (
+                * False { String -> Ok }
+                * True { InvalidUrl(`invalid URL: empty host in {String}`) -> Err }
             )
         }
         * True {

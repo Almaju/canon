@@ -610,7 +610,7 @@ Rooted * Scope * Type => Builtin {
         }
         * "String" {
             Type.Named -> (
-                * "ByteAt" { List(16 * 16) -> Op(Named("Option")) -> Some }
+                * "ByteAt" { List(16 * 16) -> Op(Named("Option<Byte>")) -> Some }
                 * "Eq" { List(16 * 11) -> Op(Named("Bool")) -> Some }
                 * "Ge" { List(16 * 30 * 65 * 0 * 78) -> Op(Named("Bool")) -> Some }
                 * "Gt" { List(16 * 30 * 65 * 0 * 74) -> Op(Named("Bool")) -> Some }
@@ -3345,7 +3345,7 @@ Bindings * Items * Named * Types => Picked {
     )
 }
 
-Code * Named * Scope => Raising {
+Code * Named * Scope * Steps => Raising {
     Scope.Items
         -> Loaded(
             Scope.Params
@@ -3369,14 +3369,7 @@ Code * Named * Scope => Raising {
                 -> Joined(List(127))
                 -> Locals
                 -> Scope(Scope.Bindings * Scope.Items * Scope.Params * Scope.Shelf * Scope.Yields)
-            * Scope
-                -> Erring
-                -> String
-                -> Named
-                -> Converter
-                -> Stepped
-                -> Joined(Named("Err") -> Converter -> Stepped)
-                -> Steps
+            * Steps
         ) -> (
         * Failure { Failure -> Compiled }
         * Lowered {
@@ -3907,9 +3900,32 @@ Code * Named * Scope => Tried {
         * "Result" {
             Scope -> Exits(Named("Err")) -> (
                 * False {
-                    Failure(`a ? on {Named} in a declaration returning {Scope.Yields}`) -> Compiled
+                    Code
+                        -> Raising(
+                            Named
+                            * Scope
+                            * Scope.Yields
+                                -> String
+                                -> Named
+                                -> Converter
+                                -> Stepped
+                        )
                 }
-                * True { Code -> Raising(Named * Scope) }
+                * True {
+                    Code
+                        -> Raising(
+                            Named
+                            * Scope
+                            * Scope
+                                -> Erring
+                                -> String
+                                -> Named
+                                -> Converter
+                                -> Stepped
+                                -> Joined(Named("Err") -> Converter -> Stepped)
+                                -> Steps
+                        )
+                }
             )
         }
         * String {
