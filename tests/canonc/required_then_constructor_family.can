@@ -1,0 +1,28 @@
+Malformed = String
+
+Sextet = Int
+
+Int => Result<Sextet, Malformed> {
+    Int -> (
+        * 65 { Ok(0) }
+        * Int { Ok(1) }
+    )
+}
+
+(Option<Byte>) => Result<Sextet, Malformed> {
+    Option
+        -> Required("missing")?
+        -> Sextet
+}
+
+Unit => Program {
+    "AB" -> ByteAt(2) -> Sextet -> (
+        * Err<Malformed> => Unit { Malformed -> Print }
+        * Ok<Sextet> => Unit { Sextet -> String -> Print }
+    )
+    "AB" -> ByteAt(5) -> Sextet -> (
+        * Err<Malformed> => Unit { Malformed -> Print }
+        * Ok<Sextet> => Unit { Sextet -> String -> Print }
+    )
+    Ok()
+}
