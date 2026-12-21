@@ -280,17 +280,12 @@ Rules the compiler enforces:
   blocks where it waits, so suspending calls anywhere beneath it yield
   without trapping ([Effects and the Async Model](./effects-and-async.md)).
 
-The same shape-driven selection powers testing: every result newtype
-`X = TestResult` with a nullary `Unit => X` constructor in a file is a
-test under `canon test` ([Testing](../tour/testing.md)) -- the name is
-a type name, and the arrow stays anonymous.
-
 ## Equations
 
 A line starting with a value is an **equation**, `expr = expected`
-(`1 -> Sum(2) = 3`): both sides the same type, compared with `Eq`.
-`canon test` checks each; `canon doc` shows it beside the types it
-names. Equations end a file, sorted.
+(`1 -> Sum(2) = 3`), both sides one type. `canon test` checks each
+([Testing](../tour/testing.md)); `canon doc` shows it. Equations end a
+file, sorted.
 
 ## Declaration Order
 
