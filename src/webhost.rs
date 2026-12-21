@@ -280,10 +280,16 @@ pub const CANON_WEB_JS: &str = r#""use strict";
         .catch((err) => console.error("canon-web: fetch failed:", err));
     }
 
-    function send(msg, keep) {
+    // A `data-msg-input` message carries the field's whole value, so
+    // the next one from the same field replaces it in the log: typing
+    // a word logs one message, not one per keystroke.
+    let typing = null;
+    function send(msg, keep, field) {
       model = apply(model, msg);
       if (persist && keep !== false) {
-        log.push(msg);
+        if (field !== undefined && field === typing) log[log.length - 1] = msg;
+        else log.push(msg);
+        typing = field;
         try { localStorage.setItem(persistKey, JSON.stringify(log)); } catch (_) {}
       }
       render();
@@ -384,7 +390,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     root.addEventListener("input", (e) => {
       const t = e.target;
       if (t.dataset && t.dataset.msgInput !== undefined) {
-        send(message(t.dataset.msgInput, t.value));
+        send(message(t.dataset.msgInput, t.value), true, t.dataset.msgInput);
       }
     });
 
