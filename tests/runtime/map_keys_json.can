@@ -1,6 +1,6 @@
 Counts = Map<String, Int>
 
-Unit => Program {
+Unit => Run {
     Map<String, Int>()
         -> Counts
         -> Insert(Key("dog") * Value(2))
