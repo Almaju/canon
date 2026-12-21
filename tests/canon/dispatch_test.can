@@ -22,26 +22,9 @@ Unit => DispatchSelectsLightArm {
     )
 }
 
-LiteralArmFallsThroughToTheCatchAll = TestResult
-
-LiteralArmMatchesAnyOfItsLiterals = TestResult
-
 Mode = Dark + Light
 
-Unit => LiteralArmFallsThroughToTheCatchAll {
-    Article("Bevy")
-        -> Vowel
-        -> Not
-        -> TestResult
-}
-
 Vowel = Bool
-
-Unit => LiteralArmMatchesAnyOfItsLiterals {
-    Article("Abstract")
-        -> Vowel
-        -> TestResult
-}
 
 Article => Vowel {
     Article -> (
@@ -49,3 +32,8 @@ Article => Vowel {
         * String { False() }
     )
 }
+
+Article("Abstract") -> Vowel = True()
+Article("Bevy")
+    -> Vowel
+    -> Not = True()

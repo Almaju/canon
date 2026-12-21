@@ -4,32 +4,19 @@ Mode = String
 
 Prev = String
 
-RebuildKeepsTheOtherFields = TestResult
-
-RebuildReplacesTheFieldsItsValuesSelect = TestResult
-
 Scan = Hits * Mode * Prev
 
 Summary = String
 
-Unit => RebuildKeepsTheOtherFields {
-    Hits(1)
-        -> Scan(Mode("a") * Prev("p"))
-        -> Scan(Prev("q"))
-        -> Summary
-        -> Eq("1 a q")
-        -> TestResult
-}
-
-Unit => RebuildReplacesTheFieldsItsValuesSelect {
-    Hits(1)
-        -> Scan(Mode("a") * Prev("p"))
-        -> Scan(Hits(2) * Mode(`m{String(2)}`))
-        -> Summary
-        -> Eq("2 m2 p")
-        -> TestResult
-}
-
 Scan => Summary {
     `{Scan.Hits} {Scan.Mode} {Scan.Prev}`
 }
+
+Hits(1)
+    -> Scan(Mode("a") * Prev("p"))
+    -> Scan(Hits(2) * Mode(`m{String(2)}`))
+    -> Summary = "2 m2 p"
+Hits(1)
+    -> Scan(Mode("a") * Prev("p"))
+    -> Scan(Prev("q"))
+    -> Summary = "1 a q"

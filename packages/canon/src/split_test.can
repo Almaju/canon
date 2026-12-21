@@ -1,7 +1,5 @@
 Block = String
 
-LongSplitKeepsEveryLine = TestResult
-
 LongSplitKeepsOrder = TestResult
 
 Int => Block {
@@ -11,17 +9,13 @@ Int => Block {
     )
 }
 
-Unit => LongSplitKeepsEveryLine {
-    Block(9)
-        -> Lines
-        -> Length
-        -> Eq(2049)
-        -> TestResult
-}
-
 Unit => LongSplitKeepsOrder {
     Block(9) -> Lines -> At(2046) -> (
         * None { Err("line 2046 is missing") }
         * Some<String> { String -> Eq("beta, gamma") -> TestResult }
     )
 }
+
+Block(9)
+    -> Lines
+    -> Length = 2049

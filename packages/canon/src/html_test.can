@@ -1,38 +1,10 @@
-EscapedEscapesString = TestResult
-
-EscapedPassesThroughHtml = TestResult
-
-EscapedRendersInt = TestResult
-
-EscapedReplacesMetachars = TestResult
-
 Wrapped = Html
-
-Unit => EscapedEscapesString {
-    Escaped("<b>")
-        -> Eq("&lt;b&gt;")
-        -> TestResult
-}
-
-Unit => EscapedPassesThroughHtml {
-    Wrapped()
-        -> Escaped
-        -> Eq("<div>hi</div>")
-        -> TestResult
-}
-
-Unit => EscapedRendersInt {
-    Escaped(7)
-        -> Eq("7")
-        -> TestResult
-}
-
-Unit => EscapedReplacesMetachars {
-    Escaped("a<b>&\"c")
-        -> Eq("a&lt;b&gt;&amp;&quot;c")
-        -> TestResult
-}
 
 Unit => Wrapped {
     <div>hi</div>
 }
+
+Escaped("<b>") = "&lt;b&gt;"
+Escaped("a<b>&\"c") = "a&lt;b&gt;&amp;&quot;c"
+Escaped(7) = "7"
+Wrapped() -> Escaped = "<div>hi</div>"

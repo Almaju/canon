@@ -1,54 +1,20 @@
-SignedEncodesMinusOne = TestResult
-
-Unit => SignedEncodesMinusOne {
-    0
-        -> Difference(1)
-        -> Sleb
-        -> Code
-        -> Hexed
-        -> Eq("7f")
-        -> TestResult
-}
-
-SignedEncodesMinusOneHundredTwentyNine = TestResult
-
-Unit => SignedEncodesMinusOneHundredTwentyNine {
-    0
-        -> Difference(129)
-        -> Sleb
-        -> Code
-        -> Hexed
-        -> Eq("ff7e")
-        -> TestResult
-}
-
-SignedEncodesSixtyFour = TestResult
-
-Unit => SignedEncodesSixtyFour {
-    Sleb(64)
-        -> Code
-        -> Hexed
-        -> Eq("c000")
-        -> TestResult
-}
-
-UnhexedReadsEveryByteInOrder = TestResult
-
-Unit => UnhexedReadsEveryByteInOrder {
-    Nibbles("0061736d01000000ff")
-        -> Unhexed
-        -> Code
-        -> Hexed
-        -> Eq("0061736d01000000ff")
-        -> TestResult
-}
-
-UnsignedEncodesSixHundredTwentyFour = TestResult
-
-Unit => UnsignedEncodesSixHundredTwentyFour {
-    Leb(624485)
-        -> Code
-        -> Hexed
-        -> Eq("e58e26")
-        -> TestResult
-}
+0
+    -> Difference(1)
+    -> Sleb
+    -> Code
+    -> Hexed = "7f"
+0
+    -> Difference(129)
+    -> Sleb
+    -> Code
+    -> Hexed = "ff7e"
+Leb(624485)
+    -> Code
+    -> Hexed = "e58e26"
+Nibbles("0061736d01000000ff")
+    -> Unhexed
+    -> Code
+    -> Hexed = "0061736d01000000ff"
+Sleb(64)
+    -> Code
+    -> Hexed = "c000"

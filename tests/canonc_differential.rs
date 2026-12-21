@@ -47,6 +47,24 @@ fn scratch(name: &str) -> PathBuf {
 /// What `canonc` computes for the program's `answer`, rendered the way
 /// `Print` renders it — or why it could not. `canonc` is handed what the
 /// host gives it: every declaration the program reaches, prelude included.
+/// `printed` as canonc labels it: it is handed the source with each
+/// name two modules declare respelled (`Now` in the prelude's `time`
+/// is `CanonTimeNow`), and an equation's label is its text.
+fn as_handed(path: &Path, printed: &str) -> String {
+    let Ok(loaded) = canon::loader::load_module(path) else {
+        return printed.to_string();
+    };
+    let entry = match loaded.module.items.get(loaded.entry_items_start) {
+        Some(canon::ast::Item::Function(f)) => f.span.file,
+        Some(canon::ast::Item::TypeDef(t)) => t.span.file,
+        None => return printed.to_string(),
+    };
+    match loaded.spellings.get(&entry) {
+        Some(spellings) => canon::checker::respelled(printed, spellings),
+        None => printed.to_string(),
+    }
+}
+
 fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<String, String> {
     let loaded = canon::loader::load_module(path).map_err(|e| format!("load: {e:?}"))?;
     let whole = scratch(&format!(
@@ -350,7 +368,7 @@ fn canonc_runs_the_test_files_it_accepts() {
                                 .join("\n");
                             let want = format!(
                                 "{}\nexit {}",
-                                printed.trim_end_matches('\n'),
+                                as_handed(path, printed.trim_end_matches('\n')),
                                 reference.status.code().unwrap_or(-1)
                             );
                             let verdict = match canonc_answer(path, false, true) {
