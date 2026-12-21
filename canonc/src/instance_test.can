@@ -18,7 +18,7 @@ Unit => InstanceReturnsARootedType {
                                 * None { Err("none") }
                                 * Some<Arrow> {
                                     Items
-                                        -> Rooted(Arrow.Type.Named)
+                                        -> Rooted(Items -> Catalog * Arrow.Type.Named)
                                         -> Eq("Int")
                                         -> TestResult
                                 }

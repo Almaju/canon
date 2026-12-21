@@ -69,12 +69,16 @@ whose path spells the WIT interface -- no directive, no header. A binding is a
 **string-anchored anonymous constructor**: an ordinary arrow whose body
 is a single string literal naming the WIT fragment verbatim, minting a
 result newtype per function so reference discovery resolves on the type
-it constructs:
+it constructs. Each takes the interface's **capability** first, the
+zero-data type the file names after the interface, which only the entry
+receives ([Capabilities](effects-and-async.md#capabilities)):
 
 ```canon
+Environment = Unit
+
 GetArguments = List<String>
 
-Unit => GetArguments {
+Environment => GetArguments {
     "get-arguments"
 }
 
@@ -82,13 +86,13 @@ GetEnvironment = List<GetEnvironmentItem>
 
 GetEnvironmentItem = String^2
 
-Unit => GetEnvironment {
+Environment => GetEnvironment {
     "get-environment"
 }
 
 GetInitialCwd = Option<String>
 
-Unit => GetInitialCwd {
+Environment => GetInitialCwd {
     "get-initial-cwd"
 }
 ```
@@ -102,7 +106,7 @@ repetition only exists by name); a `result` return is the one
 unwrapped shape -- the mint aliases the `ok` payload and the constructor
 returns `Result<Mint, Err>`, so a wrapper's `?` still sees a `Result`.
 The extern lowering resolves the alias chain to decode the return, and
-call sites are ordinary construction (`GetArguments() -> Args`).
+call sites are ordinary construction (`Environment -> GetArguments -> Args`).
 
 A resource's functions bind the same way, under their bare WIT name:
 a constructor constructs the resource (`Unit => Counter {

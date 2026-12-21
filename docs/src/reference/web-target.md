@@ -40,20 +40,31 @@ program is a web app.
 
 ## What gets emitted
 
-`canon build` writes a three-file bundle; `canon run` serves it on `--addr`
-(default `127.0.0.1:8080`):
+`canon build` writes a three-file bundle, and the desktop app beside it;
+`canon run` opens the app in a window, or serves it to a browser on
+`--addr`:
 
 ```
 <stem>.wasm      # the compiled app -- a plain core module, not a component
 canon-web.js     # the JS host, embedded in the compiler binary
 index.html       # boots the app into <div id="app">
+<stem>           # the desktop app (<stem>.exe on Windows)
+canon-window     # the window it opens
 ```
+
+The **desktop app** is a copy of `canon` named after the package: run, it
+shows the bundle beside it in a window -- the operating system's own web
+engine (WebKit, WebView2, WebKitGTK) -- and answers the page's requests in
+its own process, with no port. Ship the directory. `canon-window` is a
+binary of its own so `canon` never needs the GUI libraries; on Linux the
+window needs WebKitGTK (`libwebkit2gtk-4.1`), where `--addr` still serves
+the app to a browser.
 
 Browsers instantiate core wasm directly, so the web output is **not** a
 component; `canon-web.js` plays the role the component wrapper plays for the
 CLI and HTTP worlds. The model stays in guest memory between calls -- the
 host only holds an opaque `i64`. Messages go in as strings, HTML comes out
-as a string; no serialization crosses the boundary. `-> Print` maps to
+as a string; no serialization crosses the boundary. `-> Print(Stdout)` maps to
 `console.log`.
 
 ## Events
@@ -68,6 +79,7 @@ attributes:
 | `data-msg-input="X:"` | input (each keystroke or pick) | `X:` + the control's value; in the persisted log, it replaces the previous message when that one came from the same prefix |
 | `data-msg-drag="X:"` | each pointer move while dragging the element (past 3px) | `X:` + `x,y`, where the element now sits in its offset parent, in that parent's pixels; in the persisted log, it replaces the previous message when that one came from the same prefix, and the click that ends the drag is not sent |
 | `data-msg-drop="X"` | a `data-msg-drag` drag released over the element or inside it | `X` |
+| `data-msg-frame="X"` | every animation frame while the element is in the render | `X` + the frame as JSON, `{"elapsed":16,"held":["ArrowLeft"]}`: milliseconds since the previous frame and the keys held (`KeyboardEvent.code`); not persisted |
 | `data-msg-escape="X"` | Escape pressed anywhere; with several in the render, the last one | `X` |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
@@ -85,6 +97,17 @@ the persisted log -- the next boot loads afresh. `data-saved` and
 value under `data-save` writes it each time it changes, and the
 `browser` package spells both (`Key("theme") -> Saved -> Load(Msg("theme"))`,
 `Key("theme") -> Save(Value(…)) -> Load`).
+
+A `data-msg-frame` element is what makes a game: the model advances
+by `elapsed` each frame, reading the keys from `held`, and the view
+draws it (SVG works as any other markup). With typed messages, the
+prefix `frame` delivers each one as a `Frame = Elapsed * Held`, the
+update's message (`Model * Frame => Model`) or a variant of its union;
+the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
+and `Stage`, an SVG drawing that asks for frames. While the element
+is in the render, a held key's default action (the arrows and space
+scroll the page) is the game's, and time spent in a hidden tab is not
+counted in the next frame.
 
 A `data-nav` link pushes its `href` onto the browser history. On boot
 and on Back/Forward the host sends the current path (and query) with
@@ -132,6 +155,11 @@ was. The loader writes the update the host calls, `Todos * Json =>
 Todos`, which reads the `Message` and applies it; declaring that
 command yourself takes the JSON as it comes.
 
+An app with one kind of message takes it with no union around it: a
+product (`Model * Frame => Model`, `Frame = Elapsed * Held`) is read
+from under its snake-case key, `{"frame":{…}}`, as it would be as a
+variant.
+
 ## Persistence
 
 The host can persist app state to `localStorage` with **no guest-side
@@ -156,10 +184,12 @@ entries themselves, the entry *files* are anonymous -- discovered by
 shape, no reserved filename -- and the shared sibling files are the
 contract between the two sides. Each entry still compiles to its own
 artifact -- a component exports exactly one world -- but `canon run`
-serves both from one process on one address:
+runs both in one process -- in a window, or on one address with
+`--addr`:
 
 ```sh
-canon run examples/todo-fullstack     # http://127.0.0.1:8080
+canon run examples/todo-fullstack                       # a window
+canon run examples/todo-fullstack --addr 127.0.0.1:8080 # a browser
 ```
 
 The bundle owns `/`, `/index.html`, `/canon-web.js`, and the app's
@@ -167,8 +197,9 @@ The bundle owns `/`, `/index.html`, `/canon-web.js`, and the app's
 a navigation it answers `404` gets the app's page.
 Frontend and backend share an origin, so a `data-fetch` URL is
 relative (`data-fetch="/todos"`) and CORS never comes up. `canon
-build` writes the bundle (named after the package) and the server's
-`.wasm`/`.wit` (named after its entry file) into one `build/`.
+build` writes the bundle (named after the package), the server's
+`.wasm`/`.wit` (named after its entry file) and the desktop app into one
+`build/`: the app runs the server in its own process.
 
 ## Current limits
 

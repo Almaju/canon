@@ -22,11 +22,11 @@ library](./stdlib.md), written over these.
 | `Eprint` | `String`, `Int`, `Float`, `Bool` | `Unit` — writes the value and a newline to stderr |
 
 ```canon
-Unit => Run {
-    "hello" -> Print
-    42 -> Print
-    True() -> Print
-    "a warning" -> Eprint
+Stderr * Stdout => Run {
+    "hello" -> Print(Stdout)
+    42 -> Print(Stdout)
+    True() -> Print(Stdout)
+    "a warning" -> Eprint(Stderr)
     Ok()
 }
 ```
@@ -59,18 +59,18 @@ union a program compares without a `T^2 => Eq` of its own gets one
 from the compiler, comparing it part by part.
 
 ```canon
-Unit => Run {
+Stdout => Run {
     10
         -> Difference(3)
         -> Product(2)
-        -> Print
+        -> Print(Stdout)
     7
         -> Remainder(4)
         -> Eq(3)
-        -> Print
+        -> Print(Stdout)
     2.5
         -> Sum(0.25)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -116,10 +116,10 @@ Sort` (ascending and stable, over the `Ord` of `Int`, `Float` or
 and the values around it by their type names.
 
 ```canon
-Unit => Run {
+Stdout => Run {
     List(3 * 1 * 2) -> Reverse -> List((Int) => Int { Int -> Product(10) }) -> At(1) -> (
-        * None => Unit { "empty" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "empty" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }
@@ -135,10 +135,10 @@ fields would need:
 ```canon
 Total = Int
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3 * 4)
         -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -160,10 +160,10 @@ Unit => Players {
     List(Name("ada") -> Player(Score(3)) * Name("bob") -> Player(Score(5)))
 }
 
-Unit => Run {
+Stdout => Run {
     Players() -> Filter((Player) => Bool { Player.Score -> Gt(4) }) -> First -> (
-        * None => Unit { "nobody" -> Print }
-        * Some<Player> => Unit { Player.Name -> Print }
+        * None => Unit { "nobody" -> Print(Stdout) }
+        * Some<Player> => Unit { Player.Name -> Print(Stdout) }
     )
     Ok()
 }

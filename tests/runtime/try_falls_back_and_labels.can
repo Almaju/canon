@@ -22,16 +22,16 @@ String => Names {
         -> Names?
 }
 
-Unit => Run {
+Stdout => Run {
     Names("[\"a\",\"b\"]")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Names("nope")
         -> Length
-        -> Print
+        -> Print(Stdout)
     "" -> First -> (
-        * Err<NoName> => Unit { NoName -> Print }
-        * Ok<First> => Unit { First -> Print }
+        * Err<NoName> => Unit { NoName -> Print(Stdout) }
+        * Ok<First> => Unit { First -> Print(Stdout) }
     )
     Ok()
 }

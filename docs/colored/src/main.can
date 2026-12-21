@@ -61,7 +61,7 @@ Chunks * Separator => Glued {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     File("docs/landing/index.html")
         -> Read?
         -> String
@@ -71,7 +71,7 @@ Unit => Run {
         -> Split(Separator("<style>"))
         -> Chunks
         -> Glued(Separator(`{Theme()}{Palette()}<style>`))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

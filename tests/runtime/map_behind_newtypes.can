@@ -12,10 +12,10 @@ Entity => Positions {
         -> Insert(Entity.Int -> Key * Speed(2) -> Sum(1) -> Value)
 }
 
-Unit => Run {
+Stdout => Run {
     Entity(4) -> Positions -> Value(4) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> String -> Print(Stdout) }
     )
     Map<Entity, String>()
         -> Names
@@ -23,6 +23,6 @@ Unit => Run {
         -> Insert(Entity(1) -> Key * Value("a"))
         -> Values
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

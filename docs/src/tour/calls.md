@@ -31,13 +31,13 @@ Greeting * Name => Line {
         -> Line
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("hi ")
         -> Line(Name("ada"))
-        -> Print
+        -> Print(Stdout)
     Name("grace")
         -> Line(Greeting("hello "))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

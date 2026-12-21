@@ -10,12 +10,12 @@ Trial => Result<Votes, MalformedJson> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     {"verdicts":[1,2]}
         -> Trial
         -> Votes?
         -> Length
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

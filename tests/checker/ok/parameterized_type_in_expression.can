@@ -9,10 +9,10 @@ Option => Described {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Content("hi")
         -> Some
         -> Described
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

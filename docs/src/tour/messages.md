@@ -22,14 +22,14 @@ is built from what rides in the parentheses, and the result is the
 receiver's type, so chaining is free:
 
 ```canon,run
-Unit => Run {
+Stdout => Run {
     Map<String, String>()
         -> Insert(Key("b") * Value("2"))
         -> Insert(Key("a") * Value("1"))
         -> Remove("b")
         -> Keys
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

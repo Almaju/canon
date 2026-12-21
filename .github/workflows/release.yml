@@ -71,14 +71,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # `window`: the target ships `canon-window`, the desktop window
+          # (it links the OS's web engine, which the cross and musl
+          # targets have no copy of).
           - target: aarch64-apple-darwin
             os: macos-15
+            window: true
           # Cross-compiled on the arm64 runner (no Intel macOS runner is served):
           # macOS clang links x86_64 natively, given --target.
           - target: x86_64-apple-darwin
             os: macos-15
+            window: true
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
+            apt: libwebkit2gtk-4.1-dev
+            window: true
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             linker: aarch64-linux-gnu-gcc
@@ -89,6 +96,7 @@ jobs:
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             exe: .exe
+            window: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -125,6 +133,10 @@ jobs:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: ${{ matrix.linker }}
         run: cargo build --release --target ${{ matrix.target }}
 
+      - name: Build window
+        if: matrix.window
+        run: cargo build --release --target ${{ matrix.target }} -p canon-window
+
       - name: Package
         id: package
         shell: bash
@@ -132,6 +144,9 @@ jobs:
           name="canon-${{ inputs.tag }}-${{ matrix.target }}"
           mkdir -p "dist/${name}"
           cp "target/${{ matrix.target }}/release/canon${{ matrix.exe }}" "dist/${name}/"
+          if [ -n "${{ matrix.window }}" ]; then
+            cp "target/${{ matrix.target }}/release/canon-window${{ matrix.exe }}" "dist/${name}/"
+          fi
           cp README.md LICENSE "dist/${name}/" 2>/dev/null || true
           tar -czf "dist/${name}.tar.gz" -C dist "${name}"
           if command -v sha256sum >/dev/null 2>&1; then

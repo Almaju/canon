@@ -1,7 +1,7 @@
-Unit => Run {
+Stdout => Run {
     List("a" * "b") -> List((Int) => Int { Int -> Sum(1) }) -> At(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }

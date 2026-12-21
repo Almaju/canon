@@ -2,8 +2,8 @@ Ord = EqualBeyondAnyShadowOfADoubtWhatsoever
   + GreaterByAConsiderableAndUndeniableMargin
   + LessByAnEntirelyUnmistakableAmount
 
-Unit => Run {
+Stdout => Run {
     EqualBeyondAnyShadowOfADoubtWhatsoever()
-    "multi-line union defined" -> Print
+    "multi-line union defined" -> Print(Stdout)
     Ok()
 }

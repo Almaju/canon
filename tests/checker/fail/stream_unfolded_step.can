@@ -1,9 +1,9 @@
 Counter = Int
 
-Unit => Run {
+Stdout => Run {
     Counter(1)
         -> Unfolded((Counter) => Option<Counter> { Counter -> Sum(1) -> Counter -> Some })
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

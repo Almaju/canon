@@ -8,9 +8,9 @@ Box * Lid * Wall => Box {
     Box
 }
 
-Unit => Run {
+Stdout => Run {
     Box(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

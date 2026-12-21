@@ -1,4 +1,4 @@
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8 * 9 * 10 * 11 * 12 * 13 * 14)
         -> Folded("0123456789abcdef" * (Int * String) => String { `{String}{String}` })
         -> Contents
@@ -8,6 +8,6 @@ Unit => Run {
         -> String
         -> Length
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

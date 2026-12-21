@@ -9,12 +9,12 @@ Int * String => Routed {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     10
         -> Routed("Add:xyz")
-        -> Print
+        -> Print(Stdout)
     10
         -> Routed("Nope")
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

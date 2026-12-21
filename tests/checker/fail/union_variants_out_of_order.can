@@ -8,8 +8,8 @@ Fruit = Cherry
   + Banana
   + Apple
 
-Unit => Run {
+Stdout => Run {
     "a" -> Apple
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

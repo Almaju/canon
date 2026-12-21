@@ -19,14 +19,14 @@ Unit => Shapes {
     List(Circle(2) -> Shape * Square(3) -> Shape)
 }
 
-Unit => Run {
+Stdout => Run {
     Shapes() -> List((Shape) => Area { Shape -> Area }) -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Area> => Unit { Area -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Area> => Unit { Area -> Print(Stdout) }
     )
     Shapes() -> At(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Shape> => Unit { Shape -> Area -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Shape> => Unit { Shape -> Area -> Print(Stdout) }
     )
     Ok()
 }

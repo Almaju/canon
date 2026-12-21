@@ -4,8 +4,8 @@ Price = Float
 
 Quote = Label * Price
 
-Unit => Run {
-    Label("widget") -> Quote(Price(19.99)).Label -> Print
-    Label("widget") -> Quote(Price(19.99)).Price -> Print
+Stdout => Run {
+    Label("widget") -> Quote(Price(19.99)).Label -> Print(Stdout)
+    Label("widget") -> Quote(Price(19.99)).Price -> Print(Stdout)
     Ok()
 }

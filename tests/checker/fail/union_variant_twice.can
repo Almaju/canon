@@ -6,11 +6,11 @@ Shape = Empty
   + Empty
   + Name
 
-Unit => Run {
+Stdout => Run {
     Name("alex")
         -> Shape
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

@@ -1,8 +1,8 @@
-//! `Stdin()` is `wasi:cli/stdin`'s byte stream as a `Stream<String>`.
+//! `Stdin -> Read` is `wasi:cli/stdin`'s byte stream as a `Stream<String>`.
 //!
 //! The binding's WIT shape is `tuple<stream<u8>, future<result<_,
-//! error-code>>>`; Canon spells it `Unit => Result<Stdin, IoError>` with
-//! `Stdin = Stream<String>`, and codegen reads a chunk per pull
+//! error-code>>>`; Canon spells it `Stdin => Result<Read, IoError>` with
+//! `Read = Stream<String>`, and codegen reads a chunk per pull
 //! (`stream::Stage::Host`). These pin the stream against real pipes:
 //! drained whole, pulled chunk by chunk, an input longer than one read,
 //! nothing, and pumped straight to stdout through `Printed`.
@@ -44,32 +44,34 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
     String::from_utf8(out.stdout).expect("utf-8 stdout")
 }
 
-const LINES: &str = "Unit => Run {
-    Stdin()? -> String -> Lines -> Sort -> First -> (
-        * None => Unit { \"empty\" -> Print }
-        * Some<String> => Unit { String -> Print }
+const LINES: &str = "Stdin * Stdout => Run {
+    Stdin -> Read? -> String -> Lines -> Sort -> First -> (
+        * None => Unit { \"empty\" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
-    Stdin()?
+    Stdin
+        -> Read?
         -> String
         -> Lines
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
 
-const LENGTH: &str = "Unit => Run {
-    Stdin()?
+const LENGTH: &str = "Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> String
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
 
 #[test]
 fn stdin_lines_are_a_list_of_strings() {
-    // The second `Stdin()` finds the stream already drained: an empty
+    // The second `Stdin -> Read` finds the stream already drained: an empty
     // string, one (empty) line.
     assert_eq!(
         run_with_stdin("lines", LINES, b"pear\napple\nfig"),
@@ -88,19 +90,20 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = "Unit => Run {
-    Stdin()?
+const UPPER: &str = "Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> Mapped((String) => Uppercased { String -> Uppercased })
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
 
-const FIRST_CHUNK: &str = "Unit => Run {
-    Stdin()? -> Take(1) -> First -> (
-        * None => Unit { \"none\" -> Print }
-        * Some<String> => Unit { String -> Print }
+const FIRST_CHUNK: &str = "Stdin * Stdout => Run {
+    Stdin -> Read? -> Take(1) -> First -> (
+        * None => Unit { \"none\" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }
@@ -108,10 +111,11 @@ const FIRST_CHUNK: &str = "Unit => Run {
 
 const TOTAL: &str = "Total = Int
 
-Unit => Run {
-    Stdin()?
+Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
@@ -136,18 +140,21 @@ fn stdin_folds_over_every_chunk() {
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
 }
 
-const PIPE: &str = "Unit => Run {
-    Stdin()? -> Printed?
+const PIPE: &str = "Stdin * Stdout => Run {
+    Stdin
+        -> Read?
+        -> Printed(Stdout)?
     Ok()
 }
 ";
 
 const LOUD_PIPE: &str = "Loud = String
 
-Unit => Run {
-    Stdin()?
+Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> Mapped((String) => Loud { Loud(`{String}!`) })
-        -> Printed?
+        -> Printed(Stdout)?
     Ok()
 }
 ";

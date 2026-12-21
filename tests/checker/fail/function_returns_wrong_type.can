@@ -4,8 +4,8 @@ Unit => Message {
     "not an int"
 }
 
-Unit => Run {
+Stdout => Run {
     Message()
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

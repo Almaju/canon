@@ -6,9 +6,10 @@ TotalTokens = Int
 
 Usage = CompletionTokens * PromptTokens * TotalTokens
 
-Unit => Run {
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).CompletionTokens -> Print
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).PromptTokens -> Print
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).TotalTokens -> Print
+Stdout => Run {
+    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).CompletionTokens
+        -> Print(Stdout)
+    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).PromptTokens -> Print(Stdout)
+    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).TotalTokens -> Print(Stdout)
     Ok()
 }

@@ -26,12 +26,12 @@ Chain => Shown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Head(3)
         -> Link(Stop() -> Chain -> Tail)
         -> Chain
         -> Kept
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -12,10 +12,10 @@ OtherUser * User => Equality {
     True()
 }
 
-Unit => Run {
+Stdout => Run {
     Birthday("1990")
         -> User(Username("alice"))
         -> Equality(Birthday("1991") -> User(Username("bob")) -> OtherUser)
-    "compared" -> Print
+    "compared" -> Print(Stdout)
     Ok()
 }

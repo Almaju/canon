@@ -1,9 +1,9 @@
 Box<T> = T
 
-Unit => Run {
+Stdout => Run {
     Box(42)
         -> String
-        -> Print
-    Box("generic") -> Print
+        -> Print(Stdout)
+    Box("generic") -> Print(Stdout)
     Ok()
 }

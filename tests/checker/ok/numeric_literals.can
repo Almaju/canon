@@ -1,5 +1,5 @@
-Unit => Run {
-    42 -> Print
-    1.0 -> Print
+Stdout => Run {
+    42 -> Print(Stdout)
+    1.0 -> Print(Stdout)
     Ok()
 }

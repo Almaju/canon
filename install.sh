@@ -161,6 +161,12 @@ extracted="$tmpdir/canon-${version}-${target}"
 
 mv "$extracted/canon" "$tc_dir/canon"
 chmod +x "$tc_dir/canon"
+# The desktop window `canon run` opens for a web app, where the target has one.
+rm -f "$tc_dir/canon-window"
+if [ -f "$extracted/canon-window" ]; then
+    mv "$extracted/canon-window" "$tc_dir/canon-window"
+    chmod +x "$tc_dir/canon-window"
+fi
 
 # Refresh the launcher from the freshly installed binary (the launcher logic is
 # identical across toolchains, so keeping it current is harmless and picks up

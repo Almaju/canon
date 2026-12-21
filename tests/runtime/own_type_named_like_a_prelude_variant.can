@@ -4,10 +4,10 @@ Empty = Unit
 
 Full = Int
 
-Unit => Run {
+Stdout => Run {
     Empty() -> Cells -> (
         * Empty => Int { List(1 * 2) -> Length }
         * Full => Int { 0 }
-    ) -> Print
+    ) -> Print(Stdout)
     Ok()
 }

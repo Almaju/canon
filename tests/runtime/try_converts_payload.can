@@ -27,14 +27,14 @@ Failure => String {
 
 Shown = String
 
-Unit => Run {
+Stdout => Run {
     Shown(2) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Shown> => Unit { Shown -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Shown> => Unit { Shown -> Print(Stdout) }
     )
     Shown(9) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Shown> => Unit { Shown -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Shown> => Unit { Shown -> Print(Stdout) }
     )
     Ok()
 }

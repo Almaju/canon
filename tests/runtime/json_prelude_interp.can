@@ -4,8 +4,8 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2)}
 }
 
-Unit => Run {
-    Labeled(42) -> Print
-    {"ok":True()} -> Print
+Stdout => Run {
+    Labeled(42) -> Print(Stdout)
+    {"ok":True()} -> Print(Stdout)
     Ok()
 }

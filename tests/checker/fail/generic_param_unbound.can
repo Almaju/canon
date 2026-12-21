@@ -4,9 +4,9 @@ Count = Int
     0
 }
 
-Unit => Run {
+Stdout => Run {
     Count()
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

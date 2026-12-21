@@ -1,13 +1,13 @@
-Unit => Run {
-    String(42) -> Print
-    String(0) -> Print
+Stdout => Run {
+    String(42) -> Print(Stdout)
+    String(0) -> Print(Stdout)
     0
         -> Difference(7)
         -> String
-        -> Print
-    `{String(123)}!` -> Print
+        -> Print(Stdout)
+    `{String(123)}!` -> Print(Stdout)
     String(9)
         -> Joined(String(10))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

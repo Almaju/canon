@@ -146,3 +146,20 @@ fn canon_compiles_the_examples_with_canonc() {
         );
     }
 }
+
+/// A program's every call is scanned for the WASI functions it reaches:
+/// thousands of calls stay within canonc's memory.
+#[test]
+fn canon_compiles_a_program_of_many_calls_with_canonc() {
+    let dir = std::env::temp_dir().join("canonc-many-calls");
+    std::fs::create_dir_all(&dir).expect("create the folder");
+    let entry = dir.join("main.can");
+    let calls = "    \"x\" -> Print\n".repeat(8_000);
+    std::fs::write(&entry, format!("Unit => Run {{\n{calls}    Ok()\n}}\n"))
+        .expect("write the program");
+    let loaded = canon::loader::load_module(&entry).expect("load");
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "canonc refused a program of many calls"
+    );
+}

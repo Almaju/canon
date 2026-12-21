@@ -22,14 +22,14 @@ Value<V> = V
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Key("a")
         -> Pair(Value(7))
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Key("b")
         -> Pair(Value(7))
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

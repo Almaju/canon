@@ -1,10 +1,10 @@
 Attribute = String^2
 
-Unit => Run {
+Stdout => Run {
     "cart.items"
         -> Attribute("3")
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

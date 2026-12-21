@@ -12,12 +12,12 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Run {
+Stdout => Run {
     One()
     Equal()
     Birthday("1990")
         -> User(Username("canon"))
         -> OtherUser
-    "type definitions parsed" -> Print
+    "type definitions parsed" -> Print(Stdout)
     Ok()
 }

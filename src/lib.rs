@@ -22,3 +22,5 @@ pub mod playground;
 pub mod runtime;
 pub mod specialize;
 pub mod webhost;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod window;

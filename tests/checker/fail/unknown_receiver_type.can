@@ -4,8 +4,8 @@ Mystery => Described {
     "hello"
 }
 
-Unit => Run {
+Stdout => Run {
     "x" -> Described
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

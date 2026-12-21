@@ -1,5 +1,5 @@
-Unit => Run {
-    "hello" -> Print
-    "world" -> Print
+Stdout => Run {
+    "hello" -> Print(Stdout)
+    "world" -> Print(Stdout)
     Ok()
 }

@@ -6,10 +6,10 @@ Box * Lid => Box {
     Box -> Sum(Lid)
 }
 
-Unit => Run {
+Stdout => Run {
     Box(1)
         -> Box(Lid(2))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,8 +1,8 @@
 Doc = String
 
-Unit => Run {
+Stdout => Run {
     Doc("{\"model\":\"gpt-4\"}")
         -> Field?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

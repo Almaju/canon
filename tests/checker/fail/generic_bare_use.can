@@ -2,7 +2,7 @@ Box<T> = T
 
 Holder = Box
 
-Unit => Run {
-    "hi" -> Print
+Stdout => Run {
+    "hi" -> Print(Stdout)
     Ok()
 }

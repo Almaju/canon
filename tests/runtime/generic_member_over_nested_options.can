@@ -26,23 +26,23 @@ Int^2 => Same {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Some(1)
         -> Same(Some(1))
         -> String
-        -> Print
+        -> Print(Stdout)
     Some(1)
         -> Same(Some(2))
         -> String
-        -> Print
+        -> Print(Stdout)
     Some(1)
         -> Some
         -> Same(Some(1) -> Some)
         -> String
-        -> Print
+        -> Print(Stdout)
     1
         -> Same(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

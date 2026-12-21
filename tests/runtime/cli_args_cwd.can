@@ -1,13 +1,15 @@
-Unit => Run {
-    Args()
+Environment * Stdout => Run {
+    Environment
+        -> Args
         -> Length
-        -> Print
-    Args()
+        -> Print(Stdout)
+    Environment
+        -> Args
         -> Json
-        -> Print
-    Cwd() -> (
-        * None => Unit { "no cwd" -> Print }
-        * Some<String> => Unit { `cwd: {String}` -> Print }
+        -> Print(Stdout)
+    Environment -> Cwd -> (
+        * None => Unit { "no cwd" -> Print(Stdout) }
+        * Some<String> => Unit { `cwd: {String}` -> Print(Stdout) }
     )
     Ok()
 }

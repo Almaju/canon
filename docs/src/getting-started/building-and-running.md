@@ -12,7 +12,7 @@ world-shaped entry, found the same way the entry declaration itself is
 ```text
 my-app/
   src/
-    my-app.can      # declares `Unit => Run` — that shape makes it the entry
+    my-app.can      # declares `Stdout => Run` — that shape makes it the entry
     helpers.can
   build/           # compiler output (gitignored)
     my-app.wasm
@@ -39,12 +39,13 @@ canon build                     # compile only: build/<name>.wasm + .wit
 
 `canon run` compiles to a WebAssembly component and executes it on the
 embedded wasmtime. A program whose entry is `Request => Response` is
-**served** instead of run once, as are web apps (the Elm triple) and
-fullstack packages — the latter serve frontend and backend from one
-process on one address:
+**served** instead of run once. Web apps (the Elm triple) and fullstack
+packages open in a window, the frontend and backend in one process, and
+`canon build` writes them as a desktop app; `--addr` serves them to a
+browser instead:
 
 ```sh
-canon run                       # serves on 127.0.0.1:8080
+canon run                       # serves on 127.0.0.1:8080, or opens a window
 canon run --addr 0.0.0.0:9000   # explicit address
 ```
 

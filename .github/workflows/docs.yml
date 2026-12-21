@@ -58,6 +58,32 @@ jobs:
       - name: Build the docs app (Canon → WebAssembly)
         run: target/release/canon build docs
 
+      # Every sidebar entry and tab sends its message as JSON in
+      # `data-msg`: escaped once, by kit. Escaped twice, a click sends
+      # nothing the app can read.
+      - name: Check the rendered navigation sends JSON messages
+        run: |
+          (cd docs/build && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 1
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=5000 \
+            --dump-dom http://localhost:8000/ > "$RUNNER_TEMP/dom.html"
+          python3 - "$RUNNER_TEMP/dom.html" <<'PY'
+          import html.parser, json, sys
+          class Nav(html.parser.HTMLParser):
+              messages = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  kind = attrs.get("class") or ""
+                  if "data-msg" in attrs and ("kit-nav-item" in kind or "kit-tab" in kind):
+                      self.messages.append(attrs["data-msg"])
+          nav = Nav()
+          nav.feed(open(sys.argv[1]).read())
+          assert nav.messages, "no navigation rendered"
+          for message in nav.messages:
+              json.loads(message)
+          print(len(nav.messages), "navigation messages are JSON")
+          PY
+
       - name: Build the compiler for the browser (the playground)
         run: |
           cargo build --lib --profile playground --target wasm32-unknown-unknown
@@ -86,6 +112,8 @@ jobs:
           cp -r docs/landing/. site/
           # The landing's code windows, colored by the highlight package.
           target/release/canon run docs/colored > site/index.html
+          # The site is the bundle, not the desktop app `canon build` writes beside it.
+          rm -f docs/build/docs docs/build/canon-window
           cp -r docs/build/. site/doc/
 
       - name: Upload artifact

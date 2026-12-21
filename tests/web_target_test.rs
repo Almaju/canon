@@ -230,6 +230,64 @@ fn web_counter_full_loop() {
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
+/// A package whose update takes one message type of a dependency's
+/// (`Model * Frame => Model`, `Frame <- game`) is a web app: the entry
+/// scan sees its own files only, and the frame arrives as
+/// `{"frame":{…}}`.
+#[test]
+fn web_update_takes_a_dependency_message_type() {
+    let dir = std::env::temp_dir().join(format!("canon_web_dep_message_{}", std::process::id()));
+    let game = dir.join("src").join("game@0.1.0");
+    std::fs::create_dir_all(&game).unwrap();
+    std::fs::write(game.join("elapsed.can"), "Elapsed = Int\n").unwrap();
+    std::fs::write(game.join("frame.can"), "Frame = Elapsed * Held\n").unwrap();
+    std::fs::write(game.join("held.can"), "Held = List<String>\n").unwrap();
+    std::fs::write(
+        dir.join("src").join("main.can"),
+        r#"Frame <- game
+
+Init = Model
+
+Model = Int
+
+Model => Html {
+    <p>{Model}</p>
+}
+
+Unit => Init {
+    0
+}
+
+Model * Frame => Model {
+    Frame.Elapsed
+        -> Sum(Model)
+        -> Model
+}
+"#,
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&dir)
+        .output()
+        .expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stem = dir.file_name().unwrap().to_str().unwrap();
+    let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+    let mut app = WebApp::load(&wasm);
+    let mut model = app.init();
+    for _ in 0..2 {
+        model = app.send(model, r#"{"frame":{"elapsed":16,"held":["Space"]}}"#);
+    }
+    model = app.send(model, r#"{"other":1}"#);
+    assert_eq!(app.render(model), "<p>32</p>");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn count(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }
@@ -724,6 +782,71 @@ fn web_data_msg_drag_sends_the_place_in_the_parent() {
         return;
     };
     assert_eq!(answer, r#"boot|M:30,50|["M:30,50"]"#);
+}
+
+const FRAME_SRC: &str = r#"Elapsed = Int
+
+Frame = Elapsed * Held
+
+Held = List<String>
+
+Init = Model
+
+Keys = String
+
+Model = String
+
+Model => Html {
+    <div data-msg-frame="frame">{Model}</div>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Frame => Model {
+    Frame.Held
+        -> Folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
+        -> Model
+}
+"#;
+
+/// While a `data-msg-frame` element is in the render, every animation
+/// frame (driven here by hand) sends the milliseconds since the
+/// previous one and the keys held, read as the app's one message type,
+/// `Frame`, with no union around it; the first
+/// frame only starts the clock, and frames stay out of the persisted log.
+const FRAME_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script>
+const queued = [];
+window.requestAnimationFrame = (f) => queued.push(f);
+const frame = (now) => queued.splice(0).forEach((f) => f(now));
+</script>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  localStorage.clear();
+  await canonWebStart("/app.wasm", app, "frame");
+  frame(1000);
+  const boot = app.textContent.trim();
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft" }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+  frame(1016);
+  const held = app.textContent.trim();
+  window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowLeft" }));
+  frame(1050);
+  document.getElementById("out").textContent = [boot, held, app.textContent.trim(), localStorage.getItem("frame")].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_data_msg_frame_sends_the_keys_held_each_frame() {
+    let Some(answer) = in_browser("frame", FRAME_SRC, FRAME_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "boot|16 ArrowLeft Space|34 Space|");
 }
 
 const DROP_SRC: &str = r#"Init = Model

@@ -5,10 +5,10 @@ SumIsThree = () => TestResult {
         -> TestResult
 }
 
-Unit => Run {
+Stdout => Run {
     SumIsThree() -> (
-        * Err<String> => Unit { "fail" -> Print }
-        * Ok<Unit> => Unit { "pass" -> Print }
+        * Err<String> => Unit { "fail" -> Print(Stdout) }
+        * Ok<Unit> => Unit { "pass" -> Print(Stdout) }
     )
     Ok()
 }

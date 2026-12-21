@@ -1,3 +1,5 @@
+Beheld = Option<Typedef>
+
 Declared = Option<Typedef>
 
 Hunting = Named
@@ -8,7 +10,34 @@ Search = Hunting + Typedef
 
 Seen = Option<Typedef>
 
-Items * Named => Declared {
+Items * Named * Seating => Beheld {
+    Seating -> First -> (
+        * None { None() }
+        * Some<Gathered> {
+            Items -> At(Gathered) -> (
+                * None { None() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                        * Import { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                        * Signature { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                        * Typedef {
+                            Typedef.Type.Types -> Length -> Eq(0) -> (
+                                * False => Named { Typedef.Type.Named -> Stem }
+                                * True => Named { Typedef.Type.Named }
+                            ) -> Eq(Named -> Stem) -> (
+                                * False { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                                * True { Typedef -> Some }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Catalog * Items * Named => Declared {
     Named -> Stem -> (
         * "From" { Named -> Prelude(Source("From = Int")) }
         * "Handle" { Named -> Prelude(Source("Handle = Int")) }
@@ -20,7 +49,7 @@ Items * Named => Declared {
         * "Stream" { Named -> Prelude(Source("Stream<T> = List<T>")) }
         * "To" { Named -> Prelude(Source("To = Int")) }
         * String {
-            Items -> Seen(Named) -> (
+            Items -> Beheld(Named * Catalog.Roster -> Seating(Named -> Stem -> Key)) -> (
                 * None { None() }
                 * Some<Typedef> { Typedef -> Specialized(Named) -> Some }
             )

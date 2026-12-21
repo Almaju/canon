@@ -11,7 +11,7 @@ Int => Result<Report, Failure> {
     )
 }
 
-Unit => Run {
-    Report(2)? -> Print
+Stdout => Run {
+    Report(2)? -> Print(Stdout)
     Ok()
 }

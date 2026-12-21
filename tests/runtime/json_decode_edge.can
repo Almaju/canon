@@ -4,39 +4,39 @@ FieldShown = Unit
 
 Sought = String
 
-String => DecodedShown {
+Stdout * String => DecodedShown {
     String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> Print }
+        * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
         * Ok<Json> {
             Json -> Decoded -> (
-                * Err<MalformedJson> { MalformedJson -> Print }
-                * Ok<Decoded> { Decoded -> Print }
+                * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
+                * Ok<Decoded> { Decoded -> Print(Stdout) }
             )
         }
     )
 }
 
-Sought * String => FieldShown {
+Sought * Stdout * String => FieldShown {
     String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> Print }
+        * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
         * Ok<Json> {
             Json -> Field(Sought) -> (
-                * Err<MalformedJson> { MalformedJson -> Print }
-                * Ok<Json> { Json -> Print }
+                * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
+                * Ok<Json> { Json -> Print(Stdout) }
             )
         }
     )
 }
 
-Unit => Run {
-    Sought("b") -> FieldShown("{\"a\":1,\"b\":\"two\",\"c\":[1,2]}")
-    Sought("c") -> FieldShown("{\"a\":1,\"b\":\"two\",\"c\":[1,{\"d\":4}]}")
-    Sought("missing") -> FieldShown("{\"a\":1,\"b\":\"two\"}")
-    Sought("a") -> FieldShown("[1,2]")
-    DecodedShown("\"line\\nbreak\\ttab.\"")
-    DecodedShown("\"esc \\\" quote and \\\\ slash\"")
-    DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
-    DecodedShown("\"bad\\qesc\"")
-    DecodedShown("42")
+Stdout => Run {
+    Sought("b") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\",\"c\":[1,2]}")
+    Sought("c") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\",\"c\":[1,{\"d\":4}]}")
+    Sought("missing") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\"}")
+    Sought("a") -> FieldShown(Stdout * "[1,2]")
+    Stdout -> DecodedShown("\"line\\nbreak\\ttab.\"")
+    Stdout -> DecodedShown("\"esc \\\" quote and \\\\ slash\"")
+    Stdout -> DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
+    Stdout -> DecodedShown("\"bad\\qesc\"")
+    Stdout -> DecodedShown("42")
     Ok()
 }

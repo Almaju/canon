@@ -1,10 +1,10 @@
-Unit => Run {
+Stdout => Run {
     List("ab" * "c" * "\n")
         -> Stream
-        -> Printed?
+        -> Printed(Stdout)?
     List()
         -> Stream
-        -> Printed?
-    "after" -> Print
+        -> Printed(Stdout)?
+    "after" -> Print(Stdout)
     Ok()
 }
