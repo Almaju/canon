@@ -1,0 +1,21 @@
+First = Byte
+
+String => Result<First, String> {
+    String
+        -> ByteAt(1)
+        -> Required("empty")?
+        -> First
+        -> Ok
+}
+
+Unit => Program {
+    "A" -> First -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<First> => Unit { First -> Print }
+    )
+    "" -> First -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<First> => Unit { First -> Print }
+    )
+    Ok()
+}

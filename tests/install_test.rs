@@ -299,7 +299,7 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
 #[test]
 fn ensure_installed_no_project_when_outside_any_project() {
     // A path with no project-root ancestor (no `src/main.can`, `wit/`,
-    // `bindgen/`, or `deps/` on the walk up) produces `NoProject` and
+    // or `bindgen/` on the walk up) produces `NoProject` and
     // does nothing. This is the case for loose `.can` files outside any
     // project (e.g. our own `tests/runtime/` fixtures).
     let root = tmpdir("ensure_no_project");

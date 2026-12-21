@@ -1088,6 +1088,16 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::End);
     }
 
+    /// The type of the payload `exit` carries in a value of `inner_ty`:
+    /// a `Result`/`Option` side, or the variant's own type.
+    fn leaving_payload(inner_ty: &Ty, exit: &str) -> String {
+        match inner_ty {
+            Ty::NamedPtrOf(_, ok, _) if matches!(exit, "Ok" | "Some") => ok.clone(),
+            Ty::NamedPtrOf(_, _, err) => err.clone(),
+            _ => exit.to_string(),
+        }
+    }
+
     /// A leaving variant whose payload the return type's same-named
     /// variant holds as another type: when the cell at `alloc_ptr` is
     /// that variant, its payload goes through the constructor to
@@ -1103,11 +1113,7 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) {
         let ptr = scope.alloc_ptr();
-        let payload = match inner_ty {
-            Ty::NamedPtrOf(_, ok, err) if matches!(exit, "Ok" | "Some") => ok.clone(),
-            Ty::NamedPtrOf(_, _, err) => err.clone(),
-            _ => exit.to_string(),
-        };
+        let payload = Self::leaving_payload(inner_ty, exit);
         let (Some(tag), Some(info)) = (
             variants.iter().position(|v| v == exit),
             self.func_table
@@ -1209,25 +1215,35 @@ impl<'m> WasmGen<'m> {
                     .iter()
                     .filter_map(|e| Some((tag_of(&variants, e)?, tag_of(&returning, e)?)))
                     .collect();
-                // A payload-less variant the return type doesn't hold
-                // leaves through the constructor it declares from it
-                // (`None => Hashed`), handed the variant's cell.
-                let conversions: Vec<(usize, FuncInfo)> = exits
+                // A variant the return type doesn't hold leaves through
+                // the constructor it declares from it: a payload-less one
+                // (`None => Hashed`) handed the variant's cell, one with a
+                // payload (`MalformedJson => Todos`) handed the payload.
+                let conversions: Vec<(usize, FuncInfo, Option<Ty>)> = exits
                     .iter()
                     .filter(|e| tag_of(&returning, e).is_none())
                     .filter_map(|e| {
                         let ret = self.cur_fn_return_name.clone()?;
-                        let info = self.func_table.get(&(Some(e.clone()), ret))?.clone();
-                        Some((tag_of(&variants, e)?, info))
+                        let from = tag_of(&variants, e)?;
+                        if let Some(info) = self.func_table.get(&(Some(e.clone()), ret.clone())) {
+                            return Some((from, info.clone(), None));
+                        }
+                        let payload = Self::leaving_payload(&inner_ty, e);
+                        let info = self.func_table.get(&(Some(payload.clone()), ret))?.clone();
+                        Some((from, info, Some(self.resolve_repr(&payload))))
                     })
                     .collect();
-                for (from, info) in &conversions {
+                for (from, info, payload) in &conversions {
                     load_tag(f);
                     f.instruction(&Instruction::I32Const(*from as i32));
                     f.instruction(&Instruction::I32Eq);
                     f.instruction(&Instruction::If(BlockType::Empty));
-                    if !info.input_types.is_empty() {
-                        f.instruction(&Instruction::LocalGet(ptr));
+                    match payload {
+                        Some(repr) => self.load_payload_at(ptr, 4, repr, f),
+                        None if !info.input_types.is_empty() => {
+                            f.instruction(&Instruction::LocalGet(ptr));
+                        }
+                        None => {}
                     }
                     f.instruction(&Instruction::Call(info.func_idx));
                     f.instruction(&Instruction::Return);
@@ -2150,7 +2166,17 @@ impl<'m> WasmGen<'m> {
         let static_recv_type: Option<String> = message_recv_type.or_else(|| {
             syntactic_type_name(receiver)
                 .filter(|name| self.type_defs.contains_key(*name))
-                .map(str::to_string)
+                .map(|name| match (receiver, self.type_defs.get(name)) {
+                    // A component of a repetition type (`Attribute.1`,
+                    // `Attribute = String^2`) is one of what it repeats,
+                    // not the whole.
+                    (Expr::FieldAccess { field, .. }, Some(TypeExpr::Repeat { ty, .. }))
+                        if field.name.parse::<u64>().is_ok() =>
+                    {
+                        named_type_name(ty).unwrap_or_else(|| name.to_string())
+                    }
+                    _ => name.to_string(),
+                })
         });
         let mut candidate_types: Vec<String> = Vec::new();
         if let Some(st) = &static_recv_type {
@@ -2716,6 +2742,22 @@ impl<'m> WasmGen<'m> {
     /// The program's extern imports, then the waitable intrinsics their
     /// async calls wait through (`fn_waitable_*`, `fn_subtask_*`) — the
     /// import block CLI and HTTP modes share after their fixed prefix.
+    /// A fused sequence's imports carry their own core signatures
+    /// (`fused_imports`); register them before the type section is
+    /// emitted.
+    pub(super) fn register_fused_types(&mut self) {
+        let fused_shapes: Vec<IndirectReturnShape> = self
+            .extern_imports
+            .iter()
+            .filter_map(|e| e.indirect_return.clone())
+            .collect();
+        for shape in &fused_shapes {
+            for import in fused_imports(shape) {
+                self.get_or_add_wasm_type(import.params, import.results);
+            }
+        }
+    }
+
     pub(super) fn import_externs(&mut self, imports: &mut ImportSection) {
         let ty_waitable_set_wait =
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
@@ -2844,19 +2886,7 @@ impl<'m> WasmGen<'m> {
             &[ValType::I32, ValType::I32, ValType::I32],
         );
         let ty_cabi_realloc = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32]);
-        // A fused sequence's imports carry their own core signatures
-        // (`fused_imports`); register them before the type section is
-        // emitted.
-        let fused_shapes: Vec<IndirectReturnShape> = self
-            .extern_imports
-            .iter()
-            .filter_map(|e| e.indirect_return.clone())
-            .collect();
-        for shape in &fused_shapes {
-            for import in fused_imports(shape) {
-                self.get_or_add_wasm_type(import.params, import.results);
-            }
-        }
+        self.register_fused_types();
         // The stream stage type, and `$stream_next`'s index: after the
         // user functions and `cabi_realloc`. Both are needed by the
         // bodies, which compile next.

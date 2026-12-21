@@ -244,7 +244,10 @@ impl Planner<'_> {
                 .map(|(v, t)| {
                     self.receives(&receiving, v)
                         || self.converts(v, ret)
-                        || (convert && t.is_some())
+                        || (convert
+                            && (t.is_some()
+                                || self.relabels(&receiving, v)
+                                || self.falls_back(v, ret)))
                 })
                 .collect()
         };
@@ -529,6 +532,23 @@ impl Planner<'_> {
             })
     }
 
+    /// Whether the return type declares a constructor from `v`'s
+    /// payload (`MalformedJson => Todos`): the variant leaves as what
+    /// it builds, the payload-carrying twin of `None => Hashed`.
+    fn falls_back(&self, v: &Variant, ret: &TypeExpr) -> bool {
+        let (Some(p), Some(r)) = (v.payload.as_ref(), ret.simple_name()) else {
+            return false;
+        };
+        // Built as the return type itself, not a `Result` of it: the
+        // derived `Json => Todos` reader is a step, not a fallback.
+        self.symbols
+            .methods
+            .get(&(type_expr_canonical(p), r.to_string()))
+            .is_some_and(|sig| {
+                sig.arity == 0 && type_expr_canonical(&sig.returns) == type_expr_canonical(ret)
+            })
+    }
+
     /// The type a constructor carries `v`'s payload into, when the
     /// return type's same-named variant holds a payload `v`'s doesn't
     /// reach but a declared constructor builds from it (`Err<Error>`
@@ -544,6 +564,25 @@ impl Planner<'_> {
                     .get(&(p.clone(), q.clone()))
                     .is_some_and(|sig| sig.arity == 0))
             .then_some(q)
+        })
+    }
+
+    /// The return type's same-named variant holds a newtype reaching
+    /// `v`'s payload along its alias chain: the payload leaves relabelled
+    /// (`Err<String>` as `Err<MalformedJson>`, with `MalformedJson =
+    /// String`).
+    fn relabels(&self, receiving: &[Variant], v: &Variant) -> bool {
+        let Some(p) = v.payload.as_ref() else {
+            return false;
+        };
+        receiving.iter().any(|r| {
+            r.name == v.name
+                && r.payload.as_ref().is_some_and(|q| {
+                    !matches!(q, TypeExpr::Union { .. })
+                        && type_expr_canonical(q) != UNKNOWN
+                        && type_expr_canonical(p) != UNKNOWN
+                        && self.fits(q, p)
+                })
         })
     }
 

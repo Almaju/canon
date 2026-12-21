@@ -230,12 +230,32 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             import_error(src, file).or_else(|| crate::formatter::format_error(&src.source, file))
         })
         .collect();
-    errors.extend(loaded.expand_errors.iter().cloned());
-    errors.extend(check_entry(
-        &loaded.module,
-        loaded.entry_items_start,
-        loaded.library,
-    ));
+    errors.extend(check_semantics(loaded));
+    errors
+}
+
+/// What a loaded program's meaning gets wrong: the generic-instantiation
+/// errors, then the checker's.
+pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
+    let mut errors = loaded.expand_errors.clone();
+    let entry = check_entry(&loaded.module, loaded.entry_items_start, loaded.library);
+    // A type argument failing a bound (`Sort` of a `Person` without
+    // `Ord`) is reported at the program's call; what it then breaks
+    // inside the bundled schemas says nothing more.
+    let unsatisfied = loaded
+        .expand_errors
+        .iter()
+        .any(|e| e.message().contains(crate::monomorph::UNSATISFIED));
+    let local: HashSet<u32> = loaded
+        .local_sources
+        .iter()
+        .map(|src| crate::loader::file_id_of(&src.path))
+        .collect();
+    errors.extend(
+        entry
+            .into_iter()
+            .filter(|e| !unsatisfied || local.contains(&e.span().file)),
+    );
     errors
 }
 
@@ -286,11 +306,31 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
     let mut errors = Vec::new();
     let symbols = collect_symbols(module, &mut errors);
 
+    // A type the program declares is out of sight of the code it imports:
+    // the prelude's `Map<K, V>` doesn't see a program's `K`.
+    let declared = |items: &[Item]| -> HashSet<String> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                Item::TypeDef(td) => Some(td.name.name.clone()),
+                Item::Function(_) => None,
+            })
+            .collect()
+    };
+    let start = entry_items_start.min(module.items.len());
+    let imported = declared(&module.items[..start]);
+    let unseen: HashSet<String> = declared(&module.items[start..])
+        .into_iter()
+        .filter(|name| !imported.contains(name))
+        .collect();
     let mut main_found = false;
-    for item in &module.items {
+    for (i, item) in module.items.iter().enumerate() {
         match item {
             Item::Function(func) => check_function(func, &symbols, &mut errors, &mut main_found),
-            Item::TypeDef(td) => check_type_def(td, &symbols, &mut errors),
+            Item::TypeDef(td) => {
+                let unseen = if i < start { Some(&unseen) } else { None };
+                check_type_def(td, &symbols, unseen, &mut errors)
+            }
         }
     }
 
@@ -898,7 +938,7 @@ pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
 };
 
 /// Bindings the `wasi:http/service` world can't lower: the fused
-/// sequences (fetch, file read and write, stdout's stream) and any binding
+/// sequences but fetch (file read and write, stdout's stream) and any binding
 /// whose WIT carries a `stream` or `future`, which lean on imports only the
 /// CLI world has.
 pub const GAP_HTTP_WORLD_IMPORTS: CodegenGap = CodegenGap {
@@ -1033,6 +1073,7 @@ pub fn codegen_gap_errors(
             !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
                 .iter()
                 .any(|p| path.starts_with(p))
+                && path != crate::codegen::WASI_HTTP_CLIENT_SEND
                 && (crate::codegen::extern_is_fused(path)
                     || crate::codegen::extern_uses_async_value(wit(module), path))
         };
@@ -2153,7 +2194,14 @@ fn function_type_misplaced(name: &str, span: Span) -> CanonError {
     }
 }
 
-fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
+/// `unseen`: for imported code, the program's own types, which it can't
+/// name and so can't shadow.
+fn check_type_def(
+    td: &TypeDef,
+    symbols: &SymbolTable,
+    unseen: Option<&HashSet<String>>,
+    errors: &mut Vec<CanonError>,
+) {
     if !matches!(td.body, TypeExpr::Function { .. }) {
         if let Some((name, span)) = function_type_inside(&td.body, symbols) {
             errors.push(function_type_misplaced(&name, span));
@@ -2197,7 +2245,9 @@ fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonErr
                 span: param.span,
             });
         }
-        if symbols.knows_type(&param.name.name) {
+        if symbols.knows_type(&param.name.name)
+            && !unseen.is_some_and(|u| u.contains(&param.name.name))
+        {
             errors.push(CanonError::CheckError {
                 message: format!(
                     "type parameter `{}` shadows a declared type",
@@ -3545,11 +3595,22 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         }
         Expr::StringLit { .. } => {}
         Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
-        // A hole is an ordinary expression, checked in the scope around it.
+        // A hole lowers to `-> Encoded`, so its value must have one: a
+        // `T => Encoded` of its own, or the one derived from its shape.
         Expr::JsonLit { parts, .. } => {
             for part in parts {
                 if let crate::ast::JsonLitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
+                    let ty = expr_type_name_in_scope(inner, symbols);
+                    if ty != "<unknown>" && !method_known_via_aliases(&ty, "Encoded", 0, symbols) {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "a JSON hole writes its value with `-> Encoded`, and `{ty}` has \
+                                 none: no writer derives from its shape — declare `{ty} => Encoded`"
+                            ),
+                            span: inner.span(),
+                        });
+                    }
                 }
             }
         }
@@ -3745,7 +3806,15 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         &product,
                         symbols,
                     );
-                if !relabel {
+                // `Span("checkout")` with a `String => Span` is a call of
+                // that member, not a construction from fields.
+                let member_call = args.len() == 1
+                    && member_takes(
+                        &expr_type_name_in_scope(&args[0], symbols),
+                        &name.name,
+                        symbols,
+                    );
+                if !relabel && !member_call {
                     check_product_construction_arity(
                         &name.name,
                         &field_types,
@@ -3754,7 +3823,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         errors,
                     );
                 }
-                if product == name.name {
+                if product == name.name && !member_call {
                     let arg_refs: Vec<&Expr> = args.iter().collect();
                     check_product_construction_types(
                         &name.name,

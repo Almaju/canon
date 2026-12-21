@@ -35,3 +35,24 @@ Unit => Program {
     Ok()
 }
 ```
+
+With no `let`, a dispatch with one arm is how a value gets a name to be
+used more than once: the arm names it by its type, and the body reads
+it as often as it likes.
+
+```canon,run
+Unit => Program {
+    Trimmed("  hello  ") -> (
+        * Trimmed => Unit {
+            Trimmed -> Print
+            Trimmed
+                -> Length
+                -> Print
+        }
+    )
+    Ok()
+}
+```
+
+When the work deserves a name of its own, a constructor does the same:
+its input is in scope under its type for the whole body.

@@ -306,7 +306,9 @@ answers with the response body; any other status is the `HttpError`
 `transport error-code NN: …` with the `wasi:http` `error-code` case
 number. The request goes out through `wasi:http/client` — the
 component imports the standard interface and any WASI HTTP host can
-serve it — and the chain waits for the response.
+serve it — and the chain waits for the response. A `Request =>
+Response` handler fetches the same way, so a webhook can call another
+service before it answers.
 
 ## TCP: `Host`, `Port`, `Socket`
 

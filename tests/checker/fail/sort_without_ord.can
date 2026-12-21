@@ -1,0 +1,13 @@
+Age = Int
+
+Name = String
+
+Person = Age * Name
+
+Unit => Program {
+    List(Name("bob") -> Person(Age(50)) * Name("ada") -> Person(Age(36)))
+        -> Sort
+        -> Length
+        -> Print
+    Ok()
+}

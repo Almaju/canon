@@ -156,7 +156,7 @@ fn web_counter_full_loop() {
     let src_path = workdir.join("counter.can");
     std::fs::write(&src_path, COUNTER_SRC).unwrap();
     // The element vocabulary is the `ui` package; a loose file resolves
-    // it through the `deps/` tree beside it.
+    // it through the dependencies beside it.
     common::vendor_from("examples/todo-fullstack", &workdir);
 
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));

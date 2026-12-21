@@ -169,14 +169,9 @@ ParseStep * String => CheckedTrailing {
 }
 
 Int * Json * String => Result<ClosedOrKey, MalformedJson> {
-    Json -> ByteAt(Int) -> (
-        * None { MalformedJson("unterminated object") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(125) -> (
-                * False { Int -> KeyExpected(Json * String) }
-                * True { MalformedJson(`field \`{String}\` not found`) -> Err }
-            )
-        }
+    Json -> ByteAt(Int) -> Required("unterminated object")? -> Eq(125) -> (
+        * False { Int -> KeyExpected(Json * String) }
+        * True { MalformedJson(`field \`{String}\` not found`) -> Err }
     )
 }
 
@@ -199,14 +194,9 @@ CodeUnit * HexDigits * Int * Json => CodePoint {
 }
 
 Int * KeyEq * Json * String => Result<ColonChecked, MalformedJson> {
-    Json -> ByteAt(Int) -> (
-        * None { MalformedJson("expected colon after key") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(58) -> (
-                * False { MalformedJson("expected colon after key") -> Err }
-                * True { Int -> Sum(1) -> AfterWs(Json) -> ValueParsed(KeyEq * Json * String) }
-            )
-        }
+    Json -> ByteAt(Int) -> Required("expected colon after key")? -> Eq(58) -> (
+        * False { MalformedJson("expected colon after key") -> Err }
+        * True { Int -> Sum(1) -> AfterWs(Json) -> ValueParsed(KeyEq * Json * String) }
     )
 }
 
@@ -317,14 +307,9 @@ Int * Json * ParseStep => Result<ElementsAfter, MalformedJson> {
 }
 
 AfterWs * Json => Result<ElementsBody, MalformedJson> {
-    Json -> ByteAt(AfterWs) -> (
-        * None { MalformedJson("unterminated array") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(93) -> (
-                * False { AfterWs -> ElementsFrom(Json)? -> ElementsBody -> Ok }
-                * True { List() -> ElementsBody -> Ok }
-            )
-        }
+    Json -> ByteAt(AfterWs) -> Required("unterminated array")? -> Eq(93) -> (
+        * False { AfterWs -> ElementsFrom(Json)? -> ElementsBody -> Ok }
+        * True { List() -> ElementsBody -> Ok }
     )
 }
 
@@ -337,21 +322,9 @@ Int * Json => Result<ElementsFrom, MalformedJson> {
 }
 
 AfterWs * Json => Result<ElementsOpen, MalformedJson> {
-    Json -> ByteAt(AfterWs) -> (
-        * None { MalformedJson("expected an array") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(91) -> (
-                * False { MalformedJson("expected an array") -> Err }
-                * True {
-                    AfterWs
-                        -> Sum(1)
-                        -> AfterWs(Json)
-                        -> ElementsBody(Json)?
-                        -> ElementsOpen
-                        -> Ok
-                }
-            )
-        }
+    Json -> ByteAt(AfterWs) -> Required("expected an array")? -> Eq(91) -> (
+        * False { MalformedJson("expected an array") -> Err }
+        * True { AfterWs -> Sum(1) -> AfterWs(Json) -> ElementsBody(Json)? -> ElementsOpen -> Ok }
     )
 }
 
@@ -389,6 +362,10 @@ Float => Encoded {
 
 Int => Encoded {
     Int -> String
+}
+
+Json => Encoded {
+    Json
 }
 
 String => Encoded {
@@ -625,14 +602,9 @@ Json => Result<Number, MalformedJson> {
 }
 
 Int * Json * String => Result<OpenedObject, MalformedJson> {
-    Json -> ByteAt(Int) -> (
-        * None { MalformedJson("expected object") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(123) -> (
-                * False { MalformedJson("expected object") -> Err }
-                * True { Int -> Sum(1) -> AfterWs(Json) -> ClosedOrKey(Json * String) }
-            )
-        }
+    Json -> ByteAt(Int) -> Required("expected object")? -> Eq(123) -> (
+        * False { MalformedJson("expected object") -> Err }
+        * True { Int -> Sum(1) -> AfterWs(Json) -> ClosedOrKey(Json * String) }
     )
 }
 
@@ -866,14 +838,9 @@ QuoteChecked = Decoded
 RequiredDigits = ParseStep
 
 Int * Json => Result<QuoteChecked, MalformedJson> {
-    Json -> ByteAt(Int) -> (
-        * None { MalformedJson("expected string") -> Err }
-        * Some<Byte> {
-            Byte -> Eq(34) -> (
-                * False { MalformedJson("expected string") -> Err }
-                * True { Int -> Sum(1) -> UnescapedTail(Json * Unescaped("")) }
-            )
-        }
+    Json -> ByteAt(Int) -> Required("expected string")? -> Eq(34) -> (
+        * False { MalformedJson("expected string") -> Err }
+        * True { Int -> Sum(1) -> UnescapedTail(Json * Unescaped("")) }
     )
 }
 
