@@ -5447,10 +5447,13 @@ fn method_known_via_aliases(
         if is_known_method(current, method, arg_count) {
             return true;
         }
+        // Every member's arity, not the one `methods` keeps per key:
+        // `Caption -> Tile("b")` is the `Caption * String` member even
+        // beside `Actions * Caption * String => Tile`.
         if symbols
-            .methods
+            .member_arities
             .get(&(current.to_string(), method.to_string()))
-            .is_some_and(|m| m.arity == arg_count)
+            .is_some_and(|arities| arities.contains(&arg_count))
         {
             return true;
         }

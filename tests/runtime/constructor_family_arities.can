@@ -1,0 +1,23 @@
+Actions = String
+
+Caption = String
+
+Tile = String
+
+Actions * Caption * String => Tile {
+    `[{Actions}|{Caption}|{String}]`
+}
+
+Caption * String => Tile {
+    `[{Caption}|{String}]`
+}
+
+Unit => Program {
+    Caption("a")
+        -> Tile("b")
+        -> Print
+    Actions("x")
+        -> Tile(Caption("y") * "z")
+        -> Print
+    Ok()
+}
