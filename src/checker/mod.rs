@@ -5723,8 +5723,24 @@ fn check_product_rebuild(
 /// meant as, or nothing when no name is close. The vocabulary is every
 /// name in scope, every builtin, and every prelude declaration — loaded
 /// or not, since a misspelt reference is exactly the one that loaded
-/// nothing.
+/// nothing. A name a package of canon-packages declares is not a typo:
+/// the hint is the command that adds that package.
 fn did_you_mean(name: &str, symbols: &SymbolTable) -> String {
+    match crate::add::declaring_packages(name).as_slice() {
+        [] => {}
+        [package] => {
+            return format!(
+                " — the package `{package}` declares it: `{}`",
+                crate::add::moved_add(package)
+            )
+        }
+        several => {
+            return format!(
+                " — the packages `{}` declare it (https://almaju.github.io/canon-packages/)",
+                several.join("`, `")
+            )
+        }
+    }
     let budget = (name.chars().count() / 3).max(1);
     let in_scope = symbols
         .types

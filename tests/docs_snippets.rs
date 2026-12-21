@@ -2,9 +2,10 @@
 //!
 //! Unchecked prose drifts — six of the fifteen commits before this test
 //! were "docs: fix non-compiling example". This test closes that class:
-//! every ` ```canon ` block in `docs/src/**/*.md` and `README.md` must pass `canon
-//! check`, and a block with an entry must also `canon build`, and run
-//! when the entry is `Unit => Program` — the checker accepting a program
+//! every ` ```canon ` block in `docs/src/**/*.md` and `README.md`, and
+//! every code window of the landing page, must pass `canon check`, and a
+//! block with an entry must also `canon build`, and run when the entry is
+//! `Unit => Program` — the checker accepting a program
 //! the code generator then cannot build or run is the bug, not the
 //! snippet.
 //!
@@ -108,6 +109,39 @@ fn extract_canon_blocks(page: &str, text: &str) -> Vec<Snippet> {
     snippets
 }
 
+/// The landing page's code windows: each `<pre><code>` block, its
+/// highlighting spans stripped and its entities decoded.
+fn extract_landing_blocks(page: &str, html: &str) -> Vec<Snippet> {
+    let mut snippets = Vec::new();
+    let mut rest = html;
+    while let Some(open) = rest.find("<pre><code>") {
+        let after = &rest[open + "<pre><code>".len()..];
+        let close = after.find("</code></pre>").expect("unclosed <pre><code>");
+        let mut body = String::new();
+        let mut in_tag = false;
+        for c in after[..close].chars() {
+            match c {
+                '<' => in_tag = true,
+                '>' if in_tag => in_tag = false,
+                c if !in_tag => body.push(c),
+                _ => {}
+            }
+        }
+        let body = body
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&amp;", "&");
+        snippets.push(Snippet {
+            page: page.to_string(),
+            line: html[..html.len() - rest.len() + open].lines().count(),
+            body: body + "\n",
+        });
+        rest = &after[close..];
+    }
+    snippets
+}
+
 /// A snippet passes when `canon check` accepts it and `canon build`
 /// builds it, or when the only complaint is the missing entry point (the
 /// snippet is a fragment).
@@ -203,6 +237,11 @@ fn every_docs_canon_block_checks() {
         let rel = page.strip_prefix(root).unwrap().display().to_string();
         snippets.extend(extract_canon_blocks(&rel, &text));
     }
+    let landing = "docs/landing/index.html";
+    let html = fs::read_to_string(root.join(landing)).expect("read landing page");
+    let windows = extract_landing_blocks(landing, &html);
+    assert!(windows.len() >= 2, "landing extraction looks broken");
+    snippets.extend(windows);
     assert!(
         snippets.len() > 50,
         "snippet extraction looks broken: {} blocks",

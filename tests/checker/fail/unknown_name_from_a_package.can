@@ -1,0 +1,4 @@
+Unit => Program {
+    Styled("Hi") -> Print
+    Ok()
+}

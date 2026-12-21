@@ -81,6 +81,10 @@ jobs:
           # or run buttons and CI stays green.
           grep -q 'docs-enhance.js' docs/build/index.html
           grep -q 'canon-play.js' docs/build/index.html
+          # The tab: the landing page's icon, and a title for the docs.
+          icon=$(grep -m1 'rel="icon"' docs/landing/index.html)
+          sed -i "s#<title>docs</title>#<title>Canon documentation</title>\n${icon}#" docs/build/index.html
+          grep -q 'rel="icon"' docs/build/index.html
 
       - name: Assemble site (landing at /, docs app under /doc/)
         run: |

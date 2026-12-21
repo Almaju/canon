@@ -55,34 +55,40 @@ pub fn add(project_root: &Path, spec: &str) -> Result<AddOutcome, String> {
     }
 }
 
-/// The packages that left the toolchain for canon-packages, where each
-/// is now a folder with its own tags.
-const MOVED: &[&str] = &[
-    "ansi",
-    "anthropic",
-    "encoding",
-    "github",
-    "markdown",
-    "openai",
-    "postgres",
-    "prng",
-    "redis",
-    "router",
-    "slack",
-    "sqlite",
-    "stripe",
-    "ui",
-];
+/// Every package of canon-packages: its name, its version and the
+/// names its root module declares (`just package-index`).
+const CANON_PACKAGES: &str = include_str!("canon_packages.txt");
 
-/// The command that adds a package of canon-packages.
+fn canon_packages() -> impl Iterator<Item = (&'static str, &'static str, Vec<&'static str>)> {
+    CANON_PACKAGES.lines().filter_map(|line| {
+        let mut words = line.split_whitespace();
+        Some((words.next()?, words.next()?, words.collect()))
+    })
+}
+
+/// The command that adds a package of canon-packages, at its version.
 pub fn moved_add(leaf: &str) -> String {
-    format!("canon add https://github.com/Almaju/canon-packages//{leaf}@v0.1.0")
+    let version = canon_packages()
+        .find(|(name, _, _)| *name == leaf)
+        .map_or("0.1.0", |(_, version, _)| version);
+    format!("canon add https://github.com/Almaju/canon-packages//{leaf}@v{version}")
+}
+
+/// The packages of canon-packages whose root module declares `name`.
+pub fn declaring_packages(name: &str) -> Vec<&'static str> {
+    canon_packages()
+        .filter(|(_, _, names)| names.contains(&name))
+        .map(|(package, _, _)| package)
+        .collect()
 }
 
 fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
-    if let Some(leaf) = name.strip_prefix("canon/").filter(|l| MOVED.contains(l)) {
+    if let Some(leaf) = name
+        .strip_prefix("canon/")
+        .filter(|l| canon_packages().any(|(package, _, _)| package == *l))
+    {
         return Err(format!(
-            "`{name}` no longer ships with the toolchain; it lives in canon-packages: `{}` (every version: https://almaju.github.io/canon-packages/#{leaf})",
+            "`{name}` does not ship with the toolchain; it lives in canon-packages: `{}` (every version: https://almaju.github.io/canon-packages/#{leaf})",
             moved_add(leaf)
         ));
     }
