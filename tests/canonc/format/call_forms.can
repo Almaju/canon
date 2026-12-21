@@ -19,5 +19,6 @@ Unit => Program {
     Greeting("a") -> Joined(Greeting("b")) -> Print
     "n" -> Joined(5) -> Print
     List(1 * 2) -> List((Int) => String { String(Int) }) -> Length -> Print
+    "oops" -> Eprint
     Ok()
 }

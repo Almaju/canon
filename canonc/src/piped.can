@@ -307,10 +307,10 @@ Arguments * Type => Loose {
 Named => Machine {
     Named -> Stem -> String -> (
         * "Append" + "At" + "BitAnd" + "BitOr" + "BitXor" + "ByteAt" { True() }
-        * "Difference" + "Eq" + "First" + "Folded" + "Joined" + "Length" { True() }
-        * "Lt" + "Mapped" + "Parallel" + "Print" + "Product" + "Quotient" { True() }
-        * "Race" + "Remainder" + "ShiftedLeft" + "ShiftedRight" + "Skip" + "Substring" { True() }
-        * "Sum" + "Take" + "Unfolded" { True() }
+        * "Difference" + "Eprint" + "Eq" + "First" + "Folded" + "Joined" { True() }
+        * "Length" + "Lt" + "Mapped" + "Parallel" + "Print" + "Product" { True() }
+        * "Quotient" + "Race" + "Remainder" + "ShiftedLeft" + "ShiftedRight" + "Skip" { True() }
+        * "Substring" + "Sum" + "Take" + "Unfolded" { True() }
         * String { False() }
     )
 }
