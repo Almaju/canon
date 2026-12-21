@@ -3,16 +3,13 @@
 // The docs are a Canon web app: `view` returns an HTML string that the
 // host (canon-web.js) swaps into the page on every render, then calls
 // `canonAfterRender(root)` if it exists. This script defines that hook to
-// do two things the pure-Canon renderer leaves to the browser:
-//
-//   1. Syntax-highlight `<pre data-info="canon...">` code blocks with
-//      canon-play.js's tokenizer — the same one painting the editor. The
-//      Markdown renderer emits the fence info string as `data-info`, so
-//      "```canon" and "```canon,run" both arrive tagged.
-//   2. Put a Run button on "```canon,run" blocks, and mount the
-//      playground page. Both compile and run the source in the page
-//      through canon-play.js - the block's own text is the program, so
-//      what the reader runs is exactly what the reader sees.
+// do what the pure-Canon renderer leaves to the browser: put a Run
+// button on "```canon,run" blocks (the Markdown renderer emits the fence
+// info string as `data-info`), and mount the playground page. Both
+// compile and run the source in the page through canon-play.js - the
+// block's own text is the program, so what the reader runs is exactly
+// what the reader sees. Code blocks arrive already coloured, by the
+// `highlight` package.
 //
 // Loaded as a plain classic script (injected after canon-web.js), so it
 // touches only globals - no bundler, no modules on the page itself.
@@ -167,11 +164,6 @@
     Array.prototype.forEach.call(pres, function (pre) {
       var info = pre.getAttribute("data-info") || "";
       var code = pre.querySelector("code");
-      if (code && infoLang(info) && !code.dataset.hl) {
-        code.innerHTML = canonPlay.highlight(code.textContent);
-        code.dataset.hl = "1";
-        pre.classList.add("canon-code");
-      }
       if (code && !pre.dataset.copy) {
         pre.dataset.copy = "1";
         addCopyButton(pre);
