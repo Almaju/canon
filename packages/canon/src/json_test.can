@@ -111,75 +111,6 @@ Unit => ElementsRejectAnObject {
     )
 }
 
-EncodedFalse = TestResult
-
-Unit => EncodedFalse {
-    False()
-        -> Encoded
-        -> Eq("false")
-        -> TestResult
-}
-
-EncodedFloat = TestResult
-
-Unit => EncodedFloat {
-    Encoded(1.5)
-        -> Eq("1.5")
-        -> TestResult
-}
-
-EncodedInfinityIsNull = TestResult
-
-Unit => EncodedInfinityIsNull {
-    1.0
-        -> Quotient(0.0)
-        -> Encoded
-        -> Eq("null")
-        -> TestResult
-}
-
-EncodedInt = TestResult
-
-Unit => EncodedInt {
-    Encoded(42)
-        -> Eq("42")
-        -> TestResult
-}
-
-EncodedPassesThroughJson = TestResult
-
-Unit => EncodedPassesThroughJson {
-    {"a":1}
-        -> Encoded
-        -> Eq("{\"a\":1}")
-        -> TestResult
-}
-
-EncodedStringEscapes = TestResult
-
-Unit => EncodedStringEscapes {
-    Encoded("a\"b\\c")
-        -> Eq("\"a\\\"b\\\\c\"")
-        -> TestResult
-}
-
-EncodedStringPlain = TestResult
-
-Unit => EncodedStringPlain {
-    Encoded("hi")
-        -> Eq("\"hi\"")
-        -> TestResult
-}
-
-EncodedTrue = TestResult
-
-Unit => EncodedTrue {
-    True()
-        -> Encoded
-        -> Eq("true")
-        -> TestResult
-}
-
 Escapes = String
 
 Int => Escapes {
@@ -262,3 +193,14 @@ Unit => JsonRejectsMalformedNumber {
         * Ok<Json> { Err("\"1.\" should not validate (missing fractional digits)") }
     )
 }
+
+1.0
+    -> Quotient(0.0)
+    -> Encoded = "null"
+Encoded("a\"b\\c") = "\"a\\\"b\\\\c\""
+Encoded("hi") = "\"hi\""
+Encoded(1.5) = "1.5"
+Encoded(42) = "42"
+False() -> Encoded = "false"
+True() -> Encoded = "true"
+{"a":1} -> Encoded = "{\"a\":1}"

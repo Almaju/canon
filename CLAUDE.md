@@ -190,7 +190,7 @@ tests/
   checker/fail/<name>.stderr   # golden: exact expected stderr
   runtime/<name>.can           # must run to completion (exit 0)
   runtime/<name>.stdout        # golden: exact captured stdout
-  canon/<name>_test.can        # language tests: `X = TestResult` newtypes + `Unit => X` ctors
+  canon/<name>_test.can        # language tests: equations `expr = expected`
 packages/canon/src/<name>_test.can  # the prelude's own tests — `canon doc` shows them as its examples
   canonc/<name>.can            # ends in `Unit => Answer` (or is a `Unit => Run`); canonc and the reference must agree
   common/mod.rs                # shared harness helpers
@@ -212,11 +212,10 @@ Pick the layer by **what the test observes**:
 
 **Adding a test:** drop the `.can` file in the right dir — the harness discovers
 it. For `fail/` and `runtime/`, run `just update-fixtures` to generate the
-sibling golden, then review and commit both. For a canon test, add a
-`TestResult` newtype + its `Unit => X` constructor to a `*_test.can` file
-(`tests/canon/` for the language, the package's `src/` for its own surface)
-(discovery is by that shape; the name is a type named for the behaviour it
-asserts, reported `[ ok ] SumAddsOperands`).
+sibling golden, then review and commit both. For a canon test, add an
+equation (`1 -> Sum(2) = 3`) to a `*_test.can` file (`tests/canon/` for the
+language, the package's `src/` for its own surface); a test that needs `?`,
+its own failure message or a capability stays a `TestResult` pair.
 
 **Updating goldens:** when output changes intentionally, `just update-fixtures`
 rewrites every `.stderr`/`.stdout`; the `git diff` is your review surface.
@@ -231,7 +230,7 @@ puts a file's equations last, one per line, sorted. `canon test` numbers them
 `canonc`'s harness (`harness.can`) inlines them. `canon doc` shows them on the
 pages of the types they name.
 
-**Canon test framework (`TestResult`, being migrated to equations):**
+**`TestResult` tests** (where an equation can't say it: `?`, a failure message, a capability):
 
 ```
 SumAddsOperands = TestResult

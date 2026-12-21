@@ -1,31 +1,11 @@
 Shown = String
 
-SortOrdersAnOddCountOfInts = TestResult
-
-Unit => SortOrdersAnOddCountOfInts {
-    List(5 * 3 * 9 * 1 * 7 * 2 * 8 * 6 * 4)
-        -> Sort
-        -> Folded("" * (Int * String) => String { `{String}{Int}` })
-        -> Eq("123456789")
-        -> TestResult
-}
-
-SortOrdersIntsAscending = TestResult
-
-Unit => SortOrdersIntsAscending {
-    List(3 * 1 * 2 * 1)
-        -> Sort
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Eq("1 1 2 3 ")
-        -> TestResult
-}
-
-SortOrdersStringsAscending = TestResult
-
-Unit => SortOrdersStringsAscending {
-    List("pear" * "apple" * "fig")
-        -> Sort
-        -> Folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` })
-        -> Eq("apple fig pear ")
-        -> TestResult
-}
+List("pear" * "apple" * "fig")
+    -> Sort
+    -> Folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` }) = "apple fig pear "
+List(3 * 1 * 2 * 1)
+    -> Sort
+    -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "1 1 2 3 "
+List(5 * 3 * 9 * 1 * 7 * 2 * 8 * 6 * 4)
+    -> Sort
+    -> Folded("" * (Int * String) => String { `{String}{Int}` }) = "123456789"

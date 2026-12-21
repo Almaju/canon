@@ -1,76 +1,3 @@
-MapContainsFindsKey = TestResult
-
-Unit => MapContainsFindsKey {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Contains("a")
-        -> TestResult
-}
-
-MapContainsRejectsAbsent = TestResult
-
-Unit => MapContainsRejectsAbsent {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Contains("z")
-        -> Not
-        -> TestResult
-}
-
-MapInsertRecursesPastMultipleNonMatchingKeys = TestResult
-
-Unit => MapInsertRecursesPastMultipleNonMatchingKeys {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("c") * Value("3"))
-        -> Insert(Key("d") * Value("4"))
-        -> Keys
-        -> Json
-        -> Eq("[\"a\",\"b\",\"c\",\"d\"]")
-        -> TestResult
-}
-
-MapKeepsKeysSortedThroughRebalancing = TestResult
-
-Unit => MapKeepsKeysSortedThroughRebalancing {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("c") * Value("3"))
-        -> Insert(Key("g") * Value("7"))
-        -> Insert(Key("f") * Value("6"))
-        -> Insert(Key("e") * Value("5"))
-        -> Insert(Key("d") * Value("4"))
-        -> Values
-        -> Json
-        -> Eq("[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]")
-        -> TestResult
-}
-
-MapKeysSorted = TestResult
-
-Unit => MapKeysSorted {
-    Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> Eq("[\"a\",\"b\"]")
-        -> TestResult
-}
-
-MapLengthCountsKeys = TestResult
-
-Unit => MapLengthCountsKeys {
-    Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
-        -> Length
-        -> Eq(2)
-        -> TestResult
-}
-
 MapReinsertOverwrites = TestResult
 
 Unit => MapReinsertOverwrites {
@@ -81,61 +8,6 @@ Unit => MapReinsertOverwrites {
         * None { Err("key a should be present") }
         * Some<Value> { Value -> Eq("2") -> TestResult }
     )
-}
-
-MapRemoveDropsKey = TestResult
-
-Unit => MapRemoveDropsKey {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Remove("a")
-        -> Keys
-        -> Json
-        -> Eq("[\"b\"]")
-        -> TestResult
-}
-
-MapRemoveOnEmptyIsNoOp = TestResult
-
-Unit => MapRemoveOnEmptyIsNoOp {
-    Map<String, String>()
-        -> Remove("a")
-        -> Length
-        -> Eq(0)
-        -> TestResult
-}
-
-MapRemoveRecursesPastNonMatchingKey = TestResult
-
-Unit => MapRemoveRecursesPastNonMatchingKey {
-    Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Remove("b")
-        -> Keys
-        -> Json
-        -> Eq("[\"a\"]")
-        -> TestResult
-}
-
-MapRemovesAKeyWithTwoChildren = TestResult
-
-Unit => MapRemovesAKeyWithTwoChildren {
-    Map<String, String>()
-        -> Insert(Key("d") * Value("4"))
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("f") * Value("6"))
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("c") * Value("3"))
-        -> Insert(Key("e") * Value("5"))
-        -> Insert(Key("g") * Value("7"))
-        -> Remove("d")
-        -> Remove("b")
-        -> Values
-        -> Json
-        -> Eq("[\"1\",\"3\",\"5\",\"6\",\"7\"]")
-        -> TestResult
 }
 
 MapValueAbsent = TestResult
@@ -156,14 +28,68 @@ Unit => MapValuePresent {
     )
 }
 
-MapValuesOrderedByKey = TestResult
-
-Unit => MapValuesOrderedByKey {
-    Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
-        -> Values
-        -> Json
-        -> Eq("[\"1\",\"2\"]")
-        -> TestResult
-}
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Contains("a") = True()
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Contains("z")
+    -> Not = True()
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("c") * Value("3"))
+    -> Insert(Key("d") * Value("4"))
+    -> Keys
+    -> Json = "[\"a\",\"b\",\"c\",\"d\"]"
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("c") * Value("3"))
+    -> Insert(Key("g") * Value("7"))
+    -> Insert(Key("f") * Value("6"))
+    -> Insert(Key("e") * Value("5"))
+    -> Insert(Key("d") * Value("4"))
+    -> Values
+    -> Json = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]"
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Insert(Key("b") * Value("2"))
+    -> Remove("a")
+    -> Keys
+    -> Json = "[\"b\"]"
+Map<String, String>()
+    -> Insert(Key("a") * Value("1"))
+    -> Insert(Key("b") * Value("2"))
+    -> Remove("b")
+    -> Keys
+    -> Json = "[\"a\"]"
+Map<String, String>()
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("a") * Value("1"))
+    -> Keys
+    -> Json = "[\"a\",\"b\"]"
+Map<String, String>()
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("a") * Value("1"))
+    -> Length = 2
+Map<String, String>()
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("a") * Value("1"))
+    -> Values
+    -> Json = "[\"1\",\"2\"]"
+Map<String, String>()
+    -> Insert(Key("d") * Value("4"))
+    -> Insert(Key("b") * Value("2"))
+    -> Insert(Key("f") * Value("6"))
+    -> Insert(Key("a") * Value("1"))
+    -> Insert(Key("c") * Value("3"))
+    -> Insert(Key("e") * Value("5"))
+    -> Insert(Key("g") * Value("7"))
+    -> Remove("d")
+    -> Remove("b")
+    -> Values
+    -> Json = "[\"1\",\"3\",\"5\",\"6\",\"7\"]"
+Map<String, String>()
+    -> Remove("a")
+    -> Length = 0

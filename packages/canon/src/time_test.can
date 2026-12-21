@@ -1,13 +1,4 @@
-DateDecodesLeapDay = TestResult
-
 LeapDayDate = Bool
-
-Unit => DateDecodesLeapDay {
-    Unix(951782400)
-        -> Date
-        -> LeapDayDate
-        -> TestResult
-}
 
 Civil => LeapDayDate {
     Civil.Day
@@ -17,52 +8,6 @@ Civil => LeapDayDate {
         -> LeapDayDate
 }
 
-NowDecodesEpoch = TestResult
-
-Unit => NowDecodesEpoch {
-    Unix(0)
-        -> Now
-        -> Eq("1970-01-01T00:00:00Z")
-        -> TestResult
-}
-
-NowDecodesLeapDay = TestResult
-
-Unit => NowDecodesLeapDay {
-    Unix(951782400)
-        -> Now
-        -> Eq("2000-02-29T00:00:00Z")
-        -> TestResult
-}
-
-NowDecodesMidYearDate = TestResult
-
-Unit => NowDecodesMidYearDate {
-    Unix(1720096496)
-        -> Now
-        -> Eq("2024-07-04T12:34:56Z")
-        -> TestResult
-}
-
-NowDecodesTimeOfDay = TestResult
-
-Unit => NowDecodesTimeOfDay {
-    Unix(1704070861)
-        -> Now
-        -> Eq("2024-01-01T01:01:01Z")
-        -> TestResult
-}
-
-NowIsRfc3339Length = TestResult
-
-Unit => NowIsRfc3339Length {
-    Unix(1700000000)
-        -> Now
-        -> Length
-        -> Eq(20)
-        -> TestResult
-}
-
 NowSeparatesDateAndTime = TestResult
 
 Unit => NowSeparatesDateAndTime {
@@ -70,24 +15,6 @@ Unit => NowSeparatesDateAndTime {
         * None { Err("no 11th byte") }
         * Some<Byte> { Byte -> Eq(84) -> TestResult }
     )
-}
-
-PaddedLeavesWiderValue = TestResult
-
-Unit => PaddedLeavesWiderValue {
-    123
-        -> Padded(Width(2))
-        -> Eq("123")
-        -> TestResult
-}
-
-PaddedZeroFills = TestResult
-
-Unit => PaddedZeroFills {
-    5
-        -> Padded(Width(4))
-        -> Eq("0005")
-        -> TestResult
 }
 
 TimeOfDayParts = Bool
@@ -101,28 +28,18 @@ Unix => TimeOfDayParts {
         -> TimeOfDayParts
 }
 
-UnixDecodesTimeOfDay = TestResult
-
-Unit => UnixDecodesTimeOfDay {
-    Unix(1720096496)
-        -> TimeOfDayParts
-        -> TestResult
-}
-
-WeekdayOfEpochIsThursday = TestResult
-
-Unit => WeekdayOfEpochIsThursday {
-    Unix(0)
-        -> Weekday
-        -> Eq(4)
-        -> TestResult
-}
-
-WeekdayOfLeapDayIsTuesday = TestResult
-
-Unit => WeekdayOfLeapDayIsTuesday {
-    Unix(951782400)
-        -> Weekday
-        -> Eq(2)
-        -> TestResult
-}
+123 -> Padded(Width(2)) = "123"
+5 -> Padded(Width(4)) = "0005"
+Unix(0) -> Now = "1970-01-01T00:00:00Z"
+Unix(0) -> Weekday = 4
+Unix(1700000000)
+    -> Now
+    -> Length = 20
+Unix(1704070861) -> Now = "2024-01-01T01:01:01Z"
+Unix(1720096496) -> Now = "2024-07-04T12:34:56Z"
+Unix(1720096496) -> TimeOfDayParts = True()
+Unix(951782400)
+    -> Date
+    -> LeapDayDate = True()
+Unix(951782400) -> Now = "2000-02-29T00:00:00Z"
+Unix(951782400) -> Weekday = 2

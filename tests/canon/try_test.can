@@ -4,12 +4,6 @@ Halved = Int
 
 Name = String
 
-NoneExitsThroughTheReturnTypesConstructor = TestResult
-
-ReadUnwrapsIntoTheNextCallsInput = TestResult
-
-SomeContinuesPastTheTry = TestResult
-
 Int => Even {
     Int -> Halved?
     True()
@@ -38,18 +32,6 @@ String => Name {
         -> First?
 }
 
-Unit => NoneExitsThroughTheReturnTypesConstructor {
-    Even(3)
-        -> Not
-        -> TestResult
-}
-
-Unit => ReadUnwrapsIntoTheNextCallsInput {
-    Name("struct Pair<T> {")
-        -> Eq("Pair")
-        -> TestResult
-}
-
-Unit => SomeContinuesPastTheTry {
-    Even(4) -> TestResult
-}
+Even(3) -> Not = True()
+Even(4) = True()
+Name("struct Pair<T> {") = "Pair"

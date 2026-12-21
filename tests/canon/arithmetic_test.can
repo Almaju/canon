@@ -1,144 +1,20 @@
-BitAndKeepsBitsSetInBoth = TestResult
-
-Unit => BitAndKeepsBitsSetInBoth {
-    12
-        -> BitAnd(10)
-        -> Eq(8)
-        -> TestResult
-}
-
-BitOrKeepsBitsSetInEither = TestResult
-
-Unit => BitOrKeepsBitsSetInEither {
-    12
-        -> BitOr(10)
-        -> Eq(14)
-        -> TestResult
-}
-
-BitXorKeepsBitsSetInOne = TestResult
-
-Unit => BitXorKeepsBitsSetInOne {
-    12
-        -> BitXor(10)
-        -> Eq(6)
-        -> TestResult
-}
-
-DifferenceSubtracts = TestResult
-
-Unit => DifferenceSubtracts {
-    10
-        -> Difference(3)
-        -> Eq(7)
-        -> TestResult
-}
-
-EqIsReflexive = TestResult
-
-Unit => EqIsReflexive {
-    5
-        -> Eq(5)
-        -> TestResult
-}
-
-MaximumPicksLarger = TestResult
-
-Unit => MaximumPicksLarger {
-    3
-        -> Maximum(7)
-        -> Eq(7)
-        -> TestResult
-}
-
-MaximumWhenFirstIsLarger = TestResult
-
-Unit => MaximumWhenFirstIsLarger {
-    7
-        -> Maximum(3)
-        -> Eq(7)
-        -> TestResult
-}
-
-MinimumHandlesNegatives = TestResult
-
-Unit => MinimumHandlesNegatives {
-    0
-        -> Difference(5)
-        -> Minimum(2)
-        -> Eq(0 -> Difference(5))
-        -> TestResult
-}
-
-MinimumPicksSmaller = TestResult
-
-Unit => MinimumPicksSmaller {
-    3
-        -> Minimum(7)
-        -> Eq(3)
-        -> TestResult
-}
-
-MinimumWhenFirstIsLarger = TestResult
-
-Unit => MinimumWhenFirstIsLarger {
-    7
-        -> Minimum(3)
-        -> Eq(3)
-        -> TestResult
-}
-
-ProductMultiplies = TestResult
-
-Unit => ProductMultiplies {
-    3
-        -> Product(4)
-        -> Eq(12)
-        -> TestResult
-}
-
-QuotientDivides = TestResult
-
-Unit => QuotientDivides {
-    20
-        -> Quotient(4)
-        -> Eq(5)
-        -> TestResult
-}
-
-ShiftedLeftMultipliesByPowersOfTwo = TestResult
-
-Unit => ShiftedLeftMultipliesByPowersOfTwo {
-    3
-        -> ShiftedLeft(4)
-        -> Eq(48)
-        -> TestResult
-}
-
-ShiftedRightKeepsTheSign = TestResult
-
-Unit => ShiftedRightKeepsTheSign {
-    0
-        -> Difference(48)
-        -> ShiftedRight(4)
-        -> Eq(0 -> Difference(3))
-        -> TestResult
-}
-
-SumAddsOperands = TestResult
-
-Unit => SumAddsOperands {
-    1
-        -> Sum(2)
-        -> Eq(3)
-        -> TestResult
-}
-
-SumWithZeroIsIdentity = TestResult
-
-Unit => SumWithZeroIsIdentity {
-    5
-        -> Sum(0)
-        -> Eq(5)
-        -> TestResult
-}
+0
+    -> Difference(48)
+    -> ShiftedRight(4) = 0 -> Difference(3)
+0
+    -> Difference(5)
+    -> Minimum(2) = 0 -> Difference(5)
+1 -> Sum(2) = 3
+10 -> Difference(3) = 7
+12 -> BitAnd(10) = 8
+12 -> BitOr(10) = 14
+12 -> BitXor(10) = 6
+20 -> Quotient(4) = 5
+3 -> Maximum(7) = 7
+3 -> Minimum(7) = 3
+3 -> Product(4) = 12
+3 -> ShiftedLeft(4) = 48
+5 -> Sum(0) = 5
+5 = 5
+7 -> Maximum(3) = 7
+7 -> Minimum(3) = 3

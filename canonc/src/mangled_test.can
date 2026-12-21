@@ -1,51 +1,4 @@
-FleshedTakesTheScrutineeActual = TestResult
-
-InferredBindsAFormal = TestResult
-
-MangledSpellsArguments = TestResult
-
-PositionFindsAFormal = TestResult
-
 RootedSubstitutesArguments = TestResult
-
-Unit => FleshedTakesTheScrutineeActual {
-    List(Named("Found<Int>"))
-        -> Actuals
-        -> Fleshed(
-            Exponent(1)
-                -> Type(
-                    Named("Some<Found>")
-                    * List(Exponent(1) -> Type(Named("Found") * List() -> Types)) -> Types
-                )
-        )
-        -> Spoken
-        -> Eq("Some<Found>:Found<Int>")
-        -> TestResult
-}
-
-Unit => InferredBindsAFormal {
-    List(Named(""))
-        -> Actuals
-        -> Inferred(Expected("T") * List(Named("T")) -> Formals * Given("Int"))
-        -> Commas
-        -> Eq("Int")
-        -> TestResult
-}
-
-Unit => MangledSpellsArguments {
-    Named("Pair")
-        -> Mangled(List(List() -> Types -> Type(Named("K") * Exponent(1))) -> Types)
-        -> Eq("Pair<K>")
-        -> TestResult
-}
-
-Unit => PositionFindsAFormal {
-    List(Named("K") * Named("V"))
-        -> Formals
-        -> Position(Expected("V") * Gathered(1))
-        -> Eq(2)
-        -> TestResult
-}
 
 Spoken = String
 
@@ -56,16 +9,27 @@ Unit => RootedSubstitutesArguments {
     )
 }
 
-StemCutsArguments = TestResult
-
 Fleshed => Spoken {
     Fleshed.Type.Types
         -> Folded(`{Fleshed.Type.Named}:` * (Spoken * Type) => Spoken { `{Spoken}{Type.Named}` })
 }
 
-Unit => StemCutsArguments {
-    Named("Box<T>")
-        -> Stem
-        -> Eq("Box")
-        -> TestResult
-}
+List(Named(""))
+    -> Actuals
+    -> Inferred(Expected("T") * List(Named("T")) -> Formals * Given("Int"))
+    -> Commas = "Int"
+List(Named("Found<Int>"))
+    -> Actuals
+    -> Fleshed(
+        Exponent(1)
+            -> Type(
+                Named("Some<Found>")
+                * List(Exponent(1) -> Type(Named("Found") * List() -> Types)) -> Types
+            )
+    )
+    -> Spoken = "Some<Found>:Found<Int>"
+List(Named("K") * Named("V"))
+    -> Formals
+    -> Position(Expected("V") * Gathered(1)) = 2
+Named("Box<T>") -> Stem = "Box"
+Named("Pair") -> Mangled(List(List() -> Types -> Type(Named("K") * Exponent(1))) -> Types) = "Pair<K>"

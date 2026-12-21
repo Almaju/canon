@@ -432,11 +432,18 @@ pub fn is_test_constructor(f: &FunctionDef, test_types: &HashSet<String>) -> boo
             .is_some_and(|r| test_types.contains(&r.name))
 }
 
-/// True when `items` declare at least one test. A test file has no entry
-/// of its own — `canon test` synthesises the `main` that runs the tests —
-/// so this pair *is* its entry shape, and the checker accepts a file
-/// built from it the same way it accepts a CLI, HTTP, or web entry.
+/// True when `items` declare at least one test: an equation, or a
+/// `TestResult` pair. A test file has no entry of its own — `canon test`
+/// synthesises the `main` that runs the tests — so a test *is* its entry
+/// shape, and the checker accepts a file built from it the same way it
+/// accepts a CLI, HTTP, or web entry.
 pub fn has_test_entry(items: &[Item]) -> bool {
+    if items
+        .iter()
+        .any(|item| matches!(item, Item::Function(f) if f.sides().is_some()))
+    {
+        return true;
+    }
     let test_types: HashSet<String> = items
         .iter()
         .filter_map(|item| match item {

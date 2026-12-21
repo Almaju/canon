@@ -379,7 +379,12 @@ Cursor * Source => Next {
 Cursor * Source => Opens {
     Cursor -> IsName(Source) -> (
         * False { True() }
-        * True { Cursor -> Next(Source) -> Cursor -> Spelled(Source) -> Eq("(") }
+        * True {
+            Cursor -> TypeParsed(Source) -> (
+                * Failure { False() }
+                * TypeAt { TypeAt.Cursor -> Spelled(Source) -> Eq("(") }
+            )
+        }
     )
 }
 

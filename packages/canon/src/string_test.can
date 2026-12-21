@@ -1,7 +1,1 @@
-JoinedConcatenates = TestResult
-
-Unit => JoinedConcatenates {
-    "hello world"
-        -> Eq("hello world")
-        -> TestResult
-}
+"hello world" = "hello world"
