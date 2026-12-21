@@ -547,6 +547,12 @@ impl<'m> WasmGen<'m> {
                 .and_then(|arm| arm.return_ty.simple_name())
                 .filter(|name| self.type_defs.contains_key(*name))
                 .map(str::to_string),
+            // A conversion that can fail (`Int("12")`) is the container
+            // its member returns, not the type it names.
+            Expr::Constructor { .. } => match self.callee_info(expr).map(|i| i.result_ty) {
+                Some(Ty::NamedPtrOf(container, _, _)) => Some(container),
+                _ => self.infer_static_type_name(expr),
+            },
             _ => self.infer_static_type_name(expr),
         }
     }
@@ -1236,9 +1242,14 @@ impl<'m> WasmGen<'m> {
         value_names: &[Option<String>],
         fit: Fit,
     ) -> Option<Vec<usize>> {
+        // A value whose type codegen knows only by its head (`Result`,
+        // the stdlib containers keep no arguments) fills the component
+        // that instantiates it (`Result<Int, MalformedInt>`).
+        let head = |want: &str| crate::monomorph::instantiation_head(want).map(str::to_string);
         let fits = |vi: usize, want: &String, exact: bool| {
             value_names[vi].as_ref().is_some_and(|nm| {
                 self.field_match_score(nm, want) == 2
+                    || (!nm.contains('<') && head(want).as_deref() == Some(nm.as_str()))
                     || (!exact
                         && ((fit != Fit::Exact
                             && self.collect_alias_chain(nm).iter().any(|n| n == want))

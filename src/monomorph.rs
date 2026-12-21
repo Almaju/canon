@@ -78,6 +78,10 @@ struct Expander {
     /// Instantiations already minted (by mangled name, or by member key
     /// for a member reached only through inference).
     done: HashSet<String>,
+    /// Non-generic constructors by the type they construct: each
+    /// member's inputs and declared result, so a call to one types as
+    /// what it returns (`Int("12")` is a `Result<Int, MalformedInt>`).
+    plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>>,
     /// Pending instantiations.
     queue: VecDeque<Pending>,
     /// Minted concrete items.
@@ -256,8 +260,31 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         })
         .collect();
 
+    let mut plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>> = HashMap::new();
+    for item in &module.items {
+        let Item::Function(f) = item else { continue };
+        if !f.generic_params.is_empty() || f.extern_wasm.is_some() {
+            continue;
+        }
+        let mut inputs: Vec<TypeExpr> = Vec::new();
+        if f.name.name != "Self" {
+            inputs.extend(f.receiver.as_ref().map(|r| named(&r.name, Vec::new())));
+        }
+        for p in &f.params {
+            match &p.ty {
+                TypeExpr::Product { fields, .. } => inputs.extend(fields.iter().cloned()),
+                ty => inputs.push(ty.clone()),
+            }
+        }
+        plain_sigs
+            .entry(crate::checker::decl_key(f))
+            .or_default()
+            .push((inputs, f.return_ty.clone()));
+    }
+
     let mut ex = Expander {
         constraint_impls,
+        plain_sigs,
         type_schemas,
         func_schemas,
         zero_data_variants,
@@ -1199,6 +1226,15 @@ impl Expander {
                 let s = name.span;
                 Some(self.call_results[&(s.file, s.start, s.end)].clone())
             }
+            Expr::Constructor { name, args, .. } if name.name == "Some" && args.len() == 1 => {
+                Some(named("Option", vec![self.static_type(&args[0])?]))
+            }
+            Expr::Constructor { name, args, .. }
+            | Expr::MethodCall {
+                method: name, args, ..
+            } if self.plain_result(e, &name.name, args).is_some() => {
+                self.plain_result(e, &name.name, args)
+            }
             Expr::Constructor { name, args, .. } if name.name == "List" && !args.is_empty() => {
                 let first = match &args[0] {
                     Expr::ProductValue { fields, .. } => fields.first()?,
@@ -1319,6 +1355,36 @@ impl Expander {
             },
             _ => None,
         }
+    }
+
+    /// What a call to a non-generic constructor returns: the member whose
+    /// inputs the handed values' heads match, or the only member of that
+    /// arity. `None` for a name with no such member, or a member that
+    /// relabels to its own name (the plain construction the caller types
+    /// anyway).
+    fn plain_result(&self, call: &Expr, name: &str, args: &[Expr]) -> Option<TypeExpr> {
+        let members = self.plain_sigs.get(name)?;
+        let receiver = match call {
+            Expr::MethodCall { receiver, .. } => Some(&**receiver),
+            _ => None,
+        };
+        let handed = self.handed_types(receiver, args);
+        let heads: Vec<Option<&str>> = handed.iter().map(head_of).collect();
+        let fits: Vec<&(Vec<TypeExpr>, TypeExpr)> = members
+            .iter()
+            .filter(|(inputs, _)| inputs.len() == handed.len())
+            .collect();
+        let (_, ret) = fits
+            .iter()
+            .find(|(inputs, _)| {
+                inputs
+                    .iter()
+                    .zip(&heads)
+                    .all(|(i, h)| h.is_some() && head_of(i) == *h)
+            })
+            .or_else(|| (fits.len() == 1).then(|| &fits[0]))
+            .copied()?;
+        (head_of(ret) != Some(name)).then(|| self.structured(ret))
     }
 
     /// Bind `params` in `pattern` so it describes `concrete`, walking the
@@ -1620,6 +1686,28 @@ impl Expander {
             *name = resolved;
             return;
         }
+        // A family with only generic members is reached by inference
+        // alone: left unresolved, its schema would compile with its
+        // parameters unbound.
+        if binding.is_empty()
+            && !crate::ast::is_builtin_pipe_vocabulary(name)
+            && !matches!(
+                name.as_str(),
+                "List" | "Option" | "Result" | "Stream" | "Future"
+            )
+            && self.func_schemas.contains_key(name.as_str())
+            && !self.plain_sigs.contains_key(name.as_str())
+            && !self.type_schemas.contains_key(name.as_str())
+        {
+            self.errors.push(CanonError::CheckError {
+                message: format!(
+                    "the values handed to `{name}` don't give its type parameters: \
+                     no member of `{name}` takes them"
+                ),
+                span,
+            });
+            return;
+        }
         if binding.is_empty() && self.is_generic_decl(name) {
             self.errors.push(CanonError::CheckError {
                 message: format!(
@@ -1646,6 +1734,7 @@ impl Expander {
             locals: HashMap::new(),
             messages: self.messages.clone(),
             call_results: HashMap::new(),
+            plain_sigs: self.plain_sigs.clone(),
             done: HashSet::new(),
             queue: VecDeque::new(),
             minted: Vec::new(),

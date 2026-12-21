@@ -1,0 +1,18 @@
+Expected<T> = T
+
+Matches = Bool
+
+<T>(Expected<Option<T>> * Option<T>) => Matches {
+    Option -> (
+        * None { True() }
+        * Some<T> { False() }
+    )
+}
+
+Unit => Program {
+    Some(1)
+        -> Matches(None() -> Expected)
+        -> String
+        -> Print
+    Ok()
+}

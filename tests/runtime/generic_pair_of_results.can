@@ -1,0 +1,32 @@
+Expected<T> = T
+
+Matches = Bool
+
+<T, E>(Expected<Result<T, E>> * Result<T, E>) => Matches {
+    Result -> (
+        * Err<E> {
+            Expected -> (
+                * Err<E> { True() }
+                * Ok<T> { False() }
+            )
+        }
+        * Ok<T> {
+            Expected -> (
+                * Err<E> { False() }
+                * Ok<T> { True() }
+            )
+        }
+    )
+}
+
+Unit => Program {
+    Int("12")
+        -> Matches(Int("x") -> Expected)
+        -> String
+        -> Print
+    Int("x")
+        -> Matches(Int("y") -> Expected)
+        -> String
+        -> Print
+    Ok()
+}
