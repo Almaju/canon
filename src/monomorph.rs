@@ -826,22 +826,35 @@ impl Expander {
 
     fn rewrite_expr(&mut self, e: &mut Expr, binding: &HashMap<String, TypeExpr>) {
         match e {
-            Expr::Ident(id) => match self.locals.get(&id.name) {
-                Some(local) => id.name = local.clone(),
-                None => self.rewrite_expr_name(&mut id.name, binding, id.span),
-            },
+            Expr::Ident(id) => {
+                // A value named by a parameter bound to an application is
+                // named by that application's head (`T` → `Option`).
+                if let Some(TypeExpr::Named { name, generics, .. }) =
+                    binding.get(&id.name).map(|t| self.structured(t))
+                {
+                    if !generics.is_empty() {
+                        id.name = name;
+                    }
+                }
+                match self.locals.get(&id.name) {
+                    Some(local) => id.name = local.clone(),
+                    None => self.rewrite_expr_name(&mut id.name, binding, id.span),
+                }
+            }
             Expr::Constructor {
                 name,
                 type_args,
                 args,
                 ..
             } => {
+                let errors = self.errors.len();
                 for a in args.iter_mut() {
                     self.rewrite_expr(a, binding);
                 }
                 let handed = self.handed_types(None, args);
                 self.note_site(&name.name, name.span);
                 self.resolve_call(&mut name.name, type_args, handed, binding, name.span);
+                self.type_by_destination(&name.name, args.iter_mut().collect(), errors);
             }
             Expr::MethodCall {
                 receiver,
@@ -850,6 +863,7 @@ impl Expander {
                 args,
                 ..
             } => {
+                let errors = self.errors.len();
                 self.rewrite_expr(receiver, binding);
                 for a in args.iter_mut() {
                     self.rewrite_expr(a, binding);
@@ -860,10 +874,13 @@ impl Expander {
                 } else {
                     None
                 };
-                let receiver = (!message).then_some(&**receiver);
-                let handed = self.handed_types(receiver, args);
+                let handed = self.handed_types((!message).then_some(&**receiver), args);
                 self.note_site(&method.name, method.span);
                 self.resolve_call(&mut method.name, type_args, handed, binding, method.span);
+                if !message {
+                    let parts = std::iter::once(&mut **receiver).chain(args.iter_mut());
+                    self.type_by_destination(&method.name, parts.collect(), errors);
+                }
                 if let Some(value) = value {
                     let message_ty = self.structured(&named(&method.name, Vec::new()));
                     self.instantiate_command(&message_ty, &value);
@@ -912,14 +929,18 @@ impl Expander {
                 receiver, field, ..
             } => {
                 self.rewrite_expr(receiver, binding);
+                let written = field.name.clone();
                 self.rewrite_expr_name(&mut field.name, binding, field.span);
                 // A field of instantiated type is still written by its
-                // head (`Node.Key` for a `Key<String>` field).
+                // head (`Node.Key` for a `Key<String>` field), and the
+                // receiver's own fields say which instantiation it is
+                // (`Compared.Expected` of a `Compared<Option<Int>>` is an
+                // `Expected<Option<Int>>`, whatever `T` binds to).
                 let fields = self.static_type(receiver).and_then(|t| self.body_of(&t));
                 if let Some(TypeExpr::Product { fields, .. }) = fields {
                     if let Some(f) = fields.iter().find(|f| {
                         matches!(f, TypeExpr::Named { generics, .. } if !generics.is_empty())
-                            && head_of(f) == Some(field.name.as_str())
+                            && head_of(f) == Some(written.as_str())
                     }) {
                         field.name = type_expr_canonical(f);
                     }
@@ -1229,6 +1250,8 @@ impl Expander {
             Expr::Constructor { name, args, .. } if name.name == "Some" && args.len() == 1 => {
                 Some(named("Option", vec![self.static_type(&args[0])?]))
             }
+            // Half a `Result`: what it holds says nothing of the other side.
+            Expr::Constructor { name, .. } if matches!(name.name.as_str(), "Err" | "Ok") => None,
             Expr::Constructor { name, args, .. }
             | Expr::MethodCall {
                 method: name, args, ..
@@ -1675,10 +1698,24 @@ impl Expander {
         }
         // A declaration merged across files keeps one file's parameter
         // names, so the binding covers it only when those names match.
-        let covered = self
-            .decl_params(name)
-            .is_some_and(|ps| ps.iter().all(|p| binding.contains_key(p)));
-        if covered {
+        // It names the construction unless the values handed say
+        // otherwise: `Option<Int> -> Actual` under `T = Int` is an
+        // `Actual<Option<Int>>`.
+        let params = self.decl_params(name).unwrap_or_default();
+        if !params.is_empty() && params.iter().all(|p| binding.contains_key(p)) {
+            let bound = named(name, params.iter().map(|p| binding[p].clone()).collect());
+            if !handed.is_empty() && !self.holds_exactly(&bound, &handed) {
+                let mut probe = self.clone_for_probe();
+                let inferred = probe
+                    .infer_construction(name, &handed)
+                    .map(|n| probe.structured(&named(&n, Vec::new())));
+                if inferred.is_some_and(|t| probe.holds_exactly(&t, &handed)) {
+                    if let Some(resolved) = self.infer_construction(name, &handed) {
+                        *name = resolved;
+                        return;
+                    }
+                }
+            }
             self.rewrite_expr_name(name, binding, span);
             return;
         }
@@ -1719,6 +1756,104 @@ impl Expander {
             return;
         }
         self.rewrite_expr_name(name, binding, span);
+    }
+
+    /// Whether each value handed is, exactly, the type `ty` (an
+    /// application) or one of its fields — the construction it would make.
+    fn holds_exactly(&self, ty: &TypeExpr, handed: &[TypeExpr]) -> bool {
+        let TypeExpr::Named { name, generics, .. } = self.structured(ty) else {
+            return false;
+        };
+        let Some(schema) = self.type_schemas.get(&name) else {
+            return false;
+        };
+        if schema.generic_params.len() != generics.len() {
+            return false;
+        }
+        let binding = make_binding(&schema.generic_params, &generics);
+        let mut shapes = vec![named(&name, generics.clone())];
+        match substitute(&schema.body, &binding) {
+            TypeExpr::Product { fields, .. } => shapes.extend(fields),
+            body => shapes.push(body),
+        }
+        let shapes: HashSet<String> = shapes
+            .iter()
+            .map(|t| type_expr_canonical(&self.structured(t)))
+            .collect();
+        // A newtype is what it wraps: a `Pushed<Int>` is an `Int`.
+        handed.iter().all(|h| {
+            let mut h = self.structured(h);
+            for _ in 0..=self.aliases.len() {
+                if shapes.contains(&type_expr_canonical(&h)) {
+                    return true;
+                }
+                match self.unalias(&h) {
+                    Some(base) => h = self.structured(&base),
+                    None => return false,
+                }
+            }
+            false
+        })
+    }
+
+    /// A generic construction handed to a product takes the type of the
+    /// field it fills (`Ok(12) -> Expected` handed to an
+    /// `Equation<Result<Int, MalformedInt>>` is an
+    /// `Expected<Result<Int, MalformedInt>>`), whatever its own value
+    /// left open; errors it raised since `since` are dropped.
+    fn type_by_destination(&mut self, product: &str, parts: Vec<&mut Expr>, since: usize) {
+        let TypeExpr::Named { name, generics, .. } = self.structured(&named(product, Vec::new()))
+        else {
+            return;
+        };
+        let Some(schema) = self.type_schemas.get(&name) else {
+            return;
+        };
+        let TypeExpr::Product { fields, .. } = &schema.body else {
+            return;
+        };
+        if schema.generic_params.len() != generics.len() {
+            return;
+        }
+        let binding = make_binding(&schema.generic_params, &generics);
+        let fields: Vec<TypeExpr> = fields.iter().map(|f| substitute(f, &binding)).collect();
+        let flat = parts.into_iter().flat_map(|p| match p {
+            Expr::ProductValue { fields, .. } => fields.iter_mut().collect(),
+            one => vec![one],
+        });
+        for part in flat {
+            let (Expr::Constructor { name: call, .. } | Expr::MethodCall { method: call, .. }) =
+                part
+            else {
+                continue;
+            };
+            let head = call
+                .name
+                .split('<')
+                .next()
+                .unwrap_or(&call.name)
+                .to_string();
+            if !self.is_generic_decl(&head) {
+                continue;
+            }
+            let Some(field) = fields.iter().find(|f| head_of(f) == Some(head.as_str())) else {
+                continue;
+            };
+            let mut field = field.clone();
+            self.rewrite_type(&mut field, &HashMap::new());
+            let TypeExpr::Named { name: typed, .. } = field else {
+                continue;
+            };
+            if typed != call.name {
+                call.name = typed;
+                let span = call.span;
+                let mut i = 0;
+                self.errors.retain(|e| {
+                    i += 1;
+                    i <= since || *e.span() != span
+                });
+            }
+        }
     }
 
     /// A throwaway copy for asking what inference *would* resolve,
