@@ -35,6 +35,7 @@ Expr * Scope => Juggled {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
