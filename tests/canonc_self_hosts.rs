@@ -119,6 +119,11 @@ fn canonc_compiles_itself() {
     if std::env::var_os("CANON_UPDATE_FIXTURES").is_some() {
         std::fs::write(seed, decode(&first)).expect("write the seed");
     }
+    if std::fs::read(seed).unwrap() != decode(&first) {
+        for chunk in first.trim().as_bytes().chunks(2048) {
+            eprintln!("CANON-SEED {}", std::str::from_utf8(chunk).unwrap());
+        }
+    }
     assert!(
         std::fs::read(seed).expect("read the seed") == decode(&first),
         "{seed} is not canonc compiled by itself: run `just update-fixtures`"
