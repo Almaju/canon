@@ -1,0 +1,36 @@
+Attribute = String^2
+
+Attributes = List<Attribute>
+
+Body = Json
+
+Code = Int
+
+Entries = List<Entry>
+
+Entry = Key<String> * Value<String>
+
+Unit => Program {
+    List("cart.items" -> Attribute("3") * "region" -> Attribute("eu"))
+        -> Attributes
+        -> Body(List(Key("a") -> Entry(Value("1"))) -> Entries * {"code":2} -> Status)
+        -> Print
+    {"retry":True()}
+        -> Status
+        -> Reply(Code(503))
+        -> Encoded
+        -> Print
+    Ok()
+}
+
+Reply = Code * Status
+
+Attributes * Entries * Status => Body {
+    {"attributes":Attributes,"entries":Entries,"status":Status}
+}
+
+Attribute => Encoded {
+    {"key":Attribute.1,"value":{"stringValue":Attribute.2}}
+}
+
+Status = Json

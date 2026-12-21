@@ -1,0 +1,13 @@
+Attribute = String^2
+
+Unit => Program {
+    "cart.items"
+        -> Attribute("3")
+        -> Encoded
+        -> Print
+    Ok()
+}
+
+Attribute => Encoded {
+    {"key":Attribute.1,"value":Attribute.2}
+}
