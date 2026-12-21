@@ -155,7 +155,7 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     std::fs::create_dir_all(&dir).expect("create the folder");
     let entry = dir.join("main.can");
     let calls = "    \"x\" -> Print\n".repeat(8_000);
-    std::fs::write(&entry, format!("Unit => Program {{\n{calls}    Ok()\n}}\n"))
+    std::fs::write(&entry, format!("Unit => Run {{\n{calls}    Ok()\n}}\n"))
         .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
     assert!(
