@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Random()
         -> Remainder(6)
         -> Sum(6)

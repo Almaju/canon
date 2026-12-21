@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Slept(1)
         -> Parallel(Slept(2))
         -> Length

@@ -85,7 +85,7 @@ fn exit_code_propagates() {
     let src_path = workdir.join("exit3.can");
     std::fs::write(
         &src_path,
-        r#"Unit => Program {
+        r#"Unit => Run {
     "terminating with 3" -> Print
     Exited(3)
     Ok()
@@ -126,7 +126,7 @@ fn args_reach_argv() {
     let src_path = workdir.join("argc.can");
     std::fs::write(
         &src_path,
-        r#"Unit => Program {
+        r#"Unit => Run {
     Args()
         -> Length
         -> Print
@@ -181,7 +181,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        "Unit => Program {\n    Int(\"nope\")? -> Print\n    Ok()\n}\n",
+        "Unit => Run {\n    Int(\"nope\")? -> Print\n    Ok()\n}\n",
     )
     .unwrap();
     let out = Command::new(&canon_bin)
@@ -199,7 +199,7 @@ fn a_result_entry_fails_on_err() {
     let final_err = workdir.join("final_err.can");
     std::fs::write(
         &final_err,
-        "Unit => Program {\n    \"start\" -> Print\n    Err(\"ended badly\")\n}\n",
+        "Unit => Run {\n    \"start\" -> Print\n    Err(\"ended badly\")\n}\n",
     )
     .unwrap();
     // Both generators: canonc, and the Rust reference.
@@ -243,7 +243,7 @@ Failure => String {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Report(2)? -> Print
     Report(9)? -> Print
     Ok()
@@ -268,7 +268,7 @@ fn eprint_writes_to_stderr() {
     let program = workdir.join("eprint.can");
     std::fs::write(
         &program,
-        r#"Unit => Program {
+        r#"Unit => Run {
     "out" -> Print
     "err" -> Eprint
     7 -> Eprint

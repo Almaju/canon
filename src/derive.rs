@@ -639,7 +639,7 @@ enum Shown<'a> {
 /// written as Canon would build it (`NoSuchDatabase`, `Io("disk full")`,
 /// `Pair(Left("a") * Right(3))`). One per union or product a function
 /// the program wrote returns as the error of a `Result`, and per type
-/// such a shape reaches, so a `?` lets that error out of a `Program` and
+/// such a shape reaches, so a `?` lets that error out of a `Run` and
 /// a format hole shows it. A part with no such spelling (a list, a
 /// generic) leaves its type, and the types holding it, underived.
 pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Derived> {

@@ -1,6 +1,6 @@
 Count = Int
 
-Unit => Program {
+Unit => Run {
     Count(6)
         -> Product(7)
         -> String

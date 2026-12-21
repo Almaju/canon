@@ -46,7 +46,7 @@ Unit => Sack {
     Hollow()
 }
 
-Unit => Program {
+Unit => Run {
     Sack()
         -> Put("a")
         -> Put("b")

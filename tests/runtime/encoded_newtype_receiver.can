@@ -1,6 +1,6 @@
 Foo = String
 
-Unit => Program {
+Unit => Run {
     Encoded("x") -> Print
     Foo("x")
         -> Encoded

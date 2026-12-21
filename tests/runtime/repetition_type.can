@@ -11,7 +11,7 @@ Rgb => Brightness {
         -> Sum(Rgb.3)
 }
 
-Unit => Program {
+Unit => Run {
     2
         -> Rgb(5 * 8)
         -> Brightness

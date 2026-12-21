@@ -8,7 +8,7 @@ String => Span {
     K("root") -> Span(String -> Name)
 }
 
-Unit => Program {
+Unit => Run {
     Span("checkout").Name -> Print
     Span("checkout").K -> Print
     Map<String, String>()

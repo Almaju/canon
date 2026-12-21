@@ -11,7 +11,7 @@ Index * Items => Item {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Index(1)
         -> Sum(1)
         -> Item(List("a" * "b"))

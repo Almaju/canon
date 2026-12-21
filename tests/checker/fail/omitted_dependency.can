@@ -14,7 +14,7 @@ Db => Mid {
     Deep()
 }
 
-Unit => Program {
+Unit => Run {
     "users-db"
         -> Db
         -> Mid

@@ -13,7 +13,7 @@ Int => Option<Second> {
     Some(`{Int -> First?} and used`)
 }
 
-Unit => Program {
+Unit => Run {
     Second(5) -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }

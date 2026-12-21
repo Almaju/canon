@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Encoded("ctrl:\u0001\u001F\ttab") -> Print
     Encoded("back\\slash") -> Print
     Ok()

@@ -11,7 +11,7 @@ Listed => Shown {
         )
 }
 
-Unit => Program {
+Unit => Run {
     Folder("tests/fixtures/folder")
         -> Listed?
         -> Shown

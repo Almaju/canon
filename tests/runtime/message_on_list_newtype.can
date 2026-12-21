@@ -14,7 +14,7 @@ Bag => Total {
     Bag -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
 }
 
-Unit => Program {
+Unit => Run {
     List(1)
         -> Bag
         -> Grow(2)

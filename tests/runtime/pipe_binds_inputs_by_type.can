@@ -22,7 +22,7 @@ Count * Gathered * Named => Total {
         -> Sum(Count)
 }
 
-Unit => Program {
+Unit => Run {
     Named("abc")
         -> String
         -> Spelt(Gathered(10))

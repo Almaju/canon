@@ -11,7 +11,7 @@ Raw => Result<Url, InvalidUrl> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     Raw("https://example.com") -> Url
     "validated ctor declared" -> Print
     Ok()

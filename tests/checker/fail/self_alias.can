@@ -1,6 +1,6 @@
 Bag<T> = Bag<T>
 
-Unit => Program {
+Unit => Run {
     Bag(1)
         -> String
         -> Print

@@ -7,7 +7,7 @@ Int => Shown {
         -> Print
 }
 
-Unit => Program {
+Unit => Run {
     Shown(0)
     Shown(951826154)
     Shown(1078099199)

@@ -4,7 +4,7 @@ String => Compiled {
     `{String}!`
 }
 
-Unit => Program {
+Unit => Run {
     List("a")
         -> Stream
         -> Compiled

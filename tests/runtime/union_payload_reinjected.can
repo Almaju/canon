@@ -15,7 +15,7 @@ Index * Outcome => Passed {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Broken("nope") -> Outcome -> Passed(Index(1)) -> (
         * Broken => Unit { Broken -> Print }
         * Made => Unit { Made -> String -> Print }

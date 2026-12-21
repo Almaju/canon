@@ -4,7 +4,7 @@ Empty = Unit
 
 Full = Int
 
-Unit => Program {
+Unit => Run {
     Empty() -> Cells -> (
         * Empty => Int { List(1 * 2) -> Length }
         * Full => Int { 0 }

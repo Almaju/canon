@@ -25,7 +25,7 @@ Unit => DoublingWorks {
         -> TestResult
 }
 
-Unit => Program {
+Unit => Run {
     DoublingWorks() -> (
         * Err<String> => Unit { "[FAIL] DoublingWorks" -> Print }
         * Ok<Unit> => Unit { "[ ok ] DoublingWorks" -> Print }

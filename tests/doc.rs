@@ -65,7 +65,7 @@ fn every_stdlib_type_gets_a_page() {
         "MalformedInt",
         "Node",
         "Now",
-        "Program",
+        "Run",
         "Random",
         "Set",
         "TestResult",

@@ -7,7 +7,7 @@ Int => Steps {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Steps(5)
         -> String
         -> Print

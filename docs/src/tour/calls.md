@@ -31,7 +31,7 @@ Greeting * Name => Line {
         -> Line
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("hi ")
         -> Line(Name("ada"))
         -> Print

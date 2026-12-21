@@ -26,7 +26,7 @@ Int^2 => Same {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Some(1)
         -> Same(Some(1))
         -> String

@@ -6,7 +6,7 @@ Show = (Greeting) => String {
     "HELLO!"
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("hi")
         -> Show
         -> Print

@@ -11,7 +11,7 @@ MessageContent => Described {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Some("hi")
         -> MessageContent
         -> Described

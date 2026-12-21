@@ -4,7 +4,7 @@ Nil = Unit
 
 Texts = Cons + Nil
 
-Unit => Program {
+Unit => Run {
     "before" -> Print
     Nil()
         -> Texts

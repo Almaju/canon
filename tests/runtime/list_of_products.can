@@ -10,7 +10,7 @@ Unit => Users {
     List(Age(1) -> User(Name("ann")) * Age(2) -> User(Name("bob")))
 }
 
-Unit => Program {
+Unit => Run {
     Users()
         -> Length
         -> Print

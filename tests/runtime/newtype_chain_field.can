@@ -10,7 +10,7 @@ Dedent => Shown {
         -> String
 }
 
-Unit => Program {
+Unit => Run {
     Indent(4)
         -> Dedent
         -> Shown

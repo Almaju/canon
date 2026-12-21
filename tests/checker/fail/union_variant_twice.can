@@ -6,7 +6,7 @@ Shape = Empty
   + Empty
   + Name
 
-Unit => Program {
+Unit => Run {
     Name("alex")
         -> Shape
         -> Shown

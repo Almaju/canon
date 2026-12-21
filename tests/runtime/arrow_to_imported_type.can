@@ -8,7 +8,7 @@ Path * Source => Nums {
     List(1 * 2) -> Nums
 }
 
-Unit => Program {
+Unit => Run {
     Source("b")
         -> Nums(Path("x"))
         -> Length

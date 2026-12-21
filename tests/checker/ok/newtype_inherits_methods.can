@@ -1,6 +1,6 @@
 Greeting = String
 
-Unit => Program {
+Unit => Run {
     Greeting("hello") -> Print
     Ok()
 }

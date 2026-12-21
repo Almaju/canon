@@ -12,7 +12,7 @@ Age => Wrapped {
     `{Age -> AgeText}!`
 }
 
-Unit => Program {
+Unit => Run {
     Age(7)
         -> Wrapped
         -> Print

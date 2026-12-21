@@ -46,7 +46,7 @@ Shape => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     MadeCount() -> Shown
     MadeEmpty() -> Shown
     MadeName() -> Shown

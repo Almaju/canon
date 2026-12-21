@@ -10,7 +10,7 @@ Msg => Tagged {
     <button data-msg="{Msg}">go</button>
 }
 
-Unit => Program {
+Unit => Run {
     <ul>{Row("a & b")}{Row("x<y")}</ul> -> Print
     <span>{1 -> Sum(41)}</span> -> Print
     Msg("inc")

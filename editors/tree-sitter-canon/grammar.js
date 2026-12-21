@@ -9,7 +9,7 @@
 //
 // The shapes it knows:
 //   Type def            Bool = False + True          Node = Key * Rest * Value
-//   Anonymous ctor      Map * String => Contains { … }      Unit => Program { … }
+//   Anonymous ctor      Map * String => Contains { … }      Unit => Run { … }
 //   Named decl / FFI    parallel = <T>(Future<T> * Future<T>) => Future<List<T>>
 //                       Response = (Body * Headers * Status) => Response
 //   Pipe                value -> Name(args) -> Other?
@@ -56,7 +56,7 @@ module.exports = grammar({
     // (A * B) => C { body }
     // Request => Response { body }      (paren-free input)
     // Map * String => Contains { body } (paren-free product input)
-    // Unit => Program { body }          (nullary)
+    // Unit => Run { body }          (nullary)
     constructor_def: ($) =>
       seq(
         field("input", choice($.param_list, $.input_product)),

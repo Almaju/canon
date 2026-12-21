@@ -19,7 +19,7 @@ Tree => Described {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Leaf()
         -> Described
         -> Print

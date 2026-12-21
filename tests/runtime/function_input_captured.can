@@ -15,7 +15,7 @@ Threshold = Int
         )
 }
 
-Threshold => Program {
+Threshold => Run {
     List(1 * 5 * 3 * 8)
         -> Keep((Int) => Bool { Int -> Gt(Threshold) })
         -> Length
@@ -23,6 +23,6 @@ Threshold => Program {
     Ok()
 }
 
-Unit => Program {
-    Threshold(2) -> Program
+Unit => Run {
+    Threshold(2) -> Run
 }

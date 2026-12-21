@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Args()
         -> At(1)
         -> Required("usage: canonc <file.can> [check|format]")?

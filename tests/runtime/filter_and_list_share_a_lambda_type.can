@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     List("a" * "bb" * "c")
         -> Filter((String) => Bool { String -> Length -> Eq(1) })
         -> Length

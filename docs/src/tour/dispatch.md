@@ -28,7 +28,7 @@ Level => Line {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Warn()
         -> Line
         -> Print
@@ -41,7 +41,7 @@ used more than once: the arm names it by its type, and the body reads
 it as often as it likes.
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     Trimmed("  hello  ") -> (
         * Trimmed => Unit {
             Trimmed -> Print

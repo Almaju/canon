@@ -9,7 +9,7 @@ Asking => Result<Reply, String> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     Asking("x") -> Reply -> (
         * Err<String> => Unit { "err" -> Print }
         * Ok<Reply> => Unit {

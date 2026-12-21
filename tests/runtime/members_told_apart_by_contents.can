@@ -8,7 +8,7 @@ Same = Bool
     False()
 }
 
-Unit => Program {
+Unit => Run {
     List(1)
         -> Same
         -> String
