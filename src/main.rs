@@ -21,6 +21,9 @@ fn main() {
     // resolved toolchain differs from this binary it execs it and never
     // returns. `canon use` and directly-run binaries (dev builds, an exec'd
     // toolchain) fall through and run in-process.
+    if let Some((title, web, server)) = bundled_app() {
+        window(&title, web, server.as_deref());
+    }
     let args = toolchain::launch(env::args().collect());
 
     if args.len() < 2 {
@@ -1461,6 +1464,27 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
             "Web bundle : {} (index.html + canon-web.js; serve the directory, or `canon run`)",
             spec.output_dir.display()
         );
+        // The desktop app: a copy of `canon` named after the package,
+        // which shows the bundle beside it through the `canon-window`
+        // beside it (absent where this toolchain ships none).
+        let Ok(canon) = env::current_exe() else {
+            return true;
+        };
+        let window = format!("canon-window{}", env::consts::EXE_SUFFIX);
+        let app = format!("{}{}", spec.output_stem, env::consts::EXE_SUFFIX);
+        for (from, to) in [
+            (canon.clone(), app.as_str()),
+            (canon.with_file_name(&window), &window),
+        ] {
+            if !from.is_file() {
+                continue;
+            }
+            if let Err(e) = fs::copy(&from, spec.output_dir.join(to)) {
+                eprintln!("error: {}: {e}", spec.output_dir.join(to).display());
+                return false;
+            }
+        }
+        println!("Desktop app: {}", spec.output_dir.join(app).display());
         return true;
     }
 
@@ -1860,16 +1884,15 @@ fn cmd_run(args: &[String]) {
     // for the embedded wasmtime to execute. Serve the three-file
     // bundle over HTTP instead so the browser can load it.
     if canon::ast::find_web_entry(&loaded.module.items).is_some() {
-        let bind_addr: std::net::SocketAddr = match &addr {
-            Some(raw) => raw.parse().unwrap_or_else(|e| {
-                eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
-                process::exit(1);
-            }),
-            None => "127.0.0.1:8080".parse().expect("static addr"),
+        let Some(raw) = &addr else {
+            let assets = canon::webhost::WebAssets::new(&spec.output_stem, component_bytes)
+                .with_dir(&spec.output_dir);
+            window(&spec.output_stem, assets, None);
         };
-        if addr.is_none() {
-            eprintln!("web app detected: serving on http://{bind_addr} (override with `canon run … --addr <ip:port>`)");
-        }
+        let bind_addr: std::net::SocketAddr = raw.parse().unwrap_or_else(|e| {
+            eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
+            process::exit(1);
+        });
         canon::webhost::serve_bundle(
             bind_addr,
             &spec.output_stem,
@@ -1954,19 +1977,7 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
     };
     let assets = canon::webhost::WebAssets::new(&fs.web.output_stem, web_bytes);
     let Some(raw) = addr else {
-        let bind_addr = std::net::TcpListener::bind("127.0.0.1:0")
-            .and_then(|l| l.local_addr())
-            .unwrap_or_else(|e| {
-                eprintln!("error: no free local port: {e}");
-                process::exit(1);
-            });
-        std::thread::spawn(move || {
-            canon::runtime::serve_component(&server_bytes, bind_addr, Some(assets))
-        });
-        while std::net::TcpStream::connect(bind_addr).is_err() {
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        canon::window::open(&fs.label, &format!("http://{bind_addr}/"));
+        window(&fs.label, assets, Some(&server_bytes));
     };
     let bind_addr: std::net::SocketAddr = raw.parse().unwrap_or_else(|e| {
         eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
@@ -1974,6 +1985,36 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
     });
     canon::runtime::serve_component(&server_bytes, bind_addr, Some(assets));
     process::exit(0);
+}
+
+/// The desktop app `canon build` wrote, when this binary is one: a copy
+/// of `canon` named after its package, beside the bundle it shows and,
+/// for a fullstack package, the server component (the `.wasm` with a
+/// `.wit` beside it).
+fn bundled_app() -> Option<(String, canon::webhost::WebAssets, Option<Vec<u8>>)> {
+    let exe = env::current_exe().ok()?;
+    let stem = exe.file_stem()?.to_str()?.to_string();
+    let dir = exe.parent()?;
+    if stem == "canon" || !dir.join("index.html").is_file() {
+        return None;
+    }
+    let wasm = fs::read(dir.join(format!("{stem}.wasm"))).ok()?;
+    let server = fs::read_dir(dir).ok()?.flatten().find_map(|entry| {
+        let path = entry.path();
+        let wit = path.with_extension("wit");
+        (path.extension()? == "wasm" && wit.is_file()).then(|| fs::read(&path).ok())?
+    });
+    let web = canon::webhost::WebAssets::new(&stem, wasm).with_dir(dir);
+    Some((stem, web, server))
+}
+
+/// Run a web or fullstack package as a desktop app, in its own window.
+fn window(title: &str, web: canon::webhost::WebAssets, server: Option<&[u8]>) -> ! {
+    let app = canon::runtime::App::new(web, server).unwrap_or_else(|e| {
+        eprintln!("error: {e:?}");
+        process::exit(1);
+    });
+    canon::window::open(title, app)
 }
 
 fn load_or_exit(file_path: &str) -> LoadResult {

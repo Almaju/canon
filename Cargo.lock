@@ -213,7 +213,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "tao",
  "tokio",
  "wasm-compose",
  "wasm-encoder 0.263.0",
@@ -223,6 +222,13 @@ dependencies = [
  "wasmtime-wasi-http",
  "wit-component 0.263.0",
  "wit-parser 0.263.0",
+]
+
+[[package]]
+name = "canon-window"
+version = "0.0.0"
+dependencies = [
+ "tao",
  "wry",
 ]
 
