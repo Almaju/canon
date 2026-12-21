@@ -1,6 +1,8 @@
+Base64 * Base64Decoded * Base64Encoded * MalformedBase64 <- encoding
 BuildingAndRunning * Installation <- getting-started
-Palette <- highlight
+Highlighted * Palette * Syntax <- highlight
 Address * AppBar * Brand * Breadcrumbs * Canvas * Caption * Crumb * CurrentCrumb * Ghost * Layout * Main * NavCurrent * NavGroup * NavItem * Prose * Sidebar * Spacer * Theme <- kit
+Excerpt * Language * Markdown <- markdown
 Builtins * CodegenGaps * Deploying * Packages * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesOnly <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
@@ -9,7 +11,13 @@ Bar = Html
 
 Body = Html
 
+Chapter = Markdown
+
 Content = Html
+
+Draft = String
+
+Editing = String
 
 Entry = Html
 
@@ -19,7 +27,7 @@ Label = String
 
 Lesson = Html
 
-Model = Page * Query
+Model = Draft * Page * Query * Source
 
 Next = Html
 
@@ -35,9 +43,23 @@ Prev = Html
 
 Query = String
 
+Reset = Html
+
+Run = Html
+
+Runnable = Bool
+
 Section = String
 
+Seed = Source
+
+Shared = String
+
 Shown = String
+
+Side = Html
+
+Slot = String
 
 Page => Bar {
     Html(`{
@@ -56,54 +78,75 @@ Page => Bar {
 Model => Body {
     Model.Query -> Eq("") -> (
         * False { Model.Query -> Results }
-        * True { Model.Page -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+        * True { Model -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+    )
+}
+
+Page => Chapter {
+    Page -> (
+        * "async" { Async() }
+        * "calls" { Calls() }
+        * "capabilities" { Capabilities() }
+        * "constructors" { Constructors() }
+        * "dispatch" { Dispatch() }
+        * "errors" { Errors() }
+        * "format-strings" { FormatStrings() }
+        * "hello" { Hello() }
+        * "literal-dispatch" { LiteralDispatch() }
+        * "messages" { Messages() }
+        * "newtypes" { Newtypes() }
+        * "pipes" { Pipes() }
+        * "recursion" { Recursion() }
+        * "testing" { Testing() }
+        * "validated-constructors" { ValidatedConstructors() }
+        * "worlds" { Worlds() }
+        * String { Markdown("") }
     )
 }
 
 Page => Content {
     Page -> (
-        * "async" { Page -> Tour(Async() -> Html -> Lesson) }
         * "building-and-running" { BuildingAndRunning() -> Html }
         * "builtins" { Builtins() -> Html }
-        * "calls" { Page -> Tour(Calls() -> Html -> Lesson) }
-        * "capabilities" { Page -> Tour(Capabilities() -> Html -> Lesson) }
         * "codegen-gaps" { CodegenGaps() -> Html }
         * "compilation" { Compilation() -> Html }
-        * "constructors" { Page -> Tour(Constructors() -> Html -> Lesson) }
         * "contributing" { Contributing() -> Html }
         * "deploying" { Deploying() -> Html }
-        * "dispatch" { Page -> Tour(Dispatch() -> Html -> Lesson) }
         * "effects-and-async" { EffectsAndAsync() -> Html }
-        * "errors" { Page -> Tour(Errors() -> Html -> Lesson) }
         * "expressions" { Expressions() -> Html }
-        * "format-strings" { Page -> Tour(FormatStrings() -> Html -> Lesson) }
         * "functions" { Functions() -> Html }
-        * "hello" { Page -> Tour(Hello() -> Html -> Lesson) }
         * "installation" { Installation() -> Html }
         * "lexical-structure" { LexicalStructure() -> Html }
-        * "literal-dispatch" { Page -> Tour(LiteralDispatch() -> Html -> Lesson) }
-        * "messages" { Page -> Tour(Messages() -> Html -> Lesson) }
         * "modules" { Modules() -> Html }
-        * "newtypes" { Page -> Tour(Newtypes() -> Html -> Lesson) }
         * "numerics" { Numerics() -> Html }
         * "ordering" { Ordering() -> Html }
         * "overview" { Overview() -> Html }
         * "packages" { Packages() -> Html }
         * "philosophy" { Philosophy() -> Html }
-        * "pipes" { Page -> Tour(Pipes() -> Html -> Lesson) }
-        * "play" { Play() }
-        * "recursion" { Page -> Tour(Recursion() -> Html -> Lesson) }
         * "stability" { Stability() -> Html }
         * "stdlib" { Stdlib() -> Html }
-        * "testing" { Page -> Tour(Testing() -> Html -> Lesson) }
         * "types" { Types() -> Html }
         * "types-only" { TypesOnly() -> Html }
-        * "validated-constructors" { Page -> Tour(ValidatedConstructors() -> Html -> Lesson) }
         * "wasi" { Wasi() -> Html }
         * "web-target" { WebTarget() -> Html }
-        * "worlds" { Page -> Tour(Worlds() -> Html -> Lesson) }
         * String { Introduction() -> Html }
     )
+}
+
+Model => Content {
+    Model.Page -> (
+        * "play" { Model -> Play }
+        * String {
+            Model.Page -> Section -> (
+                * "tour" { Model -> Tour }
+                * String { Model.Page -> Content }
+            )
+        }
+    )
+}
+
+Unit => Draft {
+    "Unit => Program {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {
@@ -119,7 +162,7 @@ Model => Html {
             Html(`{
                 Html(`<a data-msg="{Slug("introduction") -> Visit}"><b>&#10033;</b> canon</a>`)
                     -> Brand
-            }<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form>{
+            }<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form><a hidden="hidden" href="" data-nav="opened"></a>{
                 Model.Page -> Side
             }`)
                 -> Sidebar
@@ -129,13 +172,39 @@ Model => Html {
 }
 
 Unit => Init {
-    Page("introduction") -> Model(Query(""))
+    Draft() -> Model(Page("introduction") * Query("") * Source(""))
+}
+
+Excerpt => Lesson {
+    Excerpt.Rest -> Html
 }
 
 Model * Message => Model {
     Message -> (
-        * Find { Model.Page -> Model(Find -> Query) }
-        * Nav { Nav -> Page -> Model(Query("")) }
+        * DraftEdit { DraftEdit -> Draft -> Model(Model.Page * Model.Query * Model.Source) }
+        * Find { Find -> Query -> Model(Model.Draft * Model.Page * Model.Source) }
+        * Nav { Model.Draft -> Model(Nav -> Page * Nav -> Page -> Seed -> Source * Query("")) }
+        * Opened {
+            Opened -> Split(Separator("code=")) -> At(2) -> (
+                * None { Model }
+                * Some<String> {
+                    String -> Split(Separator("&")) -> At(1) -> (
+                        * None { Model }
+                        * Some<String> {
+                            String -> Base64 -> Base64Decoded -> (
+                                * Err<MalformedBase64> { Model }
+                                * Ok<Base64Decoded> {
+                                    Base64Decoded
+                                        -> Draft
+                                        -> Model(Model.Page * Model.Query * Model.Source)
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+        * SourceEdit { Model.Draft -> Model(Model.Page * Model.Query * SourceEdit -> Source) }
     )
 }
 
@@ -253,18 +322,17 @@ Page => Pager {
     )
 }
 
-Unit => Pane {
+Editing * Slot * Reset * Runnable => Pane {
     <div class="pg">
         <div class="pg-bar">
-            <button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button>
-            <span class="pg-hint">&#8984;/Ctrl + Enter</span>
-            <button class="pg-share">share</button>
-            <button class="pg-reset">reset</button>
+            {Runnable -> Run}
+            <button class="pg-share" onclick="{Editing -> Shared}">share</button>
+            <button class="pg-reset" data-msg="{Reset}">reset</button>
             <span class="pg-status"></span>
         </div>
         <div class="pg-edit">
-            <pre class="pg-hl" aria-hidden="true"><code></code></pre>
-            <textarea class="pg-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Canon source"></textarea>
+            <pre class="pg-hl" aria-hidden="true"><code>{Editing -> Highlighted(Syntax("canon"))}</code></pre>
+            <textarea class="pg-editor" id="pg-{Slot}" data-msg-input="{Slot}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Canon source">{Editing}</textarea>
         </div>
         <div class="pg-panel">
             <div class="pg-panel-bar"><span class="dot"></span><span>output</span></div>
@@ -273,22 +341,63 @@ Unit => Pane {
     </div>
 }
 
-Unit => Play {
+Excerpt * Source => Pane {
+    Source
+        -> Editing
+        -> Pane(
+            Slot("source_edit")
+            * Excerpt.Code
+                -> SourceEdit
+                -> Message
+                -> Encoded
+                -> Escaped
+                -> Reset
+            * Excerpt.Info
+                -> Contains("run")
+                -> Runnable
+        )
+}
+
+Model => Play {
     <div class="pg-page">
         <h1>Playground</h1>
         <p>The Canon compiler is a WebAssembly module running in this tab. Your program is compiled to a component and executed here — nothing is sent to a server.</p>
-        {Pane()}
+        {
+            Model.Draft
+                -> Editing
+                -> Pane(
+                    Slot("draft_edit")
+                    * Draft()
+                        -> DraftEdit
+                        -> Message
+                        -> Encoded
+                        -> Escaped
+                        -> Reset
+                    * True() -> Runnable
+                )
+        }
     </div>
 }
 
-Side = Html
-
 Slug = String
+
+Source = String
 
 Tour = Html
 
 Slug * Label => Prev {
     Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
+}
+
+Bool => Run {
+    Bool -> (
+        * False {
+            <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>
+        }
+        * True {
+            <span class="pg-go"><button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button><span class="pg-hint">&#8984;/Ctrl + Enter</span></span>
+        }
+    )
 }
 
 Page => Section {
@@ -312,6 +421,23 @@ Page => Section {
         * "worlds" { Section("tour") }
         * String { Section("docs") }
     )
+}
+
+Page => Seed {
+    Page
+        -> Chapter
+        -> Excerpt(Language("canon"))
+        -> Seed
+}
+
+Excerpt => Seed {
+    Excerpt.Code -> Source
+}
+
+Editing => Shared {
+    `navigator.clipboard.writeText(location.origin+location.pathname+'?code={
+        Editing -> Base64Encoded
+    }#play');this.textContent='copied';setTimeout(()=>this.textContent='share',1400)`
 }
 
 Section => Shown {
@@ -371,9 +497,14 @@ Page => Side {
     </div>
 }
 
-Page * Lesson => Tour {
+Model => Tour {
     <div class="tour">
-        <div class="tour-doc">{Lesson}</div>
-        <div class="tour-pane">{Pane()}</div>
+        <div class="tour-doc">{Model.Page -> Chapter -> Excerpt(Language("canon")) -> Lesson}</div>
+        <div class="tour-pane">{
+            Model.Page
+                -> Chapter
+                -> Excerpt(Language("canon"))
+                -> Pane(Model.Source)
+        }</div>
     </div>
 }
