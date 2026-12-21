@@ -6,43 +6,6 @@ Item<T> = T
 
 Remove<T> = T
 
-<T>(Set<T> * T) => Contains {
-    Set -> (
-        * Absent { False() }
-        * Entry {
-            Entry.Item -> Eq(T) -> (
-                * False { Entry.Remaining -> Contains(T) }
-                * True { True() }
-            )
-        }
-    )
-}
-
-<T: Ord>(Add<T> * Set<T>) => Set<T> {
-    Set -> (
-        * Absent { Absent() -> Entry(Add) }
-        * Entry {
-            Add -> Ord(Entry.Item) -> (
-                * Equal { Set }
-                * Greater { Entry.Item -> Entry(Entry.Remaining -> Add(Add)) }
-                * Less { Set -> Entry(Add) }
-            )
-        }
-    )
-}
-
-<T>(Remove<T> * Set<T>) => Set<T> {
-    Set -> (
-        * Absent { Absent() }
-        * Entry {
-            Entry.Item -> Eq(Remove) -> (
-                * False { Entry.Item -> Entry(Entry.Remaining -> Remove(Remove)) }
-                * True { Entry.Remaining }
-            )
-        }
-    )
-}
-
 <T>(Unit) => Set<T> {
     Absent()
 }

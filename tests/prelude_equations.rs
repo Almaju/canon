@@ -19,7 +19,7 @@ fn prelude_inventory() {
     for file in pkg.files {
         let path = root.join(file.path);
         if let Some(spec) = file.equations {
-            let source = derive(spec).unwrap();
+            let source = synthesis::bundle(spec, &path).unwrap();
             assert_eq!(source, file.source, "{}", file.path);
             assert_eq!(formatter::format(&source).unwrap(), source);
             let count = spec.lines().filter(|line| line.ends_with(" {")).count();
@@ -28,8 +28,10 @@ fn prelude_inventory() {
                 "equations {count:3} {}",
                 path.with_extension("eq").display()
             );
-        } else if path.is_file() {
-            let module = Parser::new(Scanner::new(file.source).scan_tokens().unwrap())
+        }
+        if path.is_file() {
+            let source = std::fs::read_to_string(&path).unwrap();
+            let module = Parser::new(Scanner::new(&source).scan_tokens().unwrap())
                 .parse()
                 .unwrap();
             let count = module
@@ -47,7 +49,50 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert!(generated > 0 && handwritten > 0);
+    assert_eq!((generated, handwritten), (165, 84));
+}
+
+#[test]
+fn case_partitions_require_complete_disjoint_rows() {
+    let table = r#"Choice = Int
+
+Bool^2 => Choice {
+    Observe False + True = Bool.1
+    Observe False + True = Bool.2
+    False _ = 4
+    True False = 5
+    True True = 6
+}"#;
+    let body = derive(table).unwrap();
+    assert_eq!(body.matches("Bool.2").count(), 1);
+    let swapped = table.replace(
+        "True False = 5\n    True True = 6",
+        "True True = 6\n    True False = 5",
+    );
+    assert_eq!(derive(&swapped).unwrap(), body);
+    for bad in [
+        table.replace("    True True = 6\n", ""),
+        table.replace("True True = 6", "True False = 6"),
+        table.replace("True True = 6", "True _ = 6"),
+        table.replace("True True = 6", "True Maybe = 6"),
+        table.replace("True True = 6", "True = 6"),
+        table.replace("False + True", "False + False"),
+        table.replace("Bool.1", "Bool.1\n    Observe False + True = Bool.1"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+    let program = format!(
+        r#"{body}
+Stdout => Run {{
+    False() -> Choice(False()) -> Print(Stdout)
+    False() -> Choice(True()) -> Print(Stdout)
+    True() -> Choice(False()) -> Print(Stdout)
+    True() -> Choice(True()) -> Print(Stdout)
+    Ok()
+}}
+"#
+    );
+    run_both("choice", &program, "4\n4\n5\n6\n");
 }
 
 #[test]

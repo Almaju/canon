@@ -2,6 +2,7 @@
 //! underdetermined specification must never turn into a default body.
 use std::collections::BTreeMap;
 
+mod cases;
 mod finite;
 mod lists;
 mod order;
@@ -15,12 +16,23 @@ fn identifier(s: &str) -> bool {
 
 pub fn derive(source: &str) -> Result<String, String> {
     let source = source.replace("\r\n", "\n");
-    let raw = if source.starts_with("<T: Ord>") {
+    let raw = if source.starts_with("<T: Ord>(List<T>) => ") {
         lists::derive(&source)?
     } else {
         module(&source)?
     };
     crate::formatter::format(&raw).map_err(|e| format!("invalid synthesized Canon: {e:?}"))
+}
+
+// Keep one module for resolution, even when some constructors still
+// require handwritten code. The .can part is never counted as derived.
+pub fn bundle(spec: &str, companion: &std::path::Path) -> Result<String, String> {
+    let generated = derive(spec)?;
+    if !companion.is_file() {
+        return Ok(generated);
+    }
+    let source = std::fs::read_to_string(companion).map_err(|e| e.to_string())?;
+    crate::formatter::format(&format!("{source}\n{generated}")).map_err(|e| format!("{e:?}"))
 }
 
 fn module(source: &str) -> Result<String, String> {
@@ -65,7 +77,11 @@ fn module(source: &str) -> Result<String, String> {
     }
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);
-        let body = if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
+        let body = if output == "Ord" {
+            finite::derive(input, output, ty, &laws)
+        } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
+            cases::derive(&laws)
+        } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
             words::derive(input, output, &laws, &types)
         } else if matches!(input, "Int * String" | "Position * String") {
             scan::derive(input, output, ty, &laws, &runs)

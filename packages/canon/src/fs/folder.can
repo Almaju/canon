@@ -29,15 +29,3 @@ Folder * ReadDirectory => Folders {
             }
         )
 }
-
-Folder => Result<Listed, IoError> {
-    Folder -> ReadDirectory -> (
-        * Err<FsCode> { FsCode -> IoError -> Err }
-        * Ok<ReadDirectory> {
-            ReadDirectory
-                -> Files(Folder)
-                -> Listed(ReadDirectory -> Folders(Folder))
-                -> Ok
-        }
-    )
-}

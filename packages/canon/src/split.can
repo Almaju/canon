@@ -16,45 +16,10 @@ SplitAt = Int
 
 Start = Int
 
-Position * Separator * String => Cut {
-    Position -> Sum(Separator -> Length) -> Difference(1) -> Gt(String -> Length) -> (
-        * False {
-            Checked(0) -> Matches(Separator -> Pattern * Position * String) -> (
-                * False { Position -> Sum(1) -> Position -> Cut(Separator * String) }
-                * True { Position -> Cut }
-            )
-        }
-        * True { 0 }
-    )
-}
-
 String => Lines {
     String
         -> Split(Separator("\n"))
         -> Lines
-}
-
-Pieces * Separator * Start * String => Scanned {
-    Start -> Position -> Cut(Separator * String) -> (
-        * 0 {
-            Pieces
-                -> Joined(List(String -> Substring(Start -> From * String -> Length -> To)))
-                -> Scanned
-        }
-        * Int {
-            Pieces
-                -> Joined(List(String -> Substring(Start -> From * Int -> Difference(1) -> To)))
-                -> Pieces
-                -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Start * String)
-        }
-    )
-}
-
-Separator * String => Split {
-    Separator -> Length -> Eq(0) -> (
-        * False { List() -> Pieces -> Scanned(Separator * Start(1) * String) -> Split }
-        * True { List(String) -> Split }
-    )
 }
 
 Separator * String => SplitAt {
