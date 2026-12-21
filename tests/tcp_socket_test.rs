@@ -71,7 +71,7 @@ fn reading_past_the_peer_closing_is_an_error() {
     );
     peer.join().expect("peer");
     assert!(!out.status.success());
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "closed\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "closed\n");
 }
 
 #[test]
@@ -85,10 +85,10 @@ fn connecting_names_what_went_wrong() {
         "refused",
         &format!("    Host(\"127.0.0.1\") -> Socket(Port({port}))? -> Received? -> Print"),
     );
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "connection-refused\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "connection-refused\n");
     let out = run(
         "unresolvable",
         "    Host(\"no-such-host.invalid\") -> Socket(Port(5432))? -> Received? -> Print",
     );
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "name-unresolvable\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "name-unresolvable\n");
 }
