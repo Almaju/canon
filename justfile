@@ -177,6 +177,17 @@ docs: build
 regen-bindings: build
     cargo run --quiet -- install packages/canon
 
+# Regenerate src/canon_packages.txt (the names the checker suggests a package for) from a canon-packages checkout
+package-index dir="../canon-packages":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for pkg in {{dir}}/*/; do
+        [ -f "$pkg/VERSION" ] && [ -d "$pkg/src" ] || continue
+        names=$(find "$pkg/src" -maxdepth 1 -name '*.can' ! -name '*_test.can' ! -name main.can -printf '%f\n' \
+            | sed -E 's/\.can$//; s/(^|-)([a-z0-9])/\U\2/g' | LC_ALL=C sort | tr '\n' ' ')
+        echo "$(basename "$pkg") $(cat "$pkg/VERSION") ${names% }"
+    done > src/canon_packages.txt
+
 # Format compiler source
 fmt:
     cargo fmt
