@@ -52,7 +52,9 @@ where `Print` does.
 The receiver is the left operand: `10 -> Difference(3)` is `7`,
 `10 -> Lt(3)` is `False()`. `Eq` and `Lt` are the two comparisons wasm
 provides; the other four are one dispatch each in the stdlib
-(`Ne`, `Le`, `Gt`, `Ge`), as are `And`, `Or`, `Not` on `Bool`.
+(`Ne`, `Le`, `Gt`, `Ge`), as are `And`, `Or`, `Not` on `Bool`. `Eq` on
+an `Option`, a `Result` or a `List` is stdlib Canon too: it compares
+what they hold (`Some(1) -> Eq(Some(1))` is `True()`).
 
 ```canon
 Unit => Run {
