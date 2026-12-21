@@ -25,10 +25,10 @@ Unit => DoublingWorks {
         -> TestResult
 }
 
-Unit => Run {
+Stdout => Run {
     DoublingWorks() -> (
-        * Err<String> => Unit { "[FAIL] DoublingWorks" -> Print }
-        * Ok<Unit> => Unit { "[ ok ] DoublingWorks" -> Print }
+        * Err<String> => Unit { "[FAIL] DoublingWorks" -> Print(Stdout) }
+        * Ok<Unit> => Unit { "[ ok ] DoublingWorks" -> Print(Stdout) }
     )
     Ok()
 }

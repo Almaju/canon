@@ -12,11 +12,11 @@ Shown<T> = String
     )
 }
 
-Unit => Run {
+Stdout => Run {
     List(1)
         -> One
         -> Bag
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

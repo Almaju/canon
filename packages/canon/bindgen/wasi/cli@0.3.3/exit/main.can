@@ -1,5 +1,7 @@
+Exit = Unit
+
 ExitWithCode = Unit
 
-Int => ExitWithCode {
+Exit * Int => ExitWithCode {
     "exit-with-code"
 }

@@ -8,20 +8,20 @@ D = Unit
 
 E = Unit
 
-A => Reported {
+A * Stdout => Reported {
     A.C -> (
-        * D { "got D" -> Print }
-        * E { "got E" -> Print }
+        * D { "got D" -> Print(Stdout) }
+        * E { "got E" -> Print(Stdout) }
     )
 }
 
 Reported = Unit
 
-Unit => Run {
+Stdout => Run {
     D()
         -> C
         -> B
         -> A
-        -> Reported
+        -> Reported(Stdout)
     Ok()
 }

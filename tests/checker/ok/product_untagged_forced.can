@@ -4,7 +4,7 @@ Pair = Key * Value
 
 Value = String
 
-Unit => Run {
-    Key("a") -> Pair("b").Value -> Print
+Stdout => Run {
+    Key("a") -> Pair("b").Value -> Print(Stdout)
     Ok()
 }

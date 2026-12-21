@@ -6,11 +6,8 @@
 //! (codegen aborts the process on invalid wasm, so a zero-exit
 //! `canon build` subprocess is the assertion — this is exactly where
 //! the old "type-checks but fails at build" gap used to bite). The
-//! runtime half of the scalar-list decode is covered by
-//! `tests/canon/random_test.can`, which calls `wasi:random`'s
-//! `get-random-bytes` (`list<u8>`) through the real wasmtime host and
-//! asserts on the decoded elements; the database pin at the end runs
-//! on a test host.
+//! scalar-list decode and the database pin also run, on the real
+//! wasmtime host or a test one.
 
 mod common;
 
@@ -72,7 +69,7 @@ fn option_scalar_return_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "MaybeValue <- demo.opt.opt\n\nUnit => Run {\n    MaybeValue() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
+        "MaybeValue * Opt <- demo.opt.opt\n\nOpt * Stdout => Run {\n    Opt -> MaybeValue -> (\n        * None => Unit { \"none\" -> Print(Stdout) }\n        * Some<Int> => Unit { Int -> Print(Stdout) }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -86,7 +83,7 @@ fn option_scalar_try_extraction_builds() {
     write_project(
         &root,
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
-        "MaybeValue <- demo.opt.opt\n\nShown = Int\n\nUnit => Option<Shown> {\n    MaybeValue()?\n        -> Shown\n        -> Some\n}\n\nUnit => Run {\n    Shown() -> (\n        * None => Unit { \"none\" -> Print }\n        * Some<Int> => Unit { Int -> Print }\n    )\n    Ok()\n}\n",
+        "MaybeValue * Opt <- demo.opt.opt\n\nShown = Int\n\nOpt => Option<Shown> {\n    Opt\n        -> MaybeValue?\n        -> Shown\n        -> Some\n}\n\nOpt * Stdout => Run {\n    Opt -> Shown -> (\n        * None => Unit { \"none\" -> Print(Stdout) }\n        * Some<Int> => Unit { Int -> Print(Stdout) }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -101,24 +98,25 @@ fn list_wide_scalar_return_builds() {
         &root,
         // Not named `values` — the stdlib map's `Values` would collide.
         "package demo:vals@0.1.0;\n\ninterface vals {\n    host-values: func() -> list<s64>;\n}\n",
-        "HostValues <- demo.vals.vals\n\nUnit => Run {\n    HostValues()\n        -> Length\n        -> Print\n    Ok()\n}\n",
+        "HostValues * Vals <- demo.vals.vals\n\nStdout * Vals => Run {\n    Vals\n        -> HostValues\n        -> Length\n        -> Print(Stdout)\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
 
 /// The narrow-element path (`list<u8>`, stride read back per-width from
 /// the vendored WIT): `get-random-bytes` resolves from the bundled
-/// stdlib bindings and the program builds. Runtime behaviour is pinned
-/// by `tests/canon/random_test.can`.
+/// stdlib bindings, and the list the real host hands back decodes to
+/// as many elements as were asked for.
 #[test]
-fn list_narrow_scalar_return_builds() {
+fn list_narrow_scalar_return_runs() {
     let root = tmpdir("list_narrow_scalar");
     fs::write(
         root.join("main.can"),
-        "Unit => Run {\n    GetRandomBytes(4)\n        -> Length\n        -> Print\n    Ok()\n}\n",
+        "Random * Stdout => Run {\n    Random\n        -> GetRandomBytes(4)\n        -> Length\n        -> Print(Stdout)\n    Ok()\n}\n",
     )
     .expect("write main");
     assert_builds(&root);
+    assert_eq!(run_on_host(&root, |_| Ok(())), "4\n");
 }
 
 /// A WIT bare `result;` return (no ok/err payloads) compiles: the
@@ -133,7 +131,7 @@ fn bare_result_return_builds() {
     write_project(
         &root,
         "package demo:sync@0.1.0;\n\ninterface sync {\n    sync-all: func() -> result;\n}\n",
-        "SyncAll <- demo.sync.sync\n\nUnit => Run {\n    SyncAll() -> (\n        * Err => Unit { \"failed\" -> Print }\n        * Ok => Unit { \"synced\" -> Print }\n    )\n    Ok()\n}\n",
+        "Sync * SyncAll <- demo.sync.sync\n\nStdout * Sync => Run {\n    Sync -> SyncAll -> (\n        * Err => Unit { \"failed\" -> Print(Stdout) }\n        * Ok => Unit { \"synced\" -> Print(Stdout) }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
 }
@@ -213,7 +211,7 @@ fn resources_records_and_variants_round_trip() {
     write_project(
         &root,
         "package demo:db@0.1.0;\n\ninterface db {\n    resource error {\n        trace: func() -> string;\n    }\n    resource connection {\n        open: static func(name: string) -> result<connection, error>;\n    }\n    variant value {\n        boolean(bool),\n        int32(s32),\n        null,\n        str(string),\n    }\n    record row {\n        field-name: string,\n        value: value,\n    }\n    type params = list<string>;\n    query: func(c: borrow<connection>, q: string, params: params) -> result<list<row>, error>;\n}\n",
-        "Error * Open * Params * Query * Trace <- demo.db.db\nRow <- demo.db.db.row\nBoolean * Int32 * Null * Str <- demo.db.db.value\n\nShown = String\n\nRow => Shown {\n    Row.Value -> (\n        * Boolean { `{Row.FieldName}={Boolean -> String}` }\n        * Int32 { `{Row.FieldName}={Int32}` }\n        * Null { `{Row.FieldName}=null` }\n        * Str { `{Row.FieldName}={Str}` }\n    )\n}\n\nUnit => Run {\n    Open(\"missing\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit { \"opened\" -> Print }\n    )\n    Open(\"demo\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print }\n        * Ok<Open> => Unit {\n            Open -> Query(List(\"a\" * \"b\") -> Params * \"select\") -> (\n                * Err<Error> { Error -> Trace -> Print }\n                * Ok<Query> { Query -> List((Row) => Shown { Row -> Shown }) -> Json -> Print }\n            )\n        }\n    )\n    Ok()\n}\n",
+        "Db * Error * Open * Params * Query * Trace <- demo.db.db\nRow <- demo.db.db.row\nBoolean * Int32 * Null * Str <- demo.db.db.value\n\nShown = String\n\nRow => Shown {\n    Row.Value -> (\n        * Boolean { `{Row.FieldName}={Boolean -> String}` }\n        * Int32 { `{Row.FieldName}={Int32}` }\n        * Null { `{Row.FieldName}=null` }\n        * Str { `{Row.FieldName}={Str}` }\n    )\n}\n\nDb * Stdout => Run {\n    Open(\"missing\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print(Stdout) }\n        * Ok<Open> => Unit { \"opened\" -> Print(Stdout) }\n    )\n    Open(\"demo\") -> (\n        * Err<Error> => Unit { Error -> Trace -> Print(Stdout) }\n        * Ok<Open> => Unit {\n            Db -> Query(Open * List(\"a\" * \"b\") -> Params * \"select\") -> (\n                * Err<Error> { Error -> Trace -> Print(Stdout) }\n                * Ok<Query> {\n                    Query\n                        -> List((Row) => Shown { Row -> Shown })\n                        -> Json\n                        -> Print(Stdout)\n                }\n            )\n        }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
     let printed = run_on_host(&root, |linker| {
@@ -312,12 +310,12 @@ fn a_dependency_brings_its_own_wit() {
     .expect("write dep wit");
     fs::write(
         dep.join("greeting.can"),
-        "Hello <- acme.greet.greet\n\nGreeting = Hello\n\nString => Greeting {\n    String -> Hello\n}\n",
+        "Greet * Hello <- acme.greet.greet\n\nGreeting = Hello\n\nGreet * String => Greeting {\n    Greet -> Hello(String)\n}\n",
     )
     .expect("write dep source");
     fs::write(
         root.join("main.can"),
-        "Greeting <- greet\n\nUnit => Run {\n    Greeting(\"Ada\") -> Print\n    Ok()\n}\n",
+        "Greeting <- greet\nGreet <- greet.acme.greet.greet\n\nGreet * Stdout => Run {\n    Greet\n        -> Greeting(\"Ada\")\n        -> Print(Stdout)\n    Ok()\n}\n",
     )
     .expect("write main");
     assert_builds(&root);
@@ -345,7 +343,7 @@ fn list_of_variants_passes_as_a_parameter() {
     write_project(
         &root,
         "package demo:sqlite@0.1.0;\n\ninterface sqlite {\n    resource connection {\n        open: static func(database: string) -> result<connection, string>;\n        execute: func(statement: string, parameters: list<value>) -> result<query-result, string>;\n    }\n    record query-result {\n        columns: list<string>,\n        rows: list<row-result>,\n    }\n    record row-result {\n        values: list<value>,\n    }\n    variant value {\n        integer(s64),\n        real(f64),\n        text(string),\n        blob(list<u8>),\n        null,\n    }\n}\n",
-        "Execute * Open <- demo.sqlite.sqlite\nRowResult <- demo.sqlite.sqlite.row-result\nBlob * Integer * Null * Real * Text * Value <- demo.sqlite.sqlite.value\n\nLine = String\n\nShown = String\n\nValue => Shown {\n    Value -> (\n        * Blob { `blob {Blob -> Length}` }\n        * Integer { `int {Integer}` }\n        * Null { \"null\" }\n        * Real { `real {Real}` }\n        * Text { `text {Text}` }\n    )\n}\n\nUnit => Run {\n    Open(\"default\") -> (\n        * Err<String> => Unit { String -> Print }\n        * Ok<Open> => Unit {\n            Open\n                -> Execute(\n                    List(\n                        Integer(7) -> Value\n                        * Text(\"seven\") -> Value\n                        * Real(1.5) -> Value\n                        * List(1 * 2 * 255)\n                            -> Blob\n                            -> Value\n                        * Null() -> Value\n                    )\n                    * \"echo\"\n                ) -> (\n                * Err<String> { String -> Print }\n                * Ok<Execute> {\n                    Execute.QueryResult.Rows\n                        -> Folded(\n                            Line(\"\")\n                            * (Line * RowResult) => Line {\n                                RowResult\n                                    -> Folded(\n                                        Line\n                                        * (Line * Value) => Line { `{Line}{Value -> Shown};` }\n                                    )\n                            }\n                        )\n                        -> Print\n                }\n            )\n        }\n    )\n    Ok()\n}\n",
+        "Execute * Open <- demo.sqlite.sqlite\nRowResult <- demo.sqlite.sqlite.row-result\nBlob * Integer * Null * Real * Text * Value <- demo.sqlite.sqlite.value\n\nLine = String\n\nShown = String\n\nValue => Shown {\n    Value -> (\n        * Blob { `blob {Blob -> Length}` }\n        * Integer { `int {Integer}` }\n        * Null { \"null\" }\n        * Real { `real {Real}` }\n        * Text { `text {Text}` }\n    )\n}\n\nStdout => Run {\n    Open(\"default\") -> (\n        * Err<String> => Unit { String -> Print(Stdout) }\n        * Ok<Open> => Unit {\n            Open\n                -> Execute(\n                    List(\n                        Integer(7) -> Value\n                        * Text(\"seven\") -> Value\n                        * Real(1.5) -> Value\n                        * List(1 * 2 * 255)\n                            -> Blob\n                            -> Value\n                        * Null() -> Value\n                    )\n                    * \"echo\"\n                ) -> (\n                * Err<String> { String -> Print(Stdout) }\n                * Ok<Execute> {\n                    Execute.QueryResult.Rows\n                        -> Folded(\n                            Line(\"\")\n                            * (Line * RowResult) => Line {\n                                RowResult\n                                    -> Folded(\n                                        Line\n                                        * (Line * Value) => Line { `{Line}{Value -> Shown};` }\n                                    )\n                            }\n                        )\n                        -> Print(Stdout)\n                }\n            )\n        }\n    )\n    Ok()\n}\n",
     );
     assert_builds(&root);
     let printed = run_on_host(&root, |linker| {

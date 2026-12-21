@@ -1,18 +1,18 @@
 Reported = Unit
 
-String => Reported {
+Stdout * String => Reported {
     String -> Url -> (
-        * Err<InvalidUrl> { InvalidUrl -> Print }
-        * Ok<Url> { Url -> Print }
+        * Err<InvalidUrl> { InvalidUrl -> Print(Stdout) }
+        * Ok<Url> { Url -> Print(Stdout) }
     )
 }
 
-Unit => Run {
-    Reported("http://example.com/path")
-    Reported("https://example.com")
-    Reported("ftp://example.com")
-    Reported("http://")
-    Reported("http:///path")
-    Reported("https://x")
+Stdout => Run {
+    Stdout -> Reported("http://example.com/path")
+    Stdout -> Reported("https://example.com")
+    Stdout -> Reported("ftp://example.com")
+    Stdout -> Reported("http://")
+    Stdout -> Reported("http:///path")
+    Stdout -> Reported("https://x")
     Ok()
 }

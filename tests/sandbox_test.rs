@@ -69,11 +69,12 @@ fn base64(bytes: &[u8]) -> String {
 
 const ECHO: &str = "Shown = String
 
-Unit => Run {
-    Args()
+Environment * Exit * Stdout => Run {
+    Environment
+        -> Args
         -> Folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
-        -> Print
-    Exited(3)
+        -> Print(Stdout)
+    Exit -> Exited(3)
     Ok()
 }
 ";
@@ -87,10 +88,10 @@ Int => Spun {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Spun(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
@@ -104,31 +105,41 @@ Int => Block {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Block(30)
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ";
 
-const HOST: &str = "Shown = String
+const HOST: &str = "Stdout <- canon.wasi.cli.stdout
+
+Shown = String
 
 Path => Result<Shown, String> {
     Path -> String -> File -> Read? -> String -> Base64 -> Compiled? -> Ran(List(\"a\" * \"b\")) -> (
-        * Err<String> { `error: {String}` -> Shown -> Ok }
-        * Ok<Ran> { `exit {Ran.Output.ExitCode}: {Ran.Output.Stdout}` -> Shown -> Ok }
+        * Err<String> { Shown(`error: {String}`) -> Ok }
+        * Ok<Ran> { Shown(`exit {Ran.Output.ExitCode}: {Ran.Output.Stdout}`) -> Ok }
     )
 }
 
-Unit => Run {
-    Path(\"echo.b64\") -> Shown? -> Print
-    Path(\"echo.b64\") -> Shown? -> Print
-    Path(\"spin.b64\") -> Shown? -> Print
-    Path(\"hog.b64\") -> Shown? -> Print
+Stdout => Run {
+    Path(\"echo.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"echo.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"spin.b64\")
+        -> Shown?
+        -> Print(Stdout)
+    Path(\"hog.b64\")
+        -> Shown?
+        -> Print(Stdout)
     Base64(\"aGVsbG8=\") -> Compiled -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Compiled> => Unit { \"compiled\" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Compiled> => Unit { \"compiled\" -> Print(Stdout) }
     )
     Ok()
 }
@@ -170,7 +181,7 @@ fn library(root: &Path) -> PathBuf {
         ),
         (
             "page.can",
-            "Page = String\n\nAddress => Result<Page, String> {\n    Address -> Url? -> Fetched -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
+            "Page = String\n\nAddress * Client => Result<Page, String> {\n    Address -> Url? -> Fetched(Client) -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
         ),
     ] {
         fs::write(dir.join("src").join(file), source).expect("write library");
@@ -196,7 +207,9 @@ fn serve_once(body: &'static str) -> String {
     address
 }
 
-const CALLER: &str = "Shown = String
+const CALLER: &str = "Stdout <- canon.wasi.cli.stdout
+
+Shown = String
 
 Arguments * Function => Result<Shown, String> {
     File(\"lib.b64\") -> Read? -> String -> Base64 -> Compiled? -> Called(Arguments * Function) -> (
@@ -205,12 +218,12 @@ Arguments * Function => Result<Shown, String> {
     )
 }
 
-Unit => Run {
-    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print
-    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print
-    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print
-    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print
-    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print
+Stdout => Run {
+    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
+    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print(Stdout)
+    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
+    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print(Stdout)
+    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print(Stdout)
     Ok()
 }
 ";

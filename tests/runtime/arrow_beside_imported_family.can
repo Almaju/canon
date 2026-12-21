@@ -6,9 +6,9 @@ Nick * Label => Badge {
     `{Label} {Nick}`
 }
 
-Unit => Run {
+Stdout => Run {
     Nick("ada")
         -> Badge(Label("by"))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

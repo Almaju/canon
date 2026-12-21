@@ -1,7 +1,7 @@
-Unit => Run {
+Stdout => Run {
     Ok(42) -> (
-        * Err<Unit> => Unit { "err" -> Print }
-        * Ok<Int> => Unit { "ok" -> Print }
+        * Err<Unit> => Unit { "err" -> Print(Stdout) }
+        * Ok<Int> => Unit { "ok" -> Print(Stdout) }
     )
     Ok()
 }

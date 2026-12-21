@@ -4,7 +4,7 @@ Unit => Shout {
     Uppercased("hello")
 }
 
-Unit => Run {
-    Shout() -> Print
+Stdout => Run {
+    Shout() -> Print(Stdout)
     Ok()
 }

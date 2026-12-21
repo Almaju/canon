@@ -1,6 +1,6 @@
 Greeting = String
 
-Unit => Run {
-    Greeting("hello").String -> Print
+Stdout => Run {
+    Greeting("hello").String -> Print(Stdout)
     Ok()
 }

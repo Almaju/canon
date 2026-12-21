@@ -10,8 +10,8 @@ Unit => Apple {
     "a"
 }
 
-Unit => Run {
-    Apple() -> Print
-    Zebra() -> Print
+Stdout => Run {
+    Apple() -> Print(Stdout)
+    Zebra() -> Print(Stdout)
     Ok()
 }

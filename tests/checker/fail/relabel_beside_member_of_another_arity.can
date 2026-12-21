@@ -9,9 +9,9 @@ Body * Endpoint => Result<Reply, String> {
         -> Reply
 }
 
-Unit => Run {
+Stdout => Run {
     Body("{")
         -> Reply(Endpoint("}"))?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

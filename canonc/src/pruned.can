@@ -109,11 +109,7 @@ Catalog * Gathered * Index * Items => Roots {
                         * True {
                             Arrow.Type.Named
                                 -> Eq("Answer")
-                                -> Or(
-                                    Arrow.Type.Named
-                                        -> Eq("Run")
-                                        -> And(Arrow.Inputs -> Arity -> Eq(0))
-                                )
+                                -> Or(Arrow.Type.Named -> Eq("Run"))
                                 -> Or(Arrow -> Handles)
                                 -> Or(Arrow -> Role(Items -> Modeled(Catalog)) -> Gt(0)) -> (
                                 * False => Roots { List() }

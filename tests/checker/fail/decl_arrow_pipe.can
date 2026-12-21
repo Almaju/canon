@@ -4,7 +4,7 @@ Doubled = (Int) -> Doubled {
     Int -> Product(2)
 }
 
-Unit => Run {
-    3 -> Doubled -> String -> Print
+Stdout => Run {
+    3 -> Doubled -> String -> Print(Stdout)
     Ok()
 }

@@ -22,13 +22,13 @@ Route => Body {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Route("/notes/1")
         -> Body
-        -> Print
+        -> Print(Stdout)
     Route("/nope")
         -> Body
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -51,13 +51,13 @@ Number => Fizz {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Number(30)
         -> Fizz
-        -> Print
+        -> Print(Stdout)
     Number(31)
         -> Fizz
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

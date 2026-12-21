@@ -4,7 +4,7 @@ Size = Int
 
 Word = Name * Size
 
-Unit => Run {
+Stdout => Run {
     List(Name("a") -> Word(Size(1)) * Name("b") -> Word(Size(0)))
         -> Take(2)
         -> Filter((Word) => Bool { Word.Size -> Gt(0) })
@@ -12,6 +12,6 @@ Unit => Run {
         -> Gt(0)
         -> Or(False())
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

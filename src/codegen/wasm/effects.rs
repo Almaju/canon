@@ -1403,7 +1403,14 @@ impl<'m> WasmGen<'m> {
                 args,
                 ..
             } => {
-                let recv_ty_name = self.infer_static_type_name(receiver);
+                // A capability piped in (`MonotonicClock -> Slept(1)`) is
+                // a parameter: its type is its name.
+                let recv_ty_name =
+                    self.infer_static_type_name(receiver)
+                        .or_else(|| match &**receiver {
+                            Expr::Ident(ident) => Some(ident.name.clone()),
+                            _ => None,
+                        });
                 let key = recv_ty_name.map(|n| (Some(n), method.name.clone()));
                 let info = key
                     .and_then(|k| self.func_table.get(&k).cloned())

@@ -10,9 +10,9 @@ Height * Label * Width => Shown {
     `{Label}:{Height -> String}x{Width -> String}`
 }
 
-Unit => Run {
+Stdout => Run {
     Label("box")
         -> Shown(Height(2))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

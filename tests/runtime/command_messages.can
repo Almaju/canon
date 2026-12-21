@@ -46,19 +46,19 @@ Unit => Sack {
     Hollow()
 }
 
-Unit => Run {
+Stdout => Run {
     Sack()
         -> Put("a")
         -> Put("b")
         -> Drop("a")
         -> List
         -> Json
-        -> Print
+        -> Print(Stdout)
     Sack()
         -> Put("a")
         -> Clear
         -> List
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

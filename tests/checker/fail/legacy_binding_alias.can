@@ -1,4 +1,4 @@
-Unit => Run {
-    5.twice() -> Print
+Stdout => Run {
+    5.twice() -> Print(Stdout)
     Ok()
 }

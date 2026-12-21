@@ -1,5 +1,7 @@
 Args = List<String>
 
-Unit => Args {
-    GetArguments() -> Args
+Environment => Args {
+    Environment
+        -> GetArguments
+        -> Args
 }

@@ -17,13 +17,13 @@ One<T> = T
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Bag<Int>()
         -> Count
         -> String
-        -> Print
+        -> Print(Stdout)
     "hi"
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

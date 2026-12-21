@@ -1,9 +1,11 @@
 Count = Int
 
-Swatches => Count {
-    Swatches -> Length
+Environment => Count {
+    Environment
+        -> Args
+        -> Length
 }
 
-Unit => Count {
-    Args() -> Length
+Swatches => Count {
+    Swatches -> Length
 }

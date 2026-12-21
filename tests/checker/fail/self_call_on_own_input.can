@@ -7,9 +7,9 @@ Int => Floored {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Floored(5)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

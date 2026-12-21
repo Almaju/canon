@@ -1,4 +1,4 @@
-Unit => Run {
-    "hello" -> Print
+Stdout => Run {
+    "hello" -> Print(Stdout)
     Ok()
 }

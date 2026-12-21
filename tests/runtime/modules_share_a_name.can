@@ -1,10 +1,10 @@
 Id <- billing
 Mention <- user
 
-Unit => Run {
+Stdout => Run {
     Id(42)
         -> String
-        -> Print
-    Mention() -> Print
+        -> Print(Stdout)
+    Mention() -> Print(Stdout)
     Ok()
 }

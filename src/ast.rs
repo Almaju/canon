@@ -363,9 +363,10 @@ pub enum EntryWorld {
 /// | `Response` (and `Result<Response, _>`)             | Http  |
 ///
 /// `Run` (`= Result<Unit, String>`, from `canon`) is the CLI world
-/// type — the one entry is `Unit => Run`, matching the ABI:
-/// `wasi:cli/run.run` takes nothing (argv is fetched with the stdlib's
-/// `Args()`) and returns a `result` (an exact code is `Exited(n)`).
+/// type, matching the ABI: `wasi:cli/run.run` takes nothing (the
+/// entry's inputs are capabilities, zero-width: `Environment -> Args`
+/// reads argv) and returns a `result` (an exact code is `Exit ->
+/// Exited(n)`).
 /// `Unit` stays accepted so the `canon test`-synthesized entry still
 /// classifies.
 pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
@@ -1169,16 +1170,29 @@ pub fn resolve_new_syntax(module: &mut Module) {
                     // entry. Mirror the parser's named-entry guard: keep
                     // it a free function so entry selection sees it,
                     // instead of extracting `Request` as a receiver.
-                } else if func.anonymous
-                    && entry_world_of(&func.return_ty) == Some(EntryWorld::Cli)
-                    && func.params.is_empty()
+                } else if func.anonymous && entry_world_of(&func.return_ty) == Some(EntryWorld::Cli)
                 {
-                    // Anonymous CLI entry `Unit => Run { … }` (the
-                    // `Unit` param was already stripped above), selected
-                    // by its world-shaped return like the HTTP handler.
-                    // Rename to the canonical `main` so entry selection,
-                    // the ordering exemption, and codegen's `$start`
-                    // inlining all recognize it with zero other changes.
+                    // Anonymous CLI entry `Stdout * SystemClock => Run
+                    // { … }`, selected by its world-shaped return like the
+                    // HTTP handler. Its inputs are the capabilities it
+                    // receives (none: `Unit => Run`, the `Unit` param was
+                    // already stripped above), one param each. Rename to
+                    // the canonical `main` so entry selection, the
+                    // ordering exemption, and codegen's `$start` inlining
+                    // all recognize it.
+                    if let [Param {
+                        ty: TypeExpr::Product { fields, .. },
+                        ..
+                    }] = func.params.as_slice()
+                    {
+                        func.params = fields
+                            .iter()
+                            .map(|f| Param {
+                                ty: f.clone(),
+                                span: f.span(),
+                            })
+                            .collect();
+                    }
                     func.name = Ident {
                         name: "main".to_string(),
                         span: func.name.span,

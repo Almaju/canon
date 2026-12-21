@@ -1,16 +1,16 @@
 Described = Unit
 
-Int => Described {
+Int * Stdout => Described {
     Int -> (
-        * 0 { "zero" -> Print }
-        * 1 { "one" -> Print }
-        * Int { Int -> Print }
+        * 0 { "zero" -> Print(Stdout) }
+        * 1 { "one" -> Print(Stdout) }
+        * Int { Int -> Print(Stdout) }
     )
 }
 
-Unit => Run {
-    Described(0)
-    Described(1)
-    Described(42)
+Stdout => Run {
+    Stdout -> Described(0)
+    Stdout -> Described(1)
+    Stdout -> Described(42)
     Ok()
 }

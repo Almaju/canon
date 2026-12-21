@@ -6,14 +6,14 @@ Inner = List<String>
 
 Outer = Inner
 
-Unit => Run {
+Stdout => Run {
     List("a" * "b")
         -> Inner
         -> Outer
         -> Holder(Tag(1))
         -> Counted
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

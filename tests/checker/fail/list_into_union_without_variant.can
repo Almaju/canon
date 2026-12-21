@@ -13,10 +13,10 @@ Thing => Shown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3)
         -> Thing
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

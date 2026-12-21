@@ -4,13 +4,13 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
 }
 
-Unit => Run {
-    Labeled(42) -> Print
-    {"label":"life"} -> Print
-    [1,2,3] -> Print
-    [1 -> Sum(0),2 -> Sum(0),3 -> Sum(0)] -> Print
+Stdout => Run {
+    Labeled(42) -> Print(Stdout)
+    {"label":"life"} -> Print(Stdout)
+    [1,2,3] -> Print(Stdout)
+    [1 -> Sum(0),2 -> Sum(0),3 -> Sum(0)] -> Print(Stdout)
     {"who":"team","members":["alice","bob","carol"]}
         -> Json?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

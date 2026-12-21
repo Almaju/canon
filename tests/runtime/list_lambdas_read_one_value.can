@@ -2,18 +2,20 @@ File = String
 
 Folder = String
 
-Folder => Run {
+Shown = Unit
+
+Folder * Stdout => Shown {
     List("x" * "y")
         -> List((String) => File { `{Folder}/{String}` })
         -> Folded("" * (File * String) => String { String -> Joined(File) })
-        -> Print
+        -> Print(Stdout)
     List("x" * "y")
         -> List((String) => Folder { `{Folder}/{String}` })
         -> Folded("" * (Folder * String) => String { String -> Joined(Folder) })
-        -> Print
-    Ok()
+        -> Print(Stdout)
 }
 
-Unit => Run {
-    Folder("f") -> Run
+Stdout => Run {
+    Folder("f") -> Shown(Stdout)
+    Ok()
 }

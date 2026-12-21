@@ -1,7 +1,7 @@
-Unit => Run {
-    Uppercased("Hello, World") -> Print
-    Lowercased("GoodBye") -> Print
-    Uppercased("MiXeD 123 !?") -> Print
-    Lowercased("MiXeD 123 !?") -> Print
+Stdout => Run {
+    Uppercased("Hello, World") -> Print(Stdout)
+    Lowercased("GoodBye") -> Print(Stdout)
+    Uppercased("MiXeD 123 !?") -> Print(Stdout)
+    Lowercased("MiXeD 123 !?") -> Print(Stdout)
     Ok()
 }

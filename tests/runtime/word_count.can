@@ -18,18 +18,18 @@ String => Counts {
         )
 }
 
-Unit => Run {
+Stdout => Run {
     Counts("the cat saw the other cat")
         -> Keys
         -> Length
-        -> Print
+        -> Print(Stdout)
     Counts("the cat saw the other cat") -> Value("cat") -> (
-        * None => Unit { "no cat" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "no cat" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     List("b" * "a" * "b")
         -> Folded(Set<String>() * (Set<String> * String) => Set<String> { Set -> Add(String) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

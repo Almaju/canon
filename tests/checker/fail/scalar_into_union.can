@@ -1,7 +1,7 @@
 Color = Blue + Red
 
-Unit => Run {
+Stdout => Run {
     Color("abcd")
-    "x" -> Print
+    "x" -> Print(Stdout)
     Ok()
 }

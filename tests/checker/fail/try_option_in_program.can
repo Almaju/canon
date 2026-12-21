@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     List("a")
         -> First?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

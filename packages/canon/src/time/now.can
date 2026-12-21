@@ -10,10 +10,6 @@ Civil => DatePart {
     }`
 }
 
-Unit => Now {
-    Unix() -> Now
-}
-
 Unix => Now {
     `{Unix -> Date -> DatePart}T{Unix -> TimePart}Z`
 }

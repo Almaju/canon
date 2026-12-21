@@ -26,9 +26,9 @@ package canon:palette {
       shade: shade,
     }
 
-    count-from-swatches: async func(swatches: list<swatch>) -> s64;
-
     count-from-unit: async func() -> s64;
+
+    count-from-swatches: async func(swatches: list<swatch>) -> s64;
 
     label-from-paint: func(paint: paint) -> string;
 

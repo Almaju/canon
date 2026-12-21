@@ -19,14 +19,14 @@ Matches = Bool
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Int("12")
         -> Matches(Int("x") -> Expected)
         -> String
-        -> Print
+        -> Print(Stdout)
     Int("x")
         -> Matches(Int("y") -> Expected)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

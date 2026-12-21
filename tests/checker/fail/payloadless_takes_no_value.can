@@ -1,0 +1,13 @@
+Shown = Option<Option<Int>>
+
+Unit => Shown {
+    None(1) -> Some
+}
+
+Stdout => Run {
+    Shown() -> (
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Option<Int>> => Unit { "some" -> Print(Stdout) }
+    )
+    Ok()
+}

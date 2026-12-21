@@ -1,4 +1,4 @@
-Unit => Run {
-    Piped("hi")? -> Print
+Stdout => Run {
+    Piped("hi")? -> Print(Stdout)
     Ok()
 }

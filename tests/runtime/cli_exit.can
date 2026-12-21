@@ -1,9 +1,11 @@
-Unit => Run {
-    Args()
+Environment * Stdout => Run {
+    Environment
+        -> Args
         -> Length
-        -> Print
-    Args()
+        -> Print(Stdout)
+    Environment
+        -> Args
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
