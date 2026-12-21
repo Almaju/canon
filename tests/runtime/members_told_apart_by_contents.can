@@ -8,14 +8,14 @@ Same = Bool
     False()
 }
 
-Unit => Run {
+Stdout => Run {
     List(1)
         -> Same
         -> String
-        -> Print
+        -> Print(Stdout)
     List("a")
         -> Same
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

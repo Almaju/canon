@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     True() -> (
-        * True => Unit { "yes" -> Print }
+        * True => Unit { "yes" -> Print(Stdout) }
     )
     Ok()
 }

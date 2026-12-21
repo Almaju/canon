@@ -2,30 +2,30 @@ Loud = String
 
 Total = Int
 
-Unit => Run {
+Stdout => Run {
     List("a" * "b" * "c" * "d")
         -> Stream
         -> Mapped((String) => Loud { Loud(`{String}!`) })
         -> Take(3)
         -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
-        -> Print
+        -> Print(Stdout)
     List("x" * "y") -> Stream -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     List() -> Stream -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     List("p" * "q")
         -> Stream
         -> String
-        -> Print
+        -> Print(Stdout)
     List("p" * "q")
         -> Stream
         -> Take(0)
         -> String
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -4,10 +4,10 @@ String => Compiled {
     `{String}!`
 }
 
-Unit => Run {
+Stdout => Run {
     List("a")
         -> Stream
         -> Compiled
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

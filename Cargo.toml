@@ -66,3 +66,8 @@ hyper-util    = { version = "0.1", default-features = false, features = ["tokio"
 http-body-util = { version = "0.1", default-features = false }
 http          = { version = "1", default-features = false }
 bytes         = { version = "1", default-features = false }
+
+
+# `canon-window` is its own crate so `canon` never links the GUI libraries.
+[workspace]
+members = [".", "window"]

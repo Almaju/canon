@@ -56,15 +56,17 @@ fn monotonic_clock_roundtrip() {
     // minted result newtype (`now -> instant` mints `Now = Instant`),
     // whose body names the WIT fragment verbatim.
     assert!(f.content.contains("Now = Instant"));
-    assert!(f.content.contains("Unit => Now {\n    \"now\"\n}"));
+    assert!(f
+        .content
+        .contains("MonotonicClock => Now {\n    \"now\"\n}"));
     assert!(f.content.contains("GetResolution = Duration"));
     assert!(f
         .content
-        .contains("Unit => GetResolution {\n    \"get-resolution\"\n}"));
+        .contains("MonotonicClock => GetResolution {\n    \"get-resolution\"\n}"));
 
     // Alphabetical ordering by constructed type: GetResolution < Now.
-    let g = f.content.find("Unit => GetResolution").unwrap();
-    let n = f.content.find("Unit => Now").unwrap();
+    let g = f.content.find("MonotonicClock => GetResolution").unwrap();
+    let n = f.content.find("MonotonicClock => Now").unwrap();
     assert!(g < n, "constructors should be alphabetical");
 
     parse_canon(&f.content);
@@ -91,8 +93,8 @@ fn resources_bind_with_the_handle_as_an_input() {
         "Counter => Increment {\n    \"[method]counter.increment\"\n}",
         "Zero = Counter",
         "Unit => Zero {\n    \"[static]counter.zero\"\n}",
-        "Gauge => Consume {\n    \"consume\"\n}",
-        "Unit => Tick {\n    \"tick\"\n}",
+        "(Handles * Gauge) => Consume {\n    \"consume\"\n}",
+        "Handles => Tick {\n    \"tick\"\n}",
     ] {
         assert!(
             f.content.contains(binding),
@@ -177,9 +179,11 @@ fn kitchen_sink_roundtrip() {
         f.content
     );
 
-    // A function with no parameters binds as a pure effect.
+    // A function with no parameters takes only its interface's capability.
     assert!(f.content.contains("Reset = Unit"));
-    assert!(f.content.contains("Unit => Reset {\n    \"reset\"\n}"));
+    assert!(f
+        .content
+        .contains("KitchenSink => Reset {\n    \"reset\"\n}"));
 
     parse_canon(&f.content);
 }
@@ -197,7 +201,7 @@ fn wasi_scalar_payload_returns_are_emitted() {
     assert!(f.content.contains("ReadBytes = List<Int>"));
     assert!(f
         .content
-        .contains("Int => ReadBytes {\n    \"read-bytes\"\n}"));
+        .contains("(Shapes * Int) => ReadBytes {\n    \"read-bytes\"\n}"));
     // Wide list element.
     assert!(f.content.contains("ReadWords = List<Int>"));
     // Scalar option payloads, wide and narrow.
@@ -212,7 +216,7 @@ fn wasi_scalar_payload_returns_are_emitted() {
     assert!(f.content.contains("SyncAll = Unit"));
     assert!(f
         .content
-        .contains("Unit => Result<SyncAll, Unit> {\n    \"sync-all\"\n}"));
+        .contains("Shapes => Result<SyncAll, Unit> {\n    \"sync-all\"\n}"));
 
     parse_canon(&f.content);
 }

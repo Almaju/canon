@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     List("a" * "b" * "c")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

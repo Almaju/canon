@@ -906,15 +906,28 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         if let Some(index) = index {
             derived_items(ctx, index, "update", &source)?;
         }
+        // The update reads a product message through `Field`, which
+        // has to be known as `Json` before the readers are derived.
+        load_bundled_once(ctx, "canon/Json")?;
     }
     let homes = &ctx.homes;
     let written = |i: usize| !matches!(homes[i].origin, Origin::Bundled(_));
     let derived = crate::derive::json_codecs(&ctx.items, written);
     let shown = crate::derive::shown(&ctx.items, written);
+    let equalities = crate::derive::equalities(&ctx.items, written);
     let json = ctx.items.len() != before || !derived.is_empty();
     let displays = !shown.is_empty();
-    if !json && !displays {
+    let compares = !equalities.is_empty();
+    if !json && !displays && !compares {
         return Ok(());
+    }
+    for (k, equality) in equalities.into_iter().enumerate() {
+        derived_items(
+            ctx,
+            equality.type_index,
+            &format!("eq {k}"),
+            &equality.source,
+        )?;
     }
     for (k, display) in shown.into_iter().enumerate() {
         derived_items(
@@ -930,15 +943,11 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
         .into_iter()
         .filter(|_| json);
-    for module in modules.chain(displays.then_some("canon/String")) {
-        if let Some((pkg, file)) = resolve_bundled_use(module) {
-            if ctx
-                .seen_bundled
-                .insert(format!("{}/{}", pkg.name, file.path))
-            {
-                load_bundled_source(pkg, file, ctx)?;
-            }
-        }
+    for module in modules
+        .chain(displays.then_some("canon/String"))
+        .chain(compares.then_some("canon/Eq"))
+    {
+        load_bundled_once(ctx, module)?;
     }
     let at = *entry_items_start;
     let items: Vec<Item> = ctx.items.drain(before..).collect();
@@ -953,6 +962,19 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
 
 /// Loads `source`, written by the compiler, as if declared beside the
 /// type at `type_index`.
+/// Loads a bundled module unless an earlier step did.
+fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
+    if let Some((pkg, file)) = resolve_bundled_use(module) {
+        if ctx
+            .seen_bundled
+            .insert(format!("{}/{}", pkg.name, file.path))
+        {
+            load_bundled_source(pkg, file, ctx)?;
+        }
+    }
+    Ok(())
+}
+
 fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();

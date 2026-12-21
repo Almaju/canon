@@ -8,21 +8,21 @@ Ord = Equal
   + Greater
   + Less
 
-Unit => Run {
+Stdout => Run {
     Equal() -> (
-        * Equal => Unit { "equal" -> Print }
-        * Greater => Unit { "greater" -> Print }
-        * Less => Unit { "less" -> Print }
+        * Equal => Unit { "equal" -> Print(Stdout) }
+        * Greater => Unit { "greater" -> Print(Stdout) }
+        * Less => Unit { "less" -> Print(Stdout) }
     )
     Greater() -> (
-        * Equal => Unit { "equal" -> Print }
-        * Greater => Unit { "greater" -> Print }
-        * Less => Unit { "less" -> Print }
+        * Equal => Unit { "equal" -> Print(Stdout) }
+        * Greater => Unit { "greater" -> Print(Stdout) }
+        * Less => Unit { "less" -> Print(Stdout) }
     )
     Less() -> (
-        * Equal => Unit { "equal" -> Print }
-        * Greater => Unit { "greater" -> Print }
-        * Less => Unit { "less" -> Print }
+        * Equal => Unit { "equal" -> Print(Stdout) }
+        * Greater => Unit { "greater" -> Print(Stdout) }
+        * Less => Unit { "less" -> Print(Stdout) }
     )
     Ok()
 }

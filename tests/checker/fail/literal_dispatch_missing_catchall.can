@@ -7,7 +7,7 @@ String => Routed {
     )
 }
 
-Unit => Run {
-    "/a" -> Routed -> Print
+Stdout => Run {
+    "/a" -> Routed -> Print(Stdout)
     Ok()
 }

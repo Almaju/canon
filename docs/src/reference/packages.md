@@ -54,13 +54,21 @@ engine cannot run inside WebAssembly.
 canon add canon/sandbox
 ```
 
-`Base64(text) -> Compiled?` compiles a `wasi:cli` command component —
-WASI 0.3 or 0.2 — once; `compiled -> Ran(args)?` runs it as often as
+`Base64(text) -> Compiled?` compiles a component — WASI 0.3 or 0.2 —
+once. A `wasi:cli` command runs with `compiled -> Ran(args)?` as often as
 the program likes, each run a fresh instance whose `Output` is its
-`ExitCode` and its `Stdout`. A run has nothing of the host: no files,
-network or environment, only the arguments given (as `get-arguments`
+`ExitCode` and its `Stdout`. A library's function is called with
+`compiled -> Called(Arguments(json) * Function(name))?`: the name as its
+WIT names it (`greeting-from-name`), the arguments a JSON array read
+against its parameter types, the result back as JSON. A record is an
+object of its fields, a list or tuple an array, an enum case a string, a
+variant case `{"case": payload}`, an option `null` or its value, a
+result `{"ok": …}` or `{"error": …}`.
+
+A run or call has nothing of the host but outgoing HTTP: no files,
+sockets or environment, only the arguments given (as `get-arguments`
 returns them). Its limits are fixed: 256 MiB of memory, 4 MiB of
-output, five seconds, a 64 MiB stack. A trap, the time running out or
+output, thirty seconds, a 64 MiB stack. A trap, the time running out or
 too much output is the run's `Err`, never the caller's; text that is not
 a component is `Compiled`'s. WASI 0.2 carries no exit code but success
 or failure, so a 0.2 command exits 0 or 1. A stock `wasmtime run` does
@@ -71,15 +79,15 @@ Base64 <- sandbox.canon.sandbox.command
 Compiled <- sandbox.canon.sandbox.command
 Ran <- sandbox.canon.sandbox.command
 
-Unit => Run {
+Stdout => Run {
     File("rule.b64")
         -> Read?
         -> String
         -> Base64
         -> Compiled?
         -> Ran(List("rule" * "src/main.py")) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print(Stdout) }
     )
     Ok()
 }

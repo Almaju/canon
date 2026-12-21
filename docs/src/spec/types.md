@@ -81,8 +81,8 @@ the field-access rule applies uniformly:
 ```canon
 Greeting = String
 
-Unit => Run {
-    Greeting("hi").String -> Print
+Stdout => Run {
+    Greeting("hi").String -> Print(Stdout)
     Ok()
 }
 ```
@@ -90,7 +90,7 @@ Unit => Run {
 Rules:
 
 - **Operation inheritance.** Functions whose input product mentions `B`
-  accept an `A` through the alias chain (`Greeting("hi") -> Print`).
+  accept an `A` through the alias chain (`Greeting("hi") -> Print(Stdout)`).
   A family member declared on `A` shadows the inherited one. An
   inherited operation is `B`'s, result included: `Unix -> Remainder(60)`
   is an `Int`, and a relabel (`-> Second`) names it again.
@@ -169,11 +169,11 @@ Same<T> = T
     T
 }
 
-Unit => Run {
+Stdout => Run {
     Box(42)
         -> String
-        -> Print
-    Same("echo") -> Print
+        -> Print(Stdout)
+    Same("echo") -> Print(Stdout)
     Ok()
 }
 ```
@@ -278,16 +278,16 @@ signature already carries; `canon check --fix` rewrites it to the arrow.)
 constructing a `T`, because it is one:
 
 ```canon
-Unit => Run {
-    String(42) -> Print
-    Int("42")? -> Print
-    Int(2.9) -> Print
+Stdout => Run {
+    String(42) -> Print(Stdout)
+    Int("42")? -> Print(Stdout)
+    Int(2.9) -> Print(Stdout)
     Byte(65)
         -> String
-        -> Print
+        -> Print(Stdout)
     List(1 * 2)
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -340,11 +340,11 @@ Person = Age * Role * User
 
 Role = Owner + Viewer
 
-Unit => Run {
+Stdout => Run {
     {"age":36,"role":"owner","user":"Ada"}
         -> Person?
         -> Greeting
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

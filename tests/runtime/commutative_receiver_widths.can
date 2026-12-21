@@ -10,14 +10,14 @@ Pos * Source => Digits {
         -> Sum(Pos)
 }
 
-Unit => Run {
+Stdout => Run {
     Source("abc")
         -> Digits(Pos(1))
         -> String
-        -> Print
+        -> Print(Stdout)
     Pos(1)
         -> Digits(Source("abc"))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

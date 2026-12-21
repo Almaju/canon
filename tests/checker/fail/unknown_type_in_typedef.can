@@ -1,7 +1,7 @@
 Foo = NeverDeclared
 
-Unit => Run {
+Stdout => Run {
     "ok" -> Foo
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

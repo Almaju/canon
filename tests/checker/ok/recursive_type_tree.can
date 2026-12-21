@@ -19,9 +19,9 @@ Tree => Described {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Leaf()
         -> Described
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,4 +1,4 @@
-//! `Url -> Fetched?` reaches the network through `wasi:http/client`:
+//! `Url -> Fetched(Client)?` reaches the network through `wasi:http/client`:
 //! the component imports the standard interface, and the embedded
 //! runtime's default sender carries the request. `canonc` generates
 //! both the client and the relay.
@@ -99,21 +99,22 @@ fn fetched_talks_to_a_wasi_http_service() {
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
-        "Unit => Run {{
-    Url(\"http://127.0.0.1:{PORT}/hello?x=1\")? -> Fetched? -> Print
+        "Client * Stdout => Run {{
+    Url(\"http://127.0.0.1:{PORT}/hello?x=1\")? -> Fetched(Client)? -> Print(Stdout)
     Body(\"data\")
         -> Fetched(
-            Method(\"POST\")
+            Client
+            * Method(\"POST\")
             * RequestHeaders(\"content-type: text/plain\")
             * Url(\"http://127.0.0.1:{PORT}/in\")?
         )?
-        -> Print
+        -> Print(Stdout)
     Url(\"http://127.0.0.1:{PORT}/url-first\")?
-        -> Fetched(Body(\"\") * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
-        -> Print
-    Url(\"http://127.0.0.1:{PORT}/missing\")? -> Fetched -> (
-        * Err<HttpError> => Unit {{ HttpError -> Print }}
-        * Ok<Fetched> => Unit {{ Fetched -> Print }}
+        -> Fetched(Body(\"\") * Client * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
+        -> Print(Stdout)
+    Url(\"http://127.0.0.1:{PORT}/missing\")? -> Fetched(Client) -> (
+        * Err<HttpError> => Unit {{ HttpError -> Print(Stdout) }}
+        * Ok<Fetched> => Unit {{ Fetched -> Print(Stdout) }}
     )
     Ok()
 }}
@@ -156,14 +157,14 @@ fn a_handler_fetches_while_it_answers() {
     std::fs::create_dir_all(&dir).expect("create relay dir");
     let mut server = serve(&dir.join("server.can"), SERVER, UPSTREAM_PORT);
     let relay = format!(
-        "Request => Response {{
+        "Client * Request => Response {{
     Url(\"http://127.0.0.1:{UPSTREAM_PORT}/in\") -> (
         * Err<InvalidUrl> {{ Body(InvalidUrl) -> Response(Headers() * Status(500)) }}
         * Ok<Url> {{
             Request.body()
                 -> String
                 -> Body
-                -> Fetched(Method(\"POST\") * RequestHeaders(\"content-type: text/plain\") * Url)
+                -> Fetched(Client * Method(\"POST\") * RequestHeaders(\"content-type: text/plain\") * Url)
                 -> (
                     * Err<HttpError> {{ Body(HttpError) -> Response(Headers() * Status(502)) }}
                     * Ok<Fetched> {{ Body(`relayed: {{Fetched}}`) -> Response(Headers() * Status(200)) }}

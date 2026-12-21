@@ -1,50 +1,43 @@
 # Effects and the Async Model
 
-Canon has no effect annotations, no capability tokens, and no `async` /
-`await` keywords. Both "what can this function touch?" and "can this
-function suspend?" are answered by **types and inference**, never by
-syntax.
+Canon has no effect annotations and no `async` / `await` keywords.
+Both "what can this function touch?" and "can this function suspend?"
+are answered by **types and inference**, never by syntax.
 
-## Effects Are Values
+## Capabilities
 
-There is no separate capability system; effects emerge from the values a
-function requires. A function that reads a file needs a `File`; a `File`
-can only be constructed from a `Path`; a `Path` from a `String`. Holding
-the value *is* the permission:
+Effects are values a function requires, and the host is the one thing a
+value cannot be built from. Each WASI interface a program reaches is a
+**capability**: a zero-data type its binding file names after the
+interface (`Environment`, `Stdout`, `SystemClock`, `Client` for
+`wasi:http/client`, …).
+Every binding of the interface takes it first (`SystemClock => Now`),
+and only the entry receives one:
 
 ```canon
-Unit => Run {
-    Path("./data.json")
-        -> File
-        -> Read?
-        -> String
-        -> Print
+Stamped = Unix
+
+SystemClock => Stamped {
+    SystemClock
+        -> Unix
+        -> Stamped
+}
+
+Stdout * SystemClock => Run {
+    SystemClock
+        -> Stamped
+        -> Print(Stdout)
     Ok()
 }
 ```
 
-When a function performs an effect, the value carrying that effect
-appears in its signature:
-
-```canon
-Database = Int
-
-DbError = String
-
-Saved = Unit
-
-User = String
-
-Database * User => Result<Saved, DbError> {
-    Unit() -> Ok
-}
-```
-
-There is no other way to reach the effect. No globals, no singletons,
-no ambient authority. The one exception is deliberate:
-`Print = (String) => Unit` writes to stdout with no token, lowered
-against `wasi:cli/stdout`, and `Eprint` to stderr, against
-`wasi:cli/stderr`.
+A capability's name is a value only where a parameter binds it, so a
+declaration that reaches the host says so in its signature. The entry's
+inputs are the program's authority: its world imports those interfaces
+and no others. `Print` and `Eprint` write through theirs (`-> Print(Stdout)`,
+`-> Eprint(Stderr)`), and a test (`Unit => X`), receiving none, is pure.
+Files remain a gap: a `Path` still comes from a `String`, not a host
+preopen.
 
 ## Dependencies Thread Explicitly
 
@@ -68,16 +61,11 @@ SqliteConnection => Query {
 ```
 
 The signature declares the requirement; the pipe shows the flow. There
-is no inferred filling of an omitted argument from the enclosing scope —
-an earlier design supplied a missing dependency automatically whenever
-exactly one in-scope value matched, but that made the call site's
-spelling optional (`Query()` and `SqliteConnection -> Query` were the
-same program), and the rule "wherever a choice is discretionary, the
-compiler removes it" cuts against optional spellings hardest of all.
-Since the inference could never be canonicalised by `canon check --fix` (the
-formatter is purely syntactic and cannot see scope), the pipe is the one
-spelling: a call names every value it consumes, and an omitted argument
-is a plain missing-argument error.
+is no inferred filling of an omitted argument from the enclosing scope:
+it would make the call site's spelling optional (`Query()` and
+`SqliteConnection -> Query` the same program), and `canon check --fix`,
+being purely syntactic, could never canonicalise it. A call names every
+value it consumes; an omitted argument is a missing-argument error.
 
 ## Suspension Is Inferred
 
@@ -101,10 +89,10 @@ Wherever a `Future<T>` value is used in a position that expects `T`
 declared parameter type is `T`), the checker inserts the await:
 
 ```canon
-Unit => Run {
+Client * Stdout => Run {
     Url("https://example.com")?
-        -> Fetched?
-        -> Print
+        -> Fetched(Client)?
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -130,15 +118,16 @@ each host read returns — a chunk is not a line, and may end inside a
 multi-byte character — and a list yields its elements.
 
 ```canon
-Unit => Run {
-    Stdin()?
+Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> Mapped((String) => Uppercased { String -> Uppercased })
-        -> Printed?
+        -> Printed(Stdout)?
     Ok()
 }
 ```
 
-Producers: `Stdin()` and `file -> Read` (both `Result`s whose `Ok` is
+Producers: `Stdin -> Read` and `file -> Read` (both `Result`s whose `Ok` is
 the stream), `Request.body()` in an HTTP handler, `list -> Stream` over
 a `List<String>`, and `seed -> Unfolded(lambda)`, which steps any value:
 the lambda takes the seed and answers `Option<Step>`, `Step` a product
@@ -152,7 +141,7 @@ Line = String
 
 Step = Counter * Line
 
-Unit => Run {
+Stdout => Run {
     Counter(1)
         -> Unfolded(
             (Counter) => Option<Step> {
@@ -163,7 +152,7 @@ Unit => Run {
         )
         -> Take(3)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -171,7 +160,7 @@ Unit => Run {
 Consumers:
 `-> First` pulls one chunk as an `Option<String>`; `-> Folded(init *
 lambda)` pulls every chunk into an accumulator, as a list's `Folded`
-does; `-> String` drains the rest into one string; `-> Printed?` writes
+does; `-> String` drains the rest into one string; `-> Printed(Stdout)?` writes
 each chunk to standard output as it is pulled, so the filter above
 never holds more than one chunk; and an HTTP handler's
 `Response(Chunks * Headers * Status)`, `Chunks = Stream<String>`,

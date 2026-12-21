@@ -1,5 +1,6 @@
-Unit => Run {
-    Args()
+Environment * Stdout => Run {
+    Environment
+        -> Args
         -> At(1)
         -> Required("usage: canonc <file.can> [check|format]")?
         -> Path
@@ -7,7 +8,7 @@ Unit => Run {
         -> Read?
         -> String
         -> Source
-        -> Shown(Args() -> At(2) -> Mode)
-        -> Print
+        -> Shown(Environment -> Args -> At(2) -> Mode)
+        -> Print(Stdout)
     Ok()
 }

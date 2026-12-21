@@ -11,15 +11,15 @@ Box * Lid => Result<Box, Overflow> {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Box(1)
         -> Lid(2)?
         -> Lid(3)?
         -> String
-        -> Print
+        -> Print(Stdout)
     Box(1) -> Lid(20) -> (
-        * Err<Overflow> => Unit { Overflow -> Print }
-        * Ok<Box> => Unit { Box -> String -> Print }
+        * Err<Overflow> => Unit { Overflow -> Print(Stdout) }
+        * Ok<Box> => Unit { Box -> String -> Print(Stdout) }
     )
     Ok()
 }

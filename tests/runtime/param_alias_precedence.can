@@ -8,9 +8,9 @@ Attr * String * Tag => Wrapped {
     `<{Tag} {Attr}>{String}</{Tag}>`
 }
 
-Unit => Run {
+Stdout => Run {
     Attr("class=\"x\"")
         -> Wrapped("inner" * Tag("div"))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

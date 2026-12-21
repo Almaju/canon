@@ -4,9 +4,9 @@ Penned = String
 
 Role = Int
 
-Items => Modeled {
+Catalog * Items => Modeled {
     Items
-        -> Bared(Named("Init"))
+        -> Bared(Catalog * Named("Init"))
         -> Modeled
 }
 

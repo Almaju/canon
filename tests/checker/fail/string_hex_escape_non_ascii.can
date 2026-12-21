@@ -1,4 +1,4 @@
-Unit => Run {
-    "\xFF" -> Print
+Stdout => Run {
+    "\xFF" -> Print(Stdout)
     Ok()
 }

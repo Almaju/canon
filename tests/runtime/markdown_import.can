@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     SampleDoc()
         -> Html
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

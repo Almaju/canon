@@ -1,8 +1,8 @@
-Unit => Run {
+Stdout => Run {
     True() -> (
-        * False => Unit { "no" -> Print }
-        * True => Unit { "yes" -> Print }
-        * True => Unit { "again" -> Print }
+        * False => Unit { "no" -> Print(Stdout) }
+        * True => Unit { "yes" -> Print(Stdout) }
+        * True => Unit { "again" -> Print(Stdout) }
     )
     Ok()
 }

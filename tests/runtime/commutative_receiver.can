@@ -8,14 +8,14 @@ Aaa * Bbb => Diff {
     Aaa -> Difference(Bbb)
 }
 
-Unit => Run {
+Stdout => Run {
     Aaa(10)
         -> Diff(Bbb(3))
         -> String
-        -> Print
+        -> Print(Stdout)
     Bbb(3)
         -> Diff(Aaa(10))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

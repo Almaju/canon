@@ -1,36 +1,36 @@
-Unit => Run {
+Stdout => Run {
     Set<String>()
         -> Add("b")
         -> Add("a")
         -> Add("b")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Set<String>()
         -> Add("x")
         -> Contains("x")
-        -> Print
+        -> Print(Stdout)
     Set<String>()
         -> Add("x")
         -> Contains("y")
-        -> Print
+        -> Print(Stdout)
     Set<String>()
         -> Add("b")
         -> Add("c")
         -> Add("a")
         -> Items
         -> Json
-        -> Print
+        -> Print(Stdout)
     Set<String>()
         -> Add("a")
         -> Add("b")
         -> Remove("a")
         -> Items
         -> Json
-        -> Print
+        -> Print(Stdout)
     Set<String>()
         -> Add("a")
         -> Remove("missing")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

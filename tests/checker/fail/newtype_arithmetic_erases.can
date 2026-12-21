@@ -11,10 +11,10 @@ Index * Items => Item {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Index(1)
         -> Sum(1)
         -> Item(List("a" * "b"))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,26 +1,26 @@
-Unit => Run {
-    True() -> Print
-    False() -> Print
+Stdout => Run {
+    True() -> Print(Stdout)
+    False() -> Print(Stdout)
     True()
         -> And(False())
-        -> Print
+        -> Print(Stdout)
     True()
         -> And(True())
-        -> Print
+        -> Print(Stdout)
     False()
         -> Or(True())
-        -> Print
+        -> Print(Stdout)
     True()
         -> Not
-        -> Print
+        -> Print(Stdout)
     1
         -> Eq(1)
         -> And(2 -> Eq(2))
-        -> Print
+        -> Print(Stdout)
     1
         -> Eq(2)
         -> Or(1 -> Eq(1))
         -> Not
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

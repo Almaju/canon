@@ -499,34 +499,12 @@ async fn serve_connection(
 
     let io = hyper_util::rt::TokioIo::new(socket);
     let conn_service = service_fn(move |req: http::Request<hyper::body::Incoming>| {
-        let service = service.clone();
-        let store = store.clone();
-        let web = web.clone();
-        async move {
-            // Fullstack mode: the web bundle owns its four paths; the
-            // guest never sees them. Everything else is the backend's,
-            // except a page navigation the backend has no answer for:
-            // it gets the shell, so the app routes the address itself.
-            let Some(assets) = web.filter(|_| req.method() == http::Method::GET) else {
-                return dispatch_request(service, store, req).await;
-            };
-            if let Some((mime, body)) = assets.get(req.uri().path()) {
-                return Ok(asset_response(mime, body));
-            }
-            let navigation = req
-                .headers()
-                .get(http::header::ACCEPT)
-                .and_then(|accept| accept.to_str().ok())
-                .is_some_and(|accept| accept.contains("text/html"));
-            let response = dispatch_request(service, store, req).await?;
-            match (navigation, response.status()) {
-                (true, http::StatusCode::NOT_FOUND) => {
-                    let (mime, body) = assets.get("/").expect("the bundle owns `/`");
-                    Ok(asset_response(mime, body))
-                }
-                _ => Ok(response),
-            }
-        }
+        use http_body_util::BodyExt;
+        let req = req.map(|body| {
+            body.map_err(|e| ErrorCode::InternalError(Some(format!("hyper body: {e}"))))
+                .boxed_unsync()
+        });
+        route(service.clone(), store.clone(), web.clone(), req)
     });
 
     if let Err(e) = hyper::server::conn::http1::Builder::new()
@@ -547,20 +525,45 @@ async fn serve_connection(
 /// owned `Response` resource or an `error-code`; the latter is
 /// translated to a `500 Internal Server Error` with the WIT error name
 /// in the body so problems are debuggable without a separate log.
+/// Fullstack mode: the web bundle owns its four paths; the guest never
+/// sees them. Everything else is the backend's, except a page navigation
+/// the backend has no answer for: it gets the shell, so the app routes
+/// the address itself.
+async fn route(
+    service: std::sync::Arc<wasmtime_wasi_http::p3::bindings::Service>,
+    store: std::sync::Arc<tokio::sync::Mutex<Store<State>>>,
+    web: Option<std::sync::Arc<crate::webhost::WebAssets>>,
+    req: http::Request<UnsyncBoxBody<Bytes, ErrorCode>>,
+) -> wasmtime::Result<http::Response<UnsyncBoxBody<Bytes, ErrorCode>>> {
+    let Some(assets) = web.filter(|_| req.method() == http::Method::GET) else {
+        return dispatch_request(service, store, req).await;
+    };
+    if let Some((mime, body)) = assets.get(req.uri().path()) {
+        return Ok(asset_response(mime, body));
+    }
+    let navigation = req
+        .headers()
+        .get(http::header::ACCEPT)
+        .and_then(|accept| accept.to_str().ok())
+        .is_some_and(|accept| accept.contains("text/html"));
+    let response = dispatch_request(service, store, req).await?;
+    match (navigation, response.status()) {
+        (true, http::StatusCode::NOT_FOUND) => {
+            let (mime, body) = assets.get("/").expect("the bundle owns `/`");
+            Ok(asset_response(mime, body))
+        }
+        _ => Ok(response),
+    }
+}
+
 async fn dispatch_request(
     service: std::sync::Arc<wasmtime_wasi_http::p3::bindings::Service>,
     store: std::sync::Arc<tokio::sync::Mutex<Store<State>>>,
-    req: http::Request<hyper::body::Incoming>,
+    req: http::Request<UnsyncBoxBody<Bytes, ErrorCode>>,
 ) -> wasmtime::Result<http::Response<UnsyncBoxBody<Bytes, ErrorCode>>> {
     use http_body_util::BodyExt;
     use wasmtime_wasi_http::p3::Request;
 
-    // Promote the hyper body's error type into wasi:http's `ErrorCode`
-    // domain so `Request::from_http` accepts it.
-    let req = req.map(|body| {
-        body.map_err(|e| ErrorCode::InternalError(Some(format!("hyper body: {e}"))))
-            .boxed_unsync()
-    });
     let (wasi_req, io_fut) = Request::from_http(wasmtime_wasi_http::default_hooks(), req);
 
     // The whole request lifecycle — calling the guest, converting the
@@ -671,4 +674,93 @@ fn error_response(err: ErrorCode) -> http::Response<UnsyncBoxBody<Bytes, ErrorCo
         .header(http::header::CONTENT_TYPE, "text/plain; charset=utf-8")
         .body(body)
         .expect("static response builder shape is valid")
+}
+
+/// A web or fullstack package as a desktop app: the window's requests are
+/// answered in this process, by the bundle and, for a fullstack package,
+/// the server component, with no port anything else could reach.
+pub struct App {
+    runtime: tokio::runtime::Runtime,
+    server: Option<(
+        Engine,
+        std::sync::Arc<wasmtime_wasi_http::p3::bindings::ServicePre<State>>,
+    )>,
+    web: std::sync::Arc<crate::webhost::WebAssets>,
+}
+
+impl App {
+    pub fn new(web: crate::webhost::WebAssets, server: Option<&[u8]>) -> wasmtime::Result<App> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()?;
+        let server = match server {
+            Some(bytes) => {
+                let engine = build_engine()?;
+                let component = Component::new(&engine, bytes)?;
+                let pre = build_linker(&engine)?.instantiate_pre(&component)?;
+                let pre = wasmtime_wasi_http::p3::bindings::ServicePre::new(pre)?;
+                Some((engine, std::sync::Arc::new(pre)))
+            }
+            None => None,
+        };
+        Ok(App {
+            runtime,
+            server,
+            web: std::sync::Arc::new(web),
+        })
+    }
+
+    /// Answer `req`, handing the response to `done` once it is whole.
+    pub fn respond(
+        &self,
+        req: http::Request<Vec<u8>>,
+        done: impl FnOnce(http::Response<Vec<u8>>) + Send + 'static,
+    ) {
+        use http_body_util::{BodyExt, Full};
+        let Some((engine, pre)) = self.server.clone() else {
+            let mut response = http::Response::new(Vec::new());
+            match self.web.serve(req.uri().path()) {
+                Some((mime, body)) => {
+                    *response.body_mut() = body.into_owned();
+                    response.headers_mut().insert(
+                        http::header::CONTENT_TYPE,
+                        http::HeaderValue::from_static(mime),
+                    );
+                }
+                None => *response.status_mut() = http::StatusCode::NOT_FOUND,
+            }
+            done(response);
+            return;
+        };
+        let web = self.web.clone();
+        self.runtime.spawn(async move {
+            let req = req.map(|body| {
+                Full::new(Bytes::from(body))
+                    .map_err(|never| match never {})
+                    .boxed_unsync()
+            });
+            let answered = async {
+                let mut store = Store::new(&engine, build_state(&[]));
+                store.limiter(|state| &mut state.heap);
+                let service = std::sync::Arc::new(pre.instantiate_async(&mut store).await?);
+                let store = std::sync::Arc::new(tokio::sync::Mutex::new(store));
+                let response = route(service, store, Some(web), req).await?;
+                let (parts, body) = response.into_parts();
+                let body = body
+                    .collect()
+                    .await
+                    .map_err(|e| wasmtime::Error::msg(format!("{e:?}")))?;
+                Ok::<_, wasmtime::Error>(http::Response::from_parts(
+                    parts,
+                    body.to_bytes().to_vec(),
+                ))
+            };
+            done(answered.await.unwrap_or_else(|e| {
+                eprintln!("error: {e:?}");
+                let mut response = http::Response::new(Vec::new());
+                *response.status_mut() = http::StatusCode::INTERNAL_SERVER_ERROR;
+                response
+            }));
+        });
+    }
 }

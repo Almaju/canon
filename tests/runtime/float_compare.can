@@ -1,28 +1,28 @@
-Unit => Run {
+Stdout => Run {
     2.5
         -> Lt(3.5)
-        -> Print
+        -> Print(Stdout)
     3.5
         -> Le(3.5)
-        -> Print
+        -> Print(Stdout)
     4.5
         -> Gt(3.5)
-        -> Print
+        -> Print(Stdout)
     3.5
         -> Ge(4.5)
-        -> Print
+        -> Print(Stdout)
     2.5
         -> Eq(2.5)
-        -> Print
+        -> Print(Stdout)
     2.5
         -> Ne(2.5)
-        -> Print
+        -> Print(Stdout)
     7.5
         -> Remainder(2.0)
-        -> Print
+        -> Print(Stdout)
     0.0
         -> Difference(7.5)
         -> Remainder(2.0)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

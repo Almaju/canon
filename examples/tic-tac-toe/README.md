@@ -11,7 +11,7 @@ none is needed: the board is the seed.
 canon run examples/tic-tac-toe
 ```
 
-Open <http://127.0.0.1:8080>: click a cell to play X, the computer
+A window opens: click a cell to play X, the computer
 answers with O at once, **Play again** resets.
 
 ## What it demonstrates

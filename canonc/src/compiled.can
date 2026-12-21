@@ -88,6 +88,8 @@ Exiting = Compiled
 
 Exits = Bool
 
+Extent = Size
+
 Faulted = Named
 
 Fetched = Code
@@ -107,8 +109,6 @@ Guessed = Named
 Holds = Bool
 
 Ifs = Code
-
-Index = Int
 
 Injects = Bool
 
@@ -238,7 +238,7 @@ Uniform = Named
 
 Unioned = Failure + Lowerings
 
-Gathered * Inputs * Items * Named * Strict => Accepts {
+Catalog * Gathered * Inputs * Items * Named * Strict => Accepts {
     Inputs -> At(Gathered) -> (
         * None { False() }
         * Some<Type> {
@@ -256,9 +256,11 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
                     Strict -> (
                         * False {
                             Named -> (
-                                * "Int" { Items -> Rooted(Type.Named) -> Eq("Int") }
-                                * "String" { Items -> Rooted(Type.Named) -> Eq("String") }
-                                * String { Items -> Reaches(Named * Type.Named -> Sought) }
+                                * "Int" { Items -> Rooted(Catalog * Type.Named) -> Eq("Int") }
+                                * "String" { Items -> Rooted(Catalog * Type.Named) -> Eq("String") }
+                                * String {
+                                    Items -> Reaches(Catalog * Named * Type.Named -> Sought)
+                                }
                             )
                         }
                         * True { False() }
@@ -270,7 +272,15 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
                     Strict -> (
                         * False {
                             Inputs
-                                -> Accepts(Gathered -> Sum(1) -> Gathered * Items * Named * Strict)
+                                -> Accepts(
+                                    Catalog
+                                    * Gathered
+                                        -> Sum(1)
+                                        -> Gathered
+                                    * Items
+                                    * Named
+                                    * Strict
+                                )
                         }
                         * True { False() }
                     )
@@ -281,20 +291,20 @@ Gathered * Inputs * Items * Named * Strict => Accepts {
     )
 }
 
-Arrow * Items * Named => Aimed {
+Arrow * Catalog * Items * Named => Aimed {
     Arrow.Type.Named -> Generic -> Or(Arrow.Parameters -> Length -> Gt(0)) -> (
         * False { Named -> String }
-        * True { Arrow.Inputs -> Aimed(Gathered(1) * Items * Named) }
+        * True { Arrow.Inputs -> Aimed(Catalog * Gathered(1) * Items * Named) }
     )
 }
 
-Gathered * Inputs * Items * Named => Aimed {
+Catalog * Gathered * Inputs * Items * Named => Aimed {
     Inputs -> At(Gathered) -> (
         * None { "" }
         * Some<Type> {
-            Items -> Walked(Named * Type.Named -> Stem) -> Eq("") -> (
-                * False { Items -> Walked(Named * Type.Named -> Stem) -> String }
-                * True { Inputs -> Aimed(Gathered -> Sum(1) -> Gathered * Items * Named) }
+            Items -> Walked(Catalog * Named * Type.Named -> Stem) -> Eq("") -> (
+                * False { Items -> Walked(Catalog * Named * Type.Named -> Stem) -> String }
+                * True { Inputs -> Aimed(Catalog * Gathered -> Sum(1) -> Gathered * Items * Named) }
             )
         }
     )
@@ -327,8 +337,8 @@ Scope => Argued {
         -> Argued
 }
 
-Items * Named => Arithmetic {
-    Items -> Rooted(Named) -> (
+Catalog * Items * Named => Arithmetic {
+    Items -> Rooted(Catalog * Named) -> (
         * "Float" { Arithmetic("Float") }
         * "Int" { Arithmetic("Int") }
         * String { Named -> Arithmetic }
@@ -388,8 +398,8 @@ Polled * Waitables * Subtask => Awaiting {
         -> Joined(List(16 * 8 * 11))
 }
 
-Items * Named => Bared {
-    Items -> Declared(Named) -> (
+Catalog * Items * Named => Bared {
+    Items -> Declared(Catalog * Named) -> (
         * None { "" }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -441,10 +451,10 @@ Binding * Patterns => Bindings {
     )
 }
 
-Items * Named => Blocktype {
-    Items -> Valtypes(Named) -> Length -> (
+Catalog * Items * Named => Blocktype {
+    Items -> Valtypes(Catalog * Named) -> Length -> (
         * 0 { List(64) }
-        * 1 { Items -> Valtypes(Named) }
+        * 1 { Items -> Valtypes(Catalog * Named) }
         * Int { List(4) }
     )
 }
@@ -459,7 +469,14 @@ Named => Boxed {
 }
 
 Code * Named * Scope * Type => Boxing {
-    Scope.Items -> Injects(Named * Scope.Items -> Origin(Scope -> Payload(Type)) -> Sought) -> (
+    Scope.Items
+        -> Injects(
+            Scope.Catalog
+            * Named
+            * Scope.Items
+                -> Origin(Scope.Catalog * Scope -> Payload(Type))
+                -> Sought
+        ) -> (
         * False { Code -> Wrapped(Named * Scope * Type) -> Boxing }
         * True {
             List()
@@ -472,7 +489,7 @@ Code * Named * Scope * Type => Boxing {
                         -> Types
                         -> Type(
                             Scope.Items
-                                -> Origin(Scope -> Payload(Type))
+                                -> Origin(Scope.Catalog * Scope -> Payload(Type))
                                 -> Named
                             * Exponent(1)
                         )
@@ -706,13 +723,13 @@ Arity * Catalog * Handed * Items * Named * Sought => Callee {
                 -> Eq(1)
                 -> And(
                     Items
-                        -> Rooted(Sought -> Named)
+                        -> Rooted(Catalog * Sought -> Named)
                         -> Eq(Named)
                         -> Or(
                             Items
-                                -> Rooted(Named)
+                                -> Rooted(Catalog * Named)
                                 -> Eq(Named)
-                                -> And(Items -> Rooted(Sought -> Named) -> Eq("Unit"))
+                                -> And(Items -> Rooted(Catalog * Sought -> Named) -> Eq("Unit"))
                         )
                 ) -> (
                 * False {
@@ -729,7 +746,8 @@ Arity * Catalog * Handed * Items * Named * Sought => Callee {
                         * None {
                             Items
                                 -> Instantiable(
-                                    Arity
+                                    Catalog
+                                    * Arity
                                     * Named
                                     * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
                                     * Sought
@@ -772,7 +790,13 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                         * False { False() }
                                         * True {
                                             Arrow.Inputs
-                                                -> Accepts(Gathered(1) * Items * Named * Strict)
+                                                -> Accepts(
+                                                    Catalog
+                                                    * Gathered(1)
+                                                    * Items
+                                                    * Named
+                                                    * Strict
+                                                )
                                                 -> And(
                                                     Handed
                                                         -> Filter(
@@ -782,7 +806,8 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                                                     -> Or(
                                                                         Arrow.Inputs
                                                                             -> Accepts(
-                                                                                Gathered(1)
+                                                                                Catalog
+                                                                                * Gathered(1)
                                                                                 * Items
                                                                                 * Named
                                                                                 * False() -> Strict
@@ -813,7 +838,7 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                         )
                                 }
                                 * True {
-                                    Items -> Injects(Named * Sought) -> (
+                                    Items -> Injects(Catalog * Named * Sought) -> (
                                         * False {
                                             Catalog.Numbering -> At(Gathered) -> (
                                                 * None { None() }
@@ -946,7 +971,7 @@ Params * Tag => Celled {
     )
 }
 
-Arms * Gathered * Items * Local * Lowerings * Shelf => Chained {
+Arms * Catalog * Gathered * Items * Local * Lowerings * Shelf => Chained {
     Arms -> At(Gathered) -> (
         * None { List() }
         * Some<Arm> {
@@ -958,13 +983,14 @@ Arms * Gathered * Items * Local * Lowerings * Shelf => Chained {
                             Arm.Patterns
                                 -> Tested(Local * Shelf)
                                 -> Joined(List(4))
-                                -> Joined(Items -> Blocktype(Lowered.Named))
+                                -> Joined(Items -> Blocktype(Catalog * Lowered.Named))
                                 -> Joined(Lowered.Code)
                                 -> Joined(List(5))
                                 -> Joined(
                                     Arms
                                         -> Chained(
-                                            Gathered
+                                            Catalog
+                                            * Gathered
                                                 -> Sum(1)
                                                 -> Gathered
                                             * Items
@@ -983,8 +1009,8 @@ Arms * Gathered * Items * Local * Lowerings * Shelf => Chained {
     )
 }
 
-Items * Named => Choices {
-    Items -> Declared(Items -> Origin(Named) -> String -> Named) -> (
+Catalog * Items * Named => Choices {
+    Items -> Declared(Catalog * Items -> Origin(Catalog * Named) -> String -> Named) -> (
         * None { None() }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -995,16 +1021,16 @@ Items * Named => Choices {
     )
 }
 
-Bindings * Factors * Gathered * Items * Type => Chosen {
+Bindings * Catalog * Factors * Gathered * Items * Type => Chosen {
     Factors -> Inputs -> Alike(Type.Named) -> Gt(1) -> (
-        * False { Bindings -> Picked(Items * Type.Named * Factors -> Types) -> Chosen }
+        * False { Bindings -> Picked(Catalog * Items * Type.Named * Factors -> Types) -> Chosen }
         * True {
             Bindings
                 -> Filter(
                     (Binding) => Bool {
                         Items
-                            -> Origin(Binding.Named)
-                            -> Eq(Items -> Origin(Type.Named))
+                            -> Origin(Catalog * Binding.Named)
+                            -> Eq(Items -> Origin(Catalog * Type.Named))
                     }
                 )
                 -> At(Factors -> Take(Gathered) -> Inputs -> Alike(Type.Named))
@@ -1024,7 +1050,7 @@ Gathered * Named * Types => Claimed {
     )
 }
 
-Gathered * Index * Items * Named * Sought => Commanded {
+Catalog * Gathered * Index * Items * Named * Sought => Commanded {
     Items -> At(Gathered) -> (
         * None { None() }
         * Some<Item> {
@@ -1034,7 +1060,7 @@ Gathered * Index * Items * Named * Sought => Commanded {
                         * False {
                             Arrow.Type.Named
                                 -> Stem
-                                -> Eq(Arrow -> Aimed(Items * Named) -> Stem)
+                                -> Eq(Arrow -> Aimed(Catalog * Items * Named) -> Stem)
                                 -> And(Arrow.Inputs -> Length -> Eq(2))
                                 -> And(
                                     Arrow.Inputs
@@ -1051,7 +1077,8 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                 * False {
                                     Items
                                         -> Commanded(
-                                            Gathered
+                                            Catalog
+                                            * Gathered
                                                 -> Sum(1)
                                                 -> Gathered
                                             * Index
@@ -1062,17 +1089,19 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                 * True {
                                     Arrow
                                         -> Fitted(
-                                            Items
+                                            Catalog
+                                            * Items
                                             * Named
                                             * Arrow
-                                                -> Aimed(Items * Named)
+                                                -> Aimed(Catalog * Items * Named)
                                                 -> Sought
                                         )
                                         -> Offer(Arrow * Gathered * Items) -> (
                                         * None {
                                             Items
                                                 -> Commanded(
-                                                    Gathered
+                                                    Catalog
+                                                    * Gathered
                                                         -> Sum(1)
                                                         -> Gathered
                                                     * Index
@@ -1087,14 +1116,14 @@ Gathered * Index * Items * Named * Sought => Commanded {
                         }
                         * True {
                             Arrow.Type
-                                -> Receives(Arrow -> Aimed(Items * Named) -> Receiver)
+                                -> Receives(Arrow -> Aimed(Catalog * Items * Named) -> Receiver)
                                 -> And(Arrow.Inputs -> Length -> Eq(2))
                                 -> And(
                                     Arrow.Inputs
                                         -> Filter(
                                             (Type) => Bool {
                                                 Type.Named
-                                                    -> Eq(Arrow -> Aimed(Items * Named))
+                                                    -> Eq(Arrow -> Aimed(Catalog * Items * Named))
                                                     -> Or(
                                                         Named
                                                             -> Eq("List")
@@ -1120,7 +1149,8 @@ Gathered * Index * Items * Named * Sought => Commanded {
                                 * False {
                                     Items
                                         -> Commanded(
-                                            Gathered
+                                            Catalog
+                                            * Gathered
                                                 -> Sum(1)
                                                 -> Gathered
                                             * Index
@@ -1136,13 +1166,40 @@ Gathered * Index * Items * Named * Sought => Commanded {
                     )
                 }
                 * Import {
-                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                    Items
+                        -> Commanded(
+                            Catalog
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Index
+                            * Named
+                            * Sought
+                        )
                 }
                 * Signature {
-                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                    Items
+                        -> Commanded(
+                            Catalog
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Index
+                            * Named
+                            * Sought
+                        )
                 }
                 * Typedef {
-                    Items -> Commanded(Gathered -> Sum(1) -> Gathered * Index * Named * Sought)
+                    Items
+                        -> Commanded(
+                            Catalog
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Index
+                            * Named
+                            * Sought
+                        )
                 }
             )
         }
@@ -1161,7 +1218,7 @@ Body * Scope => Compiled {
                             Lowered.Code
                                 -> Joined(
                                     Scope.Items
-                                        -> Valtypes(Lowered.Named)
+                                        -> Valtypes(Scope.Catalog * Lowered.Named)
                                         -> List((Int) => Int { 26 })
                                 )
                                 -> Before
@@ -1211,7 +1268,7 @@ Expr * Scope => Compiled {
         * None { Expr -> Operated(Scope) -> Compiled }
         * Some<Binding> {
             Binding
-                -> Fetched(Scope.Items)
+                -> Fetched(Scope.Catalog * Scope.Items)
                 -> Code
                 -> Compiled(Binding.Named * Scope * Expr.Steps -> Skip(1) -> Steps)
         }
@@ -1225,17 +1282,24 @@ Code * Named * Scope * Steps => Compiled {
             Step -> (
                 * Call => Compiled { Call.Arguments -> Compiled(Code * Named * Scope * Call.Type) }
                 * Field => Compiled {
-                    Scope.Items -> Unwrapped(Field * Named) -> (
+                    Scope.Items -> Unwrapped(Scope.Catalog * Field * Named) -> (
                         * False {
                             Scope.Items
-                                -> Declared(Scope.Items -> Origin(Named) -> String -> Named) -> (
+                                -> Declared(
+                                    Scope.Catalog
+                                    * Scope.Items
+                                        -> Origin(Scope.Catalog * Named)
+                                        -> String
+                                        -> Named
+                                ) -> (
                                 * None { Failure(`{Named} has no fields`) -> Compiled }
                                 * Some<Typedef> {
                                     Typedef.Shape -> (
                                         * Factors {
                                             Factors
                                                 -> Located(
-                                                    Gathered(1)
+                                                    Scope.Catalog
+                                                    * Gathered(1)
                                                     * Scope.Items
                                                     * Field
                                                         -> String
@@ -1257,7 +1321,8 @@ Code * Named * Scope * Steps => Compiled {
                                                         -> Joined(
                                                             Scope.Items
                                                                 -> Loaded(
-                                                                    Scope.Params
+                                                                    Scope.Catalog
+                                                                    * Scope.Params
                                                                         -> Sum(
                                                                             Scope.Locals -> Length
                                                                         )
@@ -1412,12 +1477,15 @@ Operand * Scope => Compiled {
                                 * None {
                                     Scope.Items
                                         -> Owner(
-                                            Call.Type.Named
+                                            Scope.Catalog
+                                            * Call.Type.Named
                                             * Scope.Catalog.Roster
                                                 -> Seating(Call.Type.Named -> Stem -> Key)
                                         ) -> (
                                         * None {
-                                            Scope.Items -> Rooted(Call.Type.Named) -> Eq("Unit") -> (
+                                            Scope.Items
+                                                -> Rooted(Scope.Catalog * Call.Type.Named)
+                                                -> Eq("Unit") -> (
                                                 * False {
                                                     Failure(`no {Call.Type.Named} takes no input`)
                                                         -> Compiled
@@ -1546,7 +1614,7 @@ Operand * Scope => Compiled {
         * Word {
             Scope.Bindings -> Reverse -> Bindings -> Looked(Gathered(1) * Word -> String -> Named) -> (
                 * None {
-                    Scope.Items -> Rooted(Word -> String -> Named) -> Eq("Unit") -> (
+                    Scope.Items -> Rooted(Scope.Catalog * Word -> String -> Named) -> Eq("Unit") -> (
                         * False { Failure(`{Word} is not in scope`) -> Compiled }
                         * True {
                             List()
@@ -1558,7 +1626,7 @@ Operand * Scope => Compiled {
                 }
                 * Some<Binding> {
                     Binding
-                        -> Fetched(Scope.Items)
+                        -> Fetched(Scope.Catalog * Scope.Items)
                         -> Lowered(Scope.Locals * Binding.Named)
                         -> Compiled
                 }
@@ -1568,13 +1636,13 @@ Operand * Scope => Compiled {
 }
 
 Arms * Code * Named * Scope => Compiled {
-    Scope.Items -> Rooted(Named) -> (
+    Scope.Items -> Rooted(Scope.Catalog * Named) -> (
         * "Bool" {
             Arms -> Branched(Gathered(1) * Scope * Local(0) -> Binding(Named("Bool"))) -> (
                 * Failure { Failure -> Compiled }
                 * Lowerings {
                     Code
-                        -> Joined(Lowerings -> Ifs(Scope.Items))
+                        -> Joined(Lowerings -> Ifs(Scope.Catalog * Scope.Items))
                         -> Scrutinized
                         -> Compiled(Lowerings)
                 }
@@ -1585,7 +1653,7 @@ Arms * Code * Named * Scope => Compiled {
                 -> Branched(
                     Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                         -> Scope(
                             Scope.Bindings
@@ -1606,7 +1674,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Scope.Items
                                 -> Kept(
-                                    Scope.Params
+                                    Scope.Catalog
+                                    * Scope.Params
                                         -> Sum(Scope.Locals -> Length)
                                         -> Local
                                     * Named
@@ -1615,7 +1684,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Lowerings
                                 -> Chained(
-                                    Arms
+                                    Scope.Catalog
+                                    * Arms
                                     * Gathered(1)
                                     * Scope.Items
                                     * Scope.Params
@@ -1634,7 +1704,7 @@ Arms * Code * Named * Scope => Compiled {
                 -> Branched(
                     Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                         -> Scope(
                             Scope.Bindings
@@ -1655,7 +1725,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Scope.Items
                                 -> Kept(
-                                    Scope.Params
+                                    Scope.Catalog
+                                    * Scope.Params
                                         -> Sum(Scope.Locals -> Length)
                                         -> Local
                                     * Named
@@ -1664,7 +1735,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Lowerings
                                 -> Chained(
-                                    Arms
+                                    Scope.Catalog
+                                    * Arms
                                     * Gathered(1)
                                     * Scope.Items
                                     * Scope.Params
@@ -1683,7 +1755,7 @@ Arms * Code * Named * Scope => Compiled {
                 -> Branched(
                     Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                         -> Scope(
                             Scope.Bindings
@@ -1704,7 +1776,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Scope.Items
                                 -> Kept(
-                                    Scope.Params
+                                    Scope.Catalog
+                                    * Scope.Params
                                         -> Sum(Scope.Locals -> Length)
                                         -> Local
                                     * Named
@@ -1713,7 +1786,8 @@ Arms * Code * Named * Scope => Compiled {
                         -> Joined(
                             Lowerings
                                 -> Chained(
-                                    Arms
+                                    Scope.Catalog
+                                    * Arms
                                     * Gathered(1)
                                     * Scope.Items
                                     * Scope.Params
@@ -1728,7 +1802,7 @@ Arms * Code * Named * Scope => Compiled {
             )
         }
         * "Union" {
-            Scope.Items -> Choices(Named) -> (
+            Scope.Items -> Choices(Scope.Catalog * Named) -> (
                 * None { Failure(`no union {Named}`) -> Compiled }
                 * Some<Variants> {
                     Arms
@@ -1810,34 +1884,51 @@ Arguments * Code * Named * Scope * Type => Compiled {
         -> Or(Type.Named -> Eq("get-initial-cwd"))
         -> Or(Type.Named -> Eq("get-random-bytes"))
         -> Or(Type.Named -> Eq("system-now"))
-        -> Or(Type.Named -> Eq("Sort") -> And(Scope.Items -> Rooted(Named) -> Eq("List")))
+        -> Or(
+            Type.Named
+                -> Eq("Sort")
+                -> And(Scope.Items -> Rooted(Scope.Catalog * Named) -> Eq("List"))
+        )
         -> Or(
             Type.Named
                 -> Eq("String")
-                -> And(Scope.Items -> Rooted(Named) -> Eq("List"))
+                -> And(Scope.Items -> Rooted(Scope.Catalog * Named) -> Eq("List"))
                 -> And(
                     Scope.Items
-                        -> Rooted(Scope.Items -> Element(Named) -> Named)
+                        -> Rooted(
+                            Scope.Catalog
+                            * Scope.Items
+                                -> Element(Scope.Catalog * Named)
+                                -> Named
+                        )
                         -> Eq("String")
                 )
         ) -> (
         * False {
-            Scope.Items -> Rooted(Named) -> Eq("Float") -> And(Type.Named -> Eq("Print")) -> (
+            Scope.Items
+                -> Rooted(Scope.Catalog * Named)
+                -> Eq("Float")
+                -> And(Type.Named -> Eq("Print")) -> (
                 * False {
                     Arguments -> Lambda -> (
                         * None {
-                            Scope.Items -> Rooted(Named) -> Builtin(Scope * Type) -> (
+                            Scope.Items -> Rooted(Scope.Catalog * Named) -> Builtin(Scope * Type) -> (
                                 * None {
                                     Arguments
                                         -> Length
                                         -> Gt(0)
-                                        -> Or(Scope.Items -> Rooted(Type.Named) -> Eq("Unit"))
+                                        -> Or(
+                                            Scope.Items
+                                                -> Rooted(Scope.Catalog * Type.Named)
+                                                -> Eq("Unit")
+                                        )
                                         -> And(Named -> Stem -> Ne(Type.Named -> Stem)) -> (
                                         * False => Commanded { None() }
                                         * True => Commanded {
                                             Scope.Items
                                                 -> Commanded(
-                                                    Gathered(1)
+                                                    Scope.Catalog
+                                                    * Gathered(1)
                                                     * Index(51)
                                                     * Named
                                                     * Type.Named -> Sought
@@ -1859,13 +1950,14 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                 * None {
                                                     Scope.Items
                                                         -> Owner(
-                                                            Named
+                                                            Scope.Catalog
+                                                            * Named
                                                             * Scope.Catalog.Roster
                                                                 -> Seating(Named -> Stem -> Key)
                                                         ) -> (
                                                         * None {
                                                             Scope.Items
-                                                                -> Bared(Named)
+                                                                -> Bared(Scope.Catalog * Named)
                                                                 -> Eq("")
                                                                 -> Or(
                                                                     Arguments
@@ -1874,7 +1966,8 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> And(
                                                                             Scope.Items
                                                                                 -> Rooted(
-                                                                                    Type.Named
+                                                                                    Scope.Catalog
+                                                                                    * Type.Named
                                                                                 )
                                                                                 -> Ne("Unit")
                                                                         )
@@ -1882,10 +1975,14 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                 * False {
                                                                     Scope.Items
                                                                         -> Commanded(
-                                                                            Gathered(1)
+                                                                            Scope.Catalog
+                                                                            * Gathered(1)
                                                                             * Index(51)
                                                                             * Scope.Items
-                                                                                -> Bared(Named)
+                                                                                -> Bared(
+                                                                                    Scope.Catalog
+                                                                                    * Named
+                                                                                )
                                                                                 -> Named
                                                                             * Type.Named -> Sought
                                                                         ) -> (
@@ -1919,7 +2016,10 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                                     Code
                                                                                     * Found
                                                                                     * Scope.Items
-                                                                                        -> Bared(Named)
+                                                                                        -> Bared(
+                                                                                            Scope.Catalog
+                                                                                            * Named
+                                                                                        )
                                                                                         -> Named
                                                                                     * Scope
                                                                                     * Type
@@ -2035,14 +2135,18 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                 * False => Named {
                                                                     Op
                                                                         -> Optioned(
-                                                                            Named
+                                                                            Scope.Catalog
+                                                                            * Named
                                                                             * Scope.Items
                                                                         )
                                                                         -> Named
                                                                 }
                                                                 * True => Named {
                                                                     Scope.Items
-                                                                        -> Arithmetic(Named)
+                                                                        -> Arithmetic(
+                                                                            Scope.Catalog
+                                                                            * Named
+                                                                        )
                                                                         -> Named
                                                                 }
                                                             )
@@ -2100,7 +2204,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                     Code
                         -> Joined(
                             List(65)
-                                -> Joined(Scope.Items -> Sorting(Named))
+                                -> Joined(Scope.Items -> Sorting(Scope.Catalog * Named))
                                 -> Joined(List(16 * 34))
                         )
                         -> Lowered(Scope.Locals * Named)
@@ -2112,7 +2216,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                             Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
-                                -> Concatenated(Scope.Items)
+                                -> Concatenated(Scope.Catalog * Scope.Items)
                         )
                         -> Lowered(
                             Scope.Locals
@@ -2240,7 +2344,7 @@ Factors * Parked * Scope * Type => Compiled {
                 -> Joined(
                     Parked.Bindings -> First -> (
                         * None => Code { List() }
-                        * Some<Binding> => Code { Binding -> Fetched(Scope.Items) }
+                        * Some<Binding> => Code { Binding -> Fetched(Scope.Catalog * Scope.Items) }
                     )
                 )
                 -> Code
@@ -2250,7 +2354,7 @@ Factors * Parked * Scope * Type => Compiled {
         * True {
             Parked.Code
                 -> Joined(List(65))
-                -> Joined(Factors -> Size(Gathered(1) * Scope.Items) -> Sleb)
+                -> Joined(Factors -> Extent(Scope.Catalog * Gathered(1) * Scope.Items) -> Sleb)
                 -> Joined(List(16 * 10 * 33))
                 -> Joined(Scope.Params -> Sum(Parked.Locals -> Length) -> Leb)
                 -> Joined(
@@ -2262,7 +2366,11 @@ Factors * Parked * Scope * Type => Compiled {
                                 -> Joined(List(32))
                                 -> Joined(Binding.Local -> Leb)
                                 -> Joined(List(65))
-                                -> Joined(Factors -> Size(Gathered(1) * Scope.Items) -> Sleb)
+                                -> Joined(
+                                    Factors
+                                        -> Extent(Scope.Catalog * Gathered(1) * Scope.Items)
+                                        -> Sleb
+                                )
                                 -> Joined(List(252 * 10 * 0 * 0))
                         }
                     )
@@ -2310,7 +2418,8 @@ Parked * Scope * Type * Variants => Compiled {
                         -> Joined(
                             Binding
                                 -> Written(
-                                    Scope.Items
+                                    Scope.Catalog
+                                    * Scope.Items
                                     * Scope.Params
                                         -> Sum(Parked.Locals -> Length)
                                         -> Local
@@ -2325,7 +2434,7 @@ Parked * Scope * Type * Variants => Compiled {
                 }
                 * True {
                     Parked.Code
-                        -> Joined(Binding -> Fetched(Scope.Items))
+                        -> Joined(Binding -> Fetched(Scope.Catalog * Scope.Items))
                         -> Code
                         -> Lowered(Parked.Locals * Type.Named)
                         -> Compiled
@@ -2379,7 +2488,7 @@ Pieces * Prefix * Scope => Compiled {
                             Prefix
                                 -> Joined(Lowered.Code)
                                 -> Joined(
-                                    Scope.Items -> Rooted(Lowered.Named) -> (
+                                    Scope.Items -> Rooted(Scope.Catalog * Lowered.Named) -> (
                                         * "Bool" => Code { List(16 * 28) }
                                         * "Byte" => Code { List(16 * 17) }
                                         * "Int" => Code { List(16 * 13) }
@@ -2406,7 +2515,7 @@ Pieces * Prefix * Scope => Compiled {
 
 Unwrapped = Bool
 
-Items * Local => Concatenated {
+Catalog * Items * Local => Concatenated {
     Local
         -> Held
         -> Joined(List(65 * 0 * 33))
@@ -2418,7 +2527,7 @@ Items * Local => Concatenated {
         -> Joined(Local -> Sum(3) -> Leb)
         -> Joined(List(32))
         -> Joined(Local -> Sum(4) -> Leb)
-        -> Joined(Items -> Loaded(Local -> Sum(2) -> Local * Offset(8) * Named("String")))
+        -> Joined(Items -> Loaded(Catalog * Local -> Sum(2) -> Local * Offset(8) * Named("String")))
         -> Joined(List(16 * 12 * 33))
         -> Joined(Local -> Sum(4) -> Leb)
         -> Joined(List(33))
@@ -2453,7 +2562,7 @@ Arguments * Code * Named * Scope * Type => Constructed {
         -> Actuals
         -> Length
         -> Eq(0)
-        -> And(Scope.Items -> Declared(Type.Named) -> Parametric) -> (
+        -> And(Scope.Items -> Declared(Scope.Catalog * Type.Named) -> Parametric) -> (
         * False { Arguments -> Formed(Code * Named * Scope * Type) }
         * True {
             Arguments
@@ -2463,13 +2572,13 @@ Arguments * Code * Named * Scope * Type => Constructed {
                     * Code -> Stored(Named * Scope)
                     * Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                     * Scope
                 ) -> (
                 * Failure { Failure -> Compiled }
                 * Parked {
-                    Scope.Items -> Declared(Type.Named) -> (
+                    Scope.Items -> Declared(Scope.Catalog * Type.Named) -> (
                         * None { Arguments -> Formed(Code * Named * Scope * Type) }
                         * Some<Typedef> {
                             Parked.Bindings -> Guessed(Scope.Items * Typedef) -> (
@@ -2520,7 +2629,14 @@ Scope => Dated {
 }
 
 Lowered * Scope => Delivered {
-    Scope.Items -> Injects(Lowered.Named * Scope.Items -> Origin(Scope.Yields -> Named) -> Sought) -> (
+    Scope.Items
+        -> Injects(
+            Scope.Catalog
+            * Lowered.Named
+            * Scope.Items
+                -> Origin(Scope.Catalog * Scope.Yields -> Named)
+                -> Sought
+        ) -> (
         * False { Lowered -> Compiled -> Delivered }
         * True {
             List()
@@ -2539,7 +2655,12 @@ Lowered * Scope => Delivered {
                         )
                     * List()
                         -> Types
-                        -> Type(Scope.Items -> Origin(Scope.Yields -> Named) -> Named * Exponent(1))
+                        -> Type(
+                            Scope.Items
+                                -> Origin(Scope.Catalog * Scope.Yields -> Named)
+                                -> Named
+                            * Exponent(1)
+                        )
                 )
                 -> Delivered
         }
@@ -2578,11 +2699,11 @@ Scope => Drawn {
         -> Drawn
 }
 
-Items * Named => Element {
+Catalog * Items * Named => Element {
     Named -> Stem -> Eq("List") -> (
         * False {
-            Items -> Bared(Named) -> Eq("") -> (
-                * False { Items -> Element(Items -> Bared(Named) -> Named) }
+            Items -> Bared(Catalog * Named) -> Eq("") -> (
+                * False { Items -> Element(Catalog * Items -> Bared(Catalog * Named) -> Named) }
                 * True { Element("") }
             )
         }
@@ -2698,7 +2819,8 @@ Code * Named * Scope => Exiting {
                 -> Joined(
                     Scope.Items
                         -> Loaded(
-                            Scope.Params
+                            Scope.Catalog
+                            * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
                             * Named
@@ -2717,9 +2839,20 @@ Code * Named * Scope => Exiting {
 }
 
 Named * Scope => Exits {
-    Scope.Items -> Choices(Scope.Yields -> String -> Named) -> (
+    Scope.Items -> Choices(Scope.Catalog * Scope.Yields -> String -> Named) -> (
         * None { False() }
         * Some<Variants> { Variants -> Tag(Gathered(1) * Named) -> Lt(0) -> Not -> Exits }
+    )
+}
+
+Catalog * Factors * Gathered * Items => Extent {
+    Factors -> At(Gathered) -> (
+        * None { 0 }
+        * Some<Type> {
+            Items
+                -> Size(Catalog * Type.Named)
+                -> Sum(Factors -> Extent(Catalog * Gathered -> Sum(1) -> Gathered * Items))
+        }
     )
 }
 
@@ -2730,8 +2863,8 @@ Actuals => Faulted {
         -> Faulted
 }
 
-Binding * Items => Fetched {
-    Items -> Valtypes(Binding.Named) -> Length -> (
+Binding * Catalog * Items => Fetched {
+    Items -> Valtypes(Catalog * Binding.Named) -> Length -> (
         * 0 { List() }
         * 1 { List(32) -> Joined(Binding.Local -> Leb) }
         * Int {
@@ -2749,14 +2882,15 @@ Bindings * Catalog * Gathered * Inputs * Items * Spare => Fetched {
         * Some<Type> {
             Inputs -> Alike(Type.Named) -> Gt(1) -> (
                 * False => Code {
-                    Bindings -> Picked(Items * Type.Named * Inputs -> Types) -> (
+                    Bindings -> Picked(Catalog * Items * Type.Named * Inputs -> Types) -> (
                         * None {
                             Bindings
                                 -> Lifted(
-                                    Gathered(1)
+                                    Catalog
+                                    * Gathered(1)
                                     * Items
                                     * Items
-                                        -> Origin(Type.Named)
+                                        -> Origin(Catalog * Type.Named)
                                         -> Sought
                                     * Inputs -> Types
                                 ) -> (
@@ -2767,13 +2901,17 @@ Bindings * Catalog * Gathered * Inputs * Items * Spare => Fetched {
                                         -> Joined(
                                             Spare
                                                 -> Local
-                                                -> Binding(Items -> Origin(Type.Named) -> Named)
-                                                -> Fetched(Items)
+                                                -> Binding(
+                                                    Items
+                                                        -> Origin(Catalog * Type.Named)
+                                                        -> Named
+                                                )
+                                                -> Fetched(Catalog * Items)
                                         )
                                 }
                             )
                         }
-                        * Some<Binding> { Binding -> Fetched(Items) }
+                        * Some<Binding> { Binding -> Fetched(Catalog * Items) }
                     )
                 }
                 * True => Code {
@@ -2781,13 +2919,13 @@ Bindings * Catalog * Gathered * Inputs * Items * Spare => Fetched {
                         -> Filter(
                             (Binding) => Bool {
                                 Items
-                                    -> Origin(Binding.Named)
-                                    -> Eq(Items -> Origin(Type.Named))
+                                    -> Origin(Catalog * Binding.Named)
+                                    -> Eq(Items -> Origin(Catalog * Type.Named))
                             }
                         )
                         -> At(Inputs -> Take(Gathered) -> Inputs -> Alike(Type.Named)) -> (
                         * None { List() }
-                        * Some<Binding> { Binding -> Fetched(Items) }
+                        * Some<Binding> { Binding -> Fetched(Catalog * Items) }
                     )
                 }
             ) -> Joined(Bindings -> Fetched(Catalog * Gathered -> Sum(1) -> Gathered * Inputs * Items * Spare))
@@ -2799,14 +2937,15 @@ Bindings * Catalog * Factors * Gathered * Items * Local * Offset * Spare => Fill
     Factors -> At(Gathered) -> (
         * None { List() }
         * Some<Type> {
-            Bindings -> Chosen(Factors * Gathered * Items * Type) -> (
+            Bindings -> Chosen(Catalog * Factors * Gathered * Items * Type) -> (
                 * None => Code {
                     Bindings
                         -> Lifted(
-                            Gathered(1)
+                            Catalog
+                            * Gathered(1)
                             * Items
                             * Items
-                                -> Origin(Type.Named)
+                                -> Origin(Catalog * Type.Named)
                                 -> Sought
                             * Factors -> Types
                         ) -> (
@@ -2817,41 +2956,43 @@ Bindings * Catalog * Factors * Gathered * Items * Local * Offset * Spare => Fill
                                 -> Joined(
                                     Spare
                                         -> Local
-                                        -> Binding(Items -> Origin(Type.Named) -> Named)
-                                        -> Written(Items * Local * Offset)
+                                        -> Binding(Items -> Origin(Catalog * Type.Named) -> Named)
+                                        -> Written(Catalog * Items * Local * Offset)
                                 )
                         }
                     )
                 }
-                * Some<Binding> => Code { Binding -> Written(Items * Local * Offset) }
-            ) -> Joined(Bindings -> Filled(Catalog * Factors * Gathered -> Sum(1) -> Gathered * Items * Local * Offset -> Sum(Items -> Size(Type.Named)) -> Offset * Spare))
+                * Some<Binding> => Code { Binding -> Written(Catalog * Items * Local * Offset) }
+            ) -> Joined(Bindings -> Filled(Catalog * Factors * Gathered -> Sum(1) -> Gathered * Items * Local * Offset -> Sum(Items -> Size(Catalog * Type.Named)) -> Offset * Spare))
         }
     )
 }
 
-Bindings * Gathered * Inputs * Items => Fits {
+Bindings * Catalog * Gathered * Inputs * Items => Fits {
     Inputs -> At(Gathered) -> (
         * None { True() }
         * Some<Type> {
-            Bindings -> Picked(Items * Type.Named * Inputs -> Types) -> (
+            Bindings -> Picked(Catalog * Items * Type.Named * Inputs -> Types) -> (
                 * None {
                     Bindings
                         -> Lifted(
-                            Gathered(1)
+                            Catalog
+                            * Gathered(1)
                             * Items
                             * Items
-                                -> Origin(Type.Named)
+                                -> Origin(Catalog * Type.Named)
                                 -> Sought
                             * Inputs -> Types
                         ) -> (
                         * None { False() }
                         * Some<Binding> {
-                            Bindings -> Fits(Gathered -> Sum(1) -> Gathered * Inputs * Items)
+                            Bindings
+                                -> Fits(Catalog * Gathered -> Sum(1) -> Gathered * Inputs * Items)
                         }
                     )
                 }
                 * Some<Binding> {
-                    Bindings -> Fits(Gathered -> Sum(1) -> Gathered * Inputs * Items)
+                    Bindings -> Fits(Catalog * Gathered -> Sum(1) -> Gathered * Inputs * Items)
                 }
             )
         }
@@ -2859,22 +3000,37 @@ Bindings * Gathered * Inputs * Items => Fits {
 }
 
 Arguments * Code * Named * Scope * Type => Formed {
-    Scope.Items -> Declared(Scope.Items -> Origin(Type.Named) -> String -> Named) -> (
+    Scope.Items
+        -> Declared(
+            Scope.Catalog
+            * Scope.Items
+                -> Origin(Scope.Catalog * Type.Named)
+                -> String
+                -> Named
+        ) -> (
         * None {
             Arguments -> Length -> Eq(0) -> (
                 * False { Failure(`no {Type.Named} takes a {Named}`) -> Compiled }
                 * True {
                     Type.Named -> Boxed -> (
                         * False {
-                            Scope.Items -> Rooted(Type.Named) -> Eq("Unknown") -> (
+                            Scope.Items -> Rooted(Scope.Catalog * Type.Named) -> Eq("Unknown") -> (
                                 * False {
                                     Scope.Items
-                                        -> Valtypes(Named)
+                                        -> Valtypes(Scope.Catalog * Named)
                                         -> Code
                                         -> Hexed
-                                        -> Eq(Scope.Items -> Valtypes(Type.Named) -> Code -> Hexed) -> (
+                                        -> Eq(
+                                            Scope.Items
+                                                -> Valtypes(Scope.Catalog * Type.Named)
+                                                -> Code
+                                                -> Hexed
+                                        ) -> (
                                         * False {
-                                            Scope.Items -> Valtypes(Type.Named) -> Length -> Eq(0) -> (
+                                            Scope.Items
+                                                -> Valtypes(Scope.Catalog * Type.Named)
+                                                -> Length
+                                                -> Eq(0) -> (
                                                 * False {
                                                     Failure(`a {Named} is not a {Type.Named}`)
                                                         -> Compiled
@@ -2883,7 +3039,7 @@ Arguments * Code * Named * Scope * Type => Formed {
                                                     Code
                                                         -> Joined(
                                                             Scope.Items
-                                                                -> Valtypes(Named)
+                                                                -> Valtypes(Scope.Catalog * Named)
                                                                 -> List((Int) => Int { 26 })
                                                         )
                                                         -> Lowered(Scope.Locals * Type.Named)
@@ -2914,7 +3070,7 @@ Arguments * Code * Named * Scope * Type => Formed {
                     * Code -> Stored(Named * Scope)
                     * Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                     * Scope
                 ) -> (
@@ -2925,11 +3081,11 @@ Arguments * Code * Named * Scope * Type => Formed {
                             Arguments
                                 -> Length
                                 -> Eq(0)
-                                -> Or(Factors -> Holds(Scope.Items * Named))
+                                -> Or(Factors -> Holds(Scope.Catalog * Scope.Items * Named))
                                 -> Or(
                                     Scope.Items
-                                        -> Origin(Named)
-                                        -> Eq(Scope.Items -> Origin(Type.Named))
+                                        -> Origin(Scope.Catalog * Named)
+                                        -> Eq(Scope.Items -> Origin(Scope.Catalog * Type.Named))
                                 ) -> (
                                 * False { Failure(`no {Type.Named} takes a {Named}`) -> Compiled }
                                 * True { Factors -> Compiled(Parked * Scope * Type) }
@@ -2995,14 +3151,23 @@ Actuals * Typedef => Guessed {
     )
 }
 
-Factors * Items * Named => Holds {
+Catalog * Factors * Items * Named => Holds {
     Factors
         -> Filter(
             (Type) => Bool {
                 Items
-                    -> Origin(Type.Named)
-                    -> Eq(Items -> Origin(Named))
-                    -> Or(Items -> Injects(Named * Items -> Origin(Type.Named) -> Sought))
+                    -> Origin(Catalog * Type.Named)
+                    -> Eq(Items -> Origin(Catalog * Named))
+                    -> Or(
+                        Items
+                            -> Injects(
+                                Catalog
+                                * Named
+                                * Items
+                                    -> Origin(Catalog * Type.Named)
+                                    -> Sought
+                            )
+                    )
             }
         )
         -> Length
@@ -3010,12 +3175,12 @@ Factors * Items * Named => Holds {
         -> Holds
 }
 
-Items * Lowerings => Ifs {
+Catalog * Items * Lowerings => Ifs {
     Lowerings -> At(1) -> (
         * None { List() }
         * Some<Lowered> {
             List(4)
-                -> Joined(Items -> Blocktype(Lowered.Named))
+                -> Joined(Items -> Blocktype(Catalog * Lowered.Named))
                 -> Joined(Lowerings -> At(2) -> Branch)
                 -> Joined(List(5))
                 -> Joined(Lowered.Code)
@@ -3024,8 +3189,8 @@ Items * Lowerings => Ifs {
     )
 }
 
-Items * Named * Sought => Injects {
-    Items -> Declared(Sought -> String -> Named) -> (
+Catalog * Items * Named * Sought => Injects {
+    Items -> Declared(Catalog * Sought -> String -> Named) -> (
         * None { False() }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -3046,13 +3211,14 @@ Arguments * Code * Found * Named * Scope * Type => Invoked {
                     * Code -> Stored(Named * Scope)
                     * Gathered(1)
                     * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                         -> Locals
                     * Scope
                 ) -> (
                 * Failure { Failure -> Compiled }
                 * Parked {
-                    Parked.Bindings -> Fits(Found.Arrow.Inputs * Gathered(1) * Scope.Items) -> (
+                    Parked.Bindings
+                        -> Fits(Scope.Catalog * Found.Arrow.Inputs * Gathered(1) * Scope.Items) -> (
                         * False { Arguments -> Constructed(Code * Named * Scope * Type) }
                         * True {
                             Parked.Code
@@ -3087,8 +3253,8 @@ Arguments * Code * Found * Named * Scope * Type => Invoked {
     )
 }
 
-Items * Local * Named => Kept {
-    Items -> Valtypes(Named) -> Length -> (
+Catalog * Items * Local * Named => Kept {
+    Items -> Valtypes(Catalog * Named) -> Length -> (
         * 0 { List() }
         * 1 { List(33) -> Joined(Local -> Leb) }
         * Int {
@@ -3116,7 +3282,7 @@ Actuals * Receiver => Leading {
 }
 
 Code * Members * Named * Scope => Leaving {
-    Scope.Items -> Choices(Scope.Yields -> String -> Named) -> (
+    Scope.Items -> Choices(Scope.Catalog * Scope.Yields -> String -> Named) -> (
         * None {
             Failure(`a ? in a declaration returning {Scope.Yields}, which is not a union`)
                 -> Compiled
@@ -3141,7 +3307,8 @@ Code * Members * Named * Scope => Leaving {
                         -> Joined(
                             Scope.Items
                                 -> Loaded(
-                                    Scope.Params
+                                    Scope.Catalog
+                                    * Scope.Params
                                         -> Sum(Scope.Locals -> Length)
                                         -> Local
                                     * Type.Named
@@ -3158,7 +3325,8 @@ Code * Members * Named * Scope => Leaving {
 }
 
 Binding * Catalog * Items * Spare => Lift {
-    Items -> Owner(Binding.Named * Catalog.Roster -> Seating(Binding.Named -> Stem -> Key)) -> (
+    Items
+        -> Owner(Catalog * Binding.Named * Catalog.Roster -> Seating(Binding.Named -> Stem -> Key)) -> (
         * None { List() }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -3171,22 +3339,23 @@ Binding * Catalog * Items * Spare => Lift {
                         -> Joined(List(65))
                         -> Joined(Variants -> Tag(Gathered(1) * Binding.Named) -> Sleb)
                         -> Joined(List(54 * 2 * 0))
-                        -> Joined(Binding -> Written(Items * Spare -> Local * Offset(8)))
+                        -> Joined(Binding -> Written(Catalog * Items * Spare -> Local * Offset(8)))
                 }
             )
         }
     )
 }
 
-Bindings * Gathered * Items * Sought * Types => Lifted {
+Bindings * Catalog * Gathered * Items * Sought * Types => Lifted {
     Bindings -> At(Gathered) -> (
         * None { None() }
         * Some<Binding> {
             Items
-                -> Injects(Binding.Named * Sought)
+                -> Injects(Catalog * Binding.Named * Sought)
                 -> And(Types -> Claimed(Gathered(1) * Binding.Named) -> Not) -> (
                 * False {
-                    Bindings -> Lifted(Gathered -> Sum(1) -> Gathered * Items * Sought * Types)
+                    Bindings
+                        -> Lifted(Catalog * Gathered -> Sum(1) -> Gathered * Items * Sought * Types)
                 }
                 * True { Binding -> Some }
             )
@@ -3203,7 +3372,8 @@ Parked * Scope => Listed {
         -> Joined(
             Parked.Bindings
                 -> Slotted(
-                    Gathered(1)
+                    Scope.Catalog
+                    * Gathered(1)
                     * Scope.Items
                     * Scope.Params
                         -> Sum(Parked.Locals -> Length)
@@ -3217,13 +3387,13 @@ Parked * Scope => Listed {
         -> Compiled
 }
 
-Items * Local * Named * Offset => Loaded {
-    Items -> Valtypes(Named) -> First -> (
+Catalog * Items * Local * Named * Offset => Loaded {
+    Items -> Valtypes(Catalog * Named) -> First -> (
         * None { List() }
         * Some<Int> {
             Int -> Lt(127) -> (
                 * False {
-                    Items -> Valtypes(Named) -> Length -> Eq(1) -> (
+                    Items -> Valtypes(Catalog * Named) -> Length -> Eq(1) -> (
                         * False {
                             List(32)
                                 -> Joined(Local -> Leb)
@@ -3253,7 +3423,7 @@ Items * Local * Named * Offset => Loaded {
     )
 }
 
-Factors * Gathered * Items * Named * Offset => Located {
+Catalog * Factors * Gathered * Items * Named * Offset => Located {
     Factors -> At(Gathered) -> (
         * None { None() }
         * Some<Type> {
@@ -3261,13 +3431,14 @@ Factors * Gathered * Items * Named * Offset => Located {
                 * False {
                     Factors
                         -> Located(
-                            Gathered
+                            Catalog
+                            * Gathered
                                 -> Sum(1)
                                 -> Gathered
                             * Items
                             * Named
                             * Offset
-                                -> Sum(Items -> Size(Type.Named))
+                                -> Sum(Items -> Size(Catalog * Type.Named))
                                 -> Offset
                         )
                 }
@@ -3291,18 +3462,32 @@ Bindings * Gathered * Named => Looked {
     )
 }
 
-Bindings * Gathered * Items * Origin * Types => Matched {
+Bindings * Catalog * Gathered * Items * Origin * Types => Matched {
     Bindings -> At(Gathered) -> (
         * None { None() }
         * Some<Binding> {
             Items
-                -> Origin(Binding.Named)
+                -> Origin(Catalog * Binding.Named)
                 -> Eq(Origin)
-                -> Or(Items -> Origin(Binding.Named) -> Eq("Byte") -> And(Origin -> Eq("Int")))
+                -> Or(
+                    Items
+                        -> Origin(Catalog * Binding.Named)
+                        -> Eq("Byte")
+                        -> And(Origin -> Eq("Int"))
+                )
                 -> And(Types -> Claimed(Gathered(1) * Binding.Named) -> Not)
-                -> And(Items -> Injects(Binding.Named * Origin -> Sought) -> Not) -> (
+                -> And(Items -> Injects(Catalog * Binding.Named * Origin -> Sought) -> Not) -> (
                 * False {
-                    Bindings -> Matched(Gathered -> Sum(1) -> Gathered * Items * Origin * Types)
+                    Bindings
+                        -> Matched(
+                            Catalog
+                            * Gathered
+                                -> Sum(1)
+                                -> Gathered
+                            * Items
+                            * Origin
+                            * Types
+                        )
                 }
                 * True { Binding -> Some }
             )
@@ -3357,7 +3542,10 @@ Arity * Catalog * Handed * Items * Named * Sought => Nearest {
             * True() -> Strict
         ) -> (
         * None {
-            Items -> Bared(Named) -> Eq("") -> Or(Items -> Injects(Named * Sought)) -> (
+            Items
+                -> Bared(Catalog * Named)
+                -> Eq("")
+                -> Or(Items -> Injects(Catalog * Named * Sought)) -> (
                 * False {
                     Items
                         -> Nearest(
@@ -3365,7 +3553,7 @@ Arity * Catalog * Handed * Items * Named * Sought => Nearest {
                             * Catalog
                             * Handed
                             * Items
-                                -> Bared(Named)
+                                -> Bared(Catalog * Named)
                                 -> Named
                             * Sought
                         )
@@ -3404,20 +3592,20 @@ Expr * Scope => Operated {
     )
 }
 
-Items * Named * Op => Optioned {
-    Op.Named -> Eq("Option") -> And(Items -> Element(Named) -> Ne("")) -> (
+Catalog * Items * Named * Op => Optioned {
+    Op.Named -> Eq("Option") -> And(Items -> Element(Catalog * Named) -> Ne("")) -> (
         * False { Op.Named -> Optioned }
-        * True { Optioned(`Option<{Items -> Element(Named)}>`) }
+        * True { Optioned(`Option<{Items -> Element(Catalog * Named)}>`) }
     )
 }
 
-Items * Named => Origin {
+Catalog * Items * Named => Origin {
     Named -> Stem -> (
         * "List" { "List" }
         * "Option" { "Option" }
         * "Result" { "Result" }
         * String {
-            Items -> Declared(Named) -> (
+            Items -> Declared(Catalog * Named) -> (
                 * None { Named -> String }
                 * Some<Typedef> {
                     Typedef.Shape -> (
@@ -3430,7 +3618,7 @@ Items * Named => Origin {
                                         * Some<Type> {
                                             Type.Exponent -> Eq(1) -> (
                                                 * False { Named -> String }
-                                                * True { Items -> Origin(Type.Named) }
+                                                * True { Items -> Origin(Catalog * Type.Named) }
                                             )
                                         }
                                     )
@@ -3455,13 +3643,13 @@ Scope * Typedef => Owned {
     )
 }
 
-Items * Named * Seating => Owner {
+Catalog * Items * Named * Seating => Owner {
     Seating -> First -> (
         * None {
             Named -> (
-                * "Err" { Items -> Declared(Named("Result")) }
-                * "None" { Items -> Declared(Named("Option")) }
-                * "Ok" { Items -> Declared(Named("Result")) }
+                * "Err" { Items -> Declared(Catalog * Named("Result")) }
+                * "None" { Items -> Declared(Catalog * Named("Option")) }
+                * "Ok" { Items -> Declared(Catalog * Named("Result")) }
                 * String { None() }
             )
         }
@@ -3470,17 +3658,28 @@ Items * Named * Seating => Owner {
                 * None { None() }
                 * Some<Item> {
                     Item -> (
-                        * Arrow { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
-                        * Import { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
-                        * Signature { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                        * Arrow { Items -> Owner(Catalog * Named * Seating -> Skip(1) -> Seating) }
+                        * Import { Items -> Owner(Catalog * Named * Seating -> Skip(1) -> Seating) }
+                        * Signature {
+                            Items -> Owner(Catalog * Named * Seating -> Skip(1) -> Seating)
+                        }
                         * Typedef {
                             Typedef.Shape -> (
-                                * Factors { Items -> Owner(Named * Seating -> Skip(1) -> Seating) }
+                                * Factors {
+                                    Items -> Owner(Catalog * Named * Seating -> Skip(1) -> Seating)
+                                }
                                 * Variants {
                                     Variants -> Tag(Gathered(1) * Named) -> Lt(0) -> (
                                         * False { Typedef -> Some }
                                         * True {
-                                            Items -> Owner(Named * Seating -> Skip(1) -> Seating)
+                                            Items
+                                                -> Owner(
+                                                    Catalog
+                                                    * Named
+                                                    * Seating
+                                                        -> Skip(1)
+                                                        -> Seating
+                                                )
                                         }
                                     )
                                 }
@@ -3490,13 +3689,6 @@ Items * Named * Seating => Owner {
                 }
             )
         }
-    )
-}
-
-Scope * Type => Payload {
-    Type.Named -> (
-        * "Err" { Scope -> Erring -> String -> Payload }
-        * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
     )
 }
 
@@ -3510,10 +3702,18 @@ Written = Code
 
 Yields = Named
 
-Bindings * Items * Named * Types => Picked {
+Scope * Type => Payload {
+    Type.Named -> (
+        * "Err" { Scope -> Erring -> String -> Payload }
+        * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
+    )
+}
+
+Bindings * Catalog * Items * Named * Types => Picked {
     Bindings -> Looked(Gathered(1) * Named) -> (
         * None {
-            Bindings -> Matched(Gathered(1) * Items * Items -> Origin(Named) * Types) -> (
+            Bindings
+                -> Matched(Catalog * Gathered(1) * Items * Items -> Origin(Catalog * Named) * Types) -> (
                 * None { None() }
                 * Some<Binding> { Binding -> Some }
             )
@@ -3525,7 +3725,8 @@ Bindings * Items * Named * Types => Picked {
 Code * Named * Scope * Steps => Raising {
     Scope.Items
         -> Loaded(
-            Scope.Params
+            Scope.Catalog
+            * Scope.Params
                 -> Sum(Scope.Locals -> Length)
                 -> Local
             * Named
@@ -3568,7 +3769,8 @@ Code * Named * Scope * Steps => Raising {
                 -> Joined(
                     Scope.Items
                         -> Loaded(
-                            Scope.Params
+                            Scope.Catalog
+                            * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
                             * Named
@@ -3586,15 +3788,15 @@ Code * Named * Scope * Steps => Raising {
     )
 }
 
-Items * Named * Sought => Reaches {
+Catalog * Items * Named * Sought => Reaches {
     Named
         -> String
         -> Eq(Sought)
         -> Or(Named -> String -> Eq("Byte") -> And(Sought -> String -> Eq("Int"))) -> (
         * False {
-            Items -> Injects(Named * Sought) -> (
+            Items -> Injects(Catalog * Named * Sought) -> (
                 * False {
-                    Items -> Declared(Named) -> (
+                    Items -> Declared(Catalog * Named) -> (
                         * None { False() }
                         * Some<Typedef> {
                             Typedef.Shape -> (
@@ -3605,7 +3807,7 @@ Items * Named * Sought => Reaches {
                                             Factors -> First -> (
                                                 * None { False() }
                                                 * Some<Type> {
-                                                    Items -> Reaches(Type.Named * Sought)
+                                                    Items -> Reaches(Catalog * Type.Named * Sought)
                                                 }
                                             )
                                         }
@@ -3748,7 +3950,7 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
                                 -> Sum(1)
                                 -> Gathered
                             * Lowered.Locals
-                                -> Joined(Scope.Items -> Valtypes(Lowered.Named))
+                                -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Lowered.Named))
                                 -> Locals
                             * Scope
                         )
@@ -3838,42 +4040,33 @@ Scope => Situated {
         -> Situated
 }
 
-Items * Named => Size {
-    Items -> Valtypes(Named) -> First -> (
+Catalog * Items * Named => Size {
+    Items -> Valtypes(Catalog * Named) -> First -> (
         * None { 0 }
         * Some<Int> {
             Int -> Lt(127) -> (
-                * False { Items -> Valtypes(Named) -> Length -> Product(4) }
+                * False { Items -> Valtypes(Catalog * Named) -> Length -> Product(4) }
                 * True { 8 }
             )
         }
     )
 }
 
-Factors * Gathered * Items => Size {
-    Factors -> At(Gathered) -> (
-        * None { 0 }
-        * Some<Type> {
-            Items
-                -> Size(Type.Named)
-                -> Sum(Factors -> Size(Gathered -> Sum(1) -> Gathered * Items))
-        }
-    )
-}
-
-Bindings * Gathered * Items * Local => Slotted {
+Bindings * Catalog * Gathered * Items * Local => Slotted {
     Bindings -> At(Gathered) -> (
         * None { List() }
         * Some<Binding> {
             Binding
-                -> Written(Items * Local * Gathered -> Product(8) -> Offset)
-                -> Joined(Bindings -> Slotted(Gathered -> Sum(1) -> Gathered * Items * Local))
+                -> Written(Catalog * Items * Local * Gathered -> Product(8) -> Offset)
+                -> Joined(
+                    Bindings -> Slotted(Catalog * Gathered -> Sum(1) -> Gathered * Items * Local)
+                )
         }
     )
 }
 
-Items * Named => Sorting {
-    Items -> Rooted(Items -> Element(Named) -> Named) -> (
+Catalog * Items * Named => Sorting {
+    Items -> Rooted(Catalog * Items -> Element(Catalog * Named) -> Named) -> (
         * "Float" { List(1) }
         * "String" { List(2) }
         * String { List(0) }
@@ -3935,7 +4128,7 @@ Converter => Stepped {
 Code * Named * Scope => Stored {
     Code
         -> Joined(
-            Scope.Items -> Valtypes(Named) -> Length -> (
+            Scope.Items -> Valtypes(Scope.Catalog * Named) -> Length -> (
                 * 0 => Code { List() }
                 * 1 => Code {
                     List(33) -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
@@ -3975,11 +4168,12 @@ Arms * Gathered * Local * Lowerings * Scope * Variants => Switched {
                                         -> Sleb
                                 )
                                 -> Joined(List(70 * 4))
-                                -> Joined(Scope.Items -> Blocktype(Lowered.Named))
+                                -> Joined(Scope.Items -> Blocktype(Scope.Catalog * Lowered.Named))
                                 -> Joined(
                                     Scope.Items
                                         -> Loaded(
-                                            Local
+                                            Scope.Catalog
+                                            * Local
                                             * Offset(8)
                                             * Arm.Patterns
                                                 -> Carried
@@ -3989,7 +4183,8 @@ Arms * Gathered * Local * Lowerings * Scope * Variants => Switched {
                                 -> Joined(
                                     Scope.Items
                                         -> Kept(
-                                            Scope.Params
+                                            Scope.Catalog
+                                            * Scope.Params
                                                 -> Sum(Scope.Locals -> Length)
                                                 -> Local
                                             * Arm.Patterns
@@ -4023,11 +4218,19 @@ Arms * Gathered * Local * Lowerings * Scope * Variants => Switched {
                         }
                         * True {
                             Scope.Items
-                                -> Loaded(Local * Offset(8) * Arm.Patterns -> Carried -> Named)
+                                -> Loaded(
+                                    Scope.Catalog
+                                    * Local
+                                    * Offset(8)
+                                    * Arm.Patterns
+                                        -> Carried
+                                        -> Named
+                                )
                                 -> Joined(
                                     Scope.Items
                                         -> Kept(
-                                            Scope.Params
+                                            Scope.Catalog
+                                            * Scope.Params
                                                 -> Sum(Scope.Locals -> Length)
                                                 -> Local
                                             * Arm.Patterns
@@ -4164,7 +4367,7 @@ Code * Named * Scope => Tried {
             )
         }
         * String {
-            Scope.Items -> Choices(Named) -> (
+            Scope.Items -> Choices(Scope.Catalog * Named) -> (
                 * None { Failure(`a ? on {Named}, which is not a union`) -> Compiled }
                 * Some<Variants> { Variants -> Members -> Leaving(Code * Named * Scope) }
             )
@@ -4198,7 +4401,15 @@ Arms * Gathered * Scope => Unioned {
                         -> Scope(
                             Scope.Items
                             * Scope.Locals
-                                -> Joined(Scope.Items -> Valtypes(Arm.Patterns -> Carried -> Named))
+                                -> Joined(
+                                    Scope.Items
+                                        -> Valtypes(
+                                            Scope.Catalog
+                                            * Arm.Patterns
+                                                -> Carried
+                                                -> Named
+                                        )
+                                )
                                 -> Locals
                             * Scope.Params
                             * Scope.Catalog
@@ -4232,8 +4443,8 @@ Arms * Gathered * Scope => Unioned {
     )
 }
 
-Field * Items * Named => Unwrapped {
-    Items -> Declared(Named) -> (
+Catalog * Field * Items * Named => Unwrapped {
+    Items -> Declared(Catalog * Named) -> (
         * None { False() }
         * Some<Typedef> {
             Typedef.Shape -> (
@@ -4247,7 +4458,7 @@ Field * Items * Named => Unwrapped {
                                 * Some<Type> => Bool {
                                     Type.Named
                                         -> Eq(Field -> String)
-                                        -> Or(Items -> Unwrapped(Field * Type.Named))
+                                        -> Or(Items -> Unwrapped(Catalog * Field * Type.Named))
                                 }
                             )
                         )
@@ -4258,8 +4469,8 @@ Field * Items * Named => Unwrapped {
     )
 }
 
-Items * Named => Valtypes {
-    Items -> Rooted(Named) -> (
+Catalog * Items * Named => Valtypes {
+    Items -> Rooted(Catalog * Named) -> (
         * "Bool" { List(127) }
         * "Byte" { List(126) }
         * "Float" { List(124) }
@@ -4277,14 +4488,14 @@ Code * Named * Scope * Type => Wrapped {
         -> Joined(
             Scope.Params
                 -> Sum(Scope.Locals -> Length)
-                -> Sum(Scope.Items -> Valtypes(Named) -> Length)
+                -> Sum(Scope.Items -> Valtypes(Scope.Catalog * Named) -> Length)
                 -> Leb
         )
         -> Joined(List(32))
         -> Joined(
             Scope.Params
                 -> Sum(Scope.Locals -> Length)
-                -> Sum(Scope.Items -> Valtypes(Named) -> Length)
+                -> Sum(Scope.Items -> Valtypes(Scope.Catalog * Named) -> Length)
                 -> Leb
         )
         -> Joined(
@@ -4299,10 +4510,11 @@ Code * Named * Scope * Type => Wrapped {
                 -> Local
                 -> Binding(Named)
                 -> Written(
-                    Scope.Items
+                    Scope.Catalog
+                    * Scope.Items
                     * Scope.Params
                         -> Sum(Scope.Locals -> Length)
-                        -> Sum(Scope.Items -> Valtypes(Named) -> Length)
+                        -> Sum(Scope.Items -> Valtypes(Scope.Catalog * Named) -> Length)
                         -> Local
                     * Offset(8)
                 )
@@ -4311,13 +4523,13 @@ Code * Named * Scope * Type => Wrapped {
         -> Joined(
             Scope.Params
                 -> Sum(Scope.Locals -> Length)
-                -> Sum(Scope.Items -> Valtypes(Named) -> Length)
+                -> Sum(Scope.Items -> Valtypes(Scope.Catalog * Named) -> Length)
                 -> Leb
         )
         -> Code
         -> Lowered(
             Scope.Locals
-                -> Joined(Scope.Items -> Valtypes(Named))
+                -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
                 -> Joined(List(127))
                 -> Locals
             * Type.Named -> Eq("Some") -> (
@@ -4328,13 +4540,13 @@ Code * Named * Scope * Type => Wrapped {
         -> Compiled
 }
 
-Binding * Items * Local * Offset => Written {
-    Items -> Valtypes(Binding.Named) -> First -> (
+Binding * Catalog * Items * Local * Offset => Written {
+    Items -> Valtypes(Catalog * Binding.Named) -> First -> (
         * None { List() }
         * Some<Int> {
             Int -> Lt(127) -> (
                 * False {
-                    Items -> Valtypes(Binding.Named) -> Length -> Eq(1) -> (
+                    Items -> Valtypes(Catalog * Binding.Named) -> Length -> Eq(1) -> (
                         * False {
                             List(32)
                                 -> Joined(Local -> Leb)

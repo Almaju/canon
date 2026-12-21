@@ -27,12 +27,37 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// A fresh project holding one CLI entry with the given body.
+/// The entry's inputs: the capabilities its body names.
+fn entry_inputs(body: &str) -> String {
+    let caps: Vec<&str> = [
+        "Client",
+        "Environment",
+        "Exit",
+        "MonotonicClock",
+        "Random",
+        "Stderr",
+        "Stdin",
+        "Stdout",
+        "SystemClock",
+    ]
+    .into_iter()
+    .filter(|c| body.contains(c))
+    .collect();
+    match caps.is_empty() {
+        true => "Unit".to_string(),
+        false => caps.join(" * "),
+    }
+}
+
 fn project(name: &str, imports: &str, body: &str) -> PathBuf {
     let dir = scratch(name);
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(
         dir.join("src/main.can"),
-        format!("{imports}Unit => Run {{\n{body}    Ok()\n}}\n"),
+        format!(
+            "{imports}{} => Run {{\n{body}    Ok()\n}}\n",
+            entry_inputs(body)
+        ),
     )
     .expect("write entry");
     dir
@@ -106,8 +131,8 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
-        "Base64 * Compiled <- sandbox.canon.sandbox.command\n\n",
-        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> Print }\n        * Ok<Compiled> => Unit { \"compiled\" -> Print }\n    )\n",
+        "Stdout <- canon.wasi.cli.stdout\nBase64 * Compiled <- sandbox.canon.sandbox.command\n\n",
+        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> Print(Stdout) }\n        * Ok<Compiled> => Unit { \"compiled\" -> Print(Stdout) }\n    )\n",
     );
 
     let before = canon(&["check", "."], &dir);
@@ -172,7 +197,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nUnit => Run {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -194,6 +219,45 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     );
 
     let run = canon(&["run", "."], &project);
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
+}
+
+/// A checkout set to write CRLF (Git for Windows' default) still fetches
+/// the sources as committed, so they read as canonically formatted.
+#[test]
+fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
+    let dir = scratch("crlf");
+    let source = format!("{}@v1.2.0", upstream(&dir).display());
+    let project = dir.join("app");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(
+        project.join("src/main.can"),
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+    )
+    .unwrap();
+    let config = dir.join("gitconfig");
+    fs::write(&config, "[core]\n\tautocrlf = true\n").unwrap();
+    let crlf = |args: &[&str]| {
+        let mut command = Command::new(canon_bin());
+        command
+            .args(args)
+            .env("CANON_INSTALL", dir.join(".canon"))
+            .env("GIT_CONFIG_GLOBAL", &config)
+            .current_dir(&project);
+        command.output().expect("run canon")
+    };
+    let add = crlf(&["add", &source]);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    let run = crlf(&["run", "."]);
     assert!(
         run.status.success(),
         "{}",
@@ -239,7 +303,7 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Greeting <- greet\n\nUnit => Run {\n    Greeting(\"hello\") -> Print\n    Ok()\n}\n",
+        "Greeting <- greet\n\nStdout => Run {\n    Greeting(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -300,7 +364,7 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nUnit => Run {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -492,10 +556,10 @@ Open => Result<Notes, Error> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     Open("notes")?
         -> Notes?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

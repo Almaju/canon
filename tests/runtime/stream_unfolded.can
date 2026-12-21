@@ -10,7 +10,7 @@ Split = Head * Rest
 
 Step = Counter * Line
 
-Unit => Run {
+Stdout => Run {
     Counter(1)
         -> Unfolded(
             (Counter) => Option<Step> {
@@ -21,7 +21,7 @@ Unit => Run {
             }
         )
         -> String
-        -> Print
+        -> Print(Stdout)
     Counter(1)
         -> Unfolded(
             (Counter) => Option<Step> {
@@ -32,7 +32,7 @@ Unit => Run {
         )
         -> Take(5)
         -> String
-        -> Print
+        -> Print(Stdout)
     Rest("abc")
         -> Unfolded(
             (Rest) => Option<Split> {
@@ -50,6 +50,6 @@ Unit => Run {
         )
         -> Mapped((Head) => Line { Line(`[{Head}]`) })
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

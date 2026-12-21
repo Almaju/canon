@@ -10,8 +10,8 @@ Int => Line {
     `n={Int} n+1={Int -> Sum(1)} {{braces}} tick=\` end`
 }
 
-Unit => Run {
-    Greeting("world") -> Print
-    Line(41) -> Print
+Stdout => Run {
+    Greeting("world") -> Print(Stdout)
+    Line(41) -> Print(Stdout)
     Ok()
 }

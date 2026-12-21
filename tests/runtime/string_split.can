@@ -1,38 +1,38 @@
-Unit => Run {
+Stdout => Run {
     "a,b,,c"
         -> Split(Separator(","))
         -> Length
-        -> Print
+        -> Print(Stdout)
     "a,b,,c" -> Split(Separator(",")) -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     "a,b,,c" -> Split(Separator(",")) -> At(3) -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Length -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Length -> Print(Stdout) }
     )
     "one::two::three" -> Split(Separator("::")) -> Reverse -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     "solo"
         -> Split(Separator(","))
         -> Length
-        -> Print
+        -> Print(Stdout)
     ""
         -> Split(Separator(","))
         -> Length
-        -> Print
+        -> Print(Stdout)
     "x"
         -> Split(Separator(""))
         -> Length
-        -> Print
+        -> Print(Stdout)
     Lines("first\nsecond\n")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Lines("first\nsecond\n") -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

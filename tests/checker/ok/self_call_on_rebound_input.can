@@ -7,9 +7,9 @@ Int => Steps {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Steps(5)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

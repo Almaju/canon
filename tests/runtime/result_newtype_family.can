@@ -12,12 +12,12 @@ Name => Shown {
     "Alice"
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("hi")
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Name("Alice")
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

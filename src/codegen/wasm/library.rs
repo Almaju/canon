@@ -383,6 +383,9 @@ impl Shapes<'_> {
         }
         input_types.extend(func.params.iter().map(|p| p.ty.clone()));
         let mut inputs = Vec::new();
+        // A capability carries nothing: the host fulfils the interface
+        // it names, so the export takes no input for it.
+        input_types.retain(|ty| !self.is_unit(ty));
         for ty in input_types {
             let Some(name) = named_type_name(&ty).and_then(|n| wit_name(&n)) else {
                 return why("an input is no named type".to_string());

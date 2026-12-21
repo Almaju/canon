@@ -1,11 +1,11 @@
-Unit => Run {
+Stdout => Run {
     Int("5") -> (
-        * Err<MalformedInt> => Unit { "bad" -> Print }
-        * Ok<Int> => Unit { "parsed" -> Print }
+        * Err<MalformedInt> => Unit { "bad" -> Print(Stdout) }
+        * Ok<Int> => Unit { "parsed" -> Print(Stdout) }
     )
     "a" -> Ge("b") -> (
-        * False => Unit { "lt" -> Print }
-        * True => Unit { "ge" -> Print }
+        * False => Unit { "lt" -> Print(Stdout) }
+        * True => Unit { "ge" -> Print(Stdout) }
     )
     Ok()
 }

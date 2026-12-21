@@ -43,15 +43,15 @@ Pair => Second {
     Pair -> At(2)
 }
 
-Unit => Run {
+Stdout => Run {
     Counted(5) -> Pair -> Second -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
-    Halved(5.0) -> Print
+    Halved(5.0) -> Print(Stdout)
     True()
         -> Kept
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

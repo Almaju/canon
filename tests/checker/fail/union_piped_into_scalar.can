@@ -4,12 +4,12 @@ Nil = Unit
 
 Texts = Cons + Nil
 
-Unit => Run {
-    "before" -> Print
+Stdout => Run {
+    "before" -> Print(Stdout)
     Nil()
         -> Texts
         -> String
-        -> Print
-    "after" -> Print
+        -> Print(Stdout)
+    "after" -> Print(Stdout)
     Ok()
 }

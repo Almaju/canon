@@ -1,7 +1,9 @@
 package canon:sandbox@0.1.0;
 
 interface command {
+  type arguments = string;
   type base64 = string;
+  type function = string;
 
   record output {
     exit-code: s32,
@@ -10,6 +12,7 @@ interface command {
 
   resource component {
     compiled: static func(wasm: base64) -> result<component, string>;
+    called: func(function: function, arguments: arguments) -> result<string, string>;
     ran: func(args: list<string>) -> result<output, string>;
   }
 }

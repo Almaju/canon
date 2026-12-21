@@ -9,9 +9,9 @@ Label => Shown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Label("x")
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

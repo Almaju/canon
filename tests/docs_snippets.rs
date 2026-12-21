@@ -169,7 +169,7 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
                 snippet.page, snippet.line
             ));
         }
-        if !snippet.body.contains("Unit => Run") {
+        if !snippet.body.contains("=> Run {") {
             return None;
         }
         let run = Command::new(canon)

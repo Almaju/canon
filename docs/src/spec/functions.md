@@ -168,6 +168,8 @@ arguments its others:
 ```canon
 Keep<T> = (T) => Bool
 
+Shown = Unit
+
 Threshold = Int
 
 <T>(Keep<T> * List<T>) => List<T> {
@@ -183,11 +185,15 @@ Threshold = Int
         )
 }
 
-Threshold => Run {
+Threshold * Stdout => Shown {
     List(1 * 5 * 3 * 8)
         -> Keep((Int) => Bool { Int -> Gt(Threshold) })
         -> Length
-        -> Print
+        -> Print(Stdout)
+}
+
+Stdout => Run {
+    Threshold(2) -> Shown(Stdout)
     Ok()
 }
 ```
@@ -222,23 +228,34 @@ A module becomes a runnable program when **exactly one** anonymous
 arrow returns a type matching a known WASI world's primary export.
 Entries have no name -- selection is by signature only, and giving the
 entry a name (a literal `main =` is the classic mistake) is a checker
-error. The CLI entry is `Unit => Run { ... }` (`Run =
-Result<Unit, String>`, from `canon`) -- no arguments in, mirroring the
-HTTP entry's `Request => Response { ... }` in anonymity:
+error. The CLI entry is the one arrow returning `Run` (`Run =
+Result<Unit, String>`, from `canon`); its inputs are the
+[capabilities](./effects-and-async.md#capabilities) it receives, and
+nothing else (`Unit => Run` when it reaches no host interface):
+
+```canon
+Environment * Stdout => Run {
+    Environment
+        -> Args
+        -> Length
+        -> Print(Stdout)
+    Ok()
+}
+```
 
 | Signature | World | Export |
 |---|---|---|
-| `Unit => Run` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Unit => Run`, `Stdout * … => Run` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request => Response`, `Request => Result<Response, _>` | `wasi:http/service` | `wasi:http/handler.handle` |
 
 The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
-and returns a `result`, which `Run` spells under the export's name. A body ends `Ok()`; an
-`Err` it ends on -- or that a `?` lets out -- writes its message to stderr and
-the process exits 1. The argument vector is
-fetched, not passed -- `Args()` (`= List<String>`, from `canon`, bound from
-`wasi:cli/environment#get-arguments`) reads `argv` from any body -- and
-an exact exit code is the hard `Exited(n)`
-(`wasi:cli/exit#exit-with-code`) escape hatch.
+and returns a `result`, which `Run` spells under the export's name; the
+capabilities carry no value, so the export stays argument-free. A body
+ends `Ok()`; an `Err` it ends on -- or that a `?` lets out -- writes its
+message to stderr and the process exits 1. The argument vector is
+`Environment -> Args` (`= List<String>`, from `canon`, bound from
+`wasi:cli/environment#get-arguments`), and an exact exit code is the
+hard `Exit -> Exited(n)` (`wasi:cli/exit#exit-with-code`) escape hatch.
 
 A third world -- the browser [web target](../reference/web-target.md) -- is
 selected by a **triple of anonymous, type-selected constructors**:
@@ -252,7 +269,8 @@ JS host rather than a component.
 Rules the compiler enforces:
 
 - Two arrows returning a world type: compile error (ambiguous
-  entry). **Helpers must return ordinary data**, never `Response`.
+  entry). **Helpers must return ordinary data**, never `Run` or
+  `Response`.
 - Mixed worlds in one module: compile error; a component exports
   exactly one world.
 - Zero matches: the module is a library, usable by reference from

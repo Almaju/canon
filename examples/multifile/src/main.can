@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     Greeter("hi")
         -> Shout
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

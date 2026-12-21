@@ -79,13 +79,13 @@ Calls * Index * Toured => Live {
     )
 }
 
-Assembly * Items => Pruned {
+Assembly * Catalog * Items => Pruned {
     Assembly.Bodies
         -> Skip(1)
         -> Bodies
         -> List((Code) => Callees { Code -> Callees })
         -> Calls
-        -> Covered(Items -> Roots(Gathered(1) * Index(51)) * Assembly.Laments)
+        -> Covered(Items -> Roots(Catalog * Gathered(1) * Index(51)) * Assembly.Laments)
         -> Live
         -> Audited(Assembly * Gathered(1))
         -> Pruned
@@ -98,33 +98,29 @@ Assembly * Items => Pruned {
     )
 }
 
-Gathered * Index * Items => Roots {
+Catalog * Gathered * Index * Items => Roots {
     Items -> At(Gathered) -> (
         * None { List() }
         * Some<Item> {
             Item -> (
                 * Arrow {
                     Arrow.Parameters -> Length -> Eq(0) -> (
-                        * False { Items -> Roots(Gathered -> Sum(1) -> Gathered * Index) }
+                        * False { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
                         * True {
                             Arrow.Type.Named
                                 -> Eq("Answer")
-                                -> Or(
-                                    Arrow.Type.Named
-                                        -> Eq("Run")
-                                        -> And(Arrow.Inputs -> Arity -> Eq(0))
-                                )
+                                -> Or(Arrow.Type.Named -> Eq("Run"))
                                 -> Or(Arrow -> Handles)
-                                -> Or(Arrow -> Role(Items -> Modeled) -> Gt(0)) -> (
+                                -> Or(Arrow -> Role(Items -> Modeled(Catalog)) -> Gt(0)) -> (
                                 * False => Roots { List() }
                                 * True => Roots { List(Index -> Int) }
-                            ) -> Joined(Items -> Roots(Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index))
+                            ) -> Joined(Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index))
                         }
                     )
                 }
-                * Import { Items -> Roots(Gathered -> Sum(1) -> Gathered * Index) }
-                * Signature { Items -> Roots(Gathered -> Sum(1) -> Gathered * Index) }
-                * Typedef { Items -> Roots(Gathered -> Sum(1) -> Gathered * Index) }
+                * Import { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
+                * Signature { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
+                * Typedef { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
             )
         }
     )

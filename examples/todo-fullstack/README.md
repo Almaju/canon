@@ -9,7 +9,8 @@ example: no bundler, no npm, no serialization framework; the shared
 canon run examples/todo-fullstack
 ```
 
-Open <http://127.0.0.1:8080>: add todos through the form, toggle and
+A window opens (`--addr 127.0.0.1:8080` serves it to a browser instead):
+add todos through the form, toggle and
 remove them, clear the completed ones, filter them with **All · Active · Done**
 (the address follows: `/`, `/actives`, `/faites`, Back and Forward
 included, with no reload), then press **“Load todos from
@@ -22,10 +23,10 @@ The directory is a **fullstack package** by shape: `src/web.can`
 declares the Elm triple and `src/server.can` declares
 `Request => Response` — the names are just descriptive, entry files
 are discovered by the world-shaped declarations they contain. `canon
-run` compiles both and serves them from one process — the web bundle
+run` compiles both and runs them in one process — the web bundle
 owns `/`, `/index.html`, `/canon-web.js`, and the app's `.wasm`; every
 other request dispatches to the server component. `canon build` writes
-both artifacts into `build/`.
+both artifacts into `build/`, with the desktop app that runs them.
 
 ## Layout
 

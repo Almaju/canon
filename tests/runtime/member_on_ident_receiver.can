@@ -12,9 +12,9 @@ Age => Wrapped {
     `{Age -> AgeText}!`
 }
 
-Unit => Run {
+Stdout => Run {
     Age(7)
         -> Wrapped
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

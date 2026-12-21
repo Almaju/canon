@@ -30,7 +30,7 @@ Tokens => Counted {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Nil()
         -> Tokens
         -> Cons(Text("b") -> Number -> Token -> Head)
@@ -39,6 +39,6 @@ Unit => Run {
         -> Tokens
         -> Counted
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

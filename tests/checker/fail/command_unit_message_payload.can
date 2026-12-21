@@ -6,10 +6,10 @@ Box * Reset => Box {
     Box(0)
 }
 
-Unit => Run {
+Stdout => Run {
     Box(1)
         -> Reset(2)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

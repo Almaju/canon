@@ -91,60 +91,60 @@ SomeAgainst<T> = Actual<T> * Expected<Option<T>>
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Int("12")
         -> Actual
         -> Equation(Ok(12) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Int("12")
         -> Actual
         -> Equation(Ok(13) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Some(1)
         -> Actual
         -> Equation(Some(1) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Some(1)
         -> Actual
         -> Equation(Some(2) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     List(1 * 2)
         -> Actual
         -> Equation(List(1 * 2) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     List(1 * 2)
         -> Actual
         -> Equation(List(1 * 3) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Int("x")
         -> Actual
         -> Equation(MalformedInt("invalid integer") -> Err -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Int("x")
         -> Actual
         -> Equation(Ok(1) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     List(Some(1) * None())
         -> Actual
         -> Equation(List(Some(1) * None()) -> Expected)
         -> Holds
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

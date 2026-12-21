@@ -9,10 +9,10 @@ Matches = Bool
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Some(1)
         -> Matches(None() -> Expected)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

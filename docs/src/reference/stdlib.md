@@ -24,22 +24,29 @@ it. This page is the prose the generator has no way to write.
 ## Clocks and Randomness
 
 ```canon
-Unit => Run {
-    Mark() -> Print
-    Random() -> Print
-    Now() -> Print
-    Slept(1000000)
+MonotonicClock * Random * Stdout * SystemClock => Run {
+    MonotonicClock
+        -> Mark
+        -> Print(Stdout)
+    Random
+        -> GetRandomU64
+        -> Print(Stdout)
+    SystemClock
+        -> Unix
+        -> Now
+        -> Print(Stdout)
+    MonotonicClock -> Slept(1000000)
     Ok()
 }
 ```
 
-`Mark()` reads the monotonic clock (nanoseconds, an `Int` newtype, so
+`MonotonicClock -> Mark` reads the monotonic clock (nanoseconds, an `Int` newtype, so
 arithmetic and comparison work directly — the name is the WASI
-interface's own `mark` type). `Random()` draws from the WASI CSPRNG.
-`Now()` is the RFC 3339 wall-clock time, formatted by a calendar
-conversion written in pure Canon — the host provides only the `Unix()`
-clock reading. `Slept(nanoseconds)` waits on the monotonic clock; it is
-asynchronous at the boundary, so `Slept(1) -> Parallel(Slept(2))` and
+interface's own `mark` type). `Random -> GetRandomU64` draws from the WASI CSPRNG.
+`SystemClock -> Unix -> Now` is the RFC 3339 wall-clock time, formatted by a calendar
+conversion written in pure Canon — the host provides only the `SystemClock -> Unix`
+clock reading. `MonotonicClock -> Slept(nanoseconds)` waits on the monotonic clock; it is
+asynchronous at the boundary, so `MonotonicClock -> Slept(1) -> Parallel(MonotonicClock -> Slept(2))` and
 `-> Race(…)` compose it like any other future.
 
 ## Dates: `Date`, `Weekday`, `Hour`, `Minute`, `Second`
@@ -51,23 +58,26 @@ Civil => Ymd {
     `{Civil.Year -> String}/{Civil.Month -> String}/{Civil.Day -> String}`
 }
 
-Unit => Run {
-    Unix()
+Stdout * SystemClock => Run {
+    SystemClock
+        -> Unix
         -> Date
         -> Ymd
-        -> Print
-    Unix()
+        -> Print(Stdout)
+    SystemClock
+        -> Unix
         -> Weekday
-        -> Print
-    Unix()
+        -> Print(Stdout)
+    SystemClock
+        -> Unix
         -> Hour
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
 
 `unix -> Date` converts a Unix reading to a `Civil = Day * Month * Year`
-product (proleptic Gregorian, the same pure-Canon conversion `Now()`
+product (proleptic Gregorian, the same pure-Canon conversion `SystemClock -> Unix -> Now`
 formats with); declare a `Civil` receiver to read the parts back as
 fields. `Weekday` is ISO — Monday is `1`, Sunday is `7`. `Hour` /
 `Minute` / `Second` are the wall-clock time of day, in UTC like
@@ -76,10 +86,11 @@ everything else here.
 ## Environment: `EnvironmentVariable`
 
 ```canon
-Unit => Run {
-    EnvironmentVariable("HOME")
+Environment * Stdout => Run {
+    Environment
+        -> EnvironmentVariable("HOME")
         -> Required("HOME is not set")?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -90,21 +101,22 @@ is unset, read from `wasi:cli/environment`'s `get-environment`.
 ## Standard input: `Stdin`
 
 ```canon
-Unit => Run {
-    Stdin()?
+Stdin * Stdout => Run {
+    Stdin
+        -> Read?
         -> String
         -> Lines
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
 
-`Stdin()` is standard input as a `Stream<String>` (`Stdin =
+`Stdin -> Read` is standard input as a `Stream<String>` (`Stdin =
 Stream<String>`), the `wasi:cli/stdin` stream pulled a chunk at a
-time. `-> String` drains it to its end, so a filter is `Stdin()? ->
+time. `-> String` drains it to its end, so a filter is `Stdin -> Read? ->
 String -> Lines -> …`; `-> First`, `-> Folded`, `-> Mapped` and
-`-> Take` work on the chunks as they arrive, and `-> Printed?` writes
+`-> Take` work on the chunks as they arrive, and `-> Printed(Stdout)?` writes
 them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 `write-via-stream`) — see
 [Streams](../spec/effects-and-async.md#streams).
@@ -112,14 +124,14 @@ them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 ## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Contents("hello from canon")
         -> Written(Path("/tmp/greeting.txt"))?
         -> Path
         -> File
         -> Read?
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -167,23 +179,23 @@ iteration order is alphabetical by key, whatever the insertion order
 (of course it is).
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Map<String, String>()
         -> Insert(Key("b") * Value("2"))
         -> Insert(Key("a") * Value("1"))
         -> Keys
         -> Json
-        -> Print
+        -> Print(Stdout)
     Map<String, String>() -> Insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "absent" -> Print }
-        * Some<Value> => Unit { Value -> Print }
+        * None => Unit { "absent" -> Print(Stdout) }
+        * Some<Value> => Unit { Value -> Print(Stdout) }
     )
     Set<String>()
         -> Add("b")
         -> Add("a")
         -> Add("b")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -219,10 +231,10 @@ map ASCII case.
 ## Slicing: `From`, `To`
 
 ```canon
-Unit => Run {
+Stdout => Run {
     "canonical"
         -> Substring(From(1) * To(5))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -235,14 +247,14 @@ what lies inside the string, so `Substring` never reads beyond it.
 ## Splitting: `Split`, `Lines`
 
 ```canon
-Unit => Run {
+Stdout => Run {
     "a,b,c"
         -> Split(Separator(","))
         -> Length
-        -> Print
+        -> Print(Stdout)
     Lines("first\nsecond") -> Reverse -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }
@@ -259,7 +271,7 @@ so a split allocates each piece once and copies no text.
 ## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Trimmed("  # title  ") -> (
         * Trimmed => Unit {
             Trimmed
@@ -267,7 +279,7 @@ Unit => Run {
                 -> And(Trimmed -> EndsWith("title"))
                 -> And(Trimmed -> Contains(" "))
                 -> String
-                -> Print
+                -> Print(Stdout)
         }
     )
     Ok()
@@ -283,42 +295,43 @@ newlines at both ends with one `Substring`. All four are pure Canon over
 ## HTTP Client: `Url`, `Fetched`
 
 ```canon
-Unit => Run {
+Client * Stdout => Run {
     Url("https://example.com")?
-        -> Fetched?
-        -> Print
+        -> Fetched(Client)?
+        -> Print(Stdout)
     Body("{\"q\":1}")
         -> Fetched(
-            Method("POST")
+            Client
+            * Method("POST")
             * RequestHeaders("content-type: application/json")
             * Url("https://example.com/search")?
         )?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
 
-`Url(s)` validates (scheme, non-empty host). `url -> Fetched?` is a
-GET; the four-input form takes the `Method`, the `RequestHeaders` as
+`Url(s)` validates (scheme, non-empty host). `url -> Fetched(Client)?` is a
+GET; the five-input form takes the `Method`, the `RequestHeaders` as
 `name: value` lines, and the `Body`. HTTP and HTTPS both work. A 2xx
 answers with the response body; any other status is the `HttpError`
 (`HTTP 404: …`, the body after the colon), and a transport failure is
 `transport error-code NN: …` with the `wasi:http` `error-code` case
 number. The request goes out through `wasi:http/client` — the
 component imports the standard interface and any WASI HTTP host can
-serve it — and the chain waits for the response. A `Request =>
+serve it — and the chain waits for the response. A `Client * Request =>
 Response` handler fetches the same way, so a webhook can call another
 service before it answers.
 
 ## TCP: `Host`, `Port`, `Socket`
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Host("localhost")
         -> Socket(Port(6379))?
         -> Bytes("PING\r\n")?
         -> Received?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -381,13 +394,13 @@ Int => Labeled {
     {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
 }
 
-Unit => Run {
+Stdout => Run {
     Doc("[1, 2, 3]")
         -> Json?
-        -> Print
-    Encoded(42) -> Print
-    {"a":1,"b":[true,false,null]} -> Print
-    Labeled(42) -> Print
+        -> Print(Stdout)
+    Encoded(42) -> Print(Stdout)
+    {"a":1,"b":[true,false,null]} -> Print(Stdout)
+    Labeled(42) -> Print(Stdout)
     Ok()
 }
 ```

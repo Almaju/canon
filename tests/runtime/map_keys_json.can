@@ -1,6 +1,6 @@
 Counts = Map<String, Int>
 
-Unit => Run {
+Stdout => Run {
     Map<String, Int>()
         -> Counts
         -> Insert(Key("dog") * Value(2))
@@ -8,6 +8,6 @@ Unit => Run {
         -> Keys
         -> List((Key<String>) => Json { Key -> Encoded })
         -> Json
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

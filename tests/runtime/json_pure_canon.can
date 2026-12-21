@@ -2,41 +2,41 @@ Doc = String
 
 Shown = Unit
 
-Result => Shown {
+Result * Stdout => Shown {
     Result -> (
-        * Err<MalformedJson> { "FAIL" -> Print }
-        * Ok<Json> { "OK" -> Print }
+        * Err<MalformedJson> { "FAIL" -> Print(Stdout) }
+        * Ok<Json> { "OK" -> Print(Stdout) }
     )
 }
 
-Unit => Run {
-    Json("true") -> Shown
-    Json("false") -> Shown
-    Json("null") -> Shown
-    Json("42") -> Shown
-    Json("-3.14e2") -> Shown
-    Json("\"hello\"") -> Shown
+Stdout => Run {
+    Json("true") -> Shown(Stdout)
+    Json("false") -> Shown(Stdout)
+    Json("null") -> Shown(Stdout)
+    Json("42") -> Shown(Stdout)
+    Json("-3.14e2") -> Shown(Stdout)
+    Json("\"hello\"") -> Shown(Stdout)
     Doc("[1, 2, 3]")
         -> Json
-        -> Shown
+        -> Shown(Stdout)
     Doc("[]")
         -> Json
-        -> Shown
+        -> Shown(Stdout)
     Doc("{}")
         -> Json
-        -> Shown
+        -> Shown(Stdout)
     Doc("{\"a\": 1, \"b\": [true, false, null]}")
         -> Json
-        -> Shown
+        -> Shown(Stdout)
     Doc("{\"nested\": {\"deep\": [1, [2, [3]]]}}")
         -> Json
-        -> Shown
-    Json("  true  ") -> Shown
-    Json("garbage") -> Shown
-    Json("{bad}") -> Shown
+        -> Shown(Stdout)
+    Json("  true  ") -> Shown(Stdout)
+    Json("garbage") -> Shown(Stdout)
+    Json("{bad}") -> Shown(Stdout)
     Doc("[1, 2,]")
         -> Json
-        -> Shown
-    Json("true junk") -> Shown
+        -> Shown(Stdout)
+    Json("true junk") -> Shown(Stdout)
     Ok()
 }

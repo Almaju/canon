@@ -1,11 +1,11 @@
 Segment = String
 
-Unit => Run {
+Stdout => Run {
     Segment("a") -> Eq("a") -> (
         * False => Segment { Segment("no") }
         * True => Segment { Segment("yes") }
     ) -> (
         * Segment => Segment { `{Segment}!` }
-    ) -> Print
+    ) -> Print(Stdout)
     Ok()
 }

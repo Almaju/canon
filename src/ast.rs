@@ -1,5 +1,5 @@
 use crate::error::Span;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
 pub struct Module {
@@ -363,9 +363,10 @@ pub enum EntryWorld {
 /// | `Response` (and `Result<Response, _>`)             | Http  |
 ///
 /// `Run` (`= Result<Unit, String>`, from `canon`) is the CLI world
-/// type — the one entry is `Unit => Run`, matching the ABI:
-/// `wasi:cli/run.run` takes nothing (argv is fetched with the stdlib's
-/// `Args()`) and returns a `result` (an exact code is `Exited(n)`).
+/// type, matching the ABI: `wasi:cli/run.run` takes nothing (the
+/// entry's inputs are capabilities, zero-width: `Environment -> Args`
+/// reads argv) and returns a `result` (an exact code is `Exit ->
+/// Exited(n)`).
 /// `Unit` stays accepted so the `canon test`-synthesized entry still
 /// classifies.
 pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
@@ -504,36 +505,62 @@ pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
 }
 
 /// The web app whose update takes a message type of its own: `Model *
-/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), read
-/// from the JSON the host delivers. The loader writes the update the host
-/// calls, `Model * Json => Model`, which reads the `Message` and applies
-/// it, leaving the model as it was when the JSON is no `Message`.
+/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), or
+/// one product when the app has one kind of message (`Model * Frame =>
+/// Model`), read from the JSON the host delivers — a product under its
+/// snake-case key (`{"frame":{…}}`), as it would be as a union's variant.
+/// The loader writes the update the host calls, `Model * Json => Model`,
+/// which reads the message and applies it, leaving the model as it was
+/// when the JSON is no message.
 pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
     if find_web_entry(items).is_some() {
         return None;
     }
-    let unions: HashSet<&str> = items
+    let shapes: HashMap<&str, bool> = items
         .iter()
         .filter_map(|item| match item {
-            Item::TypeDef(td) if matches!(td.body, TypeExpr::Union { .. }) => {
-                Some(td.name.name.as_str())
-            }
+            Item::TypeDef(td) => match td.body {
+                TypeExpr::Union { .. } => Some((td.name.name.as_str(), true)),
+                TypeExpr::Product { .. } => Some((td.name.name.as_str(), false)),
+                _ => None,
+            },
             _ => None,
         })
         .collect();
-    let entry = web_entry_by(items, |message| unions.contains(message))?;
+    let entry = web_entry_by(items, |message| shapes.contains_key(message))?;
     let (model, message) = (entry.model, entry.update);
-    let source = format!(
-        "{model} * Json => {model} {{\n    Json -> {message} -> (\n        \
+    let read = format!(
+        "{message} -> (\n        \
          * Err<MalformedJson> {{ {model} }}\n        \
-         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )\n}}\n"
+         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )"
     );
+    let body = match shapes[message.as_str()] {
+        true => format!("Json -> {read}"),
+        false => format!(
+            "Json -> Field(\"{}\") -> (\n        \
+             * Err<MalformedJson> {{ {model} }}\n        \
+             * Ok<Field> {{ Field -> {read} }}\n    )",
+            crate::derive::snake_case(&message)
+        ),
+    };
+    let source = format!("{model} * Json => {model} {{\n    {body}\n}}\n");
     Some((model, source))
 }
 
-fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
-    use std::collections::HashMap;
+/// Whether `items` hold a web app's triple, its update taking any
+/// message: a package's entry scan sees its own files only, and the
+/// message may be a dependency's type (`Frame <- game`).
+pub fn has_web_triple(items: &[Item]) -> bool {
+    web_entry_by(items, |message| {
+        !matches!(
+            message,
+            "Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"
+        )
+    })
+    .is_some()
+}
 
+fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
     // Newtype alias map (`X = Y`) for resolving marker types to the model.
     let mut alias: HashMap<&str, &str> = HashMap::new();
     for item in items {
@@ -1096,7 +1123,16 @@ pub fn resolve_new_syntax(module: &mut Module) {
             }
             if func.receiver.is_none() && func.name.name != "main" && is_type_name(&func.name.name)
             {
-                if type_names.contains(&func.name.name) {
+                // A repetition has no first input to land on: its arrow
+                // joins the family of the type it builds wherever that
+                // type is declared (`Point^2 => Eq` beside the prelude's
+                // `Eq`).
+                let repeated = func.anonymous
+                    && matches!(
+                        func.params.first().map(|p| &p.ty),
+                        Some(TypeExpr::Repeat { .. })
+                    );
+                if type_names.contains(&func.name.name) || repeated {
                     // Constructor (including zero-arg): set receiver to type name, rename to "Self"
                     let recv_name = func.name.name.clone();
                     let recv_span = func.name.span;
@@ -1127,27 +1163,36 @@ pub fn resolve_new_syntax(module: &mut Module) {
                                 .collect();
                         }
                     }
-                } else if func.anonymous
-                    && entry_world_of(&func.return_ty) == Some(EntryWorld::Http)
-                {
-                    // `(Request) -> Response { … }` — an anonymous HTTP
-                    // entry. Mirror the parser's named-entry guard: keep
-                    // it a free function so entry selection sees it,
-                    // instead of extracting `Request` as a receiver.
-                } else if func.anonymous
-                    && entry_world_of(&func.return_ty) == Some(EntryWorld::Cli)
-                    && func.params.is_empty()
-                {
-                    // Anonymous CLI entry `Unit => Run { … }` (the
-                    // `Unit` param was already stripped above), selected
-                    // by its world-shaped return like the HTTP handler.
-                    // Rename to the canonical `main` so entry selection,
+                } else if func.anonymous && entry_world_of(&func.return_ty).is_some() {
+                    // An anonymous entry, selected by its world-shaped
+                    // return: `Stdout * SystemClock => Run { … }` or
+                    // `Environment * Request => Response { … }`. Keep it a
+                    // free function (no input extracted as a receiver),
+                    // one param per input: the capabilities it receives
+                    // (none: `Unit => Run`, the `Unit` param was already
+                    // stripped above), and the request. A CLI entry is
+                    // renamed to the canonical `main` so entry selection,
                     // the ordering exemption, and codegen's `$start`
-                    // inlining all recognize it with zero other changes.
-                    func.name = Ident {
-                        name: "main".to_string(),
-                        span: func.name.span,
-                    };
+                    // inlining all recognize it.
+                    if let [Param {
+                        ty: TypeExpr::Product { fields, .. },
+                        ..
+                    }] = func.params.as_slice()
+                    {
+                        func.params = fields
+                            .iter()
+                            .map(|f| Param {
+                                ty: f.clone(),
+                                span: f.span(),
+                            })
+                            .collect();
+                    }
+                    if entry_world_of(&func.return_ty) == Some(EntryWorld::Cli) {
+                        func.name = Ident {
+                            name: "main".to_string(),
+                            span: func.name.span,
+                        };
+                    }
                 } else if !func.params.is_empty() {
                     // Trait impl: extract first component as receiver
                     let old_params = std::mem::take(&mut func.params);

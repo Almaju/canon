@@ -1,0 +1,14 @@
+[package]
+name = "canon-window"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The desktop window `canon` opens: the OS's web engine, asking `canon` for every request"
+
+# Its own crate so that `canon` never links the GUI libraries: on Linux
+# they are WebKitGTK, which a server or a CI runner may not have.
+[dependencies]
+# `tao` opens the native window, `wry` puts the OS's own web engine in it
+# (WebKit, WebView2, WebKitGTK).
+tao = "0.38"
+wry = "0.58"

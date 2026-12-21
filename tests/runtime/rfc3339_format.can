@@ -1,17 +1,17 @@
 Shown = Unit
 
-Int => Shown {
+Int * Stdout => Shown {
     Int
         -> Unix
         -> Now
-        -> Print
+        -> Print(Stdout)
 }
 
-Unit => Run {
-    Shown(0)
-    Shown(951826154)
-    Shown(1078099199)
-    Shown(1751756400)
-    Shown(4102444799)
+Stdout => Run {
+    Stdout -> Shown(0)
+    Stdout -> Shown(951826154)
+    Stdout -> Shown(1078099199)
+    Stdout -> Shown(1751756400)
+    Stdout -> Shown(4102444799)
     Ok()
 }
