@@ -429,7 +429,8 @@ Page => Tabs {
         {Page -> Section -> Tab(Owner("docs") * Slug("introduction") * Label("Docs"))}
         {Page -> Section -> Tab(Owner("tour") * Slug("hello") * Label("Tour"))}
         {Page -> Section -> Tab(Owner("play") * Slug("play") * Label("Playground"))}
-        <a class="tab" href="api/index.html">API &#8599;</a>
+        <a class="tab" href="api/index.html">Prelude API &#8599;</a>
+        <a class="tab" href="https://almaju.github.io/canon-packages/">Packages &#8599;</a>
     </nav>
 }
 
