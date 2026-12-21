@@ -654,7 +654,10 @@ impl Expander {
             } => {
                 if generics.is_empty() {
                     if let Some(t) = binding.get(name.as_str()) {
+                        // An argument still spelled as an application
+                        // (`Key<String>`) flattens like any other.
                         *ty = t.clone();
+                        self.rewrite_type(ty, &HashMap::new());
                         return;
                     }
                 }
@@ -1309,6 +1312,28 @@ impl Expander {
     /// The static type of a rewritten expression, as far as inference
     /// needs one: a name is its own type (the only names are type names),
     /// a literal its primitive, a field its declared type.
+    /// The plain union a payload-less variant `name` belongs to (`Bool`,
+    /// built in, for `True`), unless the name is also a type of its own.
+    fn union_of(&self, name: &str) -> Option<String> {
+        if self.aliases.contains_key(name) {
+            return None;
+        }
+        if matches!(name, "False" | "True") {
+            return Some("Bool".to_string());
+        }
+        self.aliases.iter().find_map(|(union, body)| match body {
+            TypeExpr::Union { variants, .. }
+                if variants.iter().any(|v| {
+                    matches!(v, TypeExpr::Named { name: n, generics, .. }
+                        if n == name && generics.is_empty())
+                }) =>
+            {
+                Some(union.clone())
+            }
+            _ => None,
+        })
+    }
+
     fn static_type(&self, e: &Expr) -> Option<TypeExpr> {
         match e {
             Expr::Ident(id) => Some(
@@ -1362,6 +1387,13 @@ impl Expander {
                     one => one,
                 };
                 Some(named("List", vec![self.static_type(first)?]))
+            }
+            // A bare tag is a value of its union: `List(True() * False())`
+            // holds `Bool`s.
+            Expr::Constructor { name, args, .. }
+                if args.is_empty() && self.union_of(&name.name).is_some() =>
+            {
+                self.union_of(&name.name).map(|u| named(&u, Vec::new()))
             }
             Expr::Constructor { name, .. } if crate::ast::is_type_name(&name.name) => {
                 Some(self.structured(&named(&name.name, Vec::new())))

@@ -189,202 +189,6 @@ fn emit_byte_copy(f: &mut Function) {
 }
 
 impl<'m> WasmGen<'m> {
-    /// Build the `fn_list_to_json_array` helper function.
-    ///
-    /// Core signature: `(list_ptr: i32, list_len: i32) -> (i32, i32)`
-    /// returning `(out_ptr, out_len)` of a freshly-allocated string
-    /// containing `[elem0,elem1,…,elemN]`. Element slots in the list
-    /// follow the storage convention of `build_list_literal`:
-    /// `(i32 ptr, i32 len)` at offsets 0 / 4 of an 8-byte slot.
-    ///
-    /// Algorithm: two passes. Pass 1 sums the byte budget
-    /// (`2 + sum(elem_len) + max(0, len-1)`), so we allocate the
-    /// output buffer exactly once. Pass 2 fills it by walking the
-    /// list, writing `[`, comma separators, each element body, and
-    /// finally `]`.
-    pub(super) fn build_list_to_json_array(&self) -> Function {
-        // Locals declared in order. Indices follow the params (2 i32s),
-        // so the first local is index 2.
-        //   0: list_ptr  (param)
-        //   1: list_len  (param)
-        //   2: total     (output size accumulator / final length)
-        //   3: i         (loop counter)
-        //   4: out_ptr   (allocated buffer)
-        //   5: out_pos   (write offset within buffer)
-        //   6: elem_ptr  (per-iteration element pointer)
-        //   7: elem_len  (per-iteration element length)
-        //   8: slot_addr (list_ptr + i*8, reused twice per iteration)
-        let mut f = Function::new([(7, ValType::I32)]);
-
-        // ── Pass 1: total = 2 + sum(elem_len) + max(0, len-1) ─────────────────
-        // Start total with 2 (for `[` and `]`).
-        f.instruction(&Instruction::I32Const(2));
-        f.instruction(&Instruction::LocalSet(2));
-        // If len > 1, add (len - 1) for the commas.
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32GtS);
-        f.instruction(&Instruction::If(BlockType::Empty));
-        f.instruction(&Instruction::LocalGet(2));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Sub);
-        f.instruction(&Instruction::LocalSet(2));
-        f.instruction(&Instruction::End);
-        // Loop: i = 0; while i < len: total += elem_len[i]; i++
-        f.instruction(&Instruction::I32Const(0));
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::Block(BlockType::Empty));
-        f.instruction(&Instruction::Loop(BlockType::Empty));
-        // if i >= len: break
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::I32GeS);
-        f.instruction(&Instruction::BrIf(1));
-        // slot_addr = list_ptr + i*8
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalTee(8));
-        // total += i32.load offset=4 (slot_addr) = elem_len
-        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-        f.instruction(&Instruction::LocalGet(2));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(2));
-        // i++
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::Br(0));
-        f.instruction(&Instruction::End); // end loop
-        f.instruction(&Instruction::End); // end block
-
-        // ── Allocate output buffer (size = total) ──────────────────────────────
-        f.instruction(&Instruction::LocalGet(2));
-        f.instruction(&Instruction::Call(self.fn_alloc));
-        f.instruction(&Instruction::LocalSet(4));
-
-        // Write `[` at out_ptr+0
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::I32Const(b'[' as i32));
-        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
-        // out_pos = 1
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::LocalSet(5));
-
-        // ── Pass 2: walk elements, write to buffer ─────────────────────────
-        f.instruction(&Instruction::I32Const(0));
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::Block(BlockType::Empty));
-        f.instruction(&Instruction::Loop(BlockType::Empty));
-        // if i >= len: break
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::I32GeS);
-        f.instruction(&Instruction::BrIf(1));
-        // if i > 0: write `,` at out_ptr+out_pos, out_pos++
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(0));
-        f.instruction(&Instruction::I32GtS);
-        f.instruction(&Instruction::If(BlockType::Empty));
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::LocalGet(5));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Const(b',' as i32));
-        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
-        f.instruction(&Instruction::LocalGet(5));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(5));
-        f.instruction(&Instruction::End);
-        // slot_addr = list_ptr + i*8
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(8));
-        // elem_ptr = i32.load(slot_addr+0)
-        f.instruction(&Instruction::LocalGet(8));
-        f.instruction(&Instruction::I32Load(mem_arg(0, 2)));
-        f.instruction(&Instruction::LocalSet(6));
-        // elem_len = i32.load(slot_addr+4)
-        f.instruction(&Instruction::LocalGet(8));
-        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-        f.instruction(&Instruction::LocalSet(7));
-        // Inline byte-copy loop: copy elem_len bytes from elem_ptr to
-        // out_ptr+out_pos. We use local 6 (elem_ptr) as src cursor,
-        // local 8 as dst cursor (= out_ptr+out_pos initially), local 7
-        // as remaining count.
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::LocalGet(5));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(8));
-        f.instruction(&Instruction::Block(BlockType::Empty));
-        f.instruction(&Instruction::Loop(BlockType::Empty));
-        f.instruction(&Instruction::LocalGet(7));
-        f.instruction(&Instruction::I32Eqz);
-        f.instruction(&Instruction::BrIf(1));
-        // *dst = *src
-        f.instruction(&Instruction::LocalGet(8));
-        f.instruction(&Instruction::LocalGet(6));
-        f.instruction(&Instruction::I32Load8U(mem_arg(0, 0)));
-        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
-        // dst++, src++, n--
-        f.instruction(&Instruction::LocalGet(8));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(8));
-        f.instruction(&Instruction::LocalGet(6));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(6));
-        f.instruction(&Instruction::LocalGet(7));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Sub);
-        f.instruction(&Instruction::LocalSet(7));
-        f.instruction(&Instruction::Br(0));
-        f.instruction(&Instruction::End); // end inner loop
-        f.instruction(&Instruction::End); // end inner block
-                                          // out_pos += original elem_len (re-load from slot+4)
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(8));
-        f.instruction(&Instruction::I32Mul);
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
-        f.instruction(&Instruction::LocalGet(5));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(5));
-        // i++
-        f.instruction(&Instruction::LocalGet(3));
-        f.instruction(&Instruction::I32Const(1));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(3));
-        f.instruction(&Instruction::Br(0));
-        f.instruction(&Instruction::End); // end outer loop
-        f.instruction(&Instruction::End); // end outer block
-
-        // Write `]` at out_ptr+out_pos
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::LocalGet(5));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::I32Const(b']' as i32));
-        f.instruction(&Instruction::I32Store8(mem_arg(0, 0)));
-
-        // Return (out_ptr, total). `total` was the pass-1 budget,
-        // which equals the final length — we wrote exactly that many
-        // bytes.
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::LocalGet(2));
-        f.instruction(&Instruction::End);
-        f
-    }
-
     // ── Pre-passes ────────────────────────────────────────────────────────────
 
     /// `print_str(ptr: i32, len: i32) -> ()` — writes the byte buffer
@@ -2904,8 +2708,6 @@ impl<'m> WasmGen<'m> {
         // `(i32, i32) -> (i32, i32)`. Must be registered *before* the
         // type section is emitted below; the function section uses the
         // returned absolute index.
-        let list_to_json_array_ty =
-            self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32, ValType::I32]);
         // String compare: `(ptr1, len1, ptr2, len2) -> i32`.
         let str_cmp_ty = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32]);
         // Map + list-growth helper shapes.
@@ -2945,7 +2747,6 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_print_str());
         codes.function(&self.build_alloc());
         codes.function(&self.build_start());
-        codes.function(&self.build_list_to_json_array());
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
@@ -3081,7 +2882,6 @@ impl<'m> WasmGen<'m> {
         funcs.function(TY_PRINT_STR);
         funcs.function(TY_ALLOC);
         funcs.function(TY_RUN); // exported run() -> i32
-        funcs.function(list_to_json_array_ty); // list → json array helper
         funcs.function(str_cmp_ty); // string compare -> -1/0/1
         funcs.function(list_append_ty); // list append
         funcs.function(list_concat_ty); // list concat

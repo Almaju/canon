@@ -516,10 +516,7 @@ impl<'a> Shapes<'a> {
             }
             TypeExpr::Named { generics, .. } => {
                 reach(&generics[0]);
-                let TypeExpr::Named { name: element, .. } = &generics[0] else {
-                    unreachable!("parts are named")
-                };
-                format!("{name} -> List(({element}) => Json {{ {element} -> Encoded }}) -> Json")
+                format!("{name} -> Json")
             }
             TypeExpr::Union { variants, .. } => {
                 let arms: String = variants

@@ -562,22 +562,6 @@ impl<'m> WasmGen<'m> {
                 f.instruction(&Instruction::Call(self.fn_list_concat));
                 Ty::List
             }
-            // `list.Json()` — conversion-is-construction spelling
-            // (the language spec, docs/src/spec/) of "encode this list of
-            // pre-rendered JSON values as a JSON array".
-            ("Json", Ty::List) => {
-                // Stack: [list_ptr, list_len]. Call the helper which
-                // returns `(out_ptr, out_len)` of a freshly-allocated
-                // string `[elem0,elem1,…,elemN]`. Each slot in the list
-                // is read as `(i32 ptr, i32 len)` at offsets 0/4 — the
-                // storage layout of `build_list_literal` for string
-                // elements. Lists of `Int` / `Float` slots are
-                // misinterpreted (their first 4 bytes would be read as
-                // a ptr); we document that and rely on user code to
-                // only call this on `List<String>`-shaped lists.
-                f.instruction(&Instruction::Call(self.fn_list_to_json_array));
-                Ty::Str
-            }
             ("first", Ty::List) => {
                 // Stack: [ptr, len] → Option<Int>
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // save len

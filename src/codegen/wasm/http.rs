@@ -77,12 +77,11 @@ impl<'m> WasmGen<'m> {
         gen.fn_eprint_str = base_defined;
         gen.fn_alloc = base_defined + 1;
         gen.fn_start = base_defined + 2; // the `handle` wrapper slot
-        gen.fn_list_to_json_array = base_defined + 3;
-        gen.fn_str_cmp = base_defined + 4;
-        gen.fn_list_append = base_defined + 5;
-        gen.fn_list_concat = base_defined + 6;
-        gen.fn_str_concat = base_defined + 7;
-        gen.fn_user_start = base_defined + 8;
+        gen.fn_str_cmp = base_defined + 3;
+        gen.fn_list_append = base_defined + 4;
+        gen.fn_list_concat = base_defined + 5;
+        gen.fn_str_concat = base_defined + 6;
+        gen.fn_user_start = base_defined + 7;
         gen
     }
 
@@ -468,8 +467,6 @@ impl<'m> WasmGen<'m> {
         // two http-specific shapes.
         let ty_i32x2_to_i32 =
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
-        let list_to_json_array_ty =
-            self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32, ValType::I32]);
         let str_cmp_ty = self.get_or_add_wasm_type(&[ValType::I32; 4], &[ValType::I32]);
         let list_append_ty = self.get_or_add_wasm_type(
             &[ValType::I32, ValType::I32, ValType::I64],
@@ -534,7 +531,6 @@ impl<'m> WasmGen<'m> {
         codes.function(&self.build_print_str());
         codes.function(&self.build_alloc());
         codes.function(&self.build_http_handle_wrapper(user_fn_idx));
-        codes.function(&self.build_list_to_json_array());
         codes.function(&self.build_str_cmp());
         codes.function(&self.build_list_append());
         codes.function(&self.build_list_concat());
@@ -746,7 +742,6 @@ impl<'m> WasmGen<'m> {
         funcs.function(TY_PRINT_STR);
         funcs.function(TY_ALLOC);
         funcs.function(TY_PRINT_BOOL); // fn_start slot = handle wrapper, (i32) -> ()
-        funcs.function(list_to_json_array_ty);
         funcs.function(str_cmp_ty);
         funcs.function(list_append_ty);
         funcs.function(list_concat_ty);

@@ -1,6 +1,6 @@
 2
 True
 False
-[a,b,c]
-[b]
+["a","b","c"]
+["b"]
 1

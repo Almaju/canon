@@ -313,13 +313,6 @@ struct WasmGen<'m> {
     fn_eprint_str: u32,
     fn_alloc: u32,
     fn_start: u32, // exported as "run"
-    /// Helper that converts a `List<String>` (list of pre-encoded JSON
-    /// values) into a single `Json` string, joining elements with `,`
-    /// and wrapping with `[`/`]`. Always emitted — unused programs pay
-    /// a few hundred bytes of dead code, which is acceptable for now.
-    /// Core signature: `(list_ptr: i32, list_len: i32) -> (i32, i32)`.
-    /// See `build_list_to_json_array` for the body.
-    fn_list_to_json_array: u32,
     /// Byte-wise lexicographic string compare returning -1/0/1 —
     /// backs `String.lt/le/gt/ge/ne` (and the alphabetical-order rule
     /// the language is built on). Core signature:
@@ -432,13 +425,12 @@ impl<'m> WasmGen<'m> {
             fn_print_str: base_defined,
             fn_alloc: base_defined + 1,
             fn_start: base_defined + 2,
-            fn_list_to_json_array: base_defined + 3,
-            fn_str_cmp: base_defined + 4,
-            fn_list_append: base_defined + 5,
-            fn_list_concat: base_defined + 6,
-            fn_str_concat: base_defined + 7,
-            fn_eprint_str: base_defined + 8,
-            fn_user_start: base_defined + 9,
+            fn_str_cmp: base_defined + 3,
+            fn_list_append: base_defined + 4,
+            fn_list_concat: base_defined + 5,
+            fn_str_concat: base_defined + 6,
+            fn_eprint_str: base_defined + 7,
+            fn_user_start: base_defined + 8,
             fn_decoders: 0,
             fn_stream_next: 0,
             stream_stages: vec![stream::Stage::Done],

@@ -1,0 +1,2 @@
+error[tests/checker/fail/lambda_value_not_a_result.can:3:32]: this lambda is a `Run`, but its value is a `List`
+error[tests/checker/fail/lambda_value_not_a_result.can:7:15]: this arm is a `Run`, but its value is a `String`

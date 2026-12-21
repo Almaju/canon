@@ -169,9 +169,6 @@ Stdout => Run {
 }
 ```
 
-`-> Json` on a `List<Json>` encodes it as a JSON array; see [the
-stdlib page](./stdlib.md).
-
 ## Concurrency
 
 | Builtin | Receiver | Argument | Result |
