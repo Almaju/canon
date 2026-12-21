@@ -76,12 +76,9 @@ prescribes when order is the honest semantic — a two-component product
 of a type and a newtype of it would instead invite binding by type,
 which for an operator is exactly wrong.
 
-For `Float`, IEEE equality and ordered predicates are false when either
-operand is a NaN. In particular, `x -> Eq(x) -> Not` detects NaN.
-The [prelude comparison](../reference/sorting.md) `Ord` puts all NaNs
-in a final group after positive infinity. The two signed zeros compare
-as `Equal`. Map lookup and set insertion use this convention. Set membership
-and removal use `Eq`.
+For `Float`, `x -> Eq(x) -> Not` detects NaN. [`Ord`](../reference/sorting.md)
+ties signed zeros and groups NaNs after positive infinity. Map lookup
+and set insertion use `Ord`. Set membership and removal use `Eq`.
 
 ## Conversion
 

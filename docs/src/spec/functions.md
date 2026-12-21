@@ -81,10 +81,8 @@ Greeting("hi ") -> Line(Name("ada"))
 Name("ada") -> Line(Greeting("hi "))
 ```
 
-Both are the same call, a consequence of `*`'s commutativity: the piped
-position is not privileged, it merely selects which component the
-caller writes on the left. For arities above two, the remaining
-components are passed as a product value:
+The calls are equivalent because `*` is commutative. With three or
+more inputs, group the remaining components as a product.
 
 ```canon,run
 Stdout => Run {
@@ -95,8 +93,7 @@ Stdout => Run {
 }
 ```
 
-This prints `ano`. The string is the receiver, and the two bounds
-are the other components.
+The result is `ano`.
 
 ### Applying a Message
 
