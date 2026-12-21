@@ -15,7 +15,7 @@ character. Parsing the other way can fail, so `Int("42")` returns a
 `Result` — which is step 11.
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     String(42) -> Print
     Byte(65)
         -> String

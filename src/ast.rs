@@ -218,7 +218,7 @@ pub enum Expr {
         exits: Vec<String>,
         /// The leaving variants whose payload a constructor carries into
         /// the return type's same-named variant (`Err<Error>` leaves
-        /// `Program` as `Err<String>` through `Error => String`): each
+        /// `Run` as `Err<String>` through `Error => String`): each
         /// variant with the type it is constructed as. Set by the same
         /// pass as `exits`.
         converted: Vec<(String, String)>,
@@ -359,11 +359,11 @@ pub enum EntryWorld {
 ///
 /// | Return type                                        | World |
 /// |----------------------------------------------------|-------|
-/// | `Program`, `Unit`                                  | Cli   |
+/// | `Run`, `Unit`                                  | Cli   |
 /// | `Response` (and `Result<Response, _>`)             | Http  |
 ///
-/// `Program` (`= Result<Unit, String>`, from `canon`) is the CLI world
-/// type — the one entry is `Unit => Program`, matching the ABI:
+/// `Run` (`= Result<Unit, String>`, from `canon`) is the CLI world
+/// type — the one entry is `Unit => Run`, matching the ABI:
 /// `wasi:cli/run.run` takes nothing (argv is fetched with the stdlib's
 /// `Args()`) and returns a `result` (an exact code is `Exited(n)`).
 /// `Unit` stays accepted so the `canon test`-synthesized entry still
@@ -371,7 +371,7 @@ pub enum EntryWorld {
 pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
     match ty {
         TypeExpr::Named { name, generics, .. } if generics.is_empty() => match name.as_str() {
-            "Program" | "Unit" => Some(EntryWorld::Cli),
+            "Run" | "Unit" => Some(EntryWorld::Cli),
             "Response" => Some(EntryWorld::Http),
             _ => None,
         },
@@ -1081,7 +1081,7 @@ pub fn resolve_new_syntax(module: &mut Module) {
     for item in &mut module.items {
         if let Item::Function(func) = item {
             // A lone `Unit` input is the nullary case: `Unit => AddForm` ≡
-            // `() => AddForm`, and `Unit => Program` ≡ the entry. `Unit`
+            // `() => AddForm`, and `Unit => Run` ≡ the entry. `Unit`
             // is the single-value type — it carries no data and is
             // auto-supplied at call sites — so strip it to zero params and
             // let the zero-arg-constructor machinery take over unchanged
@@ -1138,7 +1138,7 @@ pub fn resolve_new_syntax(module: &mut Module) {
                     && entry_world_of(&func.return_ty) == Some(EntryWorld::Cli)
                     && func.params.is_empty()
                 {
-                    // Anonymous CLI entry `Unit => Program { … }` (the
+                    // Anonymous CLI entry `Unit => Run { … }` (the
                     // `Unit` param was already stripped above), selected
                     // by its world-shaped return like the HTTP handler.
                     // Rename to the canonical `main` so entry selection,

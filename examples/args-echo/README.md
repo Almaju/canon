@@ -6,7 +6,7 @@ received: `Args()` (`= List<String>`, from `canon`) reads it via
 `wasi:cli/environment`.
 
 ```canon
-Unit => Program {
+Unit => Run {
     Args()
         -> Length
         -> Print

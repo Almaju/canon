@@ -15,7 +15,7 @@ Key * Box => Found {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Key("a")
         -> Wrapped
         -> Box

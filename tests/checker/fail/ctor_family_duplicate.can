@@ -8,7 +8,7 @@ Label = (Int) => Label {
     Label("b")
 }
 
-Unit => Program {
+Unit => Run {
     Label(1).print()
     Ok()
 }

@@ -10,7 +10,7 @@ Parsed = Failure + Number
 
 Word = String
 
-Unit => Program {
+Unit => Run {
     "parse" -> Length -> String -> Failure -> Parsed -> (
         * Failure => Unit { Failure -> Print }
         * Number => Unit { Number -> Print }

@@ -3,7 +3,7 @@
 //! Two test functions walk `tests/checker/{ok,fail}/` and enforce one
 //! expectation per fixture. The `ok` set must check cleanly, then
 //! `canon build`, and `canon run` to exit 0 when it has a `Unit =>
-//! Program` entry: a program the checker accepts and the code generator
+//! Run` entry: a program the checker accepts and the code generator
 //! cannot build or run is the bug (accepted = implemented). The `fail`
 //! set must produce stderr that matches a sibling `.stderr` golden file
 //! exactly.
@@ -30,7 +30,7 @@ fn build_failure(dir: &Path, fixture: &Path) -> Option<String> {
     let name = fixture.file_name().unwrap();
     std::fs::copy(fixture, dir.join(name)).expect("copy fixture");
     let src = std::fs::read_to_string(fixture).expect("read fixture");
-    let steps: &[&str] = match src.contains("Unit => Program") {
+    let steps: &[&str] = match src.contains("Unit => Run") {
         true => &["build", "run"],
         false => &["build"],
     };

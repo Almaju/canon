@@ -25,7 +25,7 @@ String => Result<Url, InvalidUrl> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Url("https://canon-lang.org") -> (
         * Err<InvalidUrl> => Unit { "rejected" -> Print }
         * Ok<Url> => Unit { Url -> String -> Print }

@@ -1,6 +1,6 @@
 Seed <- wasi.random.random
 
-Unit => Program {
+Unit => Run {
     Seed()
         -> Product(0)
         -> Print

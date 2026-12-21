@@ -74,8 +74,8 @@ Typedef => Canonical {
 
 Arrow => Claims {
     Arrow.Type -> Heft -> String -> (
-        * "Program" + "Unit" { List() -> Spellings }
         * "Response" { List(Spelling("duplicate function `Response`")) }
+        * "Run" + "Unit" { List() -> Spellings }
         * String {
             List(Spelling(`duplicate constructor: \`{String}\` already has {Arrow -> Opener}`))
         }

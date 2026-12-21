@@ -1,7 +1,7 @@
 Loudly <- echo
 Shouted <- greet
 
-Unit => Program {
+Unit => Run {
     Shouted("hello") -> Print
     Loudly() -> Print
     Ok()

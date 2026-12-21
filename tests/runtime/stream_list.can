@@ -2,7 +2,7 @@ Loud = String
 
 Total = Int
 
-Unit => Program {
+Unit => Run {
     List("a" * "b" * "c" * "d")
         -> Stream
         -> Mapped((String) => Loud { Loud(`{String}!`) })

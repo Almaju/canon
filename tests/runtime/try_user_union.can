@@ -23,7 +23,7 @@ Int => Shape {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Shape(21) -> Report -> (
         * Missing => Unit { Missing -> Print }
         * Shown => Unit { Shown -> Print }

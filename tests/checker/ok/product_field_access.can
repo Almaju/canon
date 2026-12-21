@@ -4,7 +4,7 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Program {
+Unit => Run {
     Birthday("1990") -> User(Username("alice")).Username -> Print
     Ok()
 }

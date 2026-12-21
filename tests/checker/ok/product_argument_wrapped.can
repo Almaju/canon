@@ -8,13 +8,13 @@ Gamma = String
 
 Wide = Alpha * Beta * Delta * Gamma
 
-Unit => Program {
+Unit => Run {
     Alpha("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         -> Wide(
             Beta("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
             * Delta("dddddddddddddddddddddddddddddddd")
             * Gamma("gggggggggggggggggggggggggggggggg")
         )
-        -> Program
+        -> Run
     Ok()
 }

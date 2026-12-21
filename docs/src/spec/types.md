@@ -81,7 +81,7 @@ the field-access rule applies uniformly:
 ```canon
 Greeting = String
 
-Unit => Program {
+Unit => Run {
     Greeting("hi").String -> Print
     Ok()
 }
@@ -169,7 +169,7 @@ Same<T> = T
     T
 }
 
-Unit => Program {
+Unit => Run {
     Box(42)
         -> String
         -> Print
@@ -278,7 +278,7 @@ signature already carries; `canon check --fix` rewrites it to the arrow.)
 constructing a `T`, because it is one:
 
 ```canon
-Unit => Program {
+Unit => Run {
     String(42) -> Print
     Int("42")? -> Print
     Int(2.9) -> Print
@@ -340,7 +340,7 @@ Person = Age * Role * User
 
 Role = Owner + Viewer
 
-Unit => Program {
+Unit => Run {
     {"age":36,"role":"owner","user":"Ada"}
         -> Person?
         -> Greeting

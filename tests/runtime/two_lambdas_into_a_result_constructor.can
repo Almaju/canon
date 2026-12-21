@@ -11,7 +11,7 @@ Attempt * Label => Result<Tried, String> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Label("first") -> Tried((Unit) => Result<Int, String> { Err("down") }) -> (
         * Err<String> => Unit { String -> Print }
         * Ok<Tried> => Unit { Tried -> String -> Print }

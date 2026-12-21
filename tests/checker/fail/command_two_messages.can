@@ -8,7 +8,7 @@ Box * Lid * Wall => Box {
     Box
 }
 
-Unit => Program {
+Unit => Run {
     Box(1)
         -> String
         -> Print

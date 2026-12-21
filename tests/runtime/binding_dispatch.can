@@ -1,6 +1,6 @@
 Color = Blue + Red
 
-Unit => Program {
+Unit => Run {
     "abcd" -> (
         * String => Unit {
             String -> Print

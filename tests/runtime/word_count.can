@@ -18,7 +18,7 @@ String => Counts {
         )
 }
 
-Unit => Program {
+Unit => Run {
     Counts("the cat saw the other cat")
         -> Keys
         -> Length

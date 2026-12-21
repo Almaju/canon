@@ -392,7 +392,7 @@ Gathered * Index * Items => Entry {
             Item -> (
                 * Arrow {
                     Arrow.Type.Named
-                        -> Eq("Program")
+                        -> Eq("Run")
                         -> And(Arrow.Inputs -> Arity -> Eq(0))
                         -> Or(Arrow -> Handles) -> (
                         * False {

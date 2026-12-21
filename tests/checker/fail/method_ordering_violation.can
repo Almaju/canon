@@ -12,7 +12,7 @@ Greeting => Murmur {
     "hello"
 }
 
-Unit => Program {
+Unit => Run {
     "hi" -> Greeting -> Murmur -> Print
     "hi" -> Greeting -> Shout -> Print
     Ok()

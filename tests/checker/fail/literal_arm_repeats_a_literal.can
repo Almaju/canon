@@ -10,7 +10,7 @@ Code => Gone {
 
 Gone = Bool
 
-Unit => Program {
+Unit => Run {
     Code(410)
         -> Gone
         -> String

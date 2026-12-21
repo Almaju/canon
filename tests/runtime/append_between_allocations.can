@@ -20,7 +20,7 @@ Built => Total {
         -> Folded(0 * (Int * Total) => Total { Total -> Sum(Int) })
 }
 
-Unit => Program {
+Unit => Run {
     List()
         -> Built
         -> Grow(Left(50000))

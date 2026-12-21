@@ -8,7 +8,7 @@ OtherUser * User => Compared {
     OtherUser -> Joined(User)
 }
 
-Unit => Program {
+Unit => Run {
     User("alice")
         -> Compared(OtherUser("bob"))
         -> Print

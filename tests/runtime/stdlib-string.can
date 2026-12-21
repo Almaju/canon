@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Uppercased("Hello, World") -> Print
     Lowercased("GoodBye") -> Print
     Uppercased("MiXeD 123 !?") -> Print

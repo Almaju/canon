@@ -15,7 +15,7 @@ may return a world type:
 
 | You write | You get |
 |---|---|
-| `Unit => Program` | a CLI command |
+| `Unit => Run` | a CLI command |
 | `Request => Response` | an HTTP service |
 | `Model => Html` + `Unit => Init` + `Model * Msg => Model` | a browser app |
 
@@ -25,7 +25,7 @@ from any body that wants it. Next:
 [install the compiler](../getting-started/installation.md).
 
 ```canon,run
-Unit => Program {
+Unit => Run {
     "one language, three worlds" -> Print
     Ok()
 }

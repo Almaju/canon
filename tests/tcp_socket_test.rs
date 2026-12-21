@@ -15,7 +15,7 @@ fn run(name: &str, body: &str) -> Output {
         .join(name);
     std::fs::create_dir_all(&dir).expect("create workdir");
     let main = dir.join("main.can");
-    std::fs::write(&main, format!("Unit => Program {{\n{body}\n    Ok()\n}}\n"))
+    std::fs::write(&main, format!("Unit => Run {{\n{body}\n    Ok()\n}}\n"))
         .expect("write program");
     let canon = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_canon"))

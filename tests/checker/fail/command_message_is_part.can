@@ -8,7 +8,7 @@ Box * Lid => Box {
     Box
 }
 
-Unit => Program {
+Unit => Run {
     Lid(1) -> Box(Wall(2)) -> Lid(3) -> (
         * Box => Unit { Box.Lid -> String -> Print }
     )

@@ -8,7 +8,7 @@ String => Routed {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Routed("/notes") -> Print
     Routed("/notes/1") -> Print
     Routed("/oops") -> Print

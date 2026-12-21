@@ -10,7 +10,7 @@ Split = Head * Rest
 
 Step = Counter * Line
 
-Unit => Program {
+Unit => Run {
     Counter(1)
         -> Unfolded(
             (Counter) => Option<Step> {

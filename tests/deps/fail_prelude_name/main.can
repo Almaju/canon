@@ -1,6 +1,6 @@
 Labelled <- store
 
-Unit => Program {
+Unit => Run {
     Key("q") -> Labelled -> Print
     Ok()
 }

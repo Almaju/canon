@@ -4,7 +4,7 @@ Byte = Bit^8
 
 ByteSlot = Option<Byte>
 
-Unit => Program {
+Unit => Run {
     None() -> ByteSlot
     "byte type defined" -> Print
     Ok()

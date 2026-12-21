@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     parallel("a".slowEcho() * "b".slowEcho())
     race("a".slowEcho() * "b".slowEcho()).print()
     Ok()

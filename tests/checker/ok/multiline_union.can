@@ -2,7 +2,7 @@ Ord = EqualBeyondAnyShadowOfADoubtWhatsoever
   + GreaterByAConsiderableAndUndeniableMargin
   + LessByAnEntirelyUnmistakableAmount
 
-Unit => Program {
+Unit => Run {
     EqualBeyondAnyShadowOfADoubtWhatsoever()
     "multi-line union defined" -> Print
     Ok()

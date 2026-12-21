@@ -43,7 +43,7 @@ Pair => Second {
     Pair -> At(2)
 }
 
-Unit => Program {
+Unit => Run {
     Counted(5) -> Pair -> Second -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { Int -> Print }
