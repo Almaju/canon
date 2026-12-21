@@ -1,0 +1,14 @@
+Badge * Label <- user
+
+Nick = String
+
+Nick * Label => Badge {
+    `{Label} {Nick}`
+}
+
+Unit => Program {
+    Nick("ada")
+        -> Badge(Label("by"))
+        -> Print
+    Ok()
+}

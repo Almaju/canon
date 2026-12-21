@@ -4254,7 +4254,11 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     Some(fields) => ("field", Some(fields.clone())),
                     None => (
                         "component",
-                        symbols.ctor_components.get(&method.name).cloned(),
+                        symbols
+                            .ctor_components
+                            .get(&method.name)
+                            .filter(|_| !member_takes)
+                            .cloned(),
                     ),
                 };
                 if is_product_rebuild(&recv_ty, &method.name, args, symbols) {
