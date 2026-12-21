@@ -1,0 +1,656 @@
+Affixed = Expr
+
+Appended = Expr
+
+Behind = Arguments
+
+Bent = Expr
+
+Clear = String
+
+Fence = Int
+
+Fenced = String
+
+Forward = Arguments
+
+Glyphed = String
+
+Joint = Bool
+
+Kneading = Datum
+
+Knotted = Pieces
+
+Lastly = Expr
+
+Lathed = Body
+
+Loose = Expr
+
+Machine = Bool
+
+Molded = Expr
+
+Numeric = Bool
+
+Opening = String
+
+Opens = Bool
+
+Overture = String
+
+Piped = Items
+
+Poured = Expr
+
+Prefixed = Expr
+
+Prepended = Pieces
+
+Rinsed = Pieces
+
+Scalar = Bool
+
+Segment = Pieces
+
+Shorn = Expr
+
+Shuffled = Arguments
+
+Strands = Pieces
+
+Textless = Bool
+
+Threaded = Expr
+
+Tied = Pieces
+
+Trailer = Expr
+
+Untied = Expr
+
+Uttered = String
+
+Wedging = Arguments
+
+Wraps = Bool
+
+Poured * Step => Affixed {
+    Step -> (
+        * Call { Call -> Bent(Poured) }
+        * Field { Poured -> Appended(Field -> Step) }
+        * Match {
+            Poured
+                -> Appended(
+                    Match
+                        -> Arms
+                        -> List(
+                            (Arm) => Arm {
+                                Arm.Body
+                                    -> Lathed
+                                    -> Body
+                                    -> Arm(Arm.Patterns * Arm.Returned)
+                            }
+                        )
+                        -> Match
+                        -> Step
+                )
+        }
+        * Method {
+            Poured
+                -> Appended(
+                    Method.Arguments
+                        -> Body
+                        -> Lathed
+                        -> Arguments
+                        -> Method(Method.Named)
+                        -> Step
+                )
+        }
+        * Try { Poured -> Appended(Try -> Step) }
+    )
+}
+
+Expr * Step => Appended {
+    Expr.Steps
+        -> Joined(List(Step))
+        -> Steps
+        -> Expr(Expr.Operand)
+}
+
+Arguments * Bar => Behind {
+    Arguments -> Filter((Expr) => Bool { Expr -> Linear -> Lt(Bar) -> Not })
+}
+
+Call * Poured => Bent {
+    Poured
+        -> Scalar
+        -> And(Call.Arguments -> Length -> Eq(0))
+        -> And(Call.Type.Named -> Machine -> Not) -> (
+        * False {
+            Poured
+                -> Appended(
+                    Call.Arguments
+                        -> Body
+                        -> Lathed
+                        -> Arguments
+                        -> Call(Call.Type)
+                        -> Step
+                )
+        }
+        * True {
+            Call.Type.Types -> Length -> Eq(0) -> And(Poured -> Wraps(Call.Type.Named)) -> (
+                * False {
+                    List(Poured.Expr)
+                        -> Arguments
+                        -> Call(Call.Type)
+                        -> Operand
+                        -> Expr(List() -> Steps)
+                }
+                * True { Poured.Expr }
+            )
+        }
+    )
+}
+
+Clear * Cursor * Fence => Fenced {
+    Clear -> ByteAt(Cursor) -> (
+        * None { "" }
+        * Some<Byte> {
+            `{Byte -> Glyphed(Fence)}{Cursor -> Sum(1) -> Cursor -> Fenced(Clear * Fence)}`
+        }
+    )
+}
+
+Arguments * Bar => Forward {
+    Arguments -> Filter((Expr) => Bool { Expr -> Linear -> Lt(Bar) })
+}
+
+Byte * Fence => Glyphed {
+    Byte -> Eq(Fence) -> Or(Byte -> Eq(92)) -> (
+        * False {
+            Fence -> Eq(96) -> And(Byte -> Eq(123) -> Or(Byte -> Eq(125))) -> (
+                * False {
+                    Byte -> Lt(32) -> (
+                        * False { Byte -> String }
+                        * True {
+                            Byte -> Int -> (
+                                * 9 { "\\t" }
+                                * 10 { "\\n" }
+                                * 13 { "\\r" }
+                                * Int {
+                                    `\\u00{Int -> Quotient(16)}{
+                                        "0123456789ABCDEF"
+                                            -> Substring(
+                                                Int
+                                                    -> Remainder(16)
+                                                    -> Sum(1)
+                                                    -> From
+                                                * Int
+                                                    -> Remainder(16)
+                                                    -> Sum(1)
+                                                    -> To
+                                            )
+                                    }`
+                                }
+                            )
+                        }
+                    )
+                }
+                * True { `{Byte -> String}{Byte -> String}` }
+            )
+        }
+        * True { `\\{Byte -> String}` }
+    )
+}
+
+Expr => Joint {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False {
+            Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+                * None { False() }
+                * Some<Step> {
+                    Step -> (
+                        * Call {
+                            Call.Type.Named
+                                -> Stem
+                                -> Eq("Joined")
+                                -> And(Call.Arguments -> Length -> Eq(1))
+                                -> And(Call.Type.Types -> Length -> Eq(0))
+                        }
+                        * Field { False() }
+                        * Match { False() }
+                        * Method { False() }
+                        * Try { False() }
+                    )
+                }
+            )
+        }
+        * True { False() }
+    )
+}
+
+Datum => Kneading {
+    Datum -> (
+        * Array { Array -> List((Datum) => Datum { Datum -> Kneading -> Datum }) -> Array -> Datum }
+        * Hole { Hole -> Poured -> Hole -> Datum }
+        * Keyword { Keyword -> Datum }
+        * Negative { Negative -> Poured -> Negative -> Datum }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member { Member.Datum -> Kneading -> Datum -> Member(Member.Label) }
+                )
+                -> Object
+                -> Datum
+        }
+    )
+}
+
+Pieces => Knotted {
+    Pieces -> First -> (
+        * None { List() }
+        * Some<Piece> {
+            Piece -> (
+                * Hole { List(Hole -> Piece) -> Joined(Pieces -> Skip(1) -> Pieces -> Knotted) }
+                * Text { Pieces -> Skip(1) -> Pieces -> Knotted -> Pieces -> Prepended(Text) }
+            )
+        }
+    )
+}
+
+Expr => Lastly {
+    Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+        * None { Expr }
+        * Some<Step> { Expr -> Shorn -> Poured -> Affixed(Step) }
+    )
+}
+
+Body => Lathed {
+    Body -> List((Expr) => Expr { Expr -> Poured })
+}
+
+Arguments * Type => Loose {
+    Arguments -> Length -> (
+        * 0 { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
+        * 1 {
+            Arguments -> First -> (
+                * None { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
+                * Some<Expr> {
+                    Type.Types -> Length -> Eq(0) -> And(Expr -> Wraps(Type.Named)) -> (
+                        * False {
+                            Expr -> Scalar -> And(Type.Named -> Machine -> Not) -> (
+                                * False { Arguments -> Threaded(Type) }
+                                * True {
+                                    Arguments
+                                        -> Call(Type)
+                                        -> Operand
+                                        -> Expr(List() -> Steps)
+                                }
+                            )
+                        }
+                        * True { Expr }
+                    )
+                }
+            )
+        }
+        * Int {
+            Arguments -> Filter((Expr) => Bool { Expr -> Scalar }) -> Length -> Eq(0) -> (
+                * False { Arguments -> Threaded(Type) }
+                * True { Arguments -> Shuffled -> Arguments -> Threaded(Type) }
+            )
+        }
+    )
+}
+
+Named => Machine {
+    Named -> Stem -> String -> (
+        * "Append" + "At" + "BitAnd" + "BitOr" + "BitXor" + "ByteAt" { True() }
+        * "Difference" + "Eprint" + "Eq" + "First" + "Folded" + "Joined" { True() }
+        * "Length" + "Lt" + "Mapped" + "Parallel" + "Print" + "Product" { True() }
+        * "Quotient" + "Race" + "Remainder" + "ShiftedLeft" + "ShiftedRight" + "Skip" { True() }
+        * "Substring" + "Sum" + "Take" + "Unfolded" { True() }
+        * String { False() }
+    )
+}
+
+Operand => Molded {
+    Operand -> (
+        * Array {
+            Array
+                -> List((Datum) => Datum { Datum -> Kneading -> Datum })
+                -> Array
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+        * Arrow {
+            Arrow.Body
+                -> Lathed
+                -> Body
+                -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+        * Call { Call -> Prefixed }
+        * Decimal { Decimal -> Operand -> Expr(List() -> Steps) }
+        * Markup {
+            Markup
+                -> Pieces
+                -> Rinsed
+                -> Pieces
+                -> Markup
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+        * Number { Number -> Operand -> Expr(List() -> Steps) }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member { Member.Datum -> Kneading -> Datum -> Member(Member.Label) }
+                )
+                -> Object
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+        * Quoted { Quoted -> Operand -> Expr(List() -> Steps) }
+        * Template {
+            Template
+                -> Pieces
+                -> Rinsed
+                -> Pieces
+                -> Template
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+        * Word { Word -> Operand -> Expr(List() -> Steps) }
+    )
+}
+
+Expr => Numeric {
+    Expr -> Joint -> (
+        * False {
+            Expr.Steps -> Length -> Eq(0) -> (
+                * False { False() }
+                * True {
+                    Expr.Operand -> (
+                        * Array { False() }
+                        * Arrow { False() }
+                        * Call { False() }
+                        * Decimal { True() }
+                        * Markup { False() }
+                        * Number { True() }
+                        * Object { False() }
+                        * Quoted { False() }
+                        * Template { False() }
+                        * Word { False() }
+                    )
+                }
+            )
+        }
+        * True { Expr -> Shorn -> Numeric -> Or(Expr -> Trailer -> Numeric) }
+    )
+}
+
+Piece => Opening {
+    Piece -> (
+        * Hole { "" }
+        * Text { `{Text}` }
+    )
+}
+
+Piece => Opens {
+    Piece -> (
+        * Hole { False() }
+        * Text { True() }
+    )
+}
+
+Pieces => Overture {
+    Pieces -> First -> (
+        * None { "" }
+        * Some<Piece> { Piece -> Uttered }
+    )
+}
+
+Items => Piped {
+    Items
+        -> List(
+            (Item) => Item {
+                Item -> (
+                    * Arrow {
+                        Arrow.Body
+                            -> Lathed
+                            -> Body
+                            -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                            -> Item
+                    }
+                    * Import { Import -> Item }
+                    * Signature { Signature -> Item }
+                    * Typedef { Typedef -> Item }
+                )
+            }
+        )
+}
+
+Expr => Poured {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False {
+            Expr -> Joint -> And(Expr -> Numeric -> Not) -> (
+                * False { Expr -> Lastly }
+                * True {
+                    Expr -> Strands -> Textless -> (
+                        * False { Expr -> Strands -> Tied -> Pieces -> Untied }
+                        * True { Expr -> Lastly }
+                    )
+                }
+            )
+        }
+        * True { Expr.Operand -> Molded }
+    )
+}
+
+Call => Prefixed {
+    Call.Type.Named -> Stem -> Eq("List") -> (
+        * False { Call.Arguments -> Body -> Lathed -> Arguments -> Loose(Call.Type) }
+        * True {
+            Call.Arguments
+                -> Body
+                -> Lathed
+                -> Arguments
+                -> Call(Call.Type)
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+    )
+}
+
+Pieces * Text => Prepended {
+    Pieces -> First -> (
+        * None { List(Text -> Piece) }
+        * Some<Piece> {
+            Piece -> Opens -> (
+                * False { List(Text -> Piece) -> Joined(Pieces) }
+                * True {
+                    List(Text(`{Text}{Piece -> Opening}`) -> Piece) -> Joined(Pieces -> Skip(1))
+                }
+            )
+        }
+    )
+}
+
+Pieces => Rinsed {
+    Pieces
+        -> List(
+            (Piece) => Piece {
+                Piece -> (
+                    * Hole { Hole -> Poured -> Hole -> Piece }
+                    * Text { Text -> Piece }
+                )
+            }
+        )
+}
+
+Expr => Scalar {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False { False() }
+        * True {
+            Expr.Operand -> (
+                * Array { False() }
+                * Arrow { False() }
+                * Call { False() }
+                * Decimal { True() }
+                * Markup { False() }
+                * Number { True() }
+                * Object { False() }
+                * Quoted { True() }
+                * Template { True() }
+                * Word { False() }
+            )
+        }
+    )
+}
+
+Expr => Segment {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False { List(Expr -> Poured -> Hole -> Piece) }
+        * True {
+            Expr.Operand -> (
+                * Array { List(Expr -> Poured -> Hole -> Piece) }
+                * Arrow { List(Expr -> Poured -> Hole -> Piece) }
+                * Call { List(Expr -> Poured -> Hole -> Piece) }
+                * Decimal { List(Expr -> Poured -> Hole -> Piece) }
+                * Markup { List(Expr -> Poured -> Hole -> Piece) }
+                * Number { List(Expr -> Poured -> Hole -> Piece) }
+                * Object { List(Expr -> Poured -> Hole -> Piece) }
+                * Quoted {
+                    List(
+                        Quoted
+                            -> Unescaped
+                            -> String
+                            -> Clear
+                            -> Fenced(Cursor(1) * Fence(96))
+                            -> Text
+                            -> Piece
+                    )
+                }
+                * Template { List(Text("") -> Piece) -> Joined(Template -> Pieces -> Rinsed) }
+                * Word { List(Expr -> Poured -> Hole -> Piece) }
+            )
+        }
+    )
+}
+
+Expr => Shorn {
+    Expr.Steps
+        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> Steps
+        -> Expr(Expr.Operand)
+}
+
+Arguments => Shuffled {
+    Arguments -> First -> (
+        * None { List() }
+        * Some<Expr> { Arguments -> Skip(1) -> Arguments -> Shuffled -> Arguments -> Wedging(Expr) }
+    )
+}
+
+Expr => Strands {
+    Expr -> Joint -> (
+        * False { Expr -> Segment }
+        * True { Expr -> Shorn -> Strands -> Pieces -> Joined(Expr -> Trailer -> Strands) }
+    )
+}
+
+Pieces => Textless {
+    Pieces
+        -> Filter((Piece) => Bool { Piece -> Opens })
+        -> Length
+        -> Eq(0)
+}
+
+Arguments * Type => Threaded {
+    Arguments -> First -> (
+        * None { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
+        * Some<Expr> { Expr -> Appended(Arguments -> Skip(1) -> Arguments -> Call(Type) -> Step) }
+    )
+}
+
+Pieces => Tied {
+    Pieces
+        -> Knotted
+        -> Filter(
+            (Piece) => Bool { Piece -> Opens -> Not -> Or(Piece -> Opening -> Eq("") -> Not) }
+        )
+}
+
+Expr => Trailer {
+    Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+        * None { Expr }
+        * Some<Step> {
+            Step -> (
+                * Call {
+                    Call.Arguments -> First -> (
+                        * None { Expr }
+                        * Some<Expr> { Expr }
+                    )
+                }
+                * Field { Expr }
+                * Match { Expr }
+                * Method { Expr }
+                * Try { Expr }
+            )
+        }
+    )
+}
+
+Pieces => Untied {
+    Pieces -> Filter((Piece) => Bool { Piece -> Opens -> Not }) -> Length -> Eq(0) -> (
+        * False { Pieces -> Template -> Operand -> Expr(List() -> Steps) }
+        * True {
+            Pieces
+                -> Overture
+                -> String
+                -> Clear
+                -> Fenced(Cursor(1) * Fence(34))
+                -> Quoted
+                -> Operand
+                -> Expr(List() -> Steps)
+        }
+    )
+}
+
+Piece => Uttered {
+    Piece -> (
+        * Hole { "" }
+        * Text { Text -> Braced -> Raw -> Unslashed(Cursor(1)) -> String }
+    )
+}
+
+Arguments * Expr => Wedging {
+    Arguments
+        -> Forward(Expr -> Linear -> Bar)
+        -> Arguments
+        -> Joined(List(Expr))
+        -> Joined(Arguments -> Behind(Expr -> Linear -> Bar))
+}
+
+Expr * Named => Wraps {
+    Expr.Steps -> Length -> Eq(0) -> (
+        * False { False() }
+        * True {
+            Expr.Operand -> (
+                * Array { False() }
+                * Arrow { False() }
+                * Call { False() }
+                * Decimal { Named -> Eq("Float") }
+                * Markup { False() }
+                * Number { Named -> Eq("Int") }
+                * Object { False() }
+                * Quoted { Named -> Eq("String") }
+                * Template { False() }
+                * Word { False() }
+            )
+        }
+    )
+}

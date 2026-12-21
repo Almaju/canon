@@ -192,6 +192,10 @@ Scrutinized = Code
 
 Settled = Locals
 
+Short = Option<Expr>
+
+Shorted = Compiled
+
 Situated = Code
 
 Size = Int
@@ -1934,29 +1938,42 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                     )
                                 }
                                 * Some<Op> {
-                                    Code
-                                        -> Applied
-                                        -> Compiled(
-                                            Arguments
-                                                -> Bundled(Type)
-                                                -> Arguments
-                                            * Op.Code
-                                                -> Op(
-                                                    Op.Named -> Eq("") -> (
-                                                        * False => Named {
-                                                            Op
-                                                                -> Optioned(Named * Scope.Items)
-                                                                -> Named
-                                                        }
-                                                        * True => Named {
-                                                            Scope.Items
-                                                                -> Arithmetic(Named)
-                                                                -> Named
-                                                        }
-                                                    )
+                                    Arguments -> Short(Op) -> (
+                                        * None {
+                                            Code
+                                                -> Applied
+                                                -> Compiled(
+                                                    Arguments
+                                                        -> Bundled(Type)
+                                                        -> Arguments
+                                                    * Op.Code
+                                                        -> Op(
+                                                            Op.Named -> Eq("") -> (
+                                                                * False => Named {
+                                                                    Op
+                                                                        -> Optioned(
+                                                                            Named
+                                                                            * Scope.Items
+                                                                        )
+                                                                        -> Named
+                                                                }
+                                                                * True => Named {
+                                                                    Scope.Items
+                                                                        -> Arithmetic(Named)
+                                                                        -> Named
+                                                                }
+                                                            )
+                                                        )
+                                                    * Scope
                                                 )
-                                            * Scope
-                                        )
+                                        }
+                                        * Some<Expr> {
+                                            Code
+                                                -> Applied
+                                                -> Shorted(Expr * Op * Scope)
+                                                -> Compiled
+                                        }
+                                    )
                                 }
                             )
                         }
@@ -2190,8 +2207,6 @@ Factors * Parked * Scope * Type => Compiled {
     )
 }
 
-Unwrapped = Bool
-
 Parked * Scope * Type * Variants => Compiled {
     Parked.Bindings -> First -> (
         * None { Failure(`nothing to make a {Type.Named}`) -> Compiled }
@@ -2301,6 +2316,8 @@ Pieces * Prefix * Scope => Compiled {
         }
     )
 }
+
+Unwrapped = Bool
 
 Items * Local => Concatenated {
     Local
@@ -3332,16 +3349,6 @@ Scope * Typedef => Owned {
     )
 }
 
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
-
 Gathered * Items * Named => Owner {
     Items -> At(Gathered) -> (
         * None {
@@ -3379,6 +3386,16 @@ Scope * Type => Payload {
         * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
     )
 }
+
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
 
 Bindings * Items * Named * Types => Picked {
     Bindings -> Looked(Gathered(1) * Named) -> (
@@ -3623,6 +3640,54 @@ Lowerings => Settled {
     Lowerings -> Reverse -> First -> (
         * None { List() }
         * Some<Lowered> { Lowered.Locals }
+    )
+}
+
+Arguments * Op => Short {
+    Arguments -> Length -> Eq(1) -> And(Op.Code -> Length -> Eq(1)) -> (
+        * False { None() }
+        * True {
+            Op.Code -> First -> (
+                * None { None() }
+                * Some<Int> {
+                    Int -> Eq(113) -> Or(Int -> Eq(114)) -> (
+                        * False { None() }
+                        * True { Arguments -> First }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Applied * Expr * Op * Scope => Shorted {
+    Expr -> Compiled(Scope) -> (
+        * Failure { Failure -> Shorted }
+        * Lowered {
+            Applied
+                -> Joined(
+                    Op.Code -> First -> (
+                        * None => Code { List() }
+                        * Some<Int> => Code {
+                            Int -> Eq(113) -> (
+                                * False {
+                                    List(4 * 127 * 65 * 1 * 5)
+                                        -> Joined(Lowered.Code)
+                                        -> Joined(List(11))
+                                }
+                                * True {
+                                    List(4 * 127)
+                                        -> Joined(Lowered.Code)
+                                        -> Joined(List(5 * 65 * 0 * 11))
+                                }
+                            )
+                        }
+                    )
+                )
+                -> Code
+                -> Lowered(Lowered.Locals * Named("Bool"))
+                -> Shorted
+        }
     )
 }
 

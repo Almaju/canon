@@ -19,7 +19,7 @@ AndShortCircuitsOnFalse = TestResult
 
 Unit => AndShortCircuitsOnFalse {
     False()
-        -> And(True())
+        -> And(1 -> Quotient(0) -> Eq(0))
         -> Not
         -> TestResult
 }
@@ -54,7 +54,7 @@ OrShortCircuitsOnTrue = TestResult
 
 Unit => OrShortCircuitsOnTrue {
     True()
-        -> Or(False())
+        -> Or(1 -> Quotient(0) -> Eq(0))
         -> TestResult
 }
 
