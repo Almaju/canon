@@ -27,7 +27,7 @@ Year = Int
 Yoe = Int
 
 Unix => Date {
-    Unix
+    Unix.Int
         -> Quotient(86400)
         -> Sum(719468)
         -> Date
@@ -106,27 +106,27 @@ Month * Doy * Era * Mp * Yoe => Date {
 }
 
 Unix => Hour {
-    Unix
+    Unix.Int
         -> Remainder(86400)
         -> Quotient(3600)
         -> Hour
 }
 
 Unix => Minute {
-    Unix
+    Unix.Int
         -> Quotient(60)
         -> Remainder(60)
         -> Minute
 }
 
 Unix => Second {
-    Unix
+    Unix.Int
         -> Remainder(60)
         -> Second
 }
 
 Unix => Weekday {
-    Unix
+    Unix.Int
         -> Quotient(86400)
         -> Sum(3)
         -> Remainder(7)

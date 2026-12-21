@@ -2013,6 +2013,28 @@ impl<'m> WasmGen<'m> {
                     }
                     _ => name.to_string(),
                 })
+                // Arithmetic keeps its receiver's name (`N -> Sum(1)`
+                // is an `N`).
+                .or_else(|| match receiver {
+                    Expr::MethodCall { method, .. }
+                        if matches!(
+                            method.name.as_str(),
+                            "Sum"
+                                | "Difference"
+                                | "Product"
+                                | "Quotient"
+                                | "Remainder"
+                                | "BitAnd"
+                                | "BitOr"
+                                | "BitXor"
+                                | "ShiftedLeft"
+                                | "ShiftedRight"
+                        ) =>
+                    {
+                        self.infer_ctor_arg_type_name(receiver)
+                    }
+                    _ => None,
+                })
         });
         let mut candidate_types: Vec<String> = Vec::new();
         if let Some(st) = &static_recv_type {

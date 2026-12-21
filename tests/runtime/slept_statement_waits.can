@@ -2,7 +2,7 @@ Started = Mark
 
 MonotonicClock * Started => Bool {
     MonotonicClock -> Slept(10000000)
-    MonotonicClock -> Slept(Started -> Difference(Started) -> Sum(10000000))
+    MonotonicClock -> Slept(Started -> Difference(Started) -> Sum(10000000) -> Duration)
     MonotonicClock
         -> Mark
         -> Difference(Started)
