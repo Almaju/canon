@@ -27,7 +27,7 @@ Mode * Source => Shown {
         * Some<String> {
             Source -> Tree(Cursor(1)) -> (
                 * Failure { Failure -> Shown }
-                * Items { Items -> Rendered -> Shown }
+                * Items { Items -> Typeset -> Shown }
             )
         }
     )
