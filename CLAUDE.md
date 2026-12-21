@@ -38,7 +38,7 @@ The full specification lives under `docs/src/spec/` — the canonical design doc
 
 **The docs site is itself a Canon program.** `docs/src/main.can` is an
 Elm-architecture web app that renders the `docs/src/*.md` pages via the
-`markdown` renderer (pinned from canon-packages as `docs/src/markdown@0.2.0`), compiled by `canon build docs` to wasm (dogfoods the web
+`markdown` renderer (pinned from canon-packages as `docs/src/markdown@0.2.2`), compiled by `canon build docs` to wasm (dogfoods the web
 target — see `docs/src/reference/web-target.md`). Page content stays plain
 Markdown; `main.can` (routing/sidebar) and `styles.can` (stylesheet) are the app
 shell.
@@ -96,7 +96,7 @@ same PR; never open standalone docs-sync PRs.
 | Path | Description |
 |---|---|
 | `.github/` | CI workflows (docs deploy, release pipeline) |
-| `docs/` | Documentation site. `src/main.can` + `src/styles.can` are a Canon web app (Elm triple) rendering `src/*.md` via the `markdown` renderer (`src/markdown@0.2.0`); `canon build docs` → `docs/build/` (wasm + `canon-web.js` host + `index.html`). `assets/docs-enhance.js` and `assets/canon-play.js` are injected by the deploy for progressive enhancement (highlighting, the playground page, click-to-run on ` ```canon,run ` snippets). `landing/index.html` is the marketing page. Deploy puts landing at root, app under `/doc/`, and `canon doc packages` (the prelude) under `/doc/api/`. |
+| `docs/` | Documentation site. `src/main.can` + `src/styles.can` are a Canon web app (Elm triple) rendering `src/*.md` via the `markdown` renderer (`src/markdown@0.2.2`); `canon build docs` → `docs/build/` (wasm + `canon-web.js` host + `index.html`). `assets/docs-enhance.js` and `assets/canon-play.js` are injected by the deploy for progressive enhancement (the playground page and its editor, click-to-run on ` ```canon,run ` snippets); code is colored by the `highlight` package (pinned `src/highlight@…`) through `markdown`. `landing/index.html` is the marketing page, its code windows written plain and colored at deploy by `colored/` (a Canon program over `highlight`). Deploy puts landing at root, app under `/doc/`, and `canon doc packages` (the prelude) under `/doc/api/`. |
 | `src/` | Compiler source (Rust) |
 | `src/lexer/` | Tokenization (`scanner.rs`, `token.rs`) |
 | `src/parser/` | AST construction (`parser.rs`) |

@@ -1,0 +1,88 @@
+Highlighted * Syntax <- highlight
+
+Chunks = List<String>
+
+Colored = String
+
+Chunks => Colored {
+    Chunks -> First -> (
+        * None { Colored("") }
+        * Some<String> {
+            Chunks
+                -> Skip(1)
+                -> Folded(
+                    String -> Kept
+                    * (Kept * String) => Kept {
+                        `{Kept}<pre><code>{
+                            String
+                                -> Substring(
+                                    From(1)
+                                    * String
+                                        -> SplitAt(Separator("</code></pre>"))
+                                        -> Difference(1)
+                                        -> To
+                                )
+                                -> Plain
+                                -> Highlighted(Syntax("canon"))
+                        }{
+                            String
+                                -> Substring(
+                                    String
+                                        -> SplitAt(Separator("</code></pre>"))
+                                        -> From
+                                    * String
+                                        -> Length
+                                        -> To
+                                )
+                        }`
+                    }
+                )
+                -> Colored
+        }
+    )
+}
+
+Glued = String
+
+Kept = String
+
+Plain = Glued
+
+Chunks * Separator => Glued {
+    Chunks -> First -> (
+        * None { Glued("") }
+        * Some<String> {
+            Chunks
+                -> Skip(1)
+                -> Folded(String -> Kept * (Kept * String) => Kept { `{Kept}{Separator}{String}` })
+                -> Glued
+        }
+    )
+}
+
+Unit => Program {
+    File("docs/landing/index.html")
+        -> Read?
+        -> String
+        -> Split(Separator("<pre><code>"))
+        -> Chunks
+        -> Colored
+        -> Print
+    Ok()
+}
+
+String => Plain {
+    String
+        -> Split(Separator("&lt;"))
+        -> Chunks
+        -> Glued(Separator("<"))
+        -> Split(Separator("&gt;"))
+        -> Chunks
+        -> Glued(Separator(">"))
+        -> Split(Separator("&quot;"))
+        -> Chunks
+        -> Glued(Separator("\""))
+        -> Split(Separator("&amp;"))
+        -> Chunks
+        -> Glued(Separator("&"))
+}

@@ -90,6 +90,8 @@ jobs:
         run: |
           mkdir -p site/doc
           cp -r docs/landing/. site/
+          # The landing's code windows, colored by the highlight package.
+          target/release/canon run docs/colored > site/index.html
           cp -r docs/build/. site/doc/
 
       - name: Upload artifact
