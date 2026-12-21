@@ -1,0 +1,48 @@
+Same = Bool
+
+Int^2 => Same {
+    Int.1 -> Eq(Int.2)
+}
+
+<T>(Option<T>^2) => Same {
+    Option.1 -> (
+        * None {
+            Option.2 -> (
+                * None { True() }
+                * Some<T> { False() }
+            )
+        }
+        * Some<T> {
+            Option.2 -> (
+                * None { False() }
+                * Some<T> {
+                    Option.1 -> Required("") -> (
+                        * Err<String> { False() }
+                        * Ok<Required<T>> { Required -> Same(T) }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Unit => Run {
+    Some(1)
+        -> Same(Some(1))
+        -> String
+        -> Print
+    Some(1)
+        -> Same(Some(2))
+        -> String
+        -> Print
+    Some(1)
+        -> Some
+        -> Same(Some(1) -> Some)
+        -> String
+        -> Print
+    1
+        -> Same(1)
+        -> String
+        -> Print
+    Ok()
+}
