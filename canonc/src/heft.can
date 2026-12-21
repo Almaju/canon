@@ -1,0 +1,13 @@
+Heft = String
+
+Type => Heft {
+    Type.Named -> Stem -> String -> (
+        * "Future" + "Option" + "Result" {
+            Type.Types -> First -> (
+                * None { `{Type.Named -> Stem}` }
+                * Some<Type> { Type -> Heft }
+            )
+        }
+        * String { `{String}` }
+    )
+}

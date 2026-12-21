@@ -16,6 +16,10 @@ ItemAt = Cursor * Item
 
 ItemParsed = Failure + ItemAt
 
+Lowly = Bool
+
+Misnomer = String
+
 Names = List<Type>
 
 NamesAt = Cursor * Names * Separator
@@ -321,11 +325,26 @@ Inputs * Named * Source * Start => ItemParsed {
             Past -> Cursor -> TypeParsed(Source) -> (
                 * Failure { Failure -> ItemParsed }
                 * TypeAt {
-                    TypeAt.Type
-                        -> Signature(Inputs * Named)
-                        -> Item
-                        -> ItemAt(TypeAt.Cursor)
-                        -> ItemParsed
+                    TypeAt.Cursor -> Spelled(Source) -> (
+                        * "{" {
+                            Inputs -> ArrowParsed(List() -> Parameters * Source * Start) -> (
+                                * ArrowAt {
+                                    ArrowAt.Arrow -> Misnomer(Named) -> (
+                                        * "" { ArrowAt -> ItemParsed }
+                                        * String { String -> Failure -> ItemParsed }
+                                    )
+                                }
+                                * Failure { Failure -> ItemParsed }
+                            )
+                        }
+                        * String {
+                            TypeAt.Type
+                                -> Signature(Inputs * Named)
+                                -> Item
+                                -> ItemAt(TypeAt.Cursor)
+                                -> ItemParsed
+                        }
+                    )
                 }
             )
         }
@@ -336,6 +355,50 @@ ParametersAt * Source => ItemParsed {
     ParametersAt.Cursor
         -> ArrowParsed(ParametersAt.Parameters * Source)?
         -> ItemParsed
+}
+
+Named => Lowly {
+    Named -> String -> ByteAt(1) -> (
+        * None { False() }
+        * Some<Byte> { Byte -> Lt(97) -> Not -> And(Byte -> Lt(123)) }
+    )
+}
+
+Arrow * Named => Misnomer {
+    Named -> Stem -> (
+        * "Self" {
+            "the name `Self` is reserved for the compiler's constructor normalization — pick another type name"
+        }
+        * "main" {
+            "`main` is not a name: entries are anonymous and selected by their world-shaped return — write `Stdout => Run { … }`"
+        }
+        * String {
+            Named -> Lowly -> (
+                * False {
+                    String -> Eq(Arrow.Type -> Heft) -> (
+                        * False {
+                            Arrow.Inputs -> First -> (
+                                * None {
+                                    `a bodied declaration is named after the type it constructs: \`{String}\` returns \`{
+                                        Arrow.Type -> Heft
+                                    }\``
+                                }
+                                * Some<Type> {
+                                    `\`{String}\` is not the type this declaration constructs: mint a result newtype (\`{String} = {
+                                        Arrow.Type -> Heft
+                                    }\`) and construct it with an anonymous arrow — a name carries no information the types don't`
+                                }
+                            )
+                        }
+                        * True { "" }
+                    )
+                }
+                * True {
+                    `camelCase names are not allowed: the only names are type names — replace \`{String}\` with a PascalCase constructor (\`Input => Type {{ … }}\`)`
+                }
+            )
+        }
+    )
 }
 
 Cursor * Source => NamesParsed {
