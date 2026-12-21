@@ -54,7 +54,9 @@ The receiver is the left operand: `10 -> Difference(3)` is `7`,
 provides; the other four are one dispatch each in the stdlib
 (`Ne`, `Le`, `Gt`, `Ge`), as are `And`, `Or`, `Not` on `Bool`. `Eq` on
 an `Option`, a `Result` or a `List` is stdlib Canon too: it compares
-what they hold (`Some(1) -> Eq(Some(1))` is `True()`).
+what they hold (`Some(1) -> Eq(Some(1))` is `True()`). A product or a
+union a program compares without a `T^2 => Eq` of its own gets one
+from the compiler, comparing it part by part.
 
 ```canon
 Unit => Run {
