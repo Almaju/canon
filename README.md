@@ -16,17 +16,19 @@ declaration is an arrow between types (`=>`); a program is a pipeline that
 pushes a value through them (`->`):
 
 ```canon
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
 
 There is no `main` keyword — the CLI entry is selected by its shape: the
-anonymous `Unit => Run` function. An HTTP service is just as anonymous
+anonymous arrow returning `Run`, whose inputs are the capabilities it
+receives (`Stdout`, `SystemClock`, … — one per WASI interface it
+reaches). An HTTP service is just as anonymous
 — a `Request => Response` function — and the compiler emits a standard
 `wasi:http/service` component from it:
 
@@ -131,8 +133,8 @@ A first program:
 
 ```sh
 cat > hello.can <<'EOF'
-Unit => Run {
-    "hello" -> Print
+Stdout => Run {
+    "hello" -> Print(Stdout)
 }
 EOF
 canon run hello.can

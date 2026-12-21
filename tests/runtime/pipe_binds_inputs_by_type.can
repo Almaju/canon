@@ -22,15 +22,15 @@ Count * Gathered * Named => Total {
         -> Sum(Count)
 }
 
-Unit => Run {
+Stdout => Run {
     Named("abc")
         -> String
         -> Spelt(Gathered(10))
         -> String
-        -> Print
+        -> Print(Stdout)
     Named("ab")
         -> Total(Gathered(100) * Count(1) -> Sum(2))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

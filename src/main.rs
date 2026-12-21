@@ -1758,7 +1758,7 @@ fn synthesise_test_main(tests: &[String], equations: &[String]) -> String {
     // `exit-with-code`: any failure exits 1, all-pass exits 0.
     let probes = tests.iter().map(|name| {
         format!(
-            "{name}() -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print() 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print() 0 }}\n    )"
+            "{name}() -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )"
         )
     });
     //
@@ -1775,7 +1775,7 @@ fn synthesise_test_main(tests: &[String], equations: &[String]) -> String {
             })
             .collect();
         format!(
-            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\".print() 1 }}\n        * True => Int {{ \"[ ok ] {label}\".print() 0 }}\n    )",
+            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\".print(Unit) 1 }}\n        * True => Int {{ \"[ ok ] {label}\".print(Unit) 0 }}\n    )",
             i + 1
         )
     });

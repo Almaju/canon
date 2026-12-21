@@ -1,4 +1,4 @@
-Unit => Run {
-    Status(200) -> Print
+Stdout => Run {
+    Status(200) -> Print(Stdout)
     Ok()
 }

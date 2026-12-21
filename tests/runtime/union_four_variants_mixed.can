@@ -37,19 +37,19 @@ Unit => MadeRatio {
     Ratio(2.5)
 }
 
-Shape => Shown {
+Shape * Stdout => Shown {
     Shape -> (
-        * Count { Count -> Print }
-        * Empty { "empty" -> Print }
-        * Name { Name -> Print }
-        * Ratio { Ratio -> Print }
+        * Count { Count -> Print(Stdout) }
+        * Empty { "empty" -> Print(Stdout) }
+        * Name { Name -> Print(Stdout) }
+        * Ratio { Ratio -> Print(Stdout) }
     )
 }
 
-Unit => Run {
-    MadeCount() -> Shown
-    MadeEmpty() -> Shown
-    MadeName() -> Shown
-    MadeRatio() -> Shown
+Stdout => Run {
+    MadeCount() -> Shown(Stdout)
+    MadeEmpty() -> Shown(Stdout)
+    MadeName() -> Shown(Stdout)
+    MadeRatio() -> Shown(Stdout)
     Ok()
 }

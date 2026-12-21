@@ -8,9 +8,9 @@ User = Age * Name
 
 Users = List<User>
 
-Unit => Option<Shown> {
-    Users() -> At(1)?.Name -> Print
-    Users() -> First?.Age -> Print
+Stdout => Option<Shown> {
+    Users() -> At(1)?.Name -> Print(Stdout)
+    Users() -> First?.Age -> Print(Stdout)
     Some("done")
 }
 
@@ -18,10 +18,10 @@ Unit => Users {
     List(Age(4) -> User(Name("dee")))
 }
 
-Unit => Run {
-    Shown() -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+Stdout => Run {
+    Stdout -> Shown -> (
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

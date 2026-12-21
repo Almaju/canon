@@ -1,13 +1,13 @@
-Unit => Run {
-    Encoded(42) -> Print
-    Encoded("hello") -> Print
-    Encoded(1.5) -> Print
+Stdout => Run {
+    Encoded(42) -> Print(Stdout)
+    Encoded("hello") -> Print(Stdout)
+    Encoded(1.5) -> Print(Stdout)
     True()
         -> Encoded
-        -> Print
+        -> Print(Stdout)
     False()
         -> Encoded
-        -> Print
-    Encoded("with \"quotes\" and \nnewline") -> Print
+        -> Print(Stdout)
+    Encoded("with \"quotes\" and \nnewline") -> Print(Stdout)
     Ok()
 }

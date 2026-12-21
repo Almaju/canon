@@ -86,9 +86,9 @@ fn install_emits_one_file_per_interface() {
     // Each function is a string-anchored anonymous constructor over a
     // minted result newtype, its body naming the WIT fragment verbatim.
     assert!(content.contains("Now = Instant"));
-    assert!(content.contains("Unit => Now {\n    \"now\"\n}"));
+    assert!(content.contains("MonotonicClock => Now {\n    \"now\"\n}"));
     assert!(content.contains("GetResolution = Duration"));
-    assert!(content.contains("Unit => GetResolution {\n    \"get-resolution\"\n}"));
+    assert!(content.contains("MonotonicClock => GetResolution {\n    \"get-resolution\"\n}"));
 
     // The index sidecar should map this file to the correct URN.
     let index_content = fs::read_to_string(&expected_index).expect("read index");
@@ -203,7 +203,11 @@ fn loader_resolves_use_against_installed_bindgen() {
     let src_dir = root.join("src");
     fs::create_dir_all(&src_dir).expect("create src/");
     let entry = src_dir.join("main.can");
-    fs::write(&entry, "main = () => Unit {\n    Spin() -> Print\n}\n").expect("write entry");
+    fs::write(
+        &entry,
+        "main = () => Unit {\n    Spin() -> Print(Stdout)\n}\n",
+    )
+    .expect("write entry");
 
     let result = loader::load_module(&entry).expect("loader should resolve the bindgen import");
 
@@ -230,7 +234,11 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let src_dir = root.join("src");
     fs::create_dir_all(&src_dir).expect("create src/");
     let entry = src_dir.join("main.can");
-    fs::write(&entry, "main = () => Unit {\n    Spin() -> Print\n}\n").expect("write entry");
+    fs::write(
+        &entry,
+        "main = () => Unit {\n    Spin() -> Print(Stdout)\n}\n",
+    )
+    .expect("write entry");
 
     let result = loader::load_module(&entry).expect("load");
 

@@ -1,5 +1,7 @@
 Printed = Unit
 
-(Stream<String>) => Result<Printed, IoError> {
+Stdout = Unit
+
+Stdout * Stream<String> => Result<Printed, String> {
     "write-via-stream"
 }

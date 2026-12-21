@@ -1,6 +1,6 @@
 Shouted <- greet
 
-Unit => Run {
-    Shouted("hello") -> Print
+Stdout => Run {
+    Shouted("hello") -> Print(Stdout)
     Ok()
 }

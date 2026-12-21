@@ -8,9 +8,9 @@ String => Routed {
     )
 }
 
-Unit => Run {
-    Routed("/notes") -> Print
-    Routed("/notes/1") -> Print
-    Routed("/oops") -> Print
+Stdout => Run {
+    Routed("/notes") -> Print(Stdout)
+    Routed("/notes/1") -> Print(Stdout)
+    Routed("/oops") -> Print(Stdout)
     Ok()
 }

@@ -1,5 +1,7 @@
-Unit => Run {
-    Slept(1) -> Race(Slept(60000000000))
-    "won" -> Print
+MonotonicClock * Stdout => Run {
+    MonotonicClock
+        -> Slept(1)
+        -> Race(MonotonicClock -> Slept(60000000000))
+    "won" -> Print(Stdout)
     Ok()
 }

@@ -64,7 +64,7 @@ Browsers instantiate core wasm directly, so the web output is **not** a
 component; `canon-web.js` plays the role the component wrapper plays for the
 CLI and HTTP worlds. The model stays in guest memory between calls -- the
 host only holds an opaque `i64`. Messages go in as strings, HTML comes out
-as a string; no serialization crosses the boundary. `-> Print` maps to
+as a string; no serialization crosses the boundary. `-> Print(Stdout)` maps to
 `console.log`.
 
 ## Events

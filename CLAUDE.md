@@ -122,7 +122,7 @@ same PR; never open standalone docs-sync PRs.
 | `packages/canon/sandbox/` | The one other bundled package: the `canon:sandbox` WIT that `canon run` serves (`src/runtime/sandbox.rs`), vendored by `canon add canon/sandbox`. Every optional package (API clients, databases, formats, `ui`, `router`, …) lives in [canon-packages](https://github.com/Almaju/canon-packages), one folder each tagged `<name>@vX.Y.Z`, added with `canon add https://github.com/Almaju/canon-packages//<name>@v…`; `src/canon_packages.txt` (`just package-index`) lists each one's version and root names, so `canon add canon/<name>` answers with that command and the checker names the package that declares an unknown name. The prelude holds the language's types and one wrapper per WASI interface, nothing else. In-repo consumers (the docs app, examples) pin them (`src/<name>@<version>`, fetched from GitHub); `tests/runtime/` holds a directory copy; compiler tests that need a package use `tests/fixtures/packages/` (`router` for `canon doc`, `sqlite` for component linking) or an example's dependencies (`common::vendor_from`). |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
-| `canonc/` | The self-hosted compiler, written in Canon over the prelude (`List`, `Option`, `?`, lambdas). `src/main.can` is the only host boundary: it reads the file named on the command line and prints `Source => Output` (`shown.can`) — the module as hex (Canon emits bytes through strings), or a diagnostic; `format` as a second argument prints the source back in canonical form instead (`piped.can` rewrites calls into their canonical pipe or prefix form and folds `Joined` chains into format strings, `tidied.can` puts declarations, arms and imports in order and drops the arm types the context gives, `typeset.can` lays the tree out as `src/formatter.rs` does). `check` prints the diagnostics of the rules ported so far from `src/checker/` (`verdict.can`), one per line, worded as the reference words them. Phases: `lexed.can` (tokens on demand), `tree.can` and the `*-parsed.can` files (the tree in `item.can`/`expr.can`), `compiled.can` (bodies to wasm code; `looped.can` inlines list lambdas as loops; `declared.can`/`rooted.can` resolve types, `catalog.can` files every declaration under its name once so a call finds its constructor without walking the program, `pool.can` interns string literals), `emitted.can` (sections, plus hand-encoded runtime helpers as hex: alloc, string and list primitives, `Print`). Every module imports the `wasi:cli/stdout` and async builtins it may need (calls into them trap outside a component); a `Unit => Run` entry adds the `wasi:cli/run` export and the world's `component-type` section, so `wit-component` makes it a component. Int is `i64`; a union is a 16-byte cell (tag, payload at 8); a list is a length and a pointer to its slots (a fresh list points at itself, slots at 8; `Append` grows a shared backing with a capacity, so building a list costs amortized O(1) per element). **It self-hosts** (`tests/canonc_self_hosts.rs`): the module it emits for its own source, handed that source, emits the same bytes. That fixpoint, committed as `src/codegen/canonc.wasm` (refreshed by `just update-fixtures`), is what `canon build`/`run`/`test` generate code with (`src/codegen/canonc.rs`); the Rust generator stays the reference, compiling what `canonc` refuses, and everything when `CANON_REFERENCE` is set (the differential tests set it). `tests/canonc_differential.rs` checks it against the reference on `tests/canonc/`, and against the golden output of every `tests/runtime/` program it accepts, `tests/canonc_formats.rs` that it formats every program in the repo, and the non-canonical ones of `tests/canonc/format/`, as the reference does. `tests/canonc_checks.rs` that its `check` reports nothing the reference does not, and nothing on the programs the reference accepts. |
+| `canonc/` | The self-hosted compiler, written in Canon over the prelude (`List`, `Option`, `?`, lambdas). `src/main.can` is the only host boundary: it reads the file named on the command line and prints `Source => Output` (`shown.can`) — the module as hex (Canon emits bytes through strings), or a diagnostic; `format` as a second argument prints the source back in canonical form instead (`piped.can` rewrites calls into their canonical pipe or prefix form and folds `Joined` chains into format strings, `tidied.can` puts declarations, arms and imports in order and drops the arm types the context gives, `typeset.can` lays the tree out as `src/formatter.rs` does). `check` prints the diagnostics of the rules ported so far from `src/checker/` (`verdict.can`), one per line, worded as the reference words them. Phases: `lexed.can` (tokens on demand), `tree.can` and the `*-parsed.can` files (the tree in `item.can`/`expr.can`), `compiled.can` (bodies to wasm code; `looped.can` inlines list lambdas as loops; `declared.can`/`rooted.can` resolve types, `catalog.can` files every declaration under its name once so a call finds its constructor without walking the program, `pool.can` interns string literals), `emitted.can` (sections, plus hand-encoded runtime helpers as hex: alloc, string and list primitives, `Print`). Every module imports the `wasi:cli/stdout` and async builtins it may need (calls into them trap outside a component); an entry returning `Run` adds the `wasi:cli/run` export and the world's `component-type` section, so `wit-component` makes it a component. Int is `i64`; a union is a 16-byte cell (tag, payload at 8); a list is a length and a pointer to its slots (a fresh list points at itself, slots at 8; `Append` grows a shared backing with a capacity, so building a list costs amortized O(1) per element). **It self-hosts** (`tests/canonc_self_hosts.rs`): the module it emits for its own source, handed that source, emits the same bytes. That fixpoint, committed as `src/codegen/canonc.wasm` (refreshed by `just update-fixtures`), is what `canon build`/`run`/`test` generate code with (`src/codegen/canonc.rs`); the Rust generator stays the reference, compiling what `canonc` refuses, and everything when `CANON_REFERENCE` is set (the differential tests set it). `tests/canonc_differential.rs` checks it against the reference on `tests/canonc/`, and against the golden output of every `tests/runtime/` program it accepts, `tests/canonc_formats.rs` that it formats every program in the repo, and the non-canonical ones of `tests/canonc/format/`, as the reference does. `tests/canonc_checks.rs` that its `check` reports nothing the reference does not, and nothing on the programs the reference accepts. |
 | `examples/` | Example `.can` programs |
 | `githooks/` | Git hooks (`pre-commit`) |
 | `tests/` | Rust integration tests (incl. `tests/fixtures/`, `tests/canon/`) |
@@ -357,7 +357,12 @@ treatment in `docs/src/spec/types-only.md`.
   **An identifier names a value, never a type**: parameters, repetition
   components and arm bindings are the only things that carry one, so a name in
   expression position must be in scope. `Unit` is the sole exception — the
-  single-value type's name *is* its value (`MonotonicClock -> Now`).
+  single-value type's name *is* its value — but not a **capability**: the
+  zero-data type a WASI binding file names after its interface
+  (`SystemClock`, `Stdout`, `Environment`; `SymbolTable::capabilities`) is
+  a value only where a parameter binds it, and only the entry receives one
+  (spec § Capabilities). Every interface binding takes its capability
+  first (`SystemClock => Now`); `Print`/`Eprint` take `Stdout`/`Stderr`.
 - **Anonymous arrows are the one constructor form.** `(A) => B { … }` declares the
   `B` constructor (return type with `Result`/`Option`/`Future` peeled). The named
   spelling `B = (A) => …` still parses but `--fix` rewrites it when the name is
@@ -378,8 +383,9 @@ treatment in `docs/src/spec/types-only.md`.
   name of "no input". A lone `Unit` param normalizes to zero params; call sites
   stay `X()`. `()` is not a declaration form.
 - **Entries are anonymous, selected by world-shaped return.** CLI entry is
-  `Unit => Run` (`Run = Result<Unit, String>` from `canon`, so the
-  body ends `Ok()`); HTTP handler is
+  the anonymous arrow returning `Run` (`Run = Result<Unit, String>` from
+  `canon`, so the body ends `Ok()`), its inputs the capabilities it receives
+  (`Environment * Stdout => Run`, or `Unit => Run`); HTTP handler is
   `Request => Response`. `resolve_new_syntax` renames a Cli-world-returning entry
   back to `main` (so ordering exemption + `$start` inlining key on it); a literal
   `main` name is a checker error. All `Unit`-rooted types are interchangeable in
@@ -507,13 +513,14 @@ Unit => Loud {                                 # nullary constructor (Unit = "no
     "HELLO"
 }
 
-Unit => Run {                              # CLI entry (anonymous, returns the Run world)
-    "hello" -> Print
+Stdout => Run {                                # CLI entry (anonymous, returns the Run world;
+    "hello" -> Print(Stdout)                   # its inputs are the capabilities it receives)
+    Ok()
 }
 
 True() -> (                                    # dispatch (branch on union); scrutinee pipes in with `->`
-    * False { "no" -> Print }                  # arms elide their type in return position (it is the
-    * True  { "yes" -> Print }                 # enclosing return type); elsewhere: `* False => Unit { … }`
+    * False { "no" -> Print(Stdout) }          # arms elide their type in return position (it is the
+    * True  { "yes" -> Print(Stdout) }         # enclosing return type); elsewhere: `* False => Unit { … }`
 )
 
 path -> (                                      # literal dispatch (String/Int scrutinee);

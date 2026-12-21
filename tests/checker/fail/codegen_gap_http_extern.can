@@ -1,4 +1,4 @@
-Request => Response {
-    Stdin()
+Request * Stdin => Response {
+    Stdin -> Read
     Status(200) -> Response(Body("x") * Headers())
 }

@@ -13,10 +13,10 @@ Tree => Shown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Twig("x")
         -> Tree
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

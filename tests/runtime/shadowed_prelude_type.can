@@ -2,10 +2,10 @@ Pairs <- shadowed
 
 Key = Int
 
-Unit => Run {
+Stdout => Run {
     Key(7)
         -> Sum(1)
-        -> Print
-    Pairs() -> Print
+        -> Print(Stdout)
+    Pairs() -> Print(Stdout)
     Ok()
 }

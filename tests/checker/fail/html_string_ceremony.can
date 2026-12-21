@@ -4,7 +4,7 @@ Unit => Banner {
     Html("<button>+</button>")
 }
 
-Unit => Run {
-    Banner() -> String -> Print
+Stdout => Run {
+    Banner() -> String -> Print(Stdout)
     Ok()
 }

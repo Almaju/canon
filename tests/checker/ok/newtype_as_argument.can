@@ -1,6 +1,6 @@
 Greeting = String
 
-Unit => Run {
-    `hello, {Greeting("world")}` -> Print
+Stdout => Run {
+    `hello, {Greeting("world")}` -> Print(Stdout)
     Ok()
 }

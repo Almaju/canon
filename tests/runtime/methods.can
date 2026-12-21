@@ -6,9 +6,9 @@ Greeting => Shouted {
     "HELLO"
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("howdy")
         -> Shouted
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

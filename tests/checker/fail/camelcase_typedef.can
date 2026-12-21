@@ -1,6 +1,6 @@
 speed = Int
 
-Unit => Run {
-    "hi" -> Print
+Stdout => Run {
+    "hi" -> Print(Stdout)
     Ok()
 }

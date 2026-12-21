@@ -1,26 +1,26 @@
 Acc = String
 
-Unit => Run {
+Stdout => Run {
     List(3 * 1 * 2)
         -> Sort
         -> List((Int) => String { Int -> String })
         -> Folded(Acc("") * (Acc * String) => Acc { `{Acc}{String}` })
-        -> Print
+        -> Print(Stdout)
     List("pear" * "apple" * "fig") -> Sort -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     List(2.5 * 0.5 * 1.5) -> Sort -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Float> => Unit { Float -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Float> => Unit { Float -> Print(Stdout) }
     )
     List(9)
         -> Sort
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(5 * 4 * 3 * 2 * 1) -> Sort -> At(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }

@@ -4,8 +4,8 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Run {
-    Birthday("1990") -> User(Username("alice")).Username -> Print
-    Birthday("1990") -> User(Username("alice")).Birthday -> Print
+Stdout => Run {
+    Birthday("1990") -> User(Username("alice")).Username -> Print(Stdout)
+    Birthday("1990") -> User(Username("alice")).Birthday -> Print(Stdout)
     Ok()
 }

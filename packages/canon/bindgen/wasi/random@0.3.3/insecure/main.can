@@ -1,11 +1,13 @@
 GetInsecureRandomBytes = List<Int>
 
-Int => GetInsecureRandomBytes {
+GetInsecureRandomU64 = Int
+
+Insecure * Int => GetInsecureRandomBytes {
     "get-insecure-random-bytes"
 }
 
-GetInsecureRandomU64 = Int
+Insecure = Unit
 
-Unit => GetInsecureRandomU64 {
+Insecure => GetInsecureRandomU64 {
     "get-insecure-random-u64"
 }

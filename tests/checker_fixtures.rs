@@ -30,7 +30,7 @@ fn build_failure(dir: &Path, fixture: &Path) -> Option<String> {
     let name = fixture.file_name().unwrap();
     std::fs::copy(fixture, dir.join(name)).expect("copy fixture");
     let src = std::fs::read_to_string(fixture).expect("read fixture");
-    let steps: &[&str] = match src.contains("Unit => Run") {
+    let steps: &[&str] = match src.contains("=> Run {") {
         true => &["build", "run"],
         false => &["build"],
     };

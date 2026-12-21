@@ -29,10 +29,10 @@ of the file, the names it takes from there joined by `*`:
 Shouted <- greet
 Id * Name <- user
 
-Unit => Run {
-    Id("ada") -> Print
-    Name("Ada") -> Print
-    Shouted("hello") -> Print
+Stdout => Run {
+    Id("ada") -> Print(Stdout)
+    Name("Ada") -> Print(Stdout)
+    Shouted("hello") -> Print(Stdout)
     Ok()
 }
 ```

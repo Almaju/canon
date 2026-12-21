@@ -2,6 +2,8 @@ TerminalOutput <- wasi.cli.terminal-output
 
 GetTerminalStdout = Option<TerminalOutput>
 
-Unit => GetTerminalStdout {
+TerminalStdout = Unit
+
+TerminalStdout => GetTerminalStdout {
     "get-terminal-stdout"
 }

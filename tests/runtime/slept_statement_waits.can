@@ -1,20 +1,19 @@
 Started = Mark
 
-Started => Bool {
-    Slept(10000000)
-    Started
-        -> Difference(Started)
-        -> Sum(10000000)
-        -> Slept
-    Mark()
+MonotonicClock * Started => Bool {
+    MonotonicClock -> Slept(10000000)
+    MonotonicClock -> Slept(Started -> Difference(Started) -> Sum(10000000))
+    MonotonicClock
+        -> Mark
         -> Difference(Started)
         -> Ge(20000000)
 }
 
-Unit => Run {
-    Mark()
+MonotonicClock * Stdout => Run {
+    MonotonicClock
+        -> Mark
         -> Started
-        -> Bool
-        -> Print
+        -> Bool(MonotonicClock)
+        -> Print(Stdout)
     Ok()
 }

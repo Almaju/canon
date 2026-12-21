@@ -6,9 +6,9 @@ Show = (Greeting) => String {
     "HELLO!"
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("hi")
         -> Show
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

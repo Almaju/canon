@@ -148,12 +148,12 @@ Model => Content {
 }
 
 Unit => Draft {
-    "Unit => Run {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
+    "Stdout => Run {\n    \"hello, world\" -> Print(Stdout)\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {
     Page.String -> Eq(Slug.String) -> (
-        * False { Slug -> Visit -> Msg -> NavItem(Label.String) }
+        * False { Slug -> Visit -> NavItem(Label.String) }
         * True { Label.String -> NavCurrent }
     )
 }
@@ -208,7 +208,7 @@ Model * Message => Model {
 }
 
 Slug * Label => Next {
-    Html(`<a class="pager-link pager-next" data-msg="{Slug -> Visit}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label.String}</span></a>`)
+    Html(`<a class="pager-link pager-next" data-msg="{Slug -> Visit -> Escaped}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
 Page => Pager {
@@ -363,7 +363,7 @@ Excerpt * Source => Pane {
 
 Section * Slug * Label * Owner => Pick {
     Section.String -> Eq(Owner.String) -> (
-        * False { Slug -> Visit -> Msg -> Tab(Label.String) }
+        * False { Slug -> Visit -> Tab(Label.String) }
         * True { Label.String -> CurrentTab }
     )
 }
@@ -396,7 +396,7 @@ Model => Play {
 }
 
 Slug * Label => Prev {
-    Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
+    Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit -> Escaped}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
 Bool => RunControl {

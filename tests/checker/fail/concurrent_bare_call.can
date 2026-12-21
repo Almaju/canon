@@ -1,5 +1,5 @@
-Unit => Run {
+Stdout => Run {
     parallel("a".slowEcho() * "b".slowEcho())
-    race("a".slowEcho() * "b".slowEcho()).print()
+    race("a".slowEcho() * "b".slowEcho()).print(Stdout)
     Ok()
 }

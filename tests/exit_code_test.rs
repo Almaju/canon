@@ -98,9 +98,9 @@ fn exit_code_propagates() {
     let src_path = workdir.join("exit3.can");
     std::fs::write(
         &src_path,
-        r#"Unit => Run {
-    "terminating with 3" -> Print
-    Exited(3)
+        r#"Exit * Stdout => Run {
+    "terminating with 3" -> Print(Stdout)
+    Exit -> Exited(3)
     Ok()
 }
 "#,
@@ -131,7 +131,7 @@ fn exit_code_propagates() {
 #[test]
 fn args_reach_argv() {
     // The entry takes no arguments — `wasi:cli/run.run` passes none.
-    // The argument vector is fetched instead: `Args()` reads argv via
+    // The argument vector is fetched instead: `Environment -> Args` reads argv via
     // `wasi:cli/environment#get-arguments`, and `canon run` forwards
     // everything after the target into it.
     let workdir = std::env::temp_dir().join(format!("canon_argc_{}", std::process::id()));
@@ -139,10 +139,11 @@ fn args_reach_argv() {
     let src_path = workdir.join("argc.can");
     std::fs::write(
         &src_path,
-        r#"Unit => Run {
-    Args()
+        r#"Environment * Stdout => Run {
+    Environment
+        -> Args
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 "#,
@@ -150,7 +151,7 @@ fn args_reach_argv() {
     .unwrap();
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
 
-    // No args: `Args() -> Length` is 0, and reaching the end is exit 0.
+    // No args: `Environment -> Args -> Length` is 0, and reaching the end is exit 0.
     let out = Command::new(&canon_bin)
         .arg("run")
         .arg(&src_path)
@@ -194,7 +195,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        "Unit => Run {\n    Int(\"nope\")? -> Print\n    Ok()\n}\n",
+        "Stdout => Run {\n    Int(\"nope\")? -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
     let out = Command::new(&canon_bin)
@@ -212,7 +213,7 @@ fn a_result_entry_fails_on_err() {
     let final_err = workdir.join("final_err.can");
     std::fs::write(
         &final_err,
-        "Unit => Run {\n    \"start\" -> Print\n    Err(\"ended badly\")\n}\n",
+        "Stdout => Run {\n    \"start\" -> Print(Stdout)\n    Err(\"ended badly\")\n}\n",
     )
     .unwrap();
     // Both generators: canonc, and the Rust reference.
@@ -256,9 +257,9 @@ Failure => String {
     )
 }
 
-Unit => Run {
-    Report(2)? -> Print
-    Report(9)? -> Print
+Stdout => Run {
+    Report(2)? -> Print(Stdout)
+    Report(9)? -> Print(Stdout)
     Ok()
 }
 "#,
@@ -281,10 +282,10 @@ fn eprint_writes_to_stderr() {
     let program = workdir.join("eprint.can");
     std::fs::write(
         &program,
-        r#"Unit => Run {
-    "out" -> Print
-    "err" -> Eprint
-    7 -> Eprint
+        r#"Stderr * Stdout => Run {
+    "out" -> Print(Stdout)
+    "err" -> Eprint(Stderr)
+    7 -> Eprint(Stderr)
     Ok()
 }
 "#,

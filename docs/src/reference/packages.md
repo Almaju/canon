@@ -79,15 +79,15 @@ Base64 <- sandbox.canon.sandbox.command
 Compiled <- sandbox.canon.sandbox.command
 Ran <- sandbox.canon.sandbox.command
 
-Unit => Run {
+Stdout => Run {
     File("rule.b64")
         -> Read?
         -> String
         -> Base64
         -> Compiled?
         -> Ran(List("rule" * "src/main.py")) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print(Stdout) }
     )
     Ok()
 }

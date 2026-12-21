@@ -1,5 +1,7 @@
 Keep<T> = (T) => Bool
 
+Shown = Unit
+
 Threshold = Int
 
 <T>(Keep<T> * List<T>) => List<T> {
@@ -15,14 +17,14 @@ Threshold = Int
         )
 }
 
-Threshold => Run {
+Threshold * Stdout => Shown {
     List(1 * 5 * 3 * 8)
         -> Keep((Int) => Bool { Int -> Gt(Threshold) })
         -> Length
-        -> Print
-    Ok()
+        -> Print(Stdout)
 }
 
-Unit => Run {
-    Threshold(2) -> Run
+Stdout => Run {
+    Threshold(2) -> Shown(Stdout)
+    Ok()
 }

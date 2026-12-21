@@ -20,20 +20,20 @@ Built => Total {
         -> Folded(0 * (Int * Total) => Total { Total -> Sum(Int) })
 }
 
-Unit => Run {
+Stdout => Run {
     List()
         -> Built
         -> Grow(Left(50000))
         -> Built
         -> Length
         -> String
-        -> Print
+        -> Print(Stdout)
     List(1 * 2)
         -> Built
         -> Grow(Left(3))
         -> Built
         -> Total
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

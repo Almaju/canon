@@ -2,9 +2,9 @@ Acc = Left
 
 Left = Int
 
-Unit => Run {
+Stdout => Run {
     Acc("")
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

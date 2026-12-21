@@ -26,22 +26,22 @@ Int => Result<Report, Failure> {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Checked(1) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Checked> => Unit { "ok" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Checked> => Unit { "ok" -> Print(Stdout) }
     )
     Checked(2) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Checked> => Unit { "ok" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Checked> => Unit { "ok" -> Print(Stdout) }
     )
     Checked(3) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Checked> => Unit { "ok" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Checked> => Unit { "ok" -> Print(Stdout) }
     )
     Checked(4) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<Checked> => Unit { "ok" -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Checked> => Unit { "ok" -> Print(Stdout) }
     )
     Ok()
 }

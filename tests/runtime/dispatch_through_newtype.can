@@ -4,19 +4,19 @@ Dispatched = Unit
 
 MessageContent = Option<Content>
 
-MessageContent => Dispatched {
+MessageContent * Stdout => Dispatched {
     MessageContent -> (
-        * None { "absent" -> Print }
-        * Some<Content> { "present" -> Print }
+        * None { "absent" -> Print(Stdout) }
+        * Some<Content> { "present" -> Print(Stdout) }
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Some("hi")
         -> MessageContent
-        -> Dispatched
+        -> Dispatched(Stdout)
     None()
         -> MessageContent
-        -> Dispatched
+        -> Dispatched(Stdout)
     Ok()
 }

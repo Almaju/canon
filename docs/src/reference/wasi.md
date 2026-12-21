@@ -7,8 +7,8 @@ involved; you normally only touch the top one.
 ## The layers
 
 1. **The `canon` wrappers**: curated wrappers with Canon idioms
-   (`Random()`, `Args()`, `1 -> Exited`). This is the layer
-   programs reach -- referencing a name like `Random` resolves to it
+   (`Environment -> Args`, `SystemClock -> Unix`, `Exit -> Exited(1)`). This is the layer
+   programs reach -- referencing a name like `Args` resolves to it
    automatically. See the [Standard Library](./stdlib.md).
 2. **The `wasi/...` bindings**: machine-generated, one file per WIT
    interface, produced by `canon install` from vendored WIT. The
@@ -59,18 +59,21 @@ name carries the interface's package and version, and the loader
 derives each declaration's binding from the path (a binding file is
 recognized by shape). Every WIT function mints a result newtype named
 after it and declares an anonymous constructor whose string body is
-the WIT function name verbatim:
+the WIT function name verbatim, taking first the interface's capability
+(the type the file names after the interface):
 
 ```canon
+Environment = Unit
+
 GetArguments = List<String>
 
-Unit => GetArguments {
+Environment => GetArguments {
     "get-arguments"
 }
 ```
 
-Your code calls the constructor like any other: `GetArguments()`, or
-piped. `canon bindgen <wit-or-wasm> -o <dir>` does the same one-shot,
+Your code calls the constructor like any other, piping in the
+capability its entry received: `Environment -> GetArguments`. `canon bindgen <wit-or-wasm> -o <dir>` does the same one-shot,
 outside any project.
 
 ## Type mapping

@@ -4,7 +4,7 @@ Pair = Head * Second
 
 Second = String
 
-Unit => Run {
-    Head("hello") -> Pair(Second("world")).Head -> Print
+Stdout => Run {
+    Head("hello") -> Pair(Second("world")).Head -> Print(Stdout)
     Ok()
 }

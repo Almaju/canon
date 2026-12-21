@@ -1,10 +1,10 @@
 Plain <- echo
 Key * Labelled <- store
 
-Unit => Run {
+Stdout => Run {
     Key("q")
         -> Labelled
-        -> Print
-    Plain() -> Print
+        -> Print(Stdout)
+    Plain() -> Print(Stdout)
     Ok()
 }

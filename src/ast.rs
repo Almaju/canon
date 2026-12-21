@@ -363,9 +363,10 @@ pub enum EntryWorld {
 /// | `Response` (and `Result<Response, _>`)             | Http  |
 ///
 /// `Run` (`= Result<Unit, String>`, from `canon`) is the CLI world
-/// type — the one entry is `Unit => Run`, matching the ABI:
-/// `wasi:cli/run.run` takes nothing (argv is fetched with the stdlib's
-/// `Args()`) and returns a `result` (an exact code is `Exited(n)`).
+/// type, matching the ABI: `wasi:cli/run.run` takes nothing (the
+/// entry's inputs are capabilities, zero-width: `Environment -> Args`
+/// reads argv) and returns a `result` (an exact code is `Exit ->
+/// Exited(n)`).
 /// `Unit` stays accepted so the `canon test`-synthesized entry still
 /// classifies.
 pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
@@ -1219,27 +1220,36 @@ pub fn resolve_new_syntax(module: &mut Module) {
                                 .collect();
                         }
                     }
-                } else if func.anonymous
-                    && entry_world_of(&func.return_ty) == Some(EntryWorld::Http)
-                {
-                    // `(Request) -> Response { … }` — an anonymous HTTP
-                    // entry. Mirror the parser's named-entry guard: keep
-                    // it a free function so entry selection sees it,
-                    // instead of extracting `Request` as a receiver.
-                } else if func.anonymous
-                    && entry_world_of(&func.return_ty) == Some(EntryWorld::Cli)
-                    && func.params.is_empty()
-                {
-                    // Anonymous CLI entry `Unit => Run { … }` (the
-                    // `Unit` param was already stripped above), selected
-                    // by its world-shaped return like the HTTP handler.
-                    // Rename to the canonical `main` so entry selection,
+                } else if func.anonymous && entry_world_of(&func.return_ty).is_some() {
+                    // An anonymous entry, selected by its world-shaped
+                    // return: `Stdout * SystemClock => Run { … }` or
+                    // `Environment * Request => Response { … }`. Keep it a
+                    // free function (no input extracted as a receiver),
+                    // one param per input: the capabilities it receives
+                    // (none: `Unit => Run`, the `Unit` param was already
+                    // stripped above), and the request. A CLI entry is
+                    // renamed to the canonical `main` so entry selection,
                     // the ordering exemption, and codegen's `$start`
-                    // inlining all recognize it with zero other changes.
-                    func.name = Ident {
-                        name: "main".to_string(),
-                        span: func.name.span,
-                    };
+                    // inlining all recognize it.
+                    if let [Param {
+                        ty: TypeExpr::Product { fields, .. },
+                        ..
+                    }] = func.params.as_slice()
+                    {
+                        func.params = fields
+                            .iter()
+                            .map(|f| Param {
+                                ty: f.clone(),
+                                span: f.span(),
+                            })
+                            .collect();
+                    }
+                    if entry_world_of(&func.return_ty) == Some(EntryWorld::Cli) {
+                        func.name = Ident {
+                            name: "main".to_string(),
+                            span: func.name.span,
+                        };
+                    }
                 } else if !func.params.is_empty() {
                     // Trait impl: extract first component as receiver
                     let old_params = std::mem::take(&mut func.params);

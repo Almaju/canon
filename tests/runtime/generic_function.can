@@ -4,10 +4,10 @@ Same<T> = T
     T
 }
 
-Unit => Run {
+Stdout => Run {
     Same(7)
         -> String
-        -> Print
-    Same("echo") -> Print
+        -> Print(Stdout)
+    Same("echo") -> Print(Stdout)
     Ok()
 }

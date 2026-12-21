@@ -10,10 +10,10 @@ Code => Gone {
 
 Gone = Bool
 
-Unit => Run {
+Stdout => Run {
     Code(410)
         -> Gone
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

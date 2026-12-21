@@ -7,18 +7,18 @@ random integer (`packages/canon/src/random.can`, backed by
 ordinary arithmetic methods directly.
 
 ```canon
-Unit => Run {
-    Random()
+Random * Stdout => Run {
+    Random -> GetRandomU64
         -> Remainder(6)
         -> Sum(6)
         -> Remainder(6)
         -> Sum(1)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
 
-`Random()` draws a fresh signed 64-bit value, positive or negative, so
+`Random -> GetRandomU64` draws a fresh signed 64-bit value, positive or negative, so
 a single `Remainder(6)` alone would print a number in `-5..5`. Adding
 `6` before remaindering again folds that into `0..5` regardless of
 sign (the same shift-then-remainder idiom `time/now.can` uses to turn

@@ -1,7 +1,7 @@
-Unit => Run {
+Stdout => Run {
     True() -> (
-        * False => Unit { "f".print() }
-        * None => Unit { "wrong".print() }
+        * False => Unit { "f".print(Stdout) }
+        * None => Unit { "wrong".print(Stdout) }
     )
     Ok()
 }

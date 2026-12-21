@@ -9,9 +9,9 @@ Remaining => Done {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Remaining(10000000)
         -> Done
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

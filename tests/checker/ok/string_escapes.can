@@ -1,6 +1,6 @@
-Unit => Run {
-    "hello\tworld\n" -> Print
-    "quote: \"hi\"" -> Print
-    "backslash: \\" -> Print
+Stdout => Run {
+    "hello\tworld\n" -> Print(Stdout)
+    "quote: \"hi\"" -> Print(Stdout)
+    "backslash: \\" -> Print(Stdout)
     Ok()
 }

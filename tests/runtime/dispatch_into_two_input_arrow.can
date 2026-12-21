@@ -11,10 +11,10 @@ Pieces * Glue => Glued {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Some("q") -> (
         * None => Pieces { List() -> Pieces }
         * Some<String> => Pieces { List(String * "b") -> Pieces }
-    ) -> Glued(Glue(",")) -> String -> Print
+    ) -> Glued(Glue(",")) -> String -> Print(Stdout)
     Ok()
 }
