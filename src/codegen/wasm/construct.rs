@@ -406,19 +406,13 @@ impl<'m> WasmGen<'m> {
             // accumulator, the lambda's declared return type.
             "Append" | "Skip" | "Take" => Some("List".to_string()),
             "Folded" => crate::checker::fold_result_type(method, args),
-            // The base's operation with the base's result: `Width ->
-            // Difference(1)` is an `Int` (the checker's
-            // `expr_type_name_in_scope` agrees), so binding it to a
-            // `Width` slot takes a relabel.
+            // Arithmetic keeps the receiver's name: `Width ->
+            // Difference(1)` is a `Width` (the checker's
+            // `expr_type_name_in_scope` agrees).
             "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd" | "BitOr"
             | "BitXor" | "ShiftedLeft" | "ShiftedRight" => self
                 .infer_ctor_arg_type_name(receiver)
-                .map(|r| self.resolve_repr(&r))
-                .and_then(|repr| match repr {
-                    Ty::I64 => Some("Int".to_string()),
-                    Ty::F64 => Some("Float".to_string()),
-                    _ => None,
-                }),
+                .filter(|r| matches!(self.resolve_repr(r), Ty::I64 | Ty::F64)),
             _ => None,
         }
     }

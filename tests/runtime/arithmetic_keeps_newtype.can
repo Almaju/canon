@@ -1,0 +1,27 @@
+Double = Int
+
+Fib = Int
+
+N = Int
+
+N => Double {
+    N -> Product(2)
+}
+
+N => Fib {
+    N -> Lt(2) -> (
+        * False { N -> Difference(1) -> Fib -> Sum(N -> Difference(2) -> Fib) }
+        * True { N }
+    )
+}
+
+Stdout => Run {
+    N(3)
+        -> Sum(0)
+        -> Double
+        -> Print(Stdout)
+    N(10)
+        -> Fib
+        -> Print(Stdout)
+    Ok()
+}

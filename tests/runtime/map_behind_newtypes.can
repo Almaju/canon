@@ -2,12 +2,12 @@ Entity = Int
 
 Names = Map<Entity, String>
 
-Positions = Map<Int, Int>
+Positions = Map<Int, Speed>
 
 Speed = Int
 
 Entity => Positions {
-    Map<Int, Int>()
+    Map<Int, Speed>()
         -> Positions
         -> Insert(Entity.Int -> Key * Speed(2) -> Sum(1) -> Value)
 }
@@ -15,7 +15,7 @@ Entity => Positions {
 Stdout => Run {
     Entity(4) -> Positions -> Value(4) -> (
         * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> String -> Print(Stdout) }
+        * Some<Speed> => Unit { Speed -> String -> Print(Stdout) }
     )
     Map<Entity, String>()
         -> Names

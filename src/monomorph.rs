@@ -1415,19 +1415,10 @@ impl Expander {
                         Expr::Lambda { return_ty, .. } => Some(self.structured(return_ty)),
                         _ => None,
                     }),
-                // An inherited operation is the base's, result included:
-                // `Speed -> Sum(1)` is an `Int`.
+                // Arithmetic keeps the receiver's name: `Speed -> Sum(1)`
+                // is a `Speed`.
                 "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
-                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" => {
-                    let mut ty = self.static_type(receiver)?;
-                    for _ in 0..=self.aliases.len() {
-                        match self.unalias(&ty) {
-                            Some(base) => ty = base,
-                            None => break,
-                        }
-                    }
-                    Some(ty)
-                }
+                | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" => self.static_type(receiver),
                 "Joined" | "Append" | "Skip" | "Take" => self.static_type(receiver),
                 name if head_of(&named(name, Vec::new()))
                     .is_some_and(|h| self.messages.contains(h)) =>

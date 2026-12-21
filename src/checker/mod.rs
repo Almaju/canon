@@ -3457,9 +3457,16 @@ fn check_block(
     // `Int`-rooted — stay strict: only a reachable alias chain compatible.)
     let both_unit_rooted =
         alias_compatible(&last_ty, "Unit") && alias_compatible(&return_ty_name, "Unit");
+    // Arithmetic keeps its receiver's name, but its number fills any
+    // newtype of that number: `Width => Height { Width -> Sum(1) }`.
+    let arithmetic_fits = matches!(last, Expr::MethodCall { method, .. } if is_arithmetic(&method.name))
+        && scalar_primitive_root(symbols, &last_ty).is_some()
+        && scalar_primitive_root(symbols, &last_ty)
+            == scalar_primitive_root(symbols, &return_ty_name);
     if last_ty != return_ty_name
         && last_ty != "<unknown>"
         && !both_unit_rooted
+        && !arithmetic_fits
         && !alias_compatible(&last_ty, &return_ty_name)
         && !alias_compatible(&return_ty_name, &last_ty)
     {
@@ -6303,16 +6310,18 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             {
                 return method.name.clone();
             }
-            // A builtin on a newtype receiver is the base's operation
-            // with the base's result: `Limbs -> Length` with `Limbs =
-            // List<Int>` is the list's `Length`, and `Unix ->
-            // Remainder(60)` is an `Int` — a relabel (`-> Second`) gives
-            // it a name again. Walk the alias chain to the base the
-            // table knows.
+            // A builtin on a newtype receiver is the base's operation:
+            // `Limbs -> Length` with `Limbs = List<Int>` is the list's
+            // `Length`. Arithmetic keeps the receiver's name (`Count ->
+            // Sum(1)` is a `Count`), so a family keyed on it closes the
+            // chain. Walk the alias chain to the base the table knows.
             let mut current = recv_ty.as_str();
             for _ in 0..20 {
                 let ty = method_return_type(current, &method.name);
                 if ty != "<unknown>" {
+                    if is_arithmetic(&method.name) && ty == current {
+                        return recv_ty.clone();
+                    }
                     return ty;
                 }
                 match symbols.aliases.get(current) {
@@ -6578,6 +6587,14 @@ pub(crate) fn fold_result_type(method: &str, args: &[Expr]) -> Option<String> {
 /// `"<unknown>"` when the builtin doesn't exist on that receiver.
 /// Crate-visible for tooling: LSP completion gates the builtin pipe
 /// vocabulary (`Sum`, `Print`, `Joined`, …) on the same table.
+/// The numeric builtins whose result is their receiver's number.
+fn is_arithmetic(method: &str) -> bool {
+    matches!(
+        crate::ast::builtin_method_alias(method).unwrap_or(method),
+        "add" | "sub" | "mul" | "div" | "rem" | "bitAnd" | "bitOr" | "bitXor" | "shl" | "shr"
+    )
+}
+
 pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
     let method = crate::ast::builtin_method_alias(method).unwrap_or(method);
     match (receiver_ty, method) {

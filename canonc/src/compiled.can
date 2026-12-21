@@ -8,8 +8,6 @@ Applied = Code
 
 Argued = Code
 
-Arithmetic = Named
-
 Arity = Int
 
 Awaiting = Code
@@ -335,14 +333,6 @@ Scope => Argued {
         -> Joined(List(40 * 2 * 4 * 65 * 3 * 116 * 252 * 10 * 0 * 0 * 32))
         -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(1) -> Leb)
         -> Argued
-}
-
-Catalog * Items * Named => Arithmetic {
-    Items -> Rooted(Catalog * Named) -> (
-        * "Float" { Arithmetic("Float") }
-        * "Int" { Arithmetic("Int") }
-        * String { Named -> Arithmetic }
-    )
 }
 
 Scope => Awaiting {
@@ -2141,14 +2131,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         )
                                                                         -> Named
                                                                 }
-                                                                * True => Named {
-                                                                    Scope.Items
-                                                                        -> Arithmetic(
-                                                                            Scope.Catalog
-                                                                            * Named
-                                                                        )
-                                                                        -> Named
-                                                                }
+                                                                * True => Named { Named }
                                                             )
                                                         )
                                                     * Scope
