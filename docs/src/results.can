@@ -1,5 +1,5 @@
 BuildingAndRunning * Installation <- getting-started
-Builtins * CodegenGaps * Deploying * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
+Builtins * CodegenGaps * Deploying * Packages * PreludeEquations * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Ordering * Overview * Types * TypesOnly <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
 
@@ -202,6 +202,16 @@ Query => Hits {
     }{
         Query
             -> Hit(Slug("stdlib") * Label("Standard Library") * Stdlib() -> String -> Text)
+            -> String
+    }{
+        Query
+            -> Hit(
+                Slug("prelude-equations")
+                * Label("Prelude Equations")
+                * PreludeEquations()
+                    -> String
+                    -> Text
+            )
             -> String
     }{Query -> Hit(Slug("sorting") * Label("Stable Sort") * Sorting() -> String -> Text) -> String}{
         Query

@@ -284,7 +284,7 @@ Rules the compiler enforces:
 
 An **equation** compares same-typed values (`1 -> Sum(2) = 3`).
 Equations end a file, sorted. [`canon test`](../tour/testing.md) checks
-them and `canon doc` displays them. [Prelude synthesis](../reference/sorting.md)
+them and `canon doc` displays them. [Prelude synthesis](../reference/prelude-equations.md)
 runs separately at build time.
 
 ## Declaration Order

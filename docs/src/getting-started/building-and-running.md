@@ -101,8 +101,8 @@ Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
 
-For the prelude, the [stable sort](../reference/sorting.md) and comparison
-pages show their build-time equations above the generated declarations.
+For the prelude, the [build-time equations](../reference/prelude-equations.md)
+appear above the generated declarations on type and module pages.
 Rebuild the toolchain after editing an `.eq` file so the embedded
 implementation and the equations being documented agree.
 

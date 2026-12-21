@@ -64,14 +64,16 @@ representation, such as a price already stored in cents.
 
 ## What the prelude author writes
 
-The toolchain build reads two small specifications in
-`packages/canon/src/`. Only the prelude build reads `.eq` files.
+Two of the [prelude specifications](./prelude-equations.md) in
+`packages/canon/src/` concern sorting.
 Application code still uses ordinary Canon and `list -> Sort`.
 Equations in `.can` files keep their existing test semantics.
 
 In `ord.eq`, each equation says exactly when an output tag holds.
 
 ```text
+Ord = Equal + Greater + Less
+
 Int^2 => Ord {
     Greater = Int.2 -> Lt(Int.1)
     Less = Int.1 -> Lt(Int.2)

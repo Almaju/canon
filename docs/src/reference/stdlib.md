@@ -5,8 +5,9 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Most modules contain ordinary Canon. The toolchain generates `Ord`
-and `Sort` from [equations for stable sorting](./sorting.md).
+The toolchain derives part of the prelude from [equations](./prelude-equations.md),
+including [stable sorting](./sorting.md), comparisons, character
+classes and collection traversals.
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 

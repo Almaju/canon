@@ -22,8 +22,9 @@ What lives here and what is a package: the prelude holds the language's own type
 
 ## Building the prelude
 
-The toolchain derives `Ord` and stable `Sort` from `src/ord.eq` and
-`src/sort.eq`. Run `cargo run -- doc packages/canon` from the repository
+The toolchain derives comparisons, character classes and collection
+traversals from [prelude equations](../../docs/src/reference/prelude-equations.md).
+Run `cargo run -- doc packages/canon` from the repository
 root to see the equations and generated Canon together. The
 [stable sort guide](../../docs/src/reference/sorting.md) covers custom
 keys, ties and why `Float` has no default order.

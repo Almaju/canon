@@ -3,7 +3,7 @@ BuildingAndRunning * Installation <- getting-started
 Highlighted * Palette * Syntax <- highlight
 Address * AppBar * Brand * Canvas * CurrentTab * Ghost * Layout * Main * NavCurrent * NavItem * Prose * Sidebar * Spacer * Tab * Tabs * Theme <- kit
 Excerpt * Language * Markdown <- markdown
-Builtins * CodegenGaps * Deploying * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
+Builtins * CodegenGaps * Deploying * Packages * PreludeEquations * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesOnly <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
 
@@ -125,6 +125,7 @@ Page => Content {
         * "overview" { Overview() -> Html }
         * "packages" { Packages() -> Html }
         * "philosophy" { Philosophy() -> Html }
+        * "prelude-equations" { PreludeEquations() -> Html }
         * "sorting" { Sorting() -> Html }
         * "stability" { Stability() -> Html }
         * "stdlib" { Stdlib() -> Html }
@@ -513,6 +514,7 @@ Page => Side {
                 {Page -> Entry(Slug("installation") * Label("Installation"))}
                 {Page -> Entry(Slug("building-and-running") * Label("The canon CLI"))}
                 {Page -> Entry(Slug("stdlib") * Label("Standard Library"))}
+                {Page -> Entry(Slug("prelude-equations") * Label("Prelude Equations"))}
                 {Page -> Entry(Slug("sorting") * Label("Stable Sort"))}
                 {Page -> Entry(Slug("packages") * Label("Packages"))}
                 {Page -> Entry(Slug("builtins") * Label("Builtins"))}
