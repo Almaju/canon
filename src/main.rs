@@ -1952,17 +1952,26 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
     let Some(server_bytes) = compile(fs.server.entry_str(), &server) else {
         process::exit(1);
     };
-    let bind_addr: std::net::SocketAddr = match addr {
-        Some(raw) => raw.parse().unwrap_or_else(|e| {
-            eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
-            process::exit(1);
-        }),
-        None => "127.0.0.1:8080".parse().expect("static addr"),
-    };
-    if addr.is_none() {
-        eprintln!("fullstack app detected: serving web + server on http://{bind_addr} (override with `canon run … --addr <ip:port>`)");
-    }
     let assets = canon::webhost::WebAssets::new(&fs.web.output_stem, web_bytes);
+    let Some(raw) = addr else {
+        let bind_addr = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.local_addr())
+            .unwrap_or_else(|e| {
+                eprintln!("error: no free local port: {e}");
+                process::exit(1);
+            });
+        std::thread::spawn(move || {
+            canon::runtime::serve_component(&server_bytes, bind_addr, Some(assets))
+        });
+        while std::net::TcpStream::connect(bind_addr).is_err() {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        canon::window::open(&fs.label, &format!("http://{bind_addr}/"));
+    };
+    let bind_addr: std::net::SocketAddr = raw.parse().unwrap_or_else(|e| {
+        eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
+        process::exit(1);
+    });
     canon::runtime::serve_component(&server_bytes, bind_addr, Some(assets));
     process::exit(0);
 }

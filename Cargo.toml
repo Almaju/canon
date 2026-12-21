@@ -66,3 +66,9 @@ hyper-util    = { version = "0.1", default-features = false, features = ["tokio"
 http-body-util = { version = "0.1", default-features = false }
 http          = { version = "1", default-features = false }
 bytes         = { version = "1", default-features = false }
+
+# Desktop window: `tao` opens the native window, `wry` puts the OS's own
+# web engine in it (WebKit, WebView2, WebKitGTK), so a web or fullstack
+# package runs as a desktop app with no browser.
+tao           = "0.38"
+wry           = "0.58"
