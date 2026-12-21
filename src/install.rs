@@ -292,9 +292,7 @@ pub fn find_project_root(start: &Path) -> Option<PathBuf> {
 /// file is the entry point is a question of *shape* (the world-shaped
 /// declaration it contains), answered where targets are resolved.
 pub fn is_project_root(dir: &Path) -> bool {
-    has_can_file(&dir.join("src"))
-        || dir.join("wit").is_dir()
-        || dir.join("bindgen").is_dir()
+    has_can_file(&dir.join("src")) || dir.join("wit").is_dir() || dir.join("bindgen").is_dir()
 }
 
 /// Whether `dir` directly contains a `.can` file. The `src/`-marker

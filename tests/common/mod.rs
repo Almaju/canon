@@ -260,7 +260,10 @@ pub fn vendor_from(example: &str, project: &Path) {
             return;
         }
         std::fs::create_dir_all(to).expect("create dependency dir");
-        for entry in std::fs::read_dir(from).expect("read dependency dir").flatten() {
+        for entry in std::fs::read_dir(from)
+            .expect("read dependency dir")
+            .flatten()
+        {
             copy(&entry.path(), &to.join(entry.file_name()));
         }
     }

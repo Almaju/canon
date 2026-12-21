@@ -14,8 +14,8 @@
 //! rebuilt when what it reaches changes; the namespace is the
 //! repository's owner (`local` for a directory).
 
-use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -111,7 +111,9 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     let mut refused = String::new();
     for candidate in [tag(format!("v{version}")), tag(version.to_string())] {
         let cloned = Command::new("git")
-            .args(["clone", "--quiet", "--depth", "1", "--branch", &candidate, url])
+            .args([
+                "clone", "--quiet", "--depth", "1", "--branch", &candidate, url,
+            ])
             .arg(&clone)
             .output();
         match cloned {
@@ -160,7 +162,8 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
         let _ = fs::remove_dir_all(&staged);
         return Err(e);
     }
-    fs::rename(&staged, &store).map_err(|e| format!("could not write `{}`: {e}", store.display()))?;
+    fs::rename(&staged, &store)
+        .map_err(|e| format!("could not write `{}`: {e}", store.display()))?;
     Ok(store)
 }
 
@@ -206,9 +209,12 @@ fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
                 path.display()
             ));
         }
-        let pin = path
-            .is_file()
-            .then(|| fs::read_to_string(&path).unwrap_or_default().trim().to_string());
+        let pin = path.is_file().then(|| {
+            fs::read_to_string(&path)
+                .unwrap_or_default()
+                .trim()
+                .to_string()
+        });
         found.push(Entry {
             name: name.to_string(),
             version: version.to_string(),
@@ -299,7 +305,8 @@ fn copy_filtered(from: &Path, to: &Path, keep: &dyn Fn(&Path) -> bool) -> Result
         if path.is_dir() {
             copy_filtered(&path, &target, keep)?;
         } else {
-            fs::create_dir_all(to).map_err(|e| format!("could not create `{}`: {e}", to.display()))?;
+            fs::create_dir_all(to)
+                .map_err(|e| format!("could not create `{}`: {e}", to.display()))?;
             fs::copy(&path, &target)
                 .map_err(|e| format!("could not write `{}`: {e}", target.display()))?;
         }

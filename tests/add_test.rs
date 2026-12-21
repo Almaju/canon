@@ -326,7 +326,10 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     );
     let fetched = dir.join(".canon/deps/acme/greet@0.1.0");
     assert!(fetched.join("shouted.can").is_file(), "the folder's `src/`");
-    assert!(fetched.join("wit/echo.wit").is_file(), "the folder's `wit/`");
+    assert!(
+        fetched.join("wit/echo.wit").is_file(),
+        "the folder's `wit/`"
+    );
     assert!(
         !fetched.join("shouted_test.can").exists(),
         "the package's tests"
@@ -366,7 +369,13 @@ fn adding_replaces_another_vendored_version() {
     );
     let versions = fs::read_dir(dir.join("src"))
         .expect("read src")
-        .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with("sandbox@"))
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("sandbox@")
+        })
         .count();
     assert_eq!(versions, 1, "one version of a package at a time");
 }
