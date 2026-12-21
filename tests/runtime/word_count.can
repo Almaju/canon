@@ -1,0 +1,35 @@
+Counts = Map<String, Int>
+
+String => Counts {
+    String
+        -> Split(Separator(" "))
+        -> Folded(
+            Map<String, Int>() -> Counts
+            * (Counts * String) => Counts {
+                Counts
+                    -> Insert(
+                        String -> Key
+                        * Counts -> Value(String) -> (
+                            * None => Int { 1 }
+                            * Some<Int> => Int { Int -> Sum(1) }
+                        ) -> Value
+                    )
+            }
+        )
+}
+
+Unit => Program {
+    Counts("the cat saw the other cat")
+        -> Keys
+        -> Length
+        -> Print
+    Counts("the cat saw the other cat") -> Value("cat") -> (
+        * None => Unit { "no cat" -> Print }
+        * Some<Int> => Unit { Int -> Print }
+    )
+    List("b" * "a" * "b")
+        -> Folded(Set<String>() * (Set<String> * String) => Set<String> { Set -> Add(String) })
+        -> Length
+        -> Print
+    Ok()
+}

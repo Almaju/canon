@@ -32,3 +32,32 @@ Unit => Program {
     Ok()
 }
 ```
+
+The catch-all names the value it receives: inside `* Int { … }`, `Int`
+is the scrutinee — whatever was piped into the dispatch — not an `Int`
+from around it. Dispatch on a computed value (`Number -> Remainder(15)`)
+and the arm sees the remainder. A value the arm still needs from
+outside keeps a name of its own, a newtype:
+
+```canon,run
+Fizz = String
+
+Number = Int
+
+Number => Fizz {
+    Number -> Remainder(15) -> (
+        * 0 { "FizzBuzz" }
+        * Int { Number -> String }
+    )
+}
+
+Unit => Program {
+    Number(30)
+        -> Fizz
+        -> Print
+    Number(31)
+        -> Fizz
+        -> Print
+    Ok()
+}
+```
