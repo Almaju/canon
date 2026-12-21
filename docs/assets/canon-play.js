@@ -19,7 +19,6 @@
 // Exposes `globalThis.canonPlay`:
 //
 //   compileAndRun(source, sink) -> Promise<{status, exitCode, canonical}>
-//   highlight(source)           -> Canon source as coloured HTML
 //   mount(el, seed)             -> hydrate an editor pane
 //
 // Loaded as a plain classic script, so it touches only globals.
@@ -35,10 +34,9 @@
   // core vocabulary, literals, operators, strings, numbers - and bare
   // PascalCase stays plain, mirroring the language's own rule.
   //
-  // It lives here rather than in docs-enhance.js because the editor
-  // needs it too: one tokenizer paints the read-only code blocks and the
-  // live buffer, so a snippet cannot look different from the same text
-  // typed into the playground.
+  // It paints the editor's live buffer only, on every keystroke; the
+  // read-only code blocks are colored by the `highlight` package, through
+  // the Markdown renderer.
   var KW = new Set(["extern", "impl", "bindings", "use"]);
   var LIT = new Set(["True", "False", "None", "Some", "Ok", "Err", "Pass", "Fail"]);
   var TYPE = new Set([
@@ -424,7 +422,6 @@
 
   globalThis.canonPlay = {
     compileAndRun: compileAndRun,
-    highlight: highlight,
     mount: mount,
   };
 })();

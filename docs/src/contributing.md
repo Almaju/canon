@@ -19,7 +19,7 @@ Three kinds of files live under `docs/src/`:
   Referencing the PascalCase name a file kebab-cases to (`Contributing`
   → `contributing.md`) loads its contents as a `Markdown` value, which
   the [`markdown` renderer](https://github.com/Almaju/canon-packages/tree/main/markdown)
-  (pinned as `docs/src/markdown@0.2.0`) turns into `Html`, its fenced blocks
+  (pinned as `docs/src/markdown@0.2.2`) turns into `Html`, its fenced blocks
   colored by the `highlight` package beside it. Markdown stays in `.md` files, never in Canon string
   literals.
 - **`main.can`** — the app shell. It holds the router (a dispatch on the
