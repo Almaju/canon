@@ -608,7 +608,7 @@ impl WebAssets {
 
     /// What `serve_bundle` answers for `path`: a generated artifact, else
     /// a file under `dir`, else the generated `index.html`.
-    fn serve(&self, path: &str) -> Option<(&'static str, std::borrow::Cow<'_, [u8]>)> {
+    pub fn serve(&self, path: &str) -> Option<(&'static str, std::borrow::Cow<'_, [u8]>)> {
         if let Some((mime, body)) = self.generated(path) {
             return Some((mime, body.into()));
         }
