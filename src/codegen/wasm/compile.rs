@@ -1843,6 +1843,32 @@ impl<'m> WasmGen<'m> {
             };
         }
 
+        // `And` / `Or` on a `Bool` read their argument only when the
+        // receiver leaves the answer open (spec § Evaluation Order).
+        if matches!(method, "And" | "Or")
+            && args.len() == 1
+            && self.infer_ctor_arg_type_name(receiver).is_some_and(|name| {
+                matches!(
+                    resolve_alias_terminal_name(&name, &self.type_defs).as_str(),
+                    "Bool" | "False" | "True"
+                )
+            })
+        {
+            self.compile_expr(receiver, scope, f);
+            f.instruction(&Instruction::If(BlockType::Result(ValType::I32)));
+            if method == "And" {
+                self.compile_expr(&args[0], scope, f);
+                f.instruction(&Instruction::Else);
+                f.instruction(&Instruction::I32Const(0));
+            } else {
+                f.instruction(&Instruction::I32Const(1));
+                f.instruction(&Instruction::Else);
+                self.compile_expr(&args[0], scope, f);
+            }
+            f.instruction(&Instruction::End);
+            return Ty::I32;
+        }
+
         // The pipe form of prefix construction: `A -> B(C)` is the same
         // call as `B(A * C)` — the receiver fills the first slot of `B`'s
         // input product. When `B` names a type constructor, route it

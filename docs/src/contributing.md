@@ -23,9 +23,11 @@ Three kinds of files live under `docs/src/`:
   colored by the `highlight` package beside it. Markdown stays in `.md` files, never in Canon string
   literals.
 - **`main.can`** — the app shell. It holds the router (a dispatch on the
-  page name), the top bar, the sidebar, and the `init` / `view` /
+  page name), the sidebar and the bar above the page (components of the
+  [`kit`](https://github.com/Almaju/canon-packages/tree/main/kit) package,
+  pinned beside it, as on the packages site), and the `init` / `view` /
   `update` triple. Adding a page means dropping a `.md` file next to the
-  others, then wiring a dispatch arm and a sidebar `<button>` here.
+  others, then wiring a dispatch arm and a sidebar `Entry` here.
 - **`styles.can`** — the stylesheet, emitted as a `<style>` element from
   the `view`.
 
