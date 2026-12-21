@@ -13,9 +13,9 @@ Mode => Described {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Closed()
         -> Described
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

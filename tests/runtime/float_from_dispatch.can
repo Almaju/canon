@@ -7,12 +7,12 @@ Bool => Halved {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     True()
         -> Halved
-        -> Print
+        -> Print(Stdout)
     False()
         -> Halved
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

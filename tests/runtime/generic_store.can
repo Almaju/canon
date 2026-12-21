@@ -29,17 +29,17 @@ Value<V> = V
     Absent()
 }
 
-Unit => Run {
+Stdout => Run {
     Store<String, Int>()
         -> Inserted("a" * 1)
         -> Inserted("b" * 2)
         -> Size
         -> String
-        -> Print
+        -> Print(Stdout)
     Store<Int, String>()
         -> Inserted(1 * "one")
         -> Size
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

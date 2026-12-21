@@ -409,9 +409,9 @@ fn wasi_http_service_imports() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Slept(1)
-    Status(200) -> Response(Body(`now {Now() -> String}`) * Headers())
+        r#"MonotonicClock * Request * SystemClock => Response {
+    MonotonicClock -> Slept(1)
+    Status(200) -> Response(Body(`now {SystemClock -> Unix -> Now -> String}`) * Headers())
 }
 "#,
     )

@@ -10,21 +10,21 @@ Greeting => Loud {
     Loud(`{Greeting.String}!`)
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting(7)
         -> Loud
-        -> Print
+        -> Print(Stdout)
     Int("41")?
         -> Sum(1)
-        -> Print
+        -> Print(Stdout)
     Map<String, String>()
         -> Insert(Key("a") * Value("1"))
         -> Keys
         -> Json
-        -> Print
+        -> Print(Stdout)
     Map<String, String>() -> Insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

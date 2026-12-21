@@ -1,8 +1,8 @@
-Unit => Run {
-    1 -> Print
+Stdout => Run {
+    1 -> Print(Stdout)
     5
         -> Sum(2)
-        -> Print
-    2.5 -> Print
+        -> Print(Stdout)
+    2.5 -> Print(Stdout)
     Ok()
 }

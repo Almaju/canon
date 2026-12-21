@@ -1,7 +1,7 @@
-Unit => Run {
+Stdout => Run {
     List(1 * 2)
         -> Append("x")
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,9 +1,9 @@
-Unit => Run {
+Stdout => Run {
     Contents("written from canon")
         -> Written(Path("/tmp/canon-fs-write-test.txt"))?
         -> File
         -> Read?
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

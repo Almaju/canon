@@ -1,4 +1,4 @@
-Unit => Run {
-    Json("{\"a\":1}")? -> Print
+Stdout => Run {
+    Json("{\"a\":1}")? -> Print(Stdout)
     Ok()
 }

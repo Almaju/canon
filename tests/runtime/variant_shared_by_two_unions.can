@@ -10,18 +10,18 @@ Parsed = Failure + Number
 
 Word = String
 
-Unit => Run {
+Stdout => Run {
     "parse" -> Length -> String -> Failure -> Parsed -> (
-        * Failure => Unit { Failure -> Print }
-        * Number => Unit { Number -> Print }
+        * Failure => Unit { Failure -> Print(Stdout) }
+        * Number => Unit { Number -> Print(Stdout) }
     )
     "word" -> Substring(From(1) * To(2)) -> Word -> Lexed -> (
-        * Failure => Unit { Failure -> Print }
-        * Word => Unit { Word -> Print }
+        * Failure => Unit { Failure -> Print(Stdout) }
+        * Word => Unit { Word -> Print(Stdout) }
     )
     "word" -> Length -> Number -> Operand -> (
-        * Number => Unit { Number -> Print }
-        * Word => Unit { Word -> Print }
+        * Number => Unit { Number -> Print(Stdout) }
+        * Word => Unit { Word -> Print(Stdout) }
     )
     Ok()
 }

@@ -15,12 +15,12 @@ Int => Greeting {
     Greeting(`int:{Int -> String}`)
 }
 
-Unit => Run {
-    Greeting() -> Print
-    Greeting(7) -> Print
+Stdout => Run {
+    Greeting() -> Print(Stdout)
+    Greeting(7) -> Print(Stdout)
     True()
         -> Greeting
-        -> Print
-    Greeting(7) -> Print
+        -> Print(Stdout)
+    Greeting(7) -> Print(Stdout)
     Ok()
 }

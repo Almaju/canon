@@ -56,7 +56,8 @@ Unit => Future<FutureString> {
 }
 
 Unit => Unit {
-    FutureString().print()
+    FutureString() -> Length
+    Unit
 }
 "#;
     let m = parse_and_transform(source);
@@ -81,7 +82,8 @@ Ticked = String
 }
 
 Unit => Unit {
-    Ticked("done").print()
+    Ticked("done") -> Length
+    Unit
 }
 "#;
     let m = parse_and_transform(source);

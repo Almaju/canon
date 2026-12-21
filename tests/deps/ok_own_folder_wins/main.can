@@ -1,13 +1,13 @@
 Annotated * Remark <- github
 Lexeme * Opening * Tagged <- rust
 
-Unit => Run {
+Stdout => Run {
     Remark("hi")
         -> Annotated
-        -> Print
+        -> Print(Stdout)
     Opening()
         -> Lexeme
         -> Tagged
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

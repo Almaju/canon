@@ -49,10 +49,10 @@ N => Fib {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     N(40)
         -> Fib
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -94,14 +94,14 @@ Step => Filled {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Count(1)
         -> Step(List() -> Filled)
         -> Filled
         -> List((Int) => Int { Int -> Product(3) })
         -> Filter((Int) => Bool { Int -> Remainder(2) -> Eq(0) })
         -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

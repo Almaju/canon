@@ -2,9 +2,9 @@ Zebra = String
 
 Apple = String
 
-Unit => Run {
+Stdout => Run {
     "a" -> Apple
     "z" -> Zebra
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

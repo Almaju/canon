@@ -29,10 +29,10 @@ Whisper => Loud {
         -> Loud
 }
 
-Unit => Run {
+Stdout => Run {
     Whisper("keep it down")
         -> Loud
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

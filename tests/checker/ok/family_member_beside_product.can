@@ -1,8 +1,8 @@
-Unit => Run {
+Stdout => Run {
     Host("db")
         -> Connection(Port(5))
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 

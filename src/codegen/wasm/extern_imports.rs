@@ -154,8 +154,8 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             } else if ext.path == component::WASI_CLI_STDOUT_WRITE
                 && func
                     .params
-                    .first()
-                    .is_some_and(|p| resolves_to_stream(&p.ty, &type_defs))
+                    .iter()
+                    .any(|p| resolves_to_stream(&p.ty, &type_defs))
             {
                 Some(IndirectReturnShape::StreamWrite { ok_name, err_name })
             } else if component::extern_returns_byte_stream(resolve, &ext.path) {

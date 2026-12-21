@@ -1,7 +1,8 @@
-Unit => Run {
-    Slept(1)
-        -> Parallel(Slept(2))
+MonotonicClock * Stdout => Run {
+    MonotonicClock
+        -> Slept(1)
+        -> Parallel(MonotonicClock -> Slept(2))
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -6,9 +6,9 @@ Gauge = Handle
 
 GaugeSlot = Option<Gauge>
 
-Unit => Run {
+Stdout => Run {
     None() -> CounterSlot
     None() -> GaugeSlot
-    "ok" -> Print
+    "ok" -> Print(Stdout)
     Ok()
 }

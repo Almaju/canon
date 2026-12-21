@@ -79,10 +79,10 @@ The full rule, case by case:
 - **Builtins keep the pipe** -- `Sum`, `Print`, `Joined`, and the rest of
   the compiler's builtin vocabulary are receiver-oriented machine
   operations, not constructions; they have no prefix call form, so
-  `1 -> Sum(2)` and `"hello" -> Print` stay pipes. The set shrinks as
+  `1 -> Sum(2)` and `"hello" -> Print(Stdout)` stay pipes. The set shrinks as
   builtins migrate to stdlib newtypes (`Maximum(3 * 5)` already
   constructs).
-- **Zero-input calls stay prefix** -- `Now()`, `Map<String, Int>()`, `None()`.
+- **Zero-input calls stay prefix** -- `SystemClock -> Unix -> Now`, `Map<String, Int>()`, `None()`.
 - **Lines hold 100 columns.** Past that, a chain breaks before each
   `->`, a call's arguments open onto their own lines, a lambda's body
   breaks like a declaration's, and a dispatch's arms each take a line.
@@ -328,16 +328,16 @@ to use a computed value twice -- the value gets a name the same way
 every dispatch arm binds one, and the name is its type:
 
 ```canon
-Unit => Run {
+Stdout => Run {
     3 -> Sum(4) -> (
         * Int => Unit {
             Int
                 -> String
-                -> Print
+                -> Print(Stdout)
             Int
                 -> Product(Int)
                 -> String
-                -> Print
+                -> Print(Stdout)
         }
     )
     Ok()
@@ -397,12 +397,12 @@ return value. Which is which is read off the types, never off names —
   them — is a checker error: dispatch on the value instead.
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Path("notes.txt")
         -> File
         -> Read?
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

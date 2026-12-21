@@ -6,9 +6,9 @@ Unit => Answer {
     Count -> Sum(1)
 }
 
-Unit => Run {
+Stdout => Run {
     Answer()
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

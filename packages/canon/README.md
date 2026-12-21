@@ -7,11 +7,11 @@ It comes with every Canon toolchain, so there is nothing to add: `Int`, `String`
 ## Example
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Int("21")?
         -> Product(2)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

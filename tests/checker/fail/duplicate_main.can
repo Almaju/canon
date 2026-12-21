@@ -1,9 +1,9 @@
-Unit => Run {
-    "first".print()
+Stdout => Run {
+    "first".print(Stdout)
     Ok()
 }
 
-Unit => Run {
-    "second".print()
+Stdout => Run {
+    "second".print(Stdout)
     Ok()
 }

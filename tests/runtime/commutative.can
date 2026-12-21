@@ -21,20 +21,20 @@ Cursor * Text => Scanned {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Greeting("hello")
         -> Greeted(Name("world"))
-        -> Print
+        -> Print(Stdout)
     Name("world")
         -> Greeted(Greeting("hello"))
-        -> Print
+        -> Print(Stdout)
     Cursor(1)
         -> Scanned(Text("abcde"))
         -> String
-        -> Print
+        -> Print(Stdout)
     Text("abcde")
         -> Scanned(Cursor(1))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -18,15 +18,15 @@ Comment => Shown {
     Shown(`{Comment.Description}@{Comment.Link}`)
 }
 
-Unit => Run {
+Stdout => Run {
     Endpoint("e")
         -> Issue(Link("l"))
         -> Comment(Description("d"))
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Description("x")
         -> Comment(Link("y"))
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,22 +1,21 @@
 Db = String
 
-Deep = Unit
+Deep = String
 
-Mid = Unit
+Mid = Deep
 
 Db => Deep {
-    "row for "
-        -> Joined(Db.String)
-        -> Print
+    `row for {Db.String}`
 }
 
 Db => Mid {
     Deep()
 }
 
-Unit => Run {
+Stdout => Run {
     "users-db"
         -> Db
         -> Mid
+        -> Print(Stdout)
     Ok()
 }

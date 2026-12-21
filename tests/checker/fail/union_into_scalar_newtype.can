@@ -16,10 +16,10 @@ Sack => Twice {
 
 Twice = Sack
 
-Unit => Run {
+Stdout => Run {
     Empty()
         -> Sack
         -> Twice
-    "done" -> Print
+    "done" -> Print(Stdout)
     Ok()
 }

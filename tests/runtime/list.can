@@ -1,18 +1,18 @@
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3)
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(10 * 20 * 30)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(7 * 8 * 9) -> First -> (
-        * None => Unit { "empty" -> Print }
-        * Some<Int> => Unit { "non-empty" -> Print }
+        * None => Unit { "empty" -> Print(Stdout) }
+        * Some<Int> => Unit { "non-empty" -> Print(Stdout) }
     )
     List() -> First -> (
-        * None => Unit { "empty" -> Print }
-        * Some<Int> => Unit { "non-empty" -> Print }
+        * None => Unit { "empty" -> Print(Stdout) }
+        * Some<Int> => Unit { "non-empty" -> Print(Stdout) }
     )
     Ok()
 }

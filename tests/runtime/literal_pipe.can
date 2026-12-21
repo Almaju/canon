@@ -16,15 +16,15 @@ Json => Shown {
     `{Json}!`
 }
 
-Unit => Run {
+Stdout => Run {
     {"id":1}
         -> Shown
-        -> Print
+        -> Print(Stdout)
     Doc()
         -> Shown
-        -> Print
+        -> Print(Stdout)
     <b>hi</b>
         -> Framed
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

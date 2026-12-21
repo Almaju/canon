@@ -4,12 +4,12 @@ Nums = List<Int>
 
 State = Flag * Nums
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2)
         -> Nums
         -> State(True() -> Flag)
         -> Nums
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -4,10 +4,10 @@ Int^2 => Doubled {
     Int -> Sum(1)
 }
 
-Unit => Run {
+Stdout => Run {
     3
         -> Doubled(5)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

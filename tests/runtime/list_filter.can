@@ -1,25 +1,25 @@
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3 * 4 * 5)
         -> Filter((Int) => Bool { Int -> Le(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(1 * 2 * 3 * 4 * 5) -> Filter((Int) => Bool { Int -> Le(2) }) -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     List(1 * 2 * 3 * 4 * 5)
         -> Filter((Int) => Bool { Int -> Le(0) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     List("a" * "bb" * "c" * "dd")
         -> Filter((String) => Bool { String -> Length -> Le(1) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     List("a" * "bb" * "c" * "dd")
         -> Filter((String) => Bool { String -> Length -> Le(1) })
         -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

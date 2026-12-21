@@ -1,5 +1,7 @@
+Client = Unit
+
 Exchanged = String
 
-Authority * Body * Method * PathWithQuery * RequestHeaders * Scheme => Result<Exchanged, HttpError> {
+Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme => Result<Exchanged, HttpError> {
     "send"
 }

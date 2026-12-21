@@ -12,10 +12,10 @@ Unit => Found {
         -> Some
 }
 
-Unit => Run {
+Stdout => Run {
     Found() -> (
-        * None => Unit { "none" -> Print }
-        * Some<User> => Unit { User.Name -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<User> => Unit { User.Name -> Print(Stdout) }
     )
     Ok()
 }

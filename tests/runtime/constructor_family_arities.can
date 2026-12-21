@@ -12,12 +12,12 @@ Caption * String => Tile {
     `[{Caption}|{String}]`
 }
 
-Unit => Run {
+Stdout => Run {
     Caption("a")
         -> Tile("b")
-        -> Print
+        -> Print(Stdout)
     Actions("x")
         -> Tile(Caption("y") * "z")
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

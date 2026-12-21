@@ -4,7 +4,7 @@ Unit => AssistantMessage {
     "hello"
 }
 
-Unit => Run {
-    AssistantMessage() -> Print
+Stdout => Run {
+    AssistantMessage() -> Print(Stdout)
     Ok()
 }

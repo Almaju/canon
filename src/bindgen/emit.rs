@@ -25,9 +25,7 @@ use wit_parser::{
     TypeId, TypeOwner,
 };
 
-use super::naming::{
-    interface_file_path, kebab_to_camel, kebab_to_pascal, kebab_to_snake, split_interface_id,
-};
+use super::naming::{interface_file_path, kebab_to_pascal, kebab_to_snake, split_interface_id};
 
 /// One file's worth of generated output.
 pub struct EmittedFile {
@@ -55,26 +53,8 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
             ifaces.insert(qid, (id, iface));
         }
     }
-    // Batch-level collision census. Each interface is its own module,
-    // so two interfaces may both mint `Now`; what they cannot share is
-    // a constructor input. A function whose name appears in more than
-    // one interface of this install set takes its interface's
-    // capability marker as input (`MonotonicClock => Now`), so the two
-    // constructors never meet on `Unit` — see `emit_function`.
-    let mut fn_name_uses: BTreeMap<String, u32> = BTreeMap::new();
-    for (_, iface) in ifaces.values() {
-        for name in iface.functions.keys() {
-            *fn_name_uses.entry(kebab_to_camel(name)).or_default() += 1;
-        }
-    }
     for (qualified_id, (id, iface)) in ifaces {
-        out.extend(emit_interface(
-            resolve,
-            id,
-            iface,
-            &qualified_id,
-            &fn_name_uses,
-        ));
+        out.extend(emit_interface(resolve, id, iface, &qualified_id));
     }
     // A type another interface declares is imported, like any name from
     // another folder.
@@ -116,7 +96,6 @@ fn emit_interface(
     self_iface_id: InterfaceId,
     iface: &Interface,
     qualified_id: &str,
-    fn_name_uses: &BTreeMap<String, u32>,
 ) -> Vec<EmittedFile> {
     let Some((ns, pkg, iface_name, ver)) = split_interface_id(qualified_id) else {
         return Vec::new();
@@ -179,7 +158,6 @@ fn emit_interface(
     // the same type (a constructor family) both survive and stay ordered.
     let fn_ctx = FnEmitCtx {
         iface_name: &iface_name,
-        fn_name_uses,
     };
     let mut fn_decls: BTreeMap<(String, String), String> = BTreeMap::new();
     let mut needs_capability = false;
@@ -487,11 +465,9 @@ fn emit_type_decl(
 }
 
 /// Per-batch context `emit_function` needs beyond the function itself:
-/// the owning interface's identity plus the install-set-wide name census
-/// that drives collision qualification.
+/// the owning interface's identity.
 struct FnEmitCtx<'a> {
     iface_name: &'a str,
-    fn_name_uses: &'a BTreeMap<String, u32>,
 }
 
 fn emit_function(
@@ -534,7 +510,6 @@ fn emit_function(
         FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(name),
         _ => func.item_name(),
     };
-    let camel = kebab_to_camel(leaf);
 
     // Build the param product. Each WIT parameter becomes a component
     // typed by its declared WIT type; we surface the parameter *name*
@@ -551,14 +526,14 @@ fn emit_function(
     // the common single-of-each-type case.
     params.sort();
 
-    // A name that collides across the install set (two interfaces both
-    // exporting `get-resolution`) takes the interface's zero-data
-    // capability marker as the *first* input (`MonotonicClock => …`), so
-    // two same-bodied mints form one constructor family selected by the
-    // marker; the codegen drops the Unit marker so the WIT call keeps
-    // its real arity. The string body carries the WIT fragment verbatim
-    // — no camelCase-to-kebab derivation.
-    let collides = !resource_fn && ctx.fn_name_uses.get(&camel).copied().unwrap_or(0) > 1;
+    // A function of the interface takes the interface's capability as
+    // its *first* input (`MonotonicClock => Now`): a zero-data value only
+    // the program's entry receives, so reaching the host is written in
+    // every signature on the way. The codegen drops the Unit capability
+    // so the WIT call keeps its real arity. A resource's methods take
+    // their handle instead. The string body carries the WIT fragment
+    // verbatim — no camelCase-to-kebab derivation.
+    let capable = !resource_fn;
 
     // The binding's return type and its minted result newtype. Every
     // binding is a types-only anonymous constructor keyed by the type it
@@ -575,9 +550,9 @@ fn emit_function(
     } else {
         binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?
     };
-    let used_capability = collides;
+    let used_capability = capable;
     let mut input_components: Vec<String> = Vec::new();
-    if collides {
+    if capable {
         input_components.push(kebab_to_pascal(ctx.iface_name));
     }
     input_components.extend(params);

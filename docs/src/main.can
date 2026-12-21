@@ -148,7 +148,7 @@ Model => Content {
 }
 
 Unit => Draft {
-    "Unit => Run {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
+    "Stdout => Run {\n    \"hello, world\" -> Print(Stdout)\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {

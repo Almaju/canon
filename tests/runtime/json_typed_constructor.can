@@ -12,10 +12,10 @@ Json => Result<ChatCompletionRequest, MalformedJson> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     Doc("{\"model\":\"gpt-4\"}")
         -> Json?
         -> ChatCompletionRequest?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

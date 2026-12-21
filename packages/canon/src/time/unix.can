@@ -2,6 +2,6 @@ Now <- wasi.clocks.system-clock
 
 Unix = Int
 
-Unit => Unix {
+SystemClock => Unix {
     SystemClock -> Now.Instant.Seconds -> Unix
 }

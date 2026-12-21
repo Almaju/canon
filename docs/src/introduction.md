@@ -32,14 +32,14 @@ Canon also compiles to the browser — which is why the next program has
 a **run** button. Press it.
 
 ```canon,run
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     True() -> (
-        * False => Unit { "no" -> Print }
-        * True => Unit { "yes" -> Print }
+        * False => Unit { "no" -> Print(Stdout) }
+        * True => Unit { "yes" -> Print(Stdout) }
     )
     Ok()
 }

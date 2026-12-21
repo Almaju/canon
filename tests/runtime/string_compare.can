@@ -1,27 +1,27 @@
-Unit => Run {
+Stdout => Run {
     "apple"
         -> Lt("banana")
-        -> Print
+        -> Print(Stdout)
     "banana"
         -> Lt("apple")
-        -> Print
+        -> Print(Stdout)
     "app"
         -> Lt("apple")
-        -> Print
+        -> Print(Stdout)
     "apple"
         -> Le("apple")
-        -> Print
+        -> Print(Stdout)
     "apple"
         -> Ge("banana")
-        -> Print
+        -> Print(Stdout)
     "banana"
         -> Gt("apple")
-        -> Print
+        -> Print(Stdout)
     "apple"
         -> Ne("banana")
-        -> Print
+        -> Print(Stdout)
     "apple"
         -> Ne("apple")
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

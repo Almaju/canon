@@ -20,10 +20,10 @@ Path => Routed {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Path("/notes")
         -> Routed
-        -> Print
-    Classified(2) -> Print
+        -> Print(Stdout)
+    Classified(2) -> Print(Stdout)
     Ok()
 }

@@ -4,10 +4,10 @@ Count => Json {
     {"n":Count,"neg":-3,"tags":["a\\b","{x}"],"ok":true,"none":null}
 }
 
-Unit => Run {
+Stdout => Run {
     Count(7)
         -> Json
-        -> Print
-    {"nested":{"deep":[1,[2]]}} -> Print
+        -> Print(Stdout)
+    {"nested":{"deep":[1,[2]]}} -> Print(Stdout)
     Ok()
 }

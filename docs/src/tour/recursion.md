@@ -35,18 +35,18 @@ Chain => Len {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     Stop()
         -> Next
         -> Link
         -> Next
         -> Link
         -> Len
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
@@ -58,20 +58,23 @@ the arrow calls itself with the next value, and the comparison's
 ```canon,run
 Count = Int
 
-Count => Run {
+Counted = Unit
+
+Count * Stdout => Counted {
     Count -> Gt(5) -> (
         * False {
-            Count -> Print
+            Count -> Print(Stdout)
             Count
                 -> Sum(1)
                 -> Count
-                -> Run
+                -> Counted(Stdout)
         }
-        * True { Ok() }
+        * True { Unit }
     )
 }
 
-Unit => Run {
-    Count(1) -> Run
+Stdout => Run {
+    Count(1) -> Counted(Stdout)
+    Ok()
 }
 ```

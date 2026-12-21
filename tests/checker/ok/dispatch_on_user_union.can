@@ -18,9 +18,9 @@ Ord => Described {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Equal()
         -> Described
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

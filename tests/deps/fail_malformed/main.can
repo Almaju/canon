@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     "hello"
         -> Shouted
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
