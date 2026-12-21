@@ -69,6 +69,7 @@ attributes:
 | `data-msg-drag="X:"` | each pointer move while dragging the element (past 3px) | `X:` + `x,y`, where the element now sits in its offset parent, in that parent's pixels; in the persisted log, it replaces the previous message when that one came from the same prefix, and the click that ends the drag is not sent |
 | `data-msg-drop="X"` | a `data-msg-drag` drag released over the element or inside it | `X` |
 | `data-msg-frame="X"` | every animation frame while the element is in the render | `X` + the frame as JSON, `{"elapsed":16,"held":["ArrowLeft"]}`: milliseconds since the previous frame and the keys held (`KeyboardEvent.code`); not persisted |
+| `data-msg-escape="X"` | Escape pressed anywhere; with several in the render, the last one | `X` |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
