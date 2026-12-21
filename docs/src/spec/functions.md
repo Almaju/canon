@@ -233,7 +233,7 @@ HTTP entry's `Request => Response { ... }` in anonymity:
 
 The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
 and returns a `result`, which `Program` spells. A body ends `Ok()`; an
-`Err` it ends on -- or that a `?` lets out -- prints its message and
+`Err` it ends on -- or that a `?` lets out -- writes its message to stderr and
 the process exits 1. The argument vector is
 fetched, not passed -- `Args()` (`= List<String>`, from `canon`, bound from
 `wasi:cli/environment#get-arguments`) reads `argv` from any body -- and

@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_into_union_without_variant.can:17:5]: `Thing` is a union: a `List` can't become one

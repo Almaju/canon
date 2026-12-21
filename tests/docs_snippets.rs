@@ -2,7 +2,8 @@
 //!
 //! Unchecked prose drifts — six of the fifteen commits before this test
 //! were "docs: fix non-compiling example". This test closes that class:
-//! every ` ```canon ` block in `docs/src/**/*.md` and `README.md`, and
+//! every ` ```canon ` block in `docs/src/**/*.md`, `README.md` and the
+//! prelude's `packages/canon/README.md`, and
 //! every code window of the landing page, must pass `canon check`, and a
 //! block with an entry must also `canon build`, and run when the entry is
 //! `Unit => Program` — the checker accepting a program
@@ -224,6 +225,7 @@ fn every_docs_canon_block_checks() {
     let mut pages = Vec::new();
     collect_md_files(&root.join("docs/src"), &mut pages);
     pages.push(root.join("README.md"));
+    pages.push(root.join("packages/canon/README.md"));
     pages.sort();
     assert!(
         pages.len() > 30,

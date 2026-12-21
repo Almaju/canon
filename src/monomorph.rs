@@ -66,6 +66,11 @@ struct Expander {
     /// of each generic-typed input → its instantiated flat name (`Map`
     /// → `Map<String, Int>` for a `(Map<String, Int>) => …` input).
     locals: HashMap<String, String>,
+    /// Inside the declaration being rewritten, the written name of each
+    /// input of an applied builtin type → that type (`Option` →
+    /// `Option<Byte>` for an `(Option<Byte>) => …` input), which no
+    /// minted name spells.
+    applied_inputs: HashMap<String, TypeExpr>,
     /// Message types: the input a command takes beside the value it
     /// changes (`Insert` in `Insert<K, V> * Map<K, V> => Map<K, V>`). A
     /// pipe into one keeps the value's type, and its type arguments come
@@ -291,6 +296,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         aliases,
         applications: HashMap::new(),
         locals: HashMap::new(),
+        applied_inputs: HashMap::new(),
         messages: module.items.iter().filter_map(message_of).collect(),
         call_results: HashMap::new(),
         done: HashSet::new(),
@@ -793,13 +799,20 @@ impl Expander {
             self.rewrite_expr_name(&mut recv.name, binding, recv.span);
         }
         let saved = self.locals.clone();
+        let saved_inputs = std::mem::take(&mut self.applied_inputs);
         for p in &mut f.params {
             self.rewrite_type(&mut p.ty, binding);
             self.bind_local(&p.ty);
+            if let TypeExpr::Named { name, generics, .. } = &p.ty {
+                if !generics.is_empty() {
+                    self.applied_inputs.insert(name.clone(), p.ty.clone());
+                }
+            }
         }
         self.rewrite_type(&mut f.return_ty, binding);
         self.rewrite_block(&mut f.body, binding);
         self.locals = saved;
+        self.applied_inputs = saved_inputs;
     }
 
     /// An input of instantiated type is still written by its head
@@ -1226,7 +1239,10 @@ impl Expander {
     /// a literal its primitive, a field its declared type.
     fn static_type(&self, e: &Expr) -> Option<TypeExpr> {
         match e {
-            Expr::Ident(id) => Some(self.structured(&named(&id.name, Vec::new()))),
+            Expr::Ident(id) => match self.applied_inputs.get(&id.name) {
+                Some(ty) => Some(self.structured(ty)),
+                None => Some(self.structured(&named(&id.name, Vec::new()))),
+            },
             Expr::StringLit { .. } | Expr::FormatLit { .. } => Some(named("String", Vec::new())),
             Expr::IntLit { .. } => Some(named("Int", Vec::new())),
             Expr::FloatLit { .. } => Some(named("Float", Vec::new())),
@@ -1867,6 +1883,7 @@ impl Expander {
             aliases: self.aliases.clone(),
             applications: self.applications.clone(),
             locals: HashMap::new(),
+            applied_inputs: HashMap::new(),
             messages: self.messages.clone(),
             call_results: HashMap::new(),
             plain_sigs: self.plain_sigs.clone(),

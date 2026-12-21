@@ -2511,7 +2511,7 @@ Scope => Environed {
     List(65 * 8 * 16 * 10 * 34)
         -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
         -> Joined(List(16))
-        -> Joined(Leb(1000071))
+        -> Joined(Leb(1000072))
         -> Joined(List(32))
         -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Leb)
         -> Joined(List(40 * 2 * 4 * 16 * 19 * 33))
