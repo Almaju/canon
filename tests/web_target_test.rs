@@ -346,6 +346,95 @@ fn web_fullstack_example_loop_and_replay() {
     );
 }
 
+/// Build `src` as a web app, serve its bundle beside `page` (the
+/// driver, at every path the bundle does not hold) and load it in
+/// headless Chrome: the driver writes its answer into `<pre id="out">`.
+/// `None` on a machine without Chrome, which skips.
+fn in_browser(name: &str, src: &str, page: &str, path: &str) -> Option<String> {
+    let chrome = ["google-chrome", "chromium", "chromium-browser"]
+        .into_iter()
+        .find(|c| {
+            Command::new(c)
+                .arg("--version")
+                .output()
+                .is_ok_and(|o| o.status.success())
+        })?;
+    let workdir = std::env::temp_dir().join(format!("canon_web_{name}_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join(format!("{name}.can"));
+    std::fs::write(&src_path, src).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&src_path)
+        .output()
+        .expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bundle = workdir.join("build").join(name);
+    std::fs::rename(bundle.join(format!("{name}.wasm")), bundle.join("app.wasm")).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let page = page.to_string();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut buf = [0u8; 4096];
+            let n = std::io::Read::read(&mut stream, &mut buf).unwrap_or(0);
+            let head = String::from_utf8_lossy(&buf[..n]);
+            let file = head
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or("/")
+                .trim_start_matches('/');
+            let (kind, body) = match std::fs::read(bundle.join(file)) {
+                Ok(bytes) if !file.is_empty() => (
+                    if file.ends_with(".wasm") {
+                        "application/wasm"
+                    } else {
+                        "text/javascript"
+                    },
+                    bytes,
+                ),
+                _ => ("text/html", page.clone().into_bytes()),
+            };
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = std::io::Write::write_all(&mut stream, reply.as_bytes());
+            let _ = std::io::Write::write_all(&mut stream, &body);
+        }
+    });
+    let run = Command::new(chrome)
+        .args([
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            "--virtual-time-budget=10000",
+            "--dump-dom",
+        ])
+        .arg(format!(
+            "--user-data-dir={}",
+            workdir.join("profile").display()
+        ))
+        .arg(format!("http://127.0.0.1:{port}{path}"))
+        .output()
+        .expect("chrome must spawn");
+    let dom = String::from_utf8_lossy(&run.stdout);
+    let answer = dom
+        .split("<pre id=\"out\">")
+        .nth(1)
+        .and_then(|s| s.split("</pre>").next());
+    Some(
+        answer
+            .unwrap_or_else(|| panic!("no answer in the page:\n{dom}"))
+            .to_string(),
+    )
+}
+
 const NAV_SRC: &str = r#"Init = Model
 
 Model = String
@@ -363,76 +452,30 @@ Model * Msg => Model {
 }
 "#;
 
-/// The host itself, under node with a stub DOM: a `data-nav` click
-/// pushes the address and sends `Url:` + the path, and boot and Back
-/// send the current one. Needs `node`; a machine without it skips.
-const NAV_DRIVER: &str = r#"
-const fs = require("fs");
-const [js, wasm] = process.argv.slice(2);
-let url = new URL("http://app/start");
-const on = {};
-globalThis.location = { get pathname() { return url.pathname; }, get search() { return url.search; }, get hash() { return url.hash; } };
-globalThis.history = { pushState(_, __, href) { url = new URL(href, url); } };
-globalThis.window = { addEventListener(t, f) { on[t] = f; }, scrollTo() {} };
-globalThis.document = { addEventListener() {} };
-globalThis.fetch = async () => new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
-const link = { dataset: { nav: "Url:" }, href: "http://app/p/1" };
-const root = {
-  innerHTML: "",
-  addEventListener(t, f) { on["root:" + t] = f; },
-  contains() { return true; },
-  querySelector(sel) { return sel === "[data-nav]" && this.innerHTML.includes("data-nav") ? link : null; },
-  querySelectorAll() { return []; },
-};
-const seen = () => root.innerHTML.replace(/<[^>]*>/g, "");
-eval(fs.readFileSync(js, "utf8"));
+/// A `data-nav` click pushes the address and sends `Url:` + the path,
+/// and boot and Back send the current one.
+const NAV_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
 (async () => {
-  await window.canonWebStart("app.wasm", root);
-  const boot = seen();
-  on["root:click"]({ target: { closest: (s) => (s === "a[data-nav]" ? link : null) }, preventDefault() {} });
-  const click = seen() + " " + url.pathname;
-  url = new URL("http://app/start");
-  on.popstate({});
-  console.log([boot, click, seen()].join("|"));
+  const app = document.getElementById("app");
+  await canonWebStart("/app.wasm", app);
+  const boot = app.textContent;
+  app.querySelector("a").click();
+  const click = app.textContent + " " + location.pathname;
+  history.pushState(null, "", "/start");
+  dispatchEvent(new PopStateEvent("popstate"));
+  document.getElementById("out").textContent = [boot, click, app.textContent].join("|");
 })();
-"#;
+</script>"#;
 
 #[test]
 fn web_data_nav_follows_the_address() {
-    let node_ok = Command::new("node").arg("--version").output();
-    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
-        eprintln!("skipping: node not found");
+    let Some(answer) = in_browser("nav", NAV_SRC, NAV_PAGE, "/start") else {
+        eprintln!("skipping: chrome not found");
         return;
-    }
-    let workdir = std::env::temp_dir().join(format!("canon_web_nav_{}", std::process::id()));
-    std::fs::create_dir_all(&workdir).unwrap();
-    let src_path = workdir.join("nav.can");
-    std::fs::write(&src_path, NAV_SRC).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .arg("build")
-        .arg(&src_path)
-        .output()
-        .expect("canon build must spawn");
-    assert!(
-        out.status.success(),
-        "canon build failed:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let bundle = workdir.join("build").join("nav");
-    let driver = workdir.join("driver.js");
-    std::fs::write(&driver, NAV_DRIVER).unwrap();
-    let run = Command::new("node")
-        .arg(&driver)
-        .arg(bundle.join("canon-web.js"))
-        .arg(bundle.join("nav.wasm"))
-        .output()
-        .expect("node must spawn");
-    assert_eq!(
-        String::from_utf8_lossy(&run.stdout).trim(),
-        "Url:/start|Url:/p/1 /p/1|Url:/start",
-        "stderr:\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    };
+    assert_eq!(answer, "Url:/start|Url:/p/1 /p/1|Url:/start");
 }
 
 const EVERY_SRC: &str = r#"Init = Model
@@ -452,78 +495,44 @@ Model * Msg => Model {
 }
 "#;
 
-/// The host under node with a stub DOM: a `data-every` URL is fetched
-/// again at each tick, and the swap the answer triggers keeps the text
-/// and caret of the focused field. Needs `node`; a machine without it
-/// skips.
-const EVERY_DRIVER: &str = r#"
-const fs = require("fs");
-const [js, wasm] = process.argv.slice(2);
+/// A `data-every` URL is fetched again at each tick, and the render
+/// the answer triggers leaves the field being typed in untouched: the
+/// same element, its text, caret and focus.
+const EVERY_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script>
 let fetched = 0;
 const ticks = [];
-globalThis.setInterval = (f, ms) => ticks.push([f, ms]);
-globalThis.location = { pathname: "/", search: "", hash: "" };
-globalThis.window = { addEventListener() {}, scrollTo() {} };
-const typed = { id: "a", value: "half", selectionStart: 2, selectionEnd: 4 };
-const fresh = { id: "a", value: "", focus() { this.focused = true; }, setSelectionRange(a, b) { this.caret = a + "-" + b; } };
-globalThis.document = { addEventListener() {}, activeElement: typed, getElementById: (id) => (id === "a" ? fresh : null) };
-globalThis.fetch = async (url) => url === "/n" ? new Response("" + ++fetched) : new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
-const root = {
-  innerHTML: "",
-  addEventListener() {},
-  contains() { return true; },
-  querySelector() { return null; },
-  querySelectorAll() { return [{ dataset: { load: "/n", every: "5000", fetchMsg: "N:" } }]; },
-};
-const seen = () => root.innerHTML.replace(/<[^>]*>/g, "");
-const settle = () => new Promise((r) => setTimeout(r, 50));
-eval(fs.readFileSync(js, "utf8"));
+const real = fetch;
+window.fetch = (url, init) => url === "/n" ? Promise.resolve(new Response("" + ++fetched)) : real(url, init);
+window.setInterval = (f, ms) => ticks.push([f, ms]);
+</script>
+<script src="/canon-web.js"></script>
+<script>
 (async () => {
-  await window.canonWebStart("app.wasm", root);
+  const app = document.getElementById("app");
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  await canonWebStart("/app.wasm", app);
   await settle();
-  const first = seen();
+  const first = app.textContent;
+  const field = document.getElementById("a");
+  field.focus();
+  field.value = "half";
+  field.setSelectionRange(2, 4);
   ticks[0][0]();
   await settle();
-  console.log([first, seen(), ticks.length + "x" + ticks[0][1], fresh.value, fresh.caret, fresh.focused].join("|"));
+  const now = document.getElementById("a");
+  document.getElementById("out").textContent = [first, app.textContent, ticks.length + "x" + ticks[0][1], now.value,
+    now.selectionStart + "-" + now.selectionEnd, document.activeElement === now, now === field].join("|");
 })();
-"#;
+</script>"#;
 
 #[test]
 fn web_data_every_refreshes_and_keeps_the_focused_field() {
-    let node_ok = Command::new("node").arg("--version").output();
-    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
-        eprintln!("skipping: node not found");
+    let Some(answer) = in_browser("every", EVERY_SRC, EVERY_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
         return;
-    }
-    let workdir = std::env::temp_dir().join(format!("canon_web_every_{}", std::process::id()));
-    std::fs::create_dir_all(&workdir).unwrap();
-    let src_path = workdir.join("every.can");
-    std::fs::write(&src_path, EVERY_SRC).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .arg("build")
-        .arg(&src_path)
-        .output()
-        .expect("canon build must spawn");
-    assert!(
-        out.status.success(),
-        "canon build failed:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let bundle = workdir.join("build").join("every");
-    let driver = workdir.join("driver.js");
-    std::fs::write(&driver, EVERY_DRIVER).unwrap();
-    let run = Command::new("node")
-        .arg(&driver)
-        .arg(bundle.join("canon-web.js"))
-        .arg(bundle.join("every.wasm"))
-        .output()
-        .expect("node must spawn");
-    assert_eq!(
-        String::from_utf8_lossy(&run.stdout).trim(),
-        "N:1|N:2|1x5000|half|2-4|true",
-        "stderr:\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    };
+    assert_eq!(answer, "N:1|N:2|1x5000|half|2-4|true|true");
 }
 
 const SAVED_SRC: &str = r#"Init = Model
@@ -546,76 +555,30 @@ Model * Msg => Model {
 }
 "#;
 
-/// The host under node with a stub DOM: a `data-saved` key sends what
-/// `localStorage` holds under it, once, and a `data-save` writes its
-/// value each time the value changes. Needs `node`; a machine without
-/// it skips.
-const SAVED_DRIVER: &str = r#"
-const fs = require("fs");
-const [js, wasm] = process.argv.slice(2);
+/// A `data-saved` key sends what `localStorage` holds under it, once,
+/// and a `data-save` writes its value each time the value changes.
+const SAVED_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script>
+localStorage.setItem("theme", "dark");
 const writes = [];
-globalThis.localStorage = { getItem: (k) => (k === "theme" ? "dark" : null), setItem: (k, v) => writes.push(k + "=" + v) };
-globalThis.location = { pathname: "/", search: "", hash: "" };
-globalThis.window = { addEventListener() {}, scrollTo() {} };
-globalThis.document = { addEventListener() {}, activeElement: null };
-globalThis.fetch = async () => new Response(fs.readFileSync(wasm), { headers: { "content-type": "application/wasm" } });
-const root = {
-  innerHTML: "",
-  addEventListener() {},
-  contains() { return true; },
-  querySelector() { return null; },
-  querySelectorAll(sel) {
-    const attr = sel.slice(1, -1);
-    return [...root.innerHTML.matchAll(/<div ([^>]*)>/g)]
-      .map(([, attrs]) => Object.fromEntries([...attrs.matchAll(/data-([\w-]+)="([^"]*)"/g)]
-        .map(([, k, v]) => [k.replace(/-(\w)/g, (_, c) => c.toUpperCase()), v])))
-      .filter((dataset) => attr.slice(5) in dataset)
-      .map((dataset) => ({ dataset }));
-  },
-};
-const settle = () => new Promise((r) => setTimeout(r, 50));
-eval(fs.readFileSync(js, "utf8"));
+const set = Storage.prototype.setItem;
+Storage.prototype.setItem = function (k, v) { writes.push(k + "=" + v); return set.call(this, k, v); };
+</script>
+<script src="/canon-web.js"></script>
+<script>
 (async () => {
-  await window.canonWebStart("app.wasm", root);
-  await settle();
-  console.log([root.innerHTML.replace(/<[^>]*>/g, "").trim(), writes.join(",")].join("|"));
+  const app = document.getElementById("app");
+  await canonWebStart("/app.wasm", app);
+  await new Promise((r) => setTimeout(r, 50));
+  document.getElementById("out").textContent = [app.textContent.trim(), writes.join(",")].join("|");
 })();
-"#;
+</script>"#;
 
 #[test]
 fn web_data_saved_reads_and_data_save_writes_local_storage() {
-    let node_ok = Command::new("node").arg("--version").output();
-    if node_ok.map(|o| !o.status.success()).unwrap_or(true) {
-        eprintln!("skipping: node not found");
+    let Some(answer) = in_browser("saved", SAVED_SRC, SAVED_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
         return;
-    }
-    let workdir = std::env::temp_dir().join(format!("canon_web_saved_{}", std::process::id()));
-    std::fs::create_dir_all(&workdir).unwrap();
-    let src_path = workdir.join("saved.can");
-    std::fs::write(&src_path, SAVED_SRC).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .arg("build")
-        .arg(&src_path)
-        .output()
-        .expect("canon build must spawn");
-    assert!(
-        out.status.success(),
-        "canon build failed:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let bundle = workdir.join("build").join("saved");
-    let driver = workdir.join("driver.js");
-    std::fs::write(&driver, SAVED_DRIVER).unwrap();
-    let run = Command::new("node")
-        .arg(&driver)
-        .arg(bundle.join("canon-web.js"))
-        .arg(bundle.join("saved.wasm"))
-        .output()
-        .expect("node must spawn");
-    assert_eq!(
-        String::from_utf8_lossy(&run.stdout).trim(),
-        "T:dark|theme=boot,theme=T:dark",
-        "stderr:\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    };
+    assert_eq!(answer, "T:dark|theme=boot,theme=T:dark");
 }

@@ -58,14 +58,14 @@ as a string; no serialization crosses the boundary. `-> Print` maps to
 
 ## Events
 
-The host renders `view`'s HTML with `innerHTML` and event-delegates these
-declarative attributes:
+The host renders `view`'s HTML and event-delegates these declarative
+attributes:
 
 | Attribute | Trigger | Message sent |
 |---|---|---|
 | `data-msg="X"` | click | `X` |
 | `data-msg-form="X:"` | form submit | `X:` + first input's value (then clears it) |
-| `data-msg-input="X:"` | change | `X:` + the control's value |
+| `data-msg-input="X:"` | input (each keystroke or pick) | `X:` + the control's value |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
@@ -98,19 +98,15 @@ element vocabulary — `Button` (renders `data-msg`, or `data-fetch`
 given an `Endpoint`), `Form`, `Input`, `Load` (`data-load`, `-> Every`
 for `data-every`), `ElAttr` (arbitrary attributes), and the rest.
 
-There is no virtual DOM: `view` returns the whole page and the host swaps it
-in. The focused field survives the swap when the new page has an element of
-the same `id`: the host moves its text, caret and focus there, so a
-`data-every` refresh never eats what is being typed. Typing still flows
-through `data-msg-form` (read at submit) rather than per-keystroke updates.
-
-The swap waits for a pointer interaction to finish. A `data-msg-input`
-control fires `change` on blur -- that is, on the *next* control's
-mousedown -- so an unguarded re-render would replace the element the
-mousedown was headed for and the browser would never fire its `click`.
-The message still folds the moment it is sent; only the swap defers, so
-editing a field and clicking a button in one gesture applies both, in
-order.
+There is no virtual DOM: `view` returns the whole page, and the host
+compares it with the previous render and changes only the nodes that
+differ. A field being typed in stays the same element, so it keeps its
+caret, selection and undo history through a render, and a `data-every`
+refresh never eats what is being typed. A field shows the value the
+view gives it whenever that value changes, so a `data-msg-input` field
+that renders the model's text stays in step with it, keystroke by
+keystroke. What a page script adds to the page (`canonAfterRender`)
+stays until the view changes the element it sits in.
 
 ## Typed messages
 

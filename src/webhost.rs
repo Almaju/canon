@@ -7,17 +7,16 @@
 //! static file server for `canon run`.
 //!
 //! The JS host is deliberately minimal — no virtual DOM, no diffing.
-//! `view` returns the whole page as an HTML string and the host swaps
-//! it in with `innerHTML` on every update, keeping the focused field's
-//! text and caret when the new page has an element of the same id.
+//! `view` returns the whole page as an HTML string on every update, and
+//! the host changes only the nodes that differ from the previous render.
 //! Events are declarative:
 //!
 //!   - `data-msg="Increment"` on any element — clicking it sends the
 //!     string to `update`.
 //!   - `data-msg-form="Add:"` on a `<form>` — submitting sends the
 //!     prefix + the first input's value, then clears the input.
-//!   - `data-msg-input="SetFilter:"` on an input/select — a `change`
-//!     sends the prefix + the current value.
+//!   - `data-msg-input="SetFilter:"` on an input/select/textarea — each
+//!     `input` (a keystroke, a pick) sends the prefix + the current value.
 //!   - `data-fetch="URL"` + `data-fetch-msg="Loaded:"` — clicking
 //!     GETs the URL and sends prefix + response body. On a `<form>`,
 //!     submitting POSTs its fields as `text/plain` (`name=value\r\n`
@@ -150,44 +149,84 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       }
     }
 
-    // ── Render deferral across a pointer interaction ────────────────
-    // `view` returns the whole page and the host swaps it in, so a
-    // render that lands *between* a mousedown and its mouseup destroys
-    // the element the pair was headed for and the browser never fires
-    // `click`. That is exactly the ordering a `data-msg-input` control
-    // produces: its `change` fires on blur, i.e. on the next control's
-    // mousedown. The fold still happens immediately — only the swap
-    // waits, so messages still apply in the order they were sent.
-    let pointerHeld = false;
-    let renderPending = false;
-    for (const ev of ["pointerdown", "pointercancel", "pointerup"]) {
-      document.addEventListener(ev, () => {
-        pointerHeld = ev === "pointerdown";
-        if (pointerHeld) return;
-        // `click` fires after `pointerup`, synchronously; the timeout
-        // lets it run (and render on its own) before the swap.
-        setTimeout(() => { if (renderPending) render(); }, 0);
-      }, true);
+    // ── Rendering ───────────────────────────────────────────────────
+    // `view` returns the whole page; the host shows it by touching only
+    // the nodes that changed, so a field keeps its caret, selection and
+    // undo history, and a scrolled box keeps its place. A new render is
+    // compared with the previous one (`shadow`, a detached copy, node
+    // for node), never with the page, so what a script added to the
+    // page (`canonAfterRender`) is not taken for a change.
+    const twinOf = new WeakMap(), rendered = new WeakSet();
+    let shadow = null;
+    function pair(old, live) {
+      twinOf.set(old, live);
+      rendered.add(live);
+      const a = old.childNodes, b = live.childNodes;
+      if (a.length === b.length) for (let i = 0; i < a.length; i++) if (a[i].nodeName === b[i].nodeName) pair(a[i], b[i]);
+    }
+    function copies(node) {
+      const old = node.cloneNode(true), live = node.cloneNode(true);
+      pair(old, live);
+      return [old, live];
+    }
+    // A field shows the value the view gives it, once that value changes.
+    function field(live, node) {
+      const v = node.nodeName === "TEXTAREA" ? node.textContent : node.getAttribute("value");
+      if ((node.nodeName === "TEXTAREA" || node.nodeName === "INPUT") && v !== null && live.value !== v) live.value = v;
+    }
+    function attributes(live, old, node) {
+      for (const a of [...old.attributes]) if (!node.hasAttribute(a.name)) { old.removeAttribute(a.name); live.removeAttribute(a.name); }
+      for (const a of [...node.attributes]) if (old.getAttribute(a.name) !== a.value) { old.setAttribute(a.name, a.value); live.setAttribute(a.name, a.value); }
+      const ok = children(live, old, [...node.childNodes]);
+      field(live, node);
+      return ok;
+    }
+    // False when the page no longer mirrors the previous render closely
+    // enough to replay the change: the caller then replaces it whole.
+    function children(live, old, nodes) {
+      const was = [...old.childNodes];
+      let head = 0, tail = 0;
+      while (head < was.length && head < nodes.length && was[head].isEqualNode(nodes[head])) head++;
+      while (tail < was.length - head && tail < nodes.length - head && was[was.length - 1 - tail].isEqualNode(nodes[nodes.length - 1 - tail])) tail++;
+      const gone = was.slice(head, was.length - tail), come = nodes.slice(head, nodes.length - tail);
+      if (!gone.length && !come.length) return true;
+      const shown = gone.map((x) => twinOf.get(x)), next = was[was.length - tail], before = next ? twinOf.get(next) : null;
+      const decorated = [...live.children].some((c) => !rendered.has(c));
+      if (shown.some((x) => !x || x.parentNode !== live)) return false;
+      if (gone.length === come.length && gone.every((x, k) => x.nodeType === 1 && x.nodeName === come[k].nodeName || x.isEqualNode(come[k]))) {
+        for (let k = 0; k < gone.length; k++) {
+          if (gone[k].isEqualNode(come[k]) || gone[k].nodeType === 1 && attributes(shown[k], gone[k], come[k])) continue;
+          if (decorated) return false;
+          const [o, l] = copies(come[k]);
+          gone[k].replaceWith(o);
+          shown[k].replaceWith(l);
+        }
+        return true;
+      }
+      if (next && (!before || before.parentNode !== live) || decorated && (gone.length || next)) return false;
+      gone.forEach((x, k) => { x.remove(); shown[k].remove(); });
+      for (const n of come) {
+        const [o, l] = copies(n);
+        old.insertBefore(o, next || null);
+        live.insertBefore(l, before);
+      }
+      return true;
     }
 
     function render() {
-      if (pointerHeld) { renderPending = true; return; }
-      renderPending = false;
       const [ptr, len] = exports.view(model);
-      // The swap keeps the field being typed in: its text and caret
-      // move to the element of the same id in the new page.
-      const was = document.activeElement;
-      root.innerHTML = dec.decode(new Uint8Array(exports.memory.buffer, ptr, len));
-      const is = was && was.id && document.getElementById(was.id);
-      if (is && is !== was && root.contains(is)) {
-        is.value = was.value;
-        is.focus();
-        try { is.setSelectionRange(was.selectionStart, was.selectionEnd); } catch (_) {}
+      const page = document.createElement("template");
+      page.innerHTML = dec.decode(new Uint8Array(exports.memory.buffer, ptr, len));
+      const nodes = [...page.content.childNodes];
+      if (!shadow || !children(root, shadow, nodes)) {
+        const all = nodes.map(copies);
+        shadow = shadow || document.createElement("div");
+        shadow.replaceChildren(...all.map((x) => x[0]));
+        root.replaceChildren(...all.map((x) => x[1]));
       }
       // Optional post-render hook: a page can define `canonAfterRender`
-      // to enhance the freshly-swapped DOM (e.g. syntax-highlight code or
-      // wire up run buttons). Errors are contained so a broken enhancer
-      // never blanks the app.
+      // to enhance the freshly-rendered DOM (e.g. wire up run buttons).
+      // Errors are contained so a broken enhancer never blanks the app.
       if (typeof globalThis.canonAfterRender === "function") {
         try { globalThis.canonAfterRender(root); } catch (e) { console.error("canonAfterRender:", e); }
       }
@@ -266,7 +305,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (p) { model = apply(model, message(json ? "nav" : "Nav:", p)); render(); scrollTop(); }
     }
     // A page change should start the reader at the top of the new page;
-    // the innerHTML swap alone leaves the window scrolled where it was.
+    // the render alone leaves the window scrolled where it was.
     function scrollTop() {
       try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
       catch (_) { try { window.scrollTo(0, 0); } catch (_) {} }
@@ -342,7 +381,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       send(message(form.dataset.msgForm, input ? input.value : ""));
       if (input) input.value = "";
     });
-    root.addEventListener("change", (e) => {
+    root.addEventListener("input", (e) => {
       const t = e.target;
       if (t.dataset && t.dataset.msgInput !== undefined) {
         send(message(t.dataset.msgInput, t.value));
