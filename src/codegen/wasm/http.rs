@@ -17,8 +17,9 @@ impl<'m> WasmGen<'m> {
     /// binding declarations from `canon/http` are consumed by the
     /// mode's own constructor special-cases, not the generic extern
     /// machinery, so they're filtered out here. Every other extern
-    /// imports after the fixed block, as in CLI mode — except the fused
-    /// sequences and stream-carrying shapes, which lean on CLI-mode
+    /// imports after the fixed block, as in CLI mode — `Fetched`'s fused
+    /// send included — except the other fused sequences and
+    /// stream-carrying shapes, which lean on CLI-mode
     /// imports this block doesn't have. The checker mirrors that
     /// rejection (`GAP_HTTP_WORLD_IMPORTS`), so a checked program never
     /// reaches the exit; it backstops unchecked callers.
@@ -36,7 +37,9 @@ impl<'m> WasmGen<'m> {
             .filter(|e| {
                 !matches!(
                     e.indirect_return,
-                    None | Some(IndirectReturnShape::Decoded { .. })
+                    None | Some(
+                        IndirectReturnShape::Decoded { .. } | IndirectReturnShape::HttpSend { .. }
+                    )
                 )
             })
             .map(|e| e.full_path.as_str())
@@ -56,7 +59,12 @@ impl<'m> WasmGen<'m> {
         // The externs, then the six waitable intrinsics `import_externs`
         // adds (`handle`'s task-return is in the fixed block), then the
         // defined functions.
-        let base_waitable = HTTP_FIRST_EXTERN_IMPORT_FN + gen.extern_imports.len() as u32;
+        let n_externs: u32 = gen
+            .extern_imports
+            .iter()
+            .map(ExternImport::import_slots)
+            .sum();
+        let base_waitable = HTTP_FIRST_EXTERN_IMPORT_FN + n_externs;
         gen.fn_waitable_set_new = base_waitable;
         gen.fn_waitable_join = base_waitable + 1;
         gen.fn_waitable_set_wait = base_waitable + 2;
@@ -490,6 +498,7 @@ impl<'m> WasmGen<'m> {
         let ty_consume_body = self.get_or_add_wasm_type(&[ValType::I32; 3], &[]);
         let ty_get_headers = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         let ty_fields_get = self.get_or_add_wasm_type(&[ValType::I32; 4], &[]);
+        self.register_fused_types();
         let stage_ty = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32; 3]);
         self.fn_decoders = self.fn_user_start + self.compiled_user_funcs.len() as u32 + 1;
         self.fn_stream_next = self.fn_decoders + self.decoders.funcs();

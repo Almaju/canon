@@ -6,7 +6,9 @@
 //! peer, so the round trip is real TCP without leaving the machine: a
 //! GET whose body echoes the path, a POST that answers 201 (built from
 //! its body, then from its url: any input may pipe in), and a path
-//! that answers 404 — the status the `HttpError` carries.
+//! that answers 404 — the status the `HttpError` carries. A handler
+//! served on `RELAY_PORT` fetches from it too (a copy on
+//! `UPSTREAM_PORT`): a webhook that answers with what it forwarded.
 
 use std::io::Write;
 use std::net::TcpStream;
@@ -16,6 +18,8 @@ use std::time::{Duration, Instant};
 
 /// Distinct from every port the other test binaries bind.
 const PORT: u16 = 38441;
+const RELAY_PORT: u16 = 38442;
+const UPSTREAM_PORT: u16 = 38443;
 
 fn canon() -> Command {
     Command::new(env!("CARGO_BIN_EXE_canon"))
@@ -29,10 +33,10 @@ fn workdir() -> PathBuf {
     dir
 }
 
-/// Serve `source` on `PORT`; returns once the port accepts connections.
-fn serve(path: &Path, source: &str) -> Child {
+/// Serve `source` on `port`; returns once the port accepts connections.
+fn serve(path: &Path, source: &str, port: u16) -> Child {
     std::fs::write(path, source).expect("write server");
-    let addr = format!("127.0.0.1:{PORT}");
+    let addr = format!("127.0.0.1:{port}");
     let mut child = canon()
         .args(["run", path.to_str().expect("utf-8 path"), "--addr", &addr])
         .stdout(Stdio::piped())
@@ -80,7 +84,7 @@ const SERVER: &str = r#"Request => Response {
 #[test]
 fn fetched_talks_to_a_wasi_http_service() {
     let dir = workdir();
-    let mut server = serve(&dir.join("server.can"), SERVER);
+    let mut server = serve(&dir.join("server.can"), SERVER, PORT);
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
@@ -131,6 +135,63 @@ fn fetched_talks_to_a_wasi_http_service() {
         "got /hello?x=1\nposted /in\nposted /url-first\nHTTP 404: nothing here\n"
     );
     let _ = std::io::stdout().flush();
+}
+
+#[test]
+fn a_handler_fetches_while_it_answers() {
+    let dir = workdir().join("relay");
+    std::fs::create_dir_all(&dir).expect("create relay dir");
+    let mut server = serve(&dir.join("server.can"), SERVER, UPSTREAM_PORT);
+    let relay = format!(
+        "Request => Response {{
+    Url(\"http://127.0.0.1:{UPSTREAM_PORT}/in\") -> (
+        * Err<InvalidUrl> {{ Body(InvalidUrl) -> Response(Headers() * Status(500)) }}
+        * Ok<Url> {{
+            Request.body()
+                -> String
+                -> Body
+                -> Fetched(Method(\"POST\") * RequestHeaders(\"content-type: text/plain\") * Url)
+                -> (
+                    * Err<HttpError> {{ Body(HttpError) -> Response(Headers() * Status(502)) }}
+                    * Ok<Fetched> {{ Body(`relayed: {{Fetched}}`) -> Response(Headers() * Status(200)) }}
+                )
+        }}
+    )
+}}
+"
+    );
+    let main = dir.join("relay.can");
+    std::fs::write(&main, &relay).expect("write relay");
+    let fix = canon()
+        .args(["check", "--fix", main.to_str().expect("utf-8 path")])
+        .output()
+        .expect("canon check --fix");
+    assert!(
+        fix.status.success(),
+        "relay does not check:\n{}{}",
+        String::from_utf8_lossy(&fix.stdout),
+        String::from_utf8_lossy(&fix.stderr)
+    );
+    let source = std::fs::read_to_string(&main).expect("read relay");
+    let mut relay = serve(&main, &source, RELAY_PORT);
+    let answer = (|| -> std::io::Result<String> {
+        use std::io::Read;
+        let mut stream = TcpStream::connect(("127.0.0.1", RELAY_PORT))?;
+        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        stream.write_all(
+            b"POST /hook HTTP/1.1\r\nhost: localhost\r\ncontent-length: 5\r\nconnection: close\r\n\r\nissue",
+        )?;
+        let mut out = String::new();
+        stream.read_to_string(&mut out)?;
+        Ok(out)
+    })();
+    let _ = relay.kill();
+    let _ = relay.wait();
+    let _ = server.kill();
+    let _ = server.wait();
+    let answer = answer.expect("relay answers");
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert!(answer.contains("relayed: posted /in"), "{answer}");
 }
 
 /// The client closes a request's trailers and a response body's `res`
