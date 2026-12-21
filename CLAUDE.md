@@ -240,6 +240,9 @@ Unit => SumAddsOperands {
 }
 ```
 
+- A test's constructor takes the capabilities it uses (`MonotonicClock =>
+  RetriedWaits`), handed to it by the harness like the entry's; `Unit => X`
+  takes none and is pure.
 - `TestResult = Result<Unit, String>`; the `Err` carries an optional message.
   The `Bool => TestResult` constructor maps `True`→`Ok()`, `False`→`Err("")`.
   A bare `-> TestResult` ends a boolean chain (the test's name is the label).

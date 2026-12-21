@@ -419,17 +419,26 @@ pub fn is_test_newtype(t: &TypeDef) -> bool {
         )
 }
 
-/// …and a test's body is the newtype's nullary constructor
-/// (`Unit => X { … }`). After `resolve_new_syntax` a constructor carries
-/// its constructed type as its *receiver* and the name `Self` (the lone
-/// `Unit` input is already stripped to zero params), so discovery is:
-/// a zero-param `Self` constructor whose receiver is a test newtype.
-pub fn is_test_constructor(f: &FunctionDef, test_types: &HashSet<String>) -> bool {
+/// …and a test's body is the newtype's constructor from the capabilities
+/// it receives (`Unit => X { … }` for a pure test, `MonotonicClock => X
+/// { … }` for one that reads the clock). After `resolve_new_syntax` a
+/// constructor carries its constructed type as its *receiver* and the
+/// name `Self` (the lone `Unit` input is already stripped to zero
+/// params), so discovery is: a `Self` constructor whose receiver is a
+/// test newtype and whose inputs are all capabilities.
+pub fn is_test_constructor(
+    f: &FunctionDef,
+    test_types: &HashSet<String>,
+    capabilities: &HashSet<String>,
+) -> bool {
     f.name.name == "Self"
-        && f.params.is_empty()
         && f.receiver
             .as_ref()
             .is_some_and(|r| test_types.contains(&r.name))
+        && f.params.iter().all(|p| {
+            matches!(&p.ty, TypeExpr::Named { name, generics, .. }
+                if generics.is_empty() && capabilities.contains(name))
+        })
 }
 
 /// True when `items` declare at least one test: an equation, or a
@@ -437,7 +446,7 @@ pub fn is_test_constructor(f: &FunctionDef, test_types: &HashSet<String>) -> boo
 /// synthesises the `main` that runs the tests — so a test *is* its entry
 /// shape, and the checker accepts a file built from it the same way it
 /// accepts a CLI, HTTP, or web entry.
-pub fn has_test_entry(items: &[Item]) -> bool {
+pub fn has_test_entry(items: &[Item], capabilities: &HashSet<String>) -> bool {
     if items
         .iter()
         .any(|item| matches!(item, Item::Function(f) if f.sides().is_some()))
@@ -451,9 +460,9 @@ pub fn has_test_entry(items: &[Item]) -> bool {
             _ => None,
         })
         .collect();
-    items
-        .iter()
-        .any(|item| matches!(item, Item::Function(f) if is_test_constructor(f, &test_types)))
+    items.iter().any(
+        |item| matches!(item, Item::Function(f) if is_test_constructor(f, &test_types, capabilities)),
+    )
 }
 
 /// A **message** is the one input a command takes beside the value it

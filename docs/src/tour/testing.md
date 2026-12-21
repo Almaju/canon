@@ -23,7 +23,8 @@ names, so the examples a reader sees are the ones the suite checks.
 
 The test framework is one union type and a CLI verb — no attributes, no
 macros, no runner config. Declare a newtype of `TestResult` named for
-the behaviour it asserts, give it a nullary constructor, and
+the behaviour it asserts, give it a constructor from the capabilities
+it uses (`Unit` for none, `MonotonicClock` to read the clock), and
 `canon test` finds it by shape. The name is the test's identity *and*
 its failure label: `[ ok ] DoublingWorks`.
 
