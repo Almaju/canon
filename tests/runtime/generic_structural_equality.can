@@ -91,7 +91,7 @@ SomeAgainst<T> = Actual<T> * Expected<Option<T>>
     )
 }
 
-Unit => Program {
+Unit => Run {
     Int("12")
         -> Actual
         -> Equation(Ok(12) -> Expected)

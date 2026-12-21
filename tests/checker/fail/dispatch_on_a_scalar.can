@@ -9,7 +9,7 @@ Label => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Label("x")
         -> Shown
         -> Print

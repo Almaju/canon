@@ -1,9 +1,9 @@
-Unit => Program {
+Unit => Run {
     "first".print()
     Ok()
 }
 
-Unit => Program {
+Unit => Run {
     "second".print()
     Ok()
 }

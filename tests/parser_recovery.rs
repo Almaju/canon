@@ -41,7 +41,7 @@ fn recovers_across_top_level_items() {
 /// either side of it are still recovered.
 #[test]
 fn recovers_across_dispatch_arms() {
-    let src = "Unit => Program {\n    \
+    let src = "Unit => Run {\n    \
                True() -> (\n        \
                * False => Unit { \"a\" -> Print }\n        \
                * 1 2 3 => Unit { \"b\" -> Print }\n        \

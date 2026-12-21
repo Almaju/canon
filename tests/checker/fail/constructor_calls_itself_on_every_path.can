@@ -6,7 +6,7 @@ String => Escaped {
     Glued(`{String}!`) -> Escaped
 }
 
-Unit => Program {
+Unit => Run {
     Escaped("a") -> Print
     Ok()
 }

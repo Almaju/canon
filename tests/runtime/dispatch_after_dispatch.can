@@ -1,6 +1,6 @@
 Segment = String
 
-Unit => Program {
+Unit => Run {
     Segment("a") -> Eq("a") -> (
         * False => Segment { Segment("no") }
         * True => Segment { Segment("yes") }

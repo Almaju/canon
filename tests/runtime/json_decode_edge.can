@@ -28,7 +28,7 @@ Sought * String => FieldShown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Sought("b") -> FieldShown("{\"a\":1,\"b\":\"two\",\"c\":[1,2]}")
     Sought("c") -> FieldShown("{\"a\":1,\"b\":\"two\",\"c\":[1,{\"d\":4}]}")
     Sought("missing") -> FieldShown("{\"a\":1,\"b\":\"two\"}")

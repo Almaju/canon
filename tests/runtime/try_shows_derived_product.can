@@ -19,7 +19,7 @@ Code => Result<Report, Stuck> {
         -> Err
 }
 
-Unit => Program {
+Unit => Run {
     Code(7) -> Checked -> (
         * Err<String> => Unit { String -> Print }
         * Ok<Checked> => Unit { "ok" -> Print }

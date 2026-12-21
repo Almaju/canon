@@ -4,7 +4,7 @@ Pair = Left * Right
 
 Right = String
 
-Unit => Program {
+Unit => Run {
     "a"
         -> Pair("b")
         -> Left

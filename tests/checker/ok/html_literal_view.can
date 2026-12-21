@@ -15,7 +15,7 @@ Model => View {
     </div>
 }
 
-Unit => Program {
+Unit => Run {
     Model("groceries")
         -> View
         -> Print

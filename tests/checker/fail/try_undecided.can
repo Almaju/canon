@@ -7,7 +7,7 @@ Int => Result<Counted, String> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Counted(3) -> (
         * Err<String> => Unit { String -> Print }
         * Ok<String> => Unit { String -> Print }

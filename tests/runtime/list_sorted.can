@@ -1,6 +1,6 @@
 Acc = String
 
-Unit => Program {
+Unit => Run {
     List(3 * 1 * 2)
         -> Sort
         -> List((Int) => String { Int -> String })

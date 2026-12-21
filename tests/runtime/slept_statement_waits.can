@@ -11,7 +11,7 @@ Started => Bool {
         -> Ge(20000000)
 }
 
-Unit => Program {
+Unit => Run {
     Mark()
         -> Started
         -> Bool

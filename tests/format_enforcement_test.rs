@@ -15,12 +15,12 @@ use std::process::Command;
 /// `Print("hello")` is the prefix-call spelling; canonical form pipes
 /// the first input (`"hello" -> Print`), so line 2 diverges at the
 /// first non-indent character (column 5).
-const UNFORMATTED: &str = "Unit => Program {\n    Print(\"hello\")\n    Ok()\n}\n";
+const UNFORMATTED: &str = "Unit => Run {\n    Print(\"hello\")\n    Ok()\n}\n";
 
 /// Dispatch arms out of canonical order (`True` before `False`) — a
 /// checker error on its own, and mechanically fixable: the formatter
 /// sorts arms, so `--fix` repairs it before the checker runs.
-const UNSORTED_ARMS: &str = "Unit => Program {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> Print\n        }\n        * False => Unit {\n            \"no\" -> Print\n        }\n    )\n    Ok()\n}\n";
+const UNSORTED_ARMS: &str = "Unit => Run {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> Print\n        }\n        * False => Unit {\n            \"no\" -> Print\n        }\n    )\n    Ok()\n}\n";
 
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
@@ -62,7 +62,7 @@ fn divergence_is_a_format_error_spanning_the_first_differing_line() {
 fn unparseable_source_defers_to_the_checker() {
     // A parse error is the checker pipeline's diagnostic to report,
     // with its precise location — format_error stays silent.
-    assert!(format_error("Unit => Program {", 0).is_none());
+    assert!(format_error("Unit => Run {", 0).is_none());
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn fix_covers_a_package_s_test_files() {
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n",
+        "Unit => Run {\n    \"hi\" -> Print\n    Ok()\n}\n",
     )
     .unwrap();
     let test_file = src.join("sum_test.can");

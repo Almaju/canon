@@ -20,7 +20,7 @@ The discipline survives compilation: the finished component's only
 powers are the WASI interfaces its host chooses to satisfy.
 
 ```canon
-Unit => Program {
+Unit => Run {
     Path("./data.json")
         -> File
         -> Read?

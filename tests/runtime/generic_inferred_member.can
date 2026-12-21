@@ -17,7 +17,7 @@ One<T> = T
     )
 }
 
-Unit => Program {
+Unit => Run {
     Bag<Int>()
         -> Count
         -> String

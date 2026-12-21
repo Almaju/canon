@@ -19,7 +19,7 @@ Unit => Shapes {
     List(Circle(2) -> Shape * Square(3) -> Shape)
 }
 
-Unit => Program {
+Unit => Run {
     Shapes() -> List((Shape) => Area { Shape -> Area }) -> At(2) -> (
         * None => Unit { "none" -> Print }
         * Some<Area> => Unit { Area -> Print }

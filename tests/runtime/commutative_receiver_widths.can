@@ -10,7 +10,7 @@ Pos * Source => Digits {
         -> Sum(Pos)
 }
 
-Unit => Program {
+Unit => Run {
     Source("abc")
         -> Digits(Pos(1))
         -> String

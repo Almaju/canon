@@ -12,7 +12,7 @@ Unit => Found {
         -> Some
 }
 
-Unit => Program {
+Unit => Run {
     Found() -> (
         * None => Unit { "none" -> Print }
         * Some<User> => Unit { User.Name -> Print }

@@ -15,8 +15,8 @@ Items * Named => Declared {
         * "Html" { Named -> Prelude(Source("Html = String")) }
         * "Json" { Named -> Prelude(Source("Json = String")) }
         * "Option" { Named -> Prelude(Source("Option = None + Some")) }
-        * "Program" { Named -> Prelude(Source("Program = Err + Ok")) }
         * "Result" { Named -> Prelude(Source("Result = Err + Ok")) }
+        * "Run" { Named -> Prelude(Source("Run = Err + Ok")) }
         * "Stream" { Named -> Prelude(Source("Stream<T> = List<T>")) }
         * "To" { Named -> Prelude(Source("To = Int")) }
         * String {

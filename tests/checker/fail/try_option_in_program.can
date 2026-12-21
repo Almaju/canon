@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     List("a")
         -> First?
         -> Print

@@ -1,7 +1,7 @@
 Id <- billing
 Mention <- user
 
-Unit => Program {
+Unit => Run {
     Id(42)
         -> String
         -> Print

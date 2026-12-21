@@ -10,7 +10,7 @@ Loaded => Result<Shown, MalformedJson> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     {"a":"hi"}
         -> Loaded
         -> Shown?

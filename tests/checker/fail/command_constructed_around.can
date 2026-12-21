@@ -6,7 +6,7 @@ Box * Lid => Box {
     Box -> Sum(Lid)
 }
 
-Unit => Program {
+Unit => Run {
     Box(1)
         -> Box(Lid(2))
         -> String

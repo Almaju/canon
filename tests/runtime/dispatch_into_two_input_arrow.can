@@ -11,7 +11,7 @@ Pieces * Glue => Glued {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Some("q") -> (
         * None => Pieces { List() -> Pieces }
         * Some<String> => Pieces { List(String * "b") -> Pieces }

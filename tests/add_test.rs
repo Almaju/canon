@@ -32,7 +32,7 @@ fn project(name: &str, imports: &str, body: &str) -> PathBuf {
     fs::create_dir_all(dir.join("src")).expect("create src");
     fs::write(
         dir.join("src/main.can"),
-        format!("{imports}Unit => Program {{\n{body}    Ok()\n}}\n"),
+        format!("{imports}Unit => Run {{\n{body}    Ok()\n}}\n"),
     )
     .expect("write entry");
     dir
@@ -172,7 +172,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nUnit => Run {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -239,7 +239,7 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Greeting <- greet\n\nUnit => Program {\n    Greeting(\"hello\") -> Print\n    Ok()\n}\n",
+        "Greeting <- greet\n\nUnit => Run {\n    Greeting(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -300,7 +300,7 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nUnit => Program {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nUnit => Run {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -492,7 +492,7 @@ Open => Result<Notes, Error> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     Open("notes")?
         -> Notes?
         -> Print

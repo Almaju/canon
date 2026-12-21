@@ -22,7 +22,7 @@ Route => Body {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Route("/notes/1")
         -> Body
         -> Print
@@ -51,7 +51,7 @@ Number => Fizz {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Number(30)
         -> Fizz
         -> Print

@@ -7,7 +7,7 @@ Int => Option<Picked> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Picked(1) -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }

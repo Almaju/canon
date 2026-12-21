@@ -1,1 +1,1 @@
-error[tests/checker/fail/try_payload_without_constructor.can:15:5]: `?` on `Result<Report, Failure>` lets exactly one variant continue, but `Program` can receive none of `Err`, `Ok`: declare `Failure => String` to let `Err<Failure>` leave as `Err<String>`, or dispatch on the value instead
+error[tests/checker/fail/try_payload_without_constructor.can:15:5]: `?` on `Result<Report, Failure>` lets exactly one variant continue, but `Run` can receive none of `Err`, `Ok`: declare `Failure => String` to let `Err<Failure>` leave as `Err<String>`, or dispatch on the value instead
