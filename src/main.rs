@@ -1642,16 +1642,22 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             _ => None,
         })
         .collect();
-    let tests: Vec<String> = loaded.module.items[loaded.entry_items_start..]
+    let capabilities = checker::capabilities(&loaded.module.items);
+    let tests: Vec<(String, Vec<String>)> = loaded.module.items[loaded.entry_items_start..]
         .iter()
         .filter_map(|item| match item {
-            Item::Function(f) if is_test_constructor(f, &test_types) => Some(
+            Item::Function(f) if is_test_constructor(f, &test_types, &capabilities) => Some((
                 f.receiver
                     .as_ref()
                     .expect("Self ctor has receiver")
                     .name
                     .clone(),
-            ),
+                f.params
+                    .iter()
+                    .filter_map(|p| p.ty.simple_name())
+                    .map(str::to_string)
+                    .collect(),
+            )),
             _ => None,
         })
         .collect();
@@ -1747,18 +1753,21 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }
 
-fn synthesise_test_main(tests: &[String], equations: &[String]) -> String {
+fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -> String {
     // ASCII markers keep the generated source clean of multi-byte escapes.
     //
-    // Each test's result is dispatched on: the `Err` arm prints a
+    // The harness receives every capability a test takes, like any entry
+    // (`MonotonicClock => Unit`), and hands each test its own. Each test's
+    // result is dispatched on: the `Err` arm prints a
     // `[FAIL] testName: message` line (the assertion message is the
     // `String` payload of `TestResult = Result<Unit, String>`) and
     // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
     // summed with `.add` and the total failure count drives
     // `exit-with-code`: any failure exits 1, all-pass exits 0.
-    let probes = tests.iter().map(|name| {
+    let probes = tests.iter().map(|(name, caps)| {
         format!(
-            "{name}() -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )"
+            "{name}({}) -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )",
+            caps.join(" * ")
         )
     });
     //
@@ -1779,7 +1788,18 @@ fn synthesise_test_main(tests: &[String], equations: &[String]) -> String {
             i + 1
         )
     });
-    let mut src = String::from("main = () => Unit {\n    ");
+    let received: std::collections::BTreeSet<&str> = tests
+        .iter()
+        .flat_map(|(_, caps)| caps.iter().map(String::as_str))
+        .collect();
+    let mut src = if received.is_empty() {
+        String::from("main = () => Unit {\n    ")
+    } else {
+        format!(
+            "({}) => Unit {{\n    ",
+            received.into_iter().collect::<Vec<_>>().join(" * ")
+        )
+    };
     for (i, probe) in probes.chain(checks).enumerate() {
         if i > 0 {
             src.push_str(".add(");

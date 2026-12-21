@@ -370,7 +370,10 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
     // `main` that runs them, so the file is entry-shaped without
     // declaring one. Scoped to the entry file's own items — an imported
     // `TestResult` newtype must not stand in for a missing entry.
-    let test_entry = crate::ast::has_test_entry(&module.items[entry_items_start..]);
+    let test_entry = crate::ast::has_test_entry(
+        &module.items[entry_items_start..],
+        &capabilities(&module.items),
+    );
 
     match (main_found, http_entries.len(), web_entry.is_some()) {
         // CLI program: `main` exists, no other entry. Existing behaviour.
@@ -3619,7 +3622,7 @@ fn check_literal_dispatch(
 /// A WASI interface's capability is the type its binding file names
 /// after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
 /// declares `SystemClock = Unit`): the program reaches the host through
-/// it, so only the entry receives one.
+/// it, so only the entry (or a test) receives one.
 pub fn capabilities(items: &[Item]) -> HashSet<String> {
     items
         .iter()

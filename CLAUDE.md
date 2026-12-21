@@ -190,7 +190,7 @@ tests/
   checker/fail/<name>.stderr   # golden: exact expected stderr
   runtime/<name>.can           # must run to completion (exit 0)
   runtime/<name>.stdout        # golden: exact captured stdout
-  canon/<name>_test.can        # language tests: `X = TestResult` newtypes + `Unit => X` ctors
+  canon/<name>_test.can        # language tests: `X = TestResult` newtypes + `Unit => X` (or `Caps => X`) ctors
 packages/canon/src/<name>_test.can  # the prelude's own tests — `canon doc` shows them as its examples
   canonc/<name>.can            # ends in `Unit => Answer` (or is a `Unit => Run`); canonc and the reference must agree
   common/mod.rs                # shared harness helpers
@@ -241,6 +241,9 @@ Unit => SumAddsOperands {
 }
 ```
 
+- A test's constructor takes the capabilities it uses (`MonotonicClock =>
+  RetriedWaits`), handed to it by the harness like the entry's; `Unit => X`
+  takes none and is pure.
 - `TestResult = Result<Unit, String>`; the `Err` carries an optional message.
   The `Bool => TestResult` constructor maps `True`→`Ok()`, `False`→`Err("")`.
   A bare `-> TestResult` ends a boolean chain (the test's name is the label).
