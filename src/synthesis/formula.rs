@@ -60,7 +60,12 @@ pub fn digit(input: &str, output: &str, spec: &str) -> Result<String, String> {
     if weight > 1 {
         expr.push_str(&format!(" -> Quotient({weight})"));
     }
-    Ok(format!("{expr} -> {output}"))
+    // For Int => D, a final Int -> D would call this very constructor.
+    // The arithmetic already returns the underlying integer.
+    if input != "Int" {
+        expr.push_str(&format!(" -> {output}"));
+    }
+    Ok(expr)
 }
 
 pub fn alphabet(input: &str, spec: &str) -> Result<String, String> {
