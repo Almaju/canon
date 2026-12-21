@@ -1,0 +1,28 @@
+Checked = Unit
+
+Code = Int
+
+Note = String
+
+Report = String
+
+Stuck = Code * Note
+
+Code => Result<Checked, String> {
+    Code -> Report?
+    Ok()
+}
+
+Code => Result<Report, Stuck> {
+    Code
+        -> Stuck(Note("jam"))
+        -> Err
+}
+
+Unit => Program {
+    Code(7) -> Checked -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checked> => Unit { "ok" -> Print }
+    )
+    Ok()
+}
