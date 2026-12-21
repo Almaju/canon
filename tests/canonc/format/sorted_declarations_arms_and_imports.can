@@ -1,0 +1,29 @@
+Zed <- b.path
+Alpha * Beta <- a.path
+Gamma <- b.path
+
+Zebra = Int
+
+Apple = Bool
+
+Unit => Program {
+    Zebra(3) -> (
+        * 3 + 1 => Program { Ok() }
+        * Int => Program { Err("x") }
+    )
+}
+
+Int => Zebra {
+    Int -> (
+        * "b" { 1 }
+        * "a" + "c" + "a" { 2 }
+        * String => Zebra { 3 }
+    )
+}
+
+Bool => Apple {
+    Bool -> (
+        * True => Apple { False() }
+        * False => Bool { True() } 
+    ) -> Not
+}
