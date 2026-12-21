@@ -1,0 +1,34 @@
+Done = Int
+
+Extra = Int
+
+Items = List<Int>
+
+Other = String
+
+Out = Done + Other
+
+Extra * Items => Out {
+    Items
+        -> Length
+        -> Sum(Extra)
+        -> Done
+}
+
+Items => Out {
+    Items
+        -> Length
+        -> Done
+}
+
+Unit => Program {
+    List(1 * 2) -> Items -> Out -> (
+        * Done => Unit { Done -> String -> Print }
+        * Other => Unit { Other -> Print }
+    )
+    List(1 * 2) -> Items -> Out(Extra(3)) -> (
+        * Done => Unit { Done -> String -> Print }
+        * Other => Unit { Other -> Print }
+    )
+    Ok()
+}
