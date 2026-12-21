@@ -3,13 +3,13 @@
 // The docs are a Canon web app: `view` returns an HTML string that the
 // host (canon-web.js) swaps into the page on every render, then calls
 // `canonAfterRender(root)` if it exists. This script defines that hook to
-// do what the pure-Canon renderer leaves to the browser: put a Run button
-// on "```canon,run" blocks, and mount the playground page. Both compile
-// and run the source in the page through canon-play.js - the block's own
-// text is the program, so what the reader runs is exactly what the
-// reader sees. The code is already colored: the Markdown renderer paints
-// each fenced block with the `highlight` package, and emits the fence
-// info string as `data-info`, so "```canon,run" arrives tagged.
+// do what the pure-Canon renderer leaves to the browser: put a Run
+// button on "```canon,run" blocks (the Markdown renderer emits the fence
+// info string as `data-info`), and mount the playground page. Both
+// compile and run the source in the page through canon-play.js - the
+// block's own text is the program, so what the reader runs is exactly
+// what the reader sees. Code blocks arrive already coloured, by the
+// `highlight` package.
 //
 // Loaded as a plain classic script (injected after canon-web.js), so it
 // touches only globals - no bundler, no modules on the page itself.

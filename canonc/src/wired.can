@@ -71,6 +71,7 @@ Native * Unfutured => Rewired {
                                             * "get-random-bytes"
                                             * "get-random-u64"
                                             * "now"
+                                            * "send"
                                             * "system-now"
                                             * "wait-for"
                                             * "write-via-stream"
@@ -89,6 +90,7 @@ Native * Unfutured => Rewired {
                                                     * "Drawn"
                                                     * "Rolled"
                                                     * "Clocked"
+                                                    * "Sent"
                                                     * "Dated"
                                                     * "Waited"
                                                     * "Wrote"
@@ -173,6 +175,10 @@ Items => Wired {
                                             -> Rewired(Arrow -> Unfutured)
                                     }
                                 )
+                            }
+                            * "send" {
+                                Native("(Authority * Body * Method * PathWithQuery * RequestHeaders * Scheme) => Unit { Authority -> Sent(Body * Method * PathWithQuery * RequestHeaders * Scheme) }")
+                                    -> Rewired(Arrow -> Unfutured)
                             }
                             * "wait-for" {
                                 Native("(Int) => Unit { Int -> Waited }")
