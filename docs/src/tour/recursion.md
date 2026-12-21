@@ -50,3 +50,28 @@ Unit => Program {
     Ok()
 }
 ```
+
+Counting from one to *n* is the same shape: the counter is a newtype,
+the arrow calls itself with the next value, and the comparison's
+`True` arm ends it.
+
+```canon,run
+Count = Int
+
+Count => Program {
+    Count -> Gt(5) -> (
+        * False {
+            Count -> Print
+            Count
+                -> Sum(1)
+                -> Count
+                -> Program
+        }
+        * True { Ok() }
+    )
+}
+
+Unit => Program {
+    Count(1) -> Program
+}
+```

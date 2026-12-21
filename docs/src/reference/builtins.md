@@ -69,7 +69,7 @@ An `Int` newtype keeps its name through arithmetic (`Count -> Sum(1)`
 is still a `Count`), which is what lets a constructor family keyed on
 that type close a builtin chain.
 
-## Strings
+## Lists and Strings
 
 | Builtin | Argument | Result |
 |---|---|---|

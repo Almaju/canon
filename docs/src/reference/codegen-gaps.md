@@ -33,7 +33,7 @@ An HTTP handler program (`Request => Response`) imports any binding a CLI
 program can, past the `wasi:http/service` world's own interfaces: the
 component then needs a host that provides them (Spin provides
 `spin:sqlite`, for instance). The exceptions are the sequences codegen
-fuses for the CLI world — `Fetched`, a file's `Read` and `Write`, a
+fuses for the CLI world — a file's `Read` and `Write`, a
 `Socket`, the `Bytes` written to it and what it has `Received`, a `Stream<String>` piped to stdout — and any binding whose WIT carries a
 `stream` or `future`, such as `Stdin()`. The restriction applies to the
 externs a handler can *reach*: codegen compiles the reachable set, so a

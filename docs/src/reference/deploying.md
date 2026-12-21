@@ -111,10 +111,9 @@ Any OCI registry works (ghcr.io, Docker Hub, …); credentials are
 install (`cargo install wkg`, or a release binary).
 
 Canon-to-Canon source libraries need none of this: a library is a
-directory of `.can` files. Vendor it under
-`deps/<ns>/<name>@<version>/` and references resolve automatically —
-the directory is the whole declaration. For the packages that ship
-with the toolchain, `canon add <ns>/<name>` is that copy.
+directory of `.can` files. Copy it to `src/<name>@<version>/`, or pin
+its repository there with `canon add <git-url>@<tag>`, and references
+resolve automatically — the entry is the whole declaration.
 
 ## Version pinning
 

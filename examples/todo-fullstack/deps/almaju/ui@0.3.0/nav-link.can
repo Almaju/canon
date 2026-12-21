@@ -1,5 +1,0 @@
-NavLink = Html
-
-Href * Msg * String => NavLink {
-    Html(`<a data-nav="{Msg}" href="{Href -> Escaped}">{String}</a>`)
-}

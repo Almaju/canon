@@ -379,7 +379,14 @@ return value. Which is which is read off the types, never off names —
   would let more than one continue: with `Error => String`, an
   `Err<Error>` leaves `Unit => Program` as `Err<String>`. A declaration
   returning `Result<Notes, Error>` still lets `Ok<Execute>` continue,
-  whatever `Execute => Notes` there is.
+  whatever `Execute => Notes` there is. Under the same condition, a
+  payload also leaves relabelled as a newtype of itself (`Err<String>`
+  into `Err<MalformedJson>`, with `MalformedJson = String`, so
+  `-> ByteAt(1) -> Required("empty")?` reports a missing byte as the
+  declaration's own error), or as the whole return value through a
+  constructor that builds exactly the return type from it: with
+  `MalformedJson => Todos { List() -> Todos }`, `Load -> Json? ->
+  Todos?` reads a list or falls back to an empty one.
 - **Exactly one variant continues.** When the return type can receive
   all but one, that one continues. When it can receive every variant,
   the next step decides: the one variant whose payload it takes

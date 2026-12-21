@@ -414,7 +414,13 @@ fn canon_expr(e: &Expr) -> Expr {
             body,
             span,
         } => Expr::Lambda {
-            params: params.clone(),
+            params: params
+                .iter()
+                .map(|p| Param {
+                    ty: sorted_type(&p.ty),
+                    ..p.clone()
+                })
+                .collect(),
             return_ty: return_ty.clone(),
             body: canon_block(body),
             span: *span,
@@ -706,13 +712,14 @@ fn emit_item(item: &Item) -> String {
 // ── Type Definitions ────────────────────────────────────────────────────────
 
 fn emit_type_def(td: &TypeDef) -> String {
+    let body = sorted_type(&td.body);
     let g = emit_generic_params(&td.generic_params);
     let header = format!("{}{} = ", td.name.name, g);
 
     // Union types: break one variant per line when there are 3+ variants,
     // or when the single-line form would exceed MAX_WIDTH.
-    if let TypeExpr::Union { variants, .. } = &td.body {
-        let inline = emit_type_expr(&td.body);
+    if let TypeExpr::Union { variants, .. } = &body {
+        let inline = emit_type_expr(&body);
         let full = format!("{}{}", header, inline);
         if variants.len() >= 3 || full.len() > MAX_WIDTH {
             let first = emit_type_expr(&variants[0]);
@@ -729,8 +736,8 @@ fn emit_type_def(td: &TypeDef) -> String {
     // form would exceed MAX_WIDTH. Unlike unions we don't break on field
     // count alone — short products like `Ipv4Address = Int * Int * Int * Int`
     // read better on one line.
-    if let TypeExpr::Product { fields, .. } = &td.body {
-        let inline = emit_type_expr(&td.body);
+    if let TypeExpr::Product { fields, .. } = &body {
+        let inline = emit_type_expr(&body);
         let full = format!("{}{}", header, inline);
         if full.len() > MAX_WIDTH && fields.len() >= 2 {
             let first = emit_type_in_product(&fields[0]);
@@ -743,7 +750,7 @@ fn emit_type_def(td: &TypeDef) -> String {
         }
     }
 
-    format!("{}{}", header, emit_type_expr(&td.body))
+    format!("{}{}", header, emit_type_expr(&body))
 }
 
 // ── Function Definitions ────────────────────────────────────────────────────
@@ -921,6 +928,36 @@ pub(crate) fn emit_type_expr(ty: &TypeExpr) -> String {
             };
             format!("{}({}) => {}", g, ps, emit_type_expr(return_ty))
         }
+    }
+}
+
+/// A type with every union's variants and product's fields in the
+/// order the checker enforces (`check_type_expr`): alphabetical by name.
+/// A union or product holding anything but plain names keeps its order,
+/// as the checker skips those members.
+fn sorted_type(ty: &TypeExpr) -> TypeExpr {
+    let sorted = |members: &[TypeExpr]| {
+        let mut members: Vec<TypeExpr> = members.iter().map(sorted_type).collect();
+        if members.iter().all(|m| matches!(m, TypeExpr::Named { .. })) {
+            members.sort_by(|a, b| match (a, b) {
+                (TypeExpr::Named { name: a, .. }, TypeExpr::Named { name: b, .. }) => {
+                    crate::ast::plain_name(a).cmp(crate::ast::plain_name(b))
+                }
+                _ => std::cmp::Ordering::Equal,
+            });
+        }
+        members
+    };
+    match ty {
+        TypeExpr::Union { variants, span } => TypeExpr::Union {
+            variants: sorted(variants),
+            span: *span,
+        },
+        TypeExpr::Product { fields, span } => TypeExpr::Product {
+            fields: sorted(fields),
+            span: *span,
+        },
+        other => other.clone(),
     }
 }
 
@@ -1909,6 +1946,28 @@ mod tests {
         // its peers sort around it.
         assert_idempotent(
             "main = () => Unit {\n    \"hi\" -> Print\n}\n\nalpha = () => Unit {\n    \"a\" -> Print\n}\n",
+        );
+    }
+
+    #[test]
+    fn test_union_variants_sorted() {
+        assert_format(
+            "Color = Red + Green + Blue\n",
+            "Color = Blue\n  + Green\n  + Red\n",
+        );
+    }
+
+    #[test]
+    fn test_product_fields_sorted() {
+        assert_format("Person = Name * Age\n", "Person = Age * Name\n");
+    }
+
+    #[test]
+    fn test_constructor_inputs_keep_order() {
+        // The first input selects the family member: not a sort rule.
+        assert_format(
+            "Int * Float => Halved {\n    Float -> Halved\n}\n",
+            "Int * Float => Halved {\n    Float -> Halved\n}\n",
         );
     }
 

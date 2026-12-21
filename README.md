@@ -15,12 +15,13 @@ The only names are type names. Types compose with `+` (union) and `*`
 declaration is an arrow between types (`=>`); a program is a pipeline that
 pushes a value through them (`->`):
 
-```
+```canon
 Unit => Program {
     List(1 * 2 * 3)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
         -> Print
+    Ok()
 }
 ```
 
@@ -29,19 +30,19 @@ anonymous `Unit => Program` function. An HTTP service is just as anonymous
 — a `Request => Response` function — and the compiler emits a standard
 `wasi:http/service` component from it:
 
-```
+```canon
 Greeting = Body
 
 Unit => Greeting {
-    "hello" -> Body
+    Body("hello")
 }
 
 Request => Response {
-    200 -> Status -> Response(Greeting() * Headers())
+    Status(200) -> Response(Greeting() * Headers())
 }
 ```
 
-Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a vendored dependency under `deps/` gets one line, `Foo <- folder`, which `canon check --fix` writes.
+Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a dependency (a `name@version` entry of `src/`) gets one line, `Foo <- folder`, which `canon check --fix` writes.
 
 ---
 
@@ -145,7 +146,6 @@ canon run hello.can
 |------|-------------|
 | [`src/`](src/) | The `canon` compiler (lexer, parser, checker, codegen) |
 | [`packages/canon/`](packages/canon/) | Standard library — the prelude (Canon wrappers over generated WASI bindings) |
-| [`packages/canon/<name>/`](packages/canon/) | Ecosystem packages, vendored into a project with `canon add canon/<name>` |
 | [`docs/`](docs/) | Documentation site (a Canon web app; see `docs/src/`) |
 | [`examples/`](examples/) | Example `.can` programs |
 | [`tests/`](tests/) | Integration tests |
@@ -187,4 +187,4 @@ and publishes the tarballs.
 
 ## Status
 
-Experimental: programs the checker accepts run correctly; HTTP handlers compile to standard `wasi:http/service` components (see [`examples/notes-api`](examples/notes-api)); browser frontends compile from the `init`/`update`/`view` triple (see [the web target](docs/src/reference/web-target.md), [`examples/tic-tac-toe`](examples/tic-tac-toe), and [`examples/todo-fullstack`](examples/todo-fullstack) — one language, both sides of the stack, shared types, one `canon run` serving frontend and backend together); the packages beside the prelude (`canon add`: [`packages/canon/`](packages/canon/), prose on the [Packages page](docs/src/reference/packages.md)) cover styling a terminal, encodings, Markdown, HTML elements, request routing, and seeded randomness; the stdlib rides real `wasi:cli` / `wasi:clocks` / `wasi:random` interfaces; `canon test` reports honestly.
+Experimental: programs the checker accepts run correctly; HTTP handlers compile to standard `wasi:http/service` components (see [`examples/notes-api`](examples/notes-api)); browser frontends compile from the `init`/`update`/`view` triple (see [the web target](docs/src/reference/web-target.md), [`examples/tic-tac-toe`](examples/tic-tac-toe), and [`examples/todo-fullstack`](examples/todo-fullstack) — one language, both sides of the stack, shared types, one `canon run` serving frontend and backend together); the packages beside the prelude (`canon add`: [canon-packages](https://github.com/Almaju/canon-packages), prose on the [Packages page](docs/src/reference/packages.md)) cover styling a terminal, encodings, Markdown, HTML elements, request routing, and seeded randomness; the stdlib rides real `wasi:cli` / `wasi:clocks` / `wasi:random` interfaces; `canon test` reports honestly.

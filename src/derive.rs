@@ -37,6 +37,22 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             Item::Function(_) => None,
         })
         .collect();
+    // `Key<K> = K`: a newtype of its one type parameter, read and
+    // written as the type it is given (`Key<String>` as a string).
+    let wrappers: BTreeSet<&str> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) => match (td.generic_params.as_slice(), &td.body) {
+                ([param], TypeExpr::Named { name, generics, .. })
+                    if generics.is_empty() && *name == param.name.name =>
+                {
+                    Some(td.name.name.as_str())
+                }
+                _ => None,
+            },
+            Item::Function(_) => None,
+        })
+        .collect();
     let mut readers_declared = BTreeSet::new();
     let mut writers_declared = BTreeSet::new();
     let mut keys = HashMap::new();
@@ -71,6 +87,8 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
     let shapes = Shapes {
         defs: &defs,
         keys: &keys,
+        wrappers: &wrappers,
+        writers_declared: &writers_declared,
     };
     let mut targets = Targets::default();
     for (i, item) in items.iter().enumerate() {
@@ -143,6 +161,11 @@ struct Shapes<'a> {
     defs: &'a HashMap<&'a str, (usize, &'a TypeExpr)>,
     /// The keys declared with `T => JsonKey { "…" }`.
     keys: &'a HashMap<&'a str, String>,
+    /// The newtypes of their one type parameter (`Key<K> = K`).
+    wrappers: &'a BTreeSet<&'a str>,
+    /// The types with a `T => Encoded` of their own: a part a writer
+    /// pipes into it, whatever its shape.
+    writers_declared: &'a BTreeSet<&'a str>,
 }
 
 /// How a part of a shape reads from the JSON value in hand.
@@ -169,13 +192,13 @@ impl<'a> Shapes<'a> {
         self.reads_within(name, false, &mut Vec::new())
     }
 
-    /// Whether `name` reads, and has no unread `Json` part to write.
+    /// Whether `name` writes: each part reads, or has a writer of its own.
     fn writes(&self, name: &str) -> bool {
         self.reads_within(name, true, &mut Vec::new())
     }
 
     fn reads_within(&self, name: &str, writing: bool, seen: &mut Vec<String>) -> bool {
-        if seen.iter().any(|s| s == name) {
+        if seen.iter().any(|s| s == name) || writing && self.writers_declared.contains(name) {
             return true;
         }
         seen.push(name.to_string());
@@ -218,7 +241,6 @@ impl<'a> Shapes<'a> {
             Some(Part::Shape(name) | Part::Optional(name)) => {
                 self.reads_within(name, writing, seen)
             }
-            Some(Part::Raw) => !writing,
             Some(_) => true,
             None => false,
         }
@@ -230,8 +252,10 @@ impl<'a> Shapes<'a> {
         let TypeExpr::Named { name, generics, .. } = ty else {
             return None;
         };
-        if !generics.is_empty() {
-            return None;
+        match generics.as_slice() {
+            [] => {}
+            [given] if self.wrappers.contains(name.as_str()) => return self.part(given),
+            _ => return None,
         }
         let mut current: &str = name;
         for _ in 0..32 {
@@ -337,7 +361,7 @@ impl<'a> Shapes<'a> {
                 let element = read(&generics[0], "Json".to_string());
                 format!(
                     "Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Elements? -> Reverse<Json> -> Elements -> {name}\n}}\n\n\
+                     Json -> Elements? -> Reverse -> Elements -> {name}\n}}\n\n\
                      Elements => Result<{name}, MalformedJson> {{\n    \
                      Elements -> First -> (\n        \
                      * None {{ List() -> {name} -> Ok }}\n        \

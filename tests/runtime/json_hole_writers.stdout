@@ -1,0 +1,2 @@
+{"attributes":[{"key":"cart.items","value":{"stringValue":"3"}},{"key":"region","value":{"stringValue":"eu"}}],"entries":[{"key":"a","value":"1"}],"status":{"code":2}}
+{"code":503,"status":{"retry":true}}

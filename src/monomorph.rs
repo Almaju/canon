@@ -78,11 +78,24 @@ struct Expander {
     /// Instantiations already minted (by mangled name, or by member key
     /// for a member reached only through inference).
     done: HashSet<String>,
+    /// Non-generic constructors by the type they construct: each
+    /// member's inputs and declared result, so a call to one types as
+    /// what it returns (`Int("12")` is a `Result<Int, MalformedInt>`).
+    plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>>,
     /// Pending instantiations.
     queue: VecDeque<Pending>,
     /// Minted concrete items.
     minted: Vec<Item>,
     errors: Vec<CanonError>,
+    /// The call in the program's own code that led to the instantiation
+    /// being expanded: its name and span. A bound a type argument fails
+    /// is reported there, once, rather than at each schema it reaches.
+    site: Option<(String, Span)>,
+    /// Set while expanding queued instantiations, whose calls are the
+    /// schemas' own and never a site.
+    expanding: bool,
+    /// Bounds already reported (`(Ord, Person)`).
+    unsatisfied: HashSet<(String, String)>,
 }
 
 /// A queued instantiation: a type application (`Map<String, Int>`,
@@ -90,8 +103,8 @@ struct Expander {
 /// type), or one family member reached only by inference at a call site
 /// (`<K, V>(Map<K, V>) => Length`, keyed by its surface and index).
 enum Pending {
-    Type(String, Vec<TypeExpr>),
-    Member(String, usize, Vec<TypeExpr>),
+    Type(String, Vec<TypeExpr>, Option<(String, Span)>),
+    Member(String, usize, Vec<TypeExpr>, Option<(String, Span)>),
 }
 
 /// Expand every generic application in `module`. Minted items are
@@ -247,8 +260,31 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         })
         .collect();
 
+    let mut plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>> = HashMap::new();
+    for item in &module.items {
+        let Item::Function(f) = item else { continue };
+        if !f.generic_params.is_empty() || f.extern_wasm.is_some() {
+            continue;
+        }
+        let mut inputs: Vec<TypeExpr> = Vec::new();
+        if f.name.name != "Self" {
+            inputs.extend(f.receiver.as_ref().map(|r| named(&r.name, Vec::new())));
+        }
+        for p in &f.params {
+            match &p.ty {
+                TypeExpr::Product { fields, .. } => inputs.extend(fields.iter().cloned()),
+                ty => inputs.push(ty.clone()),
+            }
+        }
+        plain_sigs
+            .entry(crate::checker::decl_key(f))
+            .or_default()
+            .push((inputs, f.return_ty.clone()));
+    }
+
     let mut ex = Expander {
         constraint_impls,
+        plain_sigs,
         type_schemas,
         func_schemas,
         zero_data_variants,
@@ -261,6 +297,9 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         queue: VecDeque::new(),
         minted: Vec::new(),
         errors: seed_errors,
+        site: None,
+        expanding: false,
+        unsatisfied: HashSet::new(),
     };
 
     // Roots: every concrete generic application in a non-generic item.
@@ -268,6 +307,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     // its mangled flat name and enqueues the instantiation.
     let empty_binding = HashMap::new();
     for item in &mut module.items {
+        ex.site = None;
         match item {
             Item::TypeDef(td) if td.generic_params.is_empty() => {
                 ex.rewrite_type(&mut td.body, &empty_binding);
@@ -279,10 +319,17 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         }
     }
 
+    ex.expanding = true;
     while let Some(pending) = ex.queue.pop_front() {
         match pending {
-            Pending::Type(head, args) => ex.instantiate(&head, &args),
-            Pending::Member(surface, index, args) => ex.instantiate_member(&surface, index, &args),
+            Pending::Type(head, args, site) => {
+                ex.site = site;
+                ex.instantiate(&head, &args)
+            }
+            Pending::Member(surface, index, args, site) => {
+                ex.site = site;
+                ex.instantiate_member(&surface, index, &args)
+            }
         }
     }
 
@@ -376,6 +423,10 @@ fn mentioned_names(ty: &TypeExpr, out: &mut HashSet<String>) {
 /// unbounded.
 const MAX_NESTING: usize = 8;
 
+/// Spelled in every unsatisfied-bound diagnostic: the checker's errors
+/// inside the instantiation that fails one are its consequences.
+pub const UNSATISFIED: &str = "satisfy";
+
 /// How deeply an instantiation's spelling nests its arguments
 /// (`Box<Int>` 1, `Box<List<Int>>` 2) — read off the spelling, since an
 /// argument may already be a minted flat name.
@@ -449,8 +500,11 @@ impl Expander {
         self.applications
             .insert(key.clone(), (head.to_string(), args.to_vec()));
         if self.done.insert(key.clone()) {
-            self.queue
-                .push_back(Pending::Type(head.to_string(), args.to_vec()));
+            self.queue.push_back(Pending::Type(
+                head.to_string(),
+                args.to_vec(),
+                self.site.clone(),
+            ));
         }
         key
     }
@@ -526,8 +580,12 @@ impl Expander {
         self.rewrite_type(&mut target, &binding);
         let key = format!("{surface}#{index}{}", mangle("", args));
         if self.done.insert(key) {
-            self.queue
-                .push_back(Pending::Member(surface.to_string(), index, args.to_vec()));
+            self.queue.push_back(Pending::Member(
+                surface.to_string(),
+                index,
+                args.to_vec(),
+                self.site.clone(),
+            ));
         }
         match target {
             TypeExpr::Named { name, .. } => name,
@@ -746,11 +804,17 @@ impl Expander {
 
     /// An input of instantiated type is still written by its head
     /// (`Map` for a `Map<String, Int>` input); record the spelling.
+    /// A lambda's inputs are one product (`(Set<String> * String)`):
+    /// each field is an input.
     fn bind_local(&mut self, ty: &TypeExpr) {
-        if let TypeExpr::Named { name, .. } = ty {
-            if let Some((head, _)) = self.applications.get(name) {
-                self.locals.insert(head.clone(), name.clone());
+        match ty {
+            TypeExpr::Named { name, .. } => {
+                if let Some((head, _)) = self.applications.get(name) {
+                    self.locals.insert(head.clone(), name.clone());
+                }
             }
+            TypeExpr::Product { fields, .. } => fields.iter().for_each(|f| self.bind_local(f)),
+            _ => {}
         }
     }
 
@@ -776,6 +840,7 @@ impl Expander {
                     self.rewrite_expr(a, binding);
                 }
                 let handed = self.handed_types(None, args);
+                self.note_site(&name.name, name.span);
                 self.resolve_call(&mut name.name, type_args, handed, binding, name.span);
             }
             Expr::MethodCall {
@@ -797,6 +862,7 @@ impl Expander {
                 };
                 let receiver = (!message).then_some(&**receiver);
                 let handed = self.handed_types(receiver, args);
+                self.note_site(&method.name, method.span);
                 self.resolve_call(&mut method.name, type_args, handed, binding, method.span);
                 if let Some(value) = value {
                     let message_ty = self.structured(&named(&method.name, Vec::new()));
@@ -907,6 +973,14 @@ impl Expander {
     /// concrete type. Instantiation is where a constraint can finally be
     /// decided — the schema itself says nothing about which types will
     /// arrive — so the error lands on the application that chose them.
+    /// Outside the expansion of queued instantiations, a call is the
+    /// program's own: what it instantiates is reported there.
+    fn note_site(&mut self, name: &str, span: Span) {
+        if !self.expanding {
+            self.site = Some((name.to_string(), span));
+        }
+    }
+
     fn check_bounds(&mut self, head: &str, args: &[TypeExpr]) {
         // A name can be both a type schema and a constructor family
         // (`Shown<T> = String` plus `<T: Ord>(…) => Shown<T>`), and the
@@ -919,7 +993,6 @@ impl Expander {
         if let Some(members) = self.func_schemas.get(head) {
             param_lists.extend(members.iter().map(|f| f.generic_params.clone()));
         }
-        let mut reported: HashSet<(String, String)> = HashSet::new();
         for (param, arg) in param_lists.iter().flatten().zip(
             param_lists
                 .iter()
@@ -953,16 +1026,26 @@ impl Expander {
             if satisfied {
                 continue;
             }
-            if !reported.insert((bound.clone(), arg_name.clone())) {
+            if !self.unsatisfied.insert((bound.clone(), arg_name.clone())) {
                 continue;
             }
-            self.errors.push(CanonError::CheckError {
-                message: format!(
-                    "`{}` does not satisfy `{}`: no `{}` constructor accepts a `{}`",
-                    arg_name, bound, bound, arg_name
+            let (message, span) = match &self.site {
+                Some((call, span)) => (
+                    format!(
+                        "`{call}` needs `{arg_name}` to {UNSATISFIED} `{bound}`: no `{bound}` \
+                         constructor accepts a `{arg_name}`"
+                    ),
+                    *span,
                 ),
-                span: param.span,
-            });
+                None => (
+                    format!(
+                        "`{arg_name}` does not {UNSATISFIED} `{bound}`: no `{bound}` \
+                         constructor accepts a `{arg_name}`"
+                    ),
+                    param.span,
+                ),
+            };
+            self.errors.push(CanonError::CheckError { message, span });
         }
     }
 
@@ -1126,6 +1209,13 @@ impl Expander {
             Expr::StringLit { .. } | Expr::FormatLit { .. } => Some(named("String", Vec::new())),
             Expr::IntLit { .. } => Some(named("Int", Vec::new())),
             Expr::FloatLit { .. } => Some(named("Float", Vec::new())),
+            // A dispatch that spells its arms' type is that type.
+            Expr::Match { arms, .. } => match &arms.first()?.return_ty {
+                TypeExpr::Named { name, .. } if crate::ast::is_type_name(name) => {
+                    Some(self.structured(&arms[0].return_ty))
+                }
+                _ => None,
+            },
             Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. }
                 if self.call_results.contains_key(&(
                     name.span.file,
@@ -1135,6 +1225,15 @@ impl Expander {
             {
                 let s = name.span;
                 Some(self.call_results[&(s.file, s.start, s.end)].clone())
+            }
+            Expr::Constructor { name, args, .. } if name.name == "Some" && args.len() == 1 => {
+                Some(named("Option", vec![self.static_type(&args[0])?]))
+            }
+            Expr::Constructor { name, args, .. }
+            | Expr::MethodCall {
+                method: name, args, ..
+            } if self.plain_result(e, &name.name, args).is_some() => {
+                self.plain_result(e, &name.name, args)
             }
             Expr::Constructor { name, args, .. } if name.name == "List" && !args.is_empty() => {
                 let first = match &args[0] {
@@ -1147,8 +1246,22 @@ impl Expander {
                 Some(self.structured(&named(&name.name, Vec::new())))
             }
             Expr::MethodCall {
-                receiver, method, ..
+                receiver,
+                method,
+                args,
+                ..
             } => match method.name.as_str() {
+                // A fold is what its lambda returns.
+                "Folded" => args
+                    .iter()
+                    .flat_map(|a| match a {
+                        Expr::ProductValue { fields, .. } => fields.iter().collect(),
+                        one => vec![one],
+                    })
+                    .find_map(|a| match a {
+                        Expr::Lambda { return_ty, .. } => Some(self.structured(return_ty)),
+                        _ => None,
+                    }),
                 // An inherited operation is the base's, result included:
                 // `Speed -> Sum(1)` is an `Int`.
                 "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd"
@@ -1185,6 +1298,9 @@ impl Expander {
                         }
                     }
                     None
+                }
+                name if crate::ast::builtin_method_alias(name) == Some("byteAt") => {
+                    Some(named("Option", vec![named("Byte", Vec::new())]))
                 }
                 name if crate::ast::is_type_name(name) => {
                     let ty = self.structured(&named(name, Vec::new()));
@@ -1239,6 +1355,36 @@ impl Expander {
             },
             _ => None,
         }
+    }
+
+    /// What a call to a non-generic constructor returns: the member whose
+    /// inputs the handed values' heads match, or the only member of that
+    /// arity. `None` for a name with no such member, or a member that
+    /// relabels to its own name (the plain construction the caller types
+    /// anyway).
+    fn plain_result(&self, call: &Expr, name: &str, args: &[Expr]) -> Option<TypeExpr> {
+        let members = self.plain_sigs.get(name)?;
+        let receiver = match call {
+            Expr::MethodCall { receiver, .. } => Some(&**receiver),
+            _ => None,
+        };
+        let handed = self.handed_types(receiver, args);
+        let heads: Vec<Option<&str>> = handed.iter().map(head_of).collect();
+        let fits: Vec<&(Vec<TypeExpr>, TypeExpr)> = members
+            .iter()
+            .filter(|(inputs, _)| inputs.len() == handed.len())
+            .collect();
+        let (_, ret) = fits
+            .iter()
+            .find(|(inputs, _)| {
+                inputs
+                    .iter()
+                    .zip(&heads)
+                    .all(|(i, h)| h.is_some() && head_of(i) == *h)
+            })
+            .or_else(|| (fits.len() == 1).then(|| &fits[0]))
+            .copied()?;
+        (head_of(ret) != Some(name)).then(|| self.structured(ret))
     }
 
     /// Bind `params` in `pattern` so it describes `concrete`, walking the
@@ -1540,6 +1686,28 @@ impl Expander {
             *name = resolved;
             return;
         }
+        // A family with only generic members is reached by inference
+        // alone: left unresolved, its schema would compile with its
+        // parameters unbound.
+        if binding.is_empty()
+            && !crate::ast::is_builtin_pipe_vocabulary(name)
+            && !matches!(
+                name.as_str(),
+                "List" | "Option" | "Result" | "Stream" | "Future"
+            )
+            && self.func_schemas.contains_key(name.as_str())
+            && !self.plain_sigs.contains_key(name.as_str())
+            && !self.type_schemas.contains_key(name.as_str())
+        {
+            self.errors.push(CanonError::CheckError {
+                message: format!(
+                    "the values handed to `{name}` don't give its type parameters: \
+                     no member of `{name}` takes them"
+                ),
+                span,
+            });
+            return;
+        }
         if binding.is_empty() && self.is_generic_decl(name) {
             self.errors.push(CanonError::CheckError {
                 message: format!(
@@ -1566,10 +1734,14 @@ impl Expander {
             locals: HashMap::new(),
             messages: self.messages.clone(),
             call_results: HashMap::new(),
+            plain_sigs: self.plain_sigs.clone(),
             done: HashSet::new(),
             queue: VecDeque::new(),
             minted: Vec::new(),
             errors: Vec::new(),
+            site: None,
+            expanding: false,
+            unsatisfied: HashSet::new(),
         }
     }
 

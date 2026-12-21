@@ -1,25 +1,20 @@
-//! `canon add` — vendor a package into the project's `deps/` tree.
+//! `canon add` — put a dependency in the project's `src/`.
 //!
-//! A dependency is a directory: `deps/<ns>/<name>@<version>/` holds the
-//! package's sources and the directory name is the pin (modules &
-//! packages, docs/src/spec/modules.md). There is nothing else to write —
-//! no manifest, no lockfile — so adding a package is copying it there,
-//! and the argument's shape says where from: a bare `<ns>/<name>` is a
-//! package that ships in the compiler binary beside the prelude, at the
-//! toolchain's version; `<git-url>@<tag>` is a repository cloned at that
-//! tag, whose last two path segments name the package, its `src/`, its
-//! `wit/` (the WIT its bindings import) and its `components/` (what
-//! provides it) vendored together; a bundled package carries the same.
-//! A repository holding several packages names one by its folder after
-//! `//` (`<git-url>//<folder>@<tag>`): the repository's owner and the
-//! folder's name name it, the repository's tag `<folder>@<tag>` pins it,
-//! and the folder's `src/`, `wit/` and `components/` are vendored. Adding a
-//! package already vendored at another version replaces it: the loader rejects
-//! two versions of one package, so the tree only ever holds one.
+//! A dependency is an entry of `src/` named `<name>@<version>`, the name
+//! being the pin (see [`crate::deps`]). There is nothing else to write —
+//! no manifest, no lockfile — and the argument's shape says what the
+//! entry is: a bare `<ns>/<name>` is a package that ships in the compiler
+//! binary beside the prelude, copied as a directory at the toolchain's
+//! version; `<git-url>@<tag>` is a repository whose last two path
+//! segments name the package, written as a pin — a file holding the URL —
+//! once the tag is fetched. A repository holding several packages names
+//! one by its folder after `//` (`<git-url>//<folder>@<tag>`), pinned by
+//! the repository's tag `<folder>@<tag>`. Adding a package already there
+//! at another version replaces it: a project holds one version of a
+//! package.
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::loader::{BundledPackage, BUNDLED_PACKAGES, PRELUDE};
 
@@ -32,7 +27,7 @@ pub struct AddOutcome {
     /// `<ns>/<name>` of what was vendored.
     pub package: String,
     pub version: String,
-    /// The vendored package directory, `deps/<ns>/<name>@<version>/`.
+    /// The dependency's entry, `src/<name>@<version>`.
     pub dir: PathBuf,
     /// Number of source files written into it.
     pub files: usize,
@@ -46,8 +41,8 @@ pub fn addable() -> impl Iterator<Item = &'static BundledPackage> {
     BUNDLED_PACKAGES.iter().filter(|p| p.name != PRELUDE)
 }
 
-/// Vendor `spec` — a bundled package name or `<git-url>@<tag>` — under
-/// `<project_root>/deps/`.
+/// Add `spec` — a bundled package name or `<git-url>@<tag>` — under
+/// `<project_root>/src/`.
 pub fn add(project_root: &Path, spec: &str) -> Result<AddOutcome, String> {
     match spec.rsplit_once('@') {
         Some((url, tag)) if !url.is_empty() && !tag.is_empty() => add_git(project_root, url, tag),
@@ -106,7 +101,7 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
     };
     let Some((ns, leaf)) = name.split_once('/').filter(|(_, l)| !l.contains('/')) else {
         return Err(format!(
-            "`{name}` has no `<namespace>/<name>` shape a `deps/` directory can spell"
+            "`{name}` has no `<namespace>/<name>` shape a dependency can spell"
         ));
     };
     let sources: Vec<(String, Vec<u8>)> = pkg
@@ -122,125 +117,41 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
     vendor(project_root, ns, leaf, VERSION, &sources)
 }
 
-/// Clone `url` at `tag` and vendor its `src/`, and its `wit/` and
-/// `components/` beside it. The tag is the version (a leading `v` dropped); the URL's last
-/// two path segments are the namespace and name. A `//<folder>` after
-/// the repository's URL vendors that folder's instead, named for the
-/// repository's owner and the folder, at the folder's own tag
-/// `<folder>@<tag>`: each package of the repository is versioned alone.
+/// Pin `url` at `tag`: write `src/<name>@<version>`, a file whose one
+/// line is `url`, once the tag is fetched into the store. The tag is the
+/// version (a leading `v` dropped).
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
-    let scheme = url.find("://").map_or(0, |i| i + 3);
-    let (url, folder) = match url[scheme..].find("//") {
-        Some(i) => (
-            &url[..scheme + i],
-            Some(url[scheme + i + 2..].trim_matches('/')).filter(|f| !f.is_empty()),
-        ),
-        None => (url, None),
-    };
-    let mut segments = url
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .rsplit(['/', ':'])
-        .filter(|s| !s.is_empty());
-    let (Some(name), Some(ns)) = (segments.next(), segments.next()) else {
-        return Err(format!(
-            "`{url}` names no `<owner>/<name>` — the last two path segments are the package's"
-        ));
-    };
-    let name = folder.map_or(name, |f| f.rsplit('/').next().unwrap_or(f));
-    let tag = folder.map_or(tag.to_string(), |f| format!("{f}@{tag}"));
-    let clone = std::env::temp_dir().join(format!("canon-add-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&clone);
-    let cloned = Command::new("git")
-        .args(["clone", "--quiet", "--depth", "1", "--branch", &tag, url])
-        .arg(&clone)
-        .output();
-    match cloned {
-        Ok(out) if out.status.success() => {}
-        Ok(out) => {
-            return Err(format!(
-                "could not clone `{url}` at `{tag}`:\n{}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ));
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Err("`canon add` clones with `git`, which is not on PATH".to_string());
-        }
-        Err(e) => return Err(format!("failed to run `git`: {e}")),
-    }
-    let root = folder.map_or(clone.clone(), |f| clone.join(f));
-    let (src, wit, components) = (root.join("src"), root.join("wit"), root.join("components"));
-    let mut sources = Vec::new();
-    let mut imports = Vec::new();
-    let read = collect_files(&src, &src, &mut sources, |p| {
-        p.extension().is_some_and(|e| e == "can") && !p.to_string_lossy().ends_with("_test.can")
+    let (ns, name) = crate::deps::named(url)?;
+    crate::deps::fetch(url, version)?;
+    let replaced = remove_other_versions(project_root, &name, version)?;
+    let pin = project_root.join("src").join(format!("{name}@{version}"));
+    fs::create_dir_all(project_root.join("src"))
+        .map_err(|e| format!("could not create `{}`: {e}", pin.display()))?;
+    fs::write(&pin, format!("{url}\n"))
+        .map_err(|e| format!("could not write `{}`: {e}", pin.display()))?;
+    Ok(AddOutcome {
+        package: format!("{ns}/{name}"),
+        version: version.to_string(),
+        dir: pin,
+        files: 1,
+        replaced,
     })
-    .and_then(|()| collect_files(&root, &wit, &mut imports, |_| true))
-    .and_then(|()| {
-        collect_files(&root, &components, &mut imports, |p| {
-            p.extension().is_some_and(|e| e == "wasm")
-        })
-    });
-    let _ = fs::remove_dir_all(&clone);
-    read?;
-    if sources.is_empty() {
-        return Err(format!(
-            "`{url}` is not a Canon package: no `.can` files under `{}src/` at `{tag}`",
-            folder.map_or(String::new(), |f| format!("{f}/"))
-        ));
-    }
-    sources.extend(imports);
-    vendor(project_root, ns, name, version, &sources)
 }
 
-/// Every file under `dir` that `keep` accepts, hidden ones aside, as
-/// `(path relative to root, contents)`.
-fn collect_files(
-    root: &Path,
-    dir: &Path,
-    out: &mut Vec<(String, Vec<u8>)>,
-    keep: impl Fn(&Path) -> bool + Copy,
-) -> Result<(), String> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Ok(());
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if entry.file_name().to_string_lossy().starts_with('.') {
-            continue;
-        }
-        if path.is_dir() {
-            collect_files(root, &path, out, keep)?;
-        } else if keep(&path) {
-            let rel = path
-                .strip_prefix(root)
-                .expect("file under root")
-                .to_string_lossy()
-                .replace('\\', "/");
-            let source =
-                fs::read(&path).map_err(|e| format!("could not read `{}`: {e}", path.display()))?;
-            out.push((rel, source));
-        }
-    }
-    Ok(())
-}
-
-/// Write `sources` to `deps/<ns>/<name>@<version>/`, removing any other
-/// version of the package first. A URL's segments may carry capitals
-/// (`github.com/Almaju/…`); a `deps/` directory is lowercase.
-fn vendor(
+/// Remove every copy or pin of `name` in `src/`, returning its version
+/// when it differs from `version`.
+fn remove_other_versions(
     project_root: &Path,
-    ns: &str,
     name: &str,
     version: &str,
-    sources: &[(String, Vec<u8>)],
-) -> Result<AddOutcome, String> {
-    let (ns, name) = (&ns.to_lowercase(), &name.to_lowercase());
-    let ns_dir = project_root.join("deps").join(ns);
-    let dir = ns_dir.join(format!("{name}@{version}"));
+) -> Result<Option<String>, String> {
     let mut replaced = None;
-    for entry in fs::read_dir(&ns_dir).into_iter().flatten().flatten() {
+    for entry in fs::read_dir(project_root.join("src"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
         let file_name = entry.file_name();
         let Some((existing, old)) = file_name.to_str().and_then(|n| n.split_once('@')) else {
             continue;
@@ -251,9 +162,28 @@ fn vendor(
         if old != version {
             replaced = Some(old.to_string());
         }
-        fs::remove_dir_all(entry.path())
-            .map_err(|e| format!("could not remove `{}`: {e}", entry.path().display()))?;
+        let path = entry.path();
+        let removed = if path.is_dir() {
+            fs::remove_dir_all(&path)
+        } else {
+            fs::remove_file(&path)
+        };
+        removed.map_err(|e| format!("could not remove `{}`: {e}", path.display()))?;
     }
+    Ok(replaced)
+}
+
+/// Write `sources` to `src/<name>@<version>/`, removing any other version
+/// of the package first.
+fn vendor(
+    project_root: &Path,
+    ns: &str,
+    name: &str,
+    version: &str,
+    sources: &[(String, Vec<u8>)],
+) -> Result<AddOutcome, String> {
+    let dir = project_root.join("src").join(format!("{name}@{version}"));
+    let replaced = remove_other_versions(project_root, name, version)?;
     for (rel, source) in sources {
         let target = dir.join(rel);
         if let Some(parent) = target.parent() {

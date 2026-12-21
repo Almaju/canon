@@ -20,8 +20,8 @@ by every later 1.x toolchain and behaves the same. That covers:
   `Request => Response` and the web triple, and the WIT world each
   compiles to.
 - **The project layout.** `src/`, `wit/`, `bindgen/` and
-  `deps/<ns>/<name>@<version>/`. A vendored dependency is a directory
-  of files, so it stays at its version whatever the toolchain.
+  `src/<name>@<version>` dependencies. A dependency is pinned by its
+  name, so it stays at its version whatever the toolchain.
 
 ## What 1.x may still change
 

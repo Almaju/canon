@@ -60,7 +60,7 @@ const WIT_WASI_HTTP: &str = include_str!("../../../packages/canon/wit/wasi/http.
 
 /// The `wasi:http/client` function codegen fuses into one round trip
 /// (`IndirectReturnShape::HttpSend`).
-pub(super) const WASI_HTTP_CLIENT_SEND: &str = "wasi:http/client@0.3.3#send";
+pub const WASI_HTTP_CLIENT_SEND: &str = "wasi:http/client@0.3.3#send";
 /// `wasi:cli/stdout`'s `write-via-stream`, the one binding taking a
 /// stream: codegen pumps a `Stream<String>` through the stdout
 /// builtins it already imports (`emit_stream_write`).
