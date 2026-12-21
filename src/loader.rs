@@ -1023,8 +1023,10 @@ fn expr_uses_rendering(expr: &Expr) -> bool {
             args,
             ..
         } => {
-            (method.name == "print" || method.name == "Print")
-                || (method.name == "String" && args.is_empty())
+            matches!(
+                method.name.as_str(),
+                "print" | "Print" | "eprint" | "Eprint"
+            ) || (method.name == "String" && args.is_empty())
                 || expr_uses_rendering(receiver)
                 || args.iter().any(expr_uses_rendering)
         }
@@ -1316,6 +1318,7 @@ const UNDISCOVERABLE_METHODS: &[&str] = &[
     "contains",
     "div",
     "empty",
+    "eprint",
     "eq",
     "first",
     "get",

@@ -84,9 +84,48 @@ pub fn format_error(source: &str, file: u32) -> Option<CanonError> {
         return None;
     }
     Some(CanonError::FormatError {
-        message: "not canonically formatted: run `canon check --fix`".to_string(),
+        message: format!(
+            "not canonically formatted: run `canon check --fix`, which writes\n{}",
+            divergence_diff(source, &canonical)
+        ),
         span: divergence_span(source, &canonical).with_file(file),
     })
+}
+
+/// Lines shown on each side of a format diff before it is cut.
+const DIFF_LINES: usize = 8;
+
+/// The lines `source` and its `canonical` form differ on, between the
+/// lines they share at both ends: what is written (`-`), then what
+/// `--fix` writes (`+`).
+fn divergence_diff(source: &str, canonical: &str) -> String {
+    let written: Vec<&str> = source.lines().collect();
+    let wanted: Vec<&str> = canonical.lines().collect();
+    let head = written
+        .iter()
+        .zip(&wanted)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let tail = written[head..]
+        .iter()
+        .rev()
+        .zip(wanted[head..].iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let side = |lines: &[&str], mark: char| {
+        let mut out: Vec<String> = lines
+            .iter()
+            .take(DIFF_LINES)
+            .map(|l| format!("  {mark} {l}"))
+            .collect();
+        if lines.len() > DIFF_LINES {
+            out.push(format!("  {mark} …"));
+        }
+        out
+    };
+    let mut out = side(&written[head..written.len() - tail], '-');
+    out.extend(side(&wanted[head..wanted.len() - tail], '+'));
+    out.join("\n")
 }
 
 /// Span of the first divergence between `source` and its `canonical`
@@ -1946,6 +1985,19 @@ mod tests {
         // its peers sort around it.
         assert_idempotent(
             "main = () => Unit {\n    \"hi\" -> Print\n}\n\nalpha = () => Unit {\n    \"a\" -> Print\n}\n",
+        );
+    }
+
+    #[test]
+    fn test_format_error_shows_the_rewrite() {
+        let source = "Unit => Program {\n    \"hi\" -> Prnt\n    Ok()\n}\n";
+        let error = format_error(source, 0).expect("not canonical");
+        assert!(
+            error
+                .message()
+                .ends_with("  -     \"hi\" -> Prnt\n  +     Prnt(\"hi\")"),
+            "{}",
+            error.message()
         );
     }
 

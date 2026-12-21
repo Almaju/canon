@@ -2,15 +2,18 @@
 //! the repository — the standard library, the examples, the docs app, the
 //! tests and itself — leaving out only `tests/checker/fail/`, whose
 //! programs are wrong on purpose. Given `format` after the path, its
-//! entry parses the file and prints it back in canonical form
-//! (`canonc/src/typeset.can`), so every file, being canonical, comes back
-//! unchanged: the tree holds the whole program, and canonc lays it out as
-//! the reference formatter does.
+//! entry parses the file and prints it back in canonical form: it puts
+//! declarations, arms and imports in canonical order and drops arm types
+//! the context gives (`canonc/src/tidied.can`), then lays the tree out
+//! (`canonc/src/typeset.can`). The output must be the reference
+//! formatter's: every canonical file comes back unchanged, and the
+//! non-canonical ones of `tests/canonc/format/` come back as
+//! `canon check --fix` writes them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn assert_round_trips(path: &Path) {
+fn assert_formats(path: &Path) {
     // `canonc` compiled by the reference generator, which builds it
     // faster than it builds itself.
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
@@ -31,7 +34,13 @@ fn assert_round_trips(path: &Path) {
     );
     let printed = String::from_utf8(out.stdout).expect("utf-8 stdout");
     let source = std::fs::read_to_string(path).expect("read source");
-    assert_eq!(printed.trim_end(), source.trim_end(), "{}", path.display());
+    let canonical = canon::formatter::format(&source).expect("the reference formats it");
+    assert_eq!(
+        printed.trim_end(),
+        canonical.trim_end(),
+        "{}",
+        path.display()
+    );
 }
 
 /// Every `.can` file under `dir`, past build outputs and vendored deps.
@@ -58,7 +67,7 @@ fn canonc_formats_every_program() {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     std::thread::scope(|scope| {
         for chunk in paths.chunks(paths.len().div_ceil(threads)) {
-            scope.spawn(|| chunk.iter().for_each(|path| assert_round_trips(path)));
+            scope.spawn(|| chunk.iter().for_each(|path| assert_formats(path)));
         }
     });
 }

@@ -68,9 +68,10 @@ canon check file.can        # sort order + types, no codegen
 canon check --fix file.can  # same, sorting everything into canonical order first
 ```
 
-`canon check --fix` sorts type definitions, function declarations, and
-dispatch arms into canonical order before checking; since `canon check`
-and `canon run` refuse files that are not canonically formatted,
+`canon check --fix` sorts type definitions, union variants, product
+fields, function declarations, and dispatch arms into canonical order
+before checking; since `canon check` and `canon run` refuse files that
+are not canonically formatted (showing the lines `--fix` would write),
 violations surface immediately rather than in review.
 
 ## Source-Level Only, Never a Wire Format

@@ -1,0 +1,28 @@
+Total = Int
+
+Shape<T> = (T) => Total
+
+Bag<T> = List<T>
+
+Unit => Program {
+    List(1 * 2) -> List((Int) => Total {
+        Int -> Eq(1) -> (
+            * True => Total { 1 }
+            * False => Total { Int -> Eq(2) -> ( * True => Total { 2 } * False => Int { 3 } ) }
+        )
+    }) -> Length -> Eq(2) -> (
+        * True => Bool { `{True() -> ( * True => String { "y" } * False => String { "n" } )}` -> Eq("y") }
+        * False => Bool { False() }
+    ) -> (
+        * True => Program { Ok() }
+        * False => Program { Err("no") }
+    )
+}
+
+Int => Total {
+    Int -> (
+        * 7 + 12 + 0 + 7 => Total { 0 }
+        * 9 => Total { 1 }
+        * Int => Total { Int }
+    )
+}

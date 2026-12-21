@@ -36,6 +36,12 @@ const HOSTED: &[&str] = &[
     "wasi:cli/stdin@0.3.3.[stream-drop-readable-0]read-via-stream",
     "wasi:cli/stdin@0.3.3.[async-lower][stream-read-0]read-via-stream",
     "wasi:cli/stdin@0.3.3.read-via-stream",
+    "wasi:cli/stderr@0.3.3.[future-drop-readable-1]write-via-stream",
+    "wasi:cli/stderr@0.3.3.[async-lower][future-read-1]write-via-stream",
+    "wasi:cli/stderr@0.3.3.[stream-drop-writable-0]write-via-stream",
+    "wasi:cli/stderr@0.3.3.[stream-new-0]write-via-stream",
+    "wasi:cli/stderr@0.3.3.[async-lower][stream-write-0]write-via-stream",
+    "wasi:cli/stderr@0.3.3.write-via-stream",
     "wasi:cli/stdout@0.3.3.[future-drop-readable-1]write-via-stream",
     "wasi:cli/stdout@0.3.3.[async-lower][future-read-1]write-via-stream",
     "wasi:cli/stdout@0.3.3.[stream-drop-writable-0]write-via-stream",
@@ -129,14 +135,15 @@ fn the_program_module_is_self_contained() {
 #[test]
 fn program_imports_stay_within_the_browser_host() {
     let hosted: BTreeSet<&str> = HOSTED.iter().copied().collect();
-    // Three programs: the first prints and nothing else, the second
+    // Four programs: the first prints and nothing else, the second
     // also reaches for arguments (`Args()`) and the exit code
     // (`Exited`). The third encodes a float, the one thing JSON still
-    // needs a host for.
+    // needs a host for. The fourth writes to stderr (`Eprint`).
     let sources = [
         "Unit => Program {\n    \"hi\" -> Print\n    Ok()\n}\n",
         "Unit => Program {\n    Args() -> Length -> Print\n    Exited(0)\n    Ok()\n}\n",
         "Unit => Program {\n    1.5 -> Encoded -> String -> Print\n    Ok()\n}\n",
+        "Unit => Program {\n    \"oops\" -> Eprint\n    Ok()\n}\n",
     ];
     for source in sources {
         let component = compile(source);
