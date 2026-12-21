@@ -143,8 +143,10 @@ const PINNED: &[&str] = &[
     "canonc/src/tidied.can: Returned * Steps => Trod",
     "canonc/src/tidied.can: Steps => Quieted",
     // canonc's checker: the inputs or spellings a rule picks out are a new list.
+    "canonc/src/verdict.can: Links * Noticed => Closure",
     "canonc/src/verdict.can: Inputs * Made => Others",
     "canonc/src/verdict.can: Inputs * Made => Selves",
+    "canonc/src/verdict.can: Noticed * Sources => Lit",
     "canonc/src/verdict.can: Noticed * Spelling => Spotted",
     // canonc's formatter: canonical call forms build a new tree too.
     "canonc/src/piped.can: Arguments * Bar => Behind",

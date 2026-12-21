@@ -8,27 +8,16 @@
 //! yet leave the reference's other diagnostics unmatched: `FLOOR` counts
 //! the fixtures where canonc already finds all of them.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const FLOOR: usize = 3;
+use std::path::{Path, PathBuf};
+
+const FLOOR: usize = 7;
 
 fn checked(path: &Path) -> Vec<String> {
-    // `canonc` compiled by the reference generator, which builds it
-    // faster than it builds itself.
-    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .env("CANON_REFERENCE", "1")
-        .args(["run", "canonc", path.to_str().expect("utf-8 path"), "check"])
-        .output()
-        .expect("canon run canonc");
-    assert!(
-        out.status.success(),
-        "{}: {}",
-        path.display(),
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8(out.stdout)
-        .expect("utf-8 stdout")
+    let out = common::canonc().run(&[path.to_str().expect("utf-8 path"), "check"]);
+    assert!(out.success, "{}: {}", path.display(), out.stderr);
+    out.stdout
         .lines()
         .filter(|line| !line.is_empty())
         .map(String::from)

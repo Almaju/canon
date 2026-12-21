@@ -10,29 +10,14 @@
 //! non-canonical ones of `tests/canonc/format/` come back as
 //! `canon check --fix` writes them.
 
+mod common;
+
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 fn assert_formats(path: &Path) {
-    // `canonc` compiled by the reference generator, which builds it
-    // faster than it builds itself.
-    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .env("CANON_REFERENCE", "1")
-        .args([
-            "run",
-            "canonc",
-            path.to_str().expect("utf-8 path"),
-            "format",
-        ])
-        .output()
-        .expect("canon run canonc");
-    assert!(
-        out.status.success(),
-        "{}: {}",
-        path.display(),
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let printed = String::from_utf8(out.stdout).expect("utf-8 stdout");
+    let out = common::canonc().run(&[path.to_str().expect("utf-8 path"), "format"]);
+    assert!(out.success, "{}: {}", path.display(), out.stderr);
+    let printed = out.stdout;
     let source = std::fs::read_to_string(path).expect("read source");
     let canonical = canon::formatter::format(&source).expect("the reference formats it");
     assert_eq!(
