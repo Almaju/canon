@@ -39,6 +39,10 @@
 //!     The click that ends a drag is swallowed.
 //!   - `data-msg-drop="Wired"` on any element — a drag released over
 //!     it sends the string.
+//!   - `data-msg-frame="frame"` on any element — while it is in the
+//!     render, every animation frame sends the prefix + the frame as
+//!     JSON, `{"elapsed":16,"held":["ArrowLeft"]}`: milliseconds since
+//!     the previous frame and the keys held. Not persisted.
 //!   - `data-msg-escape="Close"` on any element — pressing Escape
 //!     sends the string; with several in the render, the last one's.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
@@ -393,6 +397,34 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     function scale(el) {
       return el.getBoundingClientRect().width / el.offsetWidth || 1;
     }
+
+    // ── Frames ──────────────────────────────────────────────────────
+    // While a `data-msg-frame` element is in the render, every
+    // animation frame sends the prefix + the frame: the milliseconds
+    // since the previous one and the keys held (`KeyboardEvent.code`),
+    // as JSON. Frames stay out of the log. A held key's default action
+    // (scrolling, for the arrows and space) is the game's, not the page's,
+    // and time spent in a hidden tab is no frame's.
+    const keys = new Set();
+    let last = null;
+    window.addEventListener("keydown", (e) => {
+      if (!root.querySelector("[data-msg-frame]") || e.target.closest && e.target.closest("input, textarea, select")) return;
+      keys.add(e.code);
+      e.preventDefault();
+    });
+    window.addEventListener("keyup", (e) => keys.delete(e.code));
+    window.addEventListener("blur", () => keys.clear());
+    document.addEventListener("visibilitychange", () => { last = null; });
+    function frame(now) {
+      const el = root.querySelector("[data-msg-frame]");
+      if (el && last !== null) {
+        const f = { elapsed: Math.round(now - last), held: [...keys] };
+        send(message(el.dataset.msgFrame, json ? f : JSON.stringify(f)), false);
+      }
+      last = el ? now : null;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
 
     root.addEventListener("click", (e) => {
       if (dragged) {
