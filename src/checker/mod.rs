@@ -1781,8 +1781,11 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             // and `Map * Remove => Map` are two members, not a collision.
             let first_component = match crate::ast::message_shape(func) {
                 Some((_, message)) => Some(message),
+                // An applied input is its whole application: members over
+                // `Compared<Option<T>>` and `Compared<Result<T, E>>` take
+                // different values.
                 None => func.params.first().and_then(|p| match &p.ty {
-                    TypeExpr::Named { name, .. } => Some(name.clone()),
+                    named @ TypeExpr::Named { .. } => Some(crate::ast::type_expr_canonical(named)),
                     TypeExpr::Product { fields, .. } => fields
                         .first()
                         .and_then(|f| f.simple_name().map(|s| s.to_string())),

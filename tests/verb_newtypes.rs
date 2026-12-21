@@ -85,13 +85,15 @@ const PINNED: &[&str] = &[
     "canonc/src/relocated.can: Caret * Code * Externs => Retraced",
     "canonc/src/relocated.can: Code * Externs => Rebased",
     "canonc/src/relocated.can: Code * Externs => Rehomed",
-    // A program that reads or writes files, or serves HTTP, gets those
-    // helpers' real bodies in place of their stubs, and their externs
-    // imported.
+    // A program that reads or writes files, serves HTTP or sends a
+    // request gets those helpers' real bodies in place of their stubs,
+    // and their externs imported.
+    "canonc/src/relocated.can: Bodies => Connected",
     "canonc/src/relocated.can: Bodies => Equipped",
     "canonc/src/relocated.can: Heard => Filing",
     "canonc/src/relocated.can: Bodies => Outfitted",
     "canonc/src/relocated.can: Heard => Hosted",
+    "canonc/src/relocated.can: Heard => Reaching",
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
@@ -139,6 +141,23 @@ const PINNED: &[&str] = &[
     "canonc/src/tidied.can: Returned * Steps => Sounded",
     "canonc/src/tidied.can: Returned * Steps => Trod",
     "canonc/src/tidied.can: Steps => Quieted",
+    // canonc's formatter: canonical call forms build a new tree too.
+    "canonc/src/piped.can: Arguments * Bar => Behind",
+    "canonc/src/piped.can: Arguments * Bar => Forward",
+    "canonc/src/piped.can: Arguments * Expr => Wedging",
+    "canonc/src/piped.can: Arguments => Shuffled",
+    "canonc/src/piped.can: Body => Lathed",
+    "canonc/src/piped.can: Datum => Kneading",
+    "canonc/src/piped.can: Expr * Step => Appended",
+    "canonc/src/piped.can: Expr => Lastly",
+    "canonc/src/piped.can: Expr => Poured",
+    "canonc/src/piped.can: Expr => Shorn",
+    "canonc/src/piped.can: Expr => Trailer",
+    "canonc/src/piped.can: Items => Piped",
+    "canonc/src/piped.can: Pieces * Text => Prepended",
+    "canonc/src/piped.can: Pieces => Knotted",
+    "canonc/src/piped.can: Pieces => Rinsed",
+    "canonc/src/piped.can: Pieces => Tied",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "String", "Unit"];

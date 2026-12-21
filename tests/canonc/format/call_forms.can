@@ -1,0 +1,24 @@
+Greeting = String
+
+Pair = Greeting * Total
+
+Total = Int
+
+Unit => Program {
+    Print(Greeting(String("hi")) -> Joined("!"))
+    "hi" -> Greeting -> Print
+    String("x") -> Greeting -> Print
+    Int(3) -> Total -> String -> Print
+    Pair(Total(1) * Greeting("a")).Greeting -> Print
+    Pair(Greeting("a") -> Joined("b") -> Greeting * Total(2)).Total -> Print
+    Sum(1 * 2) -> Print
+    "a" -> Joined(Greeting("x")) -> Joined("{c}") -> Joined(`d{Total(4)}\``) -> Print
+    "a" -> Joined("b\"q") -> Print
+    `x` -> Joined("y`z") -> Print
+    List("a" -> Joined("b")) -> Length -> Print
+    Greeting("a") -> Joined(Greeting("b")) -> Print
+    "n" -> Joined(5) -> Print
+    List(1 * 2) -> List((Int) => String { String(Int) }) -> Length -> Print
+    "oops" -> Eprint
+    Ok()
+}

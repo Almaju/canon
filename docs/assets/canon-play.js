@@ -35,10 +35,8 @@
   // core vocabulary, literals, operators, strings, numbers - and bare
   // PascalCase stays plain, mirroring the language's own rule.
   //
-  // It lives here rather than in docs-enhance.js because the editor
-  // needs it too: one tokenizer paints the read-only code blocks and the
-  // live buffer, so a snippet cannot look different from the same text
-  // typed into the playground.
+  // It paints the editor's live buffer; read-only code blocks are
+  // coloured by the `highlight` package when the page renders.
   var KW = new Set(["extern", "impl", "bindings", "use"]);
   var LIT = new Set(["True", "False", "None", "Some", "Ok", "Err", "Pass", "Fail"]);
   var TYPE = new Set([
