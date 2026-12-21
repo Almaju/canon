@@ -10,10 +10,6 @@ Stdout => Run {
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )
-    List(2.5 * 0.5 * 1.5) -> Sort -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Float> => Unit { Float -> Print(Stdout) }
-    )
     List(9)
         -> Sort
         -> Length

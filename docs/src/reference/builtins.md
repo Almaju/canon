@@ -106,14 +106,15 @@ version, or any other list, copies. A `String` grown by `Joined` (or a
 format string) behaves the same once it passes a kilobyte, so building
 text piece by piece is linear, not quadratic.
 
-A new list is built from another by constructing it: `list -> List((T)
-=> U { … })` holds what the lambda gives for each element. `Filter`,
-that `List` constructor, `list -> Reverse` (back to front) and `list ->
-Sort` (ascending and stable, over the `Ord` of `Int`, `Float` or
-`String`) are Canon in the prelude (`filter.can`, `list.can`,
-`reverse.can`, `sort.can`), written over
-`Folded`; a lambda body reads its parameters
-and the values around it by their type names.
+A new list is built from another by constructing it. Each element of
+`list -> List((T) => U { … })` comes from the lambda. This constructor,
+`Filter` and `Reverse` use `Folded` in the prelude.
+
+`list -> Sort` orders the list by `Ord`, keeping elements that compare
+`Equal` in their original order. The prelude supplies `Ord` for `Int`
+and `String`. A custom comparison must give a total preorder.
+[`Float` has no such comparison](../spec/numerics.md#comparison).
+The compiler builds the [stable sort from equations](../spec/functions.md#prelude-equations-experiment).
 
 ```canon
 Stdout => Run {

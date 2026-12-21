@@ -1,0 +1,69 @@
+@operation<T> = List<T>
+
+@operationBack<T> = List<T>
+
+@operationBackAt = Int
+
+@operationCursors<T> = @operationBack<T> * @operationBackAt * @operationFront<T> * @operationFrontAt * @operationPrefix<T>
+
+@operationFront<T> = List<T>
+
+@operationFrontAt = Int
+
+@operationHead<T> = T
+
+@operationPrefix<T> = List<T>
+
+<T: Ord>(List<T>) => @operation<T> {
+    List -> Length -> Lt(2) -> (
+        * False {
+            List
+                -> Take(@cut)
+                @left
+                -> @operationFront
+                -> @operationCursors(
+                    @operationBackAt(1)
+                    * @operationFrontAt(1)
+                    * List() -> @operationPrefix
+                    * List
+                        -> Skip(@cut)
+                        @right
+                        -> @operationBack
+                )
+                -> @operation
+        }
+        * True { List }
+    )
+}
+
+<T: Ord>(@operationCursors<T>) => @operation<T> {
+    @operationCursors.@operationFront -> At(@operationCursors.@operationFrontAt) -> (
+        * None {
+            @operationCursors.@operationPrefix
+                -> Joined(@operationCursors.@operationBack -> Skip(@operationCursors.@operationBackAt -> Difference(1)))
+        }
+        * Some<T> { T -> @operationHead -> @operation(@operationCursors) }
+    )
+}
+
+<T: Ord>(@operationHead<T> * @operationCursors<T>) => @operation<T> {
+    @operationCursors.@operationBack -> At(@operationCursors.@operationBackAt) -> (
+        * None {
+            @operationCursors.@operationPrefix
+                -> Joined(@operationCursors.@operationFront -> Skip(@operationCursors.@operationFrontAt -> Difference(1)))
+        }
+        * Some<T> {
+            @operationHead -> Ord(T) -> (
+                * Equal {
+                    @equal
+                }
+                * Greater {
+                    @greater
+                }
+                * Less {
+                    @less
+                }
+            )
+        }
+    )
+}

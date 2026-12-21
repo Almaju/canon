@@ -380,6 +380,20 @@ fn decl_inputs(params: &[crate::ast::Param], receiver: Option<&str>) -> Vec<Type
 pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     let mut paths = Vec::new();
     collect_can_files(root, &mut paths);
+    // The executable declarations of the prelude equations live in
+    // the bundle. Feed those through the same parser as .can sources.
+    let mut generated = BTreeMap::new();
+    if package == PRELUDE {
+        if let Some(prelude) = crate::loader::bundled_package(PRELUDE) {
+            for file in prelude.files {
+                let path = root.join(file.path);
+                if file.abs_path.ends_with(".eq") && path.with_extension("eq").is_file() {
+                    generated.insert(path.clone(), file.source);
+                    paths.push(path);
+                }
+            }
+        }
+    }
     paths.sort();
 
     let mut types: BTreeMap<String, TypeDoc> = BTreeMap::new();
@@ -394,7 +408,11 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
 
     for path in &paths {
         let module = module_path(root, path);
-        let source = fs::read_to_string(path).map_err(|e| {
+        let source = match generated.get(path) {
+            Some(source) => Ok(source.to_string()),
+            None => fs::read_to_string(path),
+        }
+        .map_err(|e| {
             (
                 path.clone(),
                 CanonError::CheckError {
