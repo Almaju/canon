@@ -113,7 +113,9 @@ same PR; never open standalone docs-sync PRs.
 | `src/derive.rs` | The JSON readers and writers derived from a type's shape (spec § Reading and Writing JSON): for each product, list, payload-less union or `Option` newtype a program reads (`json -> T`) or writes (`t -> Encoded`, a `{"t":T}` hole) without a `Json => T` / `T => Encoded` of its own, Canon source over the prelude's `Field`/`Elements`/`Decoded`/`Number`/`Bool`/`Encoded`, keyed by the type's snake-case name or its `T => JsonKey { "…" }`; the loader parses it and loads it beside the type ahead of the entry's items. |
 | `src/doc.rs` | `canon doc` — the generated API reference. Parses a package's `src/` raw (not through `resolve_new_syntax`, which rewrites declarations into their codegen shape) and renders a static site: a page per type with its definition, its constructors, and every constructor accepting it; a page per module with its declarations. A directory of packages renders as one site with an index (`canon doc packages`). |
 | `src/playground.rs` | The compiler's own browser entry (`wasm32-unknown-unknown`, `[profile.playground]`) — `canon_format`/`canon_compile` over a byte buffer, driven by `docs/assets/canon-play.js`. No imports; the stdlib is already in the binary |
-| `src/webhost.rs` | Web target's browser side — generated JS host, `index.html` shell, static server for `canon run` |
+| `src/webhost.rs` | Web target's browser side — generated JS host, `index.html` shell, static server for `canon run --addr` |
+| `src/window.rs` | Desktop side of the web target: `canon run` of a web or fullstack package spawns `canon-window` (the binary beside `canon`) and answers its requests in process (`runtime::App`), framed over its stdin/stdout. `canon build` writes the app beside the bundle: a copy of `canon` named after the package (`bundled_app` in `src/main.rs` makes it show that bundle) and `canon-window` |
+| `window/` | `canon-window`, its own crate so `canon` never links the GUI libraries: a `tao` window holding the OS's web engine (`wry`), every `canon://` request sent to `canon` as a frame (`window/src/frame.rs`, shared with `src/window.rs`). On Linux it needs WebKitGTK (`libwebkit2gtk-4.1-dev` to build); the release ships it for macOS, Windows and x86_64 Linux |
 | `src/lib.rs` | Public crate modules |
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/sandbox/` → `canon/sandbox`). |
 | `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
@@ -478,6 +480,8 @@ treatment in `docs/src/spec/types-only.md`.
 ## Code style
 
 - Rust follows `rustfmt` (`just fmt`); keep `clippy` clean (`just clippy`).
+- `canon-window` (`window/`) depends on `tao` and `wry` only; nothing else
+  may use them.
 - Dependencies are limited to the Bytecode Alliance wasm toolchain
   (`wasm-encoder`, `wit-parser`, `wit-component`, `wasmparser`,
   `wasm-compose`), the embedded

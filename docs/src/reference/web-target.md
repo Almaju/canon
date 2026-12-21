@@ -40,14 +40,25 @@ program is a web app.
 
 ## What gets emitted
 
-`canon build` writes a three-file bundle; `canon run` serves it on `--addr`
-(default `127.0.0.1:8080`):
+`canon build` writes a three-file bundle, and the desktop app beside it;
+`canon run` opens the app in a window, or serves it to a browser on
+`--addr`:
 
 ```
 <stem>.wasm      # the compiled app -- a plain core module, not a component
 canon-web.js     # the JS host, embedded in the compiler binary
 index.html       # boots the app into <div id="app">
+<stem>           # the desktop app (<stem>.exe on Windows)
+canon-window     # the window it opens
 ```
+
+The **desktop app** is a copy of `canon` named after the package: run, it
+shows the bundle beside it in a window -- the operating system's own web
+engine (WebKit, WebView2, WebKitGTK) -- and answers the page's requests in
+its own process, with no port. Ship the directory. `canon-window` is a
+binary of its own so `canon` never needs the GUI libraries; on Linux the
+window needs WebKitGTK (`libwebkit2gtk-4.1`), where `--addr` still serves
+the app to a browser.
 
 Browsers instantiate core wasm directly, so the web output is **not** a
 component; `canon-web.js` plays the role the component wrapper plays for the
@@ -90,8 +101,9 @@ value under `data-save` writes it each time it changes, and the
 A `data-msg-frame` element is what makes a game: the model advances
 by `elapsed` each frame, reading the keys from `held`, and the view
 draws it (SVG works as any other markup). With typed messages, the
-prefix `frame` delivers each one as a `Frame = Elapsed * Held` variant
-of your union; the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
+prefix `frame` delivers each one as a `Frame = Elapsed * Held`, the
+update's message (`Model * Frame => Model`) or a variant of its union;
+the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
 and `Stage`, an SVG drawing that asks for frames. While the element
 is in the render, a held key's default action (the arrows and space
 scroll the page) is the game's, and time spent in a hidden tab is not
@@ -143,6 +155,11 @@ was. The loader writes the update the host calls, `Todos * Json =>
 Todos`, which reads the `Message` and applies it; declaring that
 command yourself takes the JSON as it comes.
 
+An app with one kind of message takes it with no union around it: a
+product (`Model * Frame => Model`, `Frame = Elapsed * Held`) is read
+from under its snake-case key, `{"frame":{…}}`, as it would be as a
+variant.
+
 ## Persistence
 
 The host can persist app state to `localStorage` with **no guest-side
@@ -167,10 +184,12 @@ entries themselves, the entry *files* are anonymous -- discovered by
 shape, no reserved filename -- and the shared sibling files are the
 contract between the two sides. Each entry still compiles to its own
 artifact -- a component exports exactly one world -- but `canon run`
-serves both from one process on one address:
+runs both in one process -- in a window, or on one address with
+`--addr`:
 
 ```sh
-canon run examples/todo-fullstack     # http://127.0.0.1:8080
+canon run examples/todo-fullstack                       # a window
+canon run examples/todo-fullstack --addr 127.0.0.1:8080 # a browser
 ```
 
 The bundle owns `/`, `/index.html`, `/canon-web.js`, and the app's
@@ -178,8 +197,9 @@ The bundle owns `/`, `/index.html`, `/canon-web.js`, and the app's
 a navigation it answers `404` gets the app's page.
 Frontend and backend share an origin, so a `data-fetch` URL is
 relative (`data-fetch="/todos"`) and CORS never comes up. `canon
-build` writes the bundle (named after the package) and the server's
-`.wasm`/`.wit` (named after its entry file) into one `build/`.
+build` writes the bundle (named after the package), the server's
+`.wasm`/`.wit` (named after its entry file) and the desktop app into one
+`build/`: the app runs the server in its own process.
 
 ## Current limits
 

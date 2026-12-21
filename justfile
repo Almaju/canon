@@ -86,7 +86,9 @@ examples: build
         fi
         # Run via the embedded WASM runtime with a 5s timeout
         tmpout=$(mktemp)
-        cargo run --quiet -- run "$d" > "$tmpout" 2>&1 &
+        # A web or fullstack example opens a window; serve it instead.
+        addr=""; grep -qs "=> Html" "$d"src/*.can && addr="--addr 127.0.0.1:0"
+        cargo run --quiet -- run "$d" $addr > "$tmpout" 2>&1 &
         pid=$!
         i=0; timed_out=0
         while [ $i -lt 5 ] && kill -0 "$pid" 2>/dev/null; do
