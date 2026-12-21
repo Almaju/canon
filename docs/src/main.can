@@ -160,10 +160,7 @@ Page * Slug * Label => Entry {
 Model => Html {
     Html(`{Theme()}{Palette()}{Styles()}{
         Html(`{
-            Html(`{
-                Html(`<a data-msg="{Slug("introduction") -> Visit}"><b>&#10033;</b> canon</a>`)
-                    -> Brand
-            }<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form><a hidden="hidden" href="" data-nav="opened"></a>{
+            Html(`{<a href="../"><b>&#10033;</b> canon</a> -> Brand}<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form><a hidden="hidden" href="" data-nav="opened"></a>{
                 Model.Page -> Side
             }`)
                 -> Sidebar
