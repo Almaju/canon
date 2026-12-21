@@ -550,12 +550,13 @@ impl<'a> Shapes<'a> {
 }
 
 /// The types a program reads from JSON (`json -> Message`, `-> Json? ->
-/// Message?`) and writes to it (`message -> Encoded`, a `{"m":Message}`
-/// hole).
+/// Message?`), writes to it (`message -> Encoded`, a `{"m":Message}`
+/// hole) and compares (`point -> Eq(other)`).
 #[derive(Default)]
 struct Targets {
     read: BTreeSet<String>,
     written: BTreeSet<String>,
+    compared: BTreeSet<String>,
 }
 
 impl Targets {
@@ -568,6 +569,10 @@ impl Targets {
                 piped,
                 ..
             } => {
+                if method.name == "Eq" && args.len() == 1 {
+                    self.compared
+                        .extend(shapes.spelled(receiver).map(str::to_string));
+                }
                 if *piped && args.is_empty() {
                     if shapes.is_json(receiver) {
                         self.read.insert(method.name.clone());
@@ -786,6 +791,203 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
             break;
         }
         for name in unshown {
+            derived.get_mut(name).expect("derived").0 = None;
+        }
+    }
+    derived
+        .into_iter()
+        .filter_map(|(name, (source, _))| {
+            Some(Derived {
+                type_index: defs[name].0,
+                source: source?,
+            })
+        })
+        .collect()
+}
+
+/// The `T^2 => Eq` a product or union gets when it has none of its own:
+/// its parts compared in turn (`Point.1.X -> Eq(Point.2.X)`), a union's
+/// payloads through `Option` (`Circle -> Some -> Eq(Shape.2 -> (…))`).
+/// One per type a function the program wrote compares, and per type
+/// such a shape reaches. A part with no `Eq` (a function, a `Map`)
+/// leaves its type, and the types holding it, underived.
+pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Derived> {
+    let defs: HashMap<&str, (usize, &TypeExpr)> = items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, item)| match item {
+            Item::TypeDef(td) if td.generic_params.is_empty() => {
+                Some((td.name.name.as_str(), (i, &td.body)))
+            }
+            _ => None,
+        })
+        .collect();
+    let declared: BTreeSet<&str> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Function(f)
+                if f.name.name == "Self" && f.receiver.as_ref().is_some_and(|r| r.name == "Eq") =>
+            {
+                match f.params.first().map(|p| &p.ty) {
+                    Some(TypeExpr::Repeat { ty, .. }) => match ty.as_ref() {
+                        TypeExpr::Named { name, generics, .. } if generics.is_empty() => {
+                            Some(name.as_str())
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .collect();
+    let (keys, wrappers, writers) = (HashMap::new(), BTreeSet::new(), BTreeSet::new());
+    let shapes = Shapes {
+        defs: &defs,
+        keys: &keys,
+        wrappers: &wrappers,
+        writers_declared: &writers,
+    };
+    let mut targets = Targets::default();
+    for (i, item) in items.iter().enumerate() {
+        if let (Item::Function(f), true) = (item, written(i)) {
+            for e in &f.body.exprs {
+                targets.collect(e, &shapes);
+            }
+        }
+    }
+    // The shape a value of `ty` compares as, or `Some(None)` when `Eq`
+    // takes it as it is; `None` when nothing compares it.
+    fn compared<'a>(
+        ty: &TypeExpr,
+        defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
+    ) -> Option<Option<&'a str>> {
+        let TypeExpr::Named { name, generics, .. } = ty else {
+            return None;
+        };
+        match (name.as_str(), generics.as_slice()) {
+            ("List" | "Option", [inner]) => compared(inner, defs),
+            (_, []) => by_name(name, defs),
+            _ => None,
+        }
+    }
+    fn by_name<'a>(
+        name: &str,
+        defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
+    ) -> Option<Option<&'a str>> {
+        if matches!(name, "Bool" | "Float" | "Int" | "String" | "Unit") {
+            return Some(None);
+        }
+        match defs.get_key_value(name)? {
+            (shape, (_, TypeExpr::Union { .. } | TypeExpr::Product { .. })) => Some(Some(*shape)),
+            (_, (_, body @ TypeExpr::Named { .. })) if body.simple_name() != Some(name) => {
+                compared(body, defs)
+            }
+            _ => None,
+        }
+    }
+    let named = |t: &'a TypeExpr| -> Option<&'a str> {
+        match t {
+            TypeExpr::Named { name, generics, .. } if generics.is_empty() => Some(name),
+            _ => None,
+        }
+    };
+    let payload_less = |v: &str| match defs.get(v).map(|(_, b)| *b) {
+        None => true,
+        Some(b) => b.simple_name() == Some("Unit"),
+    };
+    let mut derived: BTreeMap<&str, (Option<String>, Vec<&str>)> = BTreeMap::new();
+    let mut queue: Vec<&str> = targets
+        .compared
+        .iter()
+        .filter_map(|t| by_name(t, &defs).flatten())
+        .collect();
+    while let Some(name) = queue.pop() {
+        if declared.contains(name) || derived.contains_key(name) {
+            continue;
+        }
+        let mut reached = Vec::new();
+        let mut reach = |shape: Option<Option<&'a str>>| -> Option<()> {
+            reached.extend(shape?);
+            Some(())
+        };
+        let body = match defs[name].1 {
+            TypeExpr::Product { fields, .. } => fields
+                .iter()
+                .map(|f| {
+                    reach(compared(f, &defs))?;
+                    named(f)
+                })
+                .collect::<Option<Vec<&str>>>()
+                .map(|fields| {
+                    fields.iter().rev().fold(String::new(), |rest, f| {
+                        let compare = format!("{name}.1.{f} -> Eq({name}.2.{f})");
+                        match rest.is_empty() {
+                            true => compare,
+                            false => format!(
+                                "{compare} -> (\n* False {{ False() }}\n* True {{ {rest} }}\n)"
+                            ),
+                        }
+                    })
+                }),
+            TypeExpr::Union { variants, .. } => variants
+                .iter()
+                .map(named)
+                .collect::<Option<Vec<&str>>>()
+                .and_then(|vs| {
+                    vs.iter()
+                        .map(|v| {
+                            if payload_less(v) {
+                                let arms = vs
+                                    .iter()
+                                    .map(|o| {
+                                        format!(
+                                            "* {o} {{ {}() }}\n",
+                                            if o == v { "True" } else { "False" }
+                                        )
+                                    })
+                                    .collect::<String>();
+                                return Some(format!("* {v} {{ {name}.2 -> (\n{arms}) }}\n"));
+                            }
+                            reach(by_name(v, &defs))?;
+                            let arms = vs
+                                .iter()
+                                .map(|o| match (o == v, payload_less(o)) {
+                                    (true, _) => {
+                                        format!("* {o} => Option<{v}> {{ {o} -> Some }}\n")
+                                    }
+                                    _ => format!("* {o} => Option<{v}> {{ None() }}\n"),
+                                })
+                                .collect::<String>();
+                            Some(format!(
+                                "* {v} {{ {v} -> Some -> Eq({name}.2 -> (\n{arms})) }}\n"
+                            ))
+                        })
+                        .collect::<Option<String>>()
+                })
+                .map(|arms| format!("{name}.1 -> (\n{arms})")),
+            _ => None,
+        };
+        queue.extend(reached.iter().copied());
+        let source = body.map(|b| format!("{name}^2 => Eq {{\n{b}\n}}\n"));
+        derived.insert(name, (source, reached));
+    }
+    // A shape compares only when every shape it reaches does.
+    loop {
+        let unequal: Vec<&str> = derived
+            .iter()
+            .filter(|(_, (source, reached))| {
+                source.is_some()
+                    && reached.iter().any(|r| {
+                        !declared.contains(r) && derived.get(r).is_none_or(|(s, _)| s.is_none())
+                    })
+            })
+            .map(|(name, _)| *name)
+            .collect();
+        if unequal.is_empty() {
+            break;
+        }
+        for name in unequal {
             derived.get_mut(name).expect("derived").0 = None;
         }
     }

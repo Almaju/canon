@@ -1,10 +1,14 @@
 //! `canon/sandbox`: a program compiles a `wasi:cli` command handed over
 //! as base64 and runs it, its arguments in and its exit code and stdout
 //! out. `canon run` serves the interface (`src/runtime/sandbox.rs`).
-//! A run that never ends is cut at five seconds and comes back as the
-//! run's `Err`, as does text that is not a component.
+//! A run that never ends is cut at thirty seconds and comes back as the
+//! run's `Err`, as does text that is not a component. A library
+//! component's function is called with JSON arguments, and may reach
+//! the network.
 
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -35,7 +39,11 @@ fn project(root: &Path, name: &str, source: &str) -> PathBuf {
 
 /// The command `source` builds to, as base64.
 fn guest(root: &Path, name: &str, source: &str) -> String {
-    let dir = project(root, name, source);
+    built(project(root, name, source), name)
+}
+
+/// The component the package at `dir` builds to, as base64.
+fn built(dir: PathBuf, name: &str) -> String {
     succeeded(canon(&["build", "."], &dir));
     base64(&fs::read(dir.join(format!("build/{name}.wasm"))).expect("read guest"))
 }
@@ -151,8 +159,91 @@ fn a_program_runs_a_command_in_the_sandbox() {
         succeeded(canon(&["run", "."], &host)),
         "exit 3: args: a b\n\n\
          exit 3: args: a b\n\n\
-         error: out of time: a run may last five seconds\n\
+         error: out of time: a run may last thirty seconds\n\
          error: out of memory: the heap would grow past 256 MiB\n\
          not a component: failed to parse WebAssembly module\n"
+    );
+}
+
+/// A library: a greeting from a name or from a person, and a page
+/// fetched from an address.
+fn library(root: &Path) -> PathBuf {
+    let dir = root.join("lib");
+    fs::create_dir_all(dir.join("src")).expect("create src");
+    for (file, source) in [
+        ("address.can", "Address = String\n"),
+        ("age.can", "Age = Int\n"),
+        ("name.can", "Name = String\n"),
+        ("person.can", "Person = Age * Name\n"),
+        (
+            "greeting.can",
+            "Greeting = String\n\nName => Greeting {\n    `hello {Name}`\n}\n\nPerson => Greeting {\n    `{Person.Name} is {Person.Age}`\n}\n",
+        ),
+        (
+            "page.can",
+            "Page = String\n\nAddress => Result<Page, String> {\n    Address -> Url? -> Fetched -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
+        ),
+    ] {
+        fs::write(dir.join("src").join(file), source).expect("write library");
+    }
+    succeeded(canon(&["check", "--fix", "."], &dir));
+    dir
+}
+
+/// Answers one request with `body`, at the address returned.
+fn serve_once(body: &'static str) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = format!("http://{}/page", listener.local_addr().expect("address"));
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        let mut request = [0; 4096];
+        let _ = stream.read(&mut request);
+        let _ = write!(
+            stream,
+            "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        );
+    });
+    address
+}
+
+const CALLER: &str = "Shown = String
+
+Arguments * Function => Result<Shown, String> {
+    File(\"lib.b64\") -> Read? -> String -> Base64 -> Compiled? -> Called(Arguments * Function) -> (
+        * Err<String> { `error: {String}` -> Shown -> Ok }
+        * Ok<Called> { Called -> Shown -> Ok }
+    )
+}
+
+Unit => Run {
+    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print
+    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print
+    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print
+    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print
+    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print
+    Ok()
+}
+";
+
+#[test]
+fn a_program_calls_a_library_function_in_the_sandbox() {
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sandbox-call-tmp");
+    let _ = fs::remove_dir_all(&root);
+    let host = project(
+        &root,
+        "host",
+        &CALLER.replace("ADDRESS", &serve_once("served")),
+    );
+    fs::write(host.join("lib.b64"), built(library(&root), "lib")).expect("write lib");
+    succeeded(canon(&["add", "canon/sandbox"], &host));
+    succeeded(canon(&["check", "--fix", "src/main.can"], &host));
+    assert_eq!(
+        succeeded(canon(&["run", "."], &host)),
+        "\"hello Ada\"\n\
+         \"Ada is 36\"\n\
+         error: argument `name`: expected a string\n\
+         error: no function `missing`: the component exports none by that name\n\
+         {\"ok\":\"served\"}\n"
     );
 }

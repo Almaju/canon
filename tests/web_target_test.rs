@@ -524,6 +524,50 @@ fn web_page_change_scrolls_back_to_the_top() {
     assert_eq!(answer, "Nav:b|40|0");
 }
 
+const ESCAPE_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div><p data-msg-escape="Outer">{Model}</p><p data-msg-escape="Inner">open</p></div>
+}
+
+Unit => Init {
+    Model("a")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// Escape sends the last `data-msg-escape` of the render: the overlay
+/// opened last closes first.
+const ESCAPE_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  await canonWebStart("/app.wasm", app);
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await settle();
+  const before = app.querySelector("p").textContent;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await settle();
+  document.getElementById("out").textContent = [before, app.querySelector("p").textContent].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_escape_sends_the_last_data_msg_escape() {
+    let Some(answer) = in_browser("escape", ESCAPE_SRC, ESCAPE_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "a|Inner");
+}
+
 const EVERY_SRC: &str = r#"Init = Model
 
 Model = String
@@ -680,4 +724,129 @@ fn web_data_msg_drag_sends_the_place_in_the_parent() {
         return;
     };
     assert_eq!(answer, r#"boot|M:30,50|["M:30,50"]"#);
+}
+
+const FRAME_SRC: &str = r#"Elapsed = Int
+
+Frame = Elapsed * Held
+
+Held = List<String>
+
+Init = Model
+
+Keys = String
+
+Message = Frame + Reset
+
+Model = String
+
+Reset = Unit
+
+Model => Html {
+    <div data-msg-frame="frame">{Model}</div>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Message => Model {
+    Message -> (
+        * Frame {
+            Frame.Held
+                -> Folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
+                -> Model
+        }
+        * Reset { Model("") }
+    )
+}
+"#;
+
+/// While a `data-msg-frame` element is in the render, every animation
+/// frame (driven here by hand) sends the milliseconds since the
+/// previous one and the keys held, read as the app's `Frame`; the first
+/// frame only starts the clock, and frames stay out of the persisted log.
+const FRAME_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script>
+const queued = [];
+window.requestAnimationFrame = (f) => queued.push(f);
+const frame = (now) => queued.splice(0).forEach((f) => f(now));
+</script>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  localStorage.clear();
+  await canonWebStart("/app.wasm", app, "frame");
+  frame(1000);
+  const boot = app.textContent.trim();
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft" }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+  frame(1016);
+  const held = app.textContent.trim();
+  window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowLeft" }));
+  frame(1050);
+  document.getElementById("out").textContent = [boot, held, app.textContent.trim(), localStorage.getItem("frame")].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_data_msg_frame_sends_the_keys_held_each_frame() {
+    let Some(answer) = in_browser("frame", FRAME_SRC, FRAME_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "boot|16 ArrowLeft Space|34 Space|");
+}
+
+const DROP_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div style="position:relative;width:300px;height:100px">
+        <b id="knob" style="position:absolute;left:0;top:0;width:20px;height:20px" data-msg-drag="M:">{Model}</b>
+        <i id="bin" style="position:absolute;left:200px;top:0;width:50px;height:50px" data-msg-drop="Dropped"><u id="lid">x</u></i>
+    </div>
+}
+
+Unit => Init {
+    Model("boot")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// A drag released over a `data-msg-drop` element, or inside one,
+/// sends its message; one released elsewhere sends nothing more.
+const DROP_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  await canonWebStart("/app.wasm", app);
+  const at = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }));
+  const drag = (to) => {
+    const knob = document.getElementById("knob").getBoundingClientRect();
+    const x = knob.left + 5, y = knob.top + 5;
+    at("pointerdown", document.getElementById("knob"), x, y);
+    at("pointermove", window, to.left + 5, to.top + 5);
+    at("pointerup", window, to.left + 5, to.top + 5);
+    return document.getElementById("knob").textContent;
+  };
+  const elsewhere = drag({ left: 120, top: 60 });
+  const lid = document.getElementById("lid").getBoundingClientRect();
+  document.getElementById("out").textContent = [elsewhere.slice(0, 2), drag(lid)].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_data_msg_drop_sends_where_a_drag_ends() {
+    let Some(answer) = in_browser("drop", DROP_SRC, DROP_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "M:|Dropped");
 }

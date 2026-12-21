@@ -1097,7 +1097,16 @@ pub fn resolve_new_syntax(module: &mut Module) {
             }
             if func.receiver.is_none() && func.name.name != "main" && is_type_name(&func.name.name)
             {
-                if type_names.contains(&func.name.name) {
+                // A repetition has no first input to land on: its arrow
+                // joins the family of the type it builds wherever that
+                // type is declared (`Point^2 => Eq` beside the prelude's
+                // `Eq`).
+                let repeated = func.anonymous
+                    && matches!(
+                        func.params.first().map(|p| &p.ty),
+                        Some(TypeExpr::Repeat { .. })
+                    );
+                if type_names.contains(&func.name.name) || repeated {
                     // Constructor (including zero-arg): set receiver to type name, rename to "Self"
                     let recv_name = func.name.name.clone();
                     let recv_span = func.name.span;
