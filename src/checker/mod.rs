@@ -561,7 +561,10 @@ fn check_ordering(
         .iter()
         .filter_map(|item| {
             if let Item::Function(func) = item {
-                if func.name.name == "main" || Some(func.name.name.as_str()) == http_entry_name {
+                if func.name.name == "main"
+                    || func.sides().is_some()
+                    || Some(func.name.name.as_str()) == http_entry_name
+                {
                     return None;
                 }
                 let surface = if func.name.name == "Self" {
@@ -657,6 +660,14 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
     }
     if seeds.is_empty() {
         return Vec::new();
+    }
+    // An equation uses what it compares.
+    for item in entry_items {
+        if let Item::Function(func) = item {
+            if func.sides().is_some() {
+                seeds.insert(func.name.name.clone());
+            }
+        }
     }
 
     // name -> union of names referenced by every declaration of it.
@@ -1362,7 +1373,7 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
 
 /// `text` with each name two modules declare written as one type name
 /// of its own: `billing.Id` becomes `BillingId`.
-fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
+pub fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
     let Ok(tokens) = crate::lexer::Scanner::new(text).scan_tokens() else {
         return text.to_string();
     };
@@ -1780,7 +1791,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     let mut seen_defs: HashSet<(Option<String>, String, Option<String>)> = HashSet::new();
     for item in &module.items {
         if let Item::Function(func) = item {
-            if func.name.name == "main" && func.receiver.is_none() {
+            if (func.name.name == "main" || func.sides().is_some()) && func.receiver.is_none() {
                 continue;
             }
             // A command is selected by its message, whichever side of
@@ -2346,6 +2357,20 @@ fn check_function(
     if let Some((name, span)) = misplaced {
         errors.push(function_type_misplaced(&name, span));
     }
+    if let Some((left, right)) = func.sides() {
+        let [l, r] = [left, right].map(|side| expr_type_name_in_scope(side, symbols));
+        if l != "<unknown>"
+            && r != "<unknown>"
+            && symbols.resolve_alias(&l) != symbols.resolve_alias(&r)
+        {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "both sides of an equation are the same type: the left is `{l}`, the right `{r}`"
+                ),
+                span: func.span,
+            });
+        }
+    }
     if func.receiver.is_none() && entry_world_of(&func.return_ty) == Some(EntryWorld::Http) {
         entry_inputs_are_capabilities(func, "Request", symbols, errors);
     }
@@ -2384,7 +2409,10 @@ fn check_function(
                 span: func.name.span,
             });
         }
-    } else if func.extern_wasm.is_none() && starts_lowercase(&func.name.name) {
+    } else if func.extern_wasm.is_none()
+        && func.sides().is_none()
+        && starts_lowercase(&func.name.name)
+    {
         // Types-only: the only names are type names (PascalCase).
         // camelCase survives in exactly one place — binding files (the
         // FFI boundary, `extern_wasm` above).
@@ -2396,7 +2424,11 @@ fn check_function(
             ),
             span: func.name.span,
         });
-    } else if func.extern_wasm.is_none() && func.receiver.is_none() && !func.anonymous {
+    } else if func.extern_wasm.is_none()
+        && func.receiver.is_none()
+        && !func.anonymous
+        && func.sides().is_none()
+    {
         // The unified declaration rule (the language spec, § Types-Only
         // Canon): a bodied declaration is named after the type it
         // constructs — the name is checkable from the signature alone.

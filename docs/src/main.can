@@ -218,7 +218,7 @@ Page => Pager {
                 Slug("capabilities")
                     -> Prev(Label("Effects Are Values"))
                     -> String
-            }{Slug("testing") -> Next(Label("Tests Are Types")) -> String}</nav>`)
+            }{Slug("testing") -> Next(Label("Tests Are Equations")) -> String}</nav>`)
         }
         * "calls" {
             Html(`<nav class="pager">{
@@ -315,7 +315,11 @@ Page => Pager {
             }</nav>`)
         }
         * "worlds" {
-            Html(`<nav class="pager">{Slug("testing") -> Prev(Label("Tests Are Types")) -> String}</nav>`)
+            Html(`<nav class="pager">{
+                Slug("testing")
+                    -> Prev(Label("Tests Are Equations"))
+                    -> String
+            }</nav>`)
         }
         * String { Html("") }
     )
@@ -496,7 +500,7 @@ Page => Side {
                 }
                 {Page -> Entry(Slug("capabilities") * Label("13. Effects Are Values"))}
                 {Page -> Entry(Slug("async") * Label("14. Async Without a Keyword"))}
-                {Page -> Entry(Slug("testing") * Label("15. Tests Are Types"))}
+                {Page -> Entry(Slug("testing") * Label("15. Tests Are Equations"))}
                 {Page -> Entry(Slug("worlds") * Label("16. One Arrow, Three Worlds"))}
             </div>
         }
