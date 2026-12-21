@@ -1,0 +1,571 @@
+Above = Items
+
+Aft = Names
+
+Aligned = Shape
+
+Alphabetized = Types
+
+Arranged = Arms
+
+Bar = String
+
+Below = Items
+
+Called = Names
+
+Defs = Items
+
+Earlier = Arms
+
+Earliest = Types
+
+Fore = Names
+
+Funcs = Items
+
+Groomed = Arms
+
+Heavier = Patterns
+
+Heft = String
+
+Hushed = Body
+
+Kin = Items
+
+Kind = Int
+
+Kneaded = Datum
+
+Later = Arms
+
+Latest = Types
+
+Lettering = Names
+
+Lighter = Patterns
+
+Mended = Pieces
+
+Merged = Items
+
+Ordered = Items
+
+Pinned = Bool
+
+Pressed = Expr
+
+Quieted = Steps
+
+Refilled = Items
+
+Seated = Items
+
+Sequenced = Arms
+
+Shelved = Names
+
+Sieved = Patterns
+
+Sifted = Patterns
+
+Sounded = Steps
+
+Swept = Body
+
+Tidied = Items
+
+Trimmed = Arm
+
+Trod = Steps
+
+Trodden = Step
+
+Voiced = Body
+
+Wedged = Types
+
+Worded = String
+
+Bar * Items => Above {
+    Items -> Filter((Item) => Bool { Item -> Heft -> Lt(Bar) -> Not })
+}
+
+Bar * Names => Aft {
+    Names -> Filter((Type) => Bool { Bar -> Lt(Type.Named) })
+}
+
+Shape => Aligned {
+    Shape -> (
+        * Factors { Factors -> Types -> Alphabetized -> Factors -> Shape }
+        * Variants { Variants -> Types -> Alphabetized -> Variants -> Shape }
+    )
+}
+
+Types => Alphabetized {
+    Types -> Filter((Type) => Bool { Type.Exponent -> Eq(1) -> Not }) -> Length -> Eq(0) -> (
+        * False { Types }
+        * True {
+            Types -> First -> (
+                * None { List() }
+                * Some<Type> { Types -> Skip(1) -> Types -> Alphabetized -> Types -> Wedged(Type) }
+            )
+        }
+    )
+}
+
+Arms => Arranged {
+    Arms -> First -> (
+        * None { List() }
+        * Some<Arm> { Arms -> Skip(1) -> Arms -> Arranged -> Arms -> Sequenced(Arm) }
+    )
+}
+
+Bar * Items => Below {
+    Items -> Filter((Item) => Bool { Item -> Heft -> Lt(Bar) })
+}
+
+Items => Called {
+    Items -> First -> (
+        * None { List() }
+        * Some<Item> {
+            Item -> (
+                * Arrow { Items -> Skip(1) -> Items -> Called }
+                * Import { Import.Names -> Joined(Items -> Skip(1) -> Items -> Called) }
+                * Signature { Items -> Skip(1) -> Items -> Called }
+                * Typedef { Items -> Skip(1) -> Items -> Called }
+            )
+        }
+    )
+}
+
+Arms * Bar => Earlier {
+    Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) })
+}
+
+Bar * Types => Earliest {
+    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) })
+}
+
+Bar * Names => Fore {
+    Names -> Filter((Type) => Bool { Type.Named -> Lt(Bar) })
+}
+
+Arms * Returned => Groomed {
+    Arms -> List((Arm) => Arm { Arm -> Trimmed(Returned) })
+}
+
+Bar * Patterns => Heavier {
+    Patterns -> Filter((Pattern) => Bool { Bar -> Lt(Pattern -> Heft) })
+}
+
+Arm => Heft {
+    Arm.Patterns -> First -> (
+        * None { "1" }
+        * Some<Pattern> { Pattern -> Heft }
+    )
+}
+
+Item => Heft {
+    Item -> (
+        * Arrow { Arrow.Type -> Heft }
+        * Import { `{Import.Path}` }
+        * Signature { `{Signature.Named -> Stem}` }
+        * Typedef { `{Typedef.Type.Named -> Stem}` }
+    )
+}
+
+Pattern => Heft {
+    Pattern -> (
+        * Number {
+            `0{Number -> Sum(4611686018427387904) -> String -> Length -> Sum(10)}{
+                Number -> Sum(4611686018427387904)
+            }`
+        }
+        * Quoted { `0{Quoted}` }
+        * Variant { `1{Variant.Type -> Linear}` }
+    )
+}
+
+Type => Heft {
+    Type.Named -> Stem -> String -> (
+        * "Future" + "Option" + "Result" {
+            Type.Types -> First -> (
+                * None { `{Type.Named -> Stem}` }
+                * Some<Type> { Type -> Heft }
+            )
+        }
+        * String { `{String}` }
+    )
+}
+
+Body => Hushed {
+    Body -> List((Expr) => Expr { Expr -> Pressed(None() -> Returned) })
+}
+
+Items * Path => Kin {
+    Items -> Filter((Item) => Bool { Item -> Heft -> Eq(Path) })
+}
+
+Item => Kind {
+    Item -> (
+        * Arrow {
+            Arrow.Type -> Pinned -> (
+                * False { 3 }
+                * True { 2 }
+            )
+        }
+        * Import { 0 }
+        * Signature { 1 }
+        * Typedef { 1 }
+    )
+}
+
+Datum => Kneaded {
+    Datum -> (
+        * Array { Array -> List((Datum) => Datum { Datum -> Kneaded -> Datum }) -> Array -> Datum }
+        * Hole { Hole -> Pressed(None() -> Returned) -> Hole -> Datum }
+        * Keyword { Keyword -> Datum }
+        * Negative { Negative -> Pressed(None() -> Returned) -> Negative -> Datum }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member { Member.Datum -> Kneaded -> Datum -> Member(Member.Label) }
+                )
+                -> Object
+                -> Datum
+        }
+    )
+}
+
+Arms * Bar => Later {
+    Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) -> Not })
+}
+
+Bar * Types => Latest {
+    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) -> Not })
+}
+
+Names => Lettering {
+    Names -> First -> (
+        * None { List() }
+        * Some<Type> { Names -> Skip(1) -> Names -> Lettering -> Names -> Shelved(Type) }
+    )
+}
+
+Bar * Patterns => Lighter {
+    Patterns -> Filter((Pattern) => Bool { Pattern -> Heft -> Lt(Bar) })
+}
+
+Pieces => Mended {
+    Pieces
+        -> List(
+            (Piece) => Piece {
+                Piece -> (
+                    * Hole { Hole -> Pressed(None() -> Returned) -> Hole -> Piece }
+                    * Text { Text -> Piece }
+                )
+            }
+        )
+}
+
+Items => Merged {
+    Items -> First -> (
+        * None { List() }
+        * Some<Item> {
+            Item -> (
+                * Arrow { List() }
+                * Import {
+                    List(
+                        Items
+                            -> Kin(Import.Path)
+                            -> Items
+                            -> Called
+                            -> Names
+                            -> Lettering
+                            -> Names
+                            -> Import(Import.Path)
+                            -> Item
+                    )
+                        -> Joined(
+                            Items
+                                -> Skip(Items -> Kin(Import.Path) -> Length)
+                                -> Items
+                                -> Merged
+                        )
+                }
+                * Signature { List() }
+                * Typedef { List() }
+            )
+        }
+    )
+}
+
+Items => Ordered {
+    Items -> First -> (
+        * None { List() }
+        * Some<Item> { Items -> Skip(1) -> Items -> Ordered -> Items -> Seated(Item) }
+    )
+}
+
+Type => Pinned {
+    Type -> Linear -> String -> (
+        * "Program" + "Response" + "Unit" { True() }
+        * String {
+            String -> Length -> Gt(15) -> (
+                * False { False() }
+                * True { String -> Substring(From(1) * To(16)) -> Eq("Result<Response,") }
+            )
+        }
+    )
+}
+
+Expr * Returned => Pressed {
+    Expr.Operand -> (
+        * Array => Operand {
+            Array
+                -> List((Datum) => Datum { Datum -> Kneaded -> Datum })
+                -> Array
+                -> Operand
+        }
+        * Arrow => Operand {
+            Arrow.Body
+                -> Swept(Arrow.Type -> Some -> Returned)
+                -> Body
+                -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                -> Operand
+        }
+        * Call => Operand {
+            Call.Arguments
+                -> Body
+                -> Hushed
+                -> Arguments
+                -> Call(Call.Type)
+                -> Operand
+        }
+        * Decimal => Operand { Decimal -> Operand }
+        * Markup => Operand { Markup -> Pieces -> Mended -> Pieces -> Markup -> Operand }
+        * Number => Operand { Number -> Operand }
+        * Object => Operand {
+            Object
+                -> List(
+                    (Member) => Member { Member.Datum -> Kneaded -> Datum -> Member(Member.Label) }
+                )
+                -> Object
+                -> Operand
+        }
+        * Quoted => Operand { Quoted -> Operand }
+        * Template => Operand { Template -> Pieces -> Mended -> Pieces -> Template -> Operand }
+        * Word => Operand { Word -> Operand }
+    ) -> Expr(Expr.Steps -> Trod(Returned) -> Steps)
+}
+
+Steps => Quieted {
+    Steps -> List((Step) => Step { Step -> Trodden(None() -> Returned) -> Step })
+}
+
+Defs * Funcs * Items => Refilled {
+    Items -> First -> (
+        * None { List() }
+        * Some<Item> {
+            Item -> Kind -> Int -> (
+                * 0 { Items -> Skip(1) -> Items -> Refilled(Defs * Funcs) }
+                * 1 {
+                    Defs
+                        -> Take(1)
+                        -> Items
+                        -> Joined(
+                            Items
+                                -> Skip(1)
+                                -> Items
+                                -> Refilled(Defs -> Skip(1) -> Defs * Funcs)
+                        )
+                }
+                * 2 { List(Item) -> Joined(Items -> Skip(1) -> Items -> Refilled(Defs * Funcs)) }
+                * Int {
+                    Funcs
+                        -> Take(1)
+                        -> Items
+                        -> Joined(
+                            Items
+                                -> Skip(1)
+                                -> Items
+                                -> Refilled(Defs * Funcs -> Skip(1) -> Funcs)
+                        )
+                }
+            )
+        }
+    )
+}
+
+Item * Items => Seated {
+    Items
+        -> Below(Item -> Heft -> Bar)
+        -> Items
+        -> Joined(List(Item))
+        -> Joined(Items -> Above(Item -> Heft -> Bar))
+}
+
+Arm * Arms => Sequenced {
+    Arms
+        -> Earlier(Arm -> Heft -> Bar)
+        -> Arms
+        -> Joined(List(Arm))
+        -> Joined(Arms -> Later(Arm -> Heft -> Bar))
+}
+
+Names * Type => Shelved {
+    Names
+        -> Fore(Type.Named -> Bar)
+        -> Names
+        -> Joined(List(Type))
+        -> Joined(Names -> Aft(Type.Named -> Bar))
+}
+
+Pattern * Patterns => Sieved {
+    Patterns
+        -> Lighter(Pattern -> Heft -> Bar)
+        -> Patterns
+        -> Joined(List(Pattern))
+        -> Joined(Patterns -> Heavier(Pattern -> Heft -> Bar))
+}
+
+Patterns => Sifted {
+    Patterns -> First -> (
+        * None { List() }
+        * Some<Pattern> { Patterns -> Skip(1) -> Patterns -> Sifted -> Patterns -> Sieved(Pattern) }
+    )
+}
+
+Returned * Steps => Sounded {
+    Steps -> List((Step) => Step { Step -> Trodden(Returned) -> Step })
+}
+
+Body * Returned => Swept {
+    Body -> First -> (
+        * None { List() }
+        * Some<Expr> {
+            Body
+                -> Take(Body -> Length -> Difference(1))
+                -> Body
+                -> Hushed
+                -> Body
+                -> Joined(Body -> Skip(Body -> Length -> Difference(1)) -> Body -> Voiced(Returned))
+        }
+    )
+}
+
+Items => Tidied {
+    Items
+        -> Filter((Item) => Bool { Item -> Kind -> Eq(0) })
+        -> Items
+        -> Ordered
+        -> Items
+        -> Merged
+        -> Items
+        -> Joined(
+            Items
+                -> Refilled(
+                    Items
+                        -> Filter((Item) => Bool { Item -> Kind -> Eq(1) })
+                        -> Items
+                        -> Ordered
+                        -> Defs
+                    * Items
+                        -> Filter((Item) => Bool { Item -> Kind -> Eq(3) })
+                        -> Items
+                        -> Ordered
+                        -> Funcs
+                )
+        )
+        -> Items
+        -> List(
+            (Item) => Item {
+                Item -> (
+                    * Arrow {
+                        Arrow.Body
+                            -> Swept(Arrow.Type -> Some -> Returned)
+                            -> Body
+                            -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                            -> Item
+                    }
+                    * Import { Import -> Item }
+                    * Signature { Signature -> Item }
+                    * Typedef { Typedef.Shape -> Aligned -> Shape -> Typedef(Typedef.Type) -> Item }
+                )
+            }
+        )
+}
+
+Arm * Returned => Trimmed {
+    Arm.Returned -> Worded -> Eq(Returned -> Worded) -> Or(Arm.Returned -> Worded -> Eq("")) -> (
+        * False {
+            Arm.Body
+                -> Swept(Arm.Returned)
+                -> Body
+                -> Arm(Arm.Patterns -> Sifted -> Patterns * Arm.Returned)
+        }
+        * True {
+            Arm.Body
+                -> Swept(Returned)
+                -> Body
+                -> Arm(Arm.Patterns -> Sifted -> Patterns * None() -> Returned)
+        }
+    )
+}
+
+Returned * Steps => Trod {
+    Steps -> First -> (
+        * None { List() }
+        * Some<Step> {
+            Steps
+                -> Take(Steps -> Length -> Difference(1))
+                -> Steps
+                -> Quieted
+                -> Steps
+                -> Joined(
+                    Steps
+                        -> Skip(Steps -> Length -> Difference(1))
+                        -> Steps
+                        -> Sounded(Returned)
+                )
+        }
+    )
+}
+
+Returned * Step => Trodden {
+    Step -> (
+        * Call { Call.Arguments -> Body -> Hushed -> Arguments -> Call(Call.Type) -> Step }
+        * Field { Field -> Step }
+        * Match { Match -> Arms -> Groomed(Returned) -> Arms -> Arranged -> Arms -> Match -> Step }
+        * Method {
+            Method.Arguments
+                -> Body
+                -> Swept(None() -> Returned)
+                -> Arguments
+                -> Method(Method.Named)
+                -> Step
+        }
+        * Try { Try -> Step }
+    )
+}
+
+Body * Returned => Voiced {
+    Body -> List((Expr) => Expr { Expr -> Pressed(Returned) })
+}
+
+Type * Types => Wedged {
+    Types
+        -> Earliest(Type.Named -> Stem -> Bar)
+        -> Types
+        -> Joined(List(Type))
+        -> Joined(Types -> Latest(Type.Named -> Stem -> Bar))
+}
+
+Returned => Worded {
+    Returned -> (
+        * None { "" }
+        * Some<Type> { Type -> Linear -> Worded }
+    )
+}
