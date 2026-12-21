@@ -70,15 +70,15 @@ jobs:
           cp target/wasm32-unknown-unknown/playground/canon.wasm \
             docs/build/canon-compiler.wasm
 
-      - name: Wire in the progressive enhancement (highlight + run)
+      - name: Wire in the in-browser runner
         run: |
           cp docs/assets/canon-play.js docs/assets/docs-enhance.js docs/build/
           sed -i \
             's#<script src="canon-web.js"></script>#<script src="canon-web.js"></script>\n<script src="canon-play.js"></script>\n<script src="docs-enhance.js"></script>#' \
             docs/build/index.html
           # sed -i exits 0 on no match; without this check a drift in
-          # webhost.rs's index template ships a site with no highlighting
-          # or run buttons and CI stays green.
+          # webhost.rs's index template ships a site with no run buttons
+          # and CI stays green.
           grep -q 'docs-enhance.js' docs/build/index.html
           grep -q 'canon-play.js' docs/build/index.html
           # The tab: the landing page's icon, and a title for the docs.
