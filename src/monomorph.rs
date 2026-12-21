@@ -1677,6 +1677,15 @@ impl Expander {
     /// resolves to, when the handed values bind a family member's
     /// parameters (`map -> Length` → the `Map<K, V>` member).
     fn infer_member(&mut self, name: &str, values: &[TypeExpr]) -> Option<(String, TypeExpr)> {
+        self.infer_member_within(name, values, self.aliases.len())
+    }
+
+    fn infer_member_within(
+        &mut self,
+        name: &str,
+        values: &[TypeExpr],
+        unwraps: usize,
+    ) -> Option<(String, TypeExpr)> {
         let members = self.func_schemas.get(name)?.clone();
         for (index, schema) in members.iter().enumerate() {
             let params: Vec<String> = schema
@@ -1720,8 +1729,8 @@ impl Expander {
                 _ => v.clone(),
             })
             .collect();
-        if changed {
-            return self.infer_member(name, &wrapped);
+        if changed && unwraps > 0 {
+            return self.infer_member_within(name, &wrapped, unwraps - 1);
         }
         None
     }
