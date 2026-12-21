@@ -127,8 +127,19 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     let mut refused = String::new();
     for candidate in [tag(format!("v{version}")), tag(version.to_string())] {
         let cloned = Command::new("git")
+            // The sources as committed: a checkout that turns LF into
+            // CRLF (`core.autocrlf`, Git for Windows' default) would make
+            // every file read as not canonically formatted.
             .args([
-                "clone", "--quiet", "--depth", "1", "--branch", &candidate, url,
+                "-c",
+                "core.autocrlf=false",
+                "clone",
+                "--quiet",
+                "--depth",
+                "1",
+                "--branch",
+                &candidate,
+                url,
             ])
             .arg(&clone)
             .output();
