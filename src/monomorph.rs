@@ -2019,7 +2019,7 @@ impl Expander {
             aliases: self.aliases.clone(),
             applications: self.applications.clone(),
             locals: HashMap::new(),
-                messages: self.messages.clone(),
+            messages: self.messages.clone(),
             call_results: HashMap::new(),
             plain_sigs: self.plain_sigs.clone(),
             named_values: self.named_values.clone(),
