@@ -239,8 +239,21 @@ fn every_result_newtype_of_a_state_input_is_pinned() {
     let prelude = Path::new("packages/canon");
     let mut modules = Vec::new();
     let mut aliases: HashMap<PathBuf, HashMap<String, TypeExpr>> = HashMap::new();
-    for path in &files {
-        let source = std::fs::read_to_string(path).unwrap();
+    // Include every emitted arrow under its virtual .can path. This
+    // keeps the same query pins when a module moves to equations.
+    let src = root.join("packages/canon/src");
+    let generated: std::collections::BTreeMap<_, _> = canon::loader::bundled_package("canon")
+        .unwrap()
+        .files
+        .iter()
+        .filter(|file| file.equations.is_some())
+        .map(|file| (src.join(file.path), file.source))
+        .collect();
+    for path in files.iter().chain(generated.keys()) {
+        let source = match generated.get(path) {
+            Some(source) => source.to_string(),
+            None => std::fs::read_to_string(path).unwrap(),
+        };
         let tokens = Scanner::new(&source).scan_tokens().unwrap();
         let module = Parser::new(tokens).parse().unwrap();
         let path = path.strip_prefix(root).unwrap().to_path_buf();

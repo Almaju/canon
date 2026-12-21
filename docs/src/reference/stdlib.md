@@ -5,11 +5,11 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Each module exposes a single primary type, written in ordinary Canon
-over [binding-file](../spec/compilation.md) declarations against
-standard [WASI](https://github.com/WebAssembly/WASI) interfaces — see
-[Using WASI Interfaces](./wasi.md) for the layering. Idiomatic code
-only ever reaches the wrappers below.
+The toolchain builds the non-WASI constructors from [equations](./prelude-equations.md),
+including [stable sorting](./sorting.md), comparisons, character
+classes, byte cursors and collection traversals.
+For wrappers over standard WASI interfaces, see
+[Using WASI Interfaces](./wasi.md).
 
 Every type name `canon` declares is in scope without an import. A
 declaration of the same name in a file's own folder shadows it there
@@ -212,7 +212,7 @@ code for [recursive types](../spec/types.md#recursive-types).
 ## Conversions: `Int`, `Byte`, `Case`
 
 The infallible directions are pure Canon — `String(42)` is `"42"` by
-digit recursion in `string.can`, `String(2.5)` is the shortest decimal
+digit recursion in `string.eq`, `String(2.5)` is the shortest decimal
 that reads back as the same `Float` (`float/`: Burger–Dybvig over a
 bignum of 30-bit limbs; never exponent notation, `NaN`, `Inf`, `-Inf`
 spelled so), and `String(True())` renders the same way (`Print` goes

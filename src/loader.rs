@@ -306,6 +306,8 @@ pub struct BundledFile {
     pub path: &'static str,
     /// The file's source, embedded at build time via `include_str!`.
     pub source: &'static str,
+    /// The equations from which this source was generated, if any.
+    pub equations: Option<&'static str>,
     /// Build-time absolute path. Used by the LSP for go-to-definition when
     /// the binary is run against its source tree. For an installed binary
     /// this path won't exist on the user's filesystem; the LSP must cope
@@ -940,14 +942,17 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     for (k, reader) in derived.into_iter().enumerate() {
         derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }
-    let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
-        .into_iter()
-        .filter(|_| json);
-    for module in modules
-        .chain(displays.then_some("canon/String"))
-        .chain(compares.then_some("canon/Eq"))
-    {
-        load_bundled_once(ctx, module)?;
+    if json {
+        for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
+            load_bundled_once(ctx, module)?;
+        }
+        load_family(ctx, "Encoded")?;
+    }
+    if displays {
+        load_family(ctx, "String")?;
+    }
+    if compares {
+        load_family(ctx, "Eq")?;
     }
     let at = *entry_items_start;
     let items: Vec<Item> = ctx.items.drain(before..).collect();
@@ -1006,12 +1011,19 @@ fn inject_int_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
     if already_in_scope || !items_use_int_parse(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/Int") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
+    load_bundled_once(ctx, "canon/Int")
+}
+
+/// Members of an implicit constructor family can come from separate
+/// handwritten and synthesized modules, just like explicit references.
+fn load_family(ctx: &mut LoadCtx, name: &str) -> Result<()> {
+    for (pkg, file) in bundled_decl_matches(name, false) {
+        if ctx
+            .seen_bundled
+            .insert(format!("{}/{}", pkg.name, file.path))
+        {
+            load_bundled_source(pkg, file, ctx)?;
+        }
     }
     Ok(())
 }
@@ -1030,14 +1042,7 @@ fn inject_string_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> 
     if !items_use_rendering(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/String") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
-    }
-    Ok(())
+    load_family(ctx, "String")
 }
 
 fn items_use_rendering(items: &[Item]) -> bool {
@@ -1154,14 +1159,8 @@ fn inject_json_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
     if already_in_scope || !items_use_json_machinery(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/Json") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
-    }
-    Ok(())
+    load_bundled_once(ctx, "canon/Json")?;
+    load_family(ctx, "Encoded")
 }
 
 fn items_use_json_machinery(items: &[Item]) -> bool {
@@ -2752,10 +2751,9 @@ fn load_bundled_source(
     let file = bundled_file_id(current);
     ctx.texts.insert(file, current.source.to_string());
     register_defined_names(&other_items, ctx, &home);
-    // Stdlib files render through `-> String` too (`web/html.can`'s
-    // escaping, `time/now.can`'s padding) — the same prelude rule
-    // applies to them. `seen_bundled` already holds `string.can`'s own
-    // key by the time its items get here, so this terminates.
+    // Bundled files also parse and render. JSON reading an integer must
+    // not depend on some other member happening to live in int.can.
+    inject_int_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
     discover_bundled_references(&imports, &other_items, current, &home, file, ctx)?;
     ctx.extend_items(other_items, home, file);
@@ -2801,7 +2799,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, V
 }
 
 /// The id spans lexed from a bundled file carry.
-fn bundled_file_id(file: &BundledFile) -> u32 {
+pub(crate) fn bundled_file_id(file: &BundledFile) -> u32 {
     crate::error::file_id(&format!("canon/{}", file.path))
 }
 

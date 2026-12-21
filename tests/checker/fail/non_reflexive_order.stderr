@@ -1,0 +1,1 @@
+error[tests/checker/fail/non_reflexive_order.can:17:12]: `Sort` needs `Ticket` to satisfy `Ord`: comparing a value with itself must yield Equal

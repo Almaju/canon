@@ -49,6 +49,8 @@ type SplitMembers = HashMap<String, Vec<(Vec<TypeExpr>, String)>>;
 struct Expander {
     /// `(constraint, type)` pairs — see the index built in `expand`.
     constraint_impls: HashSet<(String, String)>,
+    /// Evidence for the prelude's stronger Ord bound, indexed by operand.
+    orders: HashMap<String, Order>,
     /// Generic typedef schemas by name.
     type_schemas: HashMap<String, TypeDef>,
     /// Generic function schemas grouped by declared name (constructor
@@ -109,6 +111,88 @@ struct Expander {
     unsatisfied: HashSet<(String, String)>,
 }
 
+// Comparing two records by the same field transports a total preorder
+// to the records. Swapping the two operands transports its converse.
+// Follow the actual field type, including newtypes, down to a checked
+// primitive. A cycle supplies no evidence.
+enum Order {
+    Checked,
+    By(String),
+    Unknown,
+    Contradiction,
+}
+
+fn order_evidence(f: &FunctionDef, operand: &str, generated: bool) -> Order {
+    let [p] = f.params.as_slice() else {
+        return Order::Unknown;
+    };
+    let TypeExpr::Repeat { ty, count: 2, .. } = &p.ty else {
+        return Order::Unknown;
+    };
+    if ty.simple_name() != Some(operand) || !f.generic_params.is_empty() {
+        return Order::Unknown;
+    }
+    if generated {
+        return Order::Checked;
+    }
+    let [expr] = f.body.exprs.as_slice() else {
+        return Order::Unknown;
+    };
+    if let Expr::Constructor { name, args, .. } = expr {
+        if args.is_empty() {
+            return match name.name.as_str() {
+                "Equal" => Order::Checked,
+                "Greater" | "Less" => Order::Contradiction,
+                _ => Order::Unknown,
+            };
+        }
+    }
+    let Expr::MethodCall {
+        receiver,
+        method,
+        args,
+        type_args,
+        ..
+    } = expr
+    else {
+        return Order::Unknown;
+    };
+    let [other] = args.as_slice() else {
+        return Order::Unknown;
+    };
+    if method.name != "Ord" || !type_args.is_empty() {
+        return Order::Unknown;
+    }
+    fn projection(expr: &Expr) -> Option<(&str, &str, &str)> {
+        let Expr::FieldAccess {
+            receiver, field, ..
+        } = expr
+        else {
+            return None;
+        };
+        let Expr::FieldAccess {
+            receiver,
+            field: index,
+            ..
+        } = &**receiver
+        else {
+            return None;
+        };
+        let Expr::Ident(root) = &**receiver else {
+            return None;
+        };
+        Some((&root.name, &index.name, &field.name))
+    }
+    match (projection(receiver), projection(other)) {
+        (Some((a, i, x)), Some((b, j, y)))
+            if a == operand && b == a && x == y && matches!((i, j), ("1", "2") | ("2", "1")) =>
+        {
+            Order::By(x.to_string())
+        }
+        _ => Order::Unknown,
+    }
+}
+
 /// A queued instantiation: a type application (`Map<String, Int>`,
 /// which mints the typedef and every member constructing exactly that
 /// type), or one family member reached only by inference at a call site
@@ -155,30 +239,48 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
             _ => {}
         }
     }
-    // Which types satisfy a constraint. `<T: Ord>` is read as "some
-    // `Ord` constructor accepts a `T`" — the same by-type routing every
-    // call site uses, so a bound needs no new mechanism: it asks whether
-    // the family the bound names has a member taking this type.
+    // Ordinary bounds require a family member accepting the type.
+    // Only the bundled Ord family checks for refutable comparisons.
+    let mut orders = HashMap::new();
+    let mut prelude_order = false;
+    let generated_files = crate::loader::bundled_package(crate::loader::PRELUDE)
+        .into_iter()
+        .flat_map(|pkg| pkg.files)
+        .filter(|file| file.equations.is_some())
+        .map(crate::loader::bundled_file_id)
+        .collect::<Vec<_>>();
     let mut constraint_impls: HashSet<(String, String)> = HashSet::new();
     for item in &module.items {
         let Item::Function(f) = item else { continue };
         let key = crate::checker::decl_key(f);
-        let note = |ty: &TypeExpr, set: &mut HashSet<(String, String)>| {
+        let mut note = |ty: &TypeExpr| {
             if let TypeExpr::Named { name, .. } = ty {
-                set.insert((key.clone(), name.clone()));
+                if key == "Ord" {
+                    let generated = generated_files.contains(&f.span.file);
+                    prelude_order |= generated;
+                    orders
+                        .entry(name.clone())
+                        .and_modify(|e| *e = Order::Unknown)
+                        .or_insert_with(|| order_evidence(f, name, generated));
+                }
+                constraint_impls.insert((key.clone(), name.clone()));
             }
         };
         for p in &f.params {
             match &p.ty {
                 TypeExpr::Product { fields, .. } => {
                     for field in fields {
-                        note(field, &mut constraint_impls);
+                        note(field);
                     }
                 }
-                TypeExpr::Repeat { ty, .. } => note(ty, &mut constraint_impls),
-                other => note(other, &mut constraint_impls),
+                TypeExpr::Repeat { ty, .. } => note(ty),
+                other => note(other),
             }
         }
+    }
+
+    if !prelude_order {
+        orders.clear();
     }
 
     // A member's parameters are bound at a call site by its inputs (the
@@ -296,6 +398,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
 
     let mut ex = Expander {
         constraint_impls,
+        orders,
         plain_sigs,
         named_values: HashMap::new(),
         split_members,
@@ -1026,6 +1129,27 @@ impl Expander {
         }
     }
 
+    fn order_failure<'a>(&'a self, mut name: &'a str) -> Option<&'static str> {
+        for _ in 0..=self.aliases.len() + self.orders.len() {
+            match self.orders.get(name) {
+                Some(Order::Checked) => return None,
+                Some(Order::By(field)) => name = field,
+                Some(Order::Contradiction) => {
+                    return Some("comparing a value with itself must yield Equal")
+                }
+                None => match self.aliases.get(name).and_then(TypeExpr::simple_name) {
+                    Some(base) => name = base,
+                    None => break,
+                },
+                _ => break,
+            }
+        }
+        // A user-defined comparator is a premise of the generic proof.
+        // Reject a contradiction above, but do not reject valid orders
+        // just because their bodies are outside the projection fragment.
+        None
+    }
+
     fn check_bounds(&mut self, head: &str, args: &[TypeExpr]) {
         // A name can be both a type schema and a constructor family
         // (`Shown<T> = String` plus `<T: Ord>(…) => Shown<T>`), and the
@@ -1068,25 +1192,26 @@ impl Expander {
                     _ => break,
                 }
             }
-            if satisfied {
+            let reason = if !satisfied {
+                format!("no `{bound}` constructor accepts a `{arg_name}`")
+            } else if bound == "Ord" && !self.orders.is_empty() {
+                let Some(reason) = self.order_failure(cur) else {
+                    continue;
+                };
+                reason.to_string()
+            } else {
                 continue;
-            }
+            };
             if !self.unsatisfied.insert((bound.clone(), arg_name.clone())) {
                 continue;
             }
             let (message, span) = match &self.site {
                 Some((call, span)) => (
-                    format!(
-                        "`{call}` needs `{arg_name}` to {UNSATISFIED} `{bound}`: no `{bound}` \
-                         constructor accepts a `{arg_name}`"
-                    ),
+                    format!("`{call}` needs `{arg_name}` to {UNSATISFIED} `{bound}`: {reason}"),
                     *span,
                 ),
                 None => (
-                    format!(
-                        "`{arg_name}` does not {UNSATISFIED} `{bound}`: no `{bound}` \
-                         constructor accepts a `{arg_name}`"
-                    ),
+                    format!("`{arg_name}` does not {UNSATISFIED} `{bound}`: {reason}"),
                     param.span,
                 ),
             };
@@ -2081,6 +2206,7 @@ impl Expander {
     fn clone_for_probe(&self) -> Expander {
         Expander {
             constraint_impls: HashSet::new(),
+            orders: HashMap::new(),
             type_schemas: self.type_schemas.clone(),
             func_schemas: self.func_schemas.clone(),
             zero_data_variants: self.zero_data_variants.clone(),

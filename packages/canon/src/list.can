@@ -1,5 +1,0 @@
-Each<T, U> = (T) => U
-
-<T, U>(Each<T, U> * List<T>) => List<U> {
-    List -> Folded(List() * (List<U> * T) => List<U> { List -> Append(T -> Each) })
-}

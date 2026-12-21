@@ -34,6 +34,10 @@ inherits = "release"
 opt-level = "z"
 strip = true
 
+# The canonical printer used by build.rs shares the compiler's AST.
+[build-dependencies]
+wit-parser = "0.263"
+
 [dependencies]
 # WASM encoding and Component Model (Bytecode Alliance — pin to same minor
 # version). 0.263 matches the wasmparser that wasmtime 51 bundles internally;

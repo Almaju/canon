@@ -65,8 +65,10 @@ fn every_stdlib_type_gets_a_page() {
         "MalformedInt",
         "Node",
         "Now",
+        "Ord",
         "Run",
         "Set",
+        "Sort",
         "TestResult",
         "Unix",
         "Url",
@@ -391,4 +393,39 @@ fn the_reference_explains_with_code() {
         segments.contains("id=\"SegmentsKeepOrder\""),
         "an example has no anchor"
     );
+}
+
+#[test]
+fn the_prelude_shows_the_laws_beside_their_implementation() {
+    let out = tmpdir("equations");
+    doc::render(&api(), &out).unwrap();
+    for (name, law) in [
+        ("Ord", "Greater = Int.2 -&gt; Lt(Int.1)"),
+        ("Sort", "Sort -&gt; Ties(Pivot) = List -&gt; Ties(Pivot)"),
+    ] {
+        for page in [
+            format!("type/{name}"),
+            format!("module/{}", name.to_lowercase()),
+        ] {
+            let html = fs::read_to_string(out.join(format!("{page}.html"))).unwrap();
+            assert_eq!(html.matches(law).count(), 1, "{page}");
+        }
+    }
+    for (page, law, unrelated) in [
+        ("Keys", "F([Node]) = [Node.Key]", "F([Node]) = [Node.Value]"),
+        ("IsHex", "65..70", "69 + 101"),
+        ("RequiredDigits", "Prefix = IsDigit+", "Prefix = IsDigit*"),
+        ("TrimmedTo", "Suffix = Blank*", "Prefix = Blank*"),
+        (
+            "Filter",
+            "F([T]) = [T | T -&gt; Filter]",
+            "F([T]) = [T -&gt; Each]",
+        ),
+    ] {
+        let html = fs::read_to_string(out.join(format!("type/{page}.html"))).unwrap();
+        assert!(html.contains(law), "{page}");
+        assert!(!html.contains(unrelated), "{page}");
+    }
+    let helper = fs::read_to_string(out.join("type/Placed.html")).unwrap();
+    assert!(!helper.contains("Prelude equations"));
 }

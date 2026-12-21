@@ -675,6 +675,15 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
 
     // name -> union of names referenced by every declaration of it.
     let mut refs: HashMap<String, HashSet<String>> = HashMap::new();
+    // An imported generic can be the only caller of a local family
+    // member. For example, List<Ticket> -> Sort uses Ticket^2 => Ord.
+    for item in &module.items[..entry_items_start] {
+        if let Item::Function(f) = item {
+            for bound in f.generic_params.iter().filter_map(|p| p.bound.as_ref()) {
+                collect_type_names(bound, refs.entry(decl_key(f)).or_default());
+            }
+        }
+    }
     let mut declared_order: Vec<String> = Vec::new();
     let mut declared: HashSet<String> = HashSet::new();
     for item in entry_items {

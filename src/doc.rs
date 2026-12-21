@@ -94,6 +94,7 @@ pub struct Api {
     types: BTreeMap<String, TypeDoc>,
     decls: Vec<DeclDoc>,
     examples: Vec<ExampleDoc>,
+    equations: BTreeMap<String, &'static str>,
 }
 
 impl Api {
@@ -380,6 +381,31 @@ fn decl_inputs(params: &[crate::ast::Param], receiver: Option<&str>) -> Vec<Type
 pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     let mut paths = Vec::new();
     collect_can_files(root, &mut paths);
+    // The executable declarations of the prelude equations live in
+    // the bundle. Feed those through the same parser as .can sources.
+    let mut generated = BTreeMap::new();
+    let mut equations = BTreeMap::new();
+    if package == PRELUDE {
+        if let Some(prelude) = crate::loader::bundled_package(PRELUDE) {
+            for file in prelude.files {
+                let path = root.join(file.path);
+                let Some(spec) = file.equations else { continue };
+                let input = path.with_extension("eq");
+                if !input.is_file() {
+                    continue;
+                }
+                if fs::read_to_string(&input).as_deref().ok() != Some(spec) {
+                    return Err((input, CanonError::CheckError {
+                        message: "prelude equations differ from this compiler's bundle, rebuild canon before generating docs".into(),
+                        span: Default::default(),
+                    }));
+                }
+                equations.insert(module_path(root, &path), spec);
+                generated.insert(path.clone(), file.source);
+                paths.push(path);
+            }
+        }
+    }
     paths.sort();
 
     let mut types: BTreeMap<String, TypeDoc> = BTreeMap::new();
@@ -394,7 +420,11 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
 
     for path in &paths {
         let module = module_path(root, path);
-        let source = fs::read_to_string(path).map_err(|e| {
+        let source = match generated.get(path) {
+            Some(source) => Ok(source.to_string()),
+            None => fs::read_to_string(path),
+        }
+        .map_err(|e| {
             (
                 path.clone(),
                 CanonError::CheckError {
@@ -529,6 +559,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         types,
         decls,
         examples,
+        equations,
     })
 }
 
@@ -835,6 +866,13 @@ fn definition(api: &Api, root: &str, name: &str, doc: &TypeDoc) -> Option<String
     })
 }
 
+fn render_equations(body: &mut String, spec: &str) {
+    body.push_str(&format!(
+        "<h2>Prelude equations</h2>\n<pre class=\"def\"><code>{}</code></pre>\n",
+        escape(spec.trim_end())
+    ));
+}
+
 fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String {
     let root = "../";
     let site = site.map(|s| format!("{root}{s}"));
@@ -853,6 +891,32 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
             "<p class=\"meta\">declared in {}</p>\n",
             modules.join(", ")
         ));
+    }
+
+    // A module can derive several unrelated families. Show each law
+    // on the result page and on the callback type that supplies it.
+    let mut laws = Vec::new();
+    for (module, spec) in &api.equations {
+        for block in spec.split("\n\n") {
+            let Some(header) = block.lines().next().and_then(|s| s.strip_suffix(" {")) else {
+                continue;
+            };
+            let Some((inputs, result)) = header.split_once(" => ") else {
+                continue;
+            };
+            if result.split('<').next() == Some(name)
+                || (doc.modules.contains(module)
+                    && matches!(doc.body, Some(TypeExpr::Function { .. }))
+                    && inputs
+                        .split(|c: char| !c.is_ascii_alphanumeric())
+                        .any(|s| s == name))
+            {
+                laws.push(block.trim_end());
+            }
+        }
+    }
+    if !laws.is_empty() {
+        render_equations(&mut body, &laws.join("\n\n"));
     }
 
     for (union, udoc) in unions_of(api, name) {
@@ -982,6 +1046,9 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         "<h1><span class=\"kind\">module</span> {}</h1>\n",
         escape(&module.path)
     );
+    if let Some(spec) = api.equations.get(&module.path) {
+        render_equations(&mut body, spec);
+    }
     if module.types.is_empty() {
         body.push_str("<p class=\"meta\">No types.</p>\n");
     } else {

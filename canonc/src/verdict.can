@@ -713,6 +713,7 @@ Step => Mentions {
                                 * "Eprint" + "Print" => Mentions {
                                     List(Spelling("String")) -> Mentions
                                 }
+                                * "Sort" => Mentions { List(Spelling("Ord")) -> Mentions }
                                 * String => Mentions { List() -> Mentions }
                             )
                         )

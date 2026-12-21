@@ -1,0 +1,541 @@
+//! Exercise the exact solver used by build.rs, including rejected inputs.
+#[path = "../src/synthesis/mod.rs"]
+mod synthesis;
+use canon::formatter;
+use synthesis::derive;
+
+const SORT: &str = include_str!("../packages/canon/src/sort.eq");
+const ORD: &str = include_str!("../packages/canon/src/ord.eq");
+
+// Count declarations, not files, types or synthesized helpers. Read
+// the entire shipped wrapper tier through the same parser as the loader.
+#[test]
+fn prelude_inventory() {
+    use canon::{ast::Item, lexer::Scanner, parser::Parser};
+    let pkg = canon::loader::bundled_package("canon").unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src");
+    let mut generated = 0;
+    let mut handwritten = 0;
+    for file in pkg.files {
+        let path = root.join(file.path);
+        if let Some(spec) = file.equations {
+            let source = derive(spec).unwrap();
+            assert_eq!(source, file.source, "{}", file.path);
+            assert_eq!(formatter::format(&source).unwrap(), source);
+            let count = spec.lines().filter(|line| line.ends_with(" {")).count();
+            generated += count;
+            println!(
+                "equations {count:3} {}",
+                path.with_extension("eq").display()
+            );
+        }
+        if path.is_file() {
+            let source = std::fs::read_to_string(&path).unwrap();
+            let module = Parser::new(Scanner::new(&source).scan_tokens().unwrap())
+                .parse()
+                .unwrap();
+            let count = module
+                .items
+                .iter()
+                .filter(|item| matches!(item, Item::Function(_)))
+                .count();
+            if count > 0 {
+                assert!(file.path.starts_with("wasi/"), "{}", file.path);
+                handwritten += count;
+                println!("Canon     {count:3} {}", path.display());
+            }
+        }
+    }
+    println!(
+        "equations {generated}, handwritten {handwritten}, total {}",
+        generated + handwritten
+    );
+    assert_eq!((generated, handwritten), (237, 12));
+}
+
+// Signatures and type definitions shipped by main at 483eb898.
+// Modules may be regrouped and identical aliases shared.
+#[test]
+fn preserves_the_entire_prelude_interface() {
+    let mut api = std::collections::BTreeSet::new();
+    let pkg = canon::loader::bundled_package("canon").unwrap();
+    for file in pkg.files {
+        for block in file.source.trim().split("\n\n") {
+            let head = block.split(" {\n").next().unwrap();
+            api.insert(head.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    for signature in include_str!("prelude_api.txt").lines() {
+        assert!(api.contains(signature), "missing {signature}");
+    }
+}
+
+#[test]
+fn prelude_suite_on_reference_backend() {
+    // tests/canon_tests.rs already exercises the default generator.
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+        .args(["test", "packages/canon/src"])
+        .env("CANON_REFERENCE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn composition_checks_dependencies_and_reconstructs_in_order() {
+    let laws = "Int => Pair {\n    F = @X -> Sum(2)\n    @X = Int -> Product(3)\n}";
+    let expected = formatter::format("Int => Pair { Int -> Product(3) -> Sum(2) }").unwrap();
+    assert_eq!(derive(laws).unwrap(), expected);
+    for bad in [
+        laws.replace("@X ->", "@Y ->"),
+        laws.replace("Int ->", "@X ->"),
+        laws.replace("@X -> Sum", "Int -> Sum"),
+        laws.replace("Sum(2)", "Sum(@X)"),
+        laws.replace("Sum(2)", "Sum(2)\n    @X = Int"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn projection_and_sequence_rules_reject_invalid_domains() {
+    for bad in [
+        "String => Code {\n    Whole = 21\n}",
+        "Int => Digit {\n    Alphabet = \"0120\"\n}",
+        "Int => Digit {\n    Digit = 0 mod 60\n}",
+        "Int => Digit {\n    Digit = 1 mod 1\n}",
+        "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
+        "Int * String => Token {\n    Sequence = +1\n}",
+        "Int * String => Token {\n    Sequence = Token\n}",
+        "Int * String => Token {\n    Sequence = Ws +1\n}",
+    ] {
+        assert!(derive(bad).is_err(), "{bad}");
+    }
+    let src = "ParseStep * String => Tail {\n    Sequence = Ws Item\n}";
+    let derived = derive(src).unwrap();
+    assert!(derived.contains("ParseFail { ParseFail }"));
+    assert_eq!(derived.matches("Ws(String)").count(), 1);
+    assert_eq!(derived.matches("Item(String)").count(), 1);
+}
+
+#[test]
+fn signed_digit_projection_matches_truncating_division() {
+    let spec = "Part = Int\n\nInt => Part {\n    Digit = 60 mod 60\n}";
+    let code = derive(spec).unwrap();
+    let mut program = format!("{code}\nStdout => Run {{\n");
+    let mut expected = String::new();
+    for n in [0, 1, 59, 60, 61, 3599, 3600, 3601, 86400, i64::MAX] {
+        program.push_str(&format!("    {n} -> Part -> Print(Stdout)\n"));
+        let minus = format!("0 -> Difference({n})");
+        program.push_str(&format!("    {minus} -> Part -> Print(Stdout)\n"));
+        let value = n / 60 % 60;
+        expected.push_str(&format!("{value}\n{}\n", -value));
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("signed_digits", &program, &expected);
+}
+
+#[test]
+fn case_partitions_require_complete_disjoint_rows() {
+    let table = r#"Choice = Int
+
+Bool^2 => Choice {
+    Observe False + True = Bool.1
+    Observe False + True = Bool.2
+    False _ = 4
+    True False = 5
+    True True = 6
+}"#;
+    for missing in ["False", "Greater + Less", "Some<T>", "Ok<T>"] {
+        let rows = missing
+            .split(" + ")
+            .map(|tag| format!("    {tag} = 4\n"))
+            .collect::<String>();
+        let spec = format!("Bool => Choice {{\n    Observe {missing} = Bool\n{rows}}}");
+        assert!(derive(&spec).unwrap_err().contains("expected outcomes"));
+    }
+    let body = derive(table).unwrap();
+    assert_eq!(body.matches("Bool.2").count(), 1);
+    let swapped = table.replace(
+        "True False = 5\n    True True = 6",
+        "True True = 6\n    True False = 5",
+    );
+    assert_eq!(derive(&swapped).unwrap(), body);
+    for bad in [
+        table.replace("    True True = 6\n", ""),
+        table.replace("True True = 6", "True False = 6"),
+        table.replace("True True = 6", "True _ = 6"),
+        table.replace("True True = 6", "True Maybe = 6"),
+        table.replace("True True = 6", "True = 6"),
+        table.replace("False + True", "False + False"),
+        table.replace("Bool.1", "Bool.1\n    Observe False + True = Bool.1"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+    let program = format!(
+        r#"{body}
+Stdout => Run {{
+    False() -> Choice(False()) -> Print(Stdout)
+    False() -> Choice(True()) -> Print(Stdout)
+    True() -> Choice(False()) -> Print(Stdout)
+    True() -> Choice(True()) -> Print(Stdout)
+    Ok()
+}}
+"#
+    );
+    run_both("choice", &program, "4\n4\n5\n6\n");
+}
+
+#[test]
+fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
+    let spec = "Letter = Bool\n\nInt => Letter {\n    True = 1..3\n    False = 3..5\n}";
+    assert!(derive(spec).unwrap_err().contains("contradictory"));
+    assert!(derive(&spec.replace("3..5", "4..5")).is_err());
+    assert!(derive(&spec.replace("Int =>", "String =>")).is_err());
+    assert!(derive("Int => String {\n    \"x\" = 0\n}").is_err());
+    assert!(derive("Int => String {\n    \"x\" = 0\n    \"y\" = _\n}").is_ok());
+}
+
+#[test]
+fn traversals_require_exactly_one_visit_to_every_child() {
+    let spec = include_str!("../packages/canon/src/map-folds.eq");
+    for bad in [
+        "Left ++ [Node]",
+        "Left ++ [Node] ++ Left",
+        "Key ++ [Node] ++ Right",
+        "Left ++ Right",
+    ] {
+        assert!(derive(&spec.replacen("Left ++ [Node] ++ Right", bad, 1)).is_err());
+    }
+    assert!(derive(&spec.replace("[Node.Key]", "[Node.Value]")).is_err());
+    let word = include_str!("../packages/canon/src/reverse.eq");
+    assert!(derive(&word.replace("F(B) ++ F(A)", "F(A) ++ F(A)")).is_err());
+    assert!(derive(&word.replace("    F([T]) = [T]\n", "")).is_err());
+}
+
+// None of these names is known to the prelude or to a Wasm backend.
+#[test]
+fn fresh_names_and_changed_observations_run_on_both_backends() {
+    let spec = r#"Band = Bool
+
+Mirror<T> = List<T>
+
+Outside = Bool
+
+Parity = Bool
+
+Int => Band {
+    True = 2..5 + 8
+}
+
+<T>(List<T>) => Mirror<T> {
+    F(A ++ B) = F(B) ++ F(A)
+    F([T]) = [T]
+}
+
+Float^2 => Outside {
+    False = Float.1 -> Eq(Float.2) + Float.1 -> Lt(Float.2) + Float.2 -> Lt(Float.1)
+}
+
+Bool^2 => Parity {
+    True = False * True + True * False
+}"#;
+    let program = format!(
+        r#"{}
+Stdout => Run {{
+    1 -> Band -> Print(Stdout)
+    5 -> Band -> Print(Stdout)
+    6 -> Band -> Print(Stdout)
+    8 -> Band -> Print(Stdout)
+    0.0 -> Quotient(0.0) -> Outside(1.0) -> Print(Stdout)
+    1.0 -> Outside(2.0) -> Print(Stdout)
+    True() -> Parity(True()) -> Print(Stdout)
+    True() -> Parity(False()) -> Print(Stdout)
+    List(1 * 2 * 3 * 4 * 5) -> Mirror -> Folded("" * (Int * String) => String {{ `{{String}}{{Int}}` }}) -> Print(Stdout)
+    Ok()
+}}
+"#,
+        derive(spec).unwrap()
+    );
+    run_both(
+        "fresh",
+        &program,
+        "False\nTrue\nFalse\nTrue\nTrue\nFalse\nFalse\nTrue\n54321\n",
+    );
+}
+
+#[test]
+fn scans_need_progress_and_an_unambiguous_continuation() {
+    let spec = include_str!("../packages/canon/src/prefixes.eq");
+    for bad in [
+        spec.replace("IsDigit*", "IsDigit?"),
+        spec.replace("IsDigit*", "IsWs*"),
+        spec.replace("IsSign?", "IsSign+"),
+        spec.replace("IsWs*", "*"),
+        spec.replace("IsDigit+", "IsDigit**"),
+        spec.replace("\"true\"", "\"\""),
+        spec.replace("\"true\"", "\"a\\nb\""),
+        spec.replace("    Failure = \"expected null\"\n", ""),
+        spec.replace("AfterDigits = Int", "AfterDigits = ParseStep"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn scans_follow_the_laws_at_every_byte_boundary() {
+    let spec = r#"Backwards = Int
+
+Many = Int
+
+Mark = Bool
+
+MaybeMark = Int
+
+Nonempty = ParseStep
+
+Token = ParseStep
+
+Position * String => Backwards {
+    Suffix = Mark*
+}
+
+Int => Mark {
+    True = 97
+}
+
+Int * String => MaybeMark {
+    Prefix = Mark?
+}
+
+Int * String => Nonempty {
+    Prefix = Mark+
+    Failure = "missing mark"
+}
+
+Int * String => Many {
+    Prefix = Mark*
+}
+
+Int * String => Token {
+    Prefix = "ab"
+    Failure = "missing token"
+}"#;
+    let mut program = derive(spec).unwrap();
+    program.push_str(
+        r#"
+Report = String
+
+ParseStep => Report {
+    ParseStep -> (
+        * ParseFail { ParseFail.String }
+        * ParsePos { ParsePos.Int -> String }
+    )
+}
+
+Stdout => Run {
+"#,
+    );
+    let mut expected = String::new();
+    for s in ["", "a", "b", "aaab", "aaba", "éab"] {
+        for i in 0..=s.len() {
+            let at = i + 1;
+            let tail = &s.as_bytes()[i..];
+            let n = tail.iter().take_while(|&&b| b == b'a').count();
+            let back = s.as_bytes()[..i]
+                .iter()
+                .rev()
+                .take_while(|&&b| b == b'a')
+                .count();
+            program.push_str(&format!(
+                r#"
+    Position({i}) -> Backwards("{s}") -> Print(Stdout)
+    {at} -> Many("{s}") -> Print(Stdout)
+    {at} -> MaybeMark("{s}") -> Print(Stdout)
+    {at} -> Nonempty("{s}") -> Report -> Print(Stdout)
+    {at} -> Token("{s}") -> Report -> Print(Stdout)
+"#
+            ));
+            let required = if n == 0 {
+                "missing mark".into()
+            } else {
+                (at + n).to_string()
+            };
+            let token = if tail.starts_with(b"ab") {
+                (at + 2).to_string()
+            } else {
+                "missing token".into()
+            };
+            expected.push_str(&format!(
+                "{}\n{}\n{}\n{required}\n{token}\n",
+                i - back,
+                at + n,
+                at + n.min(1)
+            ));
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("scans", &program, &expected);
+}
+
+#[test]
+fn the_name_cannot_supply_a_missing_law() {
+    for (line, expected) in [("Ascending", "missing direction"), ("Ties", "missing Ties")] {
+        let spec = SORT
+            .lines()
+            .filter(|s| !s.contains(line))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(derive(&spec).unwrap_err().contains(expected));
+    }
+    assert!(derive(&SORT.replace("Ascending", "SomethingElse")).is_err());
+}
+
+#[test]
+fn order_needs_a_unique_lawful_answer() {
+    let int = ORD.split("\n\nString").next().unwrap();
+    let partial = int.replace("    Less = Int.1 -> Lt(Int.2)\n", "");
+    assert!(derive(&partial).unwrap_err().contains("ambiguous"));
+    let broken = int.replace("Int.1 -> Lt(Int.2)", "Int.2 -> Lt(Int.1)");
+    assert!(derive(&broken).unwrap_err().contains("contradictory"));
+    let ieee = int.replace("Int", "Float");
+    let err = derive(&ieee).unwrap_err();
+    assert!(err.contains("transitivity") && err.contains("NaN"), "{err}");
+}
+
+#[test]
+fn total_float_order_and_user_orders_work_in_both_generators() {
+    let program = r#"
+FloatCode = String
+
+Id = Int
+
+Pair = Id * Rank
+
+Rank = Int
+
+Float => FloatCode {
+    Float -> Eq(Float) -> (
+        * False { "N" }
+        * True { Float -> Lt(2.0) -> (
+            * False { "3" }
+            * True { "1" }
+        ) }
+    )
+}
+
+Pair^2 => Ord {
+    Pair.1.Rank -> Ord(Pair.2.Rank) -> (
+        * Equal { Pair.1.Id -> Ord(Pair.2.Id) }
+        * Greater { Greater() }
+        * Less { Less() }
+    )
+}
+
+Stdout => Run {
+    List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
+        -> Sort
+        -> Folded("" * (Float * String) => String { `{String}{Float -> FloatCode}` })
+        -> Print(Stdout)
+    List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
+        -> Sort
+        -> Folded("" * (Pair * String) => String { `{String}{Pair.Id}` })
+        -> Print(Stdout)
+    Ok()
+}
+"#;
+    run_both("orders", program, "13NN\n312\n");
+}
+
+// Reuse the exact same grammar with a fresh name and the opposite
+// direction. Run its emitted Canon with both code generators.
+#[test]
+fn changing_the_equation_changes_the_program() {
+    let spec = SORT
+        .replace("Sort", "Ranking")
+        .replace("Ascending", "Descending");
+    let code = derive(&spec).unwrap();
+    let program = format!(
+        r#"{code}
+Stdout => Run {{
+    List(1 * 3 * 2 * 1)
+        -> Ranking
+        -> Folded("" * (Int * String) => String {{ `{{String}}{{Int}}` }})
+        -> Print(Stdout)
+    Ok()
+}}
+"#
+    );
+    run_both("ranking", &program, "3211\n");
+}
+
+// The plan checker reasons about abstract ranks. Exercise the emitter,
+// cursor arithmetic and both Wasm backends with distinguishable ties.
+#[test]
+fn every_small_priority_list_is_stable() {
+    let tickets = include_str!("runtime/stable_tickets.can");
+    let (defs, run) = tickets.split_once("Stdout => Run {").unwrap();
+    let (_, fold) = run.split_once("-> Sort").unwrap();
+    let (fold, _) = fold.split_once("Ok()").unwrap();
+    let mut program = format!("{defs}Stdout => Run {{\n");
+    program.push_str(&format!(
+        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> Sort{fold}"#
+    ));
+    let mut expected = String::from("\n");
+    for len in 1..=4 {
+        for pattern in 0..3usize.pow(len) {
+            let mut items = Vec::new();
+            let mut ids = Vec::new();
+            for i in 0..len {
+                let key = pattern / 3usize.pow(i) % 3;
+                let id = (b'A' + i as u8) as char;
+                items.push(format!(r#"Id("{id}") -> Ticket(Priority({key}))"#));
+                ids.push((key, id));
+            }
+            program.push_str(&format!("List({}) -> Sort{}\n", items.join(" * "), fold));
+            ids.sort_by_key(|&(key, _)| key);
+            expected.extend(ids.iter().map(|&(_, id)| id));
+            expected.push('\n');
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("priorities", &program, &expected);
+}
+
+fn run_both(name: &str, program: &str, expected: &str) {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("main.can"),
+        canon::formatter::format(program).unwrap(),
+    )
+    .unwrap();
+    if std::env::var_os("CANON_REFERENCE").is_none() {
+        let loaded = canon::loader::load_module(&dir.join("main.can")).unwrap();
+        assert!(
+            canon::codegen::canonc::generate(&loaded).is_some(),
+            "unexpected fallback to reference for {name}"
+        );
+    }
+    for reference in [false, true] {
+        let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
+        cmd.current_dir(&dir).args(["run", "main.can"]);
+        if reference {
+            cmd.env("CANON_REFERENCE", "1");
+        } else {
+            cmd.env_remove("CANON_REFERENCE");
+        }
+        let out = cmd.output().unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(out.stdout, expected.as_bytes());
+    }
+}

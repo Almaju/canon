@@ -81,14 +81,19 @@ Greeting("hi ") -> Line(Name("ada"))
 Name("ada") -> Line(Greeting("hi "))
 ```
 
-Both are the same call, a consequence of `*`'s commutativity: the piped
-position is not privileged, it merely selects which component the
-caller writes on the left. For arities above two, the remaining
-components are passed as a product value:
+The calls are equivalent because `*` is commutative. With three or
+more inputs, group the remaining components as a product.
 
-```canon
-0 -> Digits(Pos(1) * String)
+```canon,run
+Stdout => Run {
+    "canon"
+        -> Substring(From(2) * To(4))
+        -> Print(Stdout)
+    Ok()
+}
 ```
+
+The result is `ano`.
 
 ### Applying a Message
 
@@ -282,10 +287,10 @@ Rules the compiler enforces:
 
 ## Equations
 
-A line starting with a value is an **equation**, `expr = expected`
-(`1 -> Sum(2) = 3`), both sides one type. `canon test` checks each
-([Testing](../tour/testing.md)); `canon doc` shows it. Equations end a
-file, sorted.
+An **equation** compares same-typed values (`1 -> Sum(2) = 3`).
+Equations end a file, sorted. [`canon test`](../tour/testing.md) checks
+them and `canon doc` displays them. [Prelude synthesis](../reference/prelude-equations.md)
+runs separately at build time.
 
 ## Declaration Order
 

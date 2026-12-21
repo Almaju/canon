@@ -1,0 +1,21 @@
+Id = String
+
+Priority = Int
+
+Ticket = Id * Priority
+
+Ticket^2 => Ord {
+    Greater()
+}
+
+Stdout => Run {
+    List(
+        Id("A") -> Ticket(Priority(2))
+        * Id("B") -> Ticket(Priority(1))
+        * Id("C") -> Ticket(Priority(2))
+    )
+        -> Sort
+        -> Folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
+        -> Print(Stdout)
+    Ok()
+}

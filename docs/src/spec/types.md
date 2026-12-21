@@ -209,10 +209,9 @@ Stdout => Run {
   instantiations are two distinct types: `Store<String, Int>` and
   `Store<Int, String>` coexist with separate variants and layouts.
 
-A parameter may carry a bound, `<K: Ord>`: the family it names must
-have a member taking the argument, checked where the parameter is
-bound. Without one, a parameter is bounded by the operations its uses
-require, and each instantiation checks them concretely.
+A bound requires a family member taking the argument at instantiation.
+The prelude’s `<K: Ord>` also requires a [total preorder](../reference/sorting.md).
+Without a bound, each instantiation checks the operations used.
 
 ## Recursive Types
 
