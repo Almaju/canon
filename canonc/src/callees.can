@@ -4,6 +4,8 @@ Callees = Heard
 
 Caret = Int
 
+Gleaned = List<Int>
+
 Heard = List<Int>
 
 Leaps = Int
@@ -42,23 +44,44 @@ Code => Callees {
                         -> Remaining
                 )
                 -> Caret
+            * List() -> Gleaned
         )
 }
 
-Code * Caret => Heard {
+Code * Caret * Gleaned => Heard {
     Code -> At(Caret) -> (
-        * None { List() }
+        * None { Gleaned }
         * Some<Int> {
             Int -> (
                 * 16 {
-                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
-                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                    Code
+                        -> Heard(
+                            Code
+                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Caret
+                            * Gleaned
+                                -> Append(
+                                    Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                )
+                                -> Gleaned
+                        )
                 }
                 * 18 {
-                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
-                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                    Code
+                        -> Heard(
+                            Code
+                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Caret
+                            * Gleaned
+                                -> Append(
+                                    Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                )
+                                -> Gleaned
+                        )
                 }
-                * Int { Code -> Heard(Code -> Stride(Caret)) }
+                * Int { Code -> Heard(Code -> Stride(Caret) -> Caret * Gleaned) }
             )
         }
     )
