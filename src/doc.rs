@@ -94,6 +94,7 @@ pub struct Api {
     types: BTreeMap<String, TypeDoc>,
     decls: Vec<DeclDoc>,
     examples: Vec<ExampleDoc>,
+    equations: BTreeMap<String, &'static str>,
 }
 
 impl Api {
@@ -383,14 +384,25 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     // The executable declarations of the prelude equations live in
     // the bundle. Feed those through the same parser as .can sources.
     let mut generated = BTreeMap::new();
+    let mut equations = BTreeMap::new();
     if package == PRELUDE {
         if let Some(prelude) = crate::loader::bundled_package(PRELUDE) {
             for file in prelude.files {
                 let path = root.join(file.path);
-                if file.abs_path.ends_with(".eq") && path.with_extension("eq").is_file() {
-                    generated.insert(path.clone(), file.source);
-                    paths.push(path);
+                let Some(spec) = file.equations else { continue };
+                let input = path.with_extension("eq");
+                if !input.is_file() {
+                    continue;
                 }
+                if fs::read_to_string(&input).as_deref().ok() != Some(spec) {
+                    return Err((input, CanonError::CheckError {
+                        message: "prelude equations differ from this compiler's bundle, rebuild canon before generating docs".into(),
+                        span: Default::default(),
+                    }));
+                }
+                equations.insert(module_path(root, &path), spec);
+                generated.insert(path.clone(), file.source);
+                paths.push(path);
             }
         }
     }
@@ -547,6 +559,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         types,
         decls,
         examples,
+        equations,
     })
 }
 
@@ -853,6 +866,13 @@ fn definition(api: &Api, root: &str, name: &str, doc: &TypeDoc) -> Option<String
     })
 }
 
+fn render_equations(body: &mut String, spec: &str) {
+    body.push_str(&format!(
+        "<h2>Prelude equations</h2>\n<pre class=\"def\"><code>{}</code></pre>\n",
+        escape(spec.trim_end())
+    ));
+}
+
 fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String {
     let root = "../";
     let site = site.map(|s| format!("{root}{s}"));
@@ -871,6 +891,18 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
             "<p class=\"meta\">declared in {}</p>\n",
             modules.join(", ")
         ));
+    }
+
+    for module in &doc.modules {
+        if let Some(spec) = api.equations.get(module) {
+            if api
+                .decls
+                .iter()
+                .any(|d| d.module == *module && d.name == name)
+            {
+                render_equations(&mut body, spec);
+            }
+        }
     }
 
     for (union, udoc) in unions_of(api, name) {
@@ -1000,6 +1032,9 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
         "<h1><span class=\"kind\">module</span> {}</h1>\n",
         escape(&module.path)
     );
+    if let Some(spec) = api.equations.get(&module.path) {
+        render_equations(&mut body, spec);
+    }
     if module.types.is_empty() {
         body.push_str("<p class=\"meta\">No types.</p>\n");
     } else {

@@ -394,3 +394,23 @@ fn the_reference_explains_with_code() {
         "an example has no anchor"
     );
 }
+
+#[test]
+fn the_prelude_shows_the_laws_beside_their_implementation() {
+    let out = tmpdir("equations");
+    doc::render(&api(), &out).unwrap();
+    for (name, law) in [
+        ("Ord", "Greater = Int.2 -&gt; Lt(Int.1)"),
+        ("Sort", "Sort -&gt; Ties(Pivot) = List -&gt; Ties(Pivot)"),
+    ] {
+        for page in [
+            format!("type/{name}"),
+            format!("module/{}", name.to_lowercase()),
+        ] {
+            let html = fs::read_to_string(out.join(format!("{page}.html"))).unwrap();
+            assert_eq!(html.matches(law).count(), 1, "{page}");
+        }
+    }
+    let helper = fs::read_to_string(out.join("type/SortHead.html")).unwrap();
+    assert!(!helper.contains("Prelude equations"));
+}

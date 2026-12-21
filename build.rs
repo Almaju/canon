@@ -60,8 +60,13 @@ fn main() {
                     .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
                 let output = Path::new(&out_dir).join(&file.rel_path);
                 fs::write(&output, generated).expect("write synthesized Canon");
+                code.push_str(&format!(
+                    "                equations: Some(include_str!({:?})),\n",
+                    file.abs_path
+                ));
                 output
             } else {
+                code.push_str("                equations: None,\n");
                 file.abs_path.clone()
             };
             code.push_str(&format!(
@@ -73,7 +78,7 @@ fn main() {
             // `concat!(env!("CARGO_MANIFEST_DIR"), "/std")` constant had.
             code.push_str(&format!(
                 "                abs_path: {:?},\n",
-                file.abs_path.to_string_lossy()
+                source.to_string_lossy()
             ));
             code.push_str("            },\n");
             println!("cargo:rerun-if-changed={}", file.abs_path.display());

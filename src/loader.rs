@@ -306,6 +306,8 @@ pub struct BundledFile {
     pub path: &'static str,
     /// The file's source, embedded at build time via `include_str!`.
     pub source: &'static str,
+    /// The equations from which this source was generated, if any.
+    pub equations: Option<&'static str>,
     /// Build-time absolute path. Used by the LSP for go-to-definition when
     /// the binary is run against its source tree. For an installed binary
     /// this path won't exist on the user's filesystem; the LSP must cope
@@ -2801,7 +2803,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, V
 }
 
 /// The id spans lexed from a bundled file carry.
-fn bundled_file_id(file: &BundledFile) -> u32 {
+pub(crate) fn bundled_file_id(file: &BundledFile) -> u32 {
     crate::error::file_id(&format!("canon/{}", file.path))
 }
 
