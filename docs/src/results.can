@@ -45,6 +45,16 @@ Query => Hits {
             -> String
     }{
         Query
+            -> Hit(
+                Slug("comparison")
+                * Label("Next to Other Languages")
+                * Comparison()
+                    -> String
+                    -> Text
+            )
+            -> String
+    }{
+        Query
             -> Hit(Slug("installation") * Label("Installation") * Installation() -> String -> Text)
             -> String
     }{
