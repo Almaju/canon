@@ -4,6 +4,8 @@ Camel = String
 
 Canonical = String
 
+Census = Int
+
 Claims = Spellings
 
 Clashed = String
@@ -75,6 +77,21 @@ Typedef => Canonical {
             * Variants => Linear { Variants -> Names -> Linear(Separator(" + ")) }
         )
     }`
+}
+
+Items * Moniker => Census {
+    Items
+        -> Filter(
+            (Item) => Bool {
+                Item -> (
+                    * Arrow { Arrow.Type -> Heft -> Eq(Moniker) }
+                    * Import { False() }
+                    * Signature { False() }
+                    * Typedef { False() }
+                )
+            }
+        )
+        -> Length
 }
 
 Arrow => Claims {
@@ -364,7 +381,50 @@ Moniker * Typedefs => Fielded {
 }
 
 Items => Findings {
-    `{Items -> Declarations -> Redefined}{Items -> Misreads}{
+    `{Items -> Declarations -> Redefined}{Items -> Misreads}{Items -> Realms}{
+        Items
+            -> Declarations
+            -> List((Typedef) => String { `{Typedef.Type.Named -> Stem}` })
+            -> Labels
+            -> Adjacent
+            -> Misplaced(Series("type definition"))
+    }{
+        Items
+            -> Folded(
+                List() -> Labels
+                * (Item * Labels) => Labels {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Type -> Heft -> String -> (
+                                * "=" + "Response" + "Run" { Labels }
+                                * String { Labels -> Append(String) }
+                            )
+                        }
+                        * Import { Labels }
+                        * Signature { Labels }
+                        * Typedef { Labels }
+                    )
+                }
+            )
+            -> Adjacent
+            -> Misplaced(Series("function declaration"))
+    }{
+        Items
+            -> Filter(
+                (Item) => Bool {
+                    Item -> (
+                        * Arrow { Arrow.Type -> Heft -> Eq("Run") }
+                        * Import { False() }
+                        * Signature { False() }
+                        * Typedef { False() }
+                    )
+                }
+            )
+            -> Skip(1)
+            -> List((Item) => String { "Run" })
+            -> Labels
+            -> Surplus
+    }{
         Items
             -> Folded(
                 List() -> Spellings
@@ -403,15 +463,6 @@ Items => Findings {
     }`
 }
 
-Typedef => Flaws {
-    `{Typedef -> Camel}{
-        Typedef.Type.Types
-            -> List((Type) => Spelling { `duplicate type parameter \`{Type.Named -> Stem}\`` })
-            -> Spellings
-            -> Faults(List() -> Noticed)
-    }`
-}
-
 Labels = List<String>
 
 Latter = String
@@ -428,6 +479,8 @@ Made = String
 
 Mentions = Spellings
 
+Misplaced = String
+
 Misread = String
 
 Misreads = String
@@ -436,7 +489,19 @@ Moniker = String
 
 Namesakes = List<String>
 
-Noticed = List<String>
+Typedef => Flaws {
+    `{Typedef -> Camel}{
+        Typedef.Shape -> (
+            * Factors => Misplaced { Factors -> Names -> Misplaced(Series("product field")) }
+            * Variants => Misplaced { Variants -> Names -> Misplaced(Series("union variant")) }
+        )
+    }{
+        Typedef.Type.Types
+            -> List((Type) => Spelling { `duplicate type parameter \`{Type.Named -> Stem}\`` })
+            -> Spellings
+            -> Faults(List() -> Noticed)
+    }`
+}
 
 Links * Noticed => Fresh {
     Links
@@ -683,6 +748,39 @@ Type => Mentions {
         )
 }
 
+Pairs * Series => Misplaced {
+    Pairs -> First -> (
+        * None { "" }
+        * Some<Couple> {
+            `{Couple -> Misplaced(Series)}{Pairs -> Skip(1) -> Pairs -> Misplaced(Series)}`
+        }
+    )
+}
+
+Couple * Series => Misplaced {
+    Couple.Latter -> Literal -> Order(Place(1) * Couple.Former -> Pivot) -> (
+        * Greater { "" }
+        * Lesser {
+            `{Series}s must be in alphabetical order: \`{Couple.Latter}\` should come before \`{Couple.Former}\`\n`
+        }
+        * Same {
+            Series -> Eq("union variant") -> (
+                * False { "" }
+                * True { `union variant \`{Couple.Latter}\` is listed twice\n` }
+            )
+        }
+    )
+}
+
+Names * Series => Misplaced {
+    Names
+        -> Filter((Type) => Bool { Type.Exponent -> Eq(1) })
+        -> List((Type) => String { `{Type.Named -> Stem}` })
+        -> Labels
+        -> Adjacent
+        -> Misplaced(Series)
+}
+
 Couple * Items => Misread {
     Items
         -> Declarations
@@ -705,6 +803,10 @@ Couple * Items => Misread {
         * True { "" }
     )
 }
+
+Noticed = List<String>
+
+Opener = String
 
 Items => Misreads {
     Items
@@ -737,6 +839,40 @@ Arrow => Moniker {
         * String { String }
     )
 }
+
+Openings = Labels
+
+Others = Inputs
+
+Owners = List<Spelling>
+
+Pairs = List<Couple>
+
+Realms = String
+
+Redefined = String
+
+Seeds = Noticed
+
+Selves = Inputs
+
+Series = String
+
+Shouted = Spellings
+
+Sources = List<String>
+
+Spelling = String
+
+Spellings = List<Spelling>
+
+Spotted = Noticed
+
+Strays = String
+
+Surplus = String
+
+Tethers = Links
 
 Moniker * Typedefs => Namesakes {
     Typedefs
@@ -774,10 +910,6 @@ Arrow => Opener {
     )
 }
 
-Opener = String
-
-Openings = Labels
-
 Type => Opener {
     Type.Exponent -> Eq(1) -> (
         * False { `a constructor whose first input is \`{Type.Named -> Stem}\`` }
@@ -799,36 +931,6 @@ Items => Openings {
             }
         )
 }
-
-Others = Inputs
-
-Owners = List<Spelling>
-
-Pairs = List<Couple>
-
-Redefined = String
-
-Seeds = Noticed
-
-Selves = Inputs
-
-Shouted = Spellings
-
-Sources = List<String>
-
-Spelling = String
-
-Spellings = List<Spelling>
-
-Spotted = Noticed
-
-Strays = String
-
-Tethers = Links
-
-Typedefs = List<Typedef>
-
-Verdict = String
 
 Inputs * Made => Others {
     Inputs
@@ -855,6 +957,89 @@ Items => Owners {
                 )
             }
         )
+}
+
+Items => Realms {
+    Items -> Census(Moniker("Run")) -> Eq(0) -> (
+        * False {
+            Items -> Census(Moniker("Response")) -> Eq(0) -> (
+                * False {
+                    "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also `Response` returning `Response` (HTTP entry). A component exports exactly one world. Remove one.\n"
+                }
+                * True {
+                    Items -> Census(Moniker("Init")) -> Eq(0) -> (
+                        * False {
+                            "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
+                        }
+                        * True { "" }
+                    )
+                }
+            )
+        }
+        * True {
+            Items -> Census(Moniker("Response")) -> Eq(0) -> (
+                * False {
+                    Items -> Census(Moniker("Init")) -> Eq(0) -> (
+                        * False {
+                            "mixed worlds: this module defines `Response` returning `Response` (HTTP entry) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
+                        }
+                        * True {
+                            Items -> Census(Moniker("Response")) -> Lt(2) -> (
+                                * False {
+                                    "ambiguous HTTP entry: `Response` and `Response` both return `Response`. Exactly one free function may be the entry. Refactor helpers to return a non-world type.\n"
+                                }
+                                * True { "" }
+                            )
+                        }
+                    )
+                }
+                * True {
+                    Items
+                        -> Census(Moniker("Init"))
+                        -> Sum(Items -> Census(Moniker("=")))
+                        -> Sum(
+                            Items
+                                -> Declarations
+                                -> Filter(
+                                    (Typedef) => Bool { Typedef -> Canonical -> Eq("TestResult") }
+                                )
+                                -> Length
+                        )
+                        -> Eq(0) -> (
+                        * False { "" }
+                        * True {
+                            `no entry point defined: expected a CLI entry (\`Stdout => Run\`), an HTTP handler (\`Request => Response\`), or a web-app triple (a \`Model => Html\` view with its \`Unit => Init\` and \`Model * Msg => Model\` constructors).\n{
+                                Items
+                                    -> Folded(
+                                        ""
+                                        * (Item * String) => String {
+                                            Item -> (
+                                                * Arrow {
+                                                    `{
+                                                        Arrow.Inputs
+                                                            -> Names
+                                                            -> Linear(Separator(" * "))
+                                                    } => {Arrow.Type -> Heft}`
+                                                        -> Eq("Args => Exit") -> (
+                                                        * False { String }
+                                                        * True {
+                                                            `{String}\`Args => Exit\` is no longer an entry: write \`Environment => Run\` and read the argument vector with \`Environment -> Args\`. An exact exit code is \`Exit -> Exited(n)\`; a failure is the \`Err\` the body returns.\n`
+                                                        }
+                                                    )
+                                                }
+                                                * Import { String }
+                                                * Signature { String }
+                                                * Typedef { String }
+                                            )
+                                        }
+                                    )
+                            }`
+                        }
+                    )
+                }
+            )
+        }
+    )
 }
 
 Typedefs => Redefined {
@@ -918,6 +1103,8 @@ Expr => Strays {
     }`
 }
 
+Typedefs = List<Typedef>
+
 Operand => Strays {
     Operand -> (
         * Array { Array -> Folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
@@ -937,6 +1124,10 @@ Operand => Strays {
         * Word { "" }
     )
 }
+
+Verdict = String
+
+Wires = Mentions
 
 Pieces => Strays {
     Pieces
@@ -969,6 +1160,20 @@ Step => Strays {
                 -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
         }
         * Try { "" }
+    )
+}
+
+Labels => Surplus {
+    Labels -> First -> (
+        * None { "" }
+        * Some<String> {
+            `duplicate entry point: only one CLI entry (\`Stdout => Run {{ … }}\`) may be defined\n{
+                Labels
+                    -> Skip(1)
+                    -> Labels
+                    -> Surplus
+            }`
+        }
     )
 }
 
@@ -1016,8 +1221,6 @@ Items => Verdict {
         * True { Items -> Findings }
     )
 }
-
-Wires = Mentions
 
 Arrow => Wires {
     Arrow.Body
