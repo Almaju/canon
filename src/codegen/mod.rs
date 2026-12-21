@@ -2,7 +2,7 @@ mod wasm;
 
 pub use wasm::component::{
     extern_is_fused, extern_returns_byte_stream, extern_takes_stream, extern_uses_async_value,
-    vendored_resolve, wit_func,
+    vendored_resolve, wit_func, WASI_HTTP_CLIENT_SEND,
 };
 pub use wasm::decode::wit_param_passes;
 pub use wasm::generate_wit;

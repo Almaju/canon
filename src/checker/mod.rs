@@ -898,7 +898,7 @@ pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
 };
 
 /// Bindings the `wasi:http/service` world can't lower: the fused
-/// sequences (fetch, file read and write, stdout's stream) and any binding
+/// sequences but fetch (file read and write, stdout's stream) and any binding
 /// whose WIT carries a `stream` or `future`, which lean on imports only the
 /// CLI world has.
 pub const GAP_HTTP_WORLD_IMPORTS: CodegenGap = CodegenGap {
@@ -1033,6 +1033,7 @@ pub fn codegen_gap_errors(
             !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
                 .iter()
                 .any(|p| path.starts_with(p))
+                && path != crate::codegen::WASI_HTTP_CLIENT_SEND
                 && (crate::codegen::extern_is_fused(path)
                     || crate::codegen::extern_uses_async_value(wit(module), path))
         };
