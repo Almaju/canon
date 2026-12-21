@@ -1,6 +1,6 @@
 //! Additional obligation for a comparison used as a total preorder.
 //! Three ranks realize every weak ordering of three arguments. IEEE
-//! adds one unordered class.
+//! adds three unordered observations.
 use std::cmp::Ordering::{self, Equal, Greater, Less};
 
 pub fn verify(ty: &str, answers: &[&str]) -> Result<(), String> {
@@ -13,7 +13,7 @@ pub fn verify(ty: &str, answers: &[&str]) -> Result<(), String> {
             _ => Err("expected three comparison tags"),
         })
         .collect::<Result<Vec<Ordering>, _>>()?;
-    if table.len() != 3 + usize::from(ty == "Float") {
+    if table.len() != 3 + 3 * usize::from(ty == "Float") {
         return Err("expected pair observations".into());
     }
     let mut ranks = vec![0., 1., 2.];
@@ -27,8 +27,12 @@ pub fn verify(ty: &str, answers: &[&str]) -> Result<(), String> {
             2
         } else if x == y {
             0
-        } else {
+        } else if !x.is_nan() {
+            4
+        } else if !y.is_nan() {
             3
+        } else {
+            5
         }]
     };
     for &x in &ranks {

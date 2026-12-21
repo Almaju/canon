@@ -46,14 +46,20 @@ impl Domain {
             "Int^2" | "String^2" | "Float^2" => {
                 let t = input.trim_end_matches("^2");
                 d.rows = vec!["Equal".into(), "Less".into(), "Greater".into()];
-                if t == "Float" {
-                    d.rows.push("Unordered".into());
-                }
                 d.tests = vec![
                     (format!("{t}.1 -> Lt({t}.2)"), 2),
                     (format!("{t}.2 -> Lt({t}.1)"), 4),
                     (format!("{t}.1 -> Eq({t}.2)"), 1),
                 ];
+                if t == "Float" {
+                    // IEEE comparisons alone cannot tell which operand is NaN.
+                    for (i, name) in ["LeftNaN", "RightNaN", "BothNaN"].iter().enumerate() {
+                        d.rows.push(name.to_string());
+                        d.observations.insert(name.to_string(), 1 << (i + 3));
+                    }
+                    d.tests.push(("Float.1 -> Eq(Float.1)".into(), 0b010111));
+                    d.tests.push(("Float.2 -> Eq(Float.2)".into(), 0b001111));
+                }
                 d.observations.extend(d.tests.iter().cloned());
             }
             "Int" => {

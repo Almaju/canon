@@ -1,1 +1,0 @@
-error[tests/checker/fail/float_order.can:3:12]: `Sort` needs `Float` to satisfy `Ord`: no `Ord` constructor accepts a `Float`

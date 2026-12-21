@@ -240,7 +240,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         }
     }
     // Ordinary bounds require a family member accepting the type.
-    // Only the bundled Ord family carries a proof obligation.
+    // Only the bundled Ord family checks for refutable comparisons.
     let mut orders = HashMap::new();
     let mut prelude_order = false;
     let generated_files = crate::loader::bundled_package(crate::loader::PRELUDE)
@@ -1144,7 +1144,10 @@ impl Expander {
                 _ => break,
             }
         }
-        Some("cannot prove a total preorder, compare the same ordered field of both operands")
+        // A user-defined comparator is a premise of the generic proof.
+        // Reject a contradiction above, but do not reject valid orders
+        // just because their bodies are outside the projection fragment.
+        None
     }
 
     fn check_bounds(&mut self, head: &str, args: &[TypeExpr]) {

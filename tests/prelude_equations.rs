@@ -267,6 +267,38 @@ fn order_needs_a_unique_lawful_answer() {
     assert!(err.contains("transitivity") && err.contains("NaN"), "{err}");
 }
 
+#[test]
+fn total_float_order_and_user_orders_work_in_both_generators() {
+    let program = r#"
+Id = Int
+
+Pair = Id * Rank
+
+Rank = Int
+
+Pair^2 => Ord {
+    Pair.1.Rank -> Ord(Pair.2.Rank) -> (
+        * Equal { Pair.1.Id -> Ord(Pair.2.Id) }
+        * Greater { Greater() }
+        * Less { Less() }
+    )
+}
+
+Stdout => Run {
+    List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
+        -> Sort
+        -> Folded("" * (Float * String) => String { `{String}{Float}` })
+        -> Print(Stdout)
+    List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
+        -> Sort
+        -> Folded("" * (Pair * String) => String { `{String}{Pair.Id}` })
+        -> Print(Stdout)
+    Ok()
+}
+"#;
+    run_both("orders", program, "13NaNNaN\n312\n");
+}
+
 // Reuse the exact same grammar with a fresh name and the opposite
 // direction. Run its emitted Canon with both code generators.
 #[test]

@@ -1,1 +1,0 @@
-error[tests/checker/fail/unproved_order.can:17:12]: `Sort` needs `Ticket` to satisfy `Ord`: cannot prove a total preorder, compare the same ordered field of both operands

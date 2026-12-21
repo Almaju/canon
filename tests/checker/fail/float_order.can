@@ -1,7 +1,0 @@
-Stdout => Run {
-    List(0.0 -> Quotient(0.0) * 1.0)
-        -> Sort
-        -> Length
-        -> Print(Stdout)
-    Ok()
-}
