@@ -141,6 +141,23 @@ const PINNED: &[&str] = &[
     "canonc/src/tidied.can: Returned * Steps => Sounded",
     "canonc/src/tidied.can: Returned * Steps => Trod",
     "canonc/src/tidied.can: Steps => Quieted",
+    // canonc's formatter: canonical call forms build a new tree too.
+    "canonc/src/piped.can: Arguments * Bar => Behind",
+    "canonc/src/piped.can: Arguments * Bar => Forward",
+    "canonc/src/piped.can: Arguments * Expr => Wedging",
+    "canonc/src/piped.can: Arguments => Shuffled",
+    "canonc/src/piped.can: Body => Lathed",
+    "canonc/src/piped.can: Datum => Kneading",
+    "canonc/src/piped.can: Expr * Step => Appended",
+    "canonc/src/piped.can: Expr => Lastly",
+    "canonc/src/piped.can: Expr => Poured",
+    "canonc/src/piped.can: Expr => Shorn",
+    "canonc/src/piped.can: Expr => Trailer",
+    "canonc/src/piped.can: Items => Piped",
+    "canonc/src/piped.can: Pieces * Text => Prepended",
+    "canonc/src/piped.can: Pieces => Knotted",
+    "canonc/src/piped.can: Pieces => Rinsed",
+    "canonc/src/piped.can: Pieces => Tied",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "String", "Unit"];
