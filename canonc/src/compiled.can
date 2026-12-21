@@ -184,7 +184,7 @@ Repeated = Option<Binding>
 
 Routed = Failure + Parked
 
-Scope = Bindings * Items * Locals * Params * Shelf * Yields
+Scope = Bindings * Catalog * Items * Locals * Params * Shelf * Yields
 
 Scrutinized = Code
 
@@ -485,6 +485,7 @@ Code * Named * Scope * Type => Boxing {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -517,6 +518,7 @@ Arms * Gathered * Scope * Binding => Branched {
                             Scope.Items
                             * Scope.Locals
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -533,6 +535,7 @@ Arms * Gathered * Scope * Binding => Branched {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -695,8 +698,8 @@ Arguments * Type => Bundled {
     ) -> Bundled
 }
 
-Arity * Gathered * Index * Items * Named * Sought => Callee {
-    Items -> Nearest(Arity * Gathered * Index * Named * Sought) -> (
+Arity * Catalog * Items * Named * Sought => Callee {
+    Items -> Nearest(Arity * Catalog * Named * Sought) -> (
         * None {
             Arity
                 -> Eq(1)
@@ -713,8 +716,15 @@ Arity * Gathered * Index * Items * Named * Sought => Callee {
                 ) -> (
                 * False {
                     Items
-                        -> Candidate(Arity * Gathered * Index * Named * Sought * False() -> Strict) -> (
-                        * None { Items -> Instantiable(Arity * Gathered * Named * Sought) }
+                        -> Candidate(
+                            Arity
+                            * Catalog
+                            * Named
+                            * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+                            * Sought
+                            * False() -> Strict
+                        ) -> (
+                        * None { Items -> Instantiable(Arity * Gathered(1) * Named * Sought) }
                         * Some<Found> { Found -> Some }
                     )
                 }
@@ -725,92 +735,104 @@ Arity * Gathered * Index * Items * Named * Sought => Callee {
     )
 }
 
-Arity * Gathered * Index * Items * Named * Sought * Strict => Candidate {
-    Items -> At(Gathered) -> (
+Arity * Catalog * Items * Named * Seating * Sought * Strict => Candidate {
+    Seating -> First -> (
         * None { None() }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Sought -> Named -> Generic -> (
-                        * False => Bool {
-                            Arrow.Type.Named
-                                -> Stem
-                                -> Eq(Sought)
-                                -> Or(Arrow.Type -> Receives(Sought -> Named -> Receiver))
+        * Some<Gathered> {
+            Items -> At(Gathered) -> (
+                * None { None() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Inputs
+                                -> Length
+                                -> Eq(Arity)
+                                -> And(Arrow.Parameters -> Length -> Eq(0)) -> (
+                                * False => Bool { False() }
+                                * True => Bool {
+                                    Sought -> Named -> Generic -> (
+                                        * False => Named { Arrow.Type.Named -> Stem }
+                                        * True => Named { Arrow.Type.Named }
+                                    ) -> Eq(Sought) -> (
+                                        * False => Bool {
+                                            Arrow.Type -> Receives(Sought -> Named -> Receiver)
+                                        }
+                                        * True => Bool { True() }
+                                    ) -> (
+                                        * False { False() }
+                                        * True {
+                                            Arrow.Inputs
+                                                -> Accepts(Gathered(1) * Items * Named * Strict)
+                                        }
+                                    )
+                                }
+                            ) -> (
+                                * False {
+                                    Items
+                                        -> Candidate(
+                                            Arity
+                                            * Catalog
+                                            * Named
+                                            * Seating
+                                                -> Skip(1)
+                                                -> Seating
+                                            * Sought
+                                            * Strict
+                                        )
+                                }
+                                * True {
+                                    Items -> Injects(Named * Sought) -> (
+                                        * False {
+                                            Catalog.Numbering -> At(Gathered) -> (
+                                                * None { None() }
+                                                * Some<Index> { Arrow -> Found(Index) -> Some }
+                                            )
+                                        }
+                                        * True { None() }
+                                    )
+                                }
+                            )
                         }
-                        * True => Bool {
-                            Arrow.Type.Named
-                                -> Eq(Sought)
-                                -> Or(Arrow.Type -> Receives(Sought -> Named -> Receiver))
-                        }
-                    ) -> And(Arrow.Parameters -> Length -> Eq(0)) -> And(Arrow.Inputs -> Length -> Eq(Arity)) -> (
-                        * False => Bool { False() }
-                        * True => Bool {
-                            Arrow.Inputs -> Accepts(Gathered(1) * Items * Named * Strict)
-                        }
-                    ) -> (
-                        * False {
+                        * Import {
                             Items
                                 -> Candidate(
                                     Arity
-                                    * Gathered
-                                        -> Sum(1)
-                                        -> Gathered
-                                    * Arrow.Parameters -> Length -> Eq(0) -> (
-                                        * False => Index { Index }
-                                        * True => Index { Index -> Sum(1) }
-                                    )
+                                    * Catalog
                                     * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
                                     * Sought
                                     * Strict
                                 )
                         }
-                        * True {
-                            Items -> Injects(Named * Sought) -> (
-                                * False { Arrow -> Found(Index) -> Some }
-                                * True { None() }
-                            )
+                        * Signature {
+                            Items
+                                -> Candidate(
+                                    Arity
+                                    * Catalog
+                                    * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
+                                    * Sought
+                                    * Strict
+                                )
+                        }
+                        * Typedef {
+                            Items
+                                -> Candidate(
+                                    Arity
+                                    * Catalog
+                                    * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
+                                    * Sought
+                                    * Strict
+                                )
                         }
                     )
-                }
-                * Import {
-                    Items
-                        -> Candidate(
-                            Arity
-                            * Gathered
-                                -> Sum(1)
-                                -> Gathered
-                            * Index
-                            * Named
-                            * Sought
-                            * Strict
-                        )
-                }
-                * Signature {
-                    Items
-                        -> Candidate(
-                            Arity
-                            * Gathered
-                                -> Sum(1)
-                                -> Gathered
-                            * Index
-                            * Named
-                            * Sought
-                            * Strict
-                        )
-                }
-                * Typedef {
-                    Items
-                        -> Candidate(
-                            Arity
-                            * Gathered
-                                -> Sum(1)
-                                -> Gathered
-                            * Index
-                            * Named
-                            * Sought
-                            * Strict
-                        )
                 }
             )
         }
@@ -1117,6 +1139,7 @@ Body * Scope => Compiled {
                                             Scope.Bindings
                                             * Scope.Items
                                             * Scope.Params
+                                            * Scope.Catalog
                                             * Scope.Shelf
                                             * Scope.Yields
                                         )
@@ -1296,6 +1319,7 @@ Code * Named * Scope * Steps => Compiled {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -1345,8 +1369,7 @@ Operand * Scope => Compiled {
                             Scope.Items
                                 -> Callee(
                                     Arity(1)
-                                    * Gathered(1)
-                                    * Index(51)
+                                    * Scope.Catalog
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
                                 ) -> (
@@ -1412,6 +1435,7 @@ Operand * Scope => Compiled {
                                                     Scope.Bindings
                                                     * Scope.Items
                                                     * Scope.Params
+                                                    * Scope.Catalog
                                                     * Scope.Shelf
                                                     * Scope.Yields
                                                 )
@@ -1526,6 +1550,7 @@ Arms * Code * Named * Scope => Compiled {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -1574,6 +1599,7 @@ Arms * Code * Named * Scope => Compiled {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -1622,6 +1648,7 @@ Arms * Code * Named * Scope => Compiled {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -1676,6 +1703,7 @@ Arms * Code * Named * Scope => Compiled {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -1703,6 +1731,7 @@ Arms * Code * Named * Scope => Compiled {
                                                     Scope.Bindings
                                                     * Scope.Items
                                                     * Scope.Params
+                                                    * Scope.Catalog
                                                     * Scope.Shelf
                                                     * Scope.Yields
                                                 )
@@ -1780,8 +1809,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Length
                                                         -> Sum(1)
                                                         -> Arity
-                                                    * Gathered(1)
-                                                    * Index(51)
+                                                    * Scope.Catalog
                                                     * Named
                                                     * Type.Named -> Sought
                                                 ) -> (
@@ -1869,8 +1897,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> Length
                                                                         -> Sum(1)
                                                                         -> Arity
-                                                                    * Gathered(1)
-                                                                    * Index(51)
+                                                                    * Scope.Catalog
                                                                     * Typedef.Type.Named
                                                                     * Type.Named -> Sought
                                                                 ) -> (
@@ -1905,6 +1932,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                                             Scope.Bindings
                                                                                             * Scope.Items
                                                                                             * Scope.Params
+                                                                                            * Scope.Catalog
                                                                                             * Scope.Shelf
                                                                                             * Scope.Yields
                                                                                         )
@@ -2006,6 +2034,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             Scope.Bindings
                                             * Scope.Items
                                             * Scope.Params
+                                            * Scope.Catalog
                                             * Scope.Shelf
                                             * Scope.Yields
                                         )
@@ -2125,6 +2154,7 @@ Applied * Arguments * Op * Scope => Compiled {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -2302,6 +2332,7 @@ Pieces * Prefix * Scope => Compiled {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -2441,6 +2472,7 @@ Lowered * Scope => Delivered {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -2546,7 +2578,14 @@ Code * Named * Scope => Exiting {
             * Scope.Locals
                 -> Joined(List(127))
                 -> Locals
-                -> Scope(Scope.Bindings * Scope.Items * Scope.Params * Scope.Shelf * Scope.Yields)
+                -> Scope(
+                    Scope.Bindings
+                    * Scope.Items
+                    * Scope.Params
+                    * Scope.Catalog
+                    * Scope.Shelf
+                    * Scope.Yields
+                )
             * Scope.Yields
                 -> String
                 -> Named
@@ -3212,21 +3251,20 @@ Actuals => Members {
         -> Members
 }
 
-Arity * Gathered * Index * Items * Named * Sought => Nearest {
-    Items -> Candidate(Arity * Gathered * Index * Named * Sought * True() -> Strict) -> (
+Arity * Catalog * Items * Named * Sought => Nearest {
+    Items
+        -> Candidate(
+            Arity
+            * Catalog
+            * Named
+            * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+            * Sought
+            * True() -> Strict
+        ) -> (
         * None {
             Items -> Bared(Named) -> Eq("") -> Or(Items -> Injects(Named * Sought)) -> (
                 * False {
-                    Items
-                        -> Nearest(
-                            Arity
-                            * Gathered
-                            * Index
-                            * Items
-                                -> Bared(Named)
-                                -> Named
-                            * Sought
-                        )
+                    Items -> Nearest(Arity * Catalog * Items -> Bared(Named) -> Named * Sought)
                 }
                 * True { None() }
             )
@@ -3249,6 +3287,7 @@ Expr * Scope => Operated {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )
@@ -3395,7 +3434,14 @@ Code * Named * Scope * Steps => Raising {
             * Scope.Locals
                 -> Joined(List(127))
                 -> Locals
-                -> Scope(Scope.Bindings * Scope.Items * Scope.Params * Scope.Shelf * Scope.Yields)
+                -> Scope(
+                    Scope.Bindings
+                    * Scope.Items
+                    * Scope.Params
+                    * Scope.Catalog
+                    * Scope.Shelf
+                    * Scope.Yields
+                )
             * Steps
         ) -> (
         * Failure { Failure -> Compiled }
@@ -3551,6 +3597,7 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -3579,6 +3626,7 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
                                                     Scope.Bindings
                                                     * Scope.Items
                                                     * Scope.Params
+                                                    * Scope.Catalog
                                                     * Scope.Shelf
                                                     * Scope.Yields
                                                 )
@@ -3853,6 +3901,7 @@ Arms * Gathered * Local * Lowerings * Scope * Variants => Switched {
                                                     Scope.Bindings
                                                     * Scope.Items
                                                     * Scope.Params
+                                                    * Scope.Catalog
                                                     * Scope.Shelf
                                                     * Scope.Yields
                                                 )
@@ -4041,6 +4090,7 @@ Arms * Gathered * Scope => Unioned {
                                 -> Joined(Scope.Items -> Valtypes(Arm.Patterns -> Carried -> Named))
                                 -> Locals
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -4057,6 +4107,7 @@ Arms * Gathered * Scope => Unioned {
                                     Scope.Bindings
                                     * Scope.Items
                                     * Scope.Params
+                                    * Scope.Catalog
                                     * Scope.Shelf
                                     * Scope.Yields
                                 )

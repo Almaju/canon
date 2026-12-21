@@ -33,6 +33,10 @@
 //!     `localStorage` holds under the key when it first appears in a
 //!     render (nothing when unset); `data-save="key"` beside
 //!     `data-value="v"` writes it. Neither is persisted in the log.
+//!   - `data-msg-drag="Moved:"` on any element — dragging it (past
+//!     3px) sends, at each move, the prefix + where the element now
+//!     sits in its offset parent, `x,y` in the parent's CSS pixels.
+//!     The click that ends a drag is swallowed.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
 //!     onto the browser history without a reload and sends prefix +
 //!     the path. On boot and on Back/Forward the host sends the same
@@ -311,10 +315,21 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (p) { model = apply(model, message(json ? "nav" : "Nav:", p)); render(); scrollTop(); }
     }
     // A page change should start the reader at the top of the new page;
-    // the render alone leaves the window scrolled where it was.
+    // the render alone leaves the window, and every box that scrolls in
+    // it, where they were. The box holding what was clicked (a sidebar,
+    // say) keeps its place: `held` is that click's ancestors.
+    let held = [];
     function scrollTop() {
       try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
       catch (_) { try { window.scrollTo(0, 0); } catch (_) {} }
+      for (const el of root.querySelectorAll("*")) {
+        if (el.scrollTop && !held.includes(el)) el.scrollTop = 0;
+      }
+      held = [];
+    }
+    function hold(el) {
+      held = [];
+      for (let n = el; n && n !== root; n = n.parentElement) held.push(n);
     }
     function go(page) {
       if (location.hash === '#' + page) renderHash();
@@ -340,7 +355,40 @@ pub const CANON_WEB_JS: &str = r#""use strict";
     }
     window.addEventListener("popstate", () => route());
 
+    // ── Dragging ────────────────────────────────────────────────────
+    // A `data-msg-drag` element follows the pointer: past 3px, each
+    // move sends the prefix + the element's new place in its offset
+    // parent, read in the parent's own pixels when the parent is
+    // scaled. The place is absolute, so the persisted log keeps only
+    // the last message of a drag, as it does for a field's typing.
+    let drag = null, dragged = false;
+    root.addEventListener("pointerdown", (e) => {
+      dragged = false;
+      const t = e.button === 0 && e.target.closest("[data-msg-drag]");
+      if (!t || !root.contains(t) || !t.offsetParent) return;
+      const box = t.getBoundingClientRect(), s = scale(t.offsetParent);
+      drag = { prefix: t.dataset.msgDrag, parent: t.offsetParent, x: e.clientX, y: e.clientY,
+        dx: (e.clientX - box.left) / s, dy: (e.clientY - box.top) / s };
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!drag || !dragged && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 3) return;
+      dragged = true;
+      const p = drag.parent, box = p.getBoundingClientRect(), s = scale(p);
+      const x = Math.round((e.clientX - box.left) / s - p.clientLeft - drag.dx);
+      const y = Math.round((e.clientY - box.top) / s - p.clientTop - drag.dy);
+      send(message(drag.prefix, x + "," + y), true, "\ndrag\n" + drag.prefix);
+    });
+    window.addEventListener("pointerup", () => { drag = null; });
+    function scale(el) {
+      return el.getBoundingClientRect().width / el.offsetWidth || 1;
+    }
+
     root.addEventListener("click", (e) => {
+      if (dragged) {
+        dragged = false;
+        e.preventDefault();
+        return;
+      }
       const ft = e.target.closest("[data-fetch]:not(form)");
       if (ft && root.contains(ft)) {
         e.preventDefault();
@@ -350,6 +398,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const nav = e.target.closest("a[data-nav]");
       if (nav && root.contains(nav)) {
         e.preventDefault();
+        hold(nav);
         history.pushState(null, "", nav.href);
         route(nav);
         scrollTop();
@@ -358,6 +407,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const t = e.target.closest("[data-msg]");
       if (t && root.contains(t)) {
         e.preventDefault();
+        hold(t);
         dispatch(t.dataset.msg);
         return;
       }

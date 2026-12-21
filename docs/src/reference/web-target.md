@@ -66,6 +66,7 @@ attributes:
 | `data-msg="X"` | click | `X` |
 | `data-msg-form="X:"` | form submit | `X:` + first input's value (then clears it) |
 | `data-msg-input="X:"` | input (each keystroke or pick) | `X:` + the control's value; in the persisted log, it replaces the previous message when that one came from the same prefix |
+| `data-msg-drag="X:"` | each pointer move while dragging the element (past 3px) | `X:` + `x,y`, where the element now sits in its offset parent, in that parent's pixels; in the persisted log, it replaces the previous message when that one came from the same prefix, and the click that ends the drag is not sent |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
