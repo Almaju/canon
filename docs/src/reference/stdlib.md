@@ -7,7 +7,7 @@ one of your own types is a compile error.
 
 The toolchain derives part of the prelude from [equations](./prelude-equations.md),
 including [stable sorting](./sorting.md), comparisons, character
-classes and collection traversals.
+classes, byte cursors and collection traversals.
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 

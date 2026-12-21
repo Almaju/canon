@@ -22,7 +22,7 @@ What lives here and what is a package: the prelude holds the language's own type
 
 ## Building the prelude
 
-The toolchain derives comparisons, character classes and collection
+The toolchain derives comparisons, character classes, byte cursors and collection
 traversals from [prelude equations](../../docs/src/reference/prelude-equations.md).
 Run `cargo run -- doc packages/canon` from the repository
 root to see the equations and generated Canon together. The

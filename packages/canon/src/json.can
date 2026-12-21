@@ -1,9 +1,3 @@
-AfterDigits = Int
-
-AfterSign = Int
-
-AfterWs = Int
-
 CheckedTrailing = ParseStep
 
 ClosedOrKey = Json
@@ -78,49 +72,11 @@ ParsedExp = ParseStep
 
 ParsedExpAfter = ParseStep
 
-ParsedFalse = ParseStep
-
 ParsedFrac = ParseStep
 
 ParsedFracExp = ParseStep
 
-Int * String => AfterDigits {
-    String -> ByteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> IsDigit -> (
-                * False { Int }
-                * True { Int -> Sum(1) -> AfterDigits(String) }
-            )
-        }
-    )
-}
-
 ParsedIntPart = ParseStep
-
-Int * String => AfterSign {
-    String -> ByteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> IsSign -> (
-                * False { Int }
-                * True { Int -> Sum(1) }
-            )
-        }
-    )
-}
-
-Int * String => AfterWs {
-    String -> ByteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> IsWs -> (
-                * False { Int }
-                * True { Int -> Sum(1) -> AfterWs(String) }
-            )
-        }
-    )
-}
 
 Json => Result<Bool, MalformedJson> {
     Json -> String -> (
@@ -447,8 +403,6 @@ Int * String => ParsedArray {
         -> ParsedArray
 }
 
-ParsedNull = ParseStep
-
 ParsedNumber = ParseStep
 
 ParsedObject = ParseStep
@@ -462,8 +416,6 @@ ParsedObjectTail = ParseStep
 ParsedString = ParseStep
 
 ParsedStringBody = ParseStep
-
-ParsedTrue = ParseStep
 
 Int * String => ParsedArrayItems {
     String -> ByteAt(Int) -> (
@@ -503,18 +455,6 @@ ParseStep * String => ParsedExpAfter {
     )
 }
 
-Int * String => ParsedFalse {
-    Int -> Sum(4) -> Le(String -> Length) -> (
-        * False { ParseFail("expected false") }
-        * True {
-            String -> Substring(Int -> From * Int -> Sum(4) -> To) -> Eq("false") -> (
-                * False { ParseFail("expected false") }
-                * True { Int -> Sum(5) -> ParsePos }
-            )
-        }
-    )
-}
-
 Int * String => ParsedFrac {
     String -> ByteAt(Int) -> (
         * None { Int -> ParsePos }
@@ -546,18 +486,6 @@ Int * String => ParsedIntPart {
                     )
                 }
                 * True { Int -> Sum(1) -> ParsedFracExp(String) }
-            )
-        }
-    )
-}
-
-Int * String => ParsedNull {
-    Int -> Sum(3) -> Le(String -> Length) -> (
-        * False { ParseFail("expected null") }
-        * True {
-            String -> Substring(Int -> From * Int -> Sum(3) -> To) -> Eq("null") -> (
-                * False { ParseFail("expected null") }
-                * True { Int -> Sum(4) -> ParsePos }
             )
         }
     )
@@ -643,18 +571,6 @@ Int * String => ParsedStringBody {
     )
 }
 
-Int * String => ParsedTrue {
-    Int -> Sum(3) -> Le(String -> Length) -> (
-        * False { ParseFail("expected true") }
-        * True {
-            String -> Substring(Int -> From * Int -> Sum(3) -> To) -> Eq("true") -> (
-                * False { ParseFail("expected true") }
-                * True { Int -> Sum(4) -> ParsePos }
-            )
-        }
-    )
-}
-
 Int * String => ParsedValue {
     Int
         -> AfterWs(String)
@@ -666,24 +582,10 @@ ParsedValue = ParseStep
 
 QuoteChecked = Decoded
 
-RequiredDigits = ParseStep
-
 Int * Json => Result<QuoteChecked, MalformedJson> {
     Json -> ByteAt(Int) -> Required("expected string")? -> Eq(34) -> (
         * False { MalformedJson("expected string") -> Err }
         * True { Int -> Sum(1) -> UnescapedTail(Json * Unescaped("")) }
-    )
-}
-
-Int * String => RequiredDigits {
-    String -> ByteAt(Int) -> (
-        * None { ParseFail("expected digit") }
-        * Some<Byte> {
-            Byte -> IsDigit -> (
-                * False { ParseFail("expected digit") }
-                * True { Int -> Sum(1) -> AfterDigits(String) -> ParsePos }
-            )
-        }
     )
 }
 

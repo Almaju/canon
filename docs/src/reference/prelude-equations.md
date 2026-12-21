@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The experiment covers **50 of 248 constructor declarations**. The
+The experiment covers **59 of 248 constructor declarations**. The
 inventory counts overloads separately, including internal helpers and
 WASI wrappers. It excludes tests, generated WIT bindings, compiler
 intrinsics and helpers introduced by synthesis.
@@ -43,7 +43,8 @@ intrinsics and helpers introduced by synthesis.
 | 7 | Traversals of lists and byte spans |
 | 5 | Structural folds for maps and sets |
 | 1 | [Stable sort](./sorting.md), with its own search and proof rules |
-| 198 | Handwritten Canon |
+| 9 | Byte cursors for JSON and whitespace trimming |
+| 189 | Handwritten Canon |
 
 ## Finite observations
 
@@ -130,14 +131,56 @@ each node contributes 1 and the results combine by addition.
 The traversal order is supplied. The proof assumes the map already
 satisfies its ordering invariant.
 
+## Byte cursors
+
+A scan describes the longest match starting at a one-based byte
+position. `Prefix` reads forward. `Suffix` reads backward, including
+the byte at the cursor. The result points to the first unconsumed
+byte. For example, starting at position 2 in `"x123!"` gives 5.
+
+```text
+Int * String => AfterDigits {
+    Prefix = IsDigit*
+}
+
+Int * String => RequiredDigits {
+    Prefix = IsDigit+
+    Failure = "expected digit"
+}
+```
+
+A star accepts zero or more bytes. A question mark accepts at most
+one, so `IsSign?` consumes just the first sign in `"++"`. At the first
+mismatch or end of input both leave the cursor where it is. Each
+successful step removes one byte from the available span. This also
+derives both ends of whitespace trimming from `Blank*`.
+
+A plus requires a first match. The build finds the unique forward
+star law for the same predicate in the module, independently of the
+constructor name and declaration order. It rejects a missing or
+ambiguous continuation. Failure returns the declared `ParseFail`.
+
+```text
+Int * String => ParsedTrue {
+    Prefix = "true"
+    Failure = "expected true"
+}
+```
+
+A nonempty literal either advances by its full byte length or fails.
+The current fragment accepts printable ASCII without escapes and
+uses the prelude's `Matches`. The cursor rules assume correct byte
+predicates, matching and indexing. They do not verify a complete
+JSON grammar or prove the correctness of the chosen error message.
+
 ## Where the experiment stops
 
-The 198 remaining declarations include 63 in `json.can`, 34 in the
+The 189 remaining declarations include 56 in `json.can`, 34 in the
 floating-point implementation, 18 in map and set updates and queries,
 16 in time modules, 33 in CLI, filesystem, HTTP and WASI modules, and
-34 elsewhere. This is a source inventory, not an impossibility result.
+32 elsewhere. This is a source inventory, not an impossibility result.
 
-A parser needs laws for what it consumes and how failure propagates.
+A complete parser still needs laws for composition and recursive failure.
 A balanced tree update needs a representation invariant. For an HTTP
 request, the result alone cannot distinguish sending once from sending
 twice. Giving each of these a dedicated generator would defeat the

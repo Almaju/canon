@@ -129,6 +129,120 @@ Stdout => Run {{
 }
 
 #[test]
+fn scans_need_progress_and_an_unambiguous_continuation() {
+    let spec = include_str!("../packages/canon/src/prefixes.eq");
+    for bad in [
+        spec.replace("IsDigit*", "IsDigit?"),
+        spec.replace("IsDigit*", "IsWs*"),
+        spec.replace("IsSign?", "IsSign+"),
+        spec.replace("IsWs*", "*"),
+        spec.replace("IsDigit+", "IsDigit**"),
+        spec.replace("\"true\"", "\"\""),
+        spec.replace("\"true\"", "\"a\\nb\""),
+        spec.replace("    Failure = \"expected null\"\n", ""),
+        spec.replace("AfterDigits = Int", "AfterDigits = ParseStep"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn scans_follow_the_laws_at_every_byte_boundary() {
+    let spec = r#"Backwards = Int
+
+Many = Int
+
+Mark = Bool
+
+MaybeMark = Int
+
+Nonempty = ParseStep
+
+Token = ParseStep
+
+Position * String => Backwards {
+    Suffix = Mark*
+}
+
+Int => Mark {
+    True = 97
+}
+
+Int * String => MaybeMark {
+    Prefix = Mark?
+}
+
+Int * String => Nonempty {
+    Prefix = Mark+
+    Failure = "missing mark"
+}
+
+Int * String => Many {
+    Prefix = Mark*
+}
+
+Int * String => Token {
+    Prefix = "ab"
+    Failure = "missing token"
+}"#;
+    let mut program = derive(spec).unwrap();
+    program.push_str(
+        r#"
+Report = String
+
+ParseStep => Report {
+    ParseStep -> (
+        * ParseFail { ParseFail.String }
+        * ParsePos { ParsePos.Int -> String }
+    )
+}
+
+Stdout => Run {
+"#,
+    );
+    let mut expected = String::new();
+    for s in ["", "a", "b", "aaab", "aaba", "éab"] {
+        for i in 0..=s.len() {
+            let at = i + 1;
+            let tail = &s.as_bytes()[i..];
+            let n = tail.iter().take_while(|&&b| b == b'a').count();
+            let back = s.as_bytes()[..i]
+                .iter()
+                .rev()
+                .take_while(|&&b| b == b'a')
+                .count();
+            program.push_str(&format!(
+                r#"
+    Position({i}) -> Backwards("{s}") -> Print(Stdout)
+    {at} -> Many("{s}") -> Print(Stdout)
+    {at} -> MaybeMark("{s}") -> Print(Stdout)
+    {at} -> Nonempty("{s}") -> Report -> Print(Stdout)
+    {at} -> Token("{s}") -> Report -> Print(Stdout)
+"#
+            ));
+            let required = if n == 0 {
+                "missing mark".into()
+            } else {
+                (at + n).to_string()
+            };
+            let token = if tail.starts_with(b"ab") {
+                (at + 2).to_string()
+            } else {
+                "missing token".into()
+            };
+            expected.push_str(&format!(
+                "{}\n{}\n{}\n{required}\n{token}\n",
+                i - back,
+                at + n,
+                at + n.min(1)
+            ));
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("scans", &program, &expected);
+}
+
+#[test]
 fn the_name_cannot_supply_a_missing_law() {
     for (line, expected) in [("Ascending", "missing direction"), ("Ties", "missing Ties")] {
         let spec = SORT

@@ -414,6 +414,8 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
     for (page, law, unrelated) in [
         ("Keys", "F([Node]) = [Node.Key]", "F([Node]) = [Node.Value]"),
         ("IsHex", "65..70", "69 + 101"),
+        ("RequiredDigits", "Prefix = IsDigit+", "Prefix = IsDigit*"),
+        ("TrimmedTo", "Suffix = Blank*", "Prefix = Blank*"),
         (
             "Filter",
             "F([T]) = [T | T -&gt; Filter]",

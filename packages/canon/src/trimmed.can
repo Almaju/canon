@@ -1,9 +1,5 @@
 Trimmed = String
 
-TrimmedFrom = Int
-
-TrimmedTo = Int
-
 String => Trimmed {
     Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (
         * False {
@@ -20,29 +16,5 @@ String => Trimmed {
                 )
         }
         * True { "" }
-    )
-}
-
-Position * String => TrimmedFrom {
-    String -> ByteAt(Position) -> (
-        * None { Position -> TrimmedFrom }
-        * Some<Byte> {
-            Byte -> Blank -> (
-                * False { Position -> TrimmedFrom }
-                * True { Position -> Sum(1) -> Position -> TrimmedFrom(String) }
-            )
-        }
-    )
-}
-
-Position * String => TrimmedTo {
-    String -> ByteAt(Position) -> (
-        * None { Position -> TrimmedTo }
-        * Some<Byte> {
-            Byte -> Blank -> (
-                * False { Position -> TrimmedTo }
-                * True { Position -> Difference(1) -> Position -> TrimmedTo(String) }
-            )
-        }
     )
 }
