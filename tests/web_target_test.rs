@@ -524,6 +524,50 @@ fn web_page_change_scrolls_back_to_the_top() {
     assert_eq!(answer, "Nav:b|40|0");
 }
 
+const ESCAPE_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div><p data-msg-escape="Outer">{Model}</p><p data-msg-escape="Inner">open</p></div>
+}
+
+Unit => Init {
+    Model("a")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// Escape sends the last `data-msg-escape` of the render: the overlay
+/// opened last closes first.
+const ESCAPE_PAGE: &str = r#"<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  await canonWebStart("/app.wasm", app);
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await settle();
+  const before = app.querySelector("p").textContent;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await settle();
+  document.getElementById("out").textContent = [before, app.querySelector("p").textContent].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_escape_sends_the_last_data_msg_escape() {
+    let Some(answer) = in_browser("escape", ESCAPE_SRC, ESCAPE_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "a|Inner");
+}
+
 const EVERY_SRC: &str = r#"Init = Model
 
 Model = String

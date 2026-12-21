@@ -39,6 +39,8 @@
 //!     The click that ends a drag is swallowed.
 //!   - `data-msg-drop="Wired"` on any element — a drag released over
 //!     it sends the string.
+//!   - `data-msg-escape="Close"` on any element — pressing Escape
+//!     sends the string; with several in the render, the last one's.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
 //!     onto the browser history without a reload and sends prefix +
 //!     the path. On boot and on Back/Forward the host sends the same
@@ -445,6 +447,13 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const input = form.querySelector("input, textarea, select");
       send(message(form.dataset.msgForm, input ? input.value : ""));
       if (input) input.value = "";
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const all = root.querySelectorAll("[data-msg-escape]");
+      if (!all.length) return;
+      e.preventDefault();
+      dispatch(all[all.length - 1].dataset.msgEscape);
     });
     root.addEventListener("input", (e) => {
       const t = e.target;
