@@ -68,6 +68,7 @@ attributes:
 | `data-msg-input="X:"` | input (each keystroke or pick) | `X:` + the control's value; in the persisted log, it replaces the previous message when that one came from the same prefix |
 | `data-msg-drag="X:"` | each pointer move while dragging the element (past 3px) | `X:` + `x,y`, where the element now sits in its offset parent, in that parent's pixels; in the persisted log, it replaces the previous message when that one came from the same prefix, and the click that ends the drag is not sent |
 | `data-msg-drop="X"` | a `data-msg-drag` drag released over the element or inside it | `X` |
+| `data-msg-frame="X"` | every animation frame while the element is in the render | `X` + the frame as JSON, `{"elapsed":16,"held":["ArrowLeft"]}`: milliseconds since the previous frame and the keys held (`KeyboardEvent.code`); not persisted |
 | `data-msg-escape="X"` | Escape pressed anywhere; with several in the render, the last one | `X` |
 | `data-fetch="URL"` + `data-fetch-msg="X:"` | click | `X:` + the fetched response body -- the host-mediated effect that lets a pure app talk to a backend |
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
@@ -85,6 +86,16 @@ the persisted log -- the next boot loads afresh. `data-saved` and
 value under `data-save` writes it each time it changes, and the
 `browser` package spells both (`Key("theme") -> Saved -> Load(Msg("theme"))`,
 `Key("theme") -> Save(Value(…)) -> Load`).
+
+A `data-msg-frame` element is what makes a game: the model advances
+by `elapsed` each frame, reading the keys from `held`, and the view
+draws it (SVG works as any other markup). With typed messages, the
+prefix `frame` delivers each one as a `Frame = Elapsed * Held` variant
+of your union; the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
+and `Stage`, an SVG drawing that asks for frames. While the element
+is in the render, a held key's default action (the arrows and space
+scroll the page) is the game's, and time spent in a hidden tab is not
+counted in the next frame.
 
 A `data-nav` link pushes its `href` onto the browser history. On boot
 and on Back/Forward the host sends the current path (and query) with
