@@ -1,21 +1,8 @@
-CalleesReadCallIndices = TestResult
-
-Unit => CalleesReadCallIndices {
-    List(8 * 0 * 16 * 29 * 18 * 200 * 1 * 11)
-        -> Code
-        -> Callees
-        -> Folded("" * (Int * String) => String { `{String},{Int -> String}` })
-        -> Eq(",29,200")
-        -> TestResult
-}
-
-CalleesSkipStoreOffsets = TestResult
-
-Unit => CalleesSkipStoreOffsets {
-    List(8 * 0 * 55 * 3 * 16 * 32 * 5 * 11)
-        -> Code
-        -> Callees
-        -> Length
-        -> Eq(0)
-        -> TestResult
-}
+List(8 * 0 * 16 * 29 * 18 * 200 * 1 * 11)
+    -> Code
+    -> Callees
+    -> Folded("" * (Int * String) => String { `{String},{Int -> String}` }) = ",29,200"
+List(8 * 0 * 55 * 3 * 16 * 32 * 5 * 11)
+    -> Code
+    -> Callees
+    -> Length = 0

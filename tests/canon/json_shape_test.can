@@ -16,8 +16,6 @@ JsonKeyNamesAKeyBothWays = TestResult
 
 KeysAreTheFieldTypesInSnakeCase = TestResult
 
-ListOfStringsWritesQuoted = TestResult
-
 MissingKeyIsAnError = TestResult
 
 Name = String
@@ -78,14 +76,6 @@ Unit => KeysAreTheFieldTypesInSnakeCase {
 }
 
 Role = Owner + Viewer
-
-Unit => ListOfStringsWritesQuoted {
-    List(Name("a") * Name("b"))
-        -> Names
-        -> Encoded
-        -> Eq("[\"a\",\"b\"]")
-        -> TestResult
-}
 
 Unit => MissingKeyIsAnError {
     {"age":7,"role":"viewer","user":"Bo"} -> Person -> (
@@ -150,3 +140,7 @@ Unit => WrittenJsonReadsBack {
         -> Eq("Bo")
         -> TestResult
 }
+
+List(Name("a") * Name("b"))
+    -> Names
+    -> Encoded = "[\"a\",\"b\"]"

@@ -38,6 +38,9 @@ struct Lifted {
 }
 
 struct Specializer {
+    /// The WASI capabilities: a lambda reads one where it stands, as the
+    /// entry does, without capturing it.
+    capabilities: HashSet<String>,
     /// Function types by name → their canonical spelling.
     function_types: HashMap<String, String>,
     /// Newtypes of a named type → that type, erased from signatures.
@@ -149,6 +152,15 @@ fn input_types(f: &FunctionDef) -> Vec<String> {
         .collect()
 }
 
+/// A call's arguments, one per input: `Retried(MonotonicClock * (Unit)
+/// => … { … })` hands its lambda inside the product.
+fn spread(args: &mut [Expr]) -> Vec<&mut Expr> {
+    match args {
+        [Expr::ProductValue { fields, .. }] => fields.iter_mut().collect(),
+        _ => args.iter_mut().collect(),
+    }
+}
+
 /// Rewrites the module so no function type reaches codegen.
 pub fn lambdas(module: &Module) -> Module {
     let aliases: HashMap<String, TypeExpr> = module
@@ -201,6 +213,7 @@ pub fn lambdas(module: &Module) -> Module {
             .any(|n| function_types.contains_key(n))
     };
     let mut s = Specializer {
+        capabilities: crate::checker::capabilities(&module.items),
         takers: module
             .items
             .iter()
@@ -290,7 +303,7 @@ impl Specializer {
                 }
                 let target = method.name.clone();
                 let mut inputs: Vec<&mut Expr> = vec![receiver.as_mut()];
-                inputs.extend(args.iter_mut());
+                inputs.extend(spread(args));
                 match self.call(&target, inputs) {
                     // A command whose message is the lambda: the call
                     // pipes into the lambda's own type.
@@ -311,7 +324,7 @@ impl Specializer {
                     self.expr(a, renamed);
                 }
                 let target = name.name.clone();
-                if let Some(Reached::Built(built)) = self.call(&target, args.iter_mut().collect()) {
+                if let Some(Reached::Built(built)) = self.call(&target, spread(args)) {
                     name.name = built;
                 }
             }
@@ -470,6 +483,7 @@ impl Specializer {
         let name = marker(n);
         let mut bound: HashSet<String> = params.iter().filter_map(|p| type_name(&p.ty)).collect();
         bound.insert("Unit".to_string());
+        bound.extend(self.capabilities.iter().cloned());
         let mut captured: Vec<String> = Vec::new();
         free_names(&body, &mut bound, &mut captured);
         // The lambda's result, as a newtype of its own: the constructor

@@ -1,0 +1,45 @@
+Attempt = (Unit) => Result<Int, String>
+
+Attempted = Int
+
+Factor = Int
+
+Started = Mark
+
+Attempt * Factor * MonotonicClock => Result<Attempted, String> {
+    MonotonicClock -> Slept(1)
+    Unit -> Attempt -> (
+        * Err<String> { String -> Err }
+        * Ok<Int> { Int -> Product(Factor) -> Attempted -> Ok }
+    )
+}
+
+MonotonicClock * Stdout => Run {
+    Factor(3) -> Attempted(MonotonicClock * (Unit) => Result<Int, String> { Ok(7) }) -> (
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<Attempted> => Unit { Attempted -> String -> Print(Stdout) }
+    )
+    MonotonicClock
+        -> Mark
+        -> Started
+        -> Waited(MonotonicClock * Stdout)
+    Ok()
+}
+
+MonotonicClock * Started * Stdout => Waited {
+    Factor(4)
+        -> Attempted(
+            MonotonicClock
+            * (Unit) => Result<Int, String> {
+                MonotonicClock -> Mark -> Difference(Started) -> Ge(0) -> (
+                    * False { Err("before it started") }
+                    * True { Ok(5) }
+                )
+            }
+        ) -> (
+        * Err<String> { String -> Print(Stdout) }
+        * Ok<Attempted> { Attempted -> String -> Print(Stdout) }
+    )
+}
+
+Waited = Unit

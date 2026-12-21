@@ -250,7 +250,8 @@ impl Parser {
 
     /// An equation starts with a value: a literal, or a call
     /// (`Uppercase("GoodBye") = "GOODBYE"`). A declaration starts with a
-    /// type name followed by anything but `(`.
+    /// type name followed by anything but `(`, its type parameters
+    /// included (`Box<T> = T`).
     fn at_equation(&self) -> bool {
         match self.peek().kind {
             TokenKind::IntLit
@@ -258,11 +259,27 @@ impl Parser {
             | TokenKind::StringLit
             | TokenKind::FmtText
             | TokenKind::FmtEnd
-            | TokenKind::Minus => true,
-            TokenKind::Ident => self
-                .tokens
-                .get(self.pos + 1)
-                .is_some_and(|t| t.kind == TokenKind::LParen),
+            | TokenKind::Minus
+            | TokenKind::LBracket
+            | TokenKind::LBrace => true,
+            TokenKind::Ident => {
+                // Past the type arguments of a generic call
+                // (`Map<String, Int>() -> …`), the call's parenthesis.
+                let mut at = self.pos + 1;
+                let mut depth = 0;
+                while let Some(token) = self.tokens.get(at) {
+                    match token.kind {
+                        TokenKind::Lt => depth += 1,
+                        TokenKind::Gt => depth -= 1,
+                        _ if depth == 0 => break,
+                        _ => {}
+                    }
+                    at += 1;
+                }
+                self.tokens
+                    .get(at)
+                    .is_some_and(|t| t.kind == TokenKind::LParen)
+            }
             _ => false,
         }
     }

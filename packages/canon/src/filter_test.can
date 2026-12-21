@@ -1,13 +1,3 @@
-FilterKeepsWhatTheLambdaAccepts = TestResult
-
-Unit => FilterKeepsWhatTheLambdaAccepts {
-    List(1 * 5 * 3 * 8)
-        -> Filter((Int) => Bool { Int -> Gt(2) })
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Eq("5 3 8 ")
-        -> TestResult
-}
-
 FilterReadsTheValuesAroundIt = TestResult
 
 Limit = Int
@@ -23,3 +13,7 @@ Limit => FilterReadsTheValuesAroundIt {
         -> Eq("1 3 ")
         -> TestResult
 }
+
+List(1 * 5 * 3 * 8)
+    -> Filter((Int) => Bool { Int -> Gt(2) })
+    -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "5 3 8 "

@@ -249,17 +249,21 @@ fn tests_render_as_examples_on_the_types_they_name() {
     );
 
     // A test belongs to the type its name starts with, not to every type
-    // it passes through: the Map tests compare via `-> Json`.
+    // it passes through: `MapValuePresent` reads a `Some<Value>`.
     let out = tmpdir("examples_prelude");
     let prelude = api();
     doc::render(&prelude, &out).expect("render");
     let map = fs::read_to_string(out.join("type/Map.html")).expect("Map page");
-    assert!(map.contains("Map keys sorted"), "Map's own test is missing");
-    let json = fs::read_to_string(out.join("type/Json.html")).expect("Json page");
     assert!(
-        !json.contains("Map keys sorted"),
-        "a Map test landed on the Json page"
+        map.contains("Map value present"),
+        "Map's own test is missing"
     );
+    let value = fs::read_to_string(out.join("type/Value.html")).expect("Value page");
+    assert!(
+        !value.contains("Map value present"),
+        "a Map test landed on the Value page"
+    );
+    let json = fs::read_to_string(out.join("type/Json.html")).expect("Json page");
     assert!(
         json.contains("Json accepts array"),
         "Json's own test is missing"
@@ -347,7 +351,7 @@ fn the_reference_explains_with_code() {
     let lowercased =
         fs::read_to_string(prelude_out.join("type/Lowercased.html")).expect("Lowercased page");
     assert!(
-        lowercased.contains("(&quot;GoodBye&quot;)\n    = &quot;goodbye&quot;</code>"),
+        lowercased.contains("(&quot;GoodBye&quot;) = &quot;goodbye&quot;</code>"),
         "a test does not read as an equation:\n{lowercased}"
     );
     assert!(

@@ -1,48 +1,13 @@
-FilterKeepsMatching = TestResult
-
-Unit => FilterKeepsMatching {
-    List(1 * 2 * 3 * 4)
-        -> Filter((Int) => Bool { Int -> Le(2) })
-        -> Length
-        -> Eq(2)
-        -> TestResult
-}
-
-ListConstructionCountsElements = TestResult
-
-Unit => ListConstructionCountsElements {
-    List(1 * 2 * 3)
-        -> Length
-        -> Eq(3)
-        -> TestResult
-}
-
-ListOfAListPreservesLength = TestResult
-
-Unit => ListOfAListPreservesLength {
-    List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Eq(3)
-        -> TestResult
-}
-
-TakeClampsPastEnd = TestResult
-
-Unit => TakeClampsPastEnd {
-    List(1 * 2 * 3)
-        -> Take(9)
-        -> Length
-        -> Eq(3)
-        -> TestResult
-}
-
-TakeTruncatesPrefix = TestResult
-
-Unit => TakeTruncatesPrefix {
-    List(1 * 2 * 3)
-        -> Take(2)
-        -> Length
-        -> Eq(2)
-        -> TestResult
-}
+List(1 * 2 * 3 * 4)
+    -> Filter((Int) => Bool { Int -> Le(2) })
+    -> Length = 2
+List(1 * 2 * 3)
+    -> List((Int) => Int { Int -> Product(2) })
+    -> Length = 3
+List(1 * 2 * 3)
+    -> Take(2)
+    -> Length = 2
+List(1 * 2 * 3)
+    -> Take(9)
+    -> Length = 3
+List(1 * 2 * 3) -> Length = 3

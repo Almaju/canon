@@ -1,23 +1,6 @@
-FamilyPicksTheMemberTheFirstInputSelects = TestResult
-
-FamilyRepetitionMemberStillReachable = TestResult
-
 Marks = List<String>
 
 Matched = Bool
-
-Unit => FamilyPicksTheMemberTheFirstInputSelects {
-    List("a")
-        -> Marks
-        -> Matched("b")
-        -> TestResult
-}
-
-Unit => FamilyRepetitionMemberStillReachable {
-    "a"
-        -> Matched("a")
-        -> TestResult
-}
 
 Marks * String => Matched {
     Marks
@@ -28,3 +11,8 @@ Marks * String => Matched {
 String^2 => Matched {
     String.1 -> Eq(String.2)
 }
+
+"a" -> Matched("a") = True()
+List("a")
+    -> Marks
+    -> Matched("b") = True()
