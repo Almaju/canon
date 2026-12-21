@@ -88,7 +88,9 @@ components are passed as a product value:
 
 ```canon,run
 Stdout => Run {
-    "canon" -> Substring(From(2) * To(4)) -> Print(Stdout)
+    "canon"
+        -> Substring(From(2) * To(4))
+        -> Print(Stdout)
     Ok()
 }
 ```
