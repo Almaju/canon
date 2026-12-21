@@ -2,6 +2,8 @@ Catalog = Numbering * Roster
 
 Cataloged = Catalog
 
+Enrolled = Roster
+
 Filed = Roster
 
 Folio = Key * Left * Right * Seats
@@ -11,6 +13,8 @@ Key = String
 Left = Roster
 
 Numbering = List<Index>
+
+Rank = Int
 
 Right = Roster
 
@@ -90,15 +94,38 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                                 -> Sum(1)
                                 -> Gathered
                             * Index
-                            * Roster
-                                -> Filed(Gathered * Typedef.Type.Named -> Stem -> Key)
-                                -> Roster
+                            * Typedef.Shape -> (
+                                * Factors => Roster {
+                                    Roster
+                                        -> Filed(Gathered * Typedef.Type.Named -> Stem -> Key)
+                                        -> Roster
+                                }
+                                * Variants => Roster {
+                                    Roster
+                                        -> Filed(Gathered * Typedef.Type.Named -> Stem -> Key)
+                                        -> Roster
+                                        -> Enrolled(Gathered * Rank(1) * Variants)
+                                        -> Roster
+                                }
+                            )
                             * Numbering
                                 -> Append(Index)
                                 -> Numbering
                         )
                 }
             )
+        }
+    )
+}
+
+Gathered * Rank * Roster * Variants => Enrolled {
+    Variants -> At(Rank) -> (
+        * None { Roster }
+        * Some<Type> {
+            Roster
+                -> Filed(Gathered * Type.Named -> Stem -> Key)
+                -> Roster
+                -> Enrolled(Gathered * Rank -> Sum(1) -> Rank * Variants)
         }
     )
 }
