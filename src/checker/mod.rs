@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 pub mod auto_await;
 pub mod try_plan;
 
-const BUILTIN_TYPES: &[&str] = &[
+pub(crate) const BUILTIN_TYPES: &[&str] = &[
     "Bool", "False", "Float",
     // Opaque, non-copyable, non-printable primitive that backs every WIT
     // `resource` type. Generated `canon/wasi/...` bindings declare each
@@ -1780,8 +1780,33 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             // A command is selected by its message, whichever side of
             // the receiver the alphabet puts it: `Map * Insert => Map`
             // and `Map * Remove => Map` are two members, not a collision.
+            // A generic member over containers is told apart by all its
+            // inputs: expansion gives each instance a type of its own.
+            let over_containers = !func.generic_params.is_empty()
+                && func.params.iter().any(|p| {
+                    let ty = match &p.ty {
+                        TypeExpr::Repeat { ty, .. } => ty,
+                        ty => ty,
+                    };
+                    let fields: Vec<&TypeExpr> = match ty {
+                        TypeExpr::Product { fields, .. } => fields.iter().collect(),
+                        ty => vec![ty],
+                    };
+                    fields.iter().any(|f| {
+                        matches!(f, TypeExpr::Named { name, generics, .. }
+                            if !generics.is_empty()
+                                && matches!(name.as_str(), "Future" | "List" | "Option" | "Result" | "Stream"))
+                    })
+                });
             let first_component = match crate::ast::message_shape(func) {
                 Some((_, message)) => Some(message),
+                None if over_containers => Some(
+                    func.params
+                        .iter()
+                        .map(|p| crate::ast::type_expr_canonical(&p.ty))
+                        .collect::<Vec<_>>()
+                        .join(" * "),
+                ),
                 // An applied input is its whole application: members over
                 // `Compared<Option<T>>` and `Compared<Result<T, E>>` take
                 // different values.

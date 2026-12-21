@@ -2995,8 +2995,43 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     // same body in two modules of a package is one type — with every
     // module that declares it.
     let mut declared: HashMap<String, Vec<(Vec<Home>, String)>> = HashMap::new();
+    let defined: HashSet<(&Origin, &str)> = items
+        .iter()
+        .zip(&homes)
+        .filter_map(|(item, home)| match item {
+            Item::TypeDef(td) => Some((&home.origin, td.name.name.as_str())),
+            Item::Function(_) => None,
+        })
+        .collect();
+    // A union's payload-less variant that names no declared type (`Empty`
+    // in `Map<K, V> = Empty + Node<K, V>`) is declared by that union: a
+    // program's own `Empty` is another type. A local union's variant may
+    // name any package's type; a package's, its own or the prelude's.
+    let names_a_type = |origin: &Origin, name: &str| {
+        crate::checker::BUILTIN_TYPES.contains(&name)
+            || defined.contains(&(origin, name))
+            || defined.contains(&(&Origin::Bundled(PRELUDE), name))
+            || (*origin == Origin::Local && defined.iter().any(|(_, n)| *n == name))
+    };
     for (item, home) in items.iter().zip(&homes) {
         if let Item::TypeDef(td) = item {
+            if let TypeExpr::Union { variants, .. } = &td.body {
+                for v in variants {
+                    if let TypeExpr::Named { name, generics, .. } = v {
+                        if generics.is_empty() && !names_a_type(&home.origin, name) {
+                            let entry = declared.entry(name.clone()).or_default();
+                            match entry
+                                .iter_mut()
+                                .find(|(hs, b)| hs[0].origin == home.origin && b == "Unit")
+                            {
+                                Some((hs, _)) if hs.contains(home) => {}
+                                Some((hs, _)) => hs.push(home.clone()),
+                                None => entry.push((vec![home.clone()], "Unit".to_string())),
+                            }
+                        }
+                    }
+                }
+            }
             let body = crate::ast::type_def_canonical(td);
             let entry = declared.entry(td.name.name.clone()).or_default();
             match entry
@@ -3163,7 +3198,11 @@ fn rename_expr(expr: &mut Expr, map: &HashMap<String, String>) {
             ..
         } => {
             rename_expr(receiver, map);
-            rename(method);
+            // A builtin's spelling (`-> Length` on a string) names no
+            // declaration, whichever module also declares the name.
+            if !crate::ast::is_builtin_pipe_vocabulary(&method.name) {
+                rename(method);
+            }
             for t in type_args {
                 rename_ty(t, map);
             }

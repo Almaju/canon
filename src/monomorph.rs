@@ -834,6 +834,7 @@ impl Expander {
                 }
             }
             TypeExpr::Product { fields, .. } => fields.iter().for_each(|f| self.bind_local(f)),
+            TypeExpr::Repeat { ty, .. } => self.bind_local(ty),
             _ => {}
         }
     }
@@ -1211,11 +1212,18 @@ impl Expander {
             TypeExpr::Product { fields, .. } => fields.iter().collect(),
             ty => vec![ty],
         });
-        let mut any = false;
-        for ty in inputs {
-            any |= container(ty);
+        let inputs: Vec<&TypeExpr> = inputs.collect();
+        if !inputs.iter().any(|ty| container(ty)) {
+            return None;
         }
-        any.then(|| mangle(name, args))
+        // Named by its inputs: two members of one family instantiated at
+        // the same arguments stay apart.
+        let binding = make_binding(&schema.generic_params, args);
+        let inputs: Vec<TypeExpr> = inputs
+            .into_iter()
+            .map(|ty| self.structured(&substitute(ty, &binding)))
+            .collect();
+        Some(mangle(name, &inputs))
     }
 
     /// One concrete copy of a family member. A `Self`-normalized
@@ -1431,6 +1439,10 @@ impl Expander {
                 receiver, field, ..
             } => {
                 let recv = self.static_type(receiver)?;
+                // A repetition's component is its element (`Option.2`).
+                if field.name.bytes().all(|b| b.is_ascii_digit()) {
+                    return Some(recv);
+                }
                 // A newtype's one component is named by its base
                 // (`Entity.Int` on `Entity = Int`).
                 if let Some(base) = self.unalias(&recv) {
@@ -1645,6 +1657,19 @@ impl Expander {
         values: &[TypeExpr],
         every: bool,
     ) -> Option<Vec<TypeExpr>> {
+        self.bind_values(params, patterns, values, every, false)
+    }
+
+    /// `bind_from`, `exact` taking each value only as the type it is: a
+    /// bare parameter still takes anything.
+    fn bind_values(
+        &self,
+        params: &[String],
+        patterns: &[TypeExpr],
+        values: &[TypeExpr],
+        every: bool,
+        exact: bool,
+    ) -> Option<Vec<TypeExpr>> {
         let mut binding = HashMap::new();
         let mut used = vec![false; patterns.len()];
         let mut landed = vec![false; values.len()];
@@ -1659,7 +1684,13 @@ impl Expander {
                     if used[i] || (bare && !loose) {
                         continue;
                     }
-                    if self.unify(pattern, value, params, &mut binding, loose) {
+                    if self.unify(
+                        pattern,
+                        value,
+                        params,
+                        &mut binding,
+                        loose && (bare || !exact),
+                    ) {
                         used[i] = true;
                         landed[v] = true;
                         break;
@@ -1687,7 +1718,12 @@ impl Expander {
         unwraps: usize,
     ) -> Option<(String, TypeExpr)> {
         let members = self.func_schemas.get(name)?.clone();
-        for (index, schema) in members.iter().enumerate() {
+        // A member every value fits exactly wins over one they reach
+        // loosely (`List<E> * Result<T, E>` over `List<T>^2`).
+        let candidates = [true, false]
+            .into_iter()
+            .flat_map(|exact| members.iter().enumerate().map(move |m| (exact, m)));
+        for (exact, (index, schema)) in candidates {
             let params: Vec<String> = schema
                 .generic_params
                 .iter()
@@ -1702,7 +1738,7 @@ impl Expander {
                     ty => vec![ty.clone()],
                 })
                 .collect();
-            let Some(args) = self.bind_from(&params, &patterns, values, true) else {
+            let Some(args) = self.bind_values(&params, &patterns, values, true, exact) else {
                 continue;
             };
             let result = substitute(
