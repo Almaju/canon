@@ -3548,7 +3548,13 @@ Arity * Catalog * Handed * Items * Named * Sought => Nearest {
 }
 
 Expr * Scope => Operated {
-    Expr -> Sleepers -> Length -> Eq(2) -> (
+    Expr
+        -> Dozing
+        -> Operated(Expr * Scope)
+}
+
+Dozing * Expr * Scope => Operated {
+    Dozing.Operand -> Expr(Dozing.Steps) -> Sleepers -> Length -> Eq(2) -> (
         * False {
             Expr.Operand -> Compiled(Scope) -> (
                 * Failure { Failure -> Compiled }
@@ -3570,7 +3576,7 @@ Expr * Scope => Operated {
                 }
             )
         }
-        * True { Expr -> Juggled(Scope) }
+        * True { Dozing.Operand -> Expr(Dozing.Steps) -> Juggled(Scope) }
     )
 }
 

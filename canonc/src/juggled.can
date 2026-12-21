@@ -1,3 +1,5 @@
+Dozing = Operand * Steps
+
 Juggled = Compiled
 
 Juggling = Code
@@ -11,6 +13,39 @@ Sleeper = Arguments
 Sleepers = Arguments
 
 Slumber = Arguments
+
+Expr => Dozing {
+    Expr.Operand -> (
+        * Array { Expr.Operand -> Dozing(Expr.Steps) }
+        * Arrow { Expr.Operand -> Dozing(Expr.Steps) }
+        * Call { Expr.Operand -> Dozing(Expr.Steps) }
+        * Decimal { Expr.Operand -> Dozing(Expr.Steps) }
+        * Markup { Expr.Operand -> Dozing(Expr.Steps) }
+        * Number { Expr.Operand -> Dozing(Expr.Steps) }
+        * Object { Expr.Operand -> Dozing(Expr.Steps) }
+        * Quoted { Expr.Operand -> Dozing(Expr.Steps) }
+        * Template { Expr.Operand -> Dozing(Expr.Steps) }
+        * Word {
+            Expr.Steps -> First -> (
+                * None { Expr.Operand -> Dozing(Expr.Steps) }
+                * Some<Step> {
+                    Step -> (
+                        * Call {
+                            Call.Type.Named -> Eq("Slept") -> (
+                                * False { Expr.Operand -> Dozing(Expr.Steps) }
+                                * True { Call -> Operand -> Dozing(Expr.Steps -> Skip(1) -> Steps) }
+                            )
+                        }
+                        * Field { Expr.Operand -> Dozing(Expr.Steps) }
+                        * Match { Expr.Operand -> Dozing(Expr.Steps) }
+                        * Method { Expr.Operand -> Dozing(Expr.Steps) }
+                        * Try { Expr.Operand -> Dozing(Expr.Steps) }
+                    )
+                }
+            )
+        }
+    )
+}
 
 Expr * Scope => Juggled {
     List() -> Applied -> Compiled(Expr -> Sleepers * List() -> Code -> Op(Named("Int")) * Scope) -> (
@@ -180,12 +215,7 @@ Step => Sleeper {
                 * True {
                     Call.Arguments -> First -> (
                         * None { List() }
-                        * Some<Expr> {
-                            Expr.Steps -> Length -> Eq(0) -> (
-                                * False { List() }
-                                * True { Expr.Operand -> Slumber }
-                            )
-                        }
+                        * Some<Expr> { Expr -> Dozing -> Slumber }
                     )
                 }
             )
@@ -225,5 +255,12 @@ Operand => Slumber {
         * Quoted { List() }
         * Template { List() }
         * Word { List() }
+    )
+}
+
+Dozing => Slumber {
+    Dozing.Steps -> Length -> Eq(0) -> (
+        * False { List() }
+        * True { Dozing.Operand -> Slumber }
     )
 }
