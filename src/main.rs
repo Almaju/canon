@@ -1,4 +1,4 @@
-use canon::ast::{is_test_constructor, is_test_newtype, resolve_new_syntax, Item};
+use canon::ast::{is_test_constructor, is_test_newtype, resolve_new_syntax, Expr, Item};
 use canon::checker;
 use canon::codegen;
 use canon::error::CanonError;
@@ -1656,10 +1656,28 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         })
         .collect();
 
-    if tests.is_empty() {
+    // Each equation is numbered (`=1`, `=2`, …) so the harness can call
+    // it, and labelled with what it says.
+    let mut equations: Vec<String> = Vec::new();
+    for item in &mut loaded.module.items[loaded.entry_items_start..] {
+        let Item::Function(f) = item else { continue };
+        if f.sides().is_none() {
+            continue;
+        }
+        let Some(text) = loaded.texts.get(&f.span.file) else {
+            continue;
+        };
+        equations.push(format!(
+            "{} = {}",
+            text[f.span.start..f.name.span.start].trim(),
+            text[f.name.span.end..f.span.end].trim()
+        ));
+        f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
+    }
+
+    if tests.is_empty() && equations.is_empty() {
         eprintln!(
-            "error: no tests found in `{}`: a test is a result newtype of `TestResult` \
-             (`SumIsThree = TestResult`) with a nullary constructor (`Unit => SumIsThree {{ … }}`)",
+            "error: no tests found in `{}`: write an equation (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)",
             file_path
         );
         return None;
@@ -1692,7 +1710,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         loaded.entry_items_start += 1;
     }
 
-    let synthesised = synthesise_test_main(&tests);
+    let synthesised = synthesise_test_main(&tests, &equations);
     let mut synth_items = match parse_synthesised(&synthesised) {
         Ok(items) => items,
         Err(err) => {
@@ -1711,6 +1729,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         if let Item::Function(f) = item {
             if f.name.name == "main" {
                 f.anonymous = true;
+                f.body.exprs.iter_mut().for_each(call_equations);
             }
         }
     }
@@ -1725,10 +1744,10 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         return None;
     }
 
-    Some((tests.len(), compile(file_path, &loaded)?))
+    Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }
 
-fn synthesise_test_main(tests: &[String]) -> String {
+fn synthesise_test_main(tests: &[String], equations: &[String]) -> String {
     // ASCII markers keep the generated source clean of multi-byte escapes.
     //
     // Each test's result is dispatched on: the `Err` arm prints a
@@ -1737,21 +1756,35 @@ fn synthesise_test_main(tests: &[String]) -> String {
     // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
     // summed with `.add` and the total failure count drives
     // `exit-with-code`: any failure exits 1, all-pass exits 0.
+    let probes = tests.iter().map(|name| {
+        format!(
+            "{name}() -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )"
+        )
+    });
+    //
+    // An equation is dispatched on its comparison: `Equation1()` is
+    // where the harness calls the equation numbered `=1`.
+    let checks = equations.iter().enumerate().map(|(i, label)| {
+        let label: String = label
+            .chars()
+            .flat_map(|c| match c {
+                '"' => vec!['\\', '"'],
+                '\\' => vec!['\\', '\\'],
+                '\n' => vec!['\\', 'n'],
+                c => vec![c],
+            })
+            .collect();
+        format!(
+            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\".print(Unit) 1 }}\n        * True => Int {{ \"[ ok ] {label}\".print(Unit) 0 }}\n    )",
+            i + 1
+        )
+    });
     let mut src = String::from("main = () => Unit {\n    ");
-    for (i, name) in tests.iter().enumerate() {
+    for (i, probe) in probes.chain(checks).enumerate() {
         if i > 0 {
             src.push_str(".add(");
         }
-        src.push_str(&format!("{}() -> (\n", name));
-        src.push_str(&format!(
-            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print(Unit) 1 }}\n",
-            name
-        ));
-        src.push_str(&format!(
-            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print(Unit) 0 }}\n",
-            name
-        ));
-        src.push_str("    )");
+        src.push_str(&probe);
         if i > 0 {
             src.push(')');
         }
@@ -1762,6 +1795,24 @@ fn synthesise_test_main(tests: &[String]) -> String {
     src.push_str("    )\n");
     src.push_str("}\n");
     src
+}
+
+/// Points each `EquationN()` of the harness at the equation numbered
+/// `=N`, a name no source can spell.
+fn call_equations(expr: &mut Expr) {
+    match expr {
+        Expr::Constructor { name, .. } => {
+            if let Some(n) = name.name.strip_prefix("Equation") {
+                name.name = format!("{}{n}", canon::ast::EQUATION);
+            }
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            call_equations(receiver);
+            args.iter_mut().for_each(call_equations);
+        }
+        Expr::Match { scrutinee, .. } => call_equations(scrutinee),
+        _ => {}
+    }
 }
 
 fn parse_synthesised(source: &str) -> Result<Vec<Item>, CanonError> {

@@ -169,7 +169,12 @@ Arm => Heft {
 
 Item => Heft {
     Item -> (
-        * Arrow { Arrow.Type -> Heft }
+        * Arrow {
+            Arrow.Type.Named -> Eq("=") -> (
+                * False { Arrow.Type -> Heft }
+                * True { `{Arrow.Body -> Equated}` }
+            )
+        }
         * Import { `{Import.Path}` }
         * Signature { `{Signature.Named -> Stem}` }
         * Typedef { `{Typedef.Type.Named -> Stem}` }
@@ -211,9 +216,14 @@ Items * Path => Kin {
 Item => Kind {
     Item -> (
         * Arrow {
-            Arrow.Type -> Pinned -> (
-                * False { 3 }
-                * True { 2 }
+            Arrow.Type.Named -> Eq("=") -> (
+                * False {
+                    Arrow.Type -> Pinned -> (
+                        * False { 3 }
+                        * True { 2 }
+                    )
+                }
+                * True { 4 }
             )
         }
         * Import { 0 }
@@ -370,7 +380,7 @@ Defs * Funcs * Items => Refilled {
         * None { List() }
         * Some<Item> {
             Item -> Kind -> Int -> (
-                * 0 { Items -> Skip(1) -> Items -> Refilled(Defs * Funcs) }
+                * 0 + 4 { Items -> Skip(1) -> Items -> Refilled(Defs * Funcs) }
                 * 1 {
                     Defs
                         -> Take(1)
@@ -479,6 +489,8 @@ Items => Tidied {
                         -> Funcs
                 )
         )
+        -> Items
+        -> Joined(Items -> Filter((Item) => Bool { Item -> Kind -> Eq(4) }) -> Items -> Ordered)
         -> Items
         -> List(
             (Item) => Item {

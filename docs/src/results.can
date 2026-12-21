@@ -181,7 +181,13 @@ Query => Hits {
             -> String
     }{
         Query
-            -> Hit(Slug("testing") * Label("Tour: Tests Are Types") * Testing() -> String -> Text)
+            -> Hit(
+                Slug("testing")
+                * Label("Tour: Tests Are Equations")
+                * Testing()
+                    -> String
+                    -> Text
+            )
             -> String
     }{
         Query

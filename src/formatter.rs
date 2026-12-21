@@ -187,6 +187,15 @@ fn canonicalize_module(m: &Module) -> Module {
             .items
             .iter()
             .map(|it| match it {
+                Item::Function(f) if f.sides().is_some() => {
+                    let (left, right) = f.sides().expect("an equation");
+                    Item::Function(crate::ast::equation(
+                        canon_expr(left),
+                        canon_expr(right),
+                        f.name.span,
+                        f.span,
+                    ))
+                }
                 Item::Function(f) => Item::Function(FunctionDef {
                     body: canon_block(&f.body),
                     anonymous: f.anonymous || is_redundantly_named(f),
@@ -660,9 +669,19 @@ fn emit_module(module: &Module) -> String {
 
     // All items, each separated by a blank line, in canonical
     // declaration order (see `sort_items`).
-    let others: Vec<&Item> = module.items.iter().collect();
+    let (equations, others): (Vec<&Item>, Vec<&Item>) = module
+        .items
+        .iter()
+        .partition(|item| matches!(item, Item::Function(f) if f.sides().is_some()));
     for item in sort_items(&others) {
         sections.push(emit_item(item));
+    }
+
+    // Equations last, one per line, in alphabetical order.
+    let mut equations: Vec<String> = equations.into_iter().map(emit_item).collect();
+    equations.sort();
+    if !equations.is_empty() {
+        sections.push(equations.join("\n"));
     }
 
     let mut out = sections.join("\n\n");
@@ -744,6 +763,10 @@ fn is_pinned_entry(f: &FunctionDef) -> bool {
 fn emit_item(item: &Item) -> String {
     match item {
         Item::TypeDef(td) => emit_type_def(td),
+        Item::Function(f) if f.sides().is_some() => {
+            let (left, right) = f.sides().expect("an equation");
+            format!("{} = {}", emit_expr(left, 0), emit_expr(right, 0))
+        }
         Item::Function(f) => emit_function(f),
     }
 }

@@ -204,7 +204,7 @@ Pick the layer by **what the test observes**:
 | checker accepts this source | `tests/checker/ok/<name>.can` |
 | checker rejects with a specific error | `tests/checker/fail/<name>.can` + `.stderr` |
 | program runs end-to-end, prints exactly this | `tests/runtime/<name>.can` + `.stdout` |
-| a language feature produces the right value | `tests/canon/<file>_test.can` |
+| a language feature produces the right value | an equation `expr = expected` in `tests/canon/<file>_test.can` |
 | a prelude constructor produces the right value | `packages/canon/src/<file>_test.can` (its examples in `canon doc`); a canon-packages package tests itself there |
 | the self-hosted compiler agrees with the reference | `tests/canonc/<name>.can` (`canonc_differential.rs`) |
 | the parser handles an edge case | `tests/checker/ok/<name>.can` |
@@ -221,7 +221,17 @@ asserts, reported `[ ok ] SumAddsOperands`).
 **Updating goldens:** when output changes intentionally, `just update-fixtures`
 rewrites every `.stderr`/`.stdout`; the `git diff` is your review surface.
 
-**Canon test framework:**
+**Equations** are the test form going forward: a top-level line starting
+with a value (`Shout("hi") = "hi!"`, `1 -> Sum(2) = 3`) is parsed as the
+function `=` whose body is `expr -> Eq(expected)` (`ast::equation`), so every
+pass sees an ordinary body; the checker exempts it from naming, ordering and
+dead-code rules and requires both sides to be the same type. The formatter
+puts a file's equations last, one per line, sorted. `canon test` numbers them
+(`=1`, `=2`) and calls each from its harness (`[ ok ] 1 -> Sum(2) = 3`);
+`canonc`'s harness (`harness.can`) inlines them. `canon doc` shows them on the
+pages of the types they name.
+
+**Canon test framework (`TestResult`, being migrated to equations):**
 
 ```
 SumAddsOperands = TestResult
