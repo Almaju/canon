@@ -120,6 +120,48 @@ HTTP request) ends, so every intermediate list stays alive until then.
 A short-lived command or request handler never notices; a long-running
 loop over large data does.
 
+### Strings: a million pieces
+
+Build one string out of a million numbers, each followed by a comma
+(6.9 MB of text), by appending to it piece by piece. It measures string
+concatenation.
+
+```canon
+Count = Int
+
+Step = Count * Text
+
+Text = String
+
+Step => Text {
+    Step.Count -> Gt(1000000) -> (
+        * False { Step.Count -> Sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
+        * True { Step.Text }
+    )
+}
+
+Unit => Run {
+    Count(1)
+        -> Step(Text(""))
+        -> Text
+        -> Length
+        -> Print
+    Ok()
+}
+```
+
+| Language | Time |
+|---|---|
+| Rust (`String`, `write!`) | 0.02 s |
+| **Canon** | **0.07 s** |
+| Go (`[]byte`, `strconv.AppendInt`) | 0.11 s |
+| Python (`+=` on a local) | 0.11 s |
+| JavaScript (Node.js `+=`) | 0.16 s |
+
+A string that has to be copied to grow takes as much room again
+behind it, as a list does, so the next pieces land in place and the
+whole build stays linear.
+
 ## Compile Time
 
 | Program | Canon | Rust (`-O`) | Go | C (`-O2`) | TypeScript (`tsc`) |

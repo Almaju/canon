@@ -1,0 +1,45 @@
+Count = Int
+
+Forked = String
+
+Step = Count * Text
+
+Text = String
+
+Text => Forked {
+    `{Text}a{Text}b`
+}
+
+Step => Text {
+    Step.Count -> Gt(1000000) -> (
+        * False { Step.Count -> Sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
+        * True { Step.Text }
+    )
+}
+
+Unit => Run {
+    Count(1)
+        -> Step(Text(""))
+        -> Text
+        -> Length
+        -> Print
+    Count(1)
+        -> Step(Text(""))
+        -> Text
+        -> Forked
+        -> Length
+        -> Print
+    Count(1)
+        -> Step(Text(""))
+        -> Text
+        -> Forked
+        -> Substring(6888890 * 6888905)
+        -> Print
+    Count(1)
+        -> Step(Text(""))
+        -> Text
+        -> Forked
+        -> Substring(13777786 * 13777794)
+        -> Print
+    Ok()
+}
