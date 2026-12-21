@@ -1,0 +1,22 @@
+Blob = List<Int>
+
+Num = Int
+
+Shown = String
+
+Thing = Blob + Num
+
+Thing => Shown {
+    Thing -> (
+        * Blob { `blob {Blob -> Length}` }
+        * Num { `num {Num}` }
+    )
+}
+
+Unit => Program {
+    List(1 * 2 * 3)
+        -> Thing
+        -> Shown
+        -> Print
+    Ok()
+}

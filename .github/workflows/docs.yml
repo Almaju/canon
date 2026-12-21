@@ -4,9 +4,8 @@ name: docs
 # Elm-architecture web app, and it renders the `docs/src/*.md` pages with
 # the `markdown` renderer, compiled to a WebAssembly
 # module. The landing page (`docs/landing/`) is served at the site root
-# and the app under `/doc/`, with the standard library's generated API
-# reference (`canon doc`) of the prelude and the packages beside it at
-# `/doc/api/`.
+# and the app under `/doc/`. The prelude's API reference (`canon doc`)
+# is published by the packages site, as the package `canon`.
 on:
   push:
     branches: [main]
@@ -58,11 +57,6 @@ jobs:
 
       - name: Build the docs app (Canon → WebAssembly)
         run: target/release/canon build docs
-
-      - name: Render the API reference of every shipped package
-        run: |
-          target/release/canon doc packages
-          cp -r packages/build/doc docs/build/api
 
       - name: Build the compiler for the browser (the playground)
         run: |
