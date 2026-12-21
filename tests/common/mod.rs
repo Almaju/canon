@@ -273,3 +273,148 @@ pub fn vendor_from(example: &str, project: &Path) {
         copy(&root.join("bindgen"), &project.join("bindgen"));
     }
 }
+
+/// `canonc`, compiled once per test binary by the reference generator
+/// (which builds it faster than it builds itself) and run in-process:
+/// checking `canonc` is most of what `canon run canonc` costs, so a test
+/// that hands it hundreds of files pays for it once.
+pub struct Canonc {
+    component: wasmtime::component::Component,
+    linker: wasmtime::component::Linker<CanoncState>,
+}
+
+pub struct CanoncState {
+    ctx: wasmtime_wasi::WasiCtx,
+    table: wasmtime::component::ResourceTable,
+}
+
+impl wasmtime_wasi::WasiView for CanoncState {
+    fn ctx(&mut self) -> wasmtime_wasi::WasiCtxView<'_> {
+        wasmtime_wasi::WasiCtxView {
+            ctx: &mut self.ctx,
+            table: &mut self.table,
+        }
+    }
+}
+
+/// What a run of `canonc` printed, and whether it succeeded.
+pub struct CanoncOutput {
+    pub stderr: String,
+    pub stdout: String,
+    pub success: bool,
+}
+
+pub fn canonc() -> &'static Canonc {
+    static CANONC: std::sync::OnceLock<Canonc> = std::sync::OnceLock::new();
+    CANONC.get_or_init(|| {
+        // A copy of its own: test binaries may build at the same time.
+        let exe = std::env::current_exe().expect("this test binary");
+        let package = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join("canonc")
+            .join(exe.file_stem().expect("a test binary name"));
+        let _ = fs::remove_dir_all(&package);
+        copy_tree(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("canonc/src"),
+            &package.join("src"),
+        );
+        let out = Command::new(canon_binary())
+            .env("CANON_REFERENCE", "1")
+            .arg("build")
+            .arg(&package)
+            .output()
+            .expect("canon build canonc");
+        assert!(
+            out.status.success(),
+            "canon build canonc: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let bytes = fs::read(package.join("build").join(format!(
+            "{}.wasm",
+            package.file_name().unwrap().to_string_lossy()
+        )))
+        .expect("read canonc's component");
+        // `canon run`'s stacks: canonc walks its input by recursion.
+        let mut config = wasmtime::Config::new();
+        config.max_wasm_stack(64 * 1024 * 1024);
+        config.async_stack_size(66 * 1024 * 1024);
+        let engine = wasmtime::Engine::new(&config).expect("engine");
+        let mut linker = wasmtime::component::Linker::new(&engine);
+        wasmtime_wasi::p3::add_to_linker(&mut linker).expect("link WASI");
+        let component =
+            wasmtime::component::Component::new(&engine, bytes).expect("canonc's component");
+        Canonc { component, linker }
+    })
+}
+
+impl Canonc {
+    /// Runs `canonc` on `args`, as `canon run canonc <args>` does from
+    /// the repository's root.
+    pub fn run(&self, args: &[&str]) -> CanoncOutput {
+        use wasmtime_wasi::p2::pipe::MemoryOutputPipe;
+        let stdout = MemoryOutputPipe::new(usize::MAX);
+        let stderr = MemoryOutputPipe::new(usize::MAX);
+        let ctx = wasmtime_wasi::WasiCtxBuilder::new()
+            .args(args)
+            .stdout(stdout.clone())
+            .stderr(stderr.clone())
+            .preopened_dir("/", "/", wasmtime_wasi::FsPerms::ReadOnly)
+            .expect("the root directory opens")
+            .preopened_dir(".", ".", wasmtime_wasi::FsPerms::ReadOnly)
+            .expect("the working directory opens")
+            .build();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("tokio");
+        let outcome: wasmtime::Result<bool> = runtime.block_on(async {
+            let state = CanoncState {
+                ctx,
+                table: wasmtime::component::ResourceTable::new(),
+            };
+            let mut store = wasmtime::Store::new(self.component.engine(), state);
+            let instance = self
+                .linker
+                .instantiate_async(&mut store, &self.component)
+                .await?;
+            let run = instance
+                .get_export_index(&mut store, None, "wasi:cli/run@0.3.3")
+                .and_then(|run| instance.get_export_index(&mut store, Some(&run), "run"))
+                .ok_or_else(|| wasmtime::Error::msg("canonc exports no wasi:cli/run"))?;
+            let run: wasmtime::component::TypedFunc<(), (Result<(), ()>,)> =
+                instance.get_typed_func(&mut store, run)?;
+            let ran = store
+                .run_concurrent(async move |store| run.call_concurrent(store, ()).await)
+                .await;
+            match ran.and_then(|inner| inner) {
+                Ok((result,)) => Ok(result.is_ok()),
+                Err(err) => match err.downcast::<wasmtime_wasi::I32Exit>() {
+                    Ok(exit) => Ok(exit.0 == 0),
+                    Err(err) => Err(err),
+                },
+            }
+        });
+        let mut stderr = String::from_utf8_lossy(&stderr.contents()).into_owned();
+        let success = outcome.unwrap_or_else(|err| {
+            stderr.push_str(&format!("{err:?}"));
+            false
+        });
+        CanoncOutput {
+            stderr,
+            stdout: String::from_utf8_lossy(&stdout.contents()).into_owned(),
+            success,
+        }
+    }
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create dir");
+    for entry in fs::read_dir(from).expect("read dir").flatten() {
+        let path = entry.path();
+        match path.is_dir() {
+            true => copy_tree(&path, &to.join(entry.file_name())),
+            false => {
+                fs::copy(&path, to.join(entry.file_name())).expect("copy file");
+            }
+        }
+    }
+}
