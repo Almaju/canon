@@ -39,6 +39,11 @@ fn is_dependency_path(path: &Path) -> bool {
 /// `<ns>/<name>@<version>/`; `None` when they have no dependency. A root
 /// holding a `src/` is read through it.
 pub fn dir(root: &Path) -> Result<Option<PathBuf>, String> {
+    let root = if root.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        root
+    };
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let src = root.join("src");
     let root = if src.is_dir() { src } else { root };
@@ -53,24 +58,34 @@ pub fn dir(root: &Path) -> Result<Option<PathBuf>, String> {
     let view = home()?
         .join("views")
         .join(format!("{:016x}", hasher.finish()));
-    let stamp_path = view.with_extension("stamp");
     let stamp: String = reached
         .values()
         .map(|p| format!("{} {}\n", p.dir.display(), newest(&p.dir)))
         .collect();
-    if view.is_dir() && fs::read_to_string(&stamp_path).is_ok_and(|s| s == stamp) {
+    if fs::read_to_string(view.join(".stamp")).is_ok_and(|s| s == stamp) {
         return Ok(Some(view));
     }
-    let _ = fs::remove_dir_all(&view);
+    // Built aside and moved into place, so a concurrent `canon` reads a
+    // whole view, the old one or the new.
+    let unique = unique();
+    let fresh = view.with_extension(format!("new-{unique}"));
+    let _ = fs::remove_dir_all(&fresh);
     for (name, pkg) in &reached {
-        let target = view.join(&pkg.ns).join(format!("{name}@{}", pkg.version));
+        let target = fresh.join(&pkg.ns).join(format!("{name}@{}", pkg.version));
         copy_filtered(&pkg.dir, &target, &|p| {
             p.parent() != Some(pkg.dir.as_path()) || !is_dependency_path(p)
         })?;
     }
-    fs::create_dir_all(&view).map_err(|e| format!("could not create `{}`: {e}", view.display()))?;
-    fs::write(&stamp_path, stamp)
-        .map_err(|e| format!("could not write `{}`: {e}", stamp_path.display()))?;
+    fs::create_dir_all(&fresh)
+        .map_err(|e| format!("could not create `{}`: {e}", fresh.display()))?;
+    fs::write(fresh.join(".stamp"), stamp)
+        .map_err(|e| format!("could not write `{}`: {e}", fresh.display()))?;
+    let stale = view.with_extension(format!("old-{unique}"));
+    let _ = fs::rename(&view, &stale);
+    let _ = fs::remove_dir_all(&stale);
+    if fs::rename(&fresh, &view).is_err() {
+        let _ = fs::remove_dir_all(&fresh);
+    }
     Ok(Some(view))
 }
 
@@ -106,7 +121,8 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     }
     let (url, folder) = split(source);
     let tag = |t: String| folder.map_or(t.clone(), |f| format!("{f}@{t}"));
-    let clone = env::temp_dir().join(format!("canon-fetch-{}-{ns}-{name}", std::process::id()));
+    let unique = unique();
+    let clone = env::temp_dir().join(format!("canon-fetch-{unique}-{ns}-{name}"));
     let _ = fs::remove_dir_all(&clone);
     let mut refused = String::new();
     for candidate in [tag(format!("v{version}")), tag(version.to_string())] {
@@ -135,7 +151,7 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     }
     let root = folder.map_or(clone.clone(), |f| clone.join(f));
     let src = root.join("src");
-    let staged = store.with_extension("partial");
+    let staged = store.with_extension(format!("partial-{unique}"));
     let _ = fs::remove_dir_all(&staged);
     let copied = copy_filtered(&src, &staged, &|p| {
         p.is_dir()
@@ -162,8 +178,12 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
         let _ = fs::remove_dir_all(&staged);
         return Err(e);
     }
-    fs::rename(&staged, &store)
-        .map_err(|e| format!("could not write `{}`: {e}", store.display()))?;
+    if fs::rename(&staged, &store).is_err() {
+        let _ = fs::remove_dir_all(&staged);
+        if !store.is_dir() {
+            return Err(format!("could not write `{}`", store.display()));
+        }
+    }
     Ok(store)
 }
 
@@ -258,6 +278,11 @@ fn reach(entries: Vec<Entry>, reached: &mut BTreeMap<String, Reached>) -> Result
         reach(inner, reached)?;
     }
     Ok(())
+}
+
+/// A name no other `canon` running now gives its scratch directory.
+fn unique() -> String {
+    format!("{}-{:?}", std::process::id(), std::thread::current().id())
 }
 
 /// `$CANON_INSTALL`, or `~/.canon`.

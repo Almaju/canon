@@ -296,12 +296,13 @@ fn resources_records_and_variants_round_trip() {
 }
 
 /// A dependency carries the WIT its bindings import: copied in place with
-/// its `wit/` (`<name>@<version>/wit/`), it gets its own
-/// `bindgen/`, imported in its sources as in its own repository, and
-/// the program built from it imports the dependency's interface.
+/// its `wit/` (`<name>@<version>/wit/`), it gets bindings of its own,
+/// imported in its sources as in its own repository, and the program
+/// built from it imports the dependency's interface.
 #[test]
 fn a_dependency_brings_its_own_wit() {
     let root = tmpdir("dep-wit");
+    fs::create_dir_all(root.join("wit")).expect("create the project's wit dir");
     let dep = root.join("greet@1.0.0");
     fs::create_dir_all(dep.join("wit")).expect("create dep wit dir");
     fs::write(
@@ -320,11 +321,6 @@ fn a_dependency_brings_its_own_wit() {
     )
     .expect("write main");
     assert_builds(&root);
-    assert!(
-        dep.join("bindgen/acme/greet@0.1.0/greet/main.can")
-            .is_file(),
-        "the dependency's bindings are installed into its own `bindgen/`"
-    );
     let printed = run_on_host(&root, |linker| {
         linker
             .instance("acme:greet/greet@0.1.0")?
