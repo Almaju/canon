@@ -6,7 +6,7 @@ Greeting => Shouted {
     "HELLO"
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("howdy")
         -> Shouted
         -> Print

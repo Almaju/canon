@@ -9,7 +9,7 @@ Items => Harness {
         * None {
             Items -> Probes -> Eq("") -> (
                 * False {
-                    ` Unit => Program {{ 0{Items -> Probes} -> Eq(0) -> ( * False {{ Err("") }} * True {{ Ok() }} ) }}`
+                    ` Unit => Run {{ 0{Items -> Probes} -> Eq(0) -> ( * False {{ Err("") }} * True {{ Ok() }} ) }}`
                 }
                 * True { "" }
             )

@@ -1,5 +1,5 @@
 // comments do not exist
-Unit => Program {
+Unit => Run {
     "hi" -> Print
     Ok()
 }

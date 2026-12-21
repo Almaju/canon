@@ -7,7 +7,7 @@ random integer (`packages/canon/src/random.can`, backed by
 ordinary arithmetic methods directly.
 
 ```canon
-Unit => Program {
+Unit => Run {
     Random()
         -> Remainder(6)
         -> Sum(6)

@@ -8,7 +8,7 @@ Int => Described {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Described(0)
     Described(1)
     Described(42)

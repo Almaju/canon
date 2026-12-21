@@ -21,7 +21,7 @@ Cursor * Text => Scanned {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Greeting("hello")
         -> Greeted(Name("world"))
         -> Print

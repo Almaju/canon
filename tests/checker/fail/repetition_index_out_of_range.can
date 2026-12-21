@@ -4,7 +4,7 @@ Int^2 => Doubled {
     Int.1 -> Sum(Int.3)
 }
 
-Unit => Program {
+Unit => Run {
     3
         -> Doubled(5)
         -> String

@@ -9,7 +9,7 @@ Result => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Json("true") -> Shown
     Json("false") -> Shown
     Json("null") -> Shown

@@ -99,7 +99,7 @@ fn fetched_talks_to_a_wasi_http_service() {
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
-        "Unit => Program {{
+        "Unit => Run {{
     Url(\"http://127.0.0.1:{PORT}/hello?x=1\")? -> Fetched? -> Print
     Body(\"data\")
         -> Fetched(

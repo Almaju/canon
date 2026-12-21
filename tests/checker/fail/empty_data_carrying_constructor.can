@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     String().print()
     Ok()
 }

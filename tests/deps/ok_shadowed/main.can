@@ -1,7 +1,7 @@
 Shouted <- acme.greet
 Echoed <- echo
 
-Unit => Program {
+Unit => Run {
     Shouted("hello") -> Print
     Echoed() -> Print
     Ok()

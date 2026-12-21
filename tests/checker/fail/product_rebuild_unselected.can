@@ -6,7 +6,7 @@ Prev = String
 
 Scan = Hits * Mode * Prev
 
-Unit => Program {
+Unit => Run {
     Hits(1)
         -> Scan(Mode("a") * Prev("p"))
         -> Scan("z")

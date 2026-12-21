@@ -4,7 +4,7 @@ Pair = Greeting * Total
 
 Total = Int
 
-Unit => Program {
+Unit => Run {
     Print(Greeting(String("hi")) -> Joined("!"))
     "hi" -> Greeting -> Print
     String("x") -> Greeting -> Print

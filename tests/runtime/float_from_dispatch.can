@@ -7,7 +7,7 @@ Bool => Halved {
     )
 }
 
-Unit => Program {
+Unit => Run {
     True()
         -> Halved
         -> Print

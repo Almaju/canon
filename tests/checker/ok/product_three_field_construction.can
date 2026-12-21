@@ -6,7 +6,7 @@ TotalTokens = Int
 
 Usage = CompletionTokens * PromptTokens * TotalTokens
 
-Unit => Program {
+Unit => Run {
     CompletionTokens(0) -> Usage(PromptTokens(0) * TotalTokens(0)).CompletionTokens -> Print
     Ok()
 }

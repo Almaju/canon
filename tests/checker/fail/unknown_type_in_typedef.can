@@ -1,6 +1,6 @@
 Foo = NeverDeclared
 
-Unit => Program {
+Unit => Run {
     "ok" -> Foo
     "ok" -> Print
     Ok()

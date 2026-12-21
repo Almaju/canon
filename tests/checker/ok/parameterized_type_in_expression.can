@@ -9,7 +9,7 @@ Option => Described {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Content("hi")
         -> Some
         -> Described

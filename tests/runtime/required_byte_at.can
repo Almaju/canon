@@ -8,7 +8,7 @@ String => Result<First, String> {
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     "A" -> First -> (
         * Err<String> => Unit { String -> Print }
         * Ok<First> => Unit { First -> Print }

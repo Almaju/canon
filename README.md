@@ -16,7 +16,7 @@ declaration is an arrow between types (`=>`); a program is a pipeline that
 pushes a value through them (`->`):
 
 ```canon
-Unit => Program {
+Unit => Run {
     List(1 * 2 * 3)
         -> List((Int) => Int { Int -> Product(2) })
         -> Length
@@ -26,7 +26,7 @@ Unit => Program {
 ```
 
 There is no `main` keyword — the CLI entry is selected by its shape: the
-anonymous `Unit => Program` function. An HTTP service is just as anonymous
+anonymous `Unit => Run` function. An HTTP service is just as anonymous
 — a `Request => Response` function — and the compiler emits a standard
 `wasi:http/service` component from it:
 
@@ -131,7 +131,7 @@ A first program:
 
 ```sh
 cat > hello.can <<'EOF'
-Unit => Program {
+Unit => Run {
     "hello" -> Print
 }
 EOF

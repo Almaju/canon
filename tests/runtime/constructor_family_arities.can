@@ -12,7 +12,7 @@ Caption * String => Tile {
     `[{Caption}|{String}]`
 }
 
-Unit => Program {
+Unit => Run {
     Caption("a")
         -> Tile("b")
         -> Print

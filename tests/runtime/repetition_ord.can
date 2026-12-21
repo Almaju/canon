@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     "b" -> Ord("a") -> (
         * Equal => Unit { "eq" -> Print }
         * Greater => Unit { "gt" -> Print }

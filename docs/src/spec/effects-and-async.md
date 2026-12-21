@@ -13,7 +13,7 @@ can only be constructed from a `Path`; a `Path` from a `String`. Holding
 the value *is* the permission:
 
 ```canon
-Unit => Program {
+Unit => Run {
     Path("./data.json")
         -> File
         -> Read?
@@ -101,7 +101,7 @@ Wherever a `Future<T>` value is used in a position that expects `T`
 declared parameter type is `T`), the checker inserts the await:
 
 ```canon
-Unit => Program {
+Unit => Run {
     Url("https://example.com")?
         -> Fetched?
         -> Print
@@ -130,7 +130,7 @@ each host read returns — a chunk is not a line, and may end inside a
 multi-byte character — and a list yields its elements.
 
 ```canon
-Unit => Program {
+Unit => Run {
     Stdin()?
         -> Mapped((String) => Uppercased { String -> Uppercased })
         -> Printed?
@@ -152,7 +152,7 @@ Line = String
 
 Step = Counter * Line
 
-Unit => Program {
+Unit => Run {
     Counter(1)
         -> Unfolded(
             (Counter) => Option<Step> {

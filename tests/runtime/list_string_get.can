@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     List("alpha" * "beta" * "gamma") -> At(2) -> (
         * None => Unit { "none" -> Print }
         * Some<String> => Unit { String -> Print }

@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Sql("a")
         -> Query(List("3") -> Parameters)
         -> Shown

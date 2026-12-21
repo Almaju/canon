@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     "hi"
         -> Joined(3)
         -> Print

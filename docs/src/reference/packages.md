@@ -71,7 +71,7 @@ Base64 <- sandbox.canon.sandbox.command
 Compiled <- sandbox.canon.sandbox.command
 Ran <- sandbox.canon.sandbox.command
 
-Unit => Program {
+Unit => Run {
     File("rule.b64")
         -> Read?
         -> String

@@ -30,7 +30,7 @@ Tokens => Counted {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Nil()
         -> Tokens
         -> Cons(Text("b") -> Number -> Token -> Head)

@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Host("db")
         -> Connection(Port(5))
         -> Shown

@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     "hi".1 -> Print
     Ok()
 }

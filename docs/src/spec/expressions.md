@@ -233,7 +233,7 @@ so spelling it there is ceremony, and the elided form above
   the enclosing declaration's return type. An explicit annotation that
   restates that type is a format error (`canon check --fix` strips it),
   and one that restates it *through an alias chain* (`=> Unit` inside a
-  `Unit => Program` entry, `=> TestResult` inside a test newtype's
+  `Unit => Run` entry, `=> TestResult` inside a test newtype's
   constructor) is a checker error directing to the elided spelling --
   the same rule, backstopped where the purely syntactic formatter
   cannot see aliases.
@@ -328,7 +328,7 @@ to use a computed value twice -- the value gets a name the same way
 every dispatch arm binds one, and the name is its type:
 
 ```canon
-Unit => Program {
+Unit => Run {
     3 -> Sum(4) -> (
         * Int => Unit {
             Int
@@ -378,7 +378,7 @@ return value. Which is which is read off the types, never off names —
   constructor between them**, when the variants that leave as they are
   would let more than one continue: with `Error => String`, declared or
   [derived](./types.md#showing-a-value), an `Err<Error>` leaves
-  `Unit => Program` as `Err<String>`. A declaration
+  `Unit => Run` as `Err<String>`. A declaration
   returning `Result<Notes, Error>` still lets `Ok<Execute>` continue,
   whatever `Execute => Notes` there is. Under the same condition, a
   payload also leaves relabelled as a newtype of itself (`Err<String>`
@@ -397,7 +397,7 @@ return value. Which is which is read off the types, never off names —
   them — is a checker error: dispatch on the value instead.
 
 ```canon
-Unit => Program {
+Unit => Run {
     Path("notes.txt")
         -> File
         -> Read?
@@ -407,9 +407,9 @@ Unit => Program {
 }
 ```
 
-Inside `Unit => Program` (`Program = Result<Unit, String>`), `Read?`
-on a `Result<Read, IoError>` lets `Err<IoError>` leave — `Program` has
-`Err<String>` — and `Ok<Read>` continue down the chain: `Program` has no
+Inside `Unit => Run` (`Run = Result<Unit, String>`), `Read?`
+on a `Result<Read, IoError>` lets `Err<IoError>` leave — `Run` has
+`Err<String>` — and `Ok<Read>` continue down the chain: `Run` has no
 `Ok<Read>` to receive it. The same `?` in a declaration returning
 `Option<T>` is an error: neither variant has a place to go.
 

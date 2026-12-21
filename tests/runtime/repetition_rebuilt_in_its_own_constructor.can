@@ -24,7 +24,7 @@ Digits => Text {
     Digits -> Folded(Text("") * (Int * Text) => Text { `{Text}{Int}` })
 }
 
-Unit => Program {
+Unit => Run {
     List(1 * 2 * 3)
         -> Folded(Seed(4) -> Pair * (Int * Pair) => Pair { Pair -> Step(Int) })
         -> Digits

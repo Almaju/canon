@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Int("42")? -> Print
     Ok()
 }

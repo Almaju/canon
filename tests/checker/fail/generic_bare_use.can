@@ -2,7 +2,7 @@ Box<T> = T
 
 Holder = Box
 
-Unit => Program {
+Unit => Run {
     "hi" -> Print
     Ok()
 }

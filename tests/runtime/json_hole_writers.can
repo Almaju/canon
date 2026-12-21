@@ -10,7 +10,7 @@ Entries = List<Entry>
 
 Entry = Key<String> * Value<String>
 
-Unit => Program {
+Unit => Run {
     List("cart.items" -> Attribute("3") * "region" -> Attribute("eu"))
         -> Attributes
         -> Body(List(Key("a") -> Entry(Value("1"))) -> Entries * {"code":2} -> Status)

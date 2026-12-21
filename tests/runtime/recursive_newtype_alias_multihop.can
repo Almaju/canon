@@ -17,7 +17,7 @@ A => Reported {
 
 Reported = Unit
 
-Unit => Program {
+Unit => Run {
     D()
         -> C
         -> B

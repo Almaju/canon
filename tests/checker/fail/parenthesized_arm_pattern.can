@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     True() -> (
         * (False) => Unit { "no" -> Print }
         * (True) => Unit { "yes" -> Print }

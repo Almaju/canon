@@ -1,6 +1,6 @@
 Self = Int
 
-Unit => Program {
+Unit => Run {
     "hello" -> Print
     Ok()
 }

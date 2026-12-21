@@ -21,7 +21,7 @@ JsonObject => Extracted {
     "extracted"
 }
 
-Unit => Program {
+Unit => Run {
     JsonEntry("payload")
         -> JsonObject
         -> Described

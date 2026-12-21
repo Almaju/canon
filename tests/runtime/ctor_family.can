@@ -15,7 +15,7 @@ Int => Greeting {
     Greeting(`int:{Int -> String}`)
 }
 
-Unit => Program {
+Unit => Run {
     Greeting() -> Print
     Greeting(7) -> Print
     True()

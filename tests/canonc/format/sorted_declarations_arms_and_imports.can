@@ -6,10 +6,10 @@ Zebra = Int
 
 Apple = Bool
 
-Unit => Program {
+Unit => Run {
     Zebra(3) -> (
-        * 3 + 1 => Program { Ok() }
-        * Int => Program { Err("x") }
+        * 3 + 1 => Run { Ok() }
+        * Int => Run { Err("x") }
     )
 }
 

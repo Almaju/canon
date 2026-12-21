@@ -7,7 +7,7 @@ Int => Floored {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Floored(5)
         -> String
         -> Print
