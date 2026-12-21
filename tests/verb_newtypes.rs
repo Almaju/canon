@@ -23,11 +23,12 @@ use std::path::{Path, PathBuf};
 const PINNED: &[&str] = &[
     // canonc's code builders give back new bytes built from the code they
     // were handed (a value parked, a section framed, a vector counted),
-    // and its string pool threads its search tree through result
+    // its string pool and its name catalog thread their search trees through result
     // newtypes, its tail-call pass marks the last calls of a body, and its
     // pruning stubs the bodies the entry never calls, and a JSON literal
     // gives each hole an `-> Encoded` step (an HTML literal `-> Escaped`), a repetition input spreads into its copies, and an `Append` wraps its element in a one-element list. It compiles itself, so it spells commands the message way only once it
     // can compile them.
+    "canonc/src/catalog.can: Gathered * Key * Roster => Filed",
     "canonc/src/compiled.can: Code * Named * Scope => Stored",
     "canonc/src/emitted.can: Code * Section => Framed",
     "canonc/src/emitted.can: Code => Counted",
@@ -143,6 +144,10 @@ const PINNED: &[&str] = &[
     "canonc/src/tidied.can: Returned * Steps => Sounded",
     "canonc/src/tidied.can: Returned * Steps => Trod",
     "canonc/src/tidied.can: Steps => Quieted",
+    // canonc's checker: the inputs or spellings a rule picks out are a new list.
+    "canonc/src/verdict.can: Inputs * Made => Others",
+    "canonc/src/verdict.can: Inputs * Made => Selves",
+    "canonc/src/verdict.can: Noticed * Spelling => Spotted",
     // canonc's formatter: canonical call forms build a new tree too.
     "canonc/src/piped.can: Arguments * Bar => Behind",
     "canonc/src/piped.can: Arguments * Bar => Forward",

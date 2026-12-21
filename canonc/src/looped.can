@@ -216,6 +216,7 @@ Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
                     Scope.Items
                     * Locals
                     * Scope.Params
+                    * Scope.Catalog
                     * Scope.Shelf
                     * Arrow.Type.Named -> Yields
                 )
@@ -293,6 +294,7 @@ Arguments * Arrow * Code * Scope * Type => Looped {
                             Scope.Bindings
                             * Scope.Items
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -512,6 +514,7 @@ Arrow * Code * Kernel * Scope * Seeded * Sprout * Typedef => Unspooled {
                                 -> Joined(Scope.Items -> Valtypes(Typedef.Type.Named))
                                 -> Locals
                             * Scope.Params
+                            * Scope.Catalog
                             * Scope.Shelf
                             * Scope.Yields
                         )
@@ -577,6 +580,7 @@ Advance * Arrow * Binding * Code * Kernel * Scope * Seeded * Sprout * Typedef =>
                     Scope.Items
                     * Advance.Lowered.Locals
                     * Scope.Params
+                    * Scope.Catalog
                     * Scope.Shelf
                     * Scope.Yields
                 )

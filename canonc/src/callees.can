@@ -4,6 +4,8 @@ Callees = Heard
 
 Caret = Int
 
+Gleaned = List<Int>
+
 Heard = List<Int>
 
 Leaps = Int
@@ -11,8 +13,6 @@ Leaps = Int
 Leapt = Caret
 
 Remaining = Int
-
-Spotted = List<Int>
 
 Stride = Caret
 
@@ -44,13 +44,13 @@ Code => Callees {
                         -> Remaining
                 )
                 -> Caret
-            * List() -> Spotted
+            * List() -> Gleaned
         )
 }
 
-Code * Caret * Spotted => Heard {
+Code * Caret * Gleaned => Heard {
     Code -> At(Caret) -> (
-        * None { Spotted }
+        * None { Gleaned }
         * Some<Int> {
             Int -> (
                 * 16 {
@@ -59,12 +59,12 @@ Code * Caret * Spotted => Heard {
                             Code
                                 -> Leapt(Caret -> Sum(1) -> Caret)
                                 -> Caret
-                            * Spotted
+                            * Gleaned
                                 -> Append(
                                     Code
                                         -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
                                 )
-                                -> Spotted
+                                -> Gleaned
                         )
                 }
                 * 18 {
@@ -73,15 +73,15 @@ Code * Caret * Spotted => Heard {
                             Code
                                 -> Leapt(Caret -> Sum(1) -> Caret)
                                 -> Caret
-                            * Spotted
+                            * Gleaned
                                 -> Append(
                                     Code
                                         -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
                                 )
-                                -> Spotted
+                                -> Gleaned
                         )
                 }
-                * Int { Code -> Heard(Code -> Stride(Caret) -> Caret * Spotted) }
+                * Int { Code -> Heard(Code -> Stride(Caret) -> Caret * Gleaned) }
             )
         }
     )

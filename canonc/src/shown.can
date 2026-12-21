@@ -27,7 +27,12 @@ Mode * Source => Shown {
         * Some<String> {
             Source -> Tree(Cursor(1)) -> (
                 * Failure { Failure -> Shown }
-                * Items { Items -> Piped -> Items -> Tidied -> Items -> Typeset -> Shown }
+                * Items {
+                    String -> (
+                        * "check" { Items -> Verdict -> Shown }
+                        * String { Items -> Piped -> Items -> Tidied -> Items -> Typeset -> Shown }
+                    )
+                }
             )
         }
     )
