@@ -1,7 +1,5 @@
 Escaped = Html
 
-EscapedHtmlByte = Escaped
-
 Html = String
 
 String => Escaped {
@@ -18,14 +16,4 @@ Int => Escaped {
     Int
         -> String
         -> Escaped
-}
-
-Int => EscapedHtmlByte {
-    Int -> (
-        * 34 { Html("&quot;") }
-        * 38 { Html("&amp;") }
-        * 60 { Html("&lt;") }
-        * 62 { Html("&gt;") }
-        * Int { Int -> Byte -> String -> Html }
-    )
 }

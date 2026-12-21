@@ -7,18 +7,125 @@ use synthesis::derive;
 const SORT: &str = include_str!("../packages/canon/src/sort.eq");
 const ORD: &str = include_str!("../packages/canon/src/ord.eq");
 
+// Count declarations, not files, types or synthesized helpers. Read
+// the entire shipped wrapper tier through the same parser as the loader.
 #[test]
-fn the_bundle_runs_the_generated_programs() {
+fn prelude_inventory() {
+    use canon::{ast::Item, lexer::Scanner, parser::Parser};
     let pkg = canon::loader::bundled_package("canon").unwrap();
-    for (file, spec) in [("ord.can", ORD), ("sort.can", SORT)] {
-        let generated = derive(spec).unwrap();
-        assert_eq!(
-            canon::loader::bundled_file(pkg, file).unwrap().source,
-            generated
-        );
-        assert!(!generated.contains('@'));
-        assert_eq!(canon::formatter::format(&generated).unwrap(), generated);
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src");
+    let mut generated = 0;
+    let mut handwritten = 0;
+    for file in pkg.files {
+        let path = root.join(file.path);
+        if let Some(spec) = file.equations {
+            let source = derive(spec).unwrap();
+            assert_eq!(source, file.source, "{}", file.path);
+            assert_eq!(formatter::format(&source).unwrap(), source);
+            let count = spec.lines().filter(|line| line.ends_with(" {")).count();
+            generated += count;
+            println!(
+                "equations {count:3} {}",
+                path.with_extension("eq").display()
+            );
+        } else if path.is_file() {
+            let module = Parser::new(Scanner::new(file.source).scan_tokens().unwrap())
+                .parse()
+                .unwrap();
+            let count = module
+                .items
+                .iter()
+                .filter(|item| matches!(item, Item::Function(_)))
+                .count();
+            handwritten += count;
+            if count > 0 {
+                println!("Canon     {count:3} {}", path.display());
+            }
+        }
     }
+    println!(
+        "equations {generated}, handwritten {handwritten}, total {}",
+        generated + handwritten
+    );
+    assert!(generated > 0 && handwritten > 0);
+}
+
+#[test]
+fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
+    let spec = "Letter = Bool\n\nInt => Letter {\n    True = 1..3\n    False = 3..5\n}";
+    assert!(derive(spec).unwrap_err().contains("contradictory"));
+    assert!(derive(&spec.replace("3..5", "4..5")).is_err());
+    assert!(derive(&spec.replace("Int =>", "String =>")).is_err());
+    assert!(derive("Int => String {\n    \"x\" = 0\n}").is_err());
+    assert!(derive("Int => String {\n    \"x\" = 0\n    \"y\" = _\n}").is_ok());
+}
+
+#[test]
+fn traversals_require_exactly_one_visit_to_every_child() {
+    let spec = include_str!("../packages/canon/src/map-folds.eq");
+    for bad in [
+        "Left ++ [Node]",
+        "Left ++ [Node] ++ Left",
+        "Key ++ [Node] ++ Right",
+        "Left ++ Right",
+    ] {
+        assert!(derive(&spec.replacen("Left ++ [Node] ++ Right", bad, 1)).is_err());
+    }
+    assert!(derive(&spec.replace("[Node.Key]", "[Node.Value]")).is_err());
+    let word = include_str!("../packages/canon/src/reverse.eq");
+    assert!(derive(&word.replace("F(B) ++ F(A)", "F(A) ++ F(A)")).is_err());
+    assert!(derive(&word.replace("    F([T]) = [T]\n", "")).is_err());
+}
+
+// None of these names is known to the prelude or to a Wasm backend.
+#[test]
+fn fresh_names_and_changed_observations_run_on_both_backends() {
+    let spec = r#"Band = Bool
+
+Mirror<T> = List<T>
+
+Outside = Bool
+
+Parity = Bool
+
+Int => Band {
+    True = 2..5 + 8
+}
+
+<T>(List<T>) => Mirror<T> {
+    F(A ++ B) = F(B) ++ F(A)
+    F([T]) = [T]
+}
+
+Float^2 => Outside {
+    False = Float.1 -> Eq(Float.2) + Float.1 -> Lt(Float.2) + Float.2 -> Lt(Float.1)
+}
+
+Bool^2 => Parity {
+    True = False * True + True * False
+}"#;
+    let program = format!(
+        r#"{}
+Stdout => Run {{
+    1 -> Band -> Print(Stdout)
+    5 -> Band -> Print(Stdout)
+    6 -> Band -> Print(Stdout)
+    8 -> Band -> Print(Stdout)
+    0.0 -> Quotient(0.0) -> Outside(1.0) -> Print(Stdout)
+    1.0 -> Outside(2.0) -> Print(Stdout)
+    True() -> Parity(True()) -> Print(Stdout)
+    True() -> Parity(False()) -> Print(Stdout)
+    List(1 * 2 * 3 * 4 * 5) -> Mirror -> Folded("" * (Int * String) => String {{ `{{String}}{{Int}}` }}) -> Print(Stdout)
+    Ok()
+}}
+"#,
+        derive(spec).unwrap()
+    );
+    run_both(
+        "fresh",
+        &program,
+        "False\nTrue\nFalse\nTrue\nTrue\nFalse\nFalse\nTrue\n54321\n",
+    );
 }
 
 #[test]

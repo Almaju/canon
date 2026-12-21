@@ -942,11 +942,11 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     for (k, reader) in derived.into_iter().enumerate() {
         derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }
-    let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
-        .into_iter()
-        .filter(|_| json);
-    for module in modules {
-        load_bundled_once(ctx, module)?;
+    if json {
+        for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
+            load_bundled_once(ctx, module)?;
+        }
+        load_family(ctx, "Encoded")?;
     }
     if displays {
         load_family(ctx, "String")?;
@@ -1159,14 +1159,8 @@ fn inject_json_prelude(other_items: &[Item], ctx: &mut LoadCtx) -> Result<()> {
     if already_in_scope || !items_use_json_machinery(other_items) {
         return Ok(());
     }
-    let Some((pkg, file)) = resolve_bundled_use("canon/Json") else {
-        return Ok(());
-    };
-    let key = format!("{}/{}", pkg.name, file.path);
-    if ctx.seen_bundled.insert(key) {
-        load_bundled_source(pkg, file, ctx)?;
-    }
-    Ok(())
+    load_bundled_once(ctx, "canon/Json")?;
+    load_family(ctx, "Encoded")
 }
 
 fn items_use_json_machinery(items: &[Item]) -> bool {

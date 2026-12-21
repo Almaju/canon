@@ -252,7 +252,10 @@ pub fn derive(
         "Int" if input == "Int^2" => vec!["Int.1", "Int.2"],
         // Open outputs must specify the image of every row.
         // Leaf expressions are ordinary Canon, outside the proof.
-        ty if matches!(ty, "String" | "Int") || ty.starts_with("Result<") => {
+        ty if matches!(ty, "String" | "Int")
+            || ty.starts_with("Result<")
+            || (ty != output && super::identifier(ty)) =>
+        {
             laws.iter().map(|(l, _)| *l).collect()
         }
         union if union.contains(" + ") => union.split(" + ").collect(),

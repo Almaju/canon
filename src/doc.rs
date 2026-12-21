@@ -893,16 +893,30 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
         ));
     }
 
-    for module in &doc.modules {
-        if let Some(spec) = api.equations.get(module) {
-            if api
-                .decls
-                .iter()
-                .any(|d| d.module == *module && d.name == name)
+    // A module can derive several unrelated families. Show each law
+    // on the result page and on the callback type that supplies it.
+    let mut laws = Vec::new();
+    for (module, spec) in &api.equations {
+        for block in spec.split("\n\n") {
+            let Some(header) = block.lines().next().and_then(|s| s.strip_suffix(" {")) else {
+                continue;
+            };
+            let Some((inputs, result)) = header.split_once(" => ") else {
+                continue;
+            };
+            if result.split('<').next() == Some(name)
+                || (doc.modules.contains(module)
+                    && matches!(doc.body, Some(TypeExpr::Function { .. }))
+                    && inputs
+                        .split(|c: char| !c.is_ascii_alphanumeric())
+                        .any(|s| s == name))
             {
-                render_equations(&mut body, spec);
+                laws.push(block.trim_end());
             }
         }
+    }
+    if !laws.is_empty() {
+        render_equations(&mut body, &laws.join("\n\n"));
     }
 
     for (union, udoc) in unions_of(api, name) {

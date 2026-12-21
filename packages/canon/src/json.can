@@ -320,13 +320,6 @@ ElementTail * Json * String => Result<ElementsTail, MalformedJson> {
     )
 }
 
-Bool => Encoded {
-    Bool -> (
-        * False { "false" }
-        * True { "true" }
-    )
-}
-
 Float => Encoded {
     Float -> Difference(Float) -> Eq(0.0) -> (
         * False { "null" }

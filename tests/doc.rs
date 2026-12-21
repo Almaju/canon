@@ -411,6 +411,19 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             assert_eq!(html.matches(law).count(), 1, "{page}");
         }
     }
+    for (page, law, unrelated) in [
+        ("Keys", "F([Node]) = [Node.Key]", "F([Node]) = [Node.Value]"),
+        ("IsHex", "65..70", "69 + 101"),
+        (
+            "Filter",
+            "F([T]) = [T | T -&gt; Filter]",
+            "F([T]) = [T -&gt; Each]",
+        ),
+    ] {
+        let html = fs::read_to_string(out.join(format!("type/{page}.html"))).unwrap();
+        assert!(html.contains(law), "{page}");
+        assert!(!html.contains(unrelated), "{page}");
+    }
     let helper = fs::read_to_string(out.join("type/SortHead.html")).unwrap();
     assert!(!helper.contains("Prelude equations"));
 }
