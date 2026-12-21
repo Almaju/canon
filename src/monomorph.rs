@@ -643,7 +643,10 @@ impl Expander {
             } => {
                 if generics.is_empty() {
                     if let Some(t) = binding.get(name.as_str()) {
+                        // An argument still spelled as an application
+                        // (`Key<String>`) flattens like any other.
                         *ty = t.clone();
+                        self.rewrite_type(ty, &HashMap::new());
                         return;
                     }
                 }

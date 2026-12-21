@@ -1,50 +1,98 @@
-After<T> = List<T>
+Back<T> = List<T>
 
-Before<T> = List<T>
+BackAt = Int
 
-Inserted<T> = List<T>
+Front<T> = List<T>
+
+FrontAt = Int
+
+Merging<T> = Back<T> * BackAt * Front<T> * FrontAt * Ordered<T>
+
+Ordered<T> = List<T>
 
 Placed<T> = T
 
-Sort<T> = Sorted<T>
-
-Sorted<T> = List<T>
-
-<T: Ord>(Placed<T> * Sorted<T>) => After<T> {
-    Sorted
-        -> Folded(
-            List()
-            * (List<T> * T) => List<T> {
-                T -> Ord(Placed) -> (
-                    * Equal { List }
-                    * Greater { List -> Append(T) }
-                    * Less { List }
-                )
-            }
-        )
-}
-
-<T: Ord>(Placed<T> * Sorted<T>) => Before<T> {
-    Sorted
-        -> Folded(
-            List()
-            * (List<T> * T) => List<T> {
-                T -> Ord(Placed) -> (
-                    * Equal { List -> Append(T) }
-                    * Greater { List }
-                    * Less { List -> Append(T) }
-                )
-            }
-        )
-}
-
-<T: Ord>(Placed<T> * Sorted<T>) => Inserted<T> {
-    Sorted
-        -> Before(Placed)
-        -> Append(Placed)
-        -> Joined(Sorted -> After(Placed))
-}
+Sort<T> = List<T>
 
 <T: Ord>(List<T>) => Sort<T> {
-    List -> Folded(List() * (List<T> * T) => List<T> { List -> Sorted -> Inserted(T -> Placed) })
+    List -> Length -> Lt(2) -> (
+        * False {
+            List
+                -> Take(List -> Length -> Quotient(2))
+                -> Sort
+                -> Front
+                -> Merging(
+                    BackAt(1)
+                    * FrontAt(1)
+                    * List() -> Ordered
+                    * List
+                        -> Skip(List -> Length -> Quotient(2))
+                        -> Sort
+                        -> Back
+                )
+                -> Sort
+        }
+        * True { List }
+    )
+}
+
+<T: Ord>(Merging<T>) => Sort<T> {
+    Merging.Front -> At(Merging.FrontAt) -> (
+        * None { Merging.Ordered -> Joined(Merging.Back -> Skip(Merging.BackAt -> Difference(1))) }
+        * Some<T> { T -> Placed -> Sort(Merging) }
+    )
+}
+
+<T: Ord>(Placed<T> * Merging<T>) => Sort<T> {
+    Merging.Back -> At(Merging.BackAt) -> (
+        * None {
+            Merging.Ordered -> Joined(Merging.Front -> Skip(Merging.FrontAt -> Difference(1)))
+        }
+        * Some<T> {
+            Placed -> Ord(T) -> (
+                * Equal {
+                    Merging.Back
+                        -> Merging(
+                            Merging.BackAt
+                            * Merging.Front
+                            * Merging.FrontAt
+                                -> Sum(1)
+                                -> FrontAt
+                            * Merging.Ordered
+                                -> Append(Placed)
+                                -> Ordered
+                        )
+                        -> Sort
+                }
+                * Greater {
+                    Merging.Back
+                        -> Merging(
+                            Merging.BackAt
+                                -> Sum(1)
+                                -> BackAt
+                            * Merging.Front
+                            * Merging.FrontAt
+                            * Merging.Ordered
+                                -> Append(T)
+                                -> Ordered
+                        )
+                        -> Sort
+                }
+                * Less {
+                    Merging.Back
+                        -> Merging(
+                            Merging.BackAt
+                            * Merging.Front
+                            * Merging.FrontAt
+                                -> Sum(1)
+                                -> FrontAt
+                            * Merging.Ordered
+                                -> Append(Placed)
+                                -> Ordered
+                        )
+                        -> Sort
+                }
+            )
+        }
+    )
 }

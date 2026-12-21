@@ -1,0 +1,13 @@
+Counts = Map<String, Int>
+
+Unit => Program {
+    Map<String, Int>()
+        -> Counts
+        -> Insert(Key("dog") * Value(2))
+        -> Insert(Key("cat") * Value(1))
+        -> Keys
+        -> List((Key<String>) => Json { Key -> Encoded })
+        -> Json
+        -> Print
+    Ok()
+}
