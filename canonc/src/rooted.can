@@ -2,7 +2,7 @@ Gathered = Int
 
 Rooted = String
 
-Items * Named => Rooted {
+Catalog * Items * Named => Rooted {
     Named -> Stem -> (
         * "Bool" { "Bool" }
         * "Byte" { "Byte" }
@@ -13,7 +13,7 @@ Items * Named => Rooted {
         * "String" { "String" }
         * "Unit" { "Unit" }
         * String {
-            Items -> Declared(Named) -> (
+            Items -> Declared(Catalog * Named) -> (
                 * None { "Unknown" }
                 * Some<Typedef> {
                     Typedef.Shape -> (
@@ -26,7 +26,7 @@ Items * Named => Rooted {
                                         * Some<Type> {
                                             Type.Exponent -> Eq(1) -> (
                                                 * False { "Product" }
-                                                * True { Items -> Rooted(Type.Named) }
+                                                * True { Items -> Rooted(Catalog * Type.Named) }
                                             )
                                         }
                                     )
