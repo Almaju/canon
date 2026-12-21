@@ -31,7 +31,7 @@ Actuals * Arrow * Named => Completed {
         )
 }
 
-Arrow * Items * Named * Sought => Fitted {
+Arrow * Catalog * Items * Named * Sought => Fitted {
     Arrow.Inputs
         -> Folded(
             Arrow.Parameters
@@ -56,7 +56,7 @@ Arrow * Items * Named * Sought => Fitted {
                                 Type.Named -> Expected
                                 * Arrow -> Formals
                                 * Items
-                                    -> Walked(Named * Type.Named -> Stem)
+                                    -> Walked(Catalog * Named * Type.Named -> Stem)
                                     -> Given
                             )
                     }
@@ -71,56 +71,90 @@ Arrow => Formals {
     Arrow.Parameters -> List((Parameter) => Named { Parameter.Named })
 }
 
-Arity * Gathered * Items * Named * Sought => Instantiable {
-    Items -> At(Gathered) -> (
+Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
+    Seating -> First -> (
         * None { None() }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Arrow.Parameters
-                        -> Length
-                        -> Eq(0)
-                        -> Or(Arrow -> Peeled -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
-                        -> Or(Arrow.Inputs -> Length -> Eq(Arity) -> Not) -> (
-                        * False {
-                            Arrow
-                                -> Fitted(Items * Named * Sought)
-                                -> Offer(Arrow * Gathered * Items) -> (
-                                * None {
+        * Some<Gathered> {
+            Items -> At(Gathered) -> (
+                * None { None() }
+                * Some<Item> {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Parameters
+                                -> Length
+                                -> Eq(0)
+                                -> Or(Arrow -> Peeled -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
+                                -> Or(Arrow.Inputs -> Length -> Eq(Arity) -> Not) -> (
+                                * False {
+                                    Arrow
+                                        -> Fitted(Catalog * Items * Named * Sought)
+                                        -> Offer(Arrow * Gathered * Items) -> (
+                                        * None {
+                                            Items
+                                                -> Instantiable(
+                                                    Catalog
+                                                    * Arity
+                                                    * Named
+                                                    * Seating
+                                                        -> Skip(1)
+                                                        -> Seating
+                                                    * Sought
+                                                )
+                                        }
+                                        * Some<Found> { Found -> Some }
+                                    )
+                                }
+                                * True {
                                     Items
                                         -> Instantiable(
-                                            Arity
-                                            * Gathered
-                                                -> Sum(1)
-                                                -> Gathered
+                                            Catalog
+                                            * Arity
                                             * Named
+                                            * Seating
+                                                -> Skip(1)
+                                                -> Seating
                                             * Sought
                                         )
                                 }
-                                * Some<Found> { Found -> Some }
                             )
                         }
-                        * True {
+                        * Import {
                             Items
                                 -> Instantiable(
-                                    Arity
-                                    * Gathered
-                                        -> Sum(1)
-                                        -> Gathered
+                                    Catalog
+                                    * Arity
                                     * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
+                                    * Sought
+                                )
+                        }
+                        * Signature {
+                            Items
+                                -> Instantiable(
+                                    Catalog
+                                    * Arity
+                                    * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
+                                    * Sought
+                                )
+                        }
+                        * Typedef {
+                            Items
+                                -> Instantiable(
+                                    Catalog
+                                    * Arity
+                                    * Named
+                                    * Seating
+                                        -> Skip(1)
+                                        -> Seating
                                     * Sought
                                 )
                         }
                     )
-                }
-                * Import {
-                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
-                }
-                * Signature {
-                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
-                }
-                * Typedef {
-                    Items -> Instantiable(Arity * Gathered -> Sum(1) -> Gathered * Named * Sought)
                 }
             )
         }
@@ -165,10 +199,10 @@ Actuals * Position => Vacant {
     )
 }
 
-Items * Named * Stem => Walked {
+Catalog * Items * Named * Stem => Walked {
     Named -> Stem -> Eq(Stem) -> (
         * False {
-            Items -> Declared(Named) -> (
+            Items -> Declared(Catalog * Named) -> (
                 * None { "" }
                 * Some<Typedef> {
                     Typedef.Shape -> (
@@ -178,7 +212,9 @@ Items * Named * Stem => Walked {
                                 * True {
                                     Factors -> First -> (
                                         * None { "" }
-                                        * Some<Type> { Items -> Walked(Type.Named * Stem) }
+                                        * Some<Type> {
+                                            Items -> Walked(Catalog * Type.Named * Stem)
+                                        }
                                     )
                                 }
                             )

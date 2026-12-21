@@ -1,0 +1,84 @@
+Chain = Link + Stop
+
+Circle = Int
+
+Empty = Unit
+
+Label = String
+
+Label = String
+
+Link = Label * Next
+
+Next = Chain
+
+Point = Label * Shape
+
+Post = Label * Tags
+
+Shape = Circle
+  + Empty
+  + Square
+
+Side = Int
+
+Square = Side
+
+Stop = Unit
+
+Tags = List<Label>
+
+Unit => Run {
+    Circle(1)
+        -> Shape
+        -> Eq(Circle(1) -> Shape)
+        -> String
+        -> Print
+    Circle(1)
+        -> Shape
+        -> Eq(Square(1) -> Shape)
+        -> String
+        -> Print
+    Empty()
+        -> Shape
+        -> Eq(Empty() -> Shape)
+        -> String
+        -> Print
+    Label("a")
+        -> Point(Square(2) -> Shape)
+        -> Eq(Label("a") -> Point(Square(2) -> Shape))
+        -> String
+        -> Print
+    Label("a")
+        -> Point(Square(2) -> Shape)
+        -> Eq(Label("b") -> Point(Square(2) -> Shape))
+        -> String
+        -> Print
+    Stop()
+        -> Chain
+        -> Next
+        -> Link(Label("b"))
+        -> Chain
+        -> Eq(Stop() -> Chain -> Next -> Link(Label("b")) -> Chain)
+        -> String
+        -> Print
+    Stop()
+        -> Chain
+        -> Next
+        -> Link(Label("b"))
+        -> Chain
+        -> Eq(Stop() -> Chain)
+        -> String
+        -> Print
+    Label("p")
+        -> Post(List(Label("x")) -> Tags)
+        -> Eq(Label("p") -> Post(List(Label("x")) -> Tags))
+        -> String
+        -> Print
+    Label("p")
+        -> Post(List(Label("x")) -> Tags)
+        -> Eq(Label("p") -> Post(List(Label("y")) -> Tags))
+        -> String
+        -> Print
+    Ok()
+}

@@ -906,15 +906,28 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         if let Some(index) = index {
             derived_items(ctx, index, "update", &source)?;
         }
+        // The update reads a product message through `Field`, which
+        // has to be known as `Json` before the readers are derived.
+        load_bundled_once(ctx, "canon/Json")?;
     }
     let homes = &ctx.homes;
     let written = |i: usize| !matches!(homes[i].origin, Origin::Bundled(_));
     let derived = crate::derive::json_codecs(&ctx.items, written);
     let shown = crate::derive::shown(&ctx.items, written);
+    let equalities = crate::derive::equalities(&ctx.items, written);
     let json = ctx.items.len() != before || !derived.is_empty();
     let displays = !shown.is_empty();
-    if !json && !displays {
+    let compares = !equalities.is_empty();
+    if !json && !displays && !compares {
         return Ok(());
+    }
+    for (k, equality) in equalities.into_iter().enumerate() {
+        derived_items(
+            ctx,
+            equality.type_index,
+            &format!("eq {k}"),
+            &equality.source,
+        )?;
     }
     for (k, display) in shown.into_iter().enumerate() {
         derived_items(
@@ -930,15 +943,11 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     let modules = ["canon/Int", "canon/Json", "canon/Reverse"]
         .into_iter()
         .filter(|_| json);
-    for module in modules.chain(displays.then_some("canon/String")) {
-        if let Some((pkg, file)) = resolve_bundled_use(module) {
-            if ctx
-                .seen_bundled
-                .insert(format!("{}/{}", pkg.name, file.path))
-            {
-                load_bundled_source(pkg, file, ctx)?;
-            }
-        }
+    for module in modules
+        .chain(displays.then_some("canon/String"))
+        .chain(compares.then_some("canon/Eq"))
+    {
+        load_bundled_once(ctx, module)?;
     }
     let at = *entry_items_start;
     let items: Vec<Item> = ctx.items.drain(before..).collect();
@@ -953,6 +962,19 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
 
 /// Loads `source`, written by the compiler, as if declared beside the
 /// type at `type_index`.
+/// Loads a bundled module unless an earlier step did.
+fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
+    if let Some((pkg, file)) = resolve_bundled_use(module) {
+        if ctx
+            .seen_bundled
+            .insert(format!("{}/{}", pkg.name, file.path))
+        {
+            load_bundled_source(pkg, file, ctx)?;
+        }
+    }
+    Ok(())
+}
+
 fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();
@@ -3009,8 +3031,43 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     // same body in two modules of a package is one type — with every
     // module that declares it.
     let mut declared: HashMap<String, Vec<(Vec<Home>, String)>> = HashMap::new();
+    let defined: HashSet<(&Origin, &str)> = items
+        .iter()
+        .zip(&homes)
+        .filter_map(|(item, home)| match item {
+            Item::TypeDef(td) => Some((&home.origin, td.name.name.as_str())),
+            Item::Function(_) => None,
+        })
+        .collect();
+    // A union's payload-less variant that names no declared type (`Empty`
+    // in `Map<K, V> = Empty + Node<K, V>`) is declared by that union: a
+    // program's own `Empty` is another type. A local union's variant may
+    // name any package's type; a package's, its own or the prelude's.
+    let names_a_type = |origin: &Origin, name: &str| {
+        crate::checker::BUILTIN_TYPES.contains(&name)
+            || defined.contains(&(origin, name))
+            || defined.contains(&(&Origin::Bundled(PRELUDE), name))
+            || (*origin == Origin::Local && defined.iter().any(|(_, n)| *n == name))
+    };
     for (item, home) in items.iter().zip(&homes) {
         if let Item::TypeDef(td) = item {
+            if let TypeExpr::Union { variants, .. } = &td.body {
+                for v in variants {
+                    if let TypeExpr::Named { name, generics, .. } = v {
+                        if generics.is_empty() && !names_a_type(&home.origin, name) {
+                            let entry = declared.entry(name.clone()).or_default();
+                            match entry
+                                .iter_mut()
+                                .find(|(hs, b)| hs[0].origin == home.origin && b == "Unit")
+                            {
+                                Some((hs, _)) if hs.contains(home) => {}
+                                Some((hs, _)) => hs.push(home.clone()),
+                                None => entry.push((vec![home.clone()], "Unit".to_string())),
+                            }
+                        }
+                    }
+                }
+            }
             let body = crate::ast::type_def_canonical(td);
             let entry = declared.entry(td.name.name.clone()).or_default();
             match entry
@@ -3177,7 +3234,11 @@ fn rename_expr(expr: &mut Expr, map: &HashMap<String, String>) {
             ..
         } => {
             rename_expr(receiver, map);
-            rename(method);
+            // A builtin's spelling (`-> Length` on a string) names no
+            // declaration, whichever module also declares the name.
+            if !crate::ast::is_builtin_pipe_vocabulary(&method.name) {
+                rename(method);
+            }
             for t in type_args {
                 rename_ty(t, map);
             }

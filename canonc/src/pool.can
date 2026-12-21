@@ -2,29 +2,13 @@ Address = Int
 
 Bare = Unit
 
-Greater = Unit
-
-Lead = Int
-
-Lesser = Unit
-
-Literal = String
-
 Lower = Shelf
 
 Nook = Address * Literal * Lower * Upper
 
-Order = Greater
-  + Lesser
-  + Same
-
-Pivot = String
-
 Placed = Shelf
 
 Pool = List<String>
-
-Same = Unit
 
 Shelf = Bare + Nook
 
@@ -40,35 +24,6 @@ Shelf * Sought => Address {
                 * Greater { Nook.Upper -> Shelf -> Address(Sought) }
                 * Lesser { Nook.Lower -> Shelf -> Address(Sought) }
                 * Same { Nook.Address }
-            )
-        }
-    )
-}
-
-Literal * Pivot * Place => Order {
-    Literal -> ByteAt(Place) -> (
-        * None {
-            Pivot -> ByteAt(Place) -> (
-                * None { Same() -> Order }
-                * Some<Byte> { Lesser() -> Order }
-            )
-        }
-        * Some<Byte> { Byte -> Lead -> Order(Literal * Pivot * Place) }
-    )
-}
-
-Lead * Literal * Pivot * Place => Order {
-    Pivot -> ByteAt(Place) -> (
-        * None { Greater() -> Order }
-        * Some<Byte> {
-            Lead -> Lt(Byte) -> (
-                * False {
-                    Lead -> Gt(Byte) -> (
-                        * False { Literal -> Order(Pivot * Place -> Sum(1) -> Place) }
-                        * True { Greater() -> Order }
-                    )
-                }
-                * True { Lesser() -> Order }
             )
         }
     )

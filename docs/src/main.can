@@ -110,6 +110,7 @@ Page => Content {
         * "building-and-running" { BuildingAndRunning() -> Html }
         * "builtins" { Builtins() -> Html }
         * "codegen-gaps" { CodegenGaps() -> Html }
+        * "comparison" { Comparison() -> Html }
         * "compilation" { Compilation() -> Html }
         * "contributing" { Contributing() -> Html }
         * "deploying" { Deploying() -> Html }
@@ -503,6 +504,7 @@ Page => Side {
             <div class="nav">
                 {Page -> Entry(Slug("introduction") * Label("Why Canon"))}
                 {Page -> Entry(Slug("philosophy") * Label("The Philosophy"))}
+                {Page -> Entry(Slug("comparison") * Label("Next to Other Languages"))}
                 {Page -> Entry(Slug("installation") * Label("Installation"))}
                 {Page -> Entry(Slug("building-and-running") * Label("The canon CLI"))}
                 {Page -> Entry(Slug("stdlib") * Label("Standard Library"))}

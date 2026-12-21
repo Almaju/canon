@@ -37,6 +37,14 @@
 //!     3px) sends, at each move, the prefix + where the element now
 //!     sits in its offset parent, `x,y` in the parent's CSS pixels.
 //!     The click that ends a drag is swallowed.
+//!   - `data-msg-drop="Wired"` on any element — a drag released over
+//!     it sends the string.
+//!   - `data-msg-frame="frame"` on any element — while it is in the
+//!     render, every animation frame sends the prefix + the frame as
+//!     JSON, `{"elapsed":16,"held":["ArrowLeft"]}`: milliseconds since
+//!     the previous frame and the keys held. Not persisted.
+//!   - `data-msg-escape="Close"` on any element — pressing Escape
+//!     sends the string; with several in the render, the last one's.
 //!   - `data-nav="Url:"` on an `<a href>` — clicking pushes the href
 //!     onto the browser history without a reload and sends prefix +
 //!     the path. On boot and on Back/Forward the host sends the same
@@ -378,10 +386,45 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const y = Math.round((e.clientY - box.top) / s - p.clientTop - drag.dy);
       send(message(drag.prefix, x + "," + y), true, "\ndrag\n" + drag.prefix);
     });
-    window.addEventListener("pointerup", () => { drag = null; });
+    // A drag released over a `data-msg-drop` element (or inside one)
+    // sends its message: where the drag ended.
+    window.addEventListener("pointerup", (e) => {
+      const over = drag && dragged && document.elementFromPoint(e.clientX, e.clientY);
+      const t = over && over.closest("[data-msg-drop]");
+      drag = null;
+      if (t && root.contains(t)) dispatch(t.dataset.msgDrop);
+    });
     function scale(el) {
       return el.getBoundingClientRect().width / el.offsetWidth || 1;
     }
+
+    // ── Frames ──────────────────────────────────────────────────────
+    // While a `data-msg-frame` element is in the render, every
+    // animation frame sends the prefix + the frame: the milliseconds
+    // since the previous one and the keys held (`KeyboardEvent.code`),
+    // as JSON. Frames stay out of the log. A held key's default action
+    // (scrolling, for the arrows and space) is the game's, not the page's,
+    // and time spent in a hidden tab is no frame's.
+    const keys = new Set();
+    let last = null;
+    window.addEventListener("keydown", (e) => {
+      if (!root.querySelector("[data-msg-frame]") || e.target.closest && e.target.closest("input, textarea, select")) return;
+      keys.add(e.code);
+      e.preventDefault();
+    });
+    window.addEventListener("keyup", (e) => keys.delete(e.code));
+    window.addEventListener("blur", () => keys.clear());
+    document.addEventListener("visibilitychange", () => { last = null; });
+    function frame(now) {
+      const el = root.querySelector("[data-msg-frame]");
+      if (el && last !== null) {
+        const f = { elapsed: Math.round(now - last), held: [...keys] };
+        send(message(el.dataset.msgFrame, json ? f : JSON.stringify(f)), false);
+      }
+      last = el ? now : null;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
 
     root.addEventListener("click", (e) => {
       if (dragged) {
@@ -436,6 +479,13 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const input = form.querySelector("input, textarea, select");
       send(message(form.dataset.msgForm, input ? input.value : ""));
       if (input) input.value = "";
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const all = root.querySelectorAll("[data-msg-escape]");
+      if (!all.length) return;
+      e.preventDefault();
+      dispatch(all[all.length - 1].dataset.msgEscape);
     });
     root.addEventListener("input", (e) => {
       const t = e.target;
@@ -558,7 +608,7 @@ impl WebAssets {
 
     /// What `serve_bundle` answers for `path`: a generated artifact, else
     /// a file under `dir`, else the generated `index.html`.
-    fn serve(&self, path: &str) -> Option<(&'static str, std::borrow::Cow<'_, [u8]>)> {
+    pub fn serve(&self, path: &str) -> Option<(&'static str, std::borrow::Cow<'_, [u8]>)> {
         if let Some((mime, body)) = self.generated(path) {
             return Some((mime, body.into()));
         }

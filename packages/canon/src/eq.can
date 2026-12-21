@@ -1,0 +1,56 @@
+Eq = Bool
+
+<T, E>(List<E> * Result<T, E>) => Eq {
+    Result -> (
+        * Err<E> { List -> Eq(List(E)) }
+        * Ok<T> { False() }
+    )
+}
+
+<T>(List<T>^2) => Eq {
+    List.1 -> Length -> Eq(List.2 -> Length) -> (
+        * False { False() }
+        * True {
+            List.1 -> Length -> Eq(0) -> (
+                * False {
+                    List.1 -> First -> Eq(List.2 -> First) -> (
+                        * False { False() }
+                        * True { List.1 -> Skip(1) -> Eq(List.2 -> Skip(1)) }
+                    )
+                }
+                * True { True() }
+            )
+        }
+    )
+}
+
+<T, E>(Option<T> * Result<T, E>) => Eq {
+    Result -> (
+        * Err<E> { False() }
+        * Ok<T> { Option -> Eq(T -> Some) }
+    )
+}
+
+<T>(Option<T>^2) => Eq {
+    Option.1 -> (
+        * None {
+            Option.2 -> (
+                * None { True() }
+                * Some<T> { False() }
+            )
+        }
+        * Some<T> {
+            Option.2 -> Required("") -> (
+                * Err<String> { False() }
+                * Ok<Required<T>> { Required -> Eq(T) }
+            )
+        }
+    )
+}
+
+<T, E>(Result<T, E>^2) => Eq {
+    Result.1 -> (
+        * Err<E> { Result.2 -> Eq(List(E)) }
+        * Ok<T> { Result.2 -> Eq(T -> Some) }
+    )
+}

@@ -68,7 +68,7 @@ After * Named * Source * Types => TypeParsed {
                         * End { Lexeme.Cursor -> Failure(Source * Wanted("a count")) -> TypeParsed }
                         * Number {
                             Types
-                                -> Type(Named * Number -> Exponent)
+                                -> Type(Named -> Mangled(Types) -> Named * Number -> Exponent)
                                 -> TypeAt(Lexeme.Cursor)
                                 -> TypeParsed
                         }

@@ -51,15 +51,15 @@ Arrow * Bindings * Code * Loading * Lowered * Scope * Seeded => Accumulating {
         * None { Failure(`a Folded lambda without a {Arrow.Type.Named} input`) -> Accumulating }
         * Some<Binding> {
             Seeded
-                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Binding -> Assigned(Scope.Catalog * Scope.Items))
                 -> Joined(Code)
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Held)
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Header)
                 -> Joined(Loading)
                 -> Joined(Lowered.Code)
-                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Binding -> Assigned(Scope.Catalog * Scope.Items))
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Local -> Footer)
-                -> Joined(Binding -> Fetched(Scope.Items))
+                -> Joined(Binding -> Fetched(Scope.Catalog * Scope.Items))
                 -> Code
                 -> Lowered(Lowered.Locals * Arrow.Type.Named -> Named)
                 -> Compiled
@@ -67,8 +67,8 @@ Arrow * Bindings * Code * Loading * Lowered * Scope * Seeded => Accumulating {
     )
 }
 
-Binding * Items => Assigned {
-    Items -> Valtypes(Binding.Named) -> Length -> (
+Binding * Catalog * Items => Assigned {
+    Items -> Valtypes(Catalog * Binding.Named) -> Length -> (
         * 0 { List() }
         * 1 { List(33) -> Joined(Binding.Local -> Leb) }
         * Int {
@@ -97,7 +97,8 @@ Arrow * Code * Lowered * Scope => Filtering {
                         -> Local
                         -> Binding(Type.Named)
                         -> Loading(
-                            Scope.Items
+                            Scope.Catalog
+                            * Scope.Items
                             * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
@@ -132,7 +133,8 @@ Arrow * Code * Lowered * Scope => Filtering {
 Arrow * Code * Lowered * Scope * Seeded => Folding {
     Arrow.Inputs
         -> Bindings(
-            Gathered(1)
+            Scope.Catalog
+            * Gathered(1)
             * Scope.Items
             * Scope.Params
                 -> Sum(Scope.Locals -> Length)
@@ -144,7 +146,8 @@ Arrow * Code * Lowered * Scope * Seeded => Folding {
         * Some<Binding> {
             Arrow.Inputs
                 -> Bindings(
-                    Gathered(1)
+                    Scope.Catalog
+                    * Gathered(1)
                     * Scope.Items
                     * Scope.Params
                         -> Sum(Scope.Locals -> Length)
@@ -156,7 +159,8 @@ Arrow * Code * Lowered * Scope * Seeded => Folding {
                     * Code
                     * Binding
                         -> Loading(
-                            Scope.Items
+                            Scope.Catalog
+                            * Scope.Items
                             * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
@@ -203,7 +207,8 @@ Arrow * Code * Locals * Scope * Seeded * Type => Iterated {
                 -> Joined(
                     Arrow.Inputs
                         -> Bindings(
-                            Gathered(1)
+                            Scope.Catalog
+                            * Gathered(1)
                             * Scope.Items
                             * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
@@ -260,10 +265,10 @@ Arguments => Lambda {
     )
 }
 
-Binding * Items * Local => Loading {
+Binding * Catalog * Items * Local => Loading {
     Items
-        -> Loaded(Local -> Sum(2) -> Local * Binding.Named * Offset(8))
-        -> Joined(Binding -> Assigned(Items))
+        -> Loaded(Catalog * Local -> Sum(2) -> Local * Binding.Named * Offset(8))
+        -> Joined(Binding -> Assigned(Catalog * Items))
 }
 
 Arguments * Arrow * Code * Scope * Type => Looped {
@@ -323,7 +328,8 @@ Arrow * Code * Lowered * Scope => Mapping {
                         -> Local
                         -> Binding(Type.Named)
                         -> Loading(
-                            Scope.Items
+                            Scope.Catalog
+                            * Scope.Items
                             * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
@@ -341,7 +347,7 @@ Arrow * Code * Lowered * Scope => Mapping {
                         -> Sum(Lowered.Locals -> Length)
                         -> Local
                         -> Binding(Lowered.Named)
-                        -> Assigned(Scope.Items)
+                        -> Assigned(Scope.Catalog * Scope.Items)
                 )
                 -> Joined(
                     Scope.Params
@@ -349,7 +355,8 @@ Arrow * Code * Lowered * Scope => Mapping {
                         -> Local
                         -> Binding(Lowered.Named)
                         -> Written(
-                            Scope.Items
+                            Scope.Catalog
+                            * Scope.Items
                             * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Sum(3)
@@ -363,7 +370,7 @@ Arrow * Code * Lowered * Scope => Mapping {
                 -> Code
                 -> Lowered(
                     Lowered.Locals
-                        -> Joined(Scope.Items -> Valtypes(Lowered.Named))
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Lowered.Named))
                         -> Locals
                     * Named(`List<{Lowered.Named}>`)
                 )
@@ -375,7 +382,7 @@ Arrow * Code * Lowered * Scope => Mapping {
 Arrow * Scope => Prepared {
     Scope.Locals
         -> Joined(List(127 * 127 * 127 * 127 * 127))
-        -> Joined(Arrow.Inputs -> Valtypes(Gathered(1) * Scope.Items))
+        -> Joined(Arrow.Inputs -> Lanes(Scope.Catalog * Gathered(1) * Scope.Items))
 }
 
 Local => Reserved {
@@ -421,7 +428,15 @@ Arrow * Code * Lowered * Scope * Seeded => Unfolding {
     Arrow.Inputs -> First -> (
         * None { Failure("an Unfolded lambda without an input") -> Unfolding }
         * Some<Type> {
-            Scope.Items -> Declared(Arrow.Type.Named -> Actuals -> Succeeded -> String -> Named) -> (
+            Scope.Items
+                -> Declared(
+                    Scope.Catalog
+                    * Arrow.Type.Named
+                        -> Actuals
+                        -> Succeeded
+                        -> String
+                        -> Named
+                ) -> (
                 * None { Failure(`an Unfolded lambda returning {Arrow.Type.Named}`) -> Unfolding }
                 * Some<Typedef> {
                     Typedef.Shape -> (
@@ -471,7 +486,8 @@ Bindings * Gathered * Named => Unlike {
 Arrow * Code * Kernel * Scope * Seeded * Sprout * Typedef => Unspooled {
     Arrow.Inputs
         -> Bindings(
-            Gathered(1)
+            Scope.Catalog
+            * Gathered(1)
             * Scope.Items
             * Scope.Params
                 -> Sum(Scope.Locals -> Length)
@@ -511,7 +527,9 @@ Arrow * Code * Kernel * Scope * Seeded * Sprout * Typedef => Unspooled {
                             Scope.Items
                             * Kernel.Lowered.Locals
                                 -> Joined(List(126))
-                                -> Joined(Scope.Items -> Valtypes(Typedef.Type.Named))
+                                -> Joined(
+                                    Scope.Items -> Valtypes(Scope.Catalog * Typedef.Type.Named)
+                                )
                                 -> Locals
                             * Scope.Params
                             * Scope.Catalog
@@ -602,7 +620,7 @@ Advance * Arrow * Binding * Code * Kernel * Scope * Seeded * Sprout * Typedef =>
                     )
                 )
                 -> Joined(Code)
-                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Binding -> Assigned(Scope.Catalog * Scope.Items))
                 -> Joined(List(65 * 0 * 16 * 19 * 33))
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)
                 -> Joined(List(2 * 64 * 3 * 64))
@@ -638,7 +656,8 @@ Advance * Arrow * Binding * Code * Kernel * Scope * Seeded * Sprout * Typedef =>
                 -> Joined(
                     Scope.Items
                         -> Loaded(
-                            Scope.Params
+                            Scope.Catalog
+                            * Scope.Params
                                 -> Sum(Scope.Locals -> Length)
                                 -> Local
                             * Offset(8)
@@ -651,10 +670,10 @@ Advance * Arrow * Binding * Code * Kernel * Scope * Seeded * Sprout * Typedef =>
                         -> Sum(1)
                         -> Local
                         -> Binding(Typedef.Type.Named)
-                        -> Assigned(Scope.Items)
+                        -> Assigned(Scope.Catalog * Scope.Items)
                 )
                 -> Joined(Advance.Lowered.Code)
-                -> Joined(Binding -> Assigned(Scope.Items))
+                -> Joined(Binding -> Assigned(Scope.Catalog * Scope.Items))
                 -> Joined(Lowered.Code)
                 -> Joined(List(33))
                 -> Joined(Scope.Params -> Sum(Scope.Locals -> Length) -> Sum(4) -> Leb)

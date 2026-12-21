@@ -86,6 +86,8 @@ jobs:
           cp -r docs/landing/. site/
           # The landing's code windows, colored by the highlight package.
           target/release/canon run docs/colored > site/index.html
+          # The site is the bundle, not the desktop app `canon build` writes beside it.
+          rm -f docs/build/docs docs/build/canon-window
           cp -r docs/build/. site/doc/
 
       - name: Upload artifact
