@@ -75,6 +75,19 @@ WorkingMath = TestResult
         .expect("canon test spawns");
     assert_eq!(out.status.code(), Some(0), "passing suite exits 0");
 
+    // An equation that does not hold fails the suite and names itself.
+    let equations = workdir.join("equations_test.can");
+    std::fs::write(&equations, "1 -> Sum(2) = 3\n1 -> Sum(2) = 4\n").unwrap();
+    let out = Command::new(&canon_bin)
+        .arg("test")
+        .arg(&equations)
+        .output()
+        .expect("canon test spawns");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("[ ok ] 1 -> Sum(2) = 3"), "got:\n{stdout}");
+    assert!(stdout.contains("[FAIL] 1 -> Sum(2) = 4"), "got:\n{stdout}");
+    assert_eq!(out.status.code(), Some(1), "a false equation exits 1");
+
     let _ = std::fs::remove_dir_all(&workdir);
 }
 

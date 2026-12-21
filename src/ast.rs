@@ -1030,6 +1030,63 @@ pub fn constructed_type_expr(ty: &TypeExpr) -> Option<&TypeExpr> {
     }
 }
 
+/// The name an equation (`expr = expected`) is declared under: no type
+/// is named `=`, so it never meets a constructor. `canon test` numbers
+/// each one behind it (`=7`) to call it.
+pub const EQUATION: &str = "=";
+
+/// The equation `left = right` as the declaration the passes see: `=`,
+/// a nullary `Bool` whose body compares both sides (`left -> Eq(right)`).
+/// Its name's span is the `=` written between them.
+pub fn equation(left: Expr, right: Expr, sign: Span, span: Span) -> FunctionDef {
+    FunctionDef {
+        receiver: None,
+        name: Ident {
+            name: EQUATION.to_string(),
+            span: sign,
+        },
+        generic_params: Vec::new(),
+        params: Vec::new(),
+        return_ty: TypeExpr::Named {
+            name: "Bool".to_string(),
+            generics: Vec::new(),
+            span,
+        },
+        body: Block {
+            exprs: vec![Expr::MethodCall {
+                receiver: Box::new(left),
+                method: Ident {
+                    name: "Eq".to_string(),
+                    span,
+                },
+                type_args: Vec::new(),
+                args: vec![right],
+                piped: true,
+                span,
+            }],
+            span,
+        },
+        extern_wasm: None,
+        anonymous: false,
+        span,
+    }
+}
+
+impl FunctionDef {
+    /// An equation's two sides, `left = right`.
+    pub fn sides(&self) -> Option<(&Expr, &Expr)> {
+        if !self.name.name.starts_with(EQUATION) {
+            return None;
+        }
+        match self.body.exprs.as_slice() {
+            [Expr::MethodCall { receiver, args, .. }] if args.len() == 1 => {
+                Some((receiver, &args[0]))
+            }
+            _ => None,
+        }
+    }
+}
+
 pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
     match ty {
         TypeExpr::Named { name, generics, .. } => {

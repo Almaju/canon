@@ -12,6 +12,8 @@ Column = Int
 
 Deepened = Int
 
+Equated = String
+
 Fanned = String
 
 Forked = Bool
@@ -45,6 +47,8 @@ Margin = Int
 Pad = String
 
 Passed = String
+
+Pipes = Int
 
 Expr * Margin => Ahead {
     Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Sum(2) -> Gt(100) -> (
@@ -129,6 +133,29 @@ Text * Indented => Deepened {
     Text -> Torn(Text -> Length -> Seek) -> (
         * None { Indented -> Deepened }
         * Some<String> { String -> Line -> Indentation(Seek(1)) -> Deepened }
+    )
+}
+
+Items => Equated {
+    Items
+        -> Folded(
+            ""
+            * (Item * String) => String {
+                Item -> (
+                    * Arrow { `{String}{Arrow.Body -> Equated}\n` }
+                    * Import { String }
+                    * Signature { String }
+                    * Typedef { String }
+                )
+            }
+        )
+        -> Equated
+}
+
+Body => Equated {
+    Body -> First -> (
+        * None { "" }
+        * Some<Expr> { `{Expr -> Posed} = {Expr.Steps -> Solved}` }
     )
 }
 
@@ -219,12 +246,17 @@ Items * Importing => Formatted {
         * Some<Item> {
             Item -> (
                 * Arrow {
-                    `\n{Item -> Stated}\n{
-                        Items
-                            -> Skip(1)
-                            -> Items
-                            -> Formatted(False() -> Importing)
-                    }`
+                    Arrow.Type.Named -> Eq("=") -> (
+                        * False {
+                            `\n{Item -> Stated}\n{
+                                Items
+                                    -> Skip(1)
+                                    -> Items
+                                    -> Formatted(False() -> Importing)
+                            }`
+                        }
+                        * True { `\n{Items -> Equated}` }
+                    )
                 }
                 * Import {
                     `{Importing -> ( * False => Formatted { "\n" } * True => Formatted { "" })}{
@@ -385,6 +417,42 @@ Operand * Margin => Founded {
     )
 }
 
+Posed = String
+
+Prior = Int
+
+Reach = Int
+
+Rested = Int
+
+Rowed = String
+
+Seek = Int
+
+Shift = Int
+
+Solved = String
+
+Spanned = String
+
+Stacked = String
+
+Stated = String
+
+Stiff = Bool
+
+Summoned = String
+
+Tined = String
+
+Titled = String
+
+Torn = Option<String>
+
+Trailed = String
+
+Typeset = String
+
 Text * Column => Further {
     Text -> Torn(Text -> Length -> Seek) -> (
         * None { Column -> Sum(Text -> Length) -> Further }
@@ -420,40 +488,6 @@ Arrow => Headed {
         }
     )
 }
-
-Pipes = Int
-
-Prior = Int
-
-Reach = Int
-
-Rested = Int
-
-Rowed = String
-
-Seek = Int
-
-Shift = Int
-
-Spanned = String
-
-Stacked = String
-
-Stated = String
-
-Stiff = Bool
-
-Summoned = String
-
-Tined = String
-
-Titled = String
-
-Torn = Option<String>
-
-Trailed = String
-
-Typeset = String
 
 Line * Seek => Indentation {
     Line -> ByteAt(Seek) -> (
@@ -782,6 +816,15 @@ Steps => Pipes {
         -> Pipes
 }
 
+Expr => Posed {
+    Expr.Steps
+        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> Steps
+        -> Expr(Expr.Operand)
+        -> Typeset(Margin(0))
+        -> Posed
+}
+
 Steps => Prior {
     Steps -> First -> (
         * None { 0 }
@@ -840,6 +883,26 @@ Arms * Margin => Rowed {
                     -> Arms
                     -> Rowed(Margin)
             }`
+        }
+    )
+}
+
+Steps => Solved {
+    Steps -> Skip(Steps -> Length -> Difference(1)) -> Steps -> First -> (
+        * None { "" }
+        * Some<Step> {
+            Step -> (
+                * Call {
+                    Call.Arguments -> First -> (
+                        * None { "" }
+                        * Some<Expr> { Expr -> Typeset(Margin(0)) -> Solved }
+                    )
+                }
+                * Field { "" }
+                * Match { "" }
+                * Method { "" }
+                * Try { "" }
+            )
         }
     )
 }

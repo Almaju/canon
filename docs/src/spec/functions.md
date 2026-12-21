@@ -267,6 +267,13 @@ The same shape-driven selection powers testing: every result newtype
 test under `canon test` ([Testing](../tour/testing.md)) -- the name is
 a type name, and the arrow stays anonymous.
 
+## Equations
+
+A line starting with a value is an **equation**, `expr = expected`
+(`1 -> Sum(2) = 3`): both sides the same type, compared with `Eq`.
+`canon test` checks each; `canon doc` shows it beside the types it
+names. Equations end a file, sorted.
+
 ## Declaration Order
 
 Declarations in a file must appear in alphabetical order; the checker

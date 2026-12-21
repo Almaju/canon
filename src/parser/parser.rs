@@ -153,6 +153,10 @@ impl Parser {
     fn parse_item(&mut self) -> Result<Item> {
         let start_span = self.current_span();
 
+        if self.at_equation() {
+            return self.parse_equation(start_span);
+        }
+
         // Anonymous constructor: `(A) => B { … }` declares the `B`
         // constructor — its identity is the typed arrow itself, so there
         // is no name to write (the language spec, § Types-Only Canon).
@@ -242,6 +246,41 @@ impl Parser {
             body,
             span: span_join(start_span, end_span),
         }))
+    }
+
+    /// An equation starts with a value: a literal, or a call
+    /// (`Uppercase("GoodBye") = "GOODBYE"`). A declaration starts with a
+    /// type name followed by anything but `(`.
+    fn at_equation(&self) -> bool {
+        match self.peek().kind {
+            TokenKind::IntLit
+            | TokenKind::FloatLit
+            | TokenKind::StringLit
+            | TokenKind::FmtText
+            | TokenKind::FmtEnd
+            | TokenKind::Minus => true,
+            TokenKind::Ident => self
+                .tokens
+                .get(self.pos + 1)
+                .is_some_and(|t| t.kind == TokenKind::LParen),
+            _ => false,
+        }
+    }
+
+    /// `expr = expected` at top level: an equation, which `canon test`
+    /// checks. It reads as the function `=` whose body compares both
+    /// sides (`expr -> Eq(expected)`), so every pass sees an ordinary
+    /// body.
+    fn parse_equation(&mut self, start_span: Span) -> Result<Item> {
+        let left = self.parse_expr()?;
+        let sign = self
+            .expect(TokenKind::Eq, "expected `=` after an equation's left side")?
+            .span;
+        let right = self.parse_expr()?;
+        let span = span_join(start_span, self.previous_span());
+        Ok(Item::Function(crate::ast::equation(
+            left, right, sign, span,
+        )))
     }
 
     /// `(A * B) -> C { … }` at top level — the anonymous constructor
