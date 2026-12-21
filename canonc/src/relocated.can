@@ -4,6 +4,8 @@ Connected = Bodies
 
 Equipped = Bodies
 
+Extended = Transcribed
+
 Externs = List<Int>
 
 Filing = Heard
@@ -26,7 +28,7 @@ Ranked = Int
 
 Reaching = Heard
 
-Rebased = Code
+Rebased = Retraced
 
 Rehomed = Code
 
@@ -38,10 +40,14 @@ Shifted = Int
 
 Target = Int
 
+Traced = List<Int>
+
+Transcribed = Traced
+
 Heard * Target => Calling {
-    Heard -> First -> (
+    Heard -> Filter((Int) => Bool { Int -> Eq(Target) }) -> First -> (
         * None { False() }
-        * Some<Int> { Int -> Eq(Target) -> Or(Heard -> Skip(1) -> Heard -> Calling(Target)) }
+        * Some<Int> { True() }
     )
 }
 
@@ -90,6 +96,12 @@ Bodies => Equipped {
             )
         }
     )
+}
+
+Leb * Traced => Extended {
+    Leb
+        -> Code
+        -> Transcribed(Caret(1) * Leb -> Length -> Sum(1) -> Stop * Traced)
 }
 
 Bodies => Externs {
@@ -707,7 +719,7 @@ Heard => Reaching {
 
 Code * Externs => Rebased {
     Code
-        -> Take(
+        -> Retraced(
             Code
                 -> Unpacked(
                     Code
@@ -717,11 +729,10 @@ Code * Externs => Rebased {
                         -> Unsigned(Caret(1) * Total(0) * Weight(1))
                         -> Remaining
                 )
-                -> Difference(1)
-        )
-        -> Joined(
-            Code
-                -> Retraced(
+                -> Caret
+            * Externs
+            * Code
+                -> Take(
                     Code
                         -> Unpacked(
                             Code
@@ -731,9 +742,9 @@ Code * Externs => Rebased {
                                 -> Unsigned(Caret(1) * Total(0) * Weight(1))
                                 -> Remaining
                         )
-                        -> Caret
-                    * Externs
+                        -> Difference(1)
                 )
+                -> Traced
         )
 }
 
@@ -770,35 +781,38 @@ Bodies * Externs => Relocated {
     )
 }
 
-Caret * Code * Externs => Retraced {
+Caret * Code * Externs * Traced => Retraced {
     Code -> At(Caret) -> (
-        * None { List() }
+        * None { Traced }
         * Some<Int> {
             Int -> Eq(16) -> Or(Int -> Eq(18)) -> (
                 * False {
                     Code
-                        -> Skip(Caret -> Difference(1))
-                        -> Take(Code -> Stride(Caret) -> Difference(Caret))
-                        -> Joined(Code -> Retraced(Code -> Stride(Caret) -> Caret * Externs))
+                        -> Retraced(
+                            Code
+                                -> Stride(Caret)
+                                -> Caret
+                            * Externs
+                            * Code
+                                -> Transcribed(Caret * Code -> Stride(Caret) -> Stop * Traced)
+                                -> Traced
+                        )
                 }
                 * True {
-                    List(Int)
-                        -> Joined(
-                            Externs
+                    Code
+                        -> Retraced(
+                            Code
+                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Caret
+                            * Externs
+                            * Externs
                                 -> Shifted(
                                     Code
                                         -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
                                 )
                                 -> Leb
-                        )
-                        -> Joined(
-                            Code
-                                -> Retraced(
-                                    Code
-                                        -> Leapt(Caret -> Sum(1) -> Caret)
-                                        -> Caret
-                                    * Externs
-                                )
+                                -> Extended(Traced -> Append(Int) -> Traced)
+                                -> Traced
                         )
                 }
             )
@@ -815,5 +829,28 @@ Externs * Unsigned => Shifted {
             )
         }
         * True { Unsigned -> Sum(0) }
+    )
+}
+
+Caret * Code * Stop * Traced => Transcribed {
+    Caret -> Lt(Stop) -> (
+        * False { Traced }
+        * True {
+            Code -> At(Caret) -> (
+                * None { Traced }
+                * Some<Int> {
+                    Code
+                        -> Transcribed(
+                            Caret
+                                -> Sum(1)
+                                -> Caret
+                            * Stop
+                            * Traced
+                                -> Append(Int)
+                                -> Traced
+                        )
+                }
+            )
+        }
     )
 }

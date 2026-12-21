@@ -82,7 +82,9 @@ const PINNED: &[&str] = &[
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies * Externs => Relocated",
-    "canonc/src/relocated.can: Caret * Code * Externs => Retraced",
+    "canonc/src/relocated.can: Caret * Code * Externs * Traced => Retraced",
+    "canonc/src/relocated.can: Caret * Code * Stop * Traced => Transcribed",
+    "canonc/src/relocated.can: Leb * Traced => Extended",
     "canonc/src/relocated.can: Code * Externs => Rebased",
     "canonc/src/relocated.can: Code * Externs => Rehomed",
     // A program that reads or writes files, serves HTTP or sends a

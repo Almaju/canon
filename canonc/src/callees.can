@@ -12,6 +12,8 @@ Leapt = Caret
 
 Remaining = Int
 
+Spotted = List<Int>
+
 Stride = Caret
 
 Total = Int
@@ -42,23 +44,44 @@ Code => Callees {
                         -> Remaining
                 )
                 -> Caret
+            * List() -> Spotted
         )
 }
 
-Code * Caret => Heard {
+Code * Caret * Spotted => Heard {
     Code -> At(Caret) -> (
-        * None { List() }
+        * None { Spotted }
         * Some<Int> {
             Int -> (
                 * 16 {
-                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
-                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                    Code
+                        -> Heard(
+                            Code
+                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Caret
+                            * Spotted
+                                -> Append(
+                                    Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                )
+                                -> Spotted
+                        )
                 }
                 * 18 {
-                    List(Code -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1)))
-                        -> Joined(Code -> Heard(Code -> Leapt(Caret -> Sum(1) -> Caret) -> Caret))
+                    Code
+                        -> Heard(
+                            Code
+                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Caret
+                            * Spotted
+                                -> Append(
+                                    Code
+                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                )
+                                -> Spotted
+                        )
                 }
-                * Int { Code -> Heard(Code -> Stride(Caret)) }
+                * Int { Code -> Heard(Code -> Stride(Caret) -> Caret * Spotted) }
             )
         }
     )
