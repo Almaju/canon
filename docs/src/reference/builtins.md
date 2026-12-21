@@ -114,7 +114,7 @@ A new list is built from another by constructing it. Each element of
 `Equal` in their original order. The prelude supplies `Ord` for `Int`
 and `String`. A custom comparison must give a total preorder.
 [`Float` has no such comparison](../spec/numerics.md#comparison).
-The compiler builds the [stable sort from equations](../spec/functions.md#prelude-equations-experiment).
+The compiler builds the [stable sort from equations](./stdlib.md#prelude-equations-experiment).
 
 ```canon
 Stdout => Run {
