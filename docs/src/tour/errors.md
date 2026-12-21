@@ -13,7 +13,7 @@ visible as a `?` at the exact call that can fail.
 To *handle* a failure instead of propagating it, dispatch — `Result`
 and `Option` are ordinary unions. The entry is honest about failure
 too: `Program = Result<Unit, String>`, so a body ends `Ok()`, an
-`Err` it ends on (or a `?` lets out) prints its message and exits 1.
+`Err` it ends on (or a `?` lets out) writes its message to stderr and exits 1.
 
 ```canon,run
 Unit => Program {
