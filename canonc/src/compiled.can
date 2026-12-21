@@ -3494,7 +3494,7 @@ Expr * Scope => Repeated {
                         * Call { None() }
                         * Field {
                             Scope.Bindings
-                                -> Filter((Binding) => Bool { Binding.Named -> Eq(Word) })
+                                -> Filter((Binding) => Bool { Binding.Named -> Stem -> Eq(Word) })
                                 -> Bindings
                                 -> Repeated(
                                     Field -> (
@@ -4095,7 +4095,7 @@ Code * Named * Scope * Type => Wrapped {
                 -> Locals
             * Type.Named -> Eq("Some") -> (
                 * False => Named { Named("Result") }
-                * True => Named { Named("Option") }
+                * True => Named { Named(`Option<{Named}>`) }
             )
         )
         -> Compiled
