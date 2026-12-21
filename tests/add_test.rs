@@ -237,7 +237,7 @@ fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nUnit => Run {\n    Shouted(\"hello\") -> Print\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
     let config = dir.join("gitconfig");
