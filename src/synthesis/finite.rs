@@ -235,75 +235,41 @@ fn search(domain: &Domain, answers: &[&str]) -> Plan {
     .1
 }
 
-pub fn derive(source: &str) -> Result<String, String> {
-    let mut types = BTreeMap::new();
-    let mut code = String::new();
-    let mut seen = BTreeSet::new();
-    for block in source.trim().split("\n\n") {
-        if !block.contains('\n') {
-            let (name, ty) = block.split_once(" = ").ok_or("expected type definition")?;
-            if types.insert(name, ty).is_some() {
-                return Err(format!("duplicate type {name}"));
-            }
-            code.push_str(&format!("{block}\n\n"));
-            continue;
+pub fn derive(
+    input: &str,
+    output: &str,
+    ty: &str,
+    laws: &[(&str, &str)],
+) -> Result<String, String> {
+    let atoms = laws
+        .iter()
+        .filter(|(_, rhs)| *rhs != "_")
+        .flat_map(|(_, rhs)| rhs.split(" + "))
+        .collect();
+    let domain = Domain::new(input, &atoms)?;
+    let labels = match ty {
+        "Bool" => vec!["False", "True"],
+        "Int" if input == "Int^2" => vec!["Int.1", "Int.2"],
+        // Open outputs must specify the image of every row.
+        // Leaf expressions are ordinary Canon, outside the proof.
+        ty if matches!(ty, "String" | "Int") || ty.starts_with("Result<") => {
+            laws.iter().map(|(l, _)| *l).collect()
         }
-        let (head, body) = block.split_once(" {\n").ok_or("expected a constructor")?;
-        let (input, output) = head.split_once(" => ").ok_or("expected an arrow")?;
-        if !seen.insert(head) {
-            return Err(format!("duplicate declaration {head}"));
+        union if union.contains(" + ") => union.split(" + ").collect(),
+        _ => return Err(format!("unknown output domain {output}")),
+    };
+    let answers = domain.solve(&labels, laws)?;
+    if output == "Ord" {
+        if !matches!(input, "Int^2" | "String^2" | "Float^2") {
+            return Err("expected primitive pair".into());
         }
-        let laws = body
-            .strip_suffix("\n}")
-            .ok_or("expected closing brace")?
-            .lines()
-            .map(|line| {
-                line.trim()
-                    .split_once(" = ")
-                    .ok_or("expected label = observation")
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
-            let body = super::words::derive(input, output, &laws)?;
-            code.push_str(&format!("{head} {{\n{body}\n}}\n\n"));
-            continue;
-        }
-        let atoms = laws
-            .iter()
-            .filter(|(_, rhs)| *rhs != "_")
-            .flat_map(|(_, rhs)| rhs.split(" + "))
-            .collect();
-        let domain = Domain::new(input, &atoms)?;
-        let labels = match types.get(output).copied().unwrap_or(output) {
-            "Bool" => vec!["False", "True"],
-            "Int" if input == "Int^2" => vec!["Int.1", "Int.2"],
-            // Open outputs must specify the image of every row.
-            // Leaf expressions are ordinary Canon, outside the proof.
-            ty if matches!(ty, "String" | "Int") || ty.starts_with("Result<") => {
-                laws.iter().map(|(l, _)| *l).collect()
-            }
-            union if union.contains(" + ") => union.split(" + ").collect(),
-            _ => return Err(format!("unknown output domain {output}")),
-        };
-        let answers = domain
-            .solve(&labels, &laws)
-            .map_err(|e| format!("{head}: {e}"))?;
-        if output == "Ord" {
-            if !matches!(input, "Int^2" | "String^2" | "Float^2") {
-                return Err("expected primitive pair".into());
-            }
-            super::order::verify(input.trim_end_matches("^2"), &answers)?;
-        }
-        let plan = search(&domain, &answers);
-        for (row, &answer) in answers.iter().enumerate() {
-            if plan.at(&domain, row) != answer {
-                return Err(format!("{head}: wrong label on {}", domain.rows[row]));
-            }
-        }
-        code.push_str(&format!("{head} {{\n{}\n}}\n\n", plan.emit(&domain)));
+        super::order::verify(input.trim_end_matches("^2"), &answers)?;
     }
-    if seen.is_empty() {
-        return Err("missing equations".into());
+    let plan = search(&domain, &answers);
+    for (row, &answer) in answers.iter().enumerate() {
+        if plan.at(&domain, row) != answer {
+            return Err(format!("wrong label on {}", domain.rows[row]));
+        }
     }
-    Ok(code)
+    Ok(plan.emit(&domain))
 }

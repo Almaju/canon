@@ -2,19 +2,9 @@ Add<T> = T
 
 Contains = Bool
 
-Entry<T> = Item<T> * Remaining<T>
-
 Item<T> = T
 
-Items<T> = List<Item<T>>
-
-Length = Int
-
-Remaining<T> = Set<T>
-
 Remove<T> = T
-
-Set<T> = Absent + Entry<T>
 
 <T>(Set<T> * T) => Contains {
     Set -> (
@@ -25,20 +15,6 @@ Set<T> = Absent + Entry<T>
                 * True { True() }
             )
         }
-    )
-}
-
-<T>(Set<T>) => Items<T> {
-    Set -> (
-        * Absent { List() }
-        * Entry { List(Entry.Item) -> Joined(Entry.Remaining -> Items) }
-    )
-}
-
-<T>(Set<T>) => Length {
-    Set -> (
-        * Absent { 0 }
-        * Entry { Entry.Remaining -> Length -> Sum(1) }
     )
 }
 
