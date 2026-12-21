@@ -21,6 +21,8 @@
 //! `canonc` also meets the `tests/runtime` programs: it may refuse one,
 //! but one it accepts must print the golden output.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -57,17 +59,11 @@ fn canonc_answer(path: &Path, is_string: bool, is_program: bool) -> Result<Strin
         path.file_stem().unwrap().to_string_lossy()
     ));
     fs::write(&whole, canon::checker::reachable_source(&loaded)).expect("write the whole source");
-    let out = canon()
-        .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
-        .output()
-        .expect("canon run canonc");
-    if !out.status.success() {
-        return Err(format!(
-            "canon run canonc failed:\n{}",
-            String::from_utf8_lossy(&out.stderr)
-        ));
+    let out = common::canonc().run(&[whole.to_str().expect("utf-8 path")]);
+    if !out.success {
+        return Err(format!("canonc failed:\n{}", out.stderr));
     }
-    let bytes = core_of(&out.stdout)?;
+    let bytes = core_of(out.stdout.as_bytes())?;
     if is_program {
         return program_output(path, &bytes);
     }
@@ -409,11 +405,8 @@ fn canonc_serves_what_the_reference_serves() {
         let whole = scratch(&format!("http-{name}.whole.can"));
         fs::write(&whole, canon::checker::reachable_source(&loaded))
             .expect("write the whole source");
-        let out = canon()
-            .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
-            .output()
-            .expect("canon run canonc");
-        let component = core_of(&out.stdout).and_then(|core| {
+        let out = common::canonc().run(&[whole.to_str().expect("utf-8 path")]);
+        let component = core_of(out.stdout.as_bytes()).and_then(|core| {
             wit_component::ComponentEncoder::default()
                 .validate(true)
                 .module(&core)
@@ -585,11 +578,8 @@ fn renders_alike(target: &Path, entry: &Path, built: &Path, messages: &[&str]) -
     let loaded = canon::loader::load_module(entry).expect("load the app");
     let whole = entry.with_extension("whole");
     fs::write(&whole, canon::checker::reachable_source(&loaded)).expect("write the whole source");
-    let out = canon()
-        .args(["run", "canonc", whole.to_str().expect("utf-8 path")])
-        .output()
-        .expect("canon run canonc");
-    let renders = [Ok(reference), core_of(&out.stdout)]
+    let out = common::canonc().run(&[whole.to_str().expect("utf-8 path")]);
+    let renders = [Ok(reference), core_of(out.stdout.as_bytes())]
         .map(|module| module.and_then(|bytes| rendered(&bytes, messages)));
     (renders[0] != renders[1]).then(|| {
         format!(
@@ -699,4 +689,47 @@ fn serve_the_component_named_in_the_environment() {
     };
     let bytes = fs::read(path).expect("read the component");
     canon::runtime::serve_component(&bytes, addr.parse().expect("an address"), None);
+}
+
+/// `EnvironmentVariable` reads `wasi:cli/environment`'s `get-environment`
+/// list: `canonc` lowers it itself, with no fallback to the reference.
+#[test]
+fn canonc_reads_environment_variables() {
+    let mut dir = scratch("canonc-environment");
+    fs::create_dir_all(&dir).expect("create the program's folder");
+    dir.push("main.can");
+    fs::write(
+        &dir,
+        "Unit => Program {
+    EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
+        * None => Unit { \"unset\" -> Print }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+    )
+    EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
+        * None => Unit { \"unset\" -> Print }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }
+    )
+    Ok()
+}
+",
+    )
+    .expect("write source");
+    let loaded = canon::loader::load_module(&dir).expect("load");
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "canonc refused the program"
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .args(["run", dir.to_str().expect("utf-8 path")])
+        .env("CANONC_PROBE_SET", "found")
+        .env_remove("CANONC_PROBE_UNSET")
+        .env_remove("CANON_REFERENCE")
+        .output()
+        .expect("canon run");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "found\nunset\n",
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
