@@ -2,7 +2,7 @@ Limit = Int
 
 Name = String
 
-Limit => Program {
+Limit => Run {
     List(1 * 5 * 3 * 8)
         -> Filter((Int) => Bool { Int -> Lt(Limit) })
         -> List((Int) => Int { Int -> Product(10) })
@@ -19,6 +19,6 @@ Limit => Program {
     Ok()
 }
 
-Unit => Program {
-    Limit(6) -> Program
+Unit => Run {
+    Limit(6) -> Run
 }

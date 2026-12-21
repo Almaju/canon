@@ -18,7 +18,7 @@ Comment => Shown {
     Shown(`{Comment.Description}@{Comment.Link}`)
 }
 
-Unit => Program {
+Unit => Run {
     Endpoint("e")
         -> Issue(Link("l"))
         -> Comment(Description("d"))

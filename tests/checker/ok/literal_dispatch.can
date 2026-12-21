@@ -20,7 +20,7 @@ Path => Routed {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Path("/notes")
         -> Routed
         -> Print

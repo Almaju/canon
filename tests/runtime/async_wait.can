@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Slept(1)
     "slept" -> Print
     Ok()

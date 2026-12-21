@@ -2,7 +2,7 @@ Acc = Left
 
 Left = Int
 
-Unit => Program {
+Unit => Run {
     Acc("")
         -> String
         -> Print

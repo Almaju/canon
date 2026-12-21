@@ -9,7 +9,7 @@ Matches = Bool
     )
 }
 
-Unit => Program {
+Unit => Run {
     Some(1)
         -> Matches(None() -> Expected)
         -> String

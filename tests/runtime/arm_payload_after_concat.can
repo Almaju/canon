@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Ok("model") -> (
         * Err<Unit> => Unit { "err" -> Print }
         * Ok<String> => Unit {

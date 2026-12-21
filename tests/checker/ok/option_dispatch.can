@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Some(7) -> (
         * None => Unit { "none" -> Print }
         * Some<Int> => Unit { "some" -> Print }

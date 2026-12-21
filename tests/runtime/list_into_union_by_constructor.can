@@ -21,7 +21,7 @@ Items => Out {
         -> Done
 }
 
-Unit => Program {
+Unit => Run {
     List(1 * 2) -> Items -> Out -> (
         * Done => Unit { Done -> String -> Print }
         * Other => Unit { Other -> Print }

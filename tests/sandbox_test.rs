@@ -61,7 +61,7 @@ fn base64(bytes: &[u8]) -> String {
 
 const ECHO: &str = "Shown = String
 
-Unit => Program {
+Unit => Run {
     Args()
         -> Folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
         -> Print
@@ -79,7 +79,7 @@ Int => Spun {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Spun(1)
         -> String
         -> Print
@@ -96,7 +96,7 @@ Int => Block {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Block(30)
         -> Length
         -> Print
@@ -113,7 +113,7 @@ Path => Result<Shown, String> {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Path(\"echo.b64\") -> Shown? -> Print
     Path(\"echo.b64\") -> Shown? -> Print
     Path(\"spin.b64\") -> Shown? -> Print

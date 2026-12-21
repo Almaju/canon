@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     2.5
         -> Lt(3.5)
         -> Print

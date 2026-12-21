@@ -799,7 +799,7 @@ fn emit_function(func: &FunctionDef) -> String {
 
     // An anonymous constructor drops every parenthesis around its input:
     // `Request => Response`, the product `Todos * Msg => Todos`, and
-    // the nullary `Unit => Program` (the single-value type is the name of
+    // the nullary `Unit => Run` (the single-value type is the name of
     // "no input"). The declaration arrow `=>` binds looser than the type
     // operators, so the input reads back unambiguously — the one case
     // that still needs parens is a compound input whose *first* component
@@ -1934,7 +1934,7 @@ mod tests {
         // canonical form for a wide product was however long the line
         // happened to be. One component per line, written order kept —
         // the formatter never reorders a pipe argument.
-        let input = "Alpha = String\n\nBeta = String\n\nDelta = String\n\nGamma = String\n\nWide = Alpha * Beta * Delta * Gamma\n\nUnit => Program {\n    Alpha(\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\") -> Wide(Beta(\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\") * Delta(\"dddddddddddddddddddddddddddddddd\") * Gamma(\"gggggggggggggggggggggggggggggggg\")) -> Program\n}\n";
+        let input = "Alpha = String\n\nBeta = String\n\nDelta = String\n\nGamma = String\n\nWide = Alpha * Beta * Delta * Gamma\n\nUnit => Run {\n    Alpha(\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\") -> Wide(Beta(\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\") * Delta(\"dddddddddddddddddddddddddddddddd\") * Gamma(\"gggggggggggggggggggggggggggggggg\")) -> Run\n}\n";
         let formatted = format(input).expect("parses");
         assert!(
             formatted.contains(
@@ -1953,7 +1953,7 @@ mod tests {
     fn test_narrow_product_argument_stays_inline() {
         // Wrapping is width-driven only: a product that fits keeps its
         // single line, so short constructions do not sprout five lines.
-        let src = "Alpha = String\n\nBeta = String\n\nPair = Alpha * Beta\n\nUnit => Program {\n    Alpha(\"a\")\n        -> Pair(Beta(\"b\"))\n        -> Program\n    Ok()\n}\n";
+        let src = "Alpha = String\n\nBeta = String\n\nPair = Alpha * Beta\n\nUnit => Run {\n    Alpha(\"a\")\n        -> Pair(Beta(\"b\"))\n        -> Run\n    Ok()\n}\n";
         assert_idempotent(src);
     }
 
@@ -1990,7 +1990,7 @@ mod tests {
 
     #[test]
     fn test_format_error_shows_the_rewrite() {
-        let source = "Unit => Program {\n    \"hi\" -> Prnt\n    Ok()\n}\n";
+        let source = "Unit => Run {\n    \"hi\" -> Prnt\n    Ok()\n}\n";
         let error = format_error(source, 0).expect("not canonical");
         assert!(
             error

@@ -6,7 +6,7 @@ Port = Int
 
 Serial = String
 
-Unit => Program {
+Unit => Run {
     "example.com"
         -> Config(3000)
         -> Serial

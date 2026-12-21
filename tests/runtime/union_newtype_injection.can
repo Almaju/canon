@@ -15,7 +15,7 @@ Verdict => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Fail("broken") -> Verdict -> (
         * Fail => Unit { Fail -> Reported -> Shown -> Print }
         * Pass => Unit { "unreachable" -> Print }

@@ -20,7 +20,7 @@ the component imports and exports.
 
 | Your entry | World | Exports |
 |---|---|---|
-| `Unit => Program` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
+| `Unit => Run` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
 | `Request => Response` | `wasi:http/service` | `wasi:http/handler@0.3.3#handle` |
 
 ## Running on the embedded host
@@ -31,6 +31,7 @@ the component imports and exports.
 canon run my-app                      # CLI world: runs to completion
 canon run my-app                      # HTTP world: serves on 127.0.0.1:8080
 canon run my-app --addr 0.0.0.0:9000  # HTTP world: explicit address
+canon run my-app/build/my-app.wasm    # a built component: runs without compiling
 ```
 
 Exit codes are real: a guest `3 -> Exited` terminates the process

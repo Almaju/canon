@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 pub mod auto_await;
 pub mod try_plan;
 
-const BUILTIN_TYPES: &[&str] = &[
+pub(crate) const BUILTIN_TYPES: &[&str] = &[
     "Bool", "False", "Float",
     // Opaque, non-copyable, non-printable primitive that backs every WIT
     // `resource` type. Generated `canon/wasi/...` bindings declare each
@@ -378,7 +378,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Malformed: no entry shape is present.
         (false, 0, false) => {
             errors.push(CanonError::CheckError {
-                message: "no entry point defined: expected a CLI entry (`Unit => Program`), an \
+                message: "no entry point defined: expected a CLI entry (`Unit => Run`), an \
                           HTTP handler (`Request => Response`), or a web-app triple (a \
                           `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` \
                           constructors)."
@@ -392,7 +392,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     if is_retired_args_entry(func) {
                         errors.push(CanonError::CheckError {
                             message: "`Args => Exit` is no longer an entry: write \
-                                      `Unit => Program` and fetch the argument vector with \
+                                      `Unit => Run` and fetch the argument vector with \
                                       `Args()`. An exact exit code is `Exited(n)`; a failure \
                                       is the `Err` the body returns."
                                 .to_string(),
@@ -405,7 +405,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Mixed worlds: a component exports exactly one world.
         (true, n, _) if n > 0 => errors.push(CanonError::CheckError {
             message: format!(
-                "mixed worlds: this module defines a CLI entry (`Unit => Program`) and also `{}` \
+                "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also `{}` \
                   returning `Response` (HTTP entry). A component exports exactly one world. \
                   Remove one.",
                 http_entries[0].name.name
@@ -413,7 +413,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
             span: http_entries[0].span,
         }),
         (true, 0, true) => errors.push(CanonError::CheckError {
-            message: "mixed worlds: this module defines a CLI entry (`Unit => Program`) and also \
+            message: "mixed worlds: this module defines a CLI entry (`Unit => Run`) and also \
                       the `init`/`update`/`view` triple (web app). A component exports \
                       exactly one world. Remove one."
                 .to_string(),
@@ -1710,11 +1710,12 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     for param in &func.params {
                         match &param.ty {
                             TypeExpr::Repeat { ty, count, .. } => {
-                                if let Some(elem) = ty.simple_name() {
-                                    slots.extend((0..*count).map(|_| elem.to_string()));
+                                if let TypeExpr::Named { name, .. } = ty.as_ref() {
+                                    slots.extend((0..*count).map(|_| name.clone()));
                                 }
                             }
-                            other => slots.extend(other.simple_name().map(str::to_string)),
+                            TypeExpr::Named { name, .. } => slots.push(name.clone()),
+                            _ => {}
                         }
                     }
                     let mut firsts: Vec<&String> = slots.iter().collect();
@@ -1779,8 +1780,33 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
             // A command is selected by its message, whichever side of
             // the receiver the alphabet puts it: `Map * Insert => Map`
             // and `Map * Remove => Map` are two members, not a collision.
+            // A generic member over containers is told apart by all its
+            // inputs: expansion gives each instance a type of its own.
+            let over_containers = !func.generic_params.is_empty()
+                && func.params.iter().any(|p| {
+                    let ty = match &p.ty {
+                        TypeExpr::Repeat { ty, .. } => ty,
+                        ty => ty,
+                    };
+                    let fields: Vec<&TypeExpr> = match ty {
+                        TypeExpr::Product { fields, .. } => fields.iter().collect(),
+                        ty => vec![ty],
+                    };
+                    fields.iter().any(|f| {
+                        matches!(f, TypeExpr::Named { name, generics, .. }
+                            if !generics.is_empty()
+                                && matches!(name.as_str(), "Future" | "List" | "Option" | "Result" | "Stream"))
+                    })
+                });
             let first_component = match crate::ast::message_shape(func) {
                 Some((_, message)) => Some(message),
+                None if over_containers => Some(
+                    func.params
+                        .iter()
+                        .map(|p| crate::ast::type_expr_canonical(&p.ty))
+                        .collect::<Vec<_>>()
+                        .join(" * "),
+                ),
                 // An applied input is its whole application: members over
                 // `Compared<Option<T>>` and `Compared<Result<T, E>>` take
                 // different values.
@@ -1789,7 +1815,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     TypeExpr::Product { fields, .. } => fields
                         .first()
                         .and_then(|f| f.simple_name().map(|s| s.to_string())),
-                    TypeExpr::Repeat { ty, .. } => ty.simple_name().map(|s| s.to_string()),
+                    TypeExpr::Repeat { ty, .. } => Some(crate::ast::type_expr_canonical(ty)),
                     _ => None,
                 }),
             };
@@ -2297,7 +2323,7 @@ fn check_function(
     if func.name.name == "main" {
         if *main_found {
             errors.push(CanonError::CheckError {
-                message: "duplicate entry point: only one CLI entry (`Unit => Program { … }`) \
+                message: "duplicate entry point: only one CLI entry (`Unit => Run { … }`) \
                           may be defined"
                     .to_string(),
                 span: func.span,
@@ -2313,14 +2339,14 @@ fn check_function(
         }
 
         // Entries are anonymous, selected by their world-shaped return
-        // (`Unit => Program`). A literal `main` name is a leftover of
+        // (`Unit => Run`). A literal `main` name is a leftover of
         // the pre-types-only surface. Anonymous entries reach here
         // already renamed to the internal `main` by
         // `resolve_new_syntax`, distinguished by the `anonymous` flag.
         if !func.anonymous {
             errors.push(CanonError::CheckError {
                 message: "`main` is not a name: entries are anonymous and selected by their \
-                          world-shaped return — write `Unit => Program { … }`"
+                          world-shaped return — write `Unit => Run { … }`"
                     .to_string(),
                 span: func.name.span,
             });
@@ -3054,7 +3080,7 @@ fn push_param_names(ty: &TypeExpr, names: &mut Vec<String>) {
 /// The canonicity backstop for elided arm types. The formatter strips
 /// an arm annotation that *syntactically* restates the context type;
 /// it cannot see alias chains, so an annotation that restates the
-/// context through an alias (`=> Unit` inside a `Unit => Program`
+/// context through an alias (`=> Unit` inside a `Unit => Run`
 /// entry, `=> TestResult` inside a test newtype's constructor) would
 /// survive as a second spelling of the elided form. The checker owns
 /// the alias table, so it closes the leak: such an annotation is an
@@ -3095,8 +3121,11 @@ fn contextual_arm_annotations_expr(
                     },
                 ) = (expected, &arm.return_ty)
                 {
+                    // A minted context (`Eq<Option<Int>>`) is compiler
+                    // output: its arms keep the source's spelling.
                     if generics.is_empty()
                         && arm_name != ctx_name
+                        && crate::monomorph::instantiation_head(ctx_name).is_none()
                         && arm_name != crate::ast::ELIDED_RETURN
                         && symbols.resolve_alias(arm_name) == symbols.resolve_alias(ctx_name)
                     {
@@ -3278,9 +3307,9 @@ fn push_component_names(ty: &TypeExpr, components: &mut Vec<String>) {
             }
         }
         TypeExpr::Repeat { ty, count, .. } => {
-            if let Some(n) = ty.simple_name() {
+            if let TypeExpr::Named { name, .. } = ty.as_ref() {
                 for _ in 0..*count {
-                    components.push(n.to_string());
+                    components.push(name.clone());
                 }
             }
         }
@@ -3368,7 +3397,7 @@ fn check_block(
                 "function returns `{}` but last expression has type `{}`{}",
                 return_ty_name,
                 last_ty,
-                if return_ty_name == "Program" && alias_compatible(&last_ty, "Unit") {
+                if return_ty_name == "Run" && alias_compatible(&last_ty, "Unit") {
                     ": a program ends `Ok()`"
                 } else {
                     ""
@@ -3537,7 +3566,14 @@ fn check_literal_dispatch(
 fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
     match expr {
         Expr::Ident(ident) => {
-            if let Some(count) = scope.repeated.get(&ident.name) {
+            // A payload an arm binds under a repetition's name is that
+            // payload (`* Some<Option<Int>> { Option }` under
+            // `Option<Option<Int>>^2`); the components stay `Option.1` ….
+            if let Some(count) = scope
+                .repeated
+                .get(&ident.name)
+                .filter(|_| !scope.names.contains(&ident.name))
+            {
                 errors.push(CanonError::CheckError {
                     message: format!(
                         "`{0}` is a repetition parameter (`{0}^{1}`): its components are \
@@ -4406,13 +4442,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 };
                 let found = expr_type_name_in_scope(last, symbols);
                 // A `Unit` leaves nothing where a value is due: an arm
-                // of a `Program` ends `Ok()`, as the body would.
+                // of a `Run` ends `Ok()`, as the body would.
                 if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit"
                 {
                     errors.push(CanonError::CheckError {
                         message: format!(
                             "this arm is a `{name}`, but its value is a `{found}`{}",
-                            if name == "Program" {
+                            if name == "Run" {
                                 ": a program ends `Ok()`"
                             } else {
                                 ""

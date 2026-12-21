@@ -16,7 +16,7 @@ Json => Shown {
     `{Json}!`
 }
 
-Unit => Program {
+Unit => Run {
     {"id":1}
         -> Shown
         -> Print

@@ -4,7 +4,7 @@ Count => Json {
     {"n":Count,"neg":-3,"tags":["a\\b","{x}"],"ok":true,"none":null}
 }
 
-Unit => Program {
+Unit => Run {
     Count(7)
         -> Json
         -> Print

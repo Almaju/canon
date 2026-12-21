@@ -19,7 +19,7 @@ Matches = Bool
     )
 }
 
-Unit => Program {
+Unit => Run {
     Int("12")
         -> Matches(Int("x") -> Expected)
         -> String

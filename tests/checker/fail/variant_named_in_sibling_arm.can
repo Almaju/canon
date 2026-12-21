@@ -13,7 +13,7 @@ Tree => Shown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Twig("x")
         -> Tree
         -> Shown

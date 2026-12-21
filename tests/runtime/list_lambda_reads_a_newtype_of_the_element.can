@@ -2,11 +2,11 @@ Shift = Int
 
 Word = Int
 
-Unit => Program {
-    Word(258) -> Program
+Unit => Run {
+    Word(258) -> Run
 }
 
-Word => Program {
+Word => Run {
     List(8 * 0)
         -> List((Shift) => Int { Word -> ShiftedRight(Shift) -> BitAnd(255) })
         -> Folded("" * (Int * String) => String { `{String}{Int} ` })

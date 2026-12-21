@@ -73,7 +73,8 @@ fn print_help() {
     println!("  run [target] [-p name] [--addr <ip:port>] [args...]");
     println!("                            Compile and run a Canon program. HTTP handlers,");
     println!("                            web apps, and fullstack packages are served on");
-    println!("                            `--addr` (default 127.0.0.1:8080).");
+    println!("                            `--addr` (default 127.0.0.1:8080). A built");
+    println!("                            `.wasm` runs as is, or serves on `--addr`.");
     println!("  build [target] [-p name]  Compile to a WASM component (.wasm)");
     println!("  check [target] [-p name] [--fix]");
     println!("                            Check canonical form, sort order, and types.");
@@ -349,7 +350,7 @@ fn resolve_dir_target(path: &Path, arg: &str) -> Target {
 /// The entry files a shape scan found under a package's `src/`, one
 /// list per world. See `scan_src_entries`.
 struct SrcEntries {
-    /// Files declaring a CLI entry (`Unit => Program`).
+    /// Files declaring a CLI entry (`Unit => Run`).
     cli: Vec<PathBuf>,
     /// Files declaring an HTTP entry (a free `Request => Response`).
     http: Vec<PathBuf>,
@@ -1683,7 +1684,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     };
     // The harness main is the compiler's own, not user source — mark it
     // anonymous so the checker's "entries are anonymous" rule sees it
-    // exactly like a user-written `Unit => Program { … }`.
+    // exactly like a user-written `Unit => Run { … }`.
     for item in &mut synth_items {
         if let Item::Function(f) = item {
             if f.name.name == "main" {
@@ -1763,7 +1764,8 @@ fn parse_binding(source: &str) -> Result<Vec<Item>, CanonError> {
 
 /// `canon run [target] [-p name] [--addr <ip:port>] [args...]`
 ///
-/// Compiles the target Canon package or file, then either:
+/// Compiles the target Canon package or file (a `.wasm` is already
+/// compiled, see `run_built`), then either:
 ///
 ///   * runs it as a `wasi:cli/command` (the default), forwarding any
 ///     trailing arguments as program arguments;
@@ -1805,6 +1807,13 @@ fn cmd_run(args: &[String]) {
     // request, not once at startup.
     let allow_program_args = addr.is_none();
     let parsed = parse_target_args(&filtered, allow_program_args);
+    if let Some(wasm) = parsed
+        .target_path
+        .as_deref()
+        .filter(|t| t.ends_with(".wasm"))
+    {
+        run_built(wasm, addr.as_deref(), &parsed.program_args);
+    }
     let target = resolve_target(parsed.target_path.as_deref());
     let target = apply_package_filter(target, parsed.package.as_deref());
     let program_args: Vec<&str> = parsed.program_args.iter().map(|s| s.as_str()).collect();
@@ -1893,6 +1902,30 @@ fn cmd_run(args: &[String]) {
             canon::runtime::run_component(&component_bytes, &program_args);
         }
     }
+}
+
+/// `canon run` on a component already built (`canon build`'s `.wasm`):
+/// nothing to compile, so a program run many times compiles once. It
+/// runs as a command, or serves on `--addr`.
+fn run_built(wasm: &str, addr: Option<&str>, program_args: &[String]) -> ! {
+    let bytes = fs::read(wasm).unwrap_or_else(|e| {
+        eprintln!("error: cannot read `{wasm}`: {e}");
+        process::exit(1);
+    });
+    match addr {
+        Some(raw) => {
+            let bind_addr: std::net::SocketAddr = raw.parse().unwrap_or_else(|e| {
+                eprintln!("error: invalid `--addr` value `{}`: {}", raw, e);
+                process::exit(1);
+            });
+            canon::runtime::serve_component(&bytes, bind_addr, None);
+        }
+        None => {
+            let args: Vec<&str> = program_args.iter().map(|s| s.as_str()).collect();
+            canon::runtime::run_component(&bytes, &args);
+        }
+    }
+    process::exit(0)
 }
 
 /// `canon run` on a fullstack package: compile both entries, then serve

@@ -2,7 +2,7 @@ Frobnicated = (Int) => Int {
     Int -> Sum(1)
 }
 
-Unit => Program {
+Unit => Run {
     1
         -> Frobnicated
         -> String

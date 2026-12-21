@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     0.0 -> Print
     2.5 -> Print
     3.25

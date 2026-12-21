@@ -1,6 +1,6 @@
 Slug = String
 
-Unit => Program {
+Unit => Run {
     List("a" * "b")
         -> At(1)
         -> Slug

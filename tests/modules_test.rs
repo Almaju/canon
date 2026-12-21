@@ -46,7 +46,7 @@ const TWO_IDS: [(&str, &str); 2] = [
 
 #[test]
 fn a_name_two_modules_declare_needs_an_import() {
-    let main = "Unit => Program {\n    Id(42) -> Print\n    Ok()\n}\n";
+    let main = "Unit => Run {\n    Id(42) -> Print\n    Ok()\n}\n";
     let root = package("ambiguous", &[TWO_IDS[0], TWO_IDS[1], ("main.can", main)]);
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
@@ -65,11 +65,11 @@ fn an_import_names_a_folder_from_the_package_root() {
         ("north/user/id.can", "Id = String\n"),
         ("south/user/id.can", "Id = Int\n"),
     ];
-    let main = "Id <- north.user\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let main = "Id <- north.user\n\nUnit => Run {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
     let root = package("from_root", &[files[0], files[1], ("main.can", main)]);
     assert_eq!(check(&root, &[]).0, Some(0));
 
-    let main = "Id <- user\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let main = "Id <- user\n\nUnit => Run {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
     let root = package("not_a_suffix", &[files[0], files[1], ("main.can", main)]);
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
@@ -81,7 +81,7 @@ fn an_import_names_a_folder_from_the_package_root() {
 
 #[test]
 fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
-    let main = "Key <- canon\n\nUnit => Program {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
+    let main = "Key <- canon\n\nUnit => Run {\n    Id(\"ada\") -> Print\n    Ok()\n}\n";
     let root = package("fix", &[TWO_IDS[1], ("main.can", main)]);
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
@@ -93,15 +93,12 @@ fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
-    assert!(
-        fixed.starts_with("Id <- user\n\nUnit => Program {"),
-        "{fixed}"
-    );
+    assert!(fixed.starts_with("Id <- user\n\nUnit => Run {"), "{fixed}");
 }
 
 #[test]
 fn the_own_package_comes_before_the_prelude() {
-    let main = "Unit => Program {\n    True()\n        -> Prefixed\n        -> String\n        -> Print\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
+    let main = "Unit => Run {\n    True()\n        -> Prefixed\n        -> String\n        -> Print\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
     let root = package(
         "prelude_last",
         &[
@@ -129,7 +126,7 @@ fn the_own_package_comes_before_the_prelude() {
 
 #[test]
 fn a_module_gives_its_names_on_one_line() {
-    let main = "Number <- lex\nDigits <- lex\n\nUnit => Program {\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
+    let main = "Number <- lex\nDigits <- lex\n\nUnit => Run {\n    Number(\"12\")\n        -> Joined(Digits(\"34\"))\n        -> Print\n    Ok()\n}\n";
     let files = [
         ("lex/digits.can", "Digits = String\n"),
         ("lex/number.can", "Number = String\n"),

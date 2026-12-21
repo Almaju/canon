@@ -1,1 +1,1 @@
-error[tests/checker/fail/unknown_newtype_field.can:4:5]: type `Greeting` has no field `Int`
+error[tests/checker/fail/unknown_newtype_field.can:4:5]: no method `print` on type `Result` with 0 argument(s) — did you mean `Print`?

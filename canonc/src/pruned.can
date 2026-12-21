@@ -111,7 +111,7 @@ Gathered * Index * Items => Roots {
                                 -> Eq("Answer")
                                 -> Or(
                                     Arrow.Type.Named
-                                        -> Eq("Program")
+                                        -> Eq("Run")
                                         -> And(Arrow.Inputs -> Arity -> Eq(0))
                                 )
                                 -> Or(Arrow -> Handles)

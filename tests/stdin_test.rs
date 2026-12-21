@@ -44,7 +44,7 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
     String::from_utf8(out.stdout).expect("utf-8 stdout")
 }
 
-const LINES: &str = "Unit => Program {
+const LINES: &str = "Unit => Run {
     Stdin()? -> String -> Lines -> Sort -> First -> (
         * None => Unit { \"empty\" -> Print }
         * Some<String> => Unit { String -> Print }
@@ -58,7 +58,7 @@ const LINES: &str = "Unit => Program {
 }
 ";
 
-const LENGTH: &str = "Unit => Program {
+const LENGTH: &str = "Unit => Run {
     Stdin()?
         -> String
         -> Length
@@ -88,7 +88,7 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = "Unit => Program {
+const UPPER: &str = "Unit => Run {
     Stdin()?
         -> Mapped((String) => Uppercased { String -> Uppercased })
         -> String
@@ -97,7 +97,7 @@ const UPPER: &str = "Unit => Program {
 }
 ";
 
-const FIRST_CHUNK: &str = "Unit => Program {
+const FIRST_CHUNK: &str = "Unit => Run {
     Stdin()? -> Take(1) -> First -> (
         * None => Unit { \"none\" -> Print }
         * Some<String> => Unit { String -> Print }
@@ -108,7 +108,7 @@ const FIRST_CHUNK: &str = "Unit => Program {
 
 const TOTAL: &str = "Total = Int
 
-Unit => Program {
+Unit => Run {
     Stdin()?
         -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
         -> Print
@@ -136,7 +136,7 @@ fn stdin_folds_over_every_chunk() {
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
 }
 
-const PIPE: &str = "Unit => Program {
+const PIPE: &str = "Unit => Run {
     Stdin()? -> Printed?
     Ok()
 }
@@ -144,7 +144,7 @@ const PIPE: &str = "Unit => Program {
 
 const LOUD_PIPE: &str = "Loud = String
 
-Unit => Program {
+Unit => Run {
     Stdin()?
         -> Mapped((String) => Loud { Loud(`{String}!`) })
         -> Printed?

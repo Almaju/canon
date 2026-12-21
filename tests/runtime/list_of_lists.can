@@ -1,6 +1,6 @@
 Row = List<Int>
 
-Unit => Program {
+Unit => Run {
     List(1 * 2)
         -> List((Int) => Row { List(Int * Int) })
         -> Length

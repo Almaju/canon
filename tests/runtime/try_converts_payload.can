@@ -27,7 +27,7 @@ Failure => String {
 
 Shown = String
 
-Unit => Program {
+Unit => Run {
     Shown(2) -> (
         * Err<String> => Unit { String -> Print }
         * Ok<Shown> => Unit { Shown -> Print }

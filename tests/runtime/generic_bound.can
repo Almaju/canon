@@ -12,7 +12,7 @@ Shown<T> = String
     )
 }
 
-Unit => Program {
+Unit => Run {
     One(1)
         -> Bag
         -> Shown

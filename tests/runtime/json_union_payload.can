@@ -4,7 +4,7 @@ Clear = Unit
 
 Delete = Int
 
-Unit => Program {
+Unit => Run {
     Delete(3)
         -> Message
         -> Encoded

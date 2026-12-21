@@ -8,7 +8,7 @@ Aaa * Bbb => Diff {
     Aaa -> Difference(Bbb)
 }
 
-Unit => Program {
+Unit => Run {
     Aaa(10)
         -> Diff(Bbb(3))
         -> String

@@ -8,7 +8,7 @@ Sextet = Int
         -> Ok
 }
 
-Unit => Program {
+Unit => Run {
     "AB" -> ByteAt(2) -> Sextet -> (
         * Err<String> => Unit { String -> Print }
         * Ok<Sextet> => Unit { Sextet -> Print }

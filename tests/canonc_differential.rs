@@ -5,11 +5,11 @@
 //! `Answer = Int` or `Answer = String`. Each is compiled twice: `canonc`
 //! emits a core module whose `answer` export evaluates the declaration,
 //! and the reference compiler runs the same source with a `Unit =>
-//! Program { Answer() -> Print }` entry appended. The two answers must
+//! Run { Answer() -> Print }` entry appended. The two answers must
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
-//! A program with its own `Unit => Program` entry is run whole instead:
+//! A program with its own `Unit => Run` entry is run whole instead:
 //! `canonc`'s module, made a component by `wit-component`, must print
 //! what the reference's does and exit with the same code.
 //!
@@ -122,7 +122,7 @@ fn core_of(stdout: &[u8]) -> Result<Vec<u8>, String> {
 const BEGIN: &str = "<<canonc-program>>";
 const END: &str = "<</canonc-program>>";
 
-/// What `canonc`'s module for a `Unit => Program` prints, with its exit
+/// What `canonc`'s module for a `Unit => Run` prints, with its exit
 /// code: the module made a component by `wit-component`, then run on
 /// Canon's runtime in a child process, so its stdout can be read back.
 fn program_output(path: &Path, core: &[u8]) -> Result<String, String> {
@@ -175,14 +175,14 @@ fn run_the_component_named_in_the_environment() {
 }
 
 /// What the reference compiler prints for the same source — with a
-/// `Program` entry that prints the answer, unless it has its own.
+/// `Run` entry that prints the answer, unless it has its own.
 fn reference_answer(name: &str, source: &str, is_program: bool) -> Result<String, String> {
     // A folder of its own: `canon run` loads a file's siblings.
     let mut path = scratch(&format!("reference-{name}"));
     fs::create_dir_all(&path).expect("create the program's folder");
     path.push(name);
     let source = match is_program {
-        false => format!("{source}\nUnit => Program {{\n    Answer() -> Print\n    Ok()\n}}\n"),
+        false => format!("{source}\nUnit => Run {{\n    Answer() -> Print\n    Ok()\n}}\n"),
         true => source.to_string(),
     };
     fs::write(&path, source).expect("write source");
@@ -222,7 +222,7 @@ fn canonc_agrees_with_the_reference_compiler() {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let source = fs::read_to_string(path).expect("read program");
         let is_string = source.contains("Answer = String");
-        let is_program = source.contains("=> Program");
+        let is_program = source.contains("=> Run");
         // A folder of its own: the loader reads a file's siblings.
         let mut alone = scratch(&format!("canonc-{name}"));
         fs::create_dir_all(&alone).expect("create the program's folder");
@@ -251,7 +251,7 @@ fn canonc_agrees_with_the_reference_compiler() {
 /// How many `tests/runtime` programs `canonc` must at least accept: raise
 /// it as `canonc` grows, so a regression that makes it refuse more is
 /// caught too.
-const RUNTIME_PROGRAMS_ACCEPTED: usize = 173;
+const RUNTIME_PROGRAMS_ACCEPTED: usize = 184;
 
 /// `canonc` may refuse a `tests/runtime` program (generics, the prelude,
 /// imports are still beyond it), but one it accepts must print the golden
@@ -700,7 +700,7 @@ fn canonc_reads_environment_variables() {
     dir.push("main.can");
     fs::write(
         &dir,
-        "Unit => Program {
+        "Unit => Run {
     EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
         * None => Unit { \"unset\" -> Print }
         * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print }

@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Status(200) -> Print
     Ok()
 }

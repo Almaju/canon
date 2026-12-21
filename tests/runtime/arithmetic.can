@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     7
         -> Sum(35)
         -> Print

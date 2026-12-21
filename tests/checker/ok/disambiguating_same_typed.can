@@ -12,7 +12,7 @@ OtherUser * User => Equality {
     True()
 }
 
-Unit => Program {
+Unit => Run {
     Birthday("1990")
         -> User(Username("alice"))
         -> Equality(Birthday("1991") -> User(Username("bob")) -> OtherUser)

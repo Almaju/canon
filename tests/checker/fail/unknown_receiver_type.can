@@ -4,7 +4,7 @@ Mystery => Described {
     "hello"
 }
 
-Unit => Program {
+Unit => Run {
     "x" -> Described
     "ok" -> Print
     Ok()

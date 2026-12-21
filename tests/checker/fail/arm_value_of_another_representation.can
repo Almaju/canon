@@ -11,7 +11,7 @@ Acc * Left => Grown {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Acc("")
         -> Grown(Left(2))
         -> String

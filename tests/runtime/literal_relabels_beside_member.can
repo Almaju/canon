@@ -18,7 +18,7 @@ Shift => Floored {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Ext("x") -> Print
     Shift(3)
         -> Floored

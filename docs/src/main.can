@@ -49,7 +49,7 @@ Query = String
 
 Reset = Html
 
-Run = Html
+RunControl = Html
 
 Runnable = Bool
 
@@ -147,7 +147,7 @@ Model => Content {
 }
 
 Unit => Draft {
-    "Unit => Program {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
+    "Unit => Run {\n    \"hello, world\" -> Print\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {
@@ -323,7 +323,7 @@ Page => Pager {
 Editing * Slot * Reset * Runnable => Pane {
     <div class="pg">
         <div class="pg-bar">
-            {Runnable -> Run}
+            {Runnable -> RunControl}
             <button class="pg-share" onclick="{Editing -> Shared}">share</button>
             <button class="pg-reset" data-msg="{Reset}">reset</button>
             <span class="pg-status"></span>
@@ -394,7 +394,7 @@ Slug * Label => Prev {
     Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
 }
 
-Bool => Run {
+Bool => RunControl {
     Bool -> (
         * False {
             <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>

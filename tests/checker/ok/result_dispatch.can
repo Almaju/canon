@@ -1,4 +1,4 @@
-Unit => Program {
+Unit => Run {
     Ok(42) -> (
         * Err<Unit> => Unit { "err" -> Print }
         * Ok<Int> => Unit { "ok" -> Print }

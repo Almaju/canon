@@ -22,7 +22,7 @@ Value<V> = V
     )
 }
 
-Unit => Program {
+Unit => Run {
     Key("a")
         -> Pair(Value(7))
         -> Shown

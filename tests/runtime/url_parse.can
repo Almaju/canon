@@ -7,7 +7,7 @@ String => Reported {
     )
 }
 
-Unit => Program {
+Unit => Run {
     Reported("http://example.com/path")
     Reported("https://example.com")
     Reported("ftp://example.com")
