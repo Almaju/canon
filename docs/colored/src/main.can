@@ -1,4 +1,5 @@
-Highlighted * Syntax <- highlight
+Highlighted * Palette * Syntax <- highlight
+Theme <- kit
 
 Chunks = List<String>
 
@@ -67,6 +68,9 @@ Unit => Program {
         -> Split(Separator("<pre><code>"))
         -> Chunks
         -> Colored
+        -> Split(Separator("<style>"))
+        -> Chunks
+        -> Glued(Separator(`{Theme()}{Palette()}<style>`))
         -> Print
     Ok()
 }
