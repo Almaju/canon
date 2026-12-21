@@ -1,26 +1,26 @@
 Listed = String
 
-Unit => Option<Listed> {
+Stdout => Option<Listed> {
     List("aa" * "bb")
         -> At(2)?
-        -> Print
+        -> Print(Stdout)
     List("aa" * "bb")
         -> First?
-        -> Print
+        -> Print(Stdout)
     List("aa" * "bb")
         -> At(1)?
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(11 * 22)
         -> At(2)?
-        -> Print
+        -> Print(Stdout)
     Some("done")
 }
 
-Unit => Run {
-    Listed() -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+Stdout => Run {
+    Stdout -> Listed -> (
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

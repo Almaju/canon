@@ -20,12 +20,12 @@ The discipline survives compilation: the finished component's only
 powers are the WASI interfaces its host chooses to satisfy.
 
 ```canon
-Unit => Run {
+Stdout => Run {
     Path("./data.json")
         -> File
         -> Read?
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

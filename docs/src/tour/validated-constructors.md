@@ -25,14 +25,14 @@ String => Result<Url, InvalidUrl> {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Url("https://canon-lang.org") -> (
-        * Err<InvalidUrl> => Unit { "rejected" -> Print }
-        * Ok<Url> => Unit { Url -> String -> Print }
+        * Err<InvalidUrl> => Unit { "rejected" -> Print(Stdout) }
+        * Ok<Url> => Unit { Url -> String -> Print(Stdout) }
     )
     Url("") -> (
-        * Err<InvalidUrl> => Unit { "rejected" -> Print }
-        * Ok<Url> => Unit { Url -> String -> Print }
+        * Err<InvalidUrl> => Unit { "rejected" -> Print(Stdout) }
+        * Ok<Url> => Unit { Url -> String -> Print(Stdout) }
     )
     Ok()
 }

@@ -28,32 +28,32 @@ Stop = Unit
 
 Tags = List<Label>
 
-Unit => Run {
+Stdout => Run {
     Circle(1)
         -> Shape
         -> Eq(Circle(1) -> Shape)
         -> String
-        -> Print
+        -> Print(Stdout)
     Circle(1)
         -> Shape
         -> Eq(Square(1) -> Shape)
         -> String
-        -> Print
+        -> Print(Stdout)
     Empty()
         -> Shape
         -> Eq(Empty() -> Shape)
         -> String
-        -> Print
+        -> Print(Stdout)
     Label("a")
         -> Point(Square(2) -> Shape)
         -> Eq(Label("a") -> Point(Square(2) -> Shape))
         -> String
-        -> Print
+        -> Print(Stdout)
     Label("a")
         -> Point(Square(2) -> Shape)
         -> Eq(Label("b") -> Point(Square(2) -> Shape))
         -> String
-        -> Print
+        -> Print(Stdout)
     Stop()
         -> Chain
         -> Next
@@ -61,7 +61,7 @@ Unit => Run {
         -> Chain
         -> Eq(Stop() -> Chain -> Next -> Link(Label("b")) -> Chain)
         -> String
-        -> Print
+        -> Print(Stdout)
     Stop()
         -> Chain
         -> Next
@@ -69,16 +69,16 @@ Unit => Run {
         -> Chain
         -> Eq(Stop() -> Chain)
         -> String
-        -> Print
+        -> Print(Stdout)
     Label("p")
         -> Post(List(Label("x")) -> Tags)
         -> Eq(Label("p") -> Post(List(Label("x")) -> Tags))
         -> String
-        -> Print
+        -> Print(Stdout)
     Label("p")
         -> Post(List(Label("x")) -> Tags)
         -> Eq(Label("p") -> Post(List(Label("y")) -> Tags))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

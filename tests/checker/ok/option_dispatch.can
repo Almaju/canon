@@ -1,7 +1,7 @@
-Unit => Run {
+Stdout => Run {
     Some(7) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { "some" -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { "some" -> Print(Stdout) }
     )
     Ok()
 }

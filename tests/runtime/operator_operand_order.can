@@ -1,51 +1,51 @@
-Unit => Run {
+Stdout => Run {
     1
         -> Gt(3)
         -> String
-        -> Print
+        -> Print(Stdout)
     3
         -> Gt(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     1
         -> Ge(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     3
         -> Le(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     1
         -> Ne(3)
         -> String
-        -> Print
+        -> Print(Stdout)
     3
         -> Maximum(7)
         -> String
-        -> Print
+        -> Print(Stdout)
     3
         -> Minimum(7)
         -> String
-        -> Print
+        -> Print(Stdout)
     "a"
         -> Gt("b")
         -> String
-        -> Print
+        -> Print(Stdout)
     "b"
         -> Gt("a")
         -> String
-        -> Print
+        -> Print(Stdout)
     1.5
         -> Gt(0.5)
         -> String
-        -> Print
+        -> Print(Stdout)
     True()
         -> And(False())
         -> String
-        -> Print
+        -> Print(Stdout)
     False()
         -> Or(True())
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

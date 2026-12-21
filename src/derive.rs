@@ -424,7 +424,7 @@ impl<'a> Shapes<'a> {
 
 /// A type's JSON key spelled by its name: snake case (`StopReason` →
 /// `stop_reason`).
-fn snake_case(name: &str) -> String {
+pub(crate) fn snake_case(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
         if c.is_ascii_uppercase() {

@@ -15,10 +15,10 @@ Index * Outcome => Passed {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Broken("nope") -> Outcome -> Passed(Index(1)) -> (
-        * Broken => Unit { Broken -> Print }
-        * Made => Unit { Made -> String -> Print }
+        * Broken => Unit { Broken -> Print(Stdout) }
+        * Made => Unit { Made -> String -> Print(Stdout) }
     )
     Ok()
 }

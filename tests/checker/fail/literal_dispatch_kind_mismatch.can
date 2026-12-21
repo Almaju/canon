@@ -7,7 +7,7 @@ Int => Described {
     )
 }
 
-Unit => Run {
-    0 -> Described -> Print
+Stdout => Run {
+    0 -> Described -> Print(Stdout)
     Ok()
 }

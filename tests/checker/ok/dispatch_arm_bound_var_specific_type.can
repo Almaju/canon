@@ -10,10 +10,10 @@ JsonObject = JsonEntry
 
 JsonValue = JsonMissing + JsonObject
 
-JsonValue => Described {
+JsonValue * Stdout => Described {
     JsonValue -> (
-        * JsonMissing { "missing" -> Print }
-        * JsonObject { JsonObject -> Extracted -> Print }
+        * JsonMissing { "missing" -> Print(Stdout) }
+        * JsonObject { JsonObject -> Extracted -> Print(Stdout) }
     )
 }
 
@@ -21,10 +21,10 @@ JsonObject => Extracted {
     "extracted"
 }
 
-Unit => Run {
+Stdout => Run {
     JsonEntry("payload")
         -> JsonObject
-        -> Described
-    "ok" -> Print
+        -> Described(Stdout)
+    "ok" -> Print(Stdout)
     Ok()
 }

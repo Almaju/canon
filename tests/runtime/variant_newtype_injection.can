@@ -27,14 +27,14 @@ Text => Token {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Text("abc")
         -> Token
         -> Picked
-        -> Print
+        -> Print(Stdout)
     Text("12")
         -> Token
         -> Picked
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

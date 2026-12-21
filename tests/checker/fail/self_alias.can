@@ -1,8 +1,8 @@
 Bag<T> = Bag<T>
 
-Unit => Run {
+Stdout => Run {
     Bag(1)
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

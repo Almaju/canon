@@ -7,14 +7,14 @@ String => Result<Doubled, MalformedInt> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     Doubled("21") -> (
-        * Err<MalformedInt> => Unit { "err" -> Print }
-        * Ok<Int> => Unit { Int -> Print }
+        * Err<MalformedInt> => Unit { "err" -> Print(Stdout) }
+        * Ok<Int> => Unit { Int -> Print(Stdout) }
     )
     Doubled("x") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> Print }
-        * Ok<Int> => Unit { Int -> Print }
+        * Err<MalformedInt> => Unit { MalformedInt -> Print(Stdout) }
+        * Ok<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }

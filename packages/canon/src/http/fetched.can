@@ -1,9 +1,9 @@
 Fetched = Body
 
-Body * Method * RequestHeaders * Url => Result<Fetched, HttpError> {
+Body * Client * Method * RequestHeaders * Url => Result<Fetched, HttpError> {
     Url
         -> Authority
-        -> Exchanged(Body * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
+        -> Exchanged(Body * Client * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
         -> Fetched
 }
 
@@ -39,6 +39,6 @@ Exchanged => Result<Fetched, HttpError> {
     )
 }
 
-Url => Result<Fetched, HttpError> {
-    Body("") -> Fetched(Method("GET") * RequestHeaders("") * Url)
+Client * Url => Result<Fetched, HttpError> {
+    Body("") -> Fetched(Client * Method("GET") * RequestHeaders("") * Url)
 }

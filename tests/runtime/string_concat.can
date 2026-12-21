@@ -1,5 +1,5 @@
-Unit => Run {
-    "hello, world" -> Print
-    "[FAIL] the message" -> Print
+Stdout => Run {
+    "hello, world" -> Print(Stdout)
+    "[FAIL] the message" -> Print(Stdout)
     Ok()
 }

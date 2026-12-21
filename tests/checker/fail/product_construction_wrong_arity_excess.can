@@ -4,10 +4,10 @@ User = Birthday * Username
 
 Username = String
 
-Unit => Run {
+Stdout => Run {
     1
         -> User("a" * "extra")
         -> Username
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

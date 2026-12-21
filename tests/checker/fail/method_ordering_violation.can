@@ -12,8 +12,8 @@ Greeting => Murmur {
     "hello"
 }
 
-Unit => Run {
-    "hi" -> Greeting -> Murmur -> Print
-    "hi" -> Greeting -> Shout -> Print
+Stdout => Run {
+    "hi" -> Greeting -> Murmur -> Print(Stdout)
+    "hi" -> Greeting -> Shout -> Print(Stdout)
     Ok()
 }

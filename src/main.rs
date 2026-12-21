@@ -434,9 +434,7 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
                 .filter(|i| matches!(i, Item::Function(_)))
                 .cloned(),
         );
-        if canon::ast::find_web_entry(&probe).is_some()
-            || canon::ast::web_message_reader(&probe).is_some()
-        {
+        if canon::ast::has_web_triple(&probe) {
             entries.web.push(path.clone());
         }
     }
@@ -1746,11 +1744,11 @@ fn synthesise_test_main(tests: &[String]) -> String {
         }
         src.push_str(&format!("{}() -> (\n", name));
         src.push_str(&format!(
-            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print() 1 }}\n",
+            "        * Err<String> => Int {{ \"[FAIL] {}: \".concat(String).print(Unit) 1 }}\n",
             name
         ));
         src.push_str(&format!(
-            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print() 0 }}\n",
+            "        * Ok<Unit> => Int {{ \"[ ok ] {}\".print(Unit) 0 }}\n",
             name
         ));
         src.push_str("    )");

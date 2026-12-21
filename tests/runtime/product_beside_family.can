@@ -1,9 +1,9 @@
-Unit => Run {
+Stdout => Run {
     Sql("a")
         -> Query(List("3") -> Parameters)
         -> Shown
-        -> Print
-    Other() -> Print
+        -> Print(Stdout)
+    Other() -> Print(Stdout)
     Ok()
 }
 

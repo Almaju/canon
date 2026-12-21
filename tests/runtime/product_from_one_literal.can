@@ -8,12 +8,12 @@ String => Span {
     K("root") -> Span(String -> Name)
 }
 
-Unit => Run {
-    Span("checkout").Name -> Print
-    Span("checkout").K -> Print
+Stdout => Run {
+    Span("checkout").Name -> Print(Stdout)
+    Span("checkout").K -> Print(Stdout)
     Map<String, String>()
         -> Insert(Key("a") * Value("1"))
         -> Contains("a")
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

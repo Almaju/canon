@@ -1,6 +1,8 @@
+Environment = Unit
+
 GetArguments = List<String>
 
-Unit => GetArguments {
+Environment => GetArguments {
     "get-arguments"
 }
 
@@ -8,12 +10,12 @@ GetEnvironment = List<GetEnvironmentItem>
 
 GetEnvironmentItem = String^2
 
-Unit => GetEnvironment {
+Environment => GetEnvironment {
     "get-environment"
 }
 
 GetInitialCwd = Option<String>
 
-Unit => GetInitialCwd {
+Environment => GetInitialCwd {
     "get-initial-cwd"
 }

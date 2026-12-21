@@ -1,5 +1,0 @@
-Random = Int
-
-Unit => Random {
-    GetRandomU64() -> Random
-}

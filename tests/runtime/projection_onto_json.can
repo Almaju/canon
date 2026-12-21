@@ -10,10 +10,10 @@ Loaded => Result<Shown, MalformedJson> {
         -> Ok
 }
 
-Unit => Run {
+Stdout => Run {
     {"a":"hi"}
         -> Loaded
         -> Shown?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

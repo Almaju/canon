@@ -15,10 +15,10 @@ Name => Opcode {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Text("Sum") -> Name -> Token -> (
-        * Name => Unit { Name -> Opcode -> Print }
-        * Number => Unit { Number -> Print }
+        * Name => Unit { Name -> Opcode -> Print(Stdout) }
+        * Number => Unit { Number -> Print(Stdout) }
     )
     Ok()
 }

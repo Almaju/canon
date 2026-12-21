@@ -35,11 +35,11 @@ Pos * Source => Texts {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Source("abc")
         -> Texts(Pos(1))
         -> Counted
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

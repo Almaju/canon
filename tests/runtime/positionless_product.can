@@ -4,10 +4,10 @@ Name = String
 
 Person = Age * Name
 
-Unit => Run {
+Stdout => Run {
     "bob" -> Person(30).Age
         -> String
-        -> Print
-    "bob" -> Person(30).Name -> Print
+        -> Print(Stdout)
+    "bob" -> Person(30).Name -> Print(Stdout)
     Ok()
 }

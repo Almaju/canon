@@ -2,33 +2,33 @@ Acc = String
 
 Total = Int
 
-Unit => Run {
+Stdout => Run {
     List(1 * 2 * 3 * 4)
         -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
-        -> Print
+        -> Print(Stdout)
     List("a" * "b" * "c")
         -> Folded(Acc("") * (Acc * String) => Acc { Acc -> Joined(String) })
-        -> Print
+        -> Print(Stdout)
     List(1 * 2 * 3)
         -> Skip(1)
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(1 * 2 * 3) -> Skip(1) -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     List(7)
         -> Skip(1)
         -> Skip(1)
         -> Length
-        -> Print
+        -> Print(Stdout)
     List(1 * 2 * 3) -> Reverse -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<Int> => Unit { Int -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Int> => Unit { Int -> Print(Stdout) }
     )
     List("x" * "y") -> Reverse -> At(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<String> => Unit { String -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

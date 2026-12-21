@@ -13,14 +13,14 @@ Int => Result<Described, String> {
     Ok(`{Int -> Classified?} indeed`)
 }
 
-Unit => Run {
+Stdout => Run {
     Described(3) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<String> => Unit { String -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<String> => Unit { String -> Print(Stdout) }
     )
     Described(0) -> (
-        * Err<String> => Unit { String -> Print }
-        * Ok<String> => Unit { String -> Print }
+        * Err<String> => Unit { String -> Print(Stdout) }
+        * Ok<String> => Unit { String -> Print(Stdout) }
     )
     Ok()
 }

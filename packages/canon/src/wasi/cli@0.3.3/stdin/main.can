@@ -1,5 +1,5 @@
-Stdin = Stream<String>
+Stdin = Unit
 
-Unit => Result<Stdin, IoError> {
+Stdin => Result<Read, IoError> {
     "read-via-stream"
 }

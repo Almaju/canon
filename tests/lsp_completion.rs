@@ -136,7 +136,7 @@ fn unresolvable_dot_returns_empty() {
 
 #[test]
 fn position_without_trigger_returns_empty() {
-    let src = "Unit => Run {\n    \"hi\" -> Print\n    Ok()\n}\n";
+    let src = "Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n";
     assert!(completion_items(src, BUFFER, 0, 5).is_empty());
     // Out-of-range positions degrade to empty, never panic.
     assert!(completion_items(src, BUFFER, 99, 0).is_empty());

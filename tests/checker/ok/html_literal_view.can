@@ -15,9 +15,9 @@ Model => View {
     </div>
 }
 
-Unit => Run {
+Stdout => Run {
     Model("groceries")
         -> View
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

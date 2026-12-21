@@ -16,13 +16,13 @@ too: `Run = Result<Unit, String>`, so a body ends `Ok()`, an
 `Err` it ends on (or a `?` lets out) writes its message to stderr and exits 1.
 
 ```canon,run
-Unit => Run {
+Stdout => Run {
     Int("42")?
         -> Sum(8)
-        -> Print
+        -> Print(Stdout)
     Int("4x") -> (
-        * Err<MalformedInt> => Unit { `not a number: {MalformedInt}` -> Print }
-        * Ok<Int> => Unit { Int -> Print }
+        * Err<MalformedInt> => Unit { `not a number: {MalformedInt}` -> Print(Stdout) }
+        * Ok<Int> => Unit { Int -> Print(Stdout) }
     )
     Ok()
 }
@@ -34,15 +34,15 @@ String>`: `None` is `Err("why")`, `Some` is `Ok`. A `?` behind it
 then lets the message out of a `Run` or a test:
 
 ```canon,run
-Unit => Run {
+Stdout => Run {
     List(7)
         -> At(1)
         -> Required("empty list")?
-        -> Print
+        -> Print(Stdout)
     List(7)
         -> At(2)
         -> Required("no second element")?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

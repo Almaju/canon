@@ -18,10 +18,10 @@ Concurrency is two combinators on the values themselves:
 the winner and cancels the loser. Cancellation needs no primitive.
 
 ```canon
-Unit => Run {
+Client * Stdout => Run {
     Url("https://example.com")?
-        -> Fetched?
-        -> Print
+        -> Fetched(Client)?
+        -> Print(Stdout)
     Ok()
 }
 ```

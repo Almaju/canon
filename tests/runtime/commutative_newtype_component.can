@@ -19,7 +19,7 @@ Code * Tokens => Shown {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Nil()
         -> Tokens
         -> Cons(Head(7))
@@ -27,6 +27,6 @@ Unit => Run {
         -> Cons(Head(4))
         -> Tokens
         -> Shown(Code("start"))
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

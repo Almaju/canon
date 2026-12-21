@@ -92,9 +92,11 @@ Most languages answer "what can this function touch?" with nothing: any
 line can open a socket, read a file, or check the clock. Canon answers
 with the signature, because effects are **values**:
 
-- Reading a file requires a `File`, which only a `Path` can produce,
-  which only a `String` can produce. The construction chain *is* the
-  access control.
+- Reaching the host requires its **capability**: the clock is a
+  `SystemClock`, standard output a `Stdout`, the arguments an
+  `Environment`. Only the entry receives them (`Stdout * SystemClock =>
+  Run`), so every function that reads the clock says so in its
+  signature, and a test, which receives none, is pure.
 - Dependencies thread explicitly. A function that queries a database
   takes the connection as an input; there are no globals, no
   singletons, no service locators, and no hidden filling-in of an
@@ -105,8 +107,9 @@ with the signature, because effects are **values**:
   machinery.
 
 The guarantee survives compilation: a Canon program is a WebAssembly
-component with **no ambient authority**, so its reach is bounded by the
-capabilities its host hands it. That makes even machine-generated code
+component with **no ambient authority**: its world imports the
+interfaces its entry receives and nothing else, so its reach is bounded
+by the capabilities its host hands it. That makes even machine-generated code
 safe to run — the sandbox is the type discipline, continued at the ABI.
 
 ## Async Is a Property of Types, Not Syntax

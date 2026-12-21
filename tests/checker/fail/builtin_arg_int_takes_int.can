@@ -1,6 +1,6 @@
-Unit => Run {
+Stdout => Run {
     1
         -> Sum("x")
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

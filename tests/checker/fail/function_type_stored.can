@@ -2,7 +2,7 @@ Keep = (Int) => Bool
 
 Keeps = List<Keep>
 
-Unit => Run {
-    "x" -> Print
+Stdout => Run {
+    "x" -> Print(Stdout)
     Ok()
 }

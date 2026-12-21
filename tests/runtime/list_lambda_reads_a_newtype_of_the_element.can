@@ -1,15 +1,17 @@
 Shift = Int
 
+Shown = Unit
+
 Word = Int
 
-Unit => Run {
-    Word(258) -> Run
+Stdout => Run {
+    Word(258) -> Shown(Stdout)
+    Ok()
 }
 
-Word => Run {
+Word * Stdout => Shown {
     List(8 * 0)
         -> List((Shift) => Int { Word -> ShiftedRight(Shift) -> BitAnd(255) })
         -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Print
-    Ok()
+        -> Print(Stdout)
 }

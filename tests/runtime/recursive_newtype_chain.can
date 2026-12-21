@@ -13,13 +13,13 @@ Chain => Len {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Stop()
         -> Next
         -> Link
         -> Next
         -> Link
         -> Len
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -1,4 +1,4 @@
-Unit => Run {
-    Mystery("hi").print()
+Stdout => Run {
+    Mystery("hi").print(Stdout)
     Ok()
 }

@@ -16,7 +16,7 @@ Attempt * Tries => Result<Retried, String> {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Tries(1)
         -> Retried(
             (Tries) => Result<Int, String> {
@@ -26,6 +26,6 @@ Unit => Run {
                 )
             }
         )?
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

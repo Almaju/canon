@@ -1,4 +1,4 @@
-Unit => Run {
-    Int("42")? -> Print
+Stdout => Run {
+    Int("42")? -> Print(Stdout)
     Ok()
 }

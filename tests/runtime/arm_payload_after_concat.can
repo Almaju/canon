@@ -1,10 +1,10 @@
-Unit => Run {
+Stdout => Run {
     Ok("model") -> (
-        * Err<Unit> => Unit { "err" -> Print }
+        * Err<Unit> => Unit { "err" -> Print(Stdout) }
         * Ok<String> => Unit {
-            "first: literal" -> Print
-            String -> Print
-            `echo: {String}:{String}` -> Print
+            "first: literal" -> Print(Stdout)
+            String -> Print(Stdout)
+            `echo: {String}:{String}` -> Print(Stdout)
         }
     )
     Ok()

@@ -6,9 +6,9 @@ Keep * Kept => Bool {
     "x" -> Keep
 }
 
-Unit => Run {
+Stdout => Run {
     Kept(1)
         -> Bool((Int) => Bool { Int -> Gt(1) })
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

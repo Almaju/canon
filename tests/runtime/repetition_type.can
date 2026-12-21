@@ -11,11 +11,11 @@ Rgb => Brightness {
         -> Sum(Rgb.3)
 }
 
-Unit => Run {
+Stdout => Run {
     2
         -> Rgb(5 * 8)
         -> Brightness
-        -> Print
-    1 -> Rgb(2 * 3).3 -> Print
+        -> Print(Stdout)
+    1 -> Rgb(2 * 3).3 -> Print(Stdout)
     Ok()
 }

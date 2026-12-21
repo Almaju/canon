@@ -27,11 +27,11 @@ User => Line {
     User.Username -> Line
 }
 
-Unit => Run {
+Stdout => Run {
     Birthday("1815-12-10")
         -> User(Username("ada"))
         -> Line
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```

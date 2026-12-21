@@ -2,8 +2,8 @@ Channel = Int
 
 Pixel = Channel^3 * String
 
-Unit => Run {
+Stdout => Run {
     1 -> Pixel(2 * 3 * "x")
-    "nested" -> Print
+    "nested" -> Print(Stdout)
     Ok()
 }

@@ -10,29 +10,29 @@ Unit => Users {
     List(Age(1) -> User(Name("ann")) * Age(2) -> User(Name("bob")))
 }
 
-Unit => Run {
+Stdout => Run {
     Users()
         -> Length
-        -> Print
+        -> Print(Stdout)
     Users() -> At(2) -> (
-        * None => Unit { "none" -> Print }
-        * Some<User> => Unit { User.Name -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<User> => Unit { User.Name -> Print(Stdout) }
     )
     Users() -> First -> (
-        * None => Unit { "none" -> Print }
-        * Some<User> => Unit { User.Age -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<User> => Unit { User.Age -> Print(Stdout) }
     )
     Users() -> List((User) => Name { User.Name }) -> At(1) -> (
-        * None => Unit { "none" -> Print }
-        * Some<Name> => Unit { Name -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<Name> => Unit { Name -> Print(Stdout) }
     )
     Users()
         -> Filter((User) => Bool { User.Age -> Eq(2) })
         -> Length
-        -> Print
+        -> Print(Stdout)
     Users() -> Append(Age(3) -> User(Name("cy"))) -> At(3) -> (
-        * None => Unit { "none" -> Print }
-        * Some<User> => Unit { User.Name -> Print }
+        * None => Unit { "none" -> Print(Stdout) }
+        * Some<User> => Unit { User.Name -> Print(Stdout) }
     )
     Ok()
 }

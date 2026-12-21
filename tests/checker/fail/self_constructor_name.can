@@ -4,7 +4,7 @@ Self = (Loud) => Loud {
     Loud
 }
 
-Unit => Run {
-    "hello" -> Loud -> Print
+Stdout => Run {
+    "hello" -> Loud -> Print(Stdout)
     Ok()
 }

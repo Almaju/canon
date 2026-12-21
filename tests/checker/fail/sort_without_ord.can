@@ -4,10 +4,10 @@ Name = String
 
 Person = Age * Name
 
-Unit => Run {
+Stdout => Run {
     List(Name("bob") -> Person(Age(50)) * Name("ada") -> Person(Age(36)))
         -> Sort
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

@@ -17,13 +17,13 @@ Acc * Digits * Int => Point {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Point(7)
         -> String
-        -> Print
+        -> Print(Stdout)
     Digits(3)
         -> Point(4 * Acc(0))
         -> String
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
