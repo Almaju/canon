@@ -27,4 +27,6 @@ traversals from [prelude equations](../../docs/src/reference/prelude-equations.m
 Run `cargo run -- doc packages/canon` from the repository
 root to see the equations and generated Canon together. The
 [stable sort guide](../../docs/src/reference/sorting.md) covers custom
-keys, ties and why `Float` has no default order.
+keys, ties and the ordering of NaNs. The build checks each family at
+its own level. Direct formulas supply their implementation, and the
+12 WASI bindings rely on the host.

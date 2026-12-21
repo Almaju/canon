@@ -2,7 +2,7 @@
 
 This experiment asks how much of the prelude can be specified without
 writing a separate algorithm for each constructor. Try a program that
-uses five derived operations, alongside a handwritten insertion.
+uses five derived operations and a map insertion.
 
 ```canon,run
 Stdout => Run {
@@ -31,20 +31,31 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The experiment covers **59 of 248 constructor declarations**. The
-inventory counts overloads separately, including internal helpers and
-WASI wrappers. It excludes tests, generated WIT bindings, compiler
-intrinsics and helpers introduced by synthesis.
+The prelude has **249 source constructor declarations**. Overloads
+count separately. This inventory excludes tests, compiler intrinsics,
+generated WIT bindings and helpers introduced by synthesis. For example,
+the public `Sort` equation also generates the two cursor overloads that
+used to be written by hand. The bundled API still includes all 251
+constructor signatures from the previous release.
 
-| Declarations | What the build derives |
+| Count | What the build establishes |
 | --- | --- |
-| 28 | Decisions over a closed set of results, including comparisons, Boolean logic, integer bounds and character classes |
-| 9 | Decisions between supplied Canon expressions, including case conversion and escaping |
+| 29 | Unique answers over closed partitions, including primitive orders, Boolean logic and integer ranges |
+| 9 | Selection among supplied expressions over finite partitions |
 | 7 | Traversals of lists and byte spans |
 | 5 | Structural folds for maps and sets |
-| 1 | [Stable sort](./sorting.md), with its own search and proof rules |
-| 9 | Byte cursors for JSON and whitespace trimming |
-| 189 | Handwritten Canon |
+| 1 | [Stable sorting](./sorting.md) under a total preorder |
+| 9 | Matching prefixes and suffixes |
+| 9 | Cursor sequences with a single use of each stage |
+| 8 | Three whole spans, three time components and two digit alphabets |
+| 103 | Complete and disjoint rows over declared observations |
+| 26 | Linear composition of named intermediates |
+| 31 | Direct expressions supplied by the author |
+| 12 | WASI bindings supplied by the host |
+
+Only the last 12 constructors live in `.can` files. The 237 in `.eq`
+have different guarantees. In particular, a direct expression is a
+definition and carries no independent proof of its meaning.
 
 ## Finite observations
 
@@ -67,7 +78,8 @@ number of branches, breaking ties by depth. The current bit mask
 allows at most 63 cells.
 
 For pairs, the observations are both strict comparisons and equality.
-`Float` has an extra row where all three tests fail. In particular,
+`Float` has three more rows where all three tests fail. A self-comparison
+on each operand distinguishes left, right and both NaN. In particular,
 `Ge` cannot be defined as the negation of `Lt` on floats.
 
 ```text
@@ -173,18 +185,84 @@ uses the prelude's `Matches`. The cursor rules assume correct byte
 predicates, matching and indexing. They do not verify a complete
 JSON grammar or prove the correctness of the chosen error message.
 
-## Where the experiment stops
+## Composing parsers
 
-The 189 remaining declarations include 56 in `json.can`, 34 in the
-floating-point implementation, 18 in map and set updates and queries,
-16 in time modules, 33 in CLI, filesystem, HTTP and WASI modules, and
-32 elsewhere. This is a source inventory, not an impossibility result.
+```text
+Int * String => ParsedArray {
+    Sequence = +1 AfterWs ParsedArrayItems
+}
 
-A complete parser still needs laws for composition and recursive failure.
-A balanced tree update needs a representation invariant. For an HTTP
-request, the result alone cannot distinguish sending once from sending
-twice. Giving each of these a dedicated generator would defeat the
-experiment. Even sorting still needs a specialized proof about ties.
+ParseStep * String => ParsedArrayTail {
+    Sequence = AfterWs ConsumedArrayTail
+}
+```
+
+The first equation starts just after an opening bracket that the caller
+has recognized. The second consumes the previous parser's result. An
+incoming `ParseFail` passes through unchanged. Only a successful cursor
+enters the remaining stages. Each stage receives the same string and the
+previous result. Stage order is part of the specification.
+
+## Decision tables
+
+```text
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
+    Observe False + True = Left -> Height -> Gt(Right -> Height -> Sum(1))
+    Observe False + True = Right -> Height -> Gt(Left -> Height -> Sum(1))
+    False False = Key -> Rooted(Left * Right * Value)
+    False True = Key -> RotatedLeft(Left * Right * Value)
+    True _ = Key -> RotatedRight(Left * Right * Value)
+}
+```
+
+When the left side is too high, the second observation is skipped.
+Row order has no significance. At each reachable prefix the rows must
+either all skip a column or all use it. A missing case, an overlap, an
+unknown outcome or an unused observation fails the build. Canon still
+checks the resulting matches against actual types when loading a program.
+
+This guarantees the choice of a single expression for each declared
+path. The table alone cannot establish that rotations preserve the tree's
+ordering or height invariant. The same limit applies to JSON syntax and
+the accuracy of floating-point decimal rendering.
+
+## Projections and expressions
+
+```text
+Unix => Minute {
+    Digit = 60 mod 60
+}
+
+String => Lowercased {
+    Whole = LowercasedSpan
+}
+
+Int => HexDigit {
+    Alphabet = "0123456789abcdef"
+}
+```
+
+A digit of weight 60 and radix 60 repeats every 3600 seconds.
+The emitter reduces the input modulo 3600 and divides by 60 using
+Canon's signed integer semantics. A whole span starts at byte one and
+ends at the string length. A digit alphabet assigns distinct ASCII
+letters or numbers to consecutive indices starting at zero.
+
+```text
+Environment => Args {
+    F = @GetArguments -> Args
+    @GetArguments = Environment -> GetArguments
+}
+```
+
+The build works back from `F`, consuming each named intermediate once.
+It rejects a cycle, a missing definition, an unused definition and a
+second use. The emitted chain evaluates the intermediate once. An author
+can still explicitly write two calls in an expression. Host behavior and
+the expressions themselves remain assumptions. A direct equation such
+as `F = GetEnvironmentItem.2` contains the entire implementation.
+
+## Trust boundary
 
 The checker reasons about partitions and abstract traversals. Primitive
 operations, the emitter and Wasm lowering remain trusted. Both backends

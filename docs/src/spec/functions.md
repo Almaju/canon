@@ -86,9 +86,15 @@ position is not privileged, it merely selects which component the
 caller writes on the left. For arities above two, the remaining
 components are passed as a product value:
 
-```canon
-0 -> Digits(Pos(1) * String)
+```canon,run
+Stdout => Run {
+    "canon" -> Substring(From(2) * To(4)) -> Print(Stdout)
+    Ok()
+}
 ```
+
+This prints `ano`. The string is the receiver, and the two bounds
+are the other components.
 
 ### Applying a Message
 

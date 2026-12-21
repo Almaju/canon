@@ -39,28 +39,25 @@ comparable, comparing a value with itself must give `Equal`, exchanging
 the inputs must exchange `Less` and `Greater`, and the induced “at most”
 relation must be transitive. This is a **total preorder**.
 
-In this experiment, binding a type to the prelude's `<T: Ord>` asks
-for evidence. This also affects ordered `Map` and `Set` operations.
+The prelude's `<T: Ord>` bound is used by sorting and ordered operations
+on maps and sets.
 
-- `Int` and `String` have checked comparisons. A newtype inherits its
-  base comparison unless it supplies its own.
+- The build checks the comparison tables for `Int`, `String` and `Float`.
+  A newtype inherits its base comparison unless it supplies one.
 - Comparing the same ordered field on both operands, in either
-  direction, inherits the field's laws. The checker follows the field
-  type through newtypes. Returning `Equal()` for every pair also
-  defines a total preorder. It treats all keys as one group.
-- `Greater()` for every pair fails even on identical inputs. For other
-  bodies outside the rules above, the compiler reports that it cannot
-  prove the order. This includes some lawful comparisons, such as a
-  hand-written dispatch on several fields. Calling a comparison
-  directly does not trigger a bound check.
+  direction, inherits the field's laws. Returning `Equal()` for every
+  pair puts all keys in one group.
+- Returning `Greater()` or `Less()` for every pair violates reflexivity.
+  The compiler rejects these contradictions at the bound. It accepts
+  custom bodies outside the projection rules, including lexicographic
+  comparisons. Their authors must establish the preorder laws. The
+  guarantee for `Sort` is conditional on those laws.
 
-Two changes can break existing programs. For a custom comparison,
-expose a single ordered field when it captures the intended grouping.
-For `Float`, the previous comparison was invalid for NaN. Even a list
-of finite literals now fails the bound because the type admits NaN.
-A wrapper around `Float` alone gives no additional evidence.
-Use an integer key only when the domain has a meaningful exact integer
-representation, such as a price already stored in cents.
+For floats the numeric values come first, with the two signed zeros tied.
+All NaNs form a single group after positive infinity. Sorting preserves
+their relative order. Map lookup and set insertion treat NaNs as one key. Set
+membership and removal still use IEEE `Eq`, so a NaN fails those checks
+even when a NaN is present.
 
 ## What the prelude author writes
 
@@ -87,7 +84,17 @@ non-strict comparison. Three ranks cover every ordering of a triple,
 assuming the primitive strict order on integers and strings. Adding
 an unordered value exposes the problem with these equations on
 `Float`. They would identify `1` with `NaN` and `NaN` with `0` while
-still putting `1` after `0`.
+still putting `1` after `0`. The prelude supplies the missing cases.
+
+```text
+Float^2 => Ord {
+    Greater = Float.2 -> Lt(Float.1) + LeftNaN
+    Less = Float.1 -> Lt(Float.2) + RightNaN
+}
+```
+
+`LeftNaN` and `RightNaN` each mean exactly one NaN. When both operands
+are NaNs the only remaining answer is `Equal`.
 
 In `sort.eq`, `List` denotes the input and `Sort` denotes the unknown output.
 

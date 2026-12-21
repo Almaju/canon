@@ -124,6 +124,23 @@ fn projection_and_sequence_rules_reject_invalid_domains() {
 }
 
 #[test]
+fn signed_digit_projection_matches_truncating_division() {
+    let spec = "Part = Int\n\nInt => Part {\n    Digit = 60 mod 60\n}";
+    let code = derive(spec).unwrap();
+    let mut program = format!("{code}\nStdout => Run {{\n");
+    let mut expected = String::new();
+    for n in [0, 1, 59, 60, 61, 3599, 3600, 3601, 86400, i64::MAX] {
+        program.push_str(&format!("    {n} -> Part -> Print(Stdout)\n"));
+        let minus = format!("0 -> Difference({n})");
+        program.push_str(&format!("    {minus} -> Part -> Print(Stdout)\n"));
+        let value = n / 60 % 60;
+        expected.push_str(&format!("{value}\n{}\n", -value));
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("signed_digits", &program, &expected);
+}
+
+#[test]
 fn case_partitions_require_complete_disjoint_rows() {
     let table = r#"Choice = Int
 
@@ -134,6 +151,14 @@ Bool^2 => Choice {
     True False = 5
     True True = 6
 }"#;
+    for missing in ["False", "Greater + Less", "Some<T>", "Ok<T>"] {
+        let rows = missing
+            .split(" + ")
+            .map(|tag| format!("    {tag} = 4\n"))
+            .collect::<String>();
+        let spec = format!("Bool => Choice {{\n    Observe {missing} = Bool\n{rows}}}");
+        assert!(derive(&spec).unwrap_err().contains("expected outcomes"));
+    }
     let body = derive(table).unwrap();
     assert_eq!(body.matches("Bool.2").count(), 1);
     let swapped = table.replace(

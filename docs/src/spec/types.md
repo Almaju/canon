@@ -210,7 +210,7 @@ Stdout => Run {
   `Store<Int, String>` coexist with separate variants and layouts.
 
 A bound requires a family member taking the argument at instantiation.
-The prelude’s `<K: Ord>` also requires a [provable preorder](../reference/sorting.md).
+The prelude’s `<K: Ord>` also requires a [total preorder](../reference/sorting.md).
 Without a bound, each instantiation checks the operations used.
 
 ## Recursive Types

@@ -23,6 +23,7 @@ pub fn derive(laws: &[(&str, &str)]) -> Result<String, String> {
                     return Err(format!("invalid or repeated outcome {tag}"));
                 }
             }
+            check_domain(&outcomes)?;
             columns.push(Column {
                 expr: rhs,
                 outcomes,
@@ -79,4 +80,26 @@ fn partition(cols: &[Column<'_>], rows: &[Row<'_>], used: &mut [bool]) -> Result
     }
     out.push(')');
     Ok(out)
+}
+
+// For built-in sums, omitting an outcome *and* its rows must not
+// masquerade as an exhaustive table. Payload types are checked by Canon.
+fn check_domain(outcomes: &[&str]) -> Result<(), String> {
+    let tags: Vec<_> = outcomes
+        .iter()
+        .map(|tag| tag.split('<').next().unwrap())
+        .collect();
+    for domain in [
+        &["False", "True"][..],
+        &["Equal", "Greater", "Less"],
+        &["None", "Some"],
+        &["Err", "Ok"],
+    ] {
+        if tags.iter().any(|t| domain.contains(t))
+            && (tags.len() != domain.len() || !domain.iter().all(|t| tags.contains(t)))
+        {
+            return Err(format!("expected outcomes {domain:?}"));
+        }
+    }
+    Ok(())
 }

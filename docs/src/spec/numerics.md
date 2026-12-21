@@ -76,11 +76,12 @@ prescribes when order is the honest semantic — a two-component product
 of a type and a newtype of it would instead invite binding by type,
 which for an operator is exactly wrong.
 
-On `Float` the predicates are IEEE: `NaN` compares false to
-everything, itself included, so `x -> Eq(x)` is the idiomatic NaN
-test's negation and `Ord` on floats does not exist — a total order
-would have to lie about `NaN`. `Ord` (`Equal + Greater + Less`) is
-declared for `Int^2` and `String^2` only.
+For `Float`, IEEE equality and ordered predicates are false when either
+operand is a NaN. In particular, `x -> Eq(x) -> Not` detects NaN.
+The [prelude comparison](../reference/sorting.md) `Ord` puts all NaNs
+in a final group after positive infinity. The two signed zeros compare
+as `Equal`. Map lookup and set insertion use this convention. Set membership
+and removal use `Eq`.
 
 ## Conversion
 

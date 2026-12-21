@@ -113,9 +113,9 @@ for `Reverse`](./prelude-equations.md) give a balanced recursion that
 joins the right half before the left.
 
 `list -> Sort` orders the list by `Ord`, keeping elements that compare
-`Equal` in their original order. The prelude supplies `Ord` for `Int`
-and `String`. A custom comparison must give a total preorder.
-[`Float` has no such comparison](../spec/numerics.md#comparison).
+`Equal` in their original order. The prelude supplies `Ord` for `Int`,
+`String` and [`Float`](../spec/numerics.md#comparison), with NaNs last.
+A custom comparison must give a total preorder.
 The compiler builds the [stable sort from equations](./sorting.md).
 
 ```canon
