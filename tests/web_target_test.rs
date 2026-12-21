@@ -478,6 +478,52 @@ fn web_data_nav_follows_the_address() {
     assert_eq!(answer, "Url:/start|Url:/p/1 /p/1|Url:/start");
 }
 
+const SCROLL_SRC: &str = r#"Init = Model
+
+Model = String
+
+Model => Html {
+    <div><nav id="side"><button data-msg="Nav:b">b</button><p>side</p></nav><main id="page"><p>{Model}</p></main></div>
+}
+
+Unit => Init {
+    Model("a")
+}
+
+Model * Msg => Model {
+    Msg -> Model
+}
+"#;
+
+/// A page change takes every scrolled box back to the top, except the
+/// one holding what was clicked: the sidebar keeps its place.
+const SCROLL_PAGE: &str = r#"<style>#side,#page{height:50px;overflow:auto}#side p,#page p{height:500px}</style>
+<div id="app"></div><pre id="out"></pre>
+<script src="/canon-web.js"></script>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  await canonWebStart("/app.wasm", app);
+  const side = document.getElementById("side");
+  const page = document.getElementById("page");
+  side.scrollTop = 40;
+  page.scrollTop = 200;
+  side.querySelector("button").click();
+  await settle();
+  document.getElementById("out").textContent = [page.textContent, side.scrollTop, page.scrollTop].join("|");
+})();
+</script>"#;
+
+#[test]
+fn web_page_change_scrolls_back_to_the_top() {
+    let Some(answer) = in_browser("scroll", SCROLL_SRC, SCROLL_PAGE, "/") else {
+        eprintln!("skipping: chrome not found");
+        return;
+    };
+    assert_eq!(answer, "Nav:b|40|0");
+}
+
 const EVERY_SRC: &str = r#"Init = Model
 
 Model = String

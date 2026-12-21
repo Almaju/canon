@@ -311,10 +311,21 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       if (p) { model = apply(model, message(json ? "nav" : "Nav:", p)); render(); scrollTop(); }
     }
     // A page change should start the reader at the top of the new page;
-    // the render alone leaves the window scrolled where it was.
+    // the render alone leaves the window, and every box that scrolls in
+    // it, where they were. The box holding what was clicked (a sidebar,
+    // say) keeps its place: `held` is that click's ancestors.
+    let held = [];
     function scrollTop() {
       try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
       catch (_) { try { window.scrollTo(0, 0); } catch (_) {} }
+      for (const el of root.querySelectorAll("*")) {
+        if (el.scrollTop && !held.includes(el)) el.scrollTop = 0;
+      }
+      held = [];
+    }
+    function hold(el) {
+      held = [];
+      for (let n = el; n && n !== root; n = n.parentElement) held.push(n);
     }
     function go(page) {
       if (location.hash === '#' + page) renderHash();
@@ -350,6 +361,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const nav = e.target.closest("a[data-nav]");
       if (nav && root.contains(nav)) {
         e.preventDefault();
+        hold(nav);
         history.pushState(null, "", nav.href);
         route(nav);
         scrollTop();
@@ -358,6 +370,7 @@ pub const CANON_WEB_JS: &str = r#""use strict";
       const t = e.target.closest("[data-msg]");
       if (t && root.contains(t)) {
         e.preventDefault();
+        hold(t);
         dispatch(t.dataset.msg);
         return;
       }
