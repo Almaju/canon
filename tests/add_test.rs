@@ -227,6 +227,45 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
 }
 
+/// A checkout set to write CRLF (Git for Windows' default) still fetches
+/// the sources as committed, so they read as canonically formatted.
+#[test]
+fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
+    let dir = scratch("crlf");
+    let source = format!("{}@v1.2.0", upstream(&dir).display());
+    let project = dir.join("app");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(
+        project.join("src/main.can"),
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+    )
+    .unwrap();
+    let config = dir.join("gitconfig");
+    fs::write(&config, "[core]\n\tautocrlf = true\n").unwrap();
+    let crlf = |args: &[&str]| {
+        let mut command = Command::new(canon_bin());
+        command
+            .args(args)
+            .env("CANON_INSTALL", dir.join(".canon"))
+            .env("GIT_CONFIG_GLOBAL", &config)
+            .current_dir(&project);
+        command.output().expect("run canon")
+    };
+    let add = crlf(&["add", &source]);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    let run = crlf(&["run", "."]);
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "HELLO");
+}
+
 /// A package's own dependencies are pins in its `src/` like any
 /// project's, so adding it reaches them: the program reads `greet`, which
 /// reads `shout`, and only `greet`'s pin is written.
