@@ -1,0 +1,1 @@
+error[tests/checker/fail/json_hole_without_writer.can:16:14]: a JSON hole writes its value with `-> Encoded`, and `Pairs` has none: no writer derives from its shape — declare `Pairs => Encoded`

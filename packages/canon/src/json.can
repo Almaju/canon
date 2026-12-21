@@ -391,6 +391,10 @@ Int => Encoded {
     Int -> String
 }
 
+Json => Encoded {
+    Json
+}
+
 String => Encoded {
     `"{String -> EscapedSpan(From(1) * String -> Length -> To)}"`
 }

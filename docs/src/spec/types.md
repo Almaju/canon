@@ -328,7 +328,7 @@ of its own, when `T` is one of these:
 | a product `A * B` | an object, each part under its type's name in snake case (`StopReason` is `"stop_reason"`) |
 | `List<E>` | an array of `E` |
 | a union `Clear + Toggle` | a variant carrying nothing as its name, `"clear"`; one carrying a value as an object of one key, `{"toggle":3}` for `Toggle = Int` |
-| a newtype of `String`, `Int`, `Bool` or `Json` | a string, a number, `true`/`false`, or the value unread (read only) |
+| a newtype of `String`, `Int`, `Bool` or `Json` | a string, a number, `true`/`false`, or the value as it is |
 | a newtype of `Option<T>`, as a product's part | its key, absent or `null` read as `None`, `None` written as `null` |
 
 ```canon
@@ -373,7 +373,10 @@ the wire shape into a domain type is a conversion like any other,
 `PersonDto => Result<Person, String>`. The loader writes each reader and
 writer in Canon over the prelude's `Field`, `Elements`, `Decoded`,
 `Number`, `Bool` and `Encoded`, so declaring `Json => T` or
-`T => Encoded` yourself replaces it.
+`T => Encoded` yourself replaces it, wherever `T` is a part. A part
+`Key<String>`, a newtype of its one type parameter, is the type it is
+given. A hole whose value has no writer, declared or derived, is a
+checker error.
 
 ## Zero-Data Types
 

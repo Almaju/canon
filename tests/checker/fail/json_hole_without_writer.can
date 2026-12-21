@@ -1,0 +1,17 @@
+Pair = Int^2
+
+Pairs = List<Pair>
+
+Unit => Program {
+    List(1 -> Pair(2))
+        -> Pairs
+        -> Wrapped
+        -> Print
+    Ok()
+}
+
+Wrapped = Json
+
+Pairs => Wrapped {
+    {"pairs":Pairs}
+}

@@ -286,11 +286,31 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
     let mut errors = Vec::new();
     let symbols = collect_symbols(module, &mut errors);
 
+    // A type the program declares is out of sight of the code it imports:
+    // the prelude's `Map<K, V>` doesn't see a program's `K`.
+    let declared = |items: &[Item]| -> HashSet<String> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                Item::TypeDef(td) => Some(td.name.name.clone()),
+                Item::Function(_) => None,
+            })
+            .collect()
+    };
+    let start = entry_items_start.min(module.items.len());
+    let imported = declared(&module.items[..start]);
+    let unseen: HashSet<String> = declared(&module.items[start..])
+        .into_iter()
+        .filter(|name| !imported.contains(name))
+        .collect();
     let mut main_found = false;
-    for item in &module.items {
+    for (i, item) in module.items.iter().enumerate() {
         match item {
             Item::Function(func) => check_function(func, &symbols, &mut errors, &mut main_found),
-            Item::TypeDef(td) => check_type_def(td, &symbols, &mut errors),
+            Item::TypeDef(td) => {
+                let unseen = if i < start { Some(&unseen) } else { None };
+                check_type_def(td, &symbols, unseen, &mut errors)
+            }
         }
     }
 
@@ -2141,7 +2161,14 @@ fn function_type_misplaced(name: &str, span: Span) -> CanonError {
     }
 }
 
-fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
+/// `unseen`: for imported code, the program's own types, which it can't
+/// name and so can't shadow.
+fn check_type_def(
+    td: &TypeDef,
+    symbols: &SymbolTable,
+    unseen: Option<&HashSet<String>>,
+    errors: &mut Vec<CanonError>,
+) {
     if !matches!(td.body, TypeExpr::Function { .. }) {
         if let Some((name, span)) = function_type_inside(&td.body, symbols) {
             errors.push(function_type_misplaced(&name, span));
@@ -2185,7 +2212,9 @@ fn check_type_def(td: &TypeDef, symbols: &SymbolTable, errors: &mut Vec<CanonErr
                 span: param.span,
             });
         }
-        if symbols.knows_type(&param.name.name) {
+        if symbols.knows_type(&param.name.name)
+            && !unseen.is_some_and(|u| u.contains(&param.name.name))
+        {
             errors.push(CanonError::CheckError {
                 message: format!(
                     "type parameter `{}` shadows a declared type",
@@ -3533,11 +3562,22 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         }
         Expr::StringLit { .. } => {}
         Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
-        // A hole is an ordinary expression, checked in the scope around it.
+        // A hole lowers to `-> Encoded`, so its value must have one: a
+        // `T => Encoded` of its own, or the one derived from its shape.
         Expr::JsonLit { parts, .. } => {
             for part in parts {
                 if let crate::ast::JsonLitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
+                    let ty = expr_type_name_in_scope(inner, symbols);
+                    if ty != "<unknown>" && !method_known_via_aliases(&ty, "Encoded", 0, symbols) {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "a JSON hole writes its value with `-> Encoded`, and `{ty}` has \
+                                 none: no writer derives from its shape — declare `{ty} => Encoded`"
+                            ),
+                            span: inner.span(),
+                        });
+                    }
                 }
             }
         }
@@ -3733,7 +3773,15 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         &product,
                         symbols,
                     );
-                if !relabel {
+                // `Span("checkout")` with a `String => Span` is a call of
+                // that member, not a construction from fields.
+                let member_call = args.len() == 1
+                    && member_takes(
+                        &expr_type_name_in_scope(&args[0], symbols),
+                        &name.name,
+                        symbols,
+                    );
+                if !relabel && !member_call {
                     check_product_construction_arity(
                         &name.name,
                         &field_types,
@@ -3742,7 +3790,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         errors,
                     );
                 }
-                if product == name.name {
+                if product == name.name && !member_call {
                     let arg_refs: Vec<&Expr> = args.iter().collect();
                     check_product_construction_types(
                         &name.name,
