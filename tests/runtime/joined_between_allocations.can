@@ -17,29 +17,29 @@ Step => Text {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Length
-        -> Print
+        -> Print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
         -> Length
-        -> Print
+        -> Print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
         -> Substring(6888890 * 6888905)
-        -> Print
+        -> Print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
         -> Substring(13777786 * 13777794)
-        -> Print
+        -> Print(Stdout)
     Ok()
 }

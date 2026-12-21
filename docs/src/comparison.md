@@ -140,12 +140,12 @@ Step => Text {
     )
 }
 
-Unit => Run {
+Stdout => Run {
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Length
-        -> Print
+        -> Print(Stdout)
     Ok()
 }
 ```
