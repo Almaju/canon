@@ -4405,6 +4405,22 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     continue;
                 };
                 let found = expr_type_name_in_scope(last, symbols);
+                // A `Unit` leaves nothing where a value is due: an arm
+                // of a `Run` ends `Ok()`, as the body would.
+                if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit"
+                {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "this arm is a `{name}`, but its value is a `{found}`{}",
+                            if name == "Run" {
+                                ": a program ends `Ok()`"
+                            } else {
+                                ""
+                            }
+                        ),
+                        span: last.span(),
+                    });
+                }
                 if let (Some(declared), Some(given)) = (
                     scalar_primitive_root(symbols, name),
                     scalar_primitive_root(symbols, &found),

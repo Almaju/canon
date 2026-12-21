@@ -67,6 +67,7 @@ Native * Unfutured => Rewired {
                                             * "[method]descriptor.read-via-stream"
                                             * "[method]descriptor.write-via-stream"
                                             * "get-arguments"
+                                            * "get-environment"
                                             * "get-initial-cwd"
                                             * "get-random-bytes"
                                             * "get-random-u64"
@@ -86,6 +87,7 @@ Native * Unfutured => Rewired {
                                                     * "Slurped"
                                                     * "Filed"
                                                     * "Gotten"
+                                                    * "Environed"
                                                     * "Homed"
                                                     * "Drawn"
                                                     * "Rolled"
@@ -147,6 +149,10 @@ Items => Wired {
                             }
                             * "get-arguments" {
                                 Native("Unit => Unit { Unit -> Gotten }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "get-environment" {
+                                Native("Unit => Unit { Unit -> Environed }")
                                     -> Rewired(Arrow -> Unfutured)
                             }
                             * "get-initial-cwd" {

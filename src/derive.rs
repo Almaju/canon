@@ -1,4 +1,5 @@
-//! Reading a type from JSON and writing it back, derived from its shape.
+//! Reading a type from JSON and writing it back, and showing it as text,
+//! derived from its shape.
 //!
 //! A type's name is its JSON key, so a product, a list or a union of
 //! payload-less variants already says how it reads and writes: `Message =
@@ -622,4 +623,179 @@ impl Targets {
             | Expr::FloatLit { .. } => {}
         }
     }
+}
+
+/// How a part of a type reads when its value is shown.
+enum Shown<'a> {
+    /// A string, between quotes.
+    Quoted,
+    /// A number, as written.
+    Bare,
+    /// A type shown by a `-> String` of its own, declared or derived.
+    Shape(&'a str),
+}
+
+/// The `T => String` a type gets when it has none of its own: its value
+/// written as Canon would build it (`NoSuchDatabase`, `Io("disk full")`,
+/// `Pair(Left("a") * Right(3))`). One per union or product a function
+/// the program wrote returns as the error of a `Result`, and per type
+/// such a shape reaches, so a `?` lets that error out of a `Run` and
+/// a format hole shows it. A part with no such spelling (a list, a
+/// generic) leaves its type, and the types holding it, underived.
+pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Derived> {
+    let defs: HashMap<&str, (usize, &TypeExpr)> = items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, item)| match item {
+            Item::TypeDef(td) if td.generic_params.is_empty() => {
+                Some((td.name.name.as_str(), (i, &td.body)))
+            }
+            _ => None,
+        })
+        .collect();
+    let mut declared: BTreeSet<&str> = BTreeSet::from(["Bool"]);
+    let mut errors: Vec<&str> = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let Item::Function(f) = item else { continue };
+        if let (Some(r), true, true) = (&f.receiver, f.params.is_empty(), f.name.name == "String") {
+            declared.insert(r.name.as_str());
+        }
+        if let TypeExpr::Named { name, generics, .. } = &f.return_ty {
+            if let (
+                true,
+                true,
+                [_, TypeExpr::Named {
+                    name: e,
+                    generics: g,
+                    ..
+                }],
+            ) = (written(i), name == "Result", generics.as_slice())
+            {
+                if g.is_empty() {
+                    errors.push(e);
+                }
+            }
+        }
+    }
+    let part = |name: &str| -> Option<Shown> {
+        let mut current = name;
+        for _ in 0..32 {
+            match current {
+                "String" => return Some(Shown::Quoted),
+                "Int" | "Float" => return Some(Shown::Bare),
+                _ => {}
+            }
+            match defs.get(current).map(|(_, body)| *body) {
+                Some(TypeExpr::Named {
+                    name: next,
+                    generics,
+                    ..
+                }) if generics.is_empty() => current = next,
+                Some(TypeExpr::Union { .. } | TypeExpr::Product { .. }) if current == name => {
+                    return Some(Shown::Shape(defs.get_key_value(name)?.0))
+                }
+                _ => return (name == "Bool").then_some(Shown::Shape("Bool")),
+            }
+        }
+        None
+    };
+    let written_as = |name: &str, value: &str| -> Option<String> {
+        Some(match part(name)? {
+            Shown::Quoted if name == "String" => format!("\"{{{value}}}\""),
+            Shown::Quoted => format!("{name}(\"{{{value}}}\")"),
+            Shown::Bare if matches!(name, "Int" | "Float") => format!("{{{value}}}"),
+            Shown::Bare => format!("{name}({{{value}}})"),
+            Shown::Shape(_) => format!("{{{value}}}"),
+        })
+    };
+    fn named(t: &TypeExpr) -> Option<&str> {
+        match t {
+            TypeExpr::Named { name, generics, .. } if generics.is_empty() => Some(name),
+            _ => None,
+        }
+    }
+    let mut derived: BTreeMap<&'a str, (Option<String>, Vec<&'a str>)> = BTreeMap::new();
+    let mut queue = errors;
+    while let Some(name) = queue.pop() {
+        let Some((name, (_, body))) = defs.get_key_value(name) else {
+            continue;
+        };
+        if declared.contains(name) || derived.contains_key(name) {
+            continue;
+        }
+        let mut reached = Vec::new();
+        // A product reads as its construction, its parts read from
+        // `value` (`Pair(Code({Pair.Code}) * Io("{Pair.Io}"))`): written
+        // out in place even as a union's variant, whose own `-> String`
+        // would be the union's.
+        let built = |product: &str, fields: &[TypeExpr], reached: &mut Vec<&'a str>| {
+            fields
+                .iter()
+                .map(|f| {
+                    let f = named(f)?;
+                    if let Some(Shown::Shape(s)) = part(f) {
+                        reached.push(s);
+                    }
+                    written_as(f, &format!("{product}.{f}"))
+                })
+                .collect::<Option<Vec<String>>>()
+                .map(|parts| format!("{product}({})", parts.join(" * ")))
+        };
+        let body = match body {
+            TypeExpr::Union { variants, .. } => variants
+                .iter()
+                .map(|v| {
+                    let v = named(v)?;
+                    let text = match defs.get(v).map(|(_, b)| *b) {
+                        None => v.to_string(),
+                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => v.to_string(),
+                        Some(TypeExpr::Product { fields, .. }) => built(v, fields, &mut reached)?,
+                        Some(_) => {
+                            if let Some(Shown::Shape(s)) = part(v) {
+                                reached.push(s);
+                            }
+                            written_as(v, v)?
+                        }
+                    };
+                    Some(format!("        * {v} {{ `{text}` }}\n"))
+                })
+                .collect::<Option<String>>()
+                .map(|arms| format!("{name} -> (\n{arms}    )")),
+            TypeExpr::Product { fields, .. } => {
+                built(name, fields, &mut reached).map(|text| format!("`{text}`"))
+            }
+            _ => None,
+        };
+        queue.extend(reached.iter().copied());
+        let source = body.map(|b| format!("{name} => String {{\n    {b}\n}}\n"));
+        derived.insert(name, (source, reached));
+    }
+    // A shape shows only when every shape it reaches does.
+    loop {
+        let unshown: Vec<&str> = derived
+            .iter()
+            .filter(|(_, (source, reached))| {
+                source.is_some()
+                    && reached.iter().any(|r| {
+                        !declared.contains(r) && derived.get(r).is_none_or(|(s, _)| s.is_none())
+                    })
+            })
+            .map(|(name, _)| *name)
+            .collect();
+        if unshown.is_empty() {
+            break;
+        }
+        for name in unshown {
+            derived.get_mut(name).expect("derived").0 = None;
+        }
+    }
+    derived
+        .into_iter()
+        .filter_map(|(name, (source, _))| {
+            Some(Derived {
+                type_index: defs[name].0,
+                source: source?,
+            })
+        })
+        .collect()
 }

@@ -2,12 +2,12 @@ Failure = Missing + Seconds
 
 Report = String
 
-Seconds = Int
+Seconds = List<Int>
 
 Int => Result<Report, Failure> {
     Int -> Gt(5) -> (
         * False { Report(`waited {Int}s`) -> Ok }
-        * True { Int -> Seconds -> Err }
+        * True { List(Int) -> Seconds -> Err }
     )
 }
 

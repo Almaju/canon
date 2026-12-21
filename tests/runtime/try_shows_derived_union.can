@@ -1,0 +1,47 @@
+Checked = Unit
+
+Failure = Missing
+  + Note
+  + Seconds
+
+Missing = Unit
+
+Note = String
+
+Report = String
+
+Seconds = Int
+
+Int => Result<Checked, String> {
+    Int -> Report?
+    Ok()
+}
+
+Int => Result<Report, Failure> {
+    Int -> (
+        * 1 { Missing() -> Err }
+        * 2 { Note("slow") -> Err }
+        * 3 { Seconds(3) -> Err }
+        * Int { Report("fine") -> Ok }
+    )
+}
+
+Unit => Run {
+    Checked(1) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checked> => Unit { "ok" -> Print }
+    )
+    Checked(2) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checked> => Unit { "ok" -> Print }
+    )
+    Checked(3) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checked> => Unit { "ok" -> Print }
+    )
+    Checked(4) -> (
+        * Err<String> => Unit { String -> Print }
+        * Ok<Checked> => Unit { "ok" -> Print }
+    )
+    Ok()
+}

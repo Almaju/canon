@@ -376,8 +376,9 @@ return value. Which is which is read off the types, never off names —
   step.
 - **A payload the return type holds as another type leaves through the
   constructor between them**, when the variants that leave as they are
-  would let more than one continue: with `Error => String`, an
-  `Err<Error>` leaves `Unit => Run` as `Err<String>`. A declaration
+  would let more than one continue: with `Error => String`, declared or
+  [derived](./types.md#showing-a-value), an `Err<Error>` leaves
+  `Unit => Run` as `Err<String>`. A declaration
   returning `Result<Notes, Error>` still lets `Ok<Execute>` continue,
   whatever `Execute => Notes` there is. Under the same condition, a
   payload also leaves relabelled as a newtype of itself (`Err<String>`
