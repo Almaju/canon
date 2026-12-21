@@ -102,7 +102,9 @@ Changing a list is a command, piped into it: `list -> Take(3)`.
 latest version of a list, even with other allocations in between: when
 a list has to be copied, the copy reserves as much room again behind
 it, and the next list built from it fills that room in place. An older
-version, or any other list, copies.
+version, or any other list, copies. A `String` grown by `Joined` (or a
+format string) behaves the same once it passes a kilobyte, so building
+text piece by piece is linear, not quadratic.
 
 A new list is built from another by constructing it: `list -> List((T)
 => U { … })` holds what the lambda gives for each element. `Filter`,
