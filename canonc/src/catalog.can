@@ -8,6 +8,8 @@ Filed = Roster
 
 Folio = Key * Left * Right * Seats
 
+Index = Int
+
 Key = String
 
 Left = Roster

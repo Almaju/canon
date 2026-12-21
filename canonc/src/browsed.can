@@ -12,7 +12,7 @@ Slot = Int
 
 Widening = Code
 
-Assembly * Data * Items => Browsed {
+Assembly * Catalog * Data * Items => Browsed {
     List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
         -> Joined(
             Section(1)
@@ -93,10 +93,10 @@ Assembly * Data * Items => Browsed {
                 -> Joined(
                     List(
                         Items
-                            -> Roomed
+                            -> Roomed(Catalog)
                             -> Joined(List(16))
-                            -> Joined(Items -> Slot(Asked(1)) -> Leb)
-                            -> Joined(Items -> Widening(Local(0)))
+                            -> Joined(Items -> Slot(Catalog * Asked(1)) -> Leb)
+                            -> Joined(Items -> Widening(Catalog * Local(0)))
                             -> Joined(List(11))
                             -> Code
                             -> Counted
@@ -106,17 +106,17 @@ Assembly * Data * Items => Browsed {
                 -> Joined(
                     List(
                         Items
-                            -> Roomed
+                            -> Roomed(Catalog)
                             -> Joined(List(32 * 0))
-                            -> Joined(Items -> Narrowing)
+                            -> Joined(Items -> Narrowing(Catalog))
                             -> Joined(List(32 * 1 * 32 * 2 * 16))
                             -> Joined(
                                 Items
-                                    -> Slot(Asked(2))
-                                    -> Sum(Items -> Slot(Asked(4)))
+                                    -> Slot(Catalog * Asked(2))
+                                    -> Sum(Items -> Slot(Catalog * Asked(4)))
                                     -> Leb
                             )
-                            -> Joined(Items -> Widening(Local(3)))
+                            -> Joined(Items -> Widening(Catalog * Local(3)))
                             -> Joined(List(11))
                             -> Code
                             -> Counted
@@ -126,9 +126,9 @@ Assembly * Data * Items => Browsed {
                 -> Joined(
                     List(
                         List(0 * 32 * 0)
-                            -> Joined(Items -> Narrowing)
+                            -> Joined(Items -> Narrowing(Catalog))
                             -> Joined(List(16))
-                            -> Joined(Items -> Slot(Asked(3)) -> Leb)
+                            -> Joined(Items -> Slot(Catalog * Asked(3)) -> Leb)
                             -> Joined(List(11))
                             -> Code
                             -> Counted
@@ -146,7 +146,7 @@ Assembly * Data * Items => Browsed {
                         -> Unhexed
                         -> Joined(Assembly.Count -> Sum(10) -> Leb)
                         -> Joined(
-                            Items -> Slot(Asked(4)) -> Eq(0) -> (
+                            Items -> Slot(Catalog * Asked(4)) -> Eq(0) -> (
                                 * False => Nibbles { Nibbles("0b7570646174652d6a736f6e00") }
                                 * True => Nibbles { Nibbles("0675706461746500") }
                             ) -> Unhexed
@@ -204,8 +204,8 @@ Asked * Gathered * Index * Items * Modeled => Faced {
     )
 }
 
-Items => Narrowing {
-    Items -> Rooted(Items -> Modeled -> Named) -> (
+Catalog * Items => Narrowing {
+    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
         * "Float" { List(191) }
         * "Int" { List() }
         * "String" { List(167 * 40 * 2 * 0 * 32 * 0 * 167 * 40 * 2 * 4) }
@@ -213,22 +213,22 @@ Items => Narrowing {
     )
 }
 
-Items => Roomed {
-    Items -> Rooted(Items -> Modeled -> Named) -> (
+Catalog * Items => Roomed {
+    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
         * "String" { List(1 * 3 * 127) }
         * String { List(0) }
     )
 }
 
-Asked * Items => Slot {
-    Items -> Faced(Asked * Gathered(1) * Index(51) * Items -> Modeled) -> (
+Asked * Catalog * Items => Slot {
+    Items -> Faced(Asked * Gathered(1) * Index(51) * Items -> Modeled(Catalog)) -> (
         * None { 0 }
         * Some<Int> { Int }
     )
 }
 
-Items * Local => Widening {
-    Items -> Rooted(Items -> Modeled -> Named) -> (
+Catalog * Items * Local => Widening {
+    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
         * "Float" { List(189) }
         * "Int" { List() }
         * "String" {

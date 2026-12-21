@@ -6,13 +6,13 @@ Arrow * Catalog * Gathered * Items * Shelf => Attempted {
         -> Body
         -> Compiled(
             Arrow.Inputs
-                -> Bindings(Gathered(1) * Items * Params(0))
+                -> Bindings(Catalog * Gathered(1) * Items * Params(0))
                 -> Scope(
                     Catalog
                     * Items
                     * List(127) -> Locals
                     * Arrow.Inputs
-                        -> Breadth(Gathered(1) * Items)
+                        -> Breadth(Catalog * Gathered(1) * Items)
                         -> Params
                     * Shelf
                     * Arrow.Type.Named -> Yields
@@ -31,10 +31,10 @@ Arrow * Catalog * Gathered * Items * Shelf => Attempted {
         }
         * Lowered {
             Items
-                -> Valtypes(Lowered.Named)
+                -> Valtypes(Catalog * Lowered.Named)
                 -> Code
                 -> Hexed
-                -> Eq(Items -> Valtypes(Arrow.Type.Named) -> Code -> Hexed) -> (
+                -> Eq(Items -> Valtypes(Catalog * Arrow.Type.Named) -> Code -> Hexed) -> (
                 * False {
                     List(0)
                         -> Code

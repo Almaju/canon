@@ -52,7 +52,7 @@ Spoken = String
 Unit => RootedSubstitutesArguments {
     Source("Box<T> = T") -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Err }
-        * Items { Items -> Rooted(Named("Box<Int>")) -> Eq("Int") -> TestResult }
+        * Items { Items -> Rooted(Items -> Catalog * Named("Box<Int>")) -> Eq("Int") -> TestResult }
     )
 }
 
