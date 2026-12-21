@@ -1,6 +1,7 @@
 //! `Url -> Fetched?` reaches the network through `wasi:http/client`:
 //! the component imports the standard interface, and the embedded
-//! runtime's default sender carries the request.
+//! runtime's default sender carries the request. `canonc` generates
+//! both the client and the relay.
 //!
 //! A `Request => Response` program served by `canon run --addr` is the
 //! peer, so the round trip is real TCP without leaving the machine: a
@@ -31,6 +32,16 @@ fn workdir() -> PathBuf {
         .join("http-client-test");
     std::fs::create_dir_all(&dir).expect("create workdir");
     dir
+}
+
+/// `canon` generates the program with `canonc`, not the reference.
+fn assert_canonc_compiles(path: &Path) {
+    let loaded = canon::loader::load_module(path).expect("load");
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "canonc refused {}",
+        path.display()
+    );
 }
 
 /// Serve `source` on `port`; returns once the port accepts connections.
@@ -101,9 +112,10 @@ fn fetched_talks_to_a_wasi_http_service() {
         -> Fetched(Body(\"\") * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
         -> Print
     Url(\"http://127.0.0.1:{PORT}/missing\")? -> Fetched -> (
-        * Err<HttpError> {{ HttpError -> Print }}
-        * Ok<Fetched> {{ Fetched -> Print }}
+        * Err<HttpError> => Unit {{ HttpError -> Print }}
+        * Ok<Fetched> => Unit {{ Fetched -> Print }}
     )
+    Ok()
 }}
 "
     );
@@ -119,6 +131,7 @@ fn fetched_talks_to_a_wasi_http_service() {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
+    assert_canonc_compiles(&main);
     let out = canon()
         .args(["run", main.to_str().expect("utf-8 path")])
         .output()
@@ -172,6 +185,7 @@ fn a_handler_fetches_while_it_answers() {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
+    assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
     let mut relay = serve(&main, &source, RELAY_PORT);
     let answer = (|| -> std::io::Result<String> {
