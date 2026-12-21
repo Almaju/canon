@@ -1710,11 +1710,12 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     for param in &func.params {
                         match &param.ty {
                             TypeExpr::Repeat { ty, count, .. } => {
-                                if let Some(elem) = ty.simple_name() {
-                                    slots.extend((0..*count).map(|_| elem.to_string()));
+                                if let TypeExpr::Named { name, .. } = ty.as_ref() {
+                                    slots.extend((0..*count).map(|_| name.clone()));
                                 }
                             }
-                            other => slots.extend(other.simple_name().map(str::to_string)),
+                            TypeExpr::Named { name, .. } => slots.push(name.clone()),
+                            _ => {}
                         }
                     }
                     let mut firsts: Vec<&String> = slots.iter().collect();
@@ -1789,7 +1790,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     TypeExpr::Product { fields, .. } => fields
                         .first()
                         .and_then(|f| f.simple_name().map(|s| s.to_string())),
-                    TypeExpr::Repeat { ty, .. } => ty.simple_name().map(|s| s.to_string()),
+                    TypeExpr::Repeat { ty, .. } => Some(crate::ast::type_expr_canonical(ty)),
                     _ => None,
                 }),
             };
@@ -3095,8 +3096,11 @@ fn contextual_arm_annotations_expr(
                     },
                 ) = (expected, &arm.return_ty)
                 {
+                    // A minted context (`Eq<Option<Int>>`) is compiler
+                    // output: its arms keep the source's spelling.
                     if generics.is_empty()
                         && arm_name != ctx_name
+                        && crate::monomorph::instantiation_head(ctx_name).is_none()
                         && arm_name != crate::ast::ELIDED_RETURN
                         && symbols.resolve_alias(arm_name) == symbols.resolve_alias(ctx_name)
                     {
@@ -3278,9 +3282,9 @@ fn push_component_names(ty: &TypeExpr, components: &mut Vec<String>) {
             }
         }
         TypeExpr::Repeat { ty, count, .. } => {
-            if let Some(n) = ty.simple_name() {
+            if let TypeExpr::Named { name, .. } = ty.as_ref() {
                 for _ in 0..*count {
-                    components.push(n.to_string());
+                    components.push(name.clone());
                 }
             }
         }
@@ -3537,7 +3541,14 @@ fn check_literal_dispatch(
 fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mut Vec<CanonError>) {
     match expr {
         Expr::Ident(ident) => {
-            if let Some(count) = scope.repeated.get(&ident.name) {
+            // A payload an arm binds under a repetition's name is that
+            // payload (`* Some<Option<Int>> { Option }` under
+            // `Option<Option<Int>>^2`); the components stay `Option.1` ….
+            if let Some(count) = scope
+                .repeated
+                .get(&ident.name)
+                .filter(|_| !scope.names.contains(&ident.name))
+            {
                 errors.push(CanonError::CheckError {
                     message: format!(
                         "`{0}` is a repetition parameter (`{0}^{1}`): its components are \

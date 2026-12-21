@@ -42,6 +42,10 @@ pub fn instantiation_head(name: &str) -> Option<&str> {
     name.split_once('<').map(|(head, _)| head)
 }
 
+/// By constructed type, the members told apart by what their containers
+/// hold: each one's inputs and the newtype it now constructs.
+type SplitMembers = HashMap<String, Vec<(Vec<TypeExpr>, String)>>;
+
 struct Expander {
     /// `(constraint, type)` pairs — see the index built in `expand`.
     constraint_impls: HashSet<(String, String)>,
@@ -82,6 +86,13 @@ struct Expander {
     /// member's inputs and declared result, so a call to one types as
     /// what it returns (`Int("12")` is a `Result<Int, MalformedInt>`).
     plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>>,
+    /// The application a value named by its head holds, where a
+    /// parameter bound to it named it (`T` → `Option`, an `Option<Int>`).
+    named_values: HashMap<String, TypeExpr>,
+    /// Members told apart only by what their containers hold, by the
+    /// type they constructed: their inputs and the newtype each now
+    /// constructs (see `split_by_contents`).
+    split_members: SplitMembers,
     /// Pending instantiations.
     queue: VecDeque<Pending>,
     /// Minted concrete items.
@@ -260,6 +271,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         })
         .collect();
 
+    let (split_members, split_types) = split_by_contents(&mut module.items);
     let mut plain_sigs: HashMap<String, Vec<(Vec<TypeExpr>, TypeExpr)>> = HashMap::new();
     for item in &module.items {
         let Item::Function(f) = item else { continue };
@@ -285,6 +297,8 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     let mut ex = Expander {
         constraint_impls,
         plain_sigs,
+        named_values: HashMap::new(),
+        split_members,
         type_schemas,
         func_schemas,
         zero_data_variants,
@@ -295,7 +309,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         call_results: HashMap::new(),
         done: HashSet::new(),
         queue: VecDeque::new(),
-        minted: Vec::new(),
+        minted: split_types,
         errors: seed_errors,
         site: None,
         expanding: false,
@@ -578,6 +592,9 @@ impl Expander {
             .cloned()
             .unwrap_or_else(|| named(surface, Vec::new()));
         self.rewrite_type(&mut target, &binding);
+        if let Some(alias) = self.member_alias(&schema, args) {
+            target = named(&alias, Vec::new());
+        }
         let key = format!("{surface}#{index}{}", mangle("", args));
         if self.done.insert(key) {
             self.queue.push_back(Pending::Member(
@@ -792,14 +809,14 @@ impl Expander {
         if let Some(recv) = &mut f.receiver {
             self.rewrite_expr_name(&mut recv.name, binding, recv.span);
         }
-        let saved = self.locals.clone();
+        let saved = (self.locals.clone(), self.named_values.clone());
         for p in &mut f.params {
             self.rewrite_type(&mut p.ty, binding);
             self.bind_local(&p.ty);
         }
         self.rewrite_type(&mut f.return_ty, binding);
         self.rewrite_block(&mut f.body, binding);
-        self.locals = saved;
+        (self.locals, self.named_values) = saved;
     }
 
     /// An input of instantiated type is still written by its head
@@ -808,9 +825,12 @@ impl Expander {
     /// each field is an input.
     fn bind_local(&mut self, ty: &TypeExpr) {
         match ty {
-            TypeExpr::Named { name, .. } => {
+            TypeExpr::Named { name, generics, .. } => {
                 if let Some((head, _)) = self.applications.get(name) {
                     self.locals.insert(head.clone(), name.clone());
+                }
+                if !generics.is_empty() {
+                    self.named_values.insert(name.clone(), self.structured(ty));
                 }
             }
             TypeExpr::Product { fields, .. } => fields.iter().for_each(|f| self.bind_local(f)),
@@ -911,14 +931,14 @@ impl Expander {
                 body,
                 ..
             } => {
-                let saved = self.locals.clone();
+                let saved = (self.locals.clone(), self.named_values.clone());
                 for p in params {
                     self.rewrite_type(&mut p.ty, binding);
                     self.bind_local(&p.ty);
                 }
                 self.rewrite_type(return_ty, binding);
                 self.rewrite_block(body, binding);
-                self.locals = saved;
+                (self.locals, self.named_values) = saved;
             }
             Expr::ProductValue { fields, .. } => {
                 for f in fields {
@@ -975,7 +995,7 @@ impl Expander {
     fn rewrite_arm(&mut self, arm: &mut MatchArm, binding: &HashMap<String, TypeExpr>) {
         self.rewrite_type(&mut arm.param_ty, binding);
         self.rewrite_type(&mut arm.return_ty, binding);
-        let saved = self.locals.clone();
+        let saved = (self.locals.clone(), self.named_values.clone());
         match &arm.param_ty {
             TypeExpr::Named { name, generics, .. }
                 if matches!(name.as_str(), "Some" | "Ok" | "Err") && generics.len() == 1 =>
@@ -985,7 +1005,7 @@ impl Expander {
             ty => self.bind_local(&ty.clone()),
         }
         self.rewrite_block(&mut arm.body, binding);
-        self.locals = saved;
+        (self.locals, self.named_values) = saved;
     }
 
     /// Mint the concrete copies for one instantiation: the typedef
@@ -1125,6 +1145,30 @@ impl Expander {
     fn instantiate_member(&mut self, surface: &str, index: usize, args: &[TypeExpr]) {
         let schema = self.func_schemas[surface][index].clone();
         self.check_bounds(surface, args);
+        if let Some(alias) = self.member_alias(&schema, args) {
+            let binding = make_binding(&schema.generic_params, args);
+            let mut copy = schema.clone();
+            copy.generic_params = Vec::new();
+            self.rewrite_function(&mut copy, &binding);
+            let built = crate::ast::constructed_type_name(&copy.return_ty);
+            if let Some(built) = built {
+                rename_constructed(&mut copy.return_ty, &built, &alias);
+                if let Some(r) = copy.receiver.as_mut().filter(|r| r.name == built) {
+                    r.name = alias.clone();
+                }
+                self.minted.push(Item::TypeDef(TypeDef {
+                    name: Ident {
+                        name: alias,
+                        span: schema.name.span,
+                    },
+                    generic_params: Vec::new(),
+                    body: named(&built, Vec::new()),
+                    span: schema.span,
+                }));
+                self.minted.push(Item::Function(copy));
+                return;
+            }
+        }
         let name = match constructed(&schema.return_ty) {
             Some(TypeExpr::Named { name, .. }) if self.is_generic_decl(name) => {
                 let mut target = constructed(&schema.return_ty).cloned();
@@ -1139,6 +1183,39 @@ impl Expander {
             _ => None,
         };
         self.mint_member(&schema, args, name.as_deref());
+    }
+
+    /// The type an instance of a generic member constructs, when the
+    /// member builds a plain type from a container application
+    /// (`<T>(Option<T>^2) => Eq` at `Int`): the instances differ only by
+    /// what their containers hold, which nothing after this pass sees,
+    /// so each constructs a newtype of its own (`Eq<Option<Int>>`).
+    fn member_alias(&self, schema: &FunctionDef, args: &[TypeExpr]) -> Option<String> {
+        let built = constructed(&schema.return_ty)?;
+        let TypeExpr::Named { name, generics, .. } = built else {
+            return None;
+        };
+        if !generics.is_empty() || self.is_generic_decl(name) || schema.name.name != "Self" {
+            return None;
+        }
+        let container = |ty: &TypeExpr| {
+            let ty = match ty {
+                TypeExpr::Repeat { ty, .. } => ty,
+                ty => ty,
+            };
+            matches!(ty, TypeExpr::Named { name, generics, .. }
+                if !generics.is_empty()
+                    && matches!(name.as_str(), "Future" | "List" | "Option" | "Result" | "Stream"))
+        };
+        let inputs = schema.params.iter().flat_map(|p| match &p.ty {
+            TypeExpr::Product { fields, .. } => fields.iter().collect(),
+            ty => vec![ty],
+        });
+        let mut any = false;
+        for ty in inputs {
+            any |= container(ty);
+        }
+        any.then(|| mangle(name, args))
     }
 
     /// One concrete copy of a family member. A `Self`-normalized
@@ -1226,7 +1303,12 @@ impl Expander {
     /// a literal its primitive, a field its declared type.
     fn static_type(&self, e: &Expr) -> Option<TypeExpr> {
         match e {
-            Expr::Ident(id) => Some(self.structured(&named(&id.name, Vec::new()))),
+            Expr::Ident(id) => Some(
+                self.named_values
+                    .get(&id.name)
+                    .cloned()
+                    .unwrap_or_else(|| self.structured(&named(&id.name, Vec::new()))),
+            ),
             Expr::StringLit { .. } | Expr::FormatLit { .. } => Some(named("String", Vec::new())),
             Expr::IntLit { .. } => Some(named("Int", Vec::new())),
             Expr::FloatLit { .. } => Some(named("Float", Vec::new())),
@@ -1249,6 +1331,14 @@ impl Expander {
             }
             Expr::Constructor { name, args, .. } if name.name == "Some" && args.len() == 1 => {
                 Some(named("Option", vec![self.static_type(&args[0])?]))
+            }
+            Expr::MethodCall {
+                receiver,
+                method,
+                args,
+                ..
+            } if method.name == "Some" && args.is_empty() => {
+                Some(named("Option", vec![self.static_type(receiver)?]))
             }
             // Half a `Result`: what it holds says nothing of the other side.
             Expr::Constructor { name, .. } if matches!(name.name.as_str(), "Err" | "Ok") => None,
@@ -1594,7 +1684,15 @@ impl Expander {
                 .iter()
                 .map(|g| g.name.name.clone())
                 .collect();
-            let patterns: Vec<TypeExpr> = schema.params.iter().map(|p| p.ty.clone()).collect();
+            // A repetition takes as many values as it counts.
+            let patterns: Vec<TypeExpr> = schema
+                .params
+                .iter()
+                .flat_map(|p| match &p.ty {
+                    TypeExpr::Repeat { ty, count, .. } => vec![(**ty).clone(); *count as usize],
+                    ty => vec![ty.clone()],
+                })
+                .collect();
             let Some(args) = self.bind_from(&params, &patterns, values, true) else {
                 continue;
             };
@@ -1608,6 +1706,22 @@ impl Expander {
                 self.enqueue_member(name, index, &args)
             };
             return Some((resolved, result));
+        }
+        // A newtype is what it wraps: `Required<Option<Int>>` reaches the
+        // member taking an `Option<T>`.
+        let mut changed = false;
+        let wrapped: Vec<TypeExpr> = values
+            .iter()
+            .map(|v| match self.unalias(&self.structured(v)) {
+                Some(base @ TypeExpr::Named { .. }) => {
+                    changed = true;
+                    base
+                }
+                _ => v.clone(),
+            })
+            .collect();
+        if changed {
+            return self.infer_member(name, &wrapped);
         }
         None
     }
@@ -1689,6 +1803,35 @@ impl Expander {
         if binding.contains_key(name.as_str()) {
             self.rewrite_expr_name(name, binding, span);
             return;
+        }
+        if let Some(members) = self.split_members.get(name.as_str()) {
+            let handed: Vec<String> = handed
+                .iter()
+                .map(|h| type_expr_canonical(&self.structured(h)))
+                .collect();
+            let member = members.iter().find(|(inputs, _)| {
+                inputs.len() == handed.len()
+                    && inputs
+                        .iter()
+                        .all(|i| handed.contains(&type_expr_canonical(i)))
+            });
+            if let Some((_, alias)) = member {
+                *name = alias.clone();
+                return;
+            }
+        }
+        // Values that are exactly what the enclosing binding constructs
+        // (`T -> Required` under `T = Option<Int>`) construct it, whatever
+        // family member they would also partly fill.
+        if self.type_schemas.contains_key(name.as_str()) && !handed.is_empty() {
+            let params = self.decl_params(name).unwrap_or_default();
+            if !params.is_empty() && params.iter().all(|p| binding.contains_key(p)) {
+                let bound = named(name, params.iter().map(|p| binding[p].clone()).collect());
+                if self.holds_exactly(&bound, &handed) {
+                    self.rewrite_expr_name(name, binding, span);
+                    return;
+                }
+            }
         }
         if let Some((resolved, result)) = self.infer_member(name, &handed) {
             *name = resolved;
@@ -1870,6 +2013,8 @@ impl Expander {
             messages: self.messages.clone(),
             call_results: HashMap::new(),
             plain_sigs: self.plain_sigs.clone(),
+            named_values: self.named_values.clone(),
+            split_members: self.split_members.clone(),
             done: HashSet::new(),
             queue: VecDeque::new(),
             minted: Vec::new(),
@@ -1964,6 +2109,11 @@ fn substitute(ty: &TypeExpr, binding: &HashMap<String, TypeExpr>) -> TypeExpr {
             fields: fields.iter().map(|f| substitute(f, binding)).collect(),
             span: *span,
         },
+        TypeExpr::Repeat { ty, count, span } => TypeExpr::Repeat {
+            ty: Box::new(substitute(ty, binding)),
+            count: *count,
+            span: *span,
+        },
         other => other.clone(),
     }
 }
@@ -1987,4 +2137,99 @@ fn make_binding(
         .zip(args.iter())
         .map(|(p, a)| (p.name.name.clone(), a.clone()))
         .collect()
+}
+
+/// Rename the type an arrow constructs, containers kept
+/// (`Result<Eq, E>` → `Result<Eq<Option<Int>>, E>`).
+fn rename_constructed(ty: &mut TypeExpr, from: &str, to: &str) {
+    if let TypeExpr::Named { name, generics, .. } = ty {
+        if name == from {
+            *name = to.to_string();
+        } else if matches!(name.as_str(), "Result" | "Option" | "Future") {
+            if let Some(first) = generics.first_mut() {
+                rename_constructed(first, from, to);
+            }
+        }
+    }
+}
+
+/// A family's members that take containers with the same heads
+/// (`(List<Int>) => Same`, `(List<String>) => Same`) are told apart by
+/// what the containers hold, which nothing after this pass sees: each
+/// constructs a newtype of its own (`Same<List<Int>>`), returned with
+/// the members' inputs for call sites to choose by.
+fn split_by_contents(items: &mut [Item]) -> (SplitMembers, Vec<Item>) {
+    let flat = |f: &FunctionDef| -> Vec<TypeExpr> {
+        f.params
+            .iter()
+            .flat_map(|p| match &p.ty {
+                TypeExpr::Product { fields, .. } => fields.clone(),
+                TypeExpr::Repeat { ty, count, .. } => vec![(**ty).clone(); *count as usize],
+                ty => vec![ty.clone()],
+            })
+            .collect()
+    };
+    let holds_container = |ty: &TypeExpr| {
+        matches!(ty, TypeExpr::Named { name, generics, .. }
+            if !generics.is_empty()
+                && matches!(name.as_str(), "Future" | "List" | "Option" | "Result" | "Stream"))
+    };
+    let mut groups: HashMap<(String, Vec<String>), Vec<usize>> = HashMap::new();
+    for (i, item) in items.iter().enumerate() {
+        let Item::Function(f) = item else { continue };
+        if !f.generic_params.is_empty()
+            || f.extern_wasm.is_some()
+            || f.name.name != "Self"
+            || message_of(item).is_some()
+        {
+            continue;
+        }
+        let Some(TypeExpr::Named { generics, .. }) = constructed(&f.return_ty) else {
+            continue;
+        };
+        let inputs = flat(f);
+        if !generics.is_empty() || !inputs.iter().any(holds_container) {
+            continue;
+        }
+        let heads = inputs
+            .iter()
+            .map(|t| head_of(t).unwrap_or_default().to_string())
+            .collect();
+        groups
+            .entry((crate::checker::decl_key(f), heads))
+            .or_default()
+            .push(i);
+    }
+    let mut split = SplitMembers::new();
+    let mut minted = Vec::new();
+    for ((built, _), members) in groups {
+        if members.len() < 2 {
+            continue;
+        }
+        for i in members {
+            let Item::Function(f) = &mut items[i] else {
+                continue;
+            };
+            let inputs = flat(f);
+            let alias = mangle(&built, &inputs);
+            rename_constructed(&mut f.return_ty, &built, &alias);
+            if let Some(r) = f.receiver.as_mut().filter(|r| r.name == built) {
+                r.name = alias.clone();
+            }
+            minted.push(Item::TypeDef(TypeDef {
+                name: Ident {
+                    name: alias.clone(),
+                    span: f.name.span,
+                },
+                generic_params: Vec::new(),
+                body: named(&built, Vec::new()),
+                span: f.span,
+            }));
+            split
+                .entry(built.clone())
+                .or_default()
+                .push((inputs, alias));
+        }
+    }
+    (split, minted)
 }
