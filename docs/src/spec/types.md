@@ -295,8 +295,7 @@ Stdout => Run {
 This prints `42` (decimal rendering; `String(2.5)` and `String(True())`
 render the same way), `42` (parsing returns `Result<Int, MalformedInt>`,
 unwrapped by `?`), `2` (a `Float` truncates toward zero), `A` (a `Byte`
-renders as its character), and `[1,2]` (a list as a JSON array, each element
-encoded: `List("a") -> Json` is `["a"]`).
+renders as its character), and `[1,2]` (a list as a JSON array).
 
 - Infallible conversions return the target type; the function's name
   *is* its return type, so it cannot lie about what it produces.
