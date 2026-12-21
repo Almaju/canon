@@ -1,0 +1,5 @@
+Badge = String
+
+Id * Label => Badge {
+    `{Label} @{Id}`
+}

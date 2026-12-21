@@ -70,12 +70,18 @@ declarative attributes:
 | `<form data-fetch="URL" data-fetch-msg="X:">` | form submit | `X:` + the body answering a POST of the form's fields as `text/plain` (`name=value` lines, the submit button's included; then resets the form) |
 | `data-load="URL"` + `data-fetch-msg="X:"` | the URL appears in a render | `X:` + the body of a GET -- no click needed |
 | `data-every="MS"` beside a `data-load` | every MS milliseconds while the URL stays in the render | the same `X:` + body, fetched again |
+| `data-saved="KEY"` + `data-fetch-msg="X:"` | the key appears in a render | `X:` + the value `localStorage` holds under `KEY` -- nothing when unset |
+| `data-save="KEY"` + `data-value="V"` | the pair appears in a render | none: `localStorage` gets `V` under `KEY` |
 | `<a href="/p" data-nav="X:">` | click, then boot and Back/Forward | `X:` + the path (`X:/p`), the address changed without a reload |
 
 A `data-load` URL is fetched once per appearance: a render that keeps
 the same URL fetches nothing, so the view reloads by changing it
 (`/inbox?v=` + a counter the model bumps). Load responses stay out of
-the persisted log -- the next boot loads afresh.
+the persisted log -- the next boot loads afresh. `data-saved` and
+`data-save` follow the same rule: a view that renders the model's
+value under `data-save` writes it each time it changes, and the
+`browser` package spells both (`Key("theme") -> Saved -> Load(Msg("theme"))`,
+`Key("theme") -> Save(Value(…)) -> Load`).
 
 A `data-nav` link pushes its `href` onto the browser history. On boot
 and on Back/Forward the host sends the current path (and query) with
@@ -169,5 +175,5 @@ build` writes the bundle (named after the package) and the server's
 
 - **No extern imports.** The browser host implements only the print stubs.
   Persistence needs no import (it is host-side message replay), and
-  fetches go through `data-fetch`/`data-load`, and the one timer is
-  `data-every`.
+  fetches go through `data-fetch`/`data-load`, `localStorage` through
+  `data-saved`/`data-save`, and the one timer is `data-every`.

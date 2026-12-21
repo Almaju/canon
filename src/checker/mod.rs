@@ -1546,6 +1546,18 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     for item in &module.items {
         if let Item::Function(func) = item {
             let Some(recv) = &func.receiver else { continue };
+            // A module's own arrow to a type another module declares
+            // (`Saved * Msg => Load` beside ui's `Endpoint * Msg =>
+            // Load`) lands as a member on its first input, named after
+            // the type: it makes the family a choice too.
+            if func.name.name != "Self"
+                && !func.params.is_empty()
+                && constructed_type_expr(&func.return_ty)
+                    .and_then(TypeExpr::simple_name)
+                    .is_some_and(|t| t == func.name.name)
+            {
+                ctor_ambiguous.insert(func.name.name.clone());
+            }
             if func.name.name != "Self" || crate::ast::message_shape(func).is_some() {
                 continue;
             }
