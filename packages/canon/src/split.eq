@@ -1,3 +1,31 @@
+Cut = Int
+
+Lines = List<String>
+
+Pieces = List<String>
+
+Position = Int
+
+Scanned = List<String>
+
+Separator = String
+
+Split = List<String>
+
+SplitAt = Int
+
+Start = Int
+
+String => Lines {
+    F = @Split -> Lines
+    @Split = String -> Split(Separator("\n"))
+}
+
+Separator * String => SplitAt {
+    F = @Cut -> SplitAt
+    @Cut = Position(1) -> Cut(Separator * String)
+}
+
 Position * Separator * String => Cut {
     Observe False + True = Position -> Sum(Separator -> Length) -> Difference(1) -> Gt(String -> Length)
     Observe False + True = Checked(0) -> Matches(Separator -> Pattern * Position * String)
@@ -9,7 +37,8 @@ Position * Separator * String => Cut {
 Pieces * Separator * Start * String => Scanned {
     Observe 0 + Int = Start -> Position -> Cut(Separator * String)
     0 = Pieces -> Joined(List(String -> Substring(Start -> From * String -> Length -> To))) -> Scanned
-    Int = Pieces -> Joined(List(String -> Substring(Start -> From * Int -> Difference(1) -> To))) -> Pieces -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Start * String)
+    Int = Pieces -> Joined(List(String -> Substring(Start -> From * Int -> Difference(1) -> To)))
+        -> Pieces -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Start * String)
 }
 
 Separator * String => Split {

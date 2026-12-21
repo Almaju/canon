@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 mod cases;
 mod finite;
+mod formula;
 mod lists;
 mod order;
 mod scan;
@@ -15,24 +16,13 @@ fn identifier(s: &str) -> bool {
 }
 
 pub fn derive(source: &str) -> Result<String, String> {
-    let source = source.replace("\r\n", "\n");
+    let source = source.replace("\r\n", "\n").replace("\n        ", " ");
     let raw = if source.starts_with("<T: Ord>(List<T>) => ") {
         lists::derive(&source)?
     } else {
         module(&source)?
     };
     crate::formatter::format(&raw).map_err(|e| format!("invalid synthesized Canon: {e:?}"))
-}
-
-// Keep one module for resolution, even when some constructors still
-// require handwritten code. The .can part is never counted as derived.
-pub fn bundle(spec: &str, companion: &std::path::Path) -> Result<String, String> {
-    let generated = derive(spec)?;
-    if !companion.is_file() {
-        return Ok(generated);
-    }
-    let source = std::fs::read_to_string(companion).map_err(|e| e.to_string())?;
-    crate::formatter::format(&format!("{source}\n{generated}")).map_err(|e| format!("{e:?}"))
 }
 
 fn module(source: &str) -> Result<String, String> {
@@ -42,6 +32,10 @@ fn module(source: &str) -> Result<String, String> {
     let mut runs = BTreeMap::new();
     for block in source.trim().split("\n\n") {
         if !block.contains('\n') {
+            if block.contains(" <- ") {
+                code.push_str(&format!("{block}\n\n"));
+                continue;
+            }
             let (name, ty) = block.split_once(" = ").ok_or("expected type definition")?;
             if types.insert(name, ty).is_some() {
                 return Err(format!("duplicate type {name}"));
@@ -81,6 +75,19 @@ fn module(source: &str) -> Result<String, String> {
             finite::derive(input, output, ty, &laws)
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
             cases::derive(&laws)
+        } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
+            formula::derive(&laws)
+        } else if let [("Sequence", spec)] = laws.as_slice() {
+            scan::sequence(input, output, spec)
+        } else if let [("Digit", spec)] = laws.as_slice() {
+            formula::digit(input, output, spec)
+        } else if let [("Alphabet", spec)] = laws.as_slice() {
+            formula::alphabet(input, spec)
+        } else if let [("Whole", span)] = laws.as_slice() {
+            if input != "String" || !identifier(span) {
+                return Err("expected a byte span over a string".into());
+            }
+            Ok(format!("String -> {span}(From(1) * String -> Length -> To)"))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
             words::derive(input, output, &laws, &types)
         } else if matches!(input, "Int * String" | "Position * String") {

@@ -1,3 +1,5 @@
+Eq = Bool
+
 <T, E>(List<E> * Result<T, E>) => Eq {
     Observe Err<E> + Ok<T> = Result
     Err<E> = List -> Eq(List(E))

@@ -1,3 +1,15 @@
+Add<T> = T
+
+Contains = Bool
+
+Item<T> = T
+
+Remove<T> = T
+
+<T>(Unit) => Set<T> {
+    F = Absent()
+}
+
 <T>(Set<T> * T) => Contains {
     Observe Absent + Entry = Set
     Observe False + True = Entry.Item -> Eq(T)

@@ -1,5 +1,5 @@
 Cwd = String
 
 Environment => Option<Cwd> {
-    Environment -> GetInitialCwd
+    F = Environment -> GetInitialCwd
 }

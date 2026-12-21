@@ -1,13 +1,34 @@
+DecimalDigit = String
+
+Decimals = String
+
+Drained = String
+
+Padded = String
+
+Width = Int
+
+Int => DecimalDigit {
+    Alphabet = "0123456789"
+}
+
+(Stream<String>) => String {
+    F = Stream -> Folded(Drained("") * (Drained * String) => Drained {Drained -> Joined(String)
+        -> Drained})
+}
+
 Int => Decimals {
     Observe False + True = Int -> Quotient(10) -> Eq(0)
-    False = Int -> Quotient(10) -> Decimals -> Joined(0 -> Difference(Int -> Remainder(10)) -> DecimalDigit)
+    False = Int -> Quotient(10) -> Decimals -> Joined(0 -> Difference(Int -> Remainder(10))
+        -> DecimalDigit)
     True = 0 -> Difference(Int) -> DecimalDigit
 }
 
 Int * Width => Padded {
     Observe False + True = Int -> Quotient(10) -> Eq(0)
     Observe False + True = Width -> Lt(2)
-    False _ = Int -> Quotient(10) -> Padded(Width -> Difference(1) -> Width) -> Joined(Int -> Remainder(10) -> DecimalDigit)
+    False _ = Int -> Quotient(10) -> Padded(Width -> Difference(1) -> Width) -> Joined(Int
+        -> Remainder(10) -> DecimalDigit)
     True False = `0{Int -> Padded(Width -> Difference(1) -> Width)}`
     True True = Int -> DecimalDigit
 }

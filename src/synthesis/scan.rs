@@ -84,3 +84,37 @@ pub fn derive(
     )"#
     ))
 }
+
+// A composition starts at the input cursor, the start of the string,
+// or the cursor of a previous success. A previous failure is absorbing.
+// Each stage receives the original string and the preceding result once.
+pub fn sequence(input: &str, output: &str, spec: &str) -> Result<String, String> {
+    let mut expr = match input {
+        "ParseStep * String" => "ParsePos.Int",
+        "Int * String" => "Int",
+        "String" => "1",
+        _ => return Err("expected a cursor or parser result and a string".into()),
+    }
+    .to_owned();
+    let mut parts = spec.split_whitespace().peekable();
+    if parts.peek() == Some(&"+1") {
+        expr.push_str(" -> Sum(1)");
+        parts.next();
+    }
+    if parts.peek().is_none() || !identifier(output) {
+        return Err("empty sequence or invalid result".into());
+    }
+    for stage in parts {
+        if !identifier(stage) || stage == output {
+            return Err(format!("invalid sequence stage {stage}"));
+        }
+        expr.push_str(&format!(" -> {stage}(String)"));
+    }
+    if input == "ParseStep * String" {
+        Ok(format!(
+            "ParseStep -> (\n* ParseFail {{ ParseFail }}\n* ParsePos {{ {expr} }}\n)"
+        ))
+    } else {
+        Ok(format!("{expr} -> {output}"))
+    }
+}

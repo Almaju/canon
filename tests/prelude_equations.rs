@@ -19,7 +19,7 @@ fn prelude_inventory() {
     for file in pkg.files {
         let path = root.join(file.path);
         if let Some(spec) = file.equations {
-            let source = synthesis::bundle(spec, &path).unwrap();
+            let source = derive(spec).unwrap();
             assert_eq!(source, file.source, "{}", file.path);
             assert_eq!(formatter::format(&source).unwrap(), source);
             let count = spec.lines().filter(|line| line.ends_with(" {")).count();
@@ -39,8 +39,9 @@ fn prelude_inventory() {
                 .iter()
                 .filter(|item| matches!(item, Item::Function(_)))
                 .count();
-            handwritten += count;
             if count > 0 {
+                assert!(file.path.starts_with("wasi/"), "{}", file.path);
+                handwritten += count;
                 println!("Canon     {count:3} {}", path.display());
             }
         }
@@ -49,7 +50,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (165, 84));
+    assert_eq!((generated, handwritten), (237, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -83,6 +84,43 @@ fn prelude_suite_on_reference_backend() {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+#[test]
+fn composition_checks_dependencies_and_reconstructs_in_order() {
+    let laws = "Int => Pair {\n    F = @X -> Sum(2)\n    @X = Int -> Product(3)\n}";
+    let expected = formatter::format("Int => Pair { Int -> Product(3) -> Sum(2) }").unwrap();
+    assert_eq!(derive(laws).unwrap(), expected);
+    for bad in [
+        laws.replace("@X ->", "@Y ->"),
+        laws.replace("Int ->", "@X ->"),
+        laws.replace("@X -> Sum", "Int -> Sum"),
+        laws.replace("Sum(2)", "Sum(@X)"),
+        laws.replace("Sum(2)", "Sum(2)\n    @X = Int"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn projection_and_sequence_rules_reject_invalid_domains() {
+    for bad in [
+        "String => Code {\n    Whole = 21\n}",
+        "Int => Digit {\n    Alphabet = \"0120\"\n}",
+        "Int => Digit {\n    Digit = 0 mod 60\n}",
+        "Int => Digit {\n    Digit = 1 mod 1\n}",
+        "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
+        "Int * String => Token {\n    Sequence = +1\n}",
+        "Int * String => Token {\n    Sequence = Token\n}",
+        "Int * String => Token {\n    Sequence = Ws +1\n}",
+    ] {
+        assert!(derive(bad).is_err(), "{bad}");
+    }
+    let src = "ParseStep * String => Tail {\n    Sequence = Ws Item\n}";
+    let derived = derive(src).unwrap();
+    assert!(derived.contains("ParseFail { ParseFail }"));
+    assert_eq!(derived.matches("Ws(String)").count(), 1);
+    assert_eq!(derived.matches("Item(String)").count(), 1);
 }
 
 #[test]

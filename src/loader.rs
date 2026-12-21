@@ -343,17 +343,6 @@ fn bundled_twin(path: &Path) -> Option<(&'static BundledPackage, &'static Bundle
                 if let Ok(abs) = Path::new(file.abs_path).canonicalize() {
                     map.insert(abs, (pi, fi));
                 }
-                // The source of a derived module lives in OUT_DIR. Its
-                // on-disk companion also resolves to the complete module
-                // when checking the prelude's own examples.
-                if file.equations.is_some() {
-                    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-                        .join("packages/canon/src")
-                        .join(file.path);
-                    if let Ok(abs) = path.canonicalize() {
-                        map.insert(abs, (pi, fi));
-                    }
-                }
                 // A `src/` file shadows its `bindgen/` twin in the bundle
                 // (`build.rs`); on disk both exist, so the shadowed file
                 // is the shadowing one too.

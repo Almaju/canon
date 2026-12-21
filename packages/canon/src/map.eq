@@ -1,3 +1,43 @@
+Balanced<K, V> = Map<K, V>
+
+Contains = Bool
+
+Height = Int
+
+Insert<K, V> = Key<K> * Value<V>
+
+Key<K> = K
+
+Lowest<K, V> = Key<K> * Value<V>
+
+LowestRemoved<K, V> = Map<K, V>
+
+Merged<K, V> = Map<K, V>
+
+Remove<K> = K
+
+Rooted<K, V> = Map<K, V>
+
+RotatedLeft<K, V> = Map<K, V>
+
+RotatedRight<K, V> = Map<K, V>
+
+Value<V> = V
+
+<K, V>(Unit) => Map<K, V> {
+    F = Empty()
+}
+
+<K, V>(Lowest<K, V> * Left<K, V> * Right<K, V>) => Merged<K, V> {
+    F = @Balanced -> Merged
+    @Balanced = Left -> Balanced(Lowest.Key * Lowest.Value * Right -> LowestRemoved -> Right)
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Rooted<K, V> {
+    F = Left -> Height -> Maximum(Right -> Height) -> Sum(1) -> Height -> Node(Key * Left * Right
+        * Value)
+}
+
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
     Observe False + True = Left -> Height -> Gt(Right -> Height -> Sum(1))
     Observe False + True = Right -> Height -> Gt(Left -> Height -> Sum(1))
@@ -60,16 +100,20 @@
     Observe Empty + Node = Right
     Observe False + True = Node.Left -> Height -> Gt(Node.Right -> Height)
     Empty _ = Key -> Rooted(Left * Right * Value)
-    Node False = Key -> Rooted(Left * Node.Left -> Right * Value) -> Left -> Rooted(Node.Key * Node.Right * Node.Value)
-    Node True = Key -> RotatedLeft(Left * Node.Key -> RotatedRight(Node.Left * Node.Right * Node.Value) -> Right * Value)
+    Node False = Key -> Rooted(Left * Node.Left -> Right * Value) -> Left -> Rooted(Node.Key
+        * Node.Right * Node.Value)
+    Node True = Key -> RotatedLeft(Left * Node.Key -> RotatedRight(Node.Left * Node.Right
+        * Node.Value) -> Right * Value)
 }
 
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedRight<K, V> {
     Observe Empty + Node = Left
     Observe False + True = Node.Right -> Height -> Gt(Node.Left -> Height)
     Empty _ = Key -> Rooted(Left * Right * Value)
-    Node False = Key -> Rooted(Node.Right -> Left * Right * Value) -> Right -> Rooted(Node.Key * Node.Left * Node.Value)
-    Node True = Key -> RotatedRight(Node.Key -> RotatedLeft(Node.Left * Node.Right * Node.Value) -> Left * Right * Value)
+    Node False = Key -> Rooted(Node.Right -> Left * Right * Value) -> Right -> Rooted(Node.Key
+        * Node.Left * Node.Value)
+    Node True = Key -> RotatedRight(Node.Key -> RotatedLeft(Node.Left * Node.Right * Node.Value)
+        -> Left * Right * Value)
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {

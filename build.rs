@@ -87,8 +87,7 @@ fn main() {
             code.push_str(&format!("                path: {:?},\n", file.rel_path));
             let source = if file.abs_path.extension().is_some_and(|e| e == "eq") {
                 let spec = fs::read_to_string(&file.abs_path).expect("read prelude equations");
-                let companion = file.abs_path.with_extension("can");
-                let generated = synthesis::bundle(&spec, &companion)
+                let generated = synthesis::derive(&spec)
                     .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
                 let output = Path::new(&out_dir).join(&file.rel_path);
                 fs::create_dir_all(output.parent().unwrap())
@@ -296,14 +295,12 @@ fn collect_ow_files(root: &Path, dir: &Path, out: &mut Vec<DiscoveredFile>, prel
             .extension()
             .is_some_and(|e| e == "can" || prelude && e == "eq")
         {
-            // Paired sources contribute one module. The .eq entry
-            // combines both halves through the canonical formatter.
-            if prelude && path.extension().is_some_and(|e| e == "can") {
-                let laws = path.with_extension("eq");
-                if laws.is_file() {
-                    println!("cargo:rerun-if-changed={}", path.display());
-                    continue;
-                }
+            if path.extension().is_some_and(|e| e == "eq") {
+                assert!(
+                    !path.with_extension("can").exists(),
+                    "duplicate prelude module {}",
+                    path.display()
+                );
             }
             // A package's tests (`*_test.can`) are its examples, not its
             // surface: `canon doc` reads them, `canon add` does not copy

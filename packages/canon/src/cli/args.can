@@ -1,7 +1,0 @@
-Args = List<String>
-
-Environment => Args {
-    Environment
-        -> GetArguments
-        -> Args
-}

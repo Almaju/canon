@@ -407,7 +407,6 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         }
     }
     paths.sort();
-    paths.dedup();
 
     let mut types: BTreeMap<String, TypeDoc> = BTreeMap::new();
     let mut decls: Vec<DeclDoc> = Vec::new();

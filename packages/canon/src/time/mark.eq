@@ -3,5 +3,5 @@ Now <- wasi.clocks.monotonic-clock
 Mark = Int
 
 MonotonicClock => Mark {
-    MonotonicClock -> Now
+    F = MonotonicClock -> Now
 }
