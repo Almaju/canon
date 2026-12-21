@@ -1186,6 +1186,9 @@ impl Expander {
                     }
                     None
                 }
+                name if crate::ast::builtin_method_alias(name) == Some("byteAt") => {
+                    Some(named("Option", vec![named("Byte", Vec::new())]))
+                }
                 name if crate::ast::is_type_name(name) => {
                     let ty = self.structured(&named(name, Vec::new()));
                     // Applying a function-typed input yields its result.

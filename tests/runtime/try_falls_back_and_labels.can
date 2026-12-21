@@ -1,0 +1,37 @@
+First = Byte
+
+Names = List<String>
+
+NoName = String
+
+String => Result<First, NoName> {
+    String
+        -> ByteAt(1)
+        -> Required("empty")?
+        -> First
+        -> Ok
+}
+
+MalformedJson => Names {
+    List() -> Names
+}
+
+String => Names {
+    String
+        -> Json?
+        -> Names?
+}
+
+Unit => Program {
+    Names("[\"a\",\"b\"]")
+        -> Length
+        -> Print
+    Names("nope")
+        -> Length
+        -> Print
+    "" -> First -> (
+        * Err<NoName> => Unit { NoName -> Print }
+        * Ok<First> => Unit { First -> Print }
+    )
+    Ok()
+}
