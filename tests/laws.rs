@@ -217,6 +217,29 @@ fn a_shelf_is_sorted_from_its_far_end() {
     assert_eq!(lines("laws_shelf", laws, &main_of(&steps)), expected);
 }
 
+// The laws of a file the program names, and not the entry's own.
+#[test]
+fn a_program_uses_a_file_of_laws() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_beside");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("shelf.can"), include_str!("laws/shelf.can")).unwrap();
+    let main = main_of(&[
+        "    Shelf<Int>() -> Placed(2) -> Placed(1) -> Titles -> Json -> Print(Stdout)\n".into(),
+    ]);
+    let path = dir.join("main.can");
+    std::fs::write(&path, canon::formatter::format(&main).unwrap()).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("[1,2]\n", "")
+    );
+}
+
 // Laws that do not say one thing are refused, never guessed at.
 #[test]
 fn laws_that_cannot_be_followed_are_refused() {

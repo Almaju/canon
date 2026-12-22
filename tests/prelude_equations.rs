@@ -25,11 +25,16 @@ fn prelude_inventory() {
             };
             assert_eq!(source, file.source, "{}", file.path);
             assert_eq!(formatter::format(&source).unwrap(), source);
-            let count = spec
-                .lines()
-                .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '))
-                .count();
+            let heads = || {
+                let lines = spec.lines();
+                lines.filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '))
+            };
+            // Among laws in Canon, a body is written by its author.
+            let bodied = heads().filter(|l| l.ends_with(" {")).count();
+            let bodied = if path.is_file() { bodied } else { 0 };
+            let count = heads().count() - bodied;
             generated += count;
+            handwritten += bodied;
             println!(
                 "equations {count:3} {}",
                 path.with_extension("eq").display()
@@ -46,7 +51,11 @@ fn prelude_inventory() {
                 .filter(|item| matches!(item, Item::Function(_)))
                 .count();
             if count > 0 {
-                assert!(file.path.starts_with("wasi/"), "{}", file.path);
+                assert!(
+                    file.path.starts_with("wasi/") || file.path == "contains.can",
+                    "{}",
+                    file.path
+                );
                 handwritten += count;
                 println!("Canon     {count:3} {}", path.display());
             }
@@ -56,7 +65,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (191, 12));
+    assert_eq!((generated, handwritten), (191, 17));
 }
 
 // The laws written in Canon and those of the internal notation are the

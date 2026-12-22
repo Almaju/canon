@@ -711,7 +711,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     entry_items_start += minted;
     crate::checker::auto_await::transform(&mut module);
     expand_errors.extend(crate::checker::try_plan::plan(&mut module));
-    let laws = take_laws(&mut module);
+    let laws = take_laws(&mut module, &mut entry_items_start);
     Ok(LoadResult {
         module,
         entry_items_start,
@@ -726,15 +726,20 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
 }
 
 /// A law has nothing to run: it leaves the program for the checker.
-fn take_laws(module: &mut Module) -> Vec<FunctionDef> {
+fn take_laws(module: &mut Module, entry_items_start: &mut usize) -> Vec<FunctionDef> {
     let mut laws = Vec::new();
-    module.items.retain(|item| match item {
-        Item::Function(f) if f.is_law() => {
-            laws.push(f.clone());
-            false
+    let mut items = Vec::new();
+    let start = *entry_items_start;
+    for (i, item) in std::mem::take(&mut module.items).into_iter().enumerate() {
+        match item {
+            Item::Function(f) if f.is_law() => {
+                *entry_items_start -= usize::from(i < start);
+                laws.push(f);
+            }
+            item => items.push(item),
         }
-        _ => true,
-    });
+    }
+    module.items = items;
     laws
 }
 
@@ -840,7 +845,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     entry_items_start += minted;
     crate::checker::auto_await::transform(&mut module);
     expand_errors.extend(crate::checker::try_plan::plan(&mut module));
-    let laws = take_laws(&mut module);
+    let laws = take_laws(&mut module, &mut entry_items_start);
     Ok(LoadResult {
         module,
         entry_items_start,

@@ -292,6 +292,25 @@ Equations end a file, sorted. [`canon test`](../tour/testing.md) checks
 them and `canon doc` displays them. [Prelude synthesis](../reference/prelude-equations.md)
 runs separately at build time.
 
+## Laws
+
+A constructor may be declared without a body. The equations of its file
+then say what it returns, and the compiler finds the body. In such an
+equation a type name stands for any value of that type.
+
+```
+Percent = Int
+
+Int => Option<Percent>
+
+Percent -> Ge(0) = True()
+Percent -> Le(100) = True()
+```
+
+A law is type checked like any function. The program is refused when
+the laws contradict each other, when they allow several results, or when
+the search finds no body. The last case does not prove that none exists.
+
 ## Declaration Order
 
 Declarations in a file must appear in alphabetical order; the checker

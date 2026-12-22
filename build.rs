@@ -120,7 +120,10 @@ fn main() {
             // `concat!(env!("CARGO_MANIFEST_DIR"), "/std")` constant had.
             code.push_str(&format!(
                 "                abs_path: {:?},\n",
-                source.to_string_lossy()
+                match file.abs_path.extension() {
+                    Some(e) if e == "can" => file.abs_path.to_string_lossy(),
+                    _ => source.to_string_lossy(),
+                }
             ));
             code.push_str("            },\n");
             println!("cargo:rerun-if-changed={}", file.abs_path.display());
