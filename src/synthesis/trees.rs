@@ -162,7 +162,7 @@ fn helper(plan: &Plan, name: &str, result: &str, tall_right: bool) -> String {
                 * Node {{
                     Node.{inner} -> Height -> Gt(Node.{outer} -> Height -> Sum({k})) -> (
                         * False {{ {shallow} }}
-                        * True {{ Node.{inner} -> {result}({args}) }}
+                        * True {{ Node.{inner}.Map -> {result}({args}) }}
                     )
                 }}
             )
@@ -205,6 +205,8 @@ pub(super) fn derive(
     let plan = search(gap)?;
     // Both directions pass the same inorder word to the deeper match.
     // Insert carries the second key/value pair without shadowing Node.
+    // Project the middle child to Map explicitly. Otherwise two arguments
+    // have the same Left (or Right) type when the backend assigns slots.
     let deep = plan.deep.emit(
         &["Left", "Node.Left -> Right", "Node.Right -> Left", "Right"],
         &["", "Node.", "Insert."],
