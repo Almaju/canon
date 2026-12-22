@@ -1,0 +1,7 @@
+AlphaWhole = Bool
+
+Int => AlphaWhole {
+    Int
+        -> Eq(1)
+        -> AlphaWhole
+}

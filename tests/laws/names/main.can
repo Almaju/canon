@@ -1,0 +1,32 @@
+IntDigitsRead = String
+
+Shown = String
+
+Unit => IntDigitsRead {
+    "mine"
+}
+
+(Option<Alpha>) => Shown {
+    Option -> (
+        * None { "none" }
+        * Some<Alpha> { Alpha }
+    )
+}
+
+Stdout => Run {
+    Alpha("b")
+        -> Shown
+        -> Print(Stdout)
+    Alpha("B")
+        -> Shown
+        -> Print(Stdout)
+    AlphaRead(3)
+        -> String
+        -> Print(Stdout)
+    AlphaWhole(1)
+        -> String
+        -> Print(Stdout)
+    IntDigitsRead() -> Print(Stdout)
+    String(12) -> Print(Stdout)
+    Ok()
+}

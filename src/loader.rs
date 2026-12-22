@@ -481,6 +481,10 @@ struct LoadCtx {
     /// bundled ones, and the JSON codecs `derive` writes.
     texts: HashMap<u32, String>,
     refusal: Option<CanonError>,
+    /// Per text with the bodies its laws ask for: the file it stands for,
+    /// and the spellings of the names that were found for it. No program
+    /// can write one, so they never meet another declaration.
+    found: HashMap<u32, (u32, HashMap<String, String>)>,
     seen: HashSet<PathBuf>,
     /// Deduplicates bundled imports so a single package is loaded once even
     /// when multiple files transitively reference it. Keyed by absolute
@@ -680,6 +684,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         local_decls: None,
         texts: HashMap::new(),
         refusal: None,
+        found: HashMap::new(),
         local_sources: vec![LoadedSource {
             path: path.to_path_buf(),
             source: source.to_string(),
@@ -802,6 +807,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         local_decls: None,
         texts: HashMap::new(),
         refusal: None,
+        found: HashMap::new(),
         local_sources: Vec::new(),
         local_root: dir.to_path_buf(),
         local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
@@ -904,6 +910,7 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         let mut module = parser.parse()?;
         if text_file != *file {
             crate::laws::state(&mut module, source, *file)?;
+            ctx.hide(&mut module, text_file);
         }
         // The entry file is never a binding file (binding files live in
         // vendored package directories), so no bindings rewrite applies.
@@ -2305,6 +2312,7 @@ pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
     let mut ctx = LoadCtx {
         texts: HashMap::new(),
         refusal: None,
+        found: HashMap::new(),
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
@@ -2776,6 +2784,7 @@ fn load_source(
     let mut module = parser.parse()?;
     if text_file != file {
         crate::laws::state(&mut module, source, file)?;
+        ctx.hide(&mut module, text_file);
     }
     // A vendored top-level file's path seeds the base URN — a binding
     // file is recognized by shape, not by a header. Rewrite runs before
@@ -3058,7 +3067,19 @@ impl LoadCtx {
         };
         let text = crate::error::file_id(&format!("{path} (found)"));
         self.texts.insert(text, found.clone());
+        let names = crate::laws::names_found(source, &found);
+        let names = names.into_iter().map(|name| {
+            let spelling = format!("{FOUND}{text}.{name}");
+            (name, spelling)
+        });
+        self.found.insert(text, (file, names.collect()));
         (found, text)
+    }
+
+    fn hide(&self, module: &mut Module, text: u32) {
+        for item in &mut module.items {
+            crate::ast::rename_item(item, &self.found[&text].1);
+        }
     }
 
     /// Keep a local file's import lines as written, for the format phase.
@@ -3109,13 +3130,29 @@ impl LoadCtx {
     }
 }
 
+/// The module segment of a declaration the laws of a file ask for, before
+/// the number of its text.
+pub const FOUND: &str = "found-";
+
+/// The spelling of each contested name and of each name found, by the text
+/// that writes it.
+fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
+    let mut maps = contested_names(items, ctx);
+    for (text, (file, names)) in &ctx.found {
+        let mut all = maps.get(file).cloned().unwrap_or_default();
+        all.extend(names.clone());
+        maps.insert(*text, all);
+    }
+    maps
+}
+
 /// Give every declaration under a contested name — one that more than
 /// one loaded declaration holds — its internal spelling, its package
 /// and module ahead of the name (`canon.wasi.clocks.monotonic-clock.Now`),
 /// and every reference the spelling of the declaration it resolves to:
 /// the file's import for the name, else its own folder's, else the
 /// prelude's.
-fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
+fn contested_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
     let homes = std::mem::take(&mut ctx.homes);
     let files = std::mem::take(&mut ctx.files);
     // Each name's loaded declarations, one per package and body — the
@@ -3236,168 +3273,9 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
         });
     }
     for (item, file) in items.iter_mut().zip(&files) {
-        rename_item(item, &maps[file]);
+        crate::ast::rename_item(item, &maps[file]);
     }
     maps
-}
-
-fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
-    let rename = |id: &mut Ident| {
-        if let Some(to) = map.get(&id.name) {
-            id.name = to.clone();
-        }
-    };
-    match item {
-        Item::TypeDef(td) => {
-            rename(&mut td.name);
-            rename_ty(&mut td.body, map);
-        }
-        Item::Function(f) => {
-            if let Some(r) = &mut f.receiver {
-                rename(r);
-            }
-            rename(&mut f.name);
-            for p in &mut f.params {
-                rename_ty(&mut p.ty, map);
-            }
-            rename_ty(&mut f.return_ty, map);
-            for e in &mut f.body.exprs {
-                rename_expr(e, map);
-            }
-        }
-    }
-}
-
-fn rename_ty(ty: &mut TypeExpr, map: &HashMap<String, String>) {
-    match ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if let Some(to) = map.get(name) {
-                *name = to.clone();
-            }
-            for g in generics {
-                rename_ty(g, map);
-            }
-        }
-        TypeExpr::Union { variants: tys, .. } | TypeExpr::Product { fields: tys, .. } => {
-            for t in tys {
-                rename_ty(t, map);
-            }
-        }
-        TypeExpr::Repeat { ty, .. } => rename_ty(ty, map),
-        TypeExpr::Function {
-            params, return_ty, ..
-        } => {
-            for p in params {
-                rename_ty(p, map);
-            }
-            rename_ty(return_ty, map);
-        }
-    }
-}
-
-fn rename_expr(expr: &mut Expr, map: &HashMap<String, String>) {
-    let rename = |id: &mut Ident| {
-        if let Some(to) = map.get(&id.name) {
-            id.name = to.clone();
-        }
-    };
-    match expr {
-        Expr::Ident(id) => rename(id),
-        Expr::Constructor {
-            name,
-            type_args,
-            args,
-            ..
-        } => {
-            rename(name);
-            for t in type_args {
-                rename_ty(t, map);
-            }
-            for a in args {
-                rename_expr(a, map);
-            }
-        }
-        Expr::MethodCall {
-            receiver,
-            method,
-            type_args,
-            args,
-            ..
-        } => {
-            rename_expr(receiver, map);
-            // A builtin's spelling (`-> Length` on a string) names no
-            // declaration, whichever module also declares the name.
-            if !crate::ast::is_builtin_pipe_vocabulary(&method.name) {
-                rename(method);
-            }
-            for t in type_args {
-                rename_ty(t, map);
-            }
-            for a in args {
-                rename_expr(a, map);
-            }
-        }
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            rename_expr(scrutinee, map);
-            for arm in arms {
-                rename_ty(&mut arm.param_ty, map);
-                rename_ty(&mut arm.return_ty, map);
-                for e in &mut arm.body.exprs {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => rename_expr(inner, map),
-        Expr::Lambda {
-            params,
-            return_ty,
-            body,
-            ..
-        } => {
-            for p in params {
-                rename_ty(&mut p.ty, map);
-            }
-            rename_ty(return_ty, map);
-            for e in &mut body.exprs {
-                rename_expr(e, map);
-            }
-        }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                rename_expr(f, map);
-            }
-        }
-        Expr::FieldAccess {
-            receiver, field, ..
-        } => {
-            rename_expr(receiver, map);
-            rename(field);
-        }
-        Expr::JsonLit { parts, .. } => {
-            for p in parts {
-                if let JsonLitPart::Interp(e) = p {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(e) = p {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
-    }
 }
 
 // ---------------------------------------------------------------------------
