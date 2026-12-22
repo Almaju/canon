@@ -27,7 +27,7 @@ fn no_constructor_of_the_prelude_has_a_body() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 225);
+    assert_eq!(stated, 197);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -348,7 +348,14 @@ fn is_json(s: &[u8]) -> bool {
             i += 1;
             match s.get(i)? {
                 b'"' => return Some(i + 1),
-                b'\\' => i += 1,
+                b'\\' => {
+                    i += 1;
+                    match s.get(i)? {
+                        b'"' | b'/' | b'\\' | b'b' | b'f' | b'n' | b'r' | b't' => {}
+                        b'u' if s.get(i + 1..i + 5)?.iter().all(u8::is_ascii_hexdigit) => i += 4,
+                        _ => return None,
+                    }
+                }
                 ..32 => return None,
                 _ => {}
             }
@@ -402,8 +409,8 @@ fn json_is_read_as_an_independent_reader_does() {
     assert!((100..300).contains(&valid), "{valid}");
     program.push_str("    Ok()\n}\n");
     program = format!(
-        "Accepted = Bool\n\nString => Accepted {{\n    String -> Validated -> (\n        \
-         * ParseFail {{ False() }}\n        * ParsePos {{ True() }}\n    )\n}}\n\n{program}"
+        "Accepted = Bool\n\nString => Accepted {{\n    String -> Json -> (\n        \
+         * Err<MalformedJson> {{ False() }}\n        * Ok<Json> {{ True() }}\n    )\n}}\n\n{program}"
     );
     run_both("json", &program, &expected);
 }

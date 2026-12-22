@@ -263,7 +263,7 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n", "")
         );
     }
 }
@@ -278,6 +278,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let set = &prelude(include_str!("../packages/canon/src/set.can"));
     let sort = include_str!("../packages/canon/src/sort.can");
     let heading = include_str!("laws/package/heading.can");
+    let columns = include_str!("laws/package/columns.can");
     let version = include_str!("laws/package/version.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
@@ -324,6 +325,10 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("incomplete", version.replace(".{Version.Patch}", ""), "does not say every part"),
         ("itself", "Percent = Int\n\nPercent => String\n\nPercent -> String = `{Percent}%`\n".into(), "says nothing"),
         ("missing case", heading.replace("West() -> String = \"west\"\n", ""), "for West"),
+        ("two readings", columns.replace("ColumnByte -> Eq(44) = False()\n", ""), "may"),
+        ("same text", columns.replace("{Column.1},{Column.2}", "{Column},{Column}").replace("{Column.2} {Column.1}", "{Column}"), "the same text twice"),
+        ("no other text", columns.replace("String -> Greeted = `who is {String}?`\n", ""), "no law speaks of any other String"),
+        ("missing shape", columns.replace("Rank(`{Column},{Line}`) = 2\n", ""), "no law speaks of `{Column},{Line}`"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

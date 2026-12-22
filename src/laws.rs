@@ -206,6 +206,18 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         generics: vec![],
         span,
     };
+    // A text of the shape a law gives is a value of the type it reads.
+    let texts = written.items.iter().filter_map(|item| match item {
+        Item::Function(f) if f.sides().is_none() => Some(Operation::new(f)),
+        _ => None,
+    });
+    let texts = texts.filter(|op| op.arity() == 1).collect::<Vec<_>>();
+    let read = |law: &Expr| {
+        let mut reads = texts.iter().filter(|op| shape(law, &op.name).is_some());
+        let op = reads.next()?;
+        let other = op.inputs[0] != "String" && reads.next().is_none();
+        other.then(|| (emit(shape(law, &op.name).unwrap()), op.inputs[0].clone()))
+    };
     let mut laws = Vec::new();
     for item in &written.items {
         let Item::Function(law) = item else { continue };
@@ -216,6 +228,10 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         let mut free = BTreeMap::new();
         for side in &mut sides {
             variables(side, &fields, &mut vec![], &mut free);
+        }
+        if let Some((text, input)) = read(left) {
+            put(&mut sides[0], &text, &input);
+            free.entry(input).or_insert(0);
         }
         // Without a variable, it may be a test: those stay.
         let text = emit_item(item);
@@ -1092,22 +1108,6 @@ impl Laws {
                 set.join(" + ")
             ));
         }
-        for name in shapes.texts.keys() {
-            let text = shapes.text(name)?;
-            let sure = shapes.sure(name);
-            let (ty, fail) = match sure {
-                true => ("Int", ""),
-                false => ("ParseStep", "\n    Failure = \"\""),
-            };
-            spec.push(format!("{name}Read = {ty}"));
-            spec.push(format!("{name}Whole = ParseStep"));
-            spec.push(format!(
-                "Int * String => {name}Read {{\n    Prefix = {text}{fail}\n}}"
-            ));
-            spec.push(format!(
-                "String => {name}Whole {{\n    Whole = {name}Read\n    Failure = \"\"\n}}"
-            ));
-        }
         for at in &found {
             done[*at] = true;
             let op = &self.ops[*at];
@@ -1143,6 +1143,24 @@ impl Laws {
                 }
             };
             heads.push(format!("{head} {{ {whole} -> {name}Read -> (\n* Err<{name}Refused> {{ {none} }}\n* Ok<{name}Read> {{ {some} }}\n) }}"));
+        }
+        for name in shapes.texts.keys() {
+            let text = shapes.text(name)?;
+            // What is kept has to say where it starts.
+            let kept = format!("[{name}Read]");
+            let sure = shapes.sure(name) && !spec.iter().any(|s| s.contains(&kept));
+            let (ty, fail) = match sure {
+                true => ("Int", ""),
+                false => ("ParseStep", "\n    Failure = \"\""),
+            };
+            spec.push(format!("{name}Read = {ty}"));
+            spec.push(format!("{name}Whole = ParseStep"));
+            spec.push(format!(
+                "Int * String => {name}Read {{\n    Prefix = {text}{fail}\n}}"
+            ));
+            spec.push(format!(
+                "String => {name}Whole {{\n    Whole = {name}Read\n    Failure = \"\"\n}}"
+            ));
         }
         if heads.is_empty() {
             return Ok(None);
@@ -1270,11 +1288,7 @@ impl Laws {
                 fixed.join("\n")
             ),
         };
-        let label = match op.wrapped() {
-            None => format!(" -> {name}"),
-            Some(_) => String::new(),
-        };
-        Ok(format!("{heads}{name}Told = {}\n\nString => {name}Told {{ {body} }}\n\n{} {{ {input} -> String -> {name}Told{label} }}", op.output, op.head))
+        Ok(format!("{heads}{name}Told = {}\n\nString => {name}Told {{ {body} }}\n\n{} {{ {input} -> String -> {name}Told }}", op.output, op.head))
     }
 
     // `{X}{Digit}` from what `X` gives: one byte after the other.

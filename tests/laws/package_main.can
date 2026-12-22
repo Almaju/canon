@@ -1,4 +1,4 @@
-Heading * Insertion * Percent * Slug * Tags * Version <- slug
+Columns * Greeted * Heading * Insertion * Line * Percent * Slug * Tags * Version <- slug
 
 Shown = String
 
@@ -63,5 +63,12 @@ Stdout => Run {
         -> Insertion(4)
         -> Length
         -> Print(Stdout)
+    Line("ab,,c")
+        -> Required("no line")?
+        -> Columns
+        -> Length
+        -> Print(Stdout)
+    Greeted("hello Ada,Lovelace") -> Print(Stdout)
+    Greeted("Ada") -> Print(Stdout)
     Ok()
 }
