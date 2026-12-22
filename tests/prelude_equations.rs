@@ -719,6 +719,7 @@ fn generated_maps_preserve_entries_balance_and_cached_heights() {
 Stdout => Run {
 "#,
     );
+    let preamble = program.clone();
     let mut expected = Vec::new();
     // LL, RR, LR, RL, equal grandchildren on deletion, both inner
     // orientations below the pivot, replacement and successor removal.
@@ -751,9 +752,9 @@ Stdout => Run {
         }
     }
     program.push_str("    Ok()\n}\n");
-    check_both("tree_edits", &program, |out| {
+    let verify = |out: &[u8], expected: &[Vec<(i32, i32)>]| {
         let mut lines = std::str::from_utf8(out).unwrap().lines();
-        for want in &expected {
+        for want in expected {
             let mut tokens = lines.next().unwrap().split_whitespace();
             let mut entries = Vec::new();
             visit(&mut tokens, &mut entries);
@@ -761,7 +762,39 @@ Stdout => Run {
             assert_eq!(tokens.next(), None);
         }
         assert_eq!(lines.next(), None);
-    });
+    };
+    check_both("tree_edits", &program, |out| verify(out, &expected));
+
+    // Keep separate compilation units within the self-hosted compiler's
+    // arena. Both programs must compile without a reference fallback.
+    let mut program = preamble;
+    expected.clear();
+    // Build each side independently. These heights cannot occur on
+    // the ordinary single-edit path. Exercise both directions, wrapping
+    // a central entry and concatenating two nonempty maps.
+    for (left, right) in [(0, 31), (31, 0), (1, 63), (63, 1), (3, 32), (32, 3)] {
+        let mut entries = Vec::new();
+        let mut build = |range: std::ops::Range<i32>| {
+            let mut expr = String::from("Map<Int, Int>()");
+            for key in range {
+                let value = key + 100;
+                entries.push((key, value));
+                expr.push_str(&format!(" -> Insert(Key({key}) * Value({value}))"));
+            }
+            expr
+        };
+        let a = build(0..left);
+        let b = build(65..65 + right);
+        program.push_str(&format!(
+            "    {a} -> Left -> Merged({b} -> Right) -> Dump -> Print(Stdout)\n"
+        ));
+        expected.push(entries.clone());
+        entries.insert(left as usize, (64, 164));
+        program.push_str(&format!("    {a} -> Left -> Balanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
+        expected.push(entries);
+    }
+    program.push_str("    Ok()\n}\n");
+    check_both("tree_joins", &program, |out| verify(out, &expected));
 }
 
 fn run_both(name: &str, program: &str, expected: &str) {
