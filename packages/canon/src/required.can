@@ -1,8 +1,6 @@
 Required<T> = T
 
-<T>(Option<T> * String) => Result<Required<T>, String> {
-    Option -> (
-        * None { String -> Err }
-        * Some<T> { T -> Required -> Ok }
-    )
-}
+<T>(Option<T> * String) => Result<Required<T>, String>
+
+None() -> Required(String) = String -> Err
+T -> Some -> Required(String) = T -> Required -> Ok

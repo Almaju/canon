@@ -1,30 +1,22 @@
 Eq = Bool
 
-<T, E>(List<E> * Result<T, E>) => Eq {
-    Result -> (
-        * Err<E> { List -> Eq(List(E)) }
-        * Ok<T> { False() }
-    )
-}
+<T, E>(List<E> * Result<T, E>) => Eq
 
-<T, E>(Option<T> * Result<T, E>) => Eq {
-    Result -> (
-        * Err<E> { False() }
-        * Ok<T> { Option -> Eq(T -> Some) }
-    )
-}
+<T, E>(Option<T> * Result<T, E>) => Eq
 
-<T, E>(Result<T, E>^2) => Eq {
-    Result.1 -> (
-        * Err<E> { Result.2 -> Eq(List(E)) }
-        * Ok<T> { Result.2 -> Eq(T -> Some) }
-    )
-}
+<T, E>(Result<T, E>^2) => Eq
 
-<T>(List<T>^2) => Eq {
-    List.1 -> Length -> Eq(List.2 -> Length) -> (
-        * False { False() }
-        * True {
+<T>(List<T>^2) => Eq
+
+<T>(Option<T>^2) => Eq
+
+E -> Err -> Eq(Result.2) = Result.2 -> Eq(List(E))
+List -> Eq(E -> Err) = List -> Eq(List(E))
+List -> Eq(T -> Ok) = False()
+List.1 -> Eq(List.2)
+    = List.1 -> Length -> Eq(List.2 -> Length) -> (
+        * False => Eq { False() }
+        * True => Eq {
             List.1 -> Length -> Eq(0) -> (
                 * False {
                     List.1 -> First -> Eq(List.2 -> First) -> (
@@ -36,21 +28,13 @@ Eq = Bool
             )
         }
     )
-}
-
-<T>(Option<T>^2) => Eq {
-    Option.1 -> (
-        * None {
-            Option.2 -> (
-                * None { True() }
-                * Some<T> { False() }
-            )
-        }
-        * Some<T> {
-            Option.2 -> Required("") -> (
-                * Err<String> { False() }
-                * Ok<Required<T>> { Required -> Eq(T) }
-            )
-        }
+None() -> Eq(None()) = True()
+None() -> Eq(T -> Some) = False()
+Option -> Eq(E -> Err) = False()
+Option -> Eq(T -> Ok) = Option -> Eq(T -> Some)
+T -> Ok -> Eq(Result.2) = Result.2 -> Eq(T -> Some)
+T -> Some -> Eq(Option.2)
+    = Option.2 -> Required("") -> (
+        * Err<String> => Eq { False() }
+        * Ok<Required<T>> => Eq { Required -> Eq(T) }
     )
-}

@@ -1,9 +1,15 @@
-//! The solver of the laws `src/laws.rs` reads. An unsupported or
+//! Closed build-time fragments for the prelude. An unsupported or
 //! underdetermined specification must never turn into a default body.
 use std::collections::BTreeMap;
 
+mod cases;
+mod finite;
+mod formula;
+mod grammar;
 mod induct;
 mod lists;
+mod number;
+mod order;
 mod proof;
 mod search;
 mod trial;
@@ -87,10 +93,55 @@ fn module(source: &str) -> Result<String, String> {
             }
             !mine
         });
-        code.extend(view::derive(&types, carrier, &view, &specs)?);
+        let derive = if sum == "List<Int>" {
+            number::derive
+        } else {
+            view::derive
+        };
+        code.extend(derive(&types, carrier, &view, &specs)?);
     }
+    let mut texts = Vec::new();
+    declarations.retain(|head, (input, output, laws)| {
+        let reads = laws
+            .iter()
+            .any(|(lhs, _)| matches!(*lhs, "Prefix" | "Suffix"));
+        let whole = laws.len() > 1 && laws.iter().any(|(lhs, _)| *lhs == "Whole");
+        if reads || whole {
+            texts.push((*head, *input, *output, std::mem::take(laws)));
+        }
+        !reads && !whole
+    });
+    code.extend(grammar::derive(&types, &texts)?);
     for (head, (input, output, laws)) in declarations {
-        let body = words::derive(input, output, &laws).map_err(|e| format!("{head}: {e}"))?;
+        let ty = types.get(output).copied().unwrap_or(output);
+        let body = if output == "Ord" {
+            finite::derive(input, output, ty, &laws)
+        } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
+            cases::derive(&laws)
+        } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
+            formula::derive(&laws)
+        } else if let [("Digit", spec)] = laws.as_slice() {
+            formula::digit(input, output, spec)
+        } else if let [("Alphabet", spec)] = laws.as_slice() {
+            formula::alphabet(input, spec)
+        } else if let [("Whole", span)] = laws.as_slice() {
+            if input != "String" || !identifier(span) {
+                return Err("expected a byte span over a string".into());
+            }
+            Ok(format!(
+                "String -> {span}(From(1) * String -> Length -> To)"
+            ))
+        } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
+            if !input.contains("List<") && !input.contains("String") {
+                return Err(format!(
+                    "{head}: {input} is neither a list nor a text, so nothing can be said of its parts"
+                ));
+            }
+            words::derive(input, output, &laws)
+        } else {
+            finite::derive(input, output, ty, &laws)
+        }
+        .map_err(|e| format!("{head}: {e}"))?;
         code.push(format!("{head} {{\n{body}\n}}\n\n"));
     }
     code[1..].sort();

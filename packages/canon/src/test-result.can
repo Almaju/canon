@@ -1,8 +1,6 @@
 TestResult = Result<Unit, String>
 
-Bool => TestResult {
-    Bool -> (
-        * False { Err("") }
-        * True { Ok() }
-    )
-}
+Bool => TestResult
+
+False() -> TestResult = Err("")
+True() -> TestResult = Ok()

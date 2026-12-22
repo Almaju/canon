@@ -26,3 +26,5 @@ mod synthesis;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
+#[cfg(test)]
+mod zz_convert;

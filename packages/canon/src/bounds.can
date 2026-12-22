@@ -2,16 +2,11 @@ Maximum = Int
 
 Minimum = Int
 
-Int^2 => Maximum {
-    Int.1 -> Lt(Int.2) -> (
-        * False { Int.1 }
-        * True { Int.2 }
-    )
-}
+Int^2 => Maximum
 
-Int^2 => Minimum {
-    Int.1 -> Lt(Int.2) -> (
-        * False { Int.2 }
-        * True { Int.1 }
-    )
-}
+Int^2 => Minimum
+
+Int.1 -> Maximum(Int.2)
+    = Int.1 -> Lt(Int.2) -> ( * False => Maximum { Int.1 } * True => Maximum { Int.2 })
+Int.1 -> Minimum(Int.2)
+    = Int.1 -> Lt(Int.2) -> ( * False => Minimum { Int.2 } * True => Minimum { Int.1 })

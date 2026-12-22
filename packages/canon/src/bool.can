@@ -6,35 +6,20 @@ Not = Bool
 
 Or = Bool
 
-Bool^2 => And {
-    Bool.1 -> (
-        * False { False() }
-        * True { Bool.2 }
-    )
-}
+Bool^2 => And
 
-Bool^2 => Eq {
-    Bool.1 -> (
-        * False {
-            Bool.2 -> (
-                * False { True() }
-                * True { False() }
-            )
-        }
-        * True { Bool.2 }
-    )
-}
+Bool^2 => Eq
 
-Bool => Not {
-    Bool -> (
-        * False { True() }
-        * True { False() }
-    )
-}
+Bool => Not
 
-Bool^2 => Or {
-    Bool.1 -> (
-        * False { Bool.2 }
-        * True { True() }
-    )
-}
+Bool^2 => Or
+
+False() -> And(Bool.2) = False()
+False() -> Eq(False()) = True()
+False() -> Eq(True()) = False()
+False() -> Not = True()
+False() -> Or(Bool.2) = Bool.2
+True() -> And(Bool.2) = Bool.2
+True() -> Eq(Bool.2) = Bool.2
+True() -> Not = False()
+True() -> Or(Bool.2) = True()

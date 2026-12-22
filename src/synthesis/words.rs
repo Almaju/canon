@@ -11,6 +11,7 @@ fn join(a: &str, b: &str, backwards: bool) -> String {
 pub fn derive(input: &str, output: &str, laws: &[(&str, &str)]) -> Result<String, String> {
     let mut order = None;
     let mut singleton = None;
+    let mut unit = None;
     for &(lhs, rhs) in laws {
         match lhs {
             "F(A ++ B)" if order.is_none() => {
@@ -20,13 +21,53 @@ pub fn derive(input: &str, output: &str, laws: &[(&str, &str)]) -> Result<String
                     _ => return Err("expected both factors exactly once".into()),
                 })
             }
-            "F([T])" if singleton.is_none() => singleton = Some((lhs, rhs)),
+            "F([])" if unit.is_none() && input == "From * String * To" => {
+                unit = Some(
+                    rhs.strip_suffix("(\"\")")
+                        .filter(|s| super::identifier(s))
+                        .ok_or("expected a wrapper around the empty string")?,
+                );
+            }
+            "F([T])" | "F([Byte])" if singleton.is_none() => singleton = Some((lhs, rhs)),
             _ => return Err(format!("unknown or duplicate word equation {lhs}")),
         }
     }
     let backwards = order.ok_or("missing concatenation law")?;
     let (atom, image) = singleton.ok_or("missing singleton law")?;
     match (input, atom) {
+        ("From * String * To", "F([Byte])") => {
+            // Nonempty inclusive ranges. At length >= 2 the midpoint
+            // belongs to the first half and both recursive ranges shrink.
+            let transform = image
+                .strip_prefix("Byte -> ")
+                .ok_or("expected a byte image")?;
+            if !super::identifier(transform) {
+                return Err("expected a byte constructor".into());
+            }
+            let a = format!("From -> {output}(From -> Sum(To) -> Quotient(2) -> To * String)");
+            let b = format!(
+                "From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> {output}(String * To)"
+            );
+            let mut both = join(&a, &b, backwards);
+            let empty = if let Some(wrapper) = unit {
+                both.push_str(&format!(" -> {wrapper}"));
+                format!("{wrapper}(\"\")")
+            } else {
+                "\"\"".into()
+            };
+            Ok(format!(
+                r#"To -> Lt(From) -> (
+                * False {{ From -> Eq(To) -> (
+                    * False {{ {both} }}
+                    * True {{ String -> ByteAt(From) -> (
+                        * None {{ {empty} }}
+                        * Some<Byte> {{ {image} }}
+                    ) }}
+                ) }}
+                * True {{ {empty} }}
+            )"#
+            ))
+        }
         ("<T>(List<T>)", "F([T])") if image == "[T]" => {
             let name = output.strip_suffix("<T>").ok_or("expected a list result")?;
             let a = format!("List -> Take(List -> Length -> Quotient(2)) -> {name}");

@@ -6,77 +6,39 @@ Le = Bool
 
 Ne = Bool
 
-Float^2 => Ge {
-    Float.2
-        -> Lt(Float.1)
-        -> Or(Float.1 -> Eq(Float.2))
-        -> Ge
-}
+Float^2 => Ge
 
-Int^2 => Ge {
-    Int.1
-        -> Lt(Int.2)
-        -> Not
-        -> Ge
-}
+Int^2 => Ge
 
-String^2 => Ge {
-    String.1
-        -> Lt(String.2)
-        -> Not
-        -> Ge
-}
+String^2 => Ge
 
-Float^2 => Gt {
-    Float.2 -> Lt(Float.1)
-}
+Float^2 => Gt
 
-Int^2 => Gt {
-    Int.2 -> Lt(Int.1)
-}
+Int^2 => Gt
 
-String^2 => Gt {
-    String.2 -> Lt(String.1)
-}
+String^2 => Gt
 
-Float^2 => Le {
-    Float.1
-        -> Lt(Float.2)
-        -> Or(Float.1 -> Eq(Float.2))
-        -> Le
-}
+Float^2 => Le
 
-Int^2 => Le {
-    Int.2
-        -> Lt(Int.1)
-        -> Not
-        -> Le
-}
+Int^2 => Le
 
-String^2 => Le {
-    String.2
-        -> Lt(String.1)
-        -> Not
-        -> Le
-}
+String^2 => Le
 
-Float^2 => Ne {
-    Float.1
-        -> Eq(Float.2)
-        -> Not
-        -> Ne
-}
+Float^2 => Ne
 
-Int^2 => Ne {
-    Int.1
-        -> Eq(Int.2)
-        -> Not
-        -> Ne
-}
+Int^2 => Ne
 
-String^2 => Ne {
-    String.1
-        -> Eq(String.2)
-        -> Not
-        -> Ne
-}
+String^2 => Ne
+
+Float.1 -> Ge(Float.2) = Float.2 -> Lt(Float.1) -> Or(Float.1 -> Eq(Float.2)) -> Ge
+Float.1 -> Gt(Float.2) = Float.2 -> Lt(Float.1)
+Float.1 -> Le(Float.2) = Float.1 -> Lt(Float.2) -> Or(Float.1 -> Eq(Float.2)) -> Le
+Float.1 -> Ne(Float.2) = Float.1 -> Eq(Float.2) -> Not -> Ne
+Int.1 -> Ge(Int.2) = Int.1 -> Lt(Int.2) -> Not -> Ge
+Int.1 -> Gt(Int.2) = Int.2 -> Lt(Int.1)
+Int.1 -> Le(Int.2) = Int.2 -> Lt(Int.1) -> Not -> Le
+Int.1 -> Ne(Int.2) = Int.1 -> Eq(Int.2) -> Not -> Ne
+String.1 -> Ge(String.2) = String.1 -> Lt(String.2) -> Not -> Ge
+String.1 -> Gt(String.2) = String.2 -> Lt(String.1)
+String.1 -> Le(String.2) = String.2 -> Lt(String.1) -> Not -> Le
+String.1 -> Ne(String.2) = String.1 -> Eq(String.2) -> Not -> Ne

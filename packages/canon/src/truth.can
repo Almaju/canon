@@ -1,6 +1,4 @@
-Bool => String {
-    Bool -> (
-        * False { "False" }
-        * True { "True" }
-    )
-}
+Bool => String
+
+False() -> String = "False"
+True() -> String = "True"

@@ -2,7 +2,10 @@
 //! their file. A free type name in an equation stands for any value. The
 //! equations are read as statements about sequences and handed to the
 //! solver, which returns ordinary Canon.
-use crate::ast::{Block, Expr, FunctionDef, GenericParam, Ident, Item, Module, Param, TypeExpr};
+use crate::ast::{
+    Block, Expr, FormatLitPart, FunctionDef, GenericParam, HtmlLitPart, Ident, Item, JsonLitPart,
+    Module, Param, TypeExpr,
+};
 use crate::formatter::{emit_item, emit_type_expr};
 use crate::lexer::Scanner;
 use crate::parser::Parser;
@@ -18,6 +21,8 @@ enum Term {
     Literal(String),
     Lambda(Vec<String>, Box<Term>),
     Case(Box<Term>, Vec<(String, Term)>),
+    // What no solver takes apart, as written.
+    Text(String),
 }
 use Term::*;
 
@@ -50,13 +55,16 @@ impl Term {
             Expr::FieldAccess {
                 receiver, field, ..
             } => Field(Box::new(Term::new(receiver)?), field.name.clone()),
-            Expr::Lambda { params, body, .. } => {
+            Expr::Lambda { params, body, .. } if body.exprs.len() == 1 => {
                 let names = params.iter().map(|p| stem(&emit_type_expr(&p.ty)).into());
                 Lambda(names.collect(), Box::new(only(&body.exprs)?))
             }
             Expr::Match {
                 scrutinee, arms, ..
-            } => {
+            } if arms
+                .iter()
+                .all(|a| a.literals.is_empty() && a.body.exprs.len() == 1) =>
+            {
                 let arm = |a: &crate::ast::MatchArm| {
                     let tag = stem(&emit_type_expr(&a.param_ty)).to_string();
                     Ok((tag, only(&a.body.exprs)?))
@@ -64,7 +72,7 @@ impl Term {
                 let arms = arms.iter().map(arm).collect::<Result<_, String>>()?;
                 Case(Box::new(Term::new(scrutinee)?), arms)
             }
-            _ => return Err("a law is made of calls, names and numbers".into()),
+            e => Text(crate::formatter::emit_expr(e, 0)),
         })
     }
 
@@ -77,6 +85,7 @@ impl Term {
             Number(_) | Literal(_) => false,
             Lambda(..) => false,
             Case(t, _) => t.open(),
+            Text(_) => true,
         }
     }
 
@@ -87,6 +96,7 @@ impl Term {
             Call(n, args) => n == name || args.iter().any(|a| a.mentions(name)),
             Number(_) | Literal(_) => false,
             Lambda(_, t) => t.mentions(name),
+            Text(t) => t.contains(name),
             Case(t, arms) => t.mentions(name) || arms.iter().any(|(_, a)| a.mentions(name)),
         }
     }
@@ -104,7 +114,7 @@ impl std::fmt::Display for Term {
             Name(n) => write!(f, "{n}"),
             Field(t, n) => write!(f, "{t}.{n}"),
             Number(n) => write!(f, "{n}"),
-            Literal(text) => write!(f, "{text}"),
+            Literal(text) | Text(text) => write!(f, "{text}"),
             Call(n, args) => match &args[..] {
                 [] => write!(f, "{n}()"),
                 [one] => write!(f, "{one} -> {n}"),
@@ -156,6 +166,7 @@ struct Laws {
     generics: Vec<String>,
     ops: Vec<Operation>,
     laws: Vec<(Term, Term)>,
+    raw: Vec<(Expr, Expr)>,
 }
 
 /// The laws of a file beside the declarations found for it: each becomes
@@ -347,7 +358,34 @@ fn variables(
                 bound.truncate(outer);
             }
         }
-        _ => {}
+        e => holes(e)
+            .into_iter()
+            .for_each(|x| variables(x, fields, bound, free)),
+    }
+}
+
+// The expressions a literal is filled with.
+fn holes(e: &mut Expr) -> Vec<&mut Expr> {
+    match e {
+        Expr::FormatLit { parts, .. } => (parts.iter_mut())
+            .filter_map(|p| match p {
+                FormatLitPart::Interp(e) => Some(&mut **e),
+                _ => None,
+            })
+            .collect(),
+        Expr::JsonLit { parts, .. } => (parts.iter_mut())
+            .filter_map(|p| match p {
+                JsonLitPart::Interp(e) => Some(&mut **e),
+                _ => None,
+            })
+            .collect(),
+        Expr::HtmlLit { parts, .. } => (parts.iter_mut())
+            .filter_map(|p| match p {
+                HtmlLitPart::Interp(e) => Some(&mut **e),
+                _ => None,
+            })
+            .collect(),
+        _ => vec![],
     }
 }
 
@@ -402,6 +440,7 @@ pub fn expand(source: &str, outside: fn(&str) -> Option<String>) -> Result<Optio
         generics: vec![],
         ops: vec![],
         laws: vec![],
+        raw: vec![],
     };
     let mut equations = Vec::new();
     let mut out: Vec<_> = (module.imports.iter())
@@ -419,6 +458,7 @@ pub fn expand(source: &str, outside: fn(&str) -> Option<String>) -> Result<Optio
                     continue;
                 };
                 all.laws.push((Term::new(receiver)?, Term::new(&args[0])?));
+                all.raw.push(((**receiver).clone(), args[0].clone()));
                 equations.push(emit_item(item));
             }
             Item::Function(f) if bare(f) => {
@@ -523,19 +563,6 @@ impl Laws {
     }
 
     fn solve(&self) -> Result<(Vec<String>, Vec<usize>), String> {
-        for op in &self.ops {
-            let known = |ty: &str| {
-                self.generics.iter().any(|g| g == ty)
-                    || self.types.keys().any(|t| stem(t) == ty)
-                    || ["Bool", "Float", "Int", "List", "Option", "String"].contains(&ty)
-            };
-            if let Some(input) = op.inputs.iter().find(|i| !known(stem(i))) {
-                return Err(format!(
-                    "{}: a law speaks of values and {input} is not one of this file, an effect needs a body",
-                    op.head
-                ));
-            }
-        }
         let mut out = Vec::new();
         let mut used = vec![false; self.laws.len()];
         let mut done = vec![false; self.ops.len()];
@@ -576,7 +603,10 @@ impl Laws {
         }
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
-                out.push(self.alone(op, &mut used)?);
+                out.push(match self.defined(op, &mut used)? {
+                    Some(body) => format!("{} {{ {body} }}", op.head),
+                    None => self.alone(op, &mut used)?,
+                });
             }
         }
         // An equation between values is an ordinary test.
@@ -588,6 +618,82 @@ impl Laws {
             }
         }
         Ok((out, rest))
+    }
+
+    // The body that laws `inputs -> Op = value` spell, one for each way
+    // the inputs can be. None if they say it by other means.
+    fn defined(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let mut subjects = Vec::new();
+        for input in &op.inputs {
+            let variants = self.variants(input);
+            match input.split_once('^') {
+                Some((ty, n)) => {
+                    let variants = self.variants(ty);
+                    let n = n.parse::<usize>().map_err(|e| e.to_string())?;
+                    subjects.extend((1..=n).map(|i| (format!("{ty}.{i}"), variants.clone())));
+                }
+                None => subjects.push((stem(input).to_string(), variants)),
+            }
+        }
+        // `Option<T>^2` is spoken of as `Option.1`.
+        for (name, _) in &mut subjects {
+            if let Some((ty, i)) = name.clone().rsplit_once('.') {
+                *name = format!("{}.{i}", stem(ty));
+            }
+        }
+        let mut rows = Vec::new();
+        for (at, (l, r)) in self.raw.iter().enumerate() {
+            if used[at] {
+                continue;
+            }
+            let Some(row) = row(l, r, &op.name, &subjects) else {
+                continue;
+            };
+            let (said, value) = (emit(l), emit(r));
+            let again = |(at, _): (usize, &str)| {
+                let next = value[at + said.len()..].chars().next();
+                !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
+            };
+            if value.match_indices(&said).any(again) {
+                return Err(format!("{}: {said} = {value} says nothing", op.head));
+            }
+            used[at] = true;
+            rows.push(row);
+        }
+        if rows.is_empty() {
+            return Ok(None);
+        }
+        let body = dispatched(&subjects, &rows).map_err(|e| format!("{}: {e}", op.head))?;
+        Ok(Some(body))
+    }
+
+    // The arms that tell the values of a type apart, by name.
+    fn variants(&self, ty: &str) -> Vec<(String, String)> {
+        let root = self.root(ty);
+        let args = root.split_once('<').map(|(_, a)| &a[..a.len() - 1]);
+        let arms: Vec<String> = match (stem(&root), args) {
+            ("Bool", None) => vec!["False".into(), "True".into()],
+            ("Option", Some(of)) => vec!["None".into(), format!("Some<{of}>")],
+            ("Result", Some(of)) => {
+                let mut depth = 0;
+                let comma = of.find(|c| {
+                    depth += i32::from(c == '<') - i32::from(c == '>');
+                    c == ',' && depth == 0
+                });
+                let (ok, err) = of.split_at(comma.unwrap_or(of.len()));
+                let err = err.trim_start_matches(", ");
+                vec![format!("Err<{err}>"), format!("Ok<{ok}>")]
+            }
+            _ => {
+                let def = self.types.iter().find(|(n, _)| stem(n) == stem(&root));
+                let sum = def.map_or("", |(_, body)| body);
+                let all = sum.split(" + ").filter(|_| sum.contains(" + "));
+                all.map(str::to_string).collect()
+            }
+        };
+        arms.into_iter()
+            .map(|a| (stem(&a).to_string(), a))
+            .collect()
     }
 
     fn module(&self, blocks: &[String]) -> Result<String, String> {
@@ -604,6 +710,17 @@ impl Laws {
 
     // An operation on lists or numbers, by its own laws.
     fn alone(&self, op: &Operation, used: &mut [bool]) -> Result<String, String> {
+        let known = |ty: &str| {
+            self.generics.iter().any(|g| g == ty)
+                || self.types.keys().any(|t| stem(t) == ty)
+                || ["Bool", "Float", "Int", "List", "Option", "String"].contains(&ty)
+        };
+        if let Some(input) = op.inputs.iter().find(|i| !known(stem(i))) {
+            return Err(format!(
+                    "{}: a law speaks of values and {input} is not one of this file, an effect needs a body",
+                    op.head
+                ));
+        }
         // Without a variable, only what an empty input gives is a law.
         let empty = |t: &Term| match t {
             Call(n, args) if *n == op.name => match args.first() {
@@ -931,6 +1048,166 @@ fn one(image: &Term, entry: &Term) -> Option<String> {
         }
         _ => None,
     }
+}
+
+fn emit(e: &Expr) -> String {
+    crate::formatter::emit_expr(e, 0)
+}
+
+type Subject = (String, Vec<(String, String)>);
+
+/// For each input the variant a law speaks of, if one, and its value.
+type Row = (Vec<Option<String>>, String);
+
+// `inputs -> Op`, where an input is any value, a variant or a variant and
+// what it holds.
+fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
+    let mut inputs = Vec::new();
+    let args = match l {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == op => {
+            inputs.push(&**receiver);
+            args
+        }
+        Expr::Constructor { name, args, .. } if name.name == op => args,
+        _ => return None,
+    };
+    for a in args {
+        match a {
+            Expr::ProductValue { fields, .. } => inputs.extend(fields),
+            a => inputs.push(a),
+        }
+    }
+    if inputs.len() != subjects.len() {
+        return None;
+    }
+    let mut row = vec![None; subjects.len()];
+    let mut taken = vec![false; subjects.len()];
+    let mut value = r.clone();
+    // Those that say which input they are come first.
+    let vague = |e: &&Expr| matches!(e, Expr::Ident(n) if !subjects.iter().any(|s| s.0 == n.name));
+    let (last, first): (Vec<&Expr>, Vec<&Expr>) = inputs.into_iter().partition(vague);
+    for input in first.into_iter().chain(last) {
+        let mut take = |fits: &dyn Fn(&Subject) -> bool| {
+            let at = (0..subjects.len()).find(|&i| !taken[i] && fits(&subjects[i]))?;
+            taken[at] = true;
+            Some(at)
+        };
+        let variant = |tag: &str| {
+            let tag = tag.to_string();
+            move |s: &Subject| s.1.iter().any(|(t, _)| *t == tag)
+        };
+        match input {
+            Expr::Ident(id) => {
+                let name = &id.name;
+                if take(&|s| s.0 == *name).is_some() {
+                    continue;
+                }
+                if let Some(at) = take(&|s| s.0.split('.').next() == Some(name)) {
+                    let index = subjects[at].0.split('.').nth(1)?.to_string();
+                    renamed(&mut value, name, &index);
+                    continue;
+                }
+                let at = take(&variant(name))?;
+                row[at] = Some(name.clone());
+            }
+            Expr::FieldAccess { .. } => {
+                let text = emit(input);
+                take(&|s| s.0 == text)?;
+            }
+            // `None()`, and `Some(T)` which is written `T -> Some`.
+            Expr::Constructor { name, args, .. } if args.is_empty() => {
+                row[take(&variant(&name.name))?] = Some(name.name.clone());
+            }
+            Expr::MethodCall {
+                receiver,
+                method,
+                args,
+                ..
+            } if args.is_empty() => {
+                let at = take(&variant(&method.name))?;
+                let arm = subjects[at].1.iter().find(|(t, _)| *t == method.name)?;
+                let holds = arm.1.split_once('<').map(|(_, h)| stem(h));
+                let holds = holds.map(|h| h.trim_end_matches('>'));
+                match &**receiver {
+                    Expr::Ident(id) if holds == Some(&id.name) => {}
+                    _ => return None,
+                }
+                row[at] = Some(method.name.clone());
+            }
+            _ => return None,
+        }
+    }
+    Some((row, emit(&value)))
+}
+
+// `Bool` is the one input of two that no variant names.
+fn renamed(e: &mut Expr, name: &str, index: &str) {
+    if let Expr::Ident(id) = e {
+        if id.name == name {
+            *e = Expr::FieldAccess {
+                receiver: Box::new(e.clone()),
+                field: Ident {
+                    name: index.to_string(),
+                    span: e.span(),
+                },
+                span: e.span(),
+            };
+        }
+        return;
+    }
+    match e {
+        Expr::Constructor { args, .. } | Expr::ProductValue { fields: args, .. } => {
+            args.iter_mut().for_each(|a| renamed(a, name, index))
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            renamed(receiver, name, index);
+            args.iter_mut().for_each(|a| renamed(a, name, index));
+        }
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => renamed(inner, name, index),
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            renamed(scrutinee, name, index);
+            let bodies = arms.iter_mut().flat_map(|a| &mut a.body.exprs);
+            bodies.for_each(|x| renamed(x, name, index));
+        }
+        e => holes(e).into_iter().for_each(|x| renamed(x, name, index)),
+    }
+}
+
+// One dispatch after the other, on the inputs the laws tell apart.
+fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
+    let Some(at) = (0..subjects.len()).find(|&i| rows.iter().any(|r| r.0[i].is_some())) else {
+        return match rows {
+            [one] => Ok(one.1.clone()),
+            [one, other, ..] => Err(format!(
+                "two laws hold at once, they give {} and {}",
+                one.1, other.1
+            )),
+            [] => Err("no law says what it returns".into()),
+        };
+    };
+    let mut arms = Vec::new();
+    for (tag, arm) in &subjects[at].1 {
+        let mut left = Vec::new();
+        for (said, value) in rows {
+            if said[at].as_ref().is_none_or(|t| t == tag) {
+                let mut said = said.clone();
+                said[at] = None;
+                left.push((said, value.clone()));
+            }
+        }
+        if left.is_empty() {
+            return Err(format!("no law says what it returns for {tag}"));
+        }
+        arms.push(format!("* {arm} {{ {} }}", dispatched(subjects, &left)?));
+    }
+    Ok(format!("{} -> (\n{}\n)", subjects[at].0, arms.join("\n")))
 }
 
 /// A recursive type whose laws are stated on the list of its entries.
