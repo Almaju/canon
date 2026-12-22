@@ -943,8 +943,7 @@ impl Laws {
                     let Some(text) = shape(l, &op.name) else {
                         continue;
                     };
-                    let same = matches!(r, Expr::MethodCall { receiver, method, .. }
-                        if method.name == "Some" && emit(receiver) == emit(text));
+                    let same = argument(r, "Some").is_some_and(|t| emit(t) == emit(text));
                     if same {
                         used[i] = true;
                         all.push(pieces(text, &op.head)?);
@@ -971,16 +970,11 @@ impl Laws {
                 let Some(text) = shape(l, &op.name) else {
                     continue;
                 };
-                let value = match (op.output == op.name, r) {
-                    (true, r) => r,
-                    (
-                        false,
-                        Expr::MethodCall {
-                            receiver, method, ..
-                        },
-                    ) if method.name == "Some" => receiver,
-                    _ => continue,
+                let value = match op.output == op.name {
+                    true => Some(r),
+                    false => argument(r, "Some"),
                 };
+                let Some(value) = value else { continue };
                 let said = Term::new(value)?;
                 used[i] = true;
                 all.push((pieces(text, &op.head)?, said));
@@ -2016,17 +2010,24 @@ enum Shape {
 
 // `text -> Op`, where the text is a literal or has holes.
 fn shape<'a>(l: &'a Expr, op: &str) -> Option<&'a Expr> {
-    let text = match l {
+    let text = |t: &&Expr| matches!(t, Expr::FormatLit { .. } | Expr::StringLit { .. });
+    argument(l, op).filter(text)
+}
+
+// What a constructor of one input is given.
+fn argument<'a>(e: &'a Expr, op: &str) -> Option<&'a Expr> {
+    match e {
         Expr::MethodCall {
             receiver,
             method,
             args,
             ..
-        } if method.name == op && args.is_empty() => receiver,
-        Expr::Constructor { name, args, .. } if name.name == op && args.len() == 1 => &args[0],
-        _ => return None,
-    };
-    matches!(text, Expr::FormatLit { .. } | Expr::StringLit { .. }).then_some(text)
+        } if method.name == op && args.is_empty() => Some(receiver),
+        Expr::Constructor { name, args, .. } if name.name == op && args.len() == 1 => {
+            Some(&args[0])
+        }
+        _ => None,
+    }
 }
 
 fn pieces(text: &Expr, head: &str) -> Result<Vec<Shape>, String> {

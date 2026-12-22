@@ -1,14 +1,6 @@
 EscapedByte = String
 
-EscapedMeaning = String
-
-HexVal = Int
-
 Int => EscapedByte
-
-Int => EscapedMeaning
-
-Int => HexVal
 
 Int -> EscapedByte
     = Int -> (
@@ -27,26 +19,4 @@ Int -> EscapedByte
                 }
             )
         }
-    )
-Int -> EscapedMeaning
-    = Int -> (
-        * 34 => EscapedMeaning { "\"" }
-        * 47 => EscapedMeaning { "/" }
-        * 92 => EscapedMeaning { "\\" }
-        * 98 => EscapedMeaning { "\u0008" }
-        * 102 => EscapedMeaning { "\u000C" }
-        * 110 => EscapedMeaning { "\n" }
-        * 114 => EscapedMeaning { "\r" }
-        * 116 => EscapedMeaning { "\t" }
-        * Int => EscapedMeaning { "" }
-    )
-Int -> HexVal
-    = Int -> Lt(58) -> (
-        * False => HexVal {
-            Int -> Lt(71) -> (
-                * False { Int -> Difference(87) }
-                * True { Int -> Difference(55) }
-            )
-        }
-        * True => HexVal { Int -> Difference(48) }
     )
