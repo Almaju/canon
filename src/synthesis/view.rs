@@ -111,6 +111,21 @@ impl Val {
         }
     }
 
+    // The fields of an entry, or a single one.
+    pub fn atoms(&self) -> Option<Vec<usize>> {
+        match self {
+            Atom(a) => Some(vec![*a]),
+            Record(fields) => {
+                let atom = |f: &Val| match f {
+                    Atom(a) => Some(*a),
+                    _ => None,
+                };
+                fields.iter().map(atom).collect()
+            }
+            _ => None,
+        }
+    }
+
     pub fn replace(&mut self, block: usize, with: &[Item]) {
         let side = |id: usize| {
             let width = with.iter().find_map(|i| match i {
@@ -619,8 +634,8 @@ impl Types {
         }
         match (root.as_str(), law) {
             ("Bool", _) => vec!["False()".into(), "True()".into()],
-            ("Int", Law::Fold { image, .. }) if *image > 0 => vec!["0".into(), image.to_string()],
-            ("Int", Law::Fold { .. }) => vec!["0".into()],
+            ("Int", Law::Weight(n)) if *n > 0 => vec!["0".into(), n.to_string()],
+            ("Int", Law::Weight(_)) => vec!["0".into()],
             ("Int", _) => self.measure.iter().map(|m| m.base.to_string()).collect(),
             (s, _) if s.starts_with("List<") => vec!["List()".into()],
             (s, _) if s.starts_with("Option<") => vec!["None()".into()],
@@ -714,12 +729,11 @@ pub(super) enum Rhs {
 pub(super) enum Law {
     Whole(Rhs),
     Cases(Vec<(Vec<Factor>, Rhs)>),
-    // A homomorphism, by the image of an entry: a field or a weight.
-    Fold {
-        flip: bool,
-        list: bool,
-        image: usize,
-    },
+    // A homomorphism, by the image of an entry: one of its fields, or
+    // all of it.
+    List { flip: bool, field: Option<usize> },
+    // By the weight of an entry.
+    Weight(usize),
     Measure,
 }
 
@@ -848,21 +862,29 @@ impl Op {
                 "F(A) + F(B)" => (false, false),
                 _ => return Err("expected both factors exactly once".into()),
             };
-            let image = if list {
-                let field = point.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
-                let i = types.entry.iter().position(|e| Some(stem(e)) == field);
-                let i = i.ok_or("expected a field of the entry")?;
-                if types.root(output) != format!("List<{}>", types.entry[i]) {
-                    return Err("the field must match the element type".into());
+            if list {
+                let image = point.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
+                let field = types.entry.iter().position(|e| Some(stem(e)) == image);
+                let root = types.root(output);
+                let element = root.strip_prefix("List<").and_then(|s| s.strip_suffix('>'));
+                let element = element.ok_or("expected a list")?;
+                let fits = match field {
+                    Some(i) => element == types.entry[i],
+                    None => {
+                        let fields = types.fields(element);
+                        image == Some(&entry) && fields.as_ref() == Some(&types.entry)
+                    }
+                };
+                if !fits {
+                    return Err("the image must match the element type".into());
                 }
-                i
+                Law::List { flip, field }
             } else {
                 if types.root(output) != "Int" {
                     return Err("a weight needs an integer".into());
                 }
-                point.parse().map_err(|_| "expected a natural weight")?
-            };
-            Law::Fold { flip, list, image }
+                Law::Weight(point.parse().map_err(|_| "expected a natural weight")?)
+            }
         } else if let [("F", r)] = laws {
             Law::Whole(rhs(r)?)
         } else {
@@ -944,11 +966,7 @@ impl Law {
                     Bound::Entry(vec![a])
                 }
                 Record(fields) => {
-                    let atoms = fields.iter().map(|f| match f {
-                        Atom(a) => *a,
-                        _ => unreachable!("messages hold atoms"),
-                    });
-                    let atoms = atoms.collect::<Vec<_>>();
+                    let atoms = Record(fields).atoms().ok_or("messages hold atoms")?;
                     key = atoms.get(types.sort.unwrap_or(0)).copied();
                     Bound::Entry(atoms)
                 }
@@ -971,23 +989,23 @@ impl Law {
                 let (lo, hi) = size.ok_or("nothing to measure")?;
                 Ok(Num(lo, hi, vec![]))
             }
-            Law::Fold { flip, list, image } => {
+            Law::List { flip, field } => {
                 let mut word = word.ok_or("nothing to fold")?;
-                if *list {
-                    if *flip {
-                        word.reverse();
-                    }
-                    let point = |item| match item {
-                        Item::One(atoms) => Item::One(vec![atoms[*image]]),
-                        many => many,
-                    };
-                    return Ok(List(word.into_iter().map(point).collect()));
+                if *flip {
+                    word.reverse();
                 }
+                let point = |item| match (item, field) {
+                    (Item::One(atoms), Some(i)) => Item::One(vec![atoms[*i]]),
+                    (item, _) => item,
+                };
+                Ok(List(word.into_iter().map(point).collect()))
+            }
+            Law::Weight(n) => {
                 let mut total = Num(0, 0, vec![]);
-                for item in word {
+                for item in word.ok_or("nothing to fold")? {
                     let part = match item {
-                        Item::One(_) => Num(*image as i32, *image as i32, vec![]),
-                        Item::Many(b) => Num(0, 0, vec![b; *image]),
+                        Item::One(_) => Num(*n as i32, *n as i32, vec![]),
+                        Item::Many(b) => Num(0, 0, vec![b; *n]),
                     };
                     total = total.join(&part).unwrap();
                 }
@@ -1181,13 +1199,115 @@ pub(super) fn derive(
     view: &[(&str, &str)],
     specs: &[Spec],
 ) -> Result<Vec<String>, String> {
-    let (types, pending) = read(defs, carrier, view, specs)?;
-    Ok(Library::find(&types, pending)?.code.concat())
+    let (_, library, lemmas) = library(defs, carrier, view, specs)?;
+    Ok(library.serving(&lemmas))
 }
+
+const STUCK: &str = "no derivation within the search bounds";
+
+pub(super) fn library(
+    defs: &BTreeMap<&str, &str>,
+    carrier: &str,
+    view: &[(&str, &str)],
+    specs: &[Spec],
+) -> Result<(Types, Library, Vec<Lemma>), String> {
+    let (types, pending) = read(defs, carrier, view, specs)?;
+    // Children of any sizes meet a bound on sizes only through an
+    // operation that restores it. Without one the search is hopeless.
+    let restores = |(_, op): &(&str, Op)| {
+        matches!(op.law, Law::Whole(Rhs::Word(_))) && op.carriers(&types) == 2
+    };
+    let lemmas = invent(&types, carrier);
+    let clash = lemmas.iter().any(|(name, ..)| defs.contains_key(&name[..]));
+    if clash || types.gap.is_none() || pending.iter().any(restores) {
+        match Library::find(&types, pending) {
+            Err(e) if !clash && e.ends_with(STUCK) => {}
+            found => return Ok((types, found?, vec![])),
+        }
+    }
+    let mut defs = defs.clone();
+    let mut all = specs.to_vec();
+    for (name, body, (input, laws)) in &lemmas {
+        defs.insert(name, body);
+        let laws = laws.lines().filter_map(|l| l.split_once(" = "));
+        all.push((name, input, name, laws.collect()));
+    }
+    let (types, pending) = read(&defs, carrier, view, &all)?;
+    let library = Library::find(&types, pending)?;
+    Ok((types, library, lemmas))
+}
+
+/// Operations nobody asked for, from the view alone: fill a variant, join
+/// its factors whatever their sizes, join two collections, and take the
+/// first entry apart. Name, type, inputs and laws.
+fn invent(types: &Types, carrier: &str) -> Vec<Lemma> {
+    let generics = carrier.strip_prefix(&types.carrier).unwrap_or_default();
+    let mut out = Vec::new();
+    let mut add = |name: String, body: &str, inputs: &[String], laws: String| {
+        let input = format!("{generics}({})", inputs.join(" * "));
+        out.push((format!("{name}{generics}"), body.to_string(), (input, laws)));
+    };
+    let entry = types
+        .entry
+        .iter()
+        .map(|e| stem(e))
+        .collect::<Vec<_>>()
+        .join(" * ");
+    for (tag, view) in &types.views {
+        let Some(factors) = view else { continue };
+        let given = types.given(tag);
+        let names = given
+            .iter()
+            .map(|g| stem(g))
+            .collect::<Vec<_>>()
+            .join(" * ");
+        let word = factors.iter().map(|f| match f {
+            Some(child) => stem(child).to_string(),
+            None => format!("[{entry}]"),
+        });
+        let word = word.collect::<Vec<_>>().join(" ++ ");
+        let children = factors.iter().flatten().cloned().collect::<Vec<_>>();
+        if types.gap.is_some() && children.len() > 1 {
+            add(
+                format!("{tag}Built"),
+                carrier,
+                &given,
+                format!("F = {tag}({names})"),
+            );
+            add(
+                format!("{tag}Balanced"),
+                carrier,
+                &given,
+                format!("F = {word}"),
+            );
+        }
+        if let [a, b] = &children[..] {
+            let join = format!("{}Joined", types.carrier);
+            if factors.len() > 2 {
+                add(
+                    join,
+                    carrier,
+                    &children,
+                    format!("F = {} ++ {}", stem(a), stem(b)),
+                );
+            }
+        }
+        if factors.len() > 1 && factors.contains(&None) {
+            let (first, rest) = (format!("{tag}First"), format!("{tag}Rest"));
+            let fields = types.entry.join(" * ");
+            add(first, &fields, &[types.full(tag)], "F([A] ++ B) = A".into());
+            let rests = "F([]) = []\nF([A] ++ B) = B".to_string();
+            add(rest, carrier, &[carrier.to_string()], rests);
+        }
+    }
+    out
+}
+
+pub(super) type Lemma = (String, String, (String, String));
 
 type Pending<'a> = Vec<(&'a str, Op)>;
 
-pub(super) fn read<'a>(
+fn read<'a>(
     defs: &BTreeMap<&str, &str>,
     carrier: &str,
     view: &[(&str, &str)],
@@ -1212,9 +1332,34 @@ pub(super) fn read<'a>(
 }
 
 impl Library {
+    // The text of what was asked and of the lemmas it rests on.
+    fn serving(self, lemmas: &[Lemma]) -> Vec<String> {
+        let invented = |op: &Op| lemmas.iter().find(|(name, ..)| *name == op.output);
+        let ops = &self.ops;
+        let mut used = (0..ops.len())
+            .filter(|&i| invented(&ops[i]).is_none())
+            .collect::<BTreeSet<_>>();
+        loop {
+            let calls = used.iter().flat_map(|&i| self.plans[i].operations());
+            let more = calls.chain(used.iter().copied()).collect::<BTreeSet<_>>();
+            if more == used {
+                break;
+            }
+            used = more;
+        }
+        let mut out = Vec::new();
+        for i in used {
+            if let Some((name, body, _)) = invented(&ops[i]) {
+                out.push(format!("{name} = {body}\n\n"));
+            }
+            out.extend(self.code[i].iter().cloned());
+        }
+        out
+    }
+
     /// An operation may use those already derived, so the order of
     /// discovery needs no declaration.
-    pub fn find(types: &Types, mut pending: Pending) -> Result<Self, String> {
+    fn find(types: &Types, mut pending: Pending) -> Result<Self, String> {
         let samples = trial::Samples::new(types);
         let mut all = Library::default();
         while !pending.is_empty() {
@@ -1237,10 +1382,7 @@ impl Library {
                 }
             }
             if stuck.len() == before {
-                return Err(format!(
-                    "{}: no derivation within the search bounds",
-                    stuck[0].0
-                ));
+                return Err(format!("{}: {STUCK}", stuck[0].0));
             }
             pending = stuck;
         }

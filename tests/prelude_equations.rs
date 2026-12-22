@@ -53,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (207, 12));
+    assert_eq!((generated, handwritten), (200, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -115,7 +115,10 @@ fn beyond_map(spec: &str) -> String {
 
 #[test]
 fn a_view_has_to_describe_every_part_of_the_type() {
-    let spec = map_with(&["Balanced", "Height", "Rooted"], "");
+    let fresh = "Fresh<K, V> = Map<K, V>\n\n\
+                 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Fresh<K, V> {\n    \
+                 F = Left ++ [Key * Value] ++ Right\n}";
+    let spec = map_with(&["Height"], fresh);
     assert!(derive(&spec).is_ok());
     for (old, new) in [
         ("    Empty = []\n", ""),
@@ -137,10 +140,7 @@ fn a_view_has_to_describe_every_part_of_the_type() {
             "F = Left ++ [Key * Value] ++ Right",
             "F = Left ++ [Key * Value] ++ Left",
         ),
-        (
-            "F = Left ++ [Key * Value] ++ Right",
-            "Helpers = RotatedLeft",
-        ),
+        ("F = Left ++ [Key * Value] ++ Right", "Helpers = Left"),
         // A size that forgets a child, or that no field caches.
         (
             "F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)",
@@ -727,15 +727,7 @@ fn ordered_laws_choose_replacement_retention_or_removal() {
     F(Less ++ [Equal] ++ Greater) = {hit}
 }}"#
         );
-        let known = [
-            "Balanced",
-            "Height",
-            "Lowest",
-            "LowestRemoved",
-            "Merged",
-            "Rooted",
-        ];
-        let known = &known[..];
+        let known = &["Height"][..];
         program.push_str(&beyond_map(&map_with(known, &law)));
         for bad in [
             law.replace("Less ++ Greater) =", "Less ++ [Equal] ++ Greater) ="),
@@ -817,7 +809,7 @@ Rest<K, V> = Map<K, V>
     F([]) = []
     F(B ++ [A]) = B
 }"#;
-    let known = &["Balanced", "Height", "Rooted"][..];
+    let known = &["Height"][..];
     for bad in [
         laws.replace("F([]) = []", "F([]) = B"),
         laws.replace("F(B ++ [A]) = B", "F(B ++ [A]) = A"),
@@ -877,12 +869,9 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
 // they share with the prelude, so nothing can rest on a name.
 #[test]
 fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
-    let map = include_str!("../packages/canon/src/map.eq");
-    let kept = map.split("\n\n").filter(|b| !b.contains("Rotated"));
-    let mut spec = kept.collect::<Vec<_>>().join("\n\n");
+    let mut spec = include_str!("../packages/canon/src/map.eq").to_string();
     for (old, new) in [
         ("MaxGap = 1", "MaxGap = 2"),
-        ("Balanced", "Repair"),
         ("Contains", "Holds"),
         ("Empty", "Bare"),
         ("Height", "Depth"),
@@ -891,15 +880,12 @@ fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
         ("Key", "Label"),
         ("Left", "Lower"),
         ("Length", "Count"),
-        ("Merged", "Joint"),
         ("Map", "Chart"),
         ("Node", "Knot"),
         ("Remove", "Drop"),
         ("Right", "Upper"),
-        ("Rooted", "Grown"),
         ("Values", "Loads"),
         ("Value", "Worth"),
-        ("Lowest", "Least"),
     ] {
         spec = spec.replace(old, new);
     }
@@ -1272,11 +1258,11 @@ Stdout => Run {
         let a = build(0..left);
         let b = build(65..65 + right);
         program.push_str(&format!(
-            "    {a} -> Left -> Merged({b} -> Right) -> Dump -> Print(Stdout)\n"
+            "    {a} -> Left -> MapJoined({b} -> Right) -> Dump -> Print(Stdout)\n"
         ));
         expected.push(entries.clone());
         entries.insert(left as usize, (64, 164));
-        program.push_str(&format!("    {a} -> Left -> Balanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
+        program.push_str(&format!("    {a} -> Left -> NodeBalanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
         expected.push(entries);
     }
     program.push_str("    Ok()\n}\n");

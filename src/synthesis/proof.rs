@@ -122,11 +122,11 @@ type Word = Vec<Piece>;
 /// One entry at the end of a word, and the rest.
 type End = Option<(Vec<usize>, Word)>;
 
-/// A field of an entry, or the same field of every entry of a block.
+/// An entry or one of its fields, or the same for every entry of a block.
 #[derive(Clone, Debug, PartialEq)]
 enum Span {
-    One(usize),
-    Many(usize, bool, usize),
+    One(Vec<usize>),
+    Many(usize, bool, Option<usize>),
 }
 
 #[derive(Clone)]
@@ -146,6 +146,16 @@ enum Value {
     Number(Lin),
     Record(Vec<Value>),
     Tree(Tree),
+}
+
+impl Value {
+    fn atoms(&self) -> Vec<usize> {
+        match self {
+            Value::Atom(a) => vec![*a],
+            Value::Record(fields) => fields.iter().flat_map(|f| f.atoms()).collect(),
+            _ => vec![],
+        }
+    }
 }
 
 /// Where an entry stands from the key the operation is asked about.
@@ -404,9 +414,9 @@ fn length(word: &[Piece]) -> Lin {
     })
 }
 
-fn image(word: &[Piece], flip: bool, field: usize) -> Vec<Span> {
+fn image(word: &[Piece], flip: bool, field: Option<usize>) -> Vec<Span> {
     let span = |p: &Piece| match p {
-        Piece::One(atoms) => Span::One(atoms[field]),
+        Piece::One(atoms) => Span::One(field.map_or(atoms.clone(), |i| vec![atoms[i]])),
         Piece::Many(id) => Span::Many(*id, flip, field),
     };
     let mut out = word.iter().map(span).collect::<Vec<_>>();
@@ -975,7 +985,9 @@ impl Proof<'_> {
                     })),
                 },
                 (Fun::Some, [Value::Atom(a)]) => here(Value::Maybe(Some(*a))),
-                (Fun::One, [Value::Atom(a)]) => here(Value::List(vec![Span::One(*a)])),
+                (Fun::One, [entry @ (Value::Atom(_) | Value::Record(_))]) => {
+                    here(Value::List(vec![Span::One(entry.atoms())]))
+                }
                 (Fun::Join, [Value::List(a), Value::List(b)]) => {
                     here(Value::List([&a[..], b].concat()))
                 }
@@ -1073,17 +1085,12 @@ impl Proof<'_> {
             Law::Whole(Rhs::Make(tag)) => self.make(world, tag, &named(self.types, op, tag, args)?),
             Law::Whole(rhs) => self.image(world, op, rhs, &names, args, lift),
             Law::Measure => Ok(vec![(world, Value::Number(trees(args)[0].size.clone()))]),
-            Law::Fold {
-                flip,
-                list,
-                image: field,
-            } => {
-                let value = if *list {
-                    Value::List(image(&word, *flip, *field))
-                } else {
-                    Value::Number(Lin::default().plus(&length(&word), *field as i64))
-                };
-                Ok(vec![(world, value)])
+            Law::List { flip, field } => {
+                Ok(vec![(world, Value::List(image(&word, *flip, *field)))])
+            }
+            Law::Weight(n) => {
+                let sum = Lin::default().plus(&length(&word), *n as i64);
+                Ok(vec![(world, Value::Number(sum))])
             }
             Law::Cases(cases) => {
                 let mut out = Vec::new();
@@ -1203,10 +1210,7 @@ impl Proof<'_> {
             (Value::List(a), Value::List(b)) => world.spans(a) == world.spans(b),
             (Value::Flag(a), Value::Flag(b)) => a == b,
             (Value::Maybe(a), Value::Maybe(b)) => a == b,
-            (Value::Record(a), Value::Record(b)) => a
-                .iter()
-                .map(|v| self.atom(v))
-                .eq(b.iter().map(|v| self.atom(v))),
+            (Value::Record(_), Value::Record(_)) => value.atoms() == goal.atoms(),
             _ => false,
         };
         same.then_some(())
@@ -1270,14 +1274,7 @@ fn nodes(kids: &[Tree]) -> Lin {
 fn bind(op: &Op, args: &[Value]) -> Names {
     let word = |v: &Value| match v {
         Value::Tree(t) => t.word.clone(),
-        Value::Atom(a) => vec![Piece::One(vec![*a])],
-        Value::Record(fields) => {
-            let atoms = fields.iter().filter_map(|f| match f {
-                Value::Atom(a) => Some(*a),
-                _ => None,
-            });
-            vec![Piece::One(atoms.collect())]
-        }
+        v @ (Value::Atom(_) | Value::Record(_)) => vec![Piece::One(v.atoms())],
         _ => vec![],
     };
     let all = op.inputs.iter().zip(args);
@@ -1317,7 +1314,7 @@ fn spell(word: &[Factor], names: &Names) -> Result<Word, String> {
 #[cfg(test)]
 mod tests {
     use super::super::trial;
-    use super::super::view::{read, Spec};
+    use super::super::view::{library, Spec};
     use super::*;
     use std::rc::Rc;
 
@@ -1433,8 +1430,7 @@ mod tests {
             }
         }
         let (carrier, view) = view.unwrap();
-        let (types, pending) = read(&defs, carrier, &view, &specs).unwrap();
-        let library = Library::find(&types, pending).unwrap();
+        let (types, library, _) = library(&defs, carrier, &view, &specs).unwrap();
         let samples = trial::Samples::new(&types);
         let (mut wrong, mut refused) = (0, 0);
         for (i, op) in library.ops.iter().enumerate() {

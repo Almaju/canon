@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **219 source constructor declarations**. Overloads
+The prelude has **212 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. The question
 for each of them is who wrote the algorithm.
@@ -39,7 +39,7 @@ for each of them is who wrote the algorithm.
 | Count | Constructors | Who supplies the algorithm | What is established |
 | --- | --- | --- | --- |
 | 24 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
-| 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
+| 15 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
 | 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
 | 13 | Reading JSON, its parts and white space | A search finds the states of the reader and the byte that decides each | One reading for every text, by the rules of the grammar |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
@@ -47,7 +47,7 @@ for each of them is who wrote the algorithm.
 | 126 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
 | 12 | WASI bindings in `.can` files | The host | Nothing |
 
-So 65 of the 207 constructors in `.eq` files come from a real search.
+So 58 of the 200 constructors in `.eq` files come from a real search.
 In the 126 written by their author, an equation is another notation for
 the code. A direct expression is a definition and carries no independent
 proof of its meaning.
@@ -185,10 +185,6 @@ An operation then states what happens to the sequence. It never mentions
 a rotation, a traversal or the operations it needs.
 
 ```text
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    F = Left ++ [Key * Value] ++ Right
-}
-
 <K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V> {
     F(Less ++ Greater) = Less ++ Greater
     F(Less ++ [Equal] ++ Greater) = Less ++ Greater
@@ -230,17 +226,26 @@ result. Each outcome becomes a smaller problem.
 
 The order of discovery is not declared. An operation that cannot be
 derived waits until others are known. If a round adds nothing, the
-build fails and names it. The search is bounded, so a failure does not
-prove that no program exists.
+search stops. The search is bounded, so a failure does not prove that no
+program exists.
+
+### Helpers nobody wrote
+
+`MaxGap` cannot survive an insertion unless something repairs the tree.
+When the declared operations are not enough, the solver states helpers of
+its own from the view: fill a variant, join its factors whatever their
+sizes, join two collections, and take the first entry apart. They go
+through the same search and the same proof. The module keeps those that
+serve. For the map these are `NodeBalanced`, `MapJoined` and the two
+halves of its first entry, and `map.eq` mentions none of them.
 
 Two collections of any sizes need another induction. The solver first
 derives the join of trees with equal sizes and records how much taller
 than its inputs the result can be. It uses these bounds for a difference
 of one, then two, until they stop changing. Then it asks for one plan
-that meets the bounds at every difference. For `Balanced` this gives a
+that meets the bounds at every difference. For `NodeBalanced` this gives a
 recursive join with single and double rotations. No rotation is known
-to the compiler. `RotatedLeft` and `RotatedRight` state the same law as
-`Balanced`, so their bodies just call it.
+to the compiler.
 
 ### Checking every size
 
@@ -261,7 +266,7 @@ on inputs of unknown content and unknown size.
 
 It then has to prove that the result is the sequence of the law, that
 the entries stay in order, that every construction respects the gap and
-that the plan ends. For `Balanced` it also proves by induction how much
+that the plan ends. For `NodeBalanced` it also proves by induction how much
 taller than its inputs the result can be. If one proof fails, the plan
 is discarded and the build derives nothing from it.
 
@@ -280,7 +285,7 @@ Every plan also runs during the build on real collections, all the small
 ones and the sparsest and fullest of each height up to eight.
 The runs also count steps. After every operation is known, the solver
 looks for a plan that replaces a costly recursion by other operations.
-`Merged` first descends one side and repairs at every level. The second
+`MapJoined` first descends one side and repairs at every level. The second
 plan removes the lowest entry of the right side and repairs once. It
 takes 40,892 steps instead of 75,728 on the same samples and is kept.
 
