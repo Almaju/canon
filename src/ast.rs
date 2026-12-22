@@ -1099,8 +1099,16 @@ impl FunctionDef {
             [Expr::MethodCall { receiver, args, .. }] if args.len() == 1 => {
                 Some((receiver, &args[0]))
             }
+            [left, right] => Some((left, right)),
             _ => None,
         }
+    }
+
+    /// A law: an equation that holds for every value of the types it
+    /// names. Its inputs are those types, its body both sides. It is
+    /// checked and never run.
+    pub fn is_law(&self) -> bool {
+        self.name.name == EQUATION && self.body.exprs.len() == 2
     }
 }
 

@@ -35,9 +35,9 @@ Set -> Add(Add) -> Items
         * False => Items {
             Set
                 -> Items
-                -> Filter((T) => Bool { T -> Lt(Add) })
+                -> Filter((Item) => Bool { Item -> Lt(Add) })
                 -> Append(Add)
-                -> Joined(Set -> Items -> Filter((T) => Bool { T -> Gt(Add) }))
+                -> Joined(Set -> Items -> Filter((Item) => Bool { Item -> Gt(Add) }))
         }
         * True => Items { Set -> Items }
     )
@@ -45,5 +45,5 @@ Set -> Contains(T) = Set -> Items -> Contains(T)
 Set -> Items -> Ascending = True()
 Set -> Items -> Distinct = True()
 Set -> Length = Set -> Items -> Length
-Set -> Remove(Remove) -> Items = Set -> Items -> Filter((T) => Bool { T -> Ne(Remove) })
+Set -> Remove(Remove) -> Items = Set -> Items -> Filter((Item) => Bool { Item -> Ne(Remove) })
 Set() -> Items = List()

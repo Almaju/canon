@@ -44,7 +44,7 @@ Agenda -> Reserve(Reserve) -> Plan
             Agenda
                 -> Plan
                 -> Filter((Planned) => Bool { Planned.Slot -> Lt(Reserve.Slot) })
-                -> Append(Reserve)
+                -> Append(Reserve.Slot -> Planned(Reserve.Task))
                 -> Joined(
                     Agenda
                         -> Plan

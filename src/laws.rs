@@ -2,7 +2,7 @@
 //! their file. A free type name in an equation stands for any value. The
 //! equations are read as statements about sequences and handed to the
 //! solver of the prelude, which returns ordinary Canon.
-use crate::ast::{Expr, FunctionDef, GenericParam, Item, TypeExpr};
+use crate::ast::{Block, Expr, FunctionDef, GenericParam, Ident, Item, Module, Param, TypeExpr};
 use crate::formatter::{emit_item, emit_type_expr};
 use crate::lexer::Scanner;
 use crate::parser::Parser;
@@ -158,39 +158,197 @@ struct Laws {
     laws: Vec<(Term, Term)>,
 }
 
-/// An entry file without what only its laws speak of: dead code is an
-/// error, but a law may need a name the program does not.
-pub fn reached(source: &str, found: String) -> String {
-    let words = |text: &str| {
-        let words = text.split(|c: char| !c.is_alphanumeric());
-        words.map(str::to_string).collect::<Vec<_>>()
-    };
-    let laws = source
-        .lines()
-        .filter(|l| l.contains(" = ") && !l.contains(" = {"));
-    let laws = laws.flat_map(words).collect::<Vec<_>>();
-    let mut blocks = found.trim().split("\n\n").collect::<Vec<_>>();
-    loop {
-        let before = blocks.len();
-        let all = blocks.clone();
-        blocks.retain(|b| {
-            let name = made(b);
-            let elsewhere = |o: &&str| made(o) != name && words(o).contains(&name);
-            !laws.contains(&name) || all.iter().any(elsewhere)
-        });
-        if blocks.len() == before {
-            return blocks.join("\n\n") + "\n";
+/// The laws of a file beside the declarations found for it: each becomes
+/// a declaration over the types it names, which the checker reads like
+/// any other. A generic law is read twice, at different types, so that
+/// it leans on no type in particular.
+pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Result<()> {
+    let written = Parser::new(Scanner::in_file(source, file).scan_tokens()?).parse()?;
+    let mut ordered = BTreeMap::new();
+    let mut inputs = Vec::new();
+    let mut fields = Vec::new();
+    for item in &written.items {
+        let params = match item {
+            Item::Function(f) => {
+                for p in &f.params {
+                    match &p.ty {
+                        TypeExpr::Product { fields, .. } => inputs.extend(fields.clone()),
+                        ty => inputs.push(ty.clone()),
+                    }
+                }
+                &f.generic_params
+            }
+            Item::TypeDef(def) => {
+                if let TypeExpr::Product { fields: all, .. } = &def.body {
+                    let names = all.iter().map(emit_type_expr);
+                    fields.extend(names.map(|f| (def.name.name.clone(), stem(&f).to_string())));
+                }
+                &def.generic_params
+            }
+        };
+        for p in params {
+            *ordered.entry(p.name.name.clone()).or_insert(false) |= p.bound.is_some();
         }
     }
+    let named = |name: &str, span| TypeExpr::Named {
+        name: name.to_string(),
+        generics: vec![],
+        span,
+    };
+    let mut laws = Vec::new();
+    for item in &written.items {
+        let Item::Function(law) = item else { continue };
+        let Some((left, right)) = law.sides() else {
+            continue;
+        };
+        let mut sides = vec![left.clone(), right.clone()];
+        let mut free = BTreeMap::new();
+        for side in &mut sides {
+            variables(side, &fields, &mut vec![], &mut free);
+        }
+        // Without a variable, it may be a test: those stay.
+        let text = emit_item(item);
+        if free.is_empty() && module.items.iter().any(|i| emit_item(i) == text) {
+            continue;
+        }
+        let params = free.iter().map(|(name, repeated)| {
+            let input = inputs.iter().find(|i| stem(&emit_type_expr(i)) == name);
+            let ty = Box::new(input.cloned().unwrap_or(named(name, law.span)));
+            let (count, span) = (*repeated, law.span);
+            let ty = match count {
+                0 => *ty,
+                _ => TypeExpr::Repeat { ty, count, span },
+            };
+            Param { ty, span }
+        });
+        let params = params.collect::<Vec<_>>();
+        for types in [["Int", "String", "Bool"], ["String", "Int", "Float"]] {
+            let mut by_order = ordered.iter().collect::<Vec<_>>();
+            by_order.sort_by_key(|(_, ordered)| !**ordered);
+            let generic_params = by_order.iter().zip(types.iter().cycle());
+            let generic_params = generic_params.map(|((name, _), at)| GenericParam {
+                name: Ident {
+                    name: name.to_string(),
+                    span: law.span,
+                },
+                bound: Some(named(at, law.span)),
+                span: law.span,
+            });
+            laws.push(Item::Function(FunctionDef {
+                generic_params: generic_params.collect(),
+                params: params.clone(),
+                body: Block {
+                    exprs: sides.clone(),
+                    span: law.span,
+                },
+                ..law.clone()
+            }));
+            if ordered.is_empty() {
+                break;
+            }
+        }
+    }
+    let texts = laws.iter().filter_map(|item| match item {
+        Item::Function(f) => Some((f.span.start, f.span.end)),
+        _ => None,
+    });
+    let texts = texts.collect::<Vec<_>>();
+    // Refused laws leave the file as written: its equations are here.
+    module.items.retain(|item| match item {
+        Item::Function(f) if f.sides().is_some() => !texts.contains(&(f.span.start, f.span.end)),
+        _ => true,
+    });
+    module.items.extend(laws);
+    Ok(())
 }
 
-// What a block defines or constructs.
-fn made(block: &str) -> String {
-    let head = block.lines().next().unwrap_or_default();
-    let made = head
-        .rsplit_once(" => ")
-        .map(|(_, o)| o.trim_end_matches(" {"));
-    stem(made.or(head.split(" = ").next()).unwrap_or_default()).to_string()
+// The names an expression leaves free, and how many of each it speaks
+// of (`List.1`, `List.2`). `Node -> Height` over a field reads it.
+fn variables(
+    e: &mut Expr,
+    fields: &[(String, String)],
+    bound: &mut Vec<String>,
+    free: &mut BTreeMap<String, u64>,
+) {
+    if let Expr::MethodCall {
+        receiver,
+        method,
+        args,
+        span,
+        ..
+    } = e
+    {
+        if let (Expr::Ident(of), true) = (&**receiver, args.is_empty()) {
+            if fields.contains(&(of.name.clone(), method.name.clone())) {
+                *e = Expr::FieldAccess {
+                    receiver: receiver.clone(),
+                    field: method.clone(),
+                    span: *span,
+                };
+            }
+        }
+    }
+    let names = |ty: &TypeExpr| {
+        let mut all = vec![];
+        match ty {
+            TypeExpr::Product { fields, .. } => all.extend(fields.iter().map(emit_type_expr)),
+            ty => all.push(emit_type_expr(ty)),
+        }
+        // An arm binds what its variant holds.
+        let held = all[0].split_once('<').map(|(_, h)| h.trim_end_matches('>'));
+        all.extend(held.map(str::to_string));
+        all.iter().map(|n| stem(n).to_string()).collect::<Vec<_>>()
+    };
+    match e {
+        Expr::Ident(id) if id.name != "Unit" && !bound.contains(&id.name) => {
+            free.entry(id.name.clone()).or_insert(0);
+        }
+        Expr::FieldAccess {
+            receiver, field, ..
+        } => match (&**receiver, field.name.parse::<u64>()) {
+            (Expr::Ident(id), Ok(n)) if !bound.contains(&id.name) => {
+                let count = free.entry(id.name.clone()).or_insert(0);
+                *count = n.max(*count);
+            }
+            _ => variables(receiver, fields, bound, free),
+        },
+        Expr::Constructor { args, .. } | Expr::ProductValue { fields: args, .. } => args
+            .iter_mut()
+            .for_each(|a| variables(a, fields, bound, free)),
+        Expr::MethodCall { receiver, args, .. } => {
+            variables(receiver, fields, bound, free);
+            args.iter_mut()
+                .for_each(|a| variables(a, fields, bound, free));
+        }
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => {
+            variables(inner, fields, bound, free)
+        }
+        Expr::Lambda { params, body, .. } => {
+            let outer = bound.len();
+            params.iter().for_each(|p| bound.extend(names(&p.ty)));
+            body.exprs
+                .iter_mut()
+                .for_each(|x| variables(x, fields, bound, free));
+            bound.truncate(outer);
+        }
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            variables(scrutinee, fields, bound, free);
+            for arm in arms {
+                let outer = bound.len();
+                if arm.literals.is_empty() {
+                    bound.extend(names(&arm.param_ty));
+                }
+                arm.body
+                    .exprs
+                    .iter_mut()
+                    .for_each(|x| variables(x, fields, bound, free));
+                bound.truncate(outer);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// The same for a file being loaded: a refusal points at the arrow or the
@@ -954,6 +1112,8 @@ impl View<'_> {
         Ok(match t {
             Name(n) => vec![n.clone()],
             Field(_, part) => vec![part.clone()],
+            // Every part of one value is that value.
+            Call(_, args) if self.whole(args).is_some() => self.whole(args).into_iter().collect(),
             Call(_, args) => {
                 let parts = args
                     .iter()
@@ -963,6 +1123,22 @@ impl View<'_> {
             }
             _ => return Err(format!("{t} is not an entry")),
         })
+    }
+
+    // The value whose parts these are, all of them and in order.
+    fn whole(&self, parts: &[Term]) -> Option<String> {
+        let Field(of, _) = parts.first()? else {
+            return None;
+        };
+        let Name(whole) = &**of else { return None };
+        // A variant is taken apart by its own law.
+        let entry = |t: &str| stem(t) == whole;
+        if self.laws.types[self.carrier].split(" + ").any(entry) {
+            return None;
+        }
+        let (_, body) = self.laws.types.iter().find(|(n, _)| entry(n))?;
+        let named = |f| Field(Box::new(Name(whole.clone())), stem(f).to_string());
+        (body.split(" * ").map(named).collect::<Vec<_>>() == parts).then(|| whole.clone())
     }
 
     fn same(&self, name: &str) -> bool {

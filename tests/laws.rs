@@ -39,6 +39,15 @@ fn lines(name: &str, laws: &str, main: &str) -> Vec<String> {
     printed.lines().map(str::to_string).collect()
 }
 
+// A file of the prelude read as a program: the family it shares with
+// `contains.can` comes along.
+fn prelude(laws: &str) -> String {
+    let contains = include_str!("../packages/canon/src/contains.can");
+    let contains = contains.replace("Contains = Bool\n\n", "");
+    let (declared, laws) = laws.trim().rsplit_once("\n\n").unwrap();
+    format!("{declared}\n\n{}\n\n{laws}\n", contains.trim())
+}
+
 fn random(seed: &mut u32, below: u32) -> u32 {
     *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
     (*seed >> 16) % below
@@ -214,8 +223,8 @@ fn laws_that_cannot_be_followed_are_refused() {
     let list = |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T>\n\n{laws}\n");
     let int = |laws: &str| format!("Small = Int\n\nInt => Option<Small>\n\n{laws}\n");
     let joined = "List(T) -> Twice = List(T)\nList.1 -> Joined(List.2) -> Twice = List.1 -> Twice -> Joined(List.2 -> Twice)";
-    let map = include_str!("../packages/canon/src/map.can");
-    let set = include_str!("../packages/canon/src/set.can");
+    let map = &prelude(include_str!("../packages/canon/src/map.can"));
+    let set = &prelude(include_str!("../packages/canon/src/set.can"));
     let sort = include_str!("../packages/canon/src/sort.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
@@ -252,7 +261,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("circular view", with(map, "Map -> Remove(Remove)", "Map -> Remove(Remove) -> Entries = Map -> Remove(Remove) -> Entries"), "nothing says what"),
         // Duplicates and order.
         ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
-        ("out of order", with(map, "Map -> Insert(Insert)", "Map -> Insert(Insert) -> Entries = Map -> Entries -> Append(Insert)"), "out of order"),
+        ("out of order", with(map, "Map -> Insert(Insert)", "Map -> Insert(Insert) -> Entries = Map -> Entries -> Append(Insert.Key -> Entry(Insert.Value))"), "out of order"),
         ("no order", set.replace("<T: Ord>", "<T>"), "ask for Ord"),
         // Int bounds.
         ("overflow", int("Small -> Gt(9223372036854775807) = True()"), "no Int satisfies"),
@@ -266,9 +275,64 @@ fn laws_that_cannot_be_followed_are_refused() {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("main.can");
         std::fs::write(&path, format!("{laws}\n")).unwrap();
-        let error = canon::loader::load_module(&path).err();
-        let message = error.unwrap_or_else(|| panic!("{case}: accepted")).to_string();
-        assert!(message.contains(reason), "{case}: {message}");
+        let loaded = canon::loader::load_module(&path).unwrap();
+        let errors = canon::checker::check_semantics(&loaded);
+        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
+        assert!(error.message().contains(reason), "{case}: {}", error.message());
+    }
+}
+
+#[test]
+fn the_laws_of_the_prelude_are_well_typed() {
+    for (name, laws) in [
+        ("filter", include_str!("../packages/canon/src/filter.can")),
+        ("list", include_str!("../packages/canon/src/list.can")),
+        ("map", &prelude(include_str!("../packages/canon/src/map.can"))[..]),
+        ("reverse", include_str!("../packages/canon/src/reverse.can")),
+        ("set", &prelude(include_str!("../packages/canon/src/set.can"))[..]),
+        ("sort", include_str!("../packages/canon/src/sort.can")),
+    ] {
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("laws_of_{name}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("main.can");
+        std::fs::write(&path, laws).unwrap();
+        let loaded = canon::loader::load_module(&path).unwrap();
+        assert!(!loaded.laws.is_empty(), "{name}");
+        assert!(loaded.refusal.is_none(), "{name}: {:?}", loaded.refusal);
+        let file = canon::loader::file_id_of(&path);
+        let errors = canon::checker::check_semantics(&loaded);
+        let errors = errors.iter().filter(|e| e.span().file == file);
+        let errors = errors.map(|e| format!("{}: {}", e.span().line, e.message()));
+        assert_eq!(errors.collect::<Vec<_>>(), Vec::<String>::new(), "{name}");
+    }
+}
+
+// A law is read like any function: what is wrong with its types is said
+// before what cannot be derived from it.
+#[test]
+fn a_law_is_well_typed() {
+    let shelf = include_str!("laws/shelf.can");
+    let agenda = include_str!("laws/agenda.can");
+    let playlist = include_str!("laws/playlist.can");
+    for (case, laws, old, new, reason) in [
+        ("two types", shelf, "Titles -> Length", "Titles", "the same type"),
+        ("no such name", shelf, "Shelf -> Titles -> Length", "Shelf -> Titles -> Lenght", "Lenght"),
+        ("not a value here", shelf, "= Shelf -> Titles -> Length", "= Other -> Titles -> Length", "Other"),
+        ("another entry", playlist, "Append(Added -> Track)", "Append(Added)", "takes `Track<Int>`"),
+        ("too many inputs", agenda, "Agenda -> Slots -> Ascending", "Agenda -> Slots(1) -> Ascending", "Slots"),
+    ] {
+        assert!(laws.contains(old), "{case}");
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_typed");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("main.can");
+        std::fs::write(&path, laws.replacen(old, new, 1)).unwrap();
+        let loaded = canon::loader::load_module(&path).unwrap();
+        let errors = canon::checker::check_semantics(&loaded);
+        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
+        let line = laws.lines().position(|l| l.contains(old)).unwrap() as u32 + 1;
+        assert!(error.message().contains(reason), "{case}: {}", error.message());
+        assert_eq!(error.span().file, canon::loader::file_id_of(&path), "{case}");
+        assert!(error.span().line.abs_diff(line) < 12, "{case}: line {}", error.span().line);
     }
 }
 

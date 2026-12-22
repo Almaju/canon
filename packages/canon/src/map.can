@@ -55,7 +55,7 @@ Map -> Insert(Insert) -> Entries
     = Map
         -> Entries
         -> Filter((Entry) => Bool { Entry.Key -> Lt(Insert.Key) })
-        -> Append(Insert)
+        -> Append(Insert.Key -> Entry(Insert.Value))
         -> Joined(Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Gt(Insert.Key) }))
 Map -> Keys -> Ascending = True()
 Map -> Keys -> Distinct = True()

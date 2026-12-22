@@ -229,7 +229,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
                 }
                 type_schemas.insert(td.name.name.clone(), td.clone());
             }
-            Item::Function(f) if !f.generic_params.is_empty() => {
+            Item::Function(f) if !f.generic_params.is_empty() && !f.is_law() => {
                 // The call-site spelling a family is reached by — the
                 // receiver's type name for a `Self`-normalized
                 // constructor — shared with ordering and dead-code.
@@ -431,6 +431,15 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
             }
             Item::Function(f) if f.generic_params.is_empty() => {
                 ex.rewrite_function(f, &empty_binding);
+            }
+            // A law stands for every type: it is read at some.
+            Item::Function(f) if f.is_law() => {
+                let bounds = std::mem::take(&mut f.generic_params);
+                let types = bounds.iter().map(|p| {
+                    let at = p.bound.clone().expect("a law names its types");
+                    (p.name.name.clone(), at)
+                });
+                ex.rewrite_function(f, &types.collect());
             }
             _ => {}
         }
@@ -1159,18 +1168,34 @@ impl Expander {
         None
     }
 
-    fn check_bounds(&mut self, head: &str, args: &[TypeExpr]) {
-        // A name can be both a type schema and a constructor family
-        // (`Shown<T> = String` plus `<T: Ord>(…) => Shown<T>`), and the
-        // bound may be written on either. Check every parameter list
-        // declared under this name, not the first one found.
+    /// The bounds of the type `head` and of the family building it: a
+    /// name can be both (`Shown<T> = String` plus `<T: Ord>(…) =>
+    /// Shown<T>`), and the bound may be written on either.
+    fn check_type_bounds(&mut self, head: &str, args: &[TypeExpr]) {
         let mut param_lists: Vec<Vec<crate::ast::GenericParam>> = Vec::new();
         if let Some(td) = self.type_schemas.get(head) {
             param_lists.push(td.generic_params.clone());
         }
         if let Some(members) = self.func_schemas.get(head) {
-            param_lists.extend(members.iter().map(|f| f.generic_params.clone()));
+            // A member speaks of the arguments its result writes: the
+            // `K: Ord` of `(Key<K> * Map<K, V>) => Option<Value<V>>` is
+            // no bound on `Value`.
+            param_lists.extend(members.iter().filter_map(|f| {
+                let TypeExpr::Named { generics, .. } = constructed(&f.return_ty)? else {
+                    return None;
+                };
+                let written = |g: &TypeExpr| {
+                    let params = f.generic_params.iter();
+                    let mut params = params.filter(|p| Some(&p.name.name[..]) == g.simple_name());
+                    params.next().cloned()
+                };
+                generics.iter().map(written).collect::<Option<Vec<_>>>()
+            }));
         }
+        self.check_bounds(&param_lists, args);
+    }
+
+    fn check_bounds(&mut self, param_lists: &[Vec<crate::ast::GenericParam>], args: &[TypeExpr]) {
         for (param, arg) in param_lists.iter().flatten().zip(
             param_lists
                 .iter()
@@ -1184,27 +1209,26 @@ impl Expander {
             };
             // A newtype inherits its base's operations, bounds included:
             // `Entity = Int` is `Ord` because `Int` is.
-            let mut cur = arg_name.as_str();
+            let mut base = arg.clone();
             let mut satisfied = false;
             for _ in 0..=self.aliases.len() {
-                if self
-                    .constraint_impls
-                    .contains(&(bound.clone(), cur.to_string()))
-                {
+                let named = match &base {
+                    TypeExpr::Named { name, .. } => name.clone(),
+                    _ => break,
+                };
+                if self.constraint_impls.contains(&(bound.clone(), named)) {
                     satisfied = true;
                     break;
                 }
-                match self.aliases.get(cur) {
-                    Some(TypeExpr::Named { name, generics, .. }) if generics.is_empty() => {
-                        cur = name
-                    }
-                    _ => break,
+                match self.unalias(&base) {
+                    Some(next) => base = next,
+                    None => break,
                 }
             }
             let reason = if !satisfied {
                 format!("no `{bound}` constructor accepts a `{arg_name}`")
             } else if bound == "Ord" && !self.orders.is_empty() {
-                let Some(reason) = self.order_failure(cur) else {
+                let Some(reason) = head_of(&base).and_then(|b| self.order_failure(b)) else {
                     continue;
                 };
                 reason.to_string()
@@ -1230,7 +1254,7 @@ impl Expander {
 
     fn instantiate(&mut self, head: &str, args: &[TypeExpr]) {
         let mangled = mangle(head, args);
-        self.check_bounds(head, args);
+        self.check_type_bounds(head, args);
         if let Some(schema) = self.type_schemas.get(head).cloned() {
             if schema.generic_params.len() != args.len() {
                 self.arity_error(
@@ -1282,7 +1306,7 @@ impl Expander {
 
     fn instantiate_member(&mut self, surface: &str, index: usize, args: &[TypeExpr]) {
         let schema = self.func_schemas[surface][index].clone();
-        self.check_bounds(surface, args);
+        self.check_bounds(std::slice::from_ref(&schema.generic_params), args);
         if let Some(alias) = self.member_alias(&schema, args) {
             let binding = make_binding(&schema.generic_params, args);
             let mut copy = schema.clone();
@@ -2379,7 +2403,17 @@ fn substitute(ty: &TypeExpr, binding: &HashMap<String, TypeExpr>) -> TypeExpr {
             count: *count,
             span: *span,
         },
-        other => other.clone(),
+        TypeExpr::Function {
+            generic_params,
+            params,
+            return_ty,
+            span,
+        } => TypeExpr::Function {
+            generic_params: generic_params.clone(),
+            params: params.iter().map(|p| substitute(p, binding)).collect(),
+            return_ty: Box::new(substitute(return_ty, binding)),
+            span: *span,
+        },
     }
 }
 

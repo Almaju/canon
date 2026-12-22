@@ -242,7 +242,12 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let mut errors = loaded.expand_errors.clone();
-    let entry = check_entry(&loaded.module, loaded.entry_items_start, loaded.library);
+    let mut stated = std::borrow::Cow::Borrowed(&loaded.module);
+    if !loaded.laws.is_empty() {
+        let laws = loaded.laws.iter().cloned().map(Item::Function);
+        stated.to_mut().items.extend(laws);
+    }
+    let entry = check_entry(&stated, loaded.entry_items_start, loaded.library);
     // A type argument failing a bound (`Sort` of a `Person` without
     // `Ord`) is reported at the program's call; what it then breaks
     // inside the bundled schemas says nothing more.
@@ -260,6 +265,19 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .into_iter()
             .filter(|e| !unsatisfied || local.contains(&e.span().file)),
     );
+    // A law is checked over several choices of its types.
+    let mut seen = HashSet::new();
+    let laws: HashSet<u32> = loaded.laws.iter().map(|law| law.span.file).collect();
+    errors.retain(|e| {
+        let at = (e.span().start, e.span().file);
+        !laws.contains(&at.1) || seen.insert(at)
+    });
+    if let Some(refusal) = &loaded.refusal {
+        errors.retain(|e| laws.contains(&e.span().file));
+        if errors.is_empty() {
+            errors.push(refusal.clone());
+        }
+    }
     errors
 }
 
@@ -2534,9 +2552,15 @@ fn check_function(
         return;
     }
 
+    let scope = ExprScope::from_function(func, symbols);
+    if func.is_law() {
+        for side in &func.body.exprs {
+            check_expr(side, &scope, symbols, errors);
+        }
+        return;
+    }
     check_unconditional_self_call(func, symbols, errors);
     check_self_call_on_own_input(func, symbols, errors);
-    let scope = ExprScope::from_function(func, symbols);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
     for e in &func.body.exprs {

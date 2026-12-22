@@ -1,0 +1,10 @@
+Contained<T> = T
+
+Contains = Bool
+
+<T>(Contained<T> * List<T>) => Contains {
+    List -> Filter((T) => Bool { T -> Eq(Contained) }) -> Length -> (
+        * 0 { False() }
+        * Int { True() }
+    )
+}
