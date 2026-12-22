@@ -17,7 +17,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, TypeExpr};
+use crate::ast::{
+    substitute_type_params, Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, TypeDef, TypeExpr,
+};
 
 /// One derived reader or writer: the index of the type's declaration
 /// among `items`, and the Canon source of its constructors.
@@ -806,7 +808,8 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
 /// its parts compared in turn (`Point.1.X -> Eq(Point.2.X)`), a union's
 /// payloads through `Option` (`Circle -> Some -> Eq(Shape.2 -> (…))`).
 /// One per type a function the program wrote compares, and per type
-/// such a shape reaches. A part with no `Eq` (a function, a `Map`)
+/// such a shape reaches. A part of a generic newtype (`Key<Int>`)
+/// compares as what it wraps. A part with no `Eq` (a function, a `Map`)
 /// leaves its type, and the types holding it, underived.
 pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Derived> {
     let defs: HashMap<&str, (usize, &TypeExpr)> = items
@@ -815,6 +818,17 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         .filter_map(|(i, item)| match item {
             Item::TypeDef(td) if td.generic_params.is_empty() => {
                 Some((td.name.name.as_str(), (i, &td.body)))
+            }
+            _ => None,
+        })
+        .collect();
+    let newtypes: HashMap<&str, &TypeDef> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td)
+                if !td.generic_params.is_empty() && matches!(td.body, TypeExpr::Named { .. }) =>
+            {
+                Some((td.name.name.as_str(), td))
             }
             _ => None,
         })
@@ -858,19 +872,30 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
     fn compared<'a>(
         ty: &TypeExpr,
         defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
+        newtypes: &HashMap<&str, &TypeDef>,
     ) -> Option<Option<&'a str>> {
         let TypeExpr::Named { name, generics, .. } = ty else {
             return None;
         };
         match (name.as_str(), generics.as_slice()) {
-            ("List" | "Option", [inner]) => compared(inner, defs),
-            (_, []) => by_name(name, defs),
-            _ => None,
+            ("List" | "Option", [inner]) => compared(inner, defs, newtypes),
+            (_, []) => by_name(name, defs, newtypes),
+            (_, arguments) => {
+                let newtype = newtypes.get(name.as_str())?;
+                let parameters = newtype.generic_params.iter().map(|g| g.name.name.clone());
+                let binding = parameters.zip(arguments.iter().cloned()).collect();
+                compared(
+                    &substitute_type_params(&newtype.body, &binding),
+                    defs,
+                    newtypes,
+                )
+            }
         }
     }
     fn by_name<'a>(
         name: &str,
         defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
+        newtypes: &HashMap<&str, &TypeDef>,
     ) -> Option<Option<&'a str>> {
         if matches!(name, "Bool" | "Float" | "Int" | "String" | "Unit") {
             return Some(None);
@@ -878,7 +903,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         match defs.get_key_value(name)? {
             (shape, (_, TypeExpr::Union { .. } | TypeExpr::Product { .. })) => Some(Some(*shape)),
             (_, (_, body @ TypeExpr::Named { .. })) if body.simple_name() != Some(name) => {
-                compared(body, defs)
+                compared(body, defs, newtypes)
             }
             _ => None,
         }
@@ -889,6 +914,12 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             _ => None,
         }
     };
+    fn head(t: &TypeExpr) -> Option<&String> {
+        match t {
+            TypeExpr::Named { name, .. } => Some(name),
+            _ => None,
+        }
+    }
     let payload_less = |v: &str| match defs.get(v).map(|(_, b)| *b) {
         None => true,
         Some(b) => b.simple_name() == Some("Unit"),
@@ -897,7 +928,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
     let mut queue: Vec<&str> = targets
         .compared
         .iter()
-        .filter_map(|t| by_name(t, &defs).flatten())
+        .filter_map(|t| by_name(t, &defs, &newtypes).flatten())
         .collect();
     while let Some(name) = queue.pop() {
         if declared.contains(name) || derived.contains_key(name) {
@@ -912,8 +943,20 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             TypeExpr::Product { fields, .. } => fields
                 .iter()
                 .map(|f| {
-                    reach(compared(f, &defs))?;
-                    named(f)
+                    reach(compared(f, &defs, &newtypes))?;
+                    // A field is read by its name, which two applications
+                    // of one newtype (`Tag<Int> * Tag<String>`) share.
+                    match f {
+                        TypeExpr::Named { name, generics, .. }
+                            if generics.is_empty()
+                                || newtypes.contains_key(name.as_str())
+                                    && fields.iter().filter(|g| head(g) == Some(name)).count()
+                                        == 1 =>
+                        {
+                            Some(name.as_str())
+                        }
+                        _ => None,
+                    }
                 })
                 .collect::<Option<Vec<&str>>>()
                 .map(|fields| {
@@ -946,7 +989,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                                     .collect::<String>();
                                 return Some(format!("* {v} {{ {name}.2 -> (\n{arms}) }}\n"));
                             }
-                            reach(by_name(v, &defs))?;
+                            reach(by_name(v, &defs, &newtypes))?;
                             let arms = vs
                                 .iter()
                                 .map(|o| match (o == v, payload_less(o)) {

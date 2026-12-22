@@ -401,6 +401,13 @@ impl<'m> WasmGen<'m> {
             }
             "Length" => Some("Int".to_string()),
             "ByteAt" => Some("Option".to_string()),
+            "Joined"
+                if self
+                    .infer_ctor_arg_type_name(receiver)
+                    .is_some_and(|r| self.collect_alias_chain(&r).iter().any(|t| t == "List")) =>
+            {
+                Some("List".to_string())
+            }
             "Joined" | "Substring" => Some("String".to_string()),
             // List transforms preserve list-ness; a fold yields its
             // accumulator, the lambda's declared return type.
