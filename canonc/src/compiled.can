@@ -257,6 +257,12 @@ Catalog * Gathered * Inputs * Items * Named * Strict => Accepts {
                         * False {
                             Named -> (
                                 * "Int" { Items -> Rooted(Catalog * Type.Named) -> Eq("Int") }
+                                * "List" {
+                                    Items
+                                        -> Rooted(Catalog * Type.Named)
+                                        -> Stem
+                                        -> Eq("List")
+                                }
                                 * "String" { Items -> Rooted(Catalog * Type.Named) -> Eq("String") }
                                 * String {
                                     Items -> Reaches(Catalog * Named * Type.Named -> Sought)
