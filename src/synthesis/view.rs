@@ -50,8 +50,8 @@ use Val::*;
 
 /// The first entry of a block and what follows it, the last entry and
 /// what precedes it. The rest may be empty.
-pub(super) const FRONT: usize = 1 << 62;
-pub(super) const BACK: usize = 1 << 61;
+pub(super) const FRONT: usize = 1 << (usize::BITS - 2);
+pub(super) const BACK: usize = 1 << (usize::BITS - 3);
 
 pub(super) fn plain(id: usize) -> usize {
     id & !(FRONT | BACK)
