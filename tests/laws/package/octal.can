@@ -1,0 +1,61 @@
+Bit = Byte
+
+Bits = String
+
+Octal = String
+
+OctalDigit = Byte
+
+OctalDigits = String
+
+Offset = Int
+
+OffsetValue = Int
+
+Shift = Int
+
+Int => Option<Bit>
+
+Shift => Bits
+
+String => Option<Bits>
+
+Offset => Octal
+
+String => Option<Octal>
+
+Int => Option<OctalDigit>
+
+String => Option<OctalDigits>
+
+Octal => Offset
+
+OctalDigits => OffsetValue
+
+Bits => Shift
+
+Bit -> Ge(48) = True()
+Bit -> Le(49) = True()
+Bits("") = Some("")
+Bits(`{Bits}{Bit}`) = Some(`{Bits}{Bit}`)
+Octal(`-0o{OctalDigits}`) = Some(`-0o{OctalDigits}`)
+Octal(`0o{OctalDigits}`) = Some(`0o{OctalDigits}`)
+OctalDigit -> Ge(48) = True()
+OctalDigit -> Le(55) = True()
+OctalDigits(`{OctalDigits}{OctalDigit}`) = Some(`{OctalDigits}{OctalDigit}`)
+OctalDigits(`{OctalDigit}`) = Some(`{OctalDigit}`)
+Offset -> Octal -> Offset = Offset
+Offset(`-0o{OctalDigits}`) = 0 -> Difference(OctalDigits -> OffsetValue)
+Offset(`0o{OctalDigits}`) = OctalDigits -> OffsetValue
+OffsetValue(`{OctalDigits}{OctalDigit}`) = OctalDigits
+    -> OffsetValue
+    -> Product(8)
+    -> Sum(OctalDigit -> Difference(48))
+OffsetValue(`{OctalDigit}`) = OctalDigit -> Difference(48)
+Shift -> Bits -> Shift = Shift
+Shift -> Ge(0) = True()
+Shift("") = 0
+Shift(`{Bits}{Bit}`) = Bits
+    -> Shift
+    -> Product(2)
+    -> Sum(Bit -> Difference(48))

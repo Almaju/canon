@@ -6,7 +6,7 @@ DecimalDenominator = Limbs
 
 DecimalDrop = Unit
 
-DecimalEmit = DecimalDigit
+DecimalEmit = String
 
 DecimalEmitted = DecimalCount * DecimalText
 
@@ -30,7 +30,7 @@ DecimalPrepared = DecimalState
 
 DecimalReaching = LimbsBelow
 
-DecimalRounded = DecimalDigit
+DecimalRounded = String
 
 DecimalState = DecimalDenominator
   * DecimalEven
@@ -119,7 +119,7 @@ DecimalEmitted -> DecimalGenerate(DecimalGenerate)
                 * False {
                     DecimalEmitted
                         -> DecimalEmit(
-                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> DecimalDigit
+                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String
                         )
                         -> DecimalGenerate(
                             DecimalGenerate.DecimalStep
@@ -133,7 +133,7 @@ DecimalEmitted -> DecimalGenerate(DecimalGenerate)
                         -> DecimalEmit(
                             DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit
                                 -> Sum(1)
-                                -> DecimalDigit
+                                -> String
                         )
                 }
             )
@@ -143,7 +143,7 @@ DecimalEmitted -> DecimalGenerate(DecimalGenerate)
                 * False {
                     DecimalEmitted
                         -> DecimalEmit(
-                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> DecimalDigit
+                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String
                         )
                 }
                 * True {
@@ -280,8 +280,8 @@ DecimalStep -> DecimalRounded
     = DecimalStep.LimbsDivided.LimbsLeftover
         -> LimbsShift(1)
         -> LimbsBelow(DecimalStep.DecimalState.DecimalDenominator) -> (
-        * False => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> Sum(1) -> DecimalDigit }
-        * True => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> DecimalDigit }
+        * False => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> Sum(1) -> String }
+        * True => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> String }
     )
 DecimalStep -> DecimalWithin
     = DecimalStep.DecimalState.DecimalEven -> (

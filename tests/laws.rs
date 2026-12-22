@@ -264,7 +264,7 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n", "")
         );
     }
 }
@@ -280,6 +280,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let sort = include_str!("../packages/canon/src/sort.can");
     let heading = include_str!("laws/package/heading.can");
     let columns = include_str!("laws/package/columns.can");
+    let octal = include_str!("laws/package/octal.can");
     let root = include_str!("laws/package/root.can");
     let version = include_str!("laws/package/version.can");
     // The law that starts so, replaced. A long one is broken over lines.
@@ -336,6 +337,10 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("which root", root.replace("Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()\n", ""), "no law says which"),
         ("no end", root.replace("Root -> Le(Area) = True()\n", ""), "have to bound it"),
         ("another root", root.replace("Root -> Product(Root) -> Le(Area) -> Not", "Root -> Product(3) -> Le(Area) -> Not"), "is not what Root obeys"),
+        // A number that cannot be written as it is read.
+        ("another base", octal.replace("Product(8)", "Product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
+        ("no negative", octal.replace("Shift -> Ge(0) = True()\n", ""), "no text is read as a negative Shift"),
+        ("no last digit", octal.replace("Shift(\"\") = 0\n", "Shift(\"\") = 1\n"), "is not read digit by digit"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

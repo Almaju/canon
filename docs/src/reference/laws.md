@@ -82,6 +82,21 @@ Version -> String -> Version = Some(Version)
 It accepts what some `Version` writes and nothing else, so `01.2.3` is
 `None()`. A writer that gives two values the same text is refused.
 
+The other way round, a number is written from how it is read, digit by
+digit:
+
+```
+Digits(`{IntDigit}`) = IntDigit -> Difference(48)
+Digits(`{IntDigits}{IntDigit}`) = IntDigits -> Digits -> Product(10) -> Sum(IntDigit -> Difference(48))
+Int(`{IntDigits}`) = Ok(IntDigits -> Digits)
+Int(`-{IntDigits}`) = Ok(0 -> Difference(IntDigits -> Digits))
+Int -> String -> Int = Ok(Int)
+```
+
+The last law is all that `int.can` says of `Int -> String`. The base, the
+digits and the sign come from the others. `7` and `007` are read alike,
+and the shorter is written.
+
 ## The image of the parts
 
 A function over a text or a list may be known by what it gives for one
@@ -153,8 +168,8 @@ refused. This is a definition: the compiler has nothing to find.
 
 ## What is found and what is written
 
-The prelude has 200 constructors of its own and none has a body. The
-bodies of 83 are found from laws of the kinds above. The other 117 are
+The prelude has 198 constructors of its own and none has a body. The
+bodies of 84 are found from laws of the kinds above. The other 114 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
 `Eq` or a call to the host. Others still spell out an algorithm: the
 shortest decimal of a `Float`, gathering the pieces of a split, UTF-8.

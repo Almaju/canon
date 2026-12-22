@@ -1,4 +1,4 @@
-Area * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Percent * Root * Slug * Tags * Version <- slug
+Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Offset * Percent * Root * Shift * Slug * Tags * Version <- slug
 
 Measured = String
 
@@ -140,8 +140,22 @@ Stdout => Run {
     Cells("[1,2]")
         -> Shown
         -> Print(Stdout)
-    Cells("(")
-        -> Shown
+    Cells("(") -> Shown
+    Offset(8)
+        -> Octal
+        -> Print(Stdout)
+    Offset(0)
+        -> Octal
+        -> Print(Stdout)
+    0
+        -> Difference(9223372036854775807)
+        -> Difference(1)
+        -> Offset
+        -> Octal
+        -> Print(Stdout)
+    `[{Shift(0) -> Bits}]` -> Print(Stdout)
+    Shift(10)
+        -> Bits
         -> Print(Stdout)
     Ok()
 }

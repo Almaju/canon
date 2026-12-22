@@ -614,6 +614,14 @@ impl Laws {
         out.extend(self.shaped(&mut used, &mut done)?);
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
+                if let Some(found) = self.written(op, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
+            }
+        }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
                 if let Some(found) = self.extreme(op, &mut used)? {
                     out.push(found);
                     done[i] = true;
@@ -1290,6 +1298,13 @@ impl Laws {
                 "String => Result<{case}, {case}Refused> {{\n    Whole = {}\n    Failure = \"\"\n}}",
                 shapes.sequence(&text)?.join(" ")
             ));
+            // What another constructor gives is a plain number or text here.
+            let other = matches!(&value, Expr::MethodCall { method, .. } if self.types.contains_key(&method.name));
+            let said = match (&self.root(&op.output)[..], emit(&value)) {
+                ("Int", said) if other => format!("{said} -> Sum(0)"),
+                ("String", said) if other => format!("`{{{said}}}`"),
+                (_, said) => said,
+            };
             heads += &format!(
                 "{case}Value = {}\n\n{} => {case}Value {{ {} }}\n\n",
                 op.output,
@@ -1297,7 +1312,7 @@ impl Laws {
                     [] => "Unit".into(),
                     all => all.join(" * "),
                 },
-                emit(&value)
+                said
             );
             let call = match &given[..] {
                 [one] => format!("{one} -> {case}Value -> {case}Read"),
@@ -1425,6 +1440,181 @@ String => {name}Start {{ {begin} }}
             op.head,
             from + 1
         ))
+    }
+
+    // `Int -> Text -> Read = Int`: the text that is read back as a number.
+    // If one more digit is read as `n * base + digit`, the digit is what is
+    // left of the number divided by the base, and `n` the quotient. Going
+    // by negative numbers reaches the least Int too.
+    fn written(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let [input] = &op.inputs[..] else {
+            return Ok(None);
+        };
+        let (name, head) = (&op.name, &op.head);
+        if self.root(input) != "Int" || op.output != *name || self.root(name) != "String" {
+            return Ok(None);
+        }
+        let number = Name(input.clone());
+        let text = Call(name.clone(), vec![number.clone()]);
+        let back = |(l, r): &(Term, Term)| {
+            let Call(read, args) = l else { return None };
+            let read = |o: &&Operation| o.name == *read && o.inputs[..] == [name.clone()];
+            let same = match r {
+                Call(some, all) if some == "Ok" || some == "Some" => all[..] == [number.clone()],
+                r => *r == number,
+            };
+            let reader = self.ops.iter().find(read);
+            reader.filter(|_| same && args[..] == [text.clone()])
+        };
+        let mut found = self.laws.iter().enumerate();
+        let Some((law, reader)) = found.find_map(|(i, l)| Some((i, back(l)?))) else {
+            return Ok(None);
+        };
+        used[law] = true;
+        let below = |sign: i64| match sign {
+            1 => format!("0 -> Difference({input})"),
+            _ => input.clone(),
+        };
+        let spell = |sign| format!("{} -> {name}Negative -> {name}Spelled", below(sign));
+        let rows = self.rows(reader)?;
+        let (mut plus, mut minus, mut digits) = (None, None, reader);
+        if self.last(reader, &rows).is_some() {
+            plus = Some(match &name[..] {
+                "String" => spell(1),
+                _ => format!("`{{{}}}`", spell(1)),
+            });
+        } else {
+            for (shape, value) in &rows {
+                let wrong = || format!("{head}: cannot write {} back", spelt(shape));
+                let (value, sign) = match value {
+                    Call(minus, all)
+                        if minus == "Difference" && all.len() == 2 && all[0] == Number(0) =>
+                    {
+                        (&all[1], -1)
+                    }
+                    value => (value, 1),
+                };
+                let Call(of, _) = value else {
+                    return Err(wrong());
+                };
+                let mut text = String::new();
+                for piece in shape {
+                    text += &match piece {
+                        Shape::Hole(ty, None)
+                            if *value == Call(of.clone(), vec![Name(ty.clone())]) =>
+                        {
+                            let of = |o: &&Operation| o.name == *of && o.inputs[..] == [ty.clone()];
+                            digits = self.ops.iter().find(of).ok_or_else(wrong)?;
+                            format!("{{{}}}", spell(sign))
+                        }
+                        Shape::Byte(b @ b' '..=b'~') if !b"{}`\\".contains(b) => {
+                            (*b as char).to_string()
+                        }
+                        _ => return Err(wrong()),
+                    };
+                }
+                let side = if sign == 1 { &mut plus } else { &mut minus };
+                if side.replace(format!("`{text}`")).is_some() {
+                    return Err(format!("{head}: a number is read from two texts"));
+                }
+            }
+        }
+        let rows = self.rows(digits)?;
+        let wrong = || format!("{head}: {} is not read digit by digit", digits.inputs[0]);
+        let (digit, value) = self.last(digits, &rows).ok_or_else(wrong)?;
+        // The value of the last digit, and the base before it.
+        let worth = |t: &Term| match t {
+            Call(minus, all) if minus == "Difference" => match &all[..] {
+                [Name(of), Number(zero)] if of == digit => Some(*zero),
+                _ => None,
+            },
+            _ => None,
+        };
+        let before = Call(digits.name.clone(), vec![Name(digits.inputs[0].clone())]);
+        let pair = |t: &Term, op: &str| match t {
+            Call(of, all) if of == op && all.len() == 2 => Some((all[0].clone(), all[1].clone())),
+            _ => None,
+        };
+        let (more, one) = pair(value, "Sum").ok_or_else(wrong)?;
+        let (more, base) = pair(&more, "Product").ok_or_else(wrong)?;
+        let (Some(zero), Number(base), true) = (worth(&one), base, more == before) else {
+            return Err(wrong());
+        };
+        let bytes = self.ops.iter().find(|o| o.name == digit);
+        let bytes = bytes.and_then(|o| self.bytes(o)).ok_or_else(wrong)?;
+        let all = (0..base).map(|d| u8::try_from(zero + d).unwrap_or(0));
+        if base < 2 || !bytes.is_ascii() || !all.eq(bytes) {
+            return Err(format!(
+                "{head}: in base {base} a {digit} has to be worth 0 to {}",
+                base - 1
+            ));
+        }
+        // What the shortest text is worth.
+        let mut none = None;
+        for (shape, value) in &rows {
+            match &shape[..] {
+                [] if *value == Number(0) => none = Some("\"\"".to_string()),
+                [Shape::Hole(d, None)] if d == digit && worth(value) == Some(zero) => {
+                    none = none.or(Some(format!("{name}Negative -> {name}Last")));
+                }
+                [_, _] => {}
+                _ => return Err(wrong()),
+            }
+        }
+        let none = none.ok_or_else(wrong)?;
+        let sure = self.laws.iter().position(|(l, r)| {
+            *l == Call("Ge".into(), vec![number.clone(), Number(0)])
+                && *r == Call("True".into(), vec![])
+        });
+        let body = match (plus, minus, sure) {
+            (Some(plus), _, Some(law)) => {
+                used[law] = true;
+                plus
+            }
+            (Some(plus), Some(minus), None) => {
+                format!("{input} -> Lt(0) -> (\n* False {{ {plus} }}\n* True {{ {minus} }}\n)")
+            }
+            _ => return Err(format!("{head}: no text is read as a negative {input}")),
+        };
+        // Without a digit for zero the empty text is written.
+        let rest = match &none[..] {
+            "\"\"" => String::new(),
+            _ => format!(" -> Quotient({base})"),
+        };
+        Ok(Some(format!(
+            "{name}Last = String\n\n{name}Negative = Int\n\n{name}Spelled = String\n\n\
+             {name}Negative => {name}Last {{ {zero} -> Difference({name}Negative -> Remainder({base})) -> Byte -> String }}\n\n\
+             {name}Negative => {name}Spelled {{ {name}Negative{rest} -> Eq(0) -> (\n* False {{ {name}Negative -> Quotient({base}) -> {name}Negative -> {name}Spelled -> Joined({name}Negative -> {name}Last) }}\n* True {{ {none} }}\n) }}\n\n\
+             {head} {{ {body} }}"
+        )))
+    }
+
+    // The digit that a text ends with, and what the text is worth.
+    fn last<'a>(
+        &self,
+        op: &Operation,
+        rows: &'a [(Vec<Shape>, Term)],
+    ) -> Option<(&'a str, &'a Term)> {
+        rows.iter().find_map(|(shape, value)| match &shape[..] {
+            [Shape::Hole(text, None), Shape::Hole(digit, None)] if *text == op.inputs[0] => {
+                Some((&digit[..], value))
+            }
+            _ => None,
+        })
+    }
+
+    // What a constructor gives for each shape of a text.
+    fn rows(&self, op: &Operation) -> Result<Vec<(Vec<Shape>, Term)>, String> {
+        let mut out = Vec::new();
+        for (l, r) in &self.raw {
+            if let Some(text) = shape(l, &op.name) {
+                let value = op.wrapped().map_or(Some(r), |some| argument(r, some));
+                if let Some(value) = value {
+                    out.push((pieces(text, &op.head)?, Term::new(value)?));
+                }
+            }
+        }
+        Ok(out)
     }
 
     // The bytes that pass every test of a type.

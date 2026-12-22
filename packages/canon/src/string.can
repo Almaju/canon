@@ -1,24 +1,14 @@
-DecimalDigit = String
-
-Decimals = String
-
 Drained = String
 
 Padded = String
 
 Width = Int
 
-Int => DecimalDigit
-
-Int => Decimals
-
 Int * Width => Padded
 
 (Stream<String>) => String
 
 Float => String
-
-Int => String
 
 Float -> String
     = Float -> Eq(Float) -> (
@@ -45,36 +35,20 @@ Float -> String
             )
         }
     )
-Int -> DecimalDigit = "0123456789" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
-Int -> Decimals
-    = Int -> Quotient(10) -> Eq(0) -> (
-        * False => Decimals {
-            Int
-                -> Quotient(10)
-                -> Decimals
-                -> Joined(0 -> Difference(Int -> Remainder(10)) -> DecimalDigit)
-        }
-        * True => Decimals { 0 -> Difference(Int) -> DecimalDigit }
-    )
 Int -> Padded(Width)
     = Int -> Quotient(10) -> Eq(0) -> (
         * False => Padded {
             Int
                 -> Quotient(10)
                 -> Padded(Width -> Difference(1) -> Width)
-                -> Joined(Int -> Remainder(10) -> DecimalDigit)
+                -> Joined(Int -> Remainder(10) -> String)
         }
         * True => Padded {
             Width -> Lt(2) -> (
                 * False { `0{Int -> Padded(Width -> Difference(1) -> Width)}` }
-                * True { Int -> DecimalDigit }
+                * True { Int -> String }
             )
         }
-    )
-Int -> String
-    = Int -> Lt(0) -> (
-        * False => String { 0 -> Difference(Int) -> Decimals }
-        * True => String { `-{Int -> Decimals}` }
     )
 Stream -> String
     = Stream
