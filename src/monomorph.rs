@@ -637,11 +637,20 @@ impl Expander {
         let Some(head) = head_of(message).map(str::to_string) else {
             return;
         };
+        let answers = |schema: &FunctionDef| {
+            message_of(&Item::Function(schema.clone())).as_deref() == Some(head.as_str())
+        };
         // A declared generic type's instantiation brings its family,
-        // also behind a newtype (`Positions = Map<Int, Int>`).
+        // also behind a newtype (`Positions = Map<Int, Int>`): the
+        // command is there already when that family holds it (`Keys<K> =
+        // List<Key<K>>` leaves `Filter` to `List`).
         let mut ty = self.structured(value);
         for _ in 0..=self.aliases.len() {
-            if head_of(&ty).is_some_and(|v| self.type_schemas.contains_key(v)) {
+            if head_of(&ty)
+                .filter(|v| self.type_schemas.contains_key(*v))
+                .and_then(|v| self.func_schemas.get(v))
+                .is_some_and(|family| family.iter().any(answers))
+            {
                 return;
             }
             match self.unalias(&ty) {
@@ -652,7 +661,7 @@ impl Expander {
         let mut found = None;
         for (surface, members) in &self.func_schemas {
             for (index, schema) in members.iter().enumerate() {
-                if message_of(&Item::Function(schema.clone())).as_deref() != Some(head.as_str()) {
+                if !answers(schema) {
                     continue;
                 }
                 let params: Vec<String> = schema
@@ -1720,7 +1729,8 @@ impl Expander {
         }
         if p_args.is_empty() && params.contains(p_name) {
             return match binding.get(p_name) {
-                Some(bound) => type_expr_canonical(bound) == type_expr_canonical(concrete),
+                Some(bound) => agrees(bound, concrete),
+                None if is_open(concrete) => true,
                 None => {
                     binding.insert(p_name.clone(), concrete.clone());
                     true
@@ -1963,8 +1973,28 @@ impl Expander {
         receiver
             .into_iter()
             .chain(flat)
-            .filter_map(|e| self.static_type(e))
+            .filter_map(|e| self.half_type(e).or_else(|| self.static_type(e)))
             .collect()
+    }
+
+    /// What `None()`, `Ok(x)` or `Err(x)` says of its type: the side it
+    /// does not hold is [`OPEN`], for the value beside it to give.
+    fn half_type(&self, e: &Expr) -> Option<TypeExpr> {
+        let (name, held) = match e {
+            Expr::Constructor { name, args, .. } => (&name.name, args.first()),
+            Expr::MethodCall {
+                receiver, method, ..
+            } => (&method.name, Some(&**receiver)),
+            _ => return None,
+        };
+        let open = || named(OPEN, Vec::new());
+        let held = || held.and_then(|h| self.static_type(h)).unwrap_or_else(open);
+        match name.as_str() {
+            "None" => Some(named("Option", vec![open()])),
+            "Ok" => Some(named("Result", vec![held(), open()])),
+            "Err" => Some(named("Result", vec![open(), held()])),
+            _ => None,
+        }
     }
 
     /// Resolve a call's name. Explicit type arguments are the root
@@ -1975,10 +2005,11 @@ impl Expander {
         &mut self,
         name: &mut String,
         type_args: &mut Vec<TypeExpr>,
-        handed: Vec<TypeExpr>,
+        given: Vec<TypeExpr>,
         binding: &HashMap<String, TypeExpr>,
         span: Span,
     ) {
+        let handed: Vec<TypeExpr> = given.iter().filter(|h| !is_open(h)).cloned().collect();
         if !type_args.is_empty() {
             let written: Vec<String> = type_args.iter().map(type_expr_canonical).collect();
             let head = name.clone();
@@ -2035,7 +2066,7 @@ impl Expander {
                 }
             }
         }
-        if let Some((resolved, result)) = self.infer_member(name, &handed) {
+        if let Some((resolved, result)) = self.infer_member(name, &given) {
             *name = resolved;
             self.call_results
                 .insert((span.file, span.start, span.end), result);
@@ -2281,6 +2312,37 @@ fn complete_arm(written: &mut TypeExpr, variant: &TypeExpr, generic: &dyn Fn(&st
         for (w, v) in w_args.iter_mut().zip(v_args) {
             complete_arm(w, v, generic);
         }
+    }
+}
+
+/// The part of a type a value leaves unsaid, as `None()` does of its
+/// `Option`. No source can spell it.
+const OPEN: &str = "_";
+
+fn is_open(ty: &TypeExpr) -> bool {
+    matches!(ty, TypeExpr::Named { name, generics, .. }
+        if name == OPEN || generics.iter().any(is_open))
+}
+
+/// Whether two types are one, up to what either leaves open.
+fn agrees(a: &TypeExpr, b: &TypeExpr) -> bool {
+    match (a, b) {
+        (TypeExpr::Named { name, .. }, _) | (_, TypeExpr::Named { name, .. }) if name == OPEN => {
+            true
+        }
+        (
+            TypeExpr::Named {
+                name: a,
+                generics: xs,
+                ..
+            },
+            TypeExpr::Named {
+                name: b,
+                generics: ys,
+                ..
+            },
+        ) => a == b && xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| agrees(x, y)),
+        _ => type_expr_canonical(a) == type_expr_canonical(b),
     }
 }
 

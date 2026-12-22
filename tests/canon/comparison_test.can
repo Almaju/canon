@@ -1,0 +1,18 @@
+Entry = Key<Int> * Value<Int>
+
+Key(1)
+    -> Entry(Value(2))
+    -> Eq(Key(1) -> Entry(Value(3))) = False()
+Key(1) -> Entry(Value(2)) = Key(1) -> Entry(Value(2))
+List(1 * 2)
+    -> Reverse
+    -> Joined(List(3 * 4) -> Reverse) = List(2 * 1 * 4 * 3)
+List(1) -> At(4) = None()
+List(Key(1) -> Entry(Value(2))) = List(Key(1) -> Entry(Value(2)))
+Map<Int, Int>()
+    -> Insert(Key(2) * Value(7))
+    -> Insert(Key(3) * Value(7))
+    -> Keys
+    -> Filter((Key<Int>) => Bool { Key -> Lt(3) })
+    -> Length = 1
+Map<Int, Int>() -> Value(1) = None()

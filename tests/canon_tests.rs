@@ -29,44 +29,64 @@ mod common;
 
 use common::*;
 use std::path::Path;
+use std::process::Command;
 
 #[test]
 fn canon_test_files() {
-    run_dir(Path::new("tests/canon"));
+    run_dir(Path::new("tests/canon"), &[]);
 }
 
 /// The prelude's own tests, beside its sources.
 #[test]
 fn prelude_test_files() {
-    run_dir(Path::new("packages/canon/src"));
+    run_dir(Path::new("packages/canon/src"), &[]);
 }
+
+/// `canon test` compiles with `canonc`; the reference must agree.
+#[test]
+fn canon_test_files_on_the_reference() {
+    run_dir(Path::new("tests/canon"), REFERENCE);
+}
+
+#[test]
+fn prelude_test_files_on_the_reference() {
+    run_dir(Path::new("packages/canon/src"), REFERENCE);
+}
+
+const REFERENCE: &[(&str, &str)] = &[("CANON_REFERENCE", "1")];
 
 /// The self-hosted compiler's own tests, beside its sources.
 #[test]
 fn canonc_test_files() {
-    run_dir(Path::new("canonc/src"));
+    run_dir(Path::new("canonc/src"), &[]);
 }
 
-fn run_dir(dir: &Path) {
-    let output = run_canon_subcommand("test", dir, &[]);
+fn run_dir(dir: &Path, envs: &[(&str, &str)]) {
+    let output = Command::new(canon_binary())
+        .arg("test")
+        .arg(dir)
+        .envs(envs.iter().copied())
+        .output()
+        .expect("canon test spawns");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
 
     // `[FAIL]` lines in stdout are the per-test failure signal; a
     // non-zero exit covers those plus compile failures (which print to
     // stderr). Either is a suite failure.
-    let fail_lines: Vec<&str> = output
-        .stdout
+    let fail_lines: Vec<&str> = stdout
         .lines()
         .filter(|line| line.contains("[FAIL]"))
         .collect();
 
-    if output.exit_code != Some(0) || !fail_lines.is_empty() {
+    if !output.status.success() || !fail_lines.is_empty() {
         panic!(
             "`canon test {}` failed: exited with {:?}, {} test(s) reported [FAIL]\nstdout:\n{}\nstderr:\n{}",
             dir.display(),
-            output.exit_code,
+            output.status.code(),
             fail_lines.len(),
-            indent(&output.stdout, "  | "),
-            indent(&output.stderr, "  | "),
+            indent(&stdout, "  | "),
+            indent(&stderr, "  | "),
         );
     }
 }
