@@ -106,9 +106,9 @@ JsonMembers => Fields
 
 HexDigitValue => HexDigit
 
-HexDigit => HexDigitValue
-
 String => Option<HexDigit>
+
+HexDigit => HexDigitValue
 
 JsonHex => HexValue
 
@@ -208,9 +208,21 @@ Float -> Encoded
         * False => Encoded { "null" }
         * True => Encoded { Float -> String }
     )
+HexDigit(`{JsonDigit}`) = Some(`{JsonDigit}`)
+HexDigit(`{JsonHexLower}`) = Some(`{JsonHexLower}`)
+HexDigitValue -> Ge(0) = True()
+HexDigitValue -> HexDigit -> HexDigitValue = HexDigitValue
+HexDigitValue -> Le(15) = True()
+HexDigitValue(`{JsonDigit}`) = JsonDigit -> Difference(48)
+HexDigitValue(`{JsonHexLower}`) = JsonHexLower -> Difference(87)
 HexValue(`{HexDigit}`) = HexDigit -> HexDigitValue
 HexValue(`{JsonHexUpper}`) = JsonHexUpper -> Difference(55)
 Int -> Encoded = Int -> String
+Int -> Spoken
+    = Int -> Ge(55296) -> And(Int -> Le(57343)) -> (
+        * False => Spoken { Int }
+        * True => Spoken { 65533 }
+    )
 Json -> Bool
     = Json -> String -> (
         * "false" => Result<Bool, MalformedJson> { False() -> Ok }
@@ -332,14 +344,3 @@ List() -> SpokenText = ""
 List(JsonCharacter) -> SpokenText = JsonCharacter -> Character
 List.1 -> Joined(List.2) -> SpokenText = List.1 -> SpokenText -> Joined(List.2 -> SpokenText)
 String -> Encoded = `"{String -> EscapedText}"`
-HexDigit(`{JsonDigit}`) = Some(`{JsonDigit}`)
-HexDigit(`{JsonHexLower}`) = Some(`{JsonHexLower}`)
-HexDigitValue(`{JsonDigit}`) = JsonDigit -> Difference(48)
-HexDigitValue(`{JsonHexLower}`) = JsonHexLower -> Difference(87)
-HexDigitValue -> HexDigit -> HexDigitValue = HexDigitValue
-HexDigitValue -> Ge(0) = True()
-HexDigitValue -> Le(15) = True()
-Int -> Spoken = Int -> Ge(55296) -> And(Int -> Le(57343)) -> (
-    * False => Spoken { Int }
-    * True => Spoken { 65533 }
-)
