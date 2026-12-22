@@ -255,6 +255,12 @@ The current emitter has space for four subtrees and uses the two
 existing helper names and a shared overload. The search allows five
 observations per path and supports gaps of one and two.
 
+A separate search test keeps the AVL gap at one and starts with a
+height difference of three, outside the single-edit assumption. Four
+subtrees fail. With five, the same search finds a plan in each
+direction. The test replays both plans over all offsets. These larger
+plans are outside the current emitter and do not run in the prelude.
+
 ### Ordered collections
 
 ```text

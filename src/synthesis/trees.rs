@@ -329,6 +329,25 @@ mod tests {
         }
     }
 
+    // This is outside the single-edit domain of the prelude. Moving
+    // the budget alone should discover a third opening, with no new
+    // probe, comparison or reconstruction rule. Test the search only:
+    // the shipped Canon ABI carries at most four subtrees.
+    #[test]
+    fn an_extra_level_of_imbalance_discovers_a_deeper_plan() {
+        for heights in [vec![3, 0], vec![0, 3]] {
+            let rows = vec![Row {
+                heights: heights.clone(),
+                before: 4,
+            }];
+            let small = Repair { gap: 1, width: 4 };
+            assert!(solve(&small, rows.clone(), 5).is_err());
+            let larger = Repair { gap: 1, width: 5 };
+            let plan = solve(&larger, rows, 5).unwrap();
+            check(&plan, 1, &heights, 4);
+        }
+    }
+
     #[test]
     fn check_every_height_class_in_both_directions() {
         for gap in [1, 2] {
