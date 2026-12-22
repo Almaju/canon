@@ -6,18 +6,25 @@ IntDigits = String
 
 IntDigits => Digits
 
+String => Result<Int, MalformedInt>
+
 Int => Option<IntDigit>
 
 String => Option<IntDigits>
 
-String => Result<Int, MalformedInt>
-
-`-{IntDigits}` -> Int = 0 -> Difference(IntDigits -> Digits) -> Ok
-`{IntDigits}` -> Int = IntDigits -> Digits -> Ok
-`{IntDigits}{IntDigit}` -> Digits = IntDigits -> Digits -> Product(10) -> Sum(IntDigit -> Difference(48))
-`{IntDigits}{IntDigit}` -> IntDigits = `{IntDigits}{IntDigit}` -> Some
-`{IntDigit}` -> Digits = IntDigit -> Difference(48)
-`{IntDigit}` -> IntDigits = `{IntDigit}` -> Some
+Digits(`{IntDigits}{IntDigit}`) = IntDigits
+    -> Digits
+    -> Product(10)
+    -> Sum(IntDigit -> Difference(48))
+Digits(`{IntDigit}`) = IntDigit -> Difference(48)
+Int(`-{IntDigits}`) = 0
+    -> Difference(IntDigits -> Digits)
+    -> Ok
+Int(`{IntDigits}`) = IntDigits
+    -> Digits
+    -> Ok
 IntDigit -> Ge(48) = True()
 IntDigit -> Le(57) = True()
+IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
+IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)
 String -> Int = MalformedInt("not an integer") -> Err

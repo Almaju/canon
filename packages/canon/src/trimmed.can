@@ -6,10 +6,10 @@ String => Option<Blank>
 
 String => Trimmed
 
-" " -> Blank = " " -> Some
-"\n" -> Blank = "\n" -> Some
-"\r" -> Blank = "\r" -> Some
-"\t" -> Blank = "\t" -> Some
+Blank(" ") = Some(" ")
+Blank("\n") = Some("\n")
+Blank("\r") = Some("\r")
+Blank("\t") = Some("\t")
 String -> Trimmed = String
-`{Blank}{String}` -> Trimmed = String -> Trimmed
-`{String}{Blank}` -> Trimmed = String -> Trimmed
+Trimmed(`{Blank}{String}`) = String -> Trimmed
+Trimmed(`{String}{Blank}`) = String -> Trimmed

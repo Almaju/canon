@@ -1045,35 +1045,28 @@ impl Laws {
             if rows.is_empty() || (known.is_none() && !rows.iter().any(holes)) {
                 continue;
             }
-            let mut other = None;
-            for shape in known.into_iter().flatten() {
-                if !rows.iter().any(|row| row.0 == *shape) {
-                    other = others(op, used);
-                    if other.is_none() {
-                        return Err(format!("{}: no law speaks of {}", op.head, spelt(shape)));
-                    }
+            // Every shape of the input has its law, or one says the rest.
+            let other = others(op, used);
+            let missing = known.map(|all| all.iter().find(|s| !rows.iter().any(|r| r.0 == **s)));
+            let strange =
+                |r: &&(Vec<Shape>, Expr, String)| known.is_some_and(|known| !known.contains(&r.0));
+            match (&other, missing, rows.iter().find(strange)) {
+                (Some(_), ..) | (None, Some(None), None) => {}
+                (_, Some(Some(shape)), _) => {
+                    return Err(format!("{}: no law speaks of {}", op.head, spelt(shape)))
                 }
-            }
-            if known.is_none() {
-                other = others(op, used);
-                if other.is_none() {
-                    return Err(format!("{}: no law speaks of any other {input}", op.head));
+                (_, _, Some(row)) => {
+                    return Err(format!("{}: {} is no shape of {input}", op.head, row.2))
                 }
+                _ => return Err(format!("{}: no law speaks of any other {input}", op.head)),
             }
-            for row in &rows {
-                if known.is_some_and(|known| !known.contains(&row.0)) {
-                    return Err(format!("{}: {} is no shape of {input}", op.head, row.2));
-                }
-                any |= row
-                    .0
-                    .iter()
-                    .any(|s| matches!(s, Shape::Hole(n, _) if n == "String"));
-            }
+            let text = |s: &Shape| matches!(s, Shape::Hole(n, _) if n == "String");
+            any |= rows.iter().any(|r| r.0.iter().any(text));
             for (i, (l, _)) in self.raw.iter().enumerate() {
                 used[i] |= shape(l, &op.name).is_some();
             }
             done[at] = true;
-            if known.is_none() {
+            if other.is_some() {
                 // No text may have two of the shapes.
                 let all = rows.iter().map(|r| r.0.clone()).collect();
                 let text = shapes.choice(all)?.join(" ");
@@ -1193,19 +1186,24 @@ impl Laws {
                     text.push(piece.clone());
                     continue;
                 };
-                text.push(Shape::As(format!("[{ty}Read]")));
                 let alias = format!("{case}{ty}{}", number.as_deref().unwrap_or(""));
+                let hole = match number {
+                    Some(n) => format!("{ty}.{n}"),
+                    None => ty.clone(),
+                };
+                let before = emit(&value);
+                put(&mut value, &hole, &alias);
+                if emit(&value) == before {
+                    text.push(Shape::As(format!("{ty}Read")));
+                    continue;
+                }
+                text.push(Shape::As(format!("[{ty}Read]")));
                 heads += &format!("{alias} = {ty}\n\n");
                 let part = format!("{case} -> At({}) -> {name}Part", given.len() + 1);
                 given.push(match self.root(ty) == "Int" {
                     true => format!("{part} -> ByteAt(1) -> {name}PartByte -> {alias}"),
                     false => format!("{part} -> {alias}"),
                 });
-                let hole = match number {
-                    Some(n) => format!("{ty}.{n}"),
-                    None => ty.clone(),
-                };
-                put(&mut value, &hole, &alias);
                 taken.push(alias);
             }
             spec.push(format!("{case}Refused = String"));
@@ -1223,7 +1221,10 @@ impl Laws {
             heads += &format!(
                 "{case}Value = {}\n\n{} => {case}Value {{ {} }}\n\n",
                 op.output,
-                taken.join(" * "),
+                match &taken[..] {
+                    [] => "Unit".into(),
+                    all => all.join(" * "),
+                },
                 emit(&value)
             );
             let call = match &given[..] {
@@ -1231,7 +1232,7 @@ impl Laws {
                 [first, more @ ..] => {
                     format!("{first} -> {case}Value({}) -> {case}Read", more.join(" * "))
                 }
-                [] => unreachable!(),
+                [] => format!("{case}Value() -> {case}Read"),
             };
             // A text of the type that has no other shape has the last one.
             let other = match rest.is_empty() {

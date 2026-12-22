@@ -6,9 +6,9 @@ Scheme = String
 
 Url = String
 
-UrlHostByte = Byte
-
 UrlHost = String
+
+UrlHostByte = Byte
 
 UrlPath = String
 
@@ -16,11 +16,17 @@ UrlScheme = String
 
 UrlTarget = String
 
-Int => Option<UrlHostByte>
+Url => Authority
+
+Url => PathWithQuery
+
+Url => Scheme
 
 String => Result<Url, InvalidUrl>
 
 String => Option<UrlHost>
+
+Int => Option<UrlHostByte>
 
 String => Option<UrlPath>
 
@@ -28,25 +34,21 @@ String => Option<UrlScheme>
 
 UrlPath => UrlTarget
 
-Url => Authority
-
-Url => PathWithQuery
-
-Url => Scheme
-
-"" -> UrlPath = "" -> Some
-"http" -> UrlScheme = "http" -> Some
-"https" -> UrlScheme = "https" -> Some
-`/{String}` -> UrlPath = `/{String}` -> Some
-`{UrlHostByte}` -> UrlHost = `{UrlHostByte}` -> Some
-`{UrlHostByte}{UrlHost}` -> UrlHost = `{UrlHostByte}{UrlHost}` -> Some
-"" -> UrlTarget = "/"
-`/{String}` -> UrlTarget = `/{String}`
-`{UrlScheme}://{UrlHost}{UrlPath}` -> PathWithQuery = UrlPath -> UrlTarget -> PathWithQuery
-`{UrlScheme}://{UrlHost}{UrlPath}` -> Authority = UrlHost -> Authority
-`{UrlScheme}://{UrlHost}{UrlPath}` -> Scheme = UrlScheme -> Scheme
-`{UrlScheme}://{UrlHost}{UrlPath}` -> Url = `{UrlScheme}://{UrlHost}{UrlPath}` -> Ok
+Authority(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlHost -> Authority
+PathWithQuery(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlPath
+    -> UrlTarget
+    -> PathWithQuery
+Scheme(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlScheme -> Scheme
 String -> Url = InvalidUrl(`invalid URL: expected http://host or https://host, got {String}`) -> Err
+Url(`{UrlScheme}://{UrlHost}{UrlPath}`) = Ok(`{UrlScheme}://{UrlHost}{UrlPath}`)
+UrlHost(`{UrlHostByte}`) = Some(`{UrlHostByte}`)
+UrlHost(`{UrlHostByte}{UrlHost}`) = Some(`{UrlHostByte}{UrlHost}`)
 UrlHostByte -> Eq(47) = False()
 UrlHostByte -> Ge(0) = True()
 UrlHostByte -> Le(255) = True()
+UrlPath("") = Some("")
+UrlPath(`/{String}`) = Some(`/{String}`)
+UrlScheme("http") = Some("http")
+UrlScheme("https") = Some("https")
+UrlTarget("") = "/"
+UrlTarget(`/{String}`) = `/{String}`

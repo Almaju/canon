@@ -1,3 +1,7 @@
+Character = String
+
+CharacterList = List<JsonCharacter>
+
 CodePoint = Int
 
 Decoded = String
@@ -8,21 +12,83 @@ Encoded = Json
 
 Field = Json
 
+FieldName = String
+
+FieldValue = String
+
+Fields = List<JsonField>
+
 HexDigit = String
+
+HexValue = Int
 
 Json = String
 
+JsonArray = String
+
+JsonByte = Byte
+
+JsonCharacter = String
+
+JsonCharacters = String
+
+JsonDigit = Byte
+
+JsonDigits = String
+
+JsonEntries = Fields
+
+JsonExponent = String
+
+JsonField = FieldName * FieldValue
+
+JsonFraction = String
+
+JsonHex = String
+
+JsonHexLower = Byte
+
+JsonHexUpper = Byte
+
+JsonItems = String
+
 JsonKey = String
+
+JsonMembers = String
+
+JsonNatural = String
+
+JsonNonzero = Byte
+
+JsonNumber = String
+
+JsonObject = String
+
+JsonSign = String
+
+JsonSpaces = String
+
+JsonString = String
+
+JsonValue = String
+
+JsonValues = List<Json>
 
 Members = String
 
 Number = Int
+
+SpokenText = String
 
 Utf8 = String
 
 Utf8Three = Utf8
 
 Json => Result<Bool, MalformedJson>
+
+JsonCharacter => Character
+
+JsonCharacters => CharacterList
 
 Json => Result<Decoded, MalformedJson>
 
@@ -38,18 +104,92 @@ String => Encoded
 
 Json * String => Result<Field, MalformedJson>
 
+JsonMembers => Fields
+
 Int => HexDigit
+
+JsonHex => HexValue
 
 <T>(List<T>) => Json
 
 String => Result<Json, MalformedJson>
 
+String => Option<JsonArray>
+
+Int => Option<JsonByte>
+
+String => Option<JsonCharacter>
+
+String => Option<JsonCharacters>
+
+Int => Option<JsonDigit>
+
+String => Option<JsonDigits>
+
+String => Option<JsonEntries>
+
+String => Option<JsonExponent>
+
+String => Option<JsonFraction>
+
+String => Option<JsonHex>
+
+Int => Option<JsonHexLower>
+
+Int => Option<JsonHexUpper>
+
+String => Option<JsonItems>
+
+String => Option<JsonMembers>
+
+String => Option<JsonNatural>
+
+Int => Option<JsonNonzero>
+
+String => Option<JsonNumber>
+
+String => Option<JsonObject>
+
+String => Option<JsonSign>
+
+String => Option<JsonSpaces>
+
+String => Option<JsonString>
+
+String => Option<JsonValue>
+
+JsonItems => JsonValues
+
 Json => Result<Number, MalformedJson>
+
+(List<JsonCharacter>) => SpokenText
 
 CodePoint => Utf8
 
 CodePoint => Utf8Three
 
+Character("\\/") = "/"
+Character("\\\"") = "\""
+Character("\\\\") = "\\"
+Character("\\b") = "\u0008"
+Character("\\f") = "\u000C"
+Character("\\n") = "\n"
+Character("\\r") = "\r"
+Character("\\t") = "\t"
+Character(`\\u{JsonHex.1}{JsonHex.2}{JsonHex.3}{JsonHex.4}`) = JsonHex.1
+    -> HexValue
+    -> Product(4096)
+    -> Sum(JsonHex.2 -> HexValue -> Product(256))
+    -> Sum(JsonHex.3 -> HexValue -> Product(16))
+    -> Sum(JsonHex.4 -> HexValue)
+    -> CodePoint
+    -> Utf8
+    -> String
+Character(`{JsonByte}`) = JsonByte
+    -> Byte
+    -> String
+CharacterList("") = List()
+CharacterList(`{JsonCharacter}{JsonCharacters}`) = List(JsonCharacter) -> Joined(JsonCharacters -> CharacterList)
 CodePoint -> Utf8
     = CodePoint -> Lt(128) -> (
         * False => Utf8 {
@@ -83,11 +223,26 @@ CodePoint -> Utf8Three
         -> String
         -> Joined(128 -> Sum(CodePoint -> Quotient(64) -> Remainder(64)) -> Byte -> String)
         -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
+Decoded(`{JsonSpaces.1}"{JsonCharacters}"{JsonSpaces.2}`) = JsonCharacters
+    -> CharacterList
+    -> SpokenText
+    -> Decoded
+    -> Ok
+Elements(`{JsonSpaces.1}[{JsonSpaces.2}]{JsonSpaces.3}`) = List() -> Ok
+Elements(`{JsonSpaces.1}[{JsonSpaces.2}{JsonItems}]{JsonSpaces.3}`) = JsonItems
+    -> JsonValues
+    -> Elements
+    -> Ok
+Fields(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3},{JsonSpaces.4}{JsonMembers}`) = List(JsonString -> FieldName -> JsonField(JsonValue -> FieldValue)) -> Joined(JsonMembers -> Fields)
+Fields(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3}`) = List(JsonString -> FieldName -> JsonField(JsonValue -> FieldValue))
 Float -> Encoded
     = Float -> Difference(Float) -> Eq(0.0) -> (
         * False => Encoded { "null" }
         * True => Encoded { Float -> String }
     )
+HexValue(`{JsonDigit}`) = JsonDigit -> Difference(48)
+HexValue(`{JsonHexLower}`) = JsonHexLower -> Difference(87)
+HexValue(`{JsonHexUpper}`) = JsonHexUpper -> Difference(55)
 Int -> Encoded = Int -> String
 Int -> HexDigit = "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
 Json -> Bool
@@ -98,16 +253,8 @@ Json -> Bool
             MalformedJson(`expected true or false, got {String}`) -> Err
         }
     )
-Json -> Decoded
-    = Json -> String -> QuotedText -> (
-        * None { MalformedJson("expected a string") -> Err }
-        * Some<QuotedText> { QuotedText -> SpokenText -> Decoded -> Ok }
-    )
-Json -> Elements
-    = Json -> String -> ElementTexts -> (
-        * None { MalformedJson("expected an array") -> Err }
-        * Some<ElementTexts> { ElementTexts -> Elements -> Ok }
-    )
+Json -> Decoded = MalformedJson("expected a string") -> Err
+Json -> Elements = MalformedJson("expected an array") -> Err
 Json -> Encoded = Json
 Json -> Field(String)
     = Json -> String -> JsonEntries -> (
@@ -132,6 +279,77 @@ Json -> Number
         }
         * Ok<Int> => Result<Number, MalformedJson> { Int -> Number -> Ok }
     )
+Json(`{JsonSpaces.1}{JsonValue}{JsonSpaces.2}`) = Ok(`{JsonSpaces.1}{JsonValue}{JsonSpaces.2}`)
+JsonArray(`[{JsonSpaces}]`) = Some(`[{JsonSpaces}]`)
+JsonArray(`[{JsonSpaces}{JsonItems}]`) = Some(`[{JsonSpaces}{JsonItems}]`)
+JsonByte -> Eq(34) = False()
+JsonByte -> Eq(92) = False()
+JsonByte -> Ge(32) = True()
+JsonByte -> Le(255) = True()
+JsonCharacter("\\/") = Some("\\/")
+JsonCharacter("\\\"") = Some("\\\"")
+JsonCharacter("\\\\") = Some("\\\\")
+JsonCharacter("\\b") = Some("\\b")
+JsonCharacter("\\f") = Some("\\f")
+JsonCharacter("\\n") = Some("\\n")
+JsonCharacter("\\r") = Some("\\r")
+JsonCharacter("\\t") = Some("\\t")
+JsonCharacter(`\\u{JsonHex.1}{JsonHex.2}{JsonHex.3}{JsonHex.4}`) = Some(`\\u{JsonHex.1}{JsonHex.2}{JsonHex.3}{JsonHex.4}`)
+JsonCharacter(`{JsonByte}`) = Some(`{JsonByte}`)
+JsonCharacters("") = Some("")
+JsonCharacters(`{JsonCharacter}{JsonCharacters}`) = Some(`{JsonCharacter}{JsonCharacters}`)
+JsonDigit -> Ge(48) = True()
+JsonDigit -> Le(57) = True()
+JsonDigits(`{JsonDigit}`) = Some(`{JsonDigit}`)
+JsonDigits(`{JsonDigit}{JsonDigits}`) = Some(`{JsonDigit}{JsonDigits}`)
+JsonEntries(`{JsonSpaces.1}{{{JsonSpaces.2}{JsonMembers}}}{JsonSpaces.3}`) = JsonMembers
+    -> Fields
+    -> JsonEntries
+    -> Some
+JsonEntries(`{JsonSpaces.1}{{{JsonSpaces.2}}}{JsonSpaces.3}`) = List() -> Some
+JsonExponent("") = Some("")
+JsonExponent(`E{JsonSign}{JsonDigits}`) = Some(`E{JsonSign}{JsonDigits}`)
+JsonExponent(`e{JsonSign}{JsonDigits}`) = Some(`e{JsonSign}{JsonDigits}`)
+JsonFraction("") = Some("")
+JsonFraction(`.{JsonDigits}`) = Some(`.{JsonDigits}`)
+JsonHex(`{JsonDigit}`) = Some(`{JsonDigit}`)
+JsonHex(`{JsonHexLower}`) = Some(`{JsonHexLower}`)
+JsonHex(`{JsonHexUpper}`) = Some(`{JsonHexUpper}`)
+JsonHexLower -> Ge(97) = True()
+JsonHexLower -> Le(102) = True()
+JsonHexUpper -> Ge(65) = True()
+JsonHexUpper -> Le(70) = True()
+JsonItems(`{JsonValue}{JsonSpaces.1},{JsonSpaces.2}{JsonItems}`) = Some(`{JsonValue}{JsonSpaces.1},{JsonSpaces.2}{JsonItems}`)
+JsonItems(`{JsonValue}{JsonSpaces}`) = Some(`{JsonValue}{JsonSpaces}`)
+JsonMembers(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3},{JsonSpaces.4}{JsonMembers}`) = Some(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3},{JsonSpaces.4}{JsonMembers}`)
+JsonMembers(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3}`) = Some(`{JsonString}{JsonSpaces.1}:{JsonSpaces.2}{JsonValue}{JsonSpaces.3}`)
+JsonNatural("0") = Some("0")
+JsonNatural(`{JsonNonzero}`) = Some(`{JsonNonzero}`)
+JsonNatural(`{JsonNonzero}{JsonDigits}`) = Some(`{JsonNonzero}{JsonDigits}`)
+JsonNonzero -> Ge(49) = True()
+JsonNonzero -> Le(57) = True()
+JsonNumber(`-{JsonNatural}{JsonFraction}{JsonExponent}`) = Some(`-{JsonNatural}{JsonFraction}{JsonExponent}`)
+JsonNumber(`{JsonNatural}{JsonFraction}{JsonExponent}`) = Some(`{JsonNatural}{JsonFraction}{JsonExponent}`)
+JsonObject(`{{{JsonSpaces}{JsonMembers}}}`) = Some(`{{{JsonSpaces}{JsonMembers}}}`)
+JsonObject(`{{{JsonSpaces}}}`) = Some(`{{{JsonSpaces}}}`)
+JsonSign("") = Some("")
+JsonSign("+") = Some("+")
+JsonSign("-") = Some("-")
+JsonSpaces("") = Some("")
+JsonSpaces(` {JsonSpaces}`) = Some(` {JsonSpaces}`)
+JsonSpaces(`\n{JsonSpaces}`) = Some(`\n{JsonSpaces}`)
+JsonSpaces(`\r{JsonSpaces}`) = Some(`\r{JsonSpaces}`)
+JsonSpaces(`\t{JsonSpaces}`) = Some(`\t{JsonSpaces}`)
+JsonString(`"{JsonCharacters}"`) = Some(`"{JsonCharacters}"`)
+JsonValue("false") = Some("false")
+JsonValue("null") = Some("null")
+JsonValue("true") = Some("true")
+JsonValue(`{JsonArray}`) = Some(`{JsonArray}`)
+JsonValue(`{JsonNumber}`) = Some(`{JsonNumber}`)
+JsonValue(`{JsonObject}`) = Some(`{JsonObject}`)
+JsonValue(`{JsonString}`) = Some(`{JsonString}`)
+JsonValues(`{JsonValue}{JsonSpaces.1},{JsonSpaces.2}{JsonItems}`) = List(JsonValue -> Json) -> Joined(JsonItems -> JsonValues)
+JsonValues(`{JsonValue}{JsonSpaces}`) = List(JsonValue -> Json)
 List -> Json
     = List
         -> Folded(
@@ -145,9 +363,8 @@ List -> Json
         ) -> (
         * Members => Json { `[{Members}]` }
     )
+List() -> SpokenText = ""
+List(JsonCharacter) -> SpokenText = JsonCharacter -> Character
+List.1 -> Joined(List.2) -> SpokenText = List.1 -> SpokenText -> Joined(List.2 -> SpokenText)
 String -> Encoded = `"{String -> EscapedText}"`
-String -> Json
-    = String -> JsonText -> (
-        * None { MalformedJson("not a JSON text") -> Err }
-        * Some<JsonText> { String -> Ok }
-    )
+String -> Json = MalformedJson("not a JSON text") -> Err
