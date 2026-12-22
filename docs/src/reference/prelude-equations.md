@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **248 source constructor declarations**. Overloads
+The prelude has **242 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. The question
 for each of them is who wrote the algorithm.
@@ -40,13 +40,14 @@ for each of them is who wrote the algorithm.
 | --- | --- | --- | --- |
 | 29 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
 | 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Laws hold on classes of inputs by induction, then on real trees |
+| 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
 | 33 | Traversals, scans, cursor sequences, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
-| 151 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
+| 139 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
 | 12 | WASI bindings in `.can` files | The host | Nothing |
 
-So 51 of the 236 constructors in `.eq` files come from a real search.
-In the 151 written by their author, an equation is another notation for
+So 57 of the 230 constructors in `.eq` files come from a real search.
+In the 139 written by their author, an equation is another notation for
 the code. A direct expression is a definition and carries no independent
 proof of its meaning.
 
@@ -292,6 +293,73 @@ combine with `Maximum` and `Sum` only, and an operation takes at most
 one key. The representation, the primitives, the mapping from plans to
 Canon and Wasm lowering remain trusted. The notation is private to
 prelude equations and remains experimental.
+
+## Numbers written as digits
+
+A list can stand for an integer instead of a sequence. The view gives
+the value of a list once.
+
+```text
+Limbs {
+    [] = 0
+    [Int] ++ Limbs = Int + 1073741824 * Limbs
+    Int = 0..1073741823
+    LimbsShift = 0..
+    LimbsTimes = 0..1073741823
+}
+
+Limbs * LimbsMinus => Limbs {
+    F = Limbs - LimbsMinus
+    LimbsMinus = 0..Limbs
+}
+
+Limbs * LimbsPlus => Limbs {
+    F = Limbs + LimbsPlus
+}
+
+Limbs * LimbsShift => Limbs {
+    F = Limbs * 2^LimbsShift
+}
+
+Limbs^2 => LimbsBelow {
+    F = Limbs.1 < Limbs.2
+}
+```
+
+The float printer rests on these operations. No equation mentions a
+carry, a borrow or a recursion.
+
+The solver works on polynomials over the values of the inputs. Opening
+a list replaces its value by a digit plus the base times the rest. The
+part without lists, modulo the base, is the digit of the result. What is
+left over, divided by the base, must be the polynomial of a call on
+shorter lists.
+
+For an addition that polynomial has one more term, the quotient of two
+digits. No operation accepts it. The solver then introduces one with an
+extra input, `LimbsPlusCarry`, and looks for its body in the same way.
+The range of the carry grows until no call leaves it. It is 0 to 1 for
+an addition and -1 to 0 for a subtraction or a comparison, which is the
+borrow. For the shift, the solver also moves 30 bits at a time, because
+the power of two that divides the base is 2^30.
+
+Each step is an identity between polynomials and the induction is on
+the length of a list, so nothing bounds the size of the numbers. The
+range of every intermediate integer is computed and must fit 64 bits.
+The product by an unbounded `LimbsTimes` is refused for that reason. A
+subtraction that does not state `LimbsMinus = 0..Limbs` is refused
+because its result could be negative.
+
+Among the programs found, the solver keeps the one that takes fewer
+steps on small and extreme inputs, unless a smaller program is nearly as
+fast. The same runs check the results. The solver derives the six
+operations in 0.3 seconds.
+
+A test changes the base to 7, 1000 and 2^30, puts the digit of weight
+one at either end and compares both backends with the integers of Rust.
+It also asks for `F = Digits * Times`, which the prelude does not have.
+The solver finds long multiplication from the addition and the product
+by a digit.
 
 ## Decision tables
 

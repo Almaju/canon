@@ -7,6 +7,7 @@ mod finite;
 mod formula;
 mod induct;
 mod lists;
+mod number;
 mod order;
 mod scan;
 mod search;
@@ -88,17 +89,23 @@ fn module(source: &str) -> Result<String, String> {
         let mut specs = Vec::new();
         declarations.retain(|head, (input, output, laws)| {
             let inputs = input.split_once(">(").map_or(*input, |(_, i)| i);
-            let mut inputs = inputs.trim_end_matches(')').split(" * ");
+            let inputs = inputs.trim_end_matches(')').split(" * ");
+            let mut inputs = inputs.map(|s| s.split('^').next().unwrap());
             let mine = laws
                 .iter()
-                .all(|(lhs, _)| *lhs == "F" || lhs.starts_with("F("))
+                .all(|(lhs, rhs)| *lhs == "F" || lhs.starts_with("F(") || rhs.contains(".."))
                 && (about(output) || inputs.any(about));
             if mine {
                 specs.push((*head, *input, *output, std::mem::take(laws)));
             }
             !mine
         });
-        code.extend(view::derive(&types, carrier, &view, &specs)?);
+        let derive = if sum == "List<Int>" {
+            number::derive
+        } else {
+            view::derive
+        };
+        code.extend(derive(&types, carrier, &view, &specs)?);
     }
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);

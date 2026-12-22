@@ -53,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (236, 12));
+    assert_eq!((generated, handwritten), (230, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -936,6 +936,133 @@ Stdout => Run {
 
 // Check the actual Wasm result, independently of the synthesis model.
 // A preorder dump includes every empty child and cached height.
+// Compare with the integers of Rust, in several bases and with the digit
+// of weight one at either end.
+#[test]
+fn numbers_in_any_base_follow_from_the_value_of_a_digit() {
+    let spec = include_str!("synthesis/digits.eq");
+    let little = "[Int] ++ Digits = Int";
+    let big = "Digits ++ [Int] = Int";
+    for (name, base, front, spec) in [
+        ("thousand", 1000, true, spec.to_string()),
+        (
+            "seven",
+            7,
+            false,
+            spec.replace(little, big)
+                .replace("1000", "7")
+                .replace("999", "6"),
+        ),
+        (
+            "binary",
+            1 << 30,
+            true,
+            spec.replace("1000", "1073741824")
+                .replace("999", "1073741823")
+                .replace("10^", "2^"),
+        ),
+    ] {
+        let power: i128 = if name == "binary" { 2 } else { 10 };
+        let values: [i64; 9] = [
+            0,
+            1,
+            6,
+            999,
+            1000,
+            342_999_999_999,
+            1_000_000_000_000,
+            117_649,
+            987_654_321_012,
+        ];
+        let mut lines = String::new();
+        let mut expected = vec![];
+        for (i, a) in values.iter().enumerate() {
+            let b = &values[(i * 5 + 2) % values.len()];
+            let scale = i as i64 % 7;
+            let shift = [0, 1, 2, 3, 9, 14][i % 6];
+            let (a2, b2) = (i128::from(*a), i128::from(*b));
+            let (low, high) = (a.min(b), a.max(b));
+            for (call, value) in [
+                (format!("Digits({a}) -> Plus(Digits({b}))"), a2 + b2),
+                (
+                    format!("Digits({high}) -> Minus(Digits({low}))"),
+                    (a2 - b2).abs(),
+                ),
+                (
+                    format!("Digits({a}) -> Scaled({scale})"),
+                    a2 * i128::from(scale),
+                ),
+                (
+                    format!("Digits({a}) -> Shifted({shift})"),
+                    a2 * power.pow(shift),
+                ),
+                (format!("Digits({a}) -> Times(Digits({b}))"), a2 * b2),
+            ] {
+                lines.push_str(&format!("    {call} -> Json -> Print(Stdout)\n"));
+                expected.push(value);
+            }
+            lines.push_str(&format!(
+                "    Digits({a}) -> Less(Digits({b})) -> Flag -> Json -> Print(Stdout)\n"
+            ));
+            expected.push((a < b).into());
+        }
+        let program = derive(&spec).unwrap() + "Flag = List<Int>\n\nBool => Flag {\n    Bool -> (\n        * False { List() -> Flag }\n        * True { List(1) -> Flag }\n    )\n}\n\nStdout => Run {\n" + &lines + "    Ok()\n}\n";
+        check_both(name, &program, |out| {
+            let out = std::str::from_utf8(out).unwrap();
+            assert_eq!(out.lines().count(), expected.len());
+            for (line, want) in out.lines().zip(&expected) {
+                let digits = line.trim_matches(['[', ']']).split(',');
+                let digits = digits.filter(|d| !d.is_empty());
+                let mut digits = digits.map(|d| d.parse().unwrap()).collect::<Vec<i128>>();
+                assert!(digits.iter().all(|d| (0..base).contains(d)), "{line}");
+                if front {
+                    digits.reverse();
+                }
+                let value = digits.iter().fold(0, |v, d| v * base + d);
+                assert_eq!(value, *want, "{line}");
+            }
+        });
+    }
+}
+
+#[test]
+fn numbers_are_refused_when_the_laws_do_not_hold() {
+    let spec = include_str!("synthesis/digits.eq");
+    for (from, to, message) in [
+        ("    [] = 0\n", "", "missing the value of a list"),
+        ("Int = 0..999", "Int = 0..998", "the digits must be"),
+        ("    Int = 0..999\n", "", "missing the range of a digit"),
+        ("    Minus = 0..Digits\n", "", "the result can be negative"),
+        (
+            "    F = Int\n    Int = 0..",
+            "    F = Int",
+            "the result can be negative",
+        ),
+        (
+            "F = Digits + Plus",
+            "F = Digits + Unknown",
+            "unknown value Unknown",
+        ),
+        ("F = Digits + Plus", "F = Digits + 0.5", "unknown value 0.5"),
+        // A product of 64 bits by a digit does not fit an Int.
+        (
+            "    Scaled = 0..999\n",
+            "    Scaled = 0..\n",
+            "no derivation",
+        ),
+        // Nothing divides a list.
+        (
+            "F = Digits * Scaled",
+            "F = 0 - Digits * Scaled",
+            "the result can be negative",
+        ),
+    ] {
+        assert!(spec.contains(from), "{from}");
+        let error = derive(&spec.replace(from, to)).unwrap_err();
+        assert!(error.contains(message), "{to}: {error}");
+    }
+}
+
 #[test]
 fn generated_maps_preserve_entries_balance_and_cached_heights() {
     use std::collections::BTreeMap;
