@@ -65,27 +65,56 @@ FloatUnequal = Bool
 
 Magnitude = String
 
-DecimalStep => DecimalAdvanced {
-    DecimalStep.DecimalState.DecimalDenominator
-        -> DecimalState(
-            DecimalStep.DecimalState.DecimalEven
-            * DecimalStep.DecimalState.DecimalLower
-            * DecimalStep.DecimalState.DecimalPlace
-            * DecimalStep.DecimalState.DecimalUpper
-            * DecimalStep.LimbsDivided.LimbsLeftover -> DecimalNumerator
-        )
-}
+DecimalStep => DecimalAdvanced
 
-DecimalEmitted * DecimalEmit => DecimalEmitted {
-    DecimalEmitted.DecimalCount
+DecimalEmitted * DecimalEmit => DecimalEmitted
+
+DecimalEmitted * DecimalGenerate => DecimalEmitted
+
+FloatParts => DecimalEven
+
+DecimalState => DecimalGenerated
+
+DecimalEmitted * DecimalPlace => DecimalPlaced
+
+DecimalState => DecimalPlaced
+
+FloatParts => DecimalPrepared
+
+DecimalState => DecimalReaching
+
+DecimalStep => DecimalReaching
+
+DecimalStep => DecimalRounded
+
+DecimalState * DecimalDrop => DecimalState
+
+DecimalState * DecimalLift => DecimalState
+
+DecimalState * DecimalTenfold => DecimalState
+
+DecimalState => DecimalStepped
+
+DecimalStep => DecimalWithin
+
+Int => DecimalZeros
+
+Float => FloatNormalized
+
+FloatExponent * Float => FloatNormalized
+
+FloatParts => FloatUnequal
+
+Float => Magnitude
+
+DecimalEmitted -> DecimalEmit(DecimalEmit)
+    = DecimalEmitted.DecimalCount
         -> Sum(1)
         -> DecimalCount
         -> DecimalEmitted(DecimalText(`{DecimalEmitted.DecimalText}{DecimalEmit}`))
-}
-
-DecimalEmitted * DecimalGenerate => DecimalEmitted {
-    DecimalGenerate.DecimalStep -> DecimalWithin -> (
-        * False {
+DecimalEmitted -> DecimalGenerate(DecimalGenerate)
+    = DecimalGenerate.DecimalStep -> DecimalWithin -> (
+        * False => DecimalEmitted {
             DecimalGenerate.DecimalStep -> DecimalReaching -> (
                 * False {
                     DecimalEmitted
@@ -109,7 +138,7 @@ DecimalEmitted * DecimalGenerate => DecimalEmitted {
                 }
             )
         }
-        * True {
+        * True => DecimalEmitted {
             DecimalGenerate.DecimalStep -> DecimalReaching -> (
                 * False {
                     DecimalEmitted
@@ -123,24 +152,9 @@ DecimalEmitted * DecimalGenerate => DecimalEmitted {
             )
         }
     )
-}
-
-FloatParts => DecimalEven {
-    FloatParts.FloatMantissa
-        -> Remainder(2)
-        -> Eq(0)
-}
-
-DecimalState => DecimalGenerated {
-    DecimalCount(0)
-        -> DecimalEmitted(DecimalText(""))
-        -> DecimalGenerate(DecimalState -> DecimalTenfold -> DecimalStepped)
-        -> DecimalGenerated
-}
-
-DecimalEmitted * DecimalPlace => DecimalPlaced {
-    DecimalPlace -> Lt(1) -> (
-        * False {
+DecimalEmitted -> DecimalPlaced(DecimalPlace)
+    = DecimalPlace -> Lt(1) -> (
+        * False => DecimalPlaced {
             DecimalPlace -> Lt(DecimalEmitted.DecimalCount) -> (
                 * False {
                     `{DecimalEmitted.DecimalText}{
@@ -162,19 +176,165 @@ DecimalEmitted * DecimalPlace => DecimalPlaced {
                 }
             )
         }
-        * True { `0.{0 -> Difference(DecimalPlace) -> DecimalZeros}{DecimalEmitted.DecimalText}` }
+        * True => DecimalPlaced {
+            `0.{0 -> Difference(DecimalPlace) -> DecimalZeros}{DecimalEmitted.DecimalText}`
+        }
     )
-}
-
-DecimalState => DecimalPlaced {
-    DecimalState
+DecimalState -> DecimalDrop(DecimalDrop)
+    = DecimalState -> DecimalTenfold -> DecimalReaching -> (
+        * False => DecimalState { DecimalState -> DecimalTenfold -> DecimalDrop }
+        * True => DecimalState { DecimalState }
+    )
+DecimalState -> DecimalGenerated
+    = DecimalCount(0)
+        -> DecimalEmitted(DecimalText(""))
+        -> DecimalGenerate(DecimalState -> DecimalTenfold -> DecimalStepped)
         -> DecimalGenerated
-        -> DecimalPlaced(DecimalState.DecimalPlace)
-}
-
-FloatParts => DecimalPrepared {
-    FloatParts.FloatExponent -> Lt(0) -> (
-        * False {
+DecimalState -> DecimalLift(DecimalLift)
+    = DecimalState -> DecimalReaching -> (
+        * False => DecimalState { DecimalState }
+        * True => DecimalState {
+            DecimalState.DecimalDenominator
+                -> LimbsTimes(10)
+                -> DecimalDenominator
+                -> DecimalState(
+                    DecimalState.DecimalEven
+                    * DecimalState.DecimalLower
+                    * DecimalState.DecimalNumerator
+                    * DecimalState.DecimalPlace
+                        -> Sum(1)
+                        -> DecimalPlace
+                    * DecimalState.DecimalUpper
+                )
+                -> DecimalLift
+        }
+    )
+DecimalState -> DecimalPlaced
+    = DecimalState -> DecimalGenerated -> DecimalPlaced(DecimalState.DecimalPlace)
+DecimalState -> DecimalReaching
+    = DecimalState.DecimalEven -> (
+        * False => DecimalReaching {
+            DecimalState.DecimalDenominator
+                -> LimbsBelow(DecimalState.DecimalNumerator -> LimbsPlus(DecimalState.DecimalUpper))
+        }
+        * True => DecimalReaching {
+            DecimalState.DecimalNumerator
+                -> LimbsPlus(DecimalState.DecimalUpper)
+                -> LimbsBelow(DecimalState.DecimalDenominator) -> (
+                * False { True() }
+                * True { False() }
+            )
+        }
+    )
+DecimalState -> DecimalStepped
+    = DecimalState
+        -> DecimalStep(
+            LimbSteps(0)
+                -> LimbsStepped(DecimalState.DecimalNumerator * DecimalState.DecimalDenominator)
+        )
+DecimalState -> DecimalTenfold(DecimalTenfold)
+    = DecimalState.DecimalDenominator
+        -> DecimalState(
+            DecimalState.DecimalEven
+            * DecimalState.DecimalLower
+                -> LimbsTimes(10)
+                -> DecimalLower
+            * DecimalState.DecimalNumerator
+                -> LimbsTimes(10)
+                -> DecimalNumerator
+            * DecimalState.DecimalPlace
+                -> Difference(1)
+                -> DecimalPlace
+            * DecimalState.DecimalUpper
+                -> LimbsTimes(10)
+                -> DecimalUpper
+        )
+DecimalStep -> DecimalAdvanced
+    = DecimalStep.DecimalState.DecimalDenominator
+        -> DecimalState(
+            DecimalStep.DecimalState.DecimalEven
+            * DecimalStep.DecimalState.DecimalLower
+            * DecimalStep.DecimalState.DecimalPlace
+            * DecimalStep.DecimalState.DecimalUpper
+            * DecimalStep.LimbsDivided.LimbsLeftover -> DecimalNumerator
+        )
+DecimalStep -> DecimalReaching
+    = DecimalStep.DecimalState.DecimalEven -> (
+        * False => DecimalReaching {
+            DecimalStep.DecimalState.DecimalDenominator
+                -> LimbsBelow(
+                    DecimalStep.LimbsDivided.LimbsLeftover
+                        -> LimbsPlus(DecimalStep.DecimalState.DecimalUpper)
+                )
+        }
+        * True => DecimalReaching {
+            DecimalStep.LimbsDivided.LimbsLeftover
+                -> LimbsPlus(DecimalStep.DecimalState.DecimalUpper)
+                -> LimbsBelow(DecimalStep.DecimalState.DecimalDenominator) -> (
+                * False { True() }
+                * True { False() }
+            )
+        }
+    )
+DecimalStep -> DecimalRounded
+    = DecimalStep.LimbsDivided.LimbsLeftover
+        -> LimbsShift(1)
+        -> LimbsBelow(DecimalStep.DecimalState.DecimalDenominator) -> (
+        * False => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> Sum(1) -> DecimalDigit }
+        * True => DecimalRounded { DecimalStep.LimbsDivided.LimbDigit -> DecimalDigit }
+    )
+DecimalStep -> DecimalWithin
+    = DecimalStep.DecimalState.DecimalEven -> (
+        * False => DecimalWithin {
+            DecimalStep.LimbsDivided.LimbsLeftover
+                -> LimbsBelow(DecimalStep.DecimalState.DecimalLower)
+        }
+        * True => DecimalWithin {
+            DecimalStep.DecimalState.DecimalLower
+                -> LimbsBelow(DecimalStep.LimbsDivided.LimbsLeftover) -> (
+                * False { True() }
+                * True { False() }
+            )
+        }
+    )
+Float -> FloatNormalized = FloatExponent(0) -> FloatNormalized(Float)
+Float -> Magnitude
+    = Float
+        -> FloatNormalized
+        -> DecimalPrepared
+        -> DecimalLift
+        -> DecimalDrop
+        -> DecimalPlaced
+        -> Magnitude
+FloatExponent -> FloatNormalized(Float)
+    = Float -> Lt(4503599627370496.0) -> (
+        * False => FloatNormalized {
+            Float -> Lt(9007199254740992.0) -> (
+                * False {
+                    FloatExponent
+                        -> Sum(1)
+                        -> FloatExponent
+                        -> FloatNormalized(Float -> Quotient(2.0))
+                }
+                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
+            )
+        }
+        * True => FloatNormalized {
+            FloatExponent -> Sum(1074) -> Eq(0) -> (
+                * False {
+                    FloatExponent
+                        -> Difference(1)
+                        -> FloatExponent
+                        -> FloatNormalized(Float -> Product(2.0))
+                }
+                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
+            )
+        }
+    )
+FloatParts -> DecimalEven = FloatParts.FloatMantissa -> Remainder(2) -> Eq(0)
+FloatParts -> DecimalPrepared
+    = FloatParts.FloatExponent -> Lt(0) -> (
+        * False => DecimalPrepared {
             FloatParts -> FloatUnequal -> (
                 * False {
                     DecimalPlace(0)
@@ -212,7 +372,7 @@ FloatParts => DecimalPrepared {
                 }
             )
         }
-        * True {
+        * True => DecimalPrepared {
             FloatParts -> FloatUnequal -> (
                 * False {
                     Limbs(1)
@@ -247,176 +407,13 @@ FloatParts => DecimalPrepared {
             )
         }
     )
-}
-
-DecimalState => DecimalReaching {
-    DecimalState.DecimalEven -> (
-        * False {
-            DecimalState.DecimalDenominator
-                -> LimbsBelow(DecimalState.DecimalNumerator -> LimbsPlus(DecimalState.DecimalUpper))
-        }
-        * True {
-            DecimalState.DecimalNumerator
-                -> LimbsPlus(DecimalState.DecimalUpper)
-                -> LimbsBelow(DecimalState.DecimalDenominator) -> (
-                * False { True() }
-                * True { False() }
-            )
-        }
+FloatParts -> FloatUnequal
+    = FloatParts.FloatMantissa -> Eq(4503599627370496) -> (
+        * False => FloatUnequal { False() }
+        * True => FloatUnequal { 0 -> Lt(FloatParts.FloatExponent -> Sum(1074)) }
     )
-}
-
-DecimalStep => DecimalReaching {
-    DecimalStep.DecimalState.DecimalEven -> (
-        * False {
-            DecimalStep.DecimalState.DecimalDenominator
-                -> LimbsBelow(
-                    DecimalStep.LimbsDivided.LimbsLeftover
-                        -> LimbsPlus(DecimalStep.DecimalState.DecimalUpper)
-                )
-        }
-        * True {
-            DecimalStep.LimbsDivided.LimbsLeftover
-                -> LimbsPlus(DecimalStep.DecimalState.DecimalUpper)
-                -> LimbsBelow(DecimalStep.DecimalState.DecimalDenominator) -> (
-                * False { True() }
-                * True { False() }
-            )
-        }
+Int -> DecimalZeros
+    = Int -> Eq(0) -> (
+        * False => DecimalZeros { `0{Int -> Difference(1) -> DecimalZeros}` }
+        * True => DecimalZeros { "" }
     )
-}
-
-DecimalStep => DecimalRounded {
-    DecimalStep.LimbsDivided.LimbsLeftover
-        -> LimbsShift(1)
-        -> LimbsBelow(DecimalStep.DecimalState.DecimalDenominator) -> (
-        * False { DecimalStep.LimbsDivided.LimbDigit -> Sum(1) -> DecimalDigit }
-        * True { DecimalStep.LimbsDivided.LimbDigit -> DecimalDigit }
-    )
-}
-
-DecimalState * DecimalDrop => DecimalState {
-    DecimalState -> DecimalTenfold -> DecimalReaching -> (
-        * False { DecimalState -> DecimalTenfold -> DecimalDrop }
-        * True { DecimalState }
-    )
-}
-
-DecimalState * DecimalLift => DecimalState {
-    DecimalState -> DecimalReaching -> (
-        * False { DecimalState }
-        * True {
-            DecimalState.DecimalDenominator
-                -> LimbsTimes(10)
-                -> DecimalDenominator
-                -> DecimalState(
-                    DecimalState.DecimalEven
-                    * DecimalState.DecimalLower
-                    * DecimalState.DecimalNumerator
-                    * DecimalState.DecimalPlace
-                        -> Sum(1)
-                        -> DecimalPlace
-                    * DecimalState.DecimalUpper
-                )
-                -> DecimalLift
-        }
-    )
-}
-
-DecimalState * DecimalTenfold => DecimalState {
-    DecimalState.DecimalDenominator
-        -> DecimalState(
-            DecimalState.DecimalEven
-            * DecimalState.DecimalLower
-                -> LimbsTimes(10)
-                -> DecimalLower
-            * DecimalState.DecimalNumerator
-                -> LimbsTimes(10)
-                -> DecimalNumerator
-            * DecimalState.DecimalPlace
-                -> Difference(1)
-                -> DecimalPlace
-            * DecimalState.DecimalUpper
-                -> LimbsTimes(10)
-                -> DecimalUpper
-        )
-}
-
-DecimalState => DecimalStepped {
-    DecimalState
-        -> DecimalStep(
-            LimbSteps(0)
-                -> LimbsStepped(DecimalState.DecimalNumerator * DecimalState.DecimalDenominator)
-        )
-}
-
-DecimalStep => DecimalWithin {
-    DecimalStep.DecimalState.DecimalEven -> (
-        * False {
-            DecimalStep.LimbsDivided.LimbsLeftover
-                -> LimbsBelow(DecimalStep.DecimalState.DecimalLower)
-        }
-        * True {
-            DecimalStep.DecimalState.DecimalLower
-                -> LimbsBelow(DecimalStep.LimbsDivided.LimbsLeftover) -> (
-                * False { True() }
-                * True { False() }
-            )
-        }
-    )
-}
-
-Int => DecimalZeros {
-    Int -> Eq(0) -> (
-        * False { `0{Int -> Difference(1) -> DecimalZeros}` }
-        * True { "" }
-    )
-}
-
-Float => FloatNormalized {
-    FloatExponent(0) -> FloatNormalized(Float)
-}
-
-FloatExponent * Float => FloatNormalized {
-    Float -> Lt(4503599627370496.0) -> (
-        * False {
-            Float -> Lt(9007199254740992.0) -> (
-                * False {
-                    FloatExponent
-                        -> Sum(1)
-                        -> FloatExponent
-                        -> FloatNormalized(Float -> Quotient(2.0))
-                }
-                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
-            )
-        }
-        * True {
-            FloatExponent -> Sum(1074) -> Eq(0) -> (
-                * False {
-                    FloatExponent
-                        -> Difference(1)
-                        -> FloatExponent
-                        -> FloatNormalized(Float -> Product(2.0))
-                }
-                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
-            )
-        }
-    )
-}
-
-FloatParts => FloatUnequal {
-    FloatParts.FloatMantissa -> Eq(4503599627370496) -> (
-        * False { False() }
-        * True { 0 -> Lt(FloatParts.FloatExponent -> Sum(1074)) }
-    )
-}
-
-Float => Magnitude {
-    Float
-        -> FloatNormalized
-        -> DecimalPrepared
-        -> DecimalLift
-        -> DecimalDrop
-        -> DecimalPlaced
-        -> Magnitude
-}

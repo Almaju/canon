@@ -1,44 +1,45 @@
 IoError = String
 
-FsCode => IoError {
-    FsCode -> Substring(From(1) * To(2)) -> (
-        * "00" { "access" }
-        * "01" { "already" }
-        * "02" { "bad-descriptor" }
-        * "03" { "busy" }
-        * "04" { "deadlock" }
-        * "05" { "quota" }
-        * "06" { "exist" }
-        * "07" { "file-too-large" }
-        * "08" { "illegal-byte-sequence" }
-        * "09" { "in-progress" }
-        * "10" { "interrupted" }
-        * "11" { "invalid" }
-        * "12" { "io" }
-        * "13" { "is-directory" }
-        * "14" { "loop" }
-        * "15" { "too-many-links" }
-        * "16" { "message-size" }
-        * "17" { "name-too-long" }
-        * "18" { "no-device" }
-        * "19" { "no-entry" }
-        * "20" { "no-lock" }
-        * "21" { "insufficient-memory" }
-        * "22" { "insufficient-space" }
-        * "23" { "not-directory" }
-        * "24" { "not-empty" }
-        * "25" { "not-recoverable" }
-        * "26" { "unsupported" }
-        * "27" { "no-tty" }
-        * "28" { "no-such-device" }
-        * "29" { "overflow" }
-        * "30" { "not-permitted" }
-        * "31" { "pipe" }
-        * "32" { "read-only" }
-        * "33" { "invalid-seek" }
-        * "34" { "text-file-busy" }
-        * "35" { "cross-device" }
-        * "36" { FsCode -> Substring(From(4) * FsCode -> Length -> To) }
-        * String { FsCode }
+FsCode => IoError
+
+FsCode -> IoError
+    = FsCode -> Substring(From(1) * To(2)) -> (
+        * "00" => IoError { "access" }
+        * "01" => IoError { "already" }
+        * "02" => IoError { "bad-descriptor" }
+        * "03" => IoError { "busy" }
+        * "04" => IoError { "deadlock" }
+        * "05" => IoError { "quota" }
+        * "06" => IoError { "exist" }
+        * "07" => IoError { "file-too-large" }
+        * "08" => IoError { "illegal-byte-sequence" }
+        * "09" => IoError { "in-progress" }
+        * "10" => IoError { "interrupted" }
+        * "11" => IoError { "invalid" }
+        * "12" => IoError { "io" }
+        * "13" => IoError { "is-directory" }
+        * "14" => IoError { "loop" }
+        * "15" => IoError { "too-many-links" }
+        * "16" => IoError { "message-size" }
+        * "17" => IoError { "name-too-long" }
+        * "18" => IoError { "no-device" }
+        * "19" => IoError { "no-entry" }
+        * "20" => IoError { "no-lock" }
+        * "21" => IoError { "insufficient-memory" }
+        * "22" => IoError { "insufficient-space" }
+        * "23" => IoError { "not-directory" }
+        * "24" => IoError { "not-empty" }
+        * "25" => IoError { "not-recoverable" }
+        * "26" => IoError { "unsupported" }
+        * "27" => IoError { "no-tty" }
+        * "28" => IoError { "no-such-device" }
+        * "29" => IoError { "overflow" }
+        * "30" => IoError { "not-permitted" }
+        * "31" => IoError { "pipe" }
+        * "32" => IoError { "read-only" }
+        * "33" => IoError { "invalid-seek" }
+        * "34" => IoError { "text-file-busy" }
+        * "35" => IoError { "cross-device" }
+        * "36" => IoError { FsCode -> Substring(From(4) * FsCode -> Length -> To) }
+        * String => IoError { FsCode }
     )
-}

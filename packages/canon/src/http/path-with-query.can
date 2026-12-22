@@ -1,8 +1,10 @@
 PathWithQuery = String
 
-Url => PathWithQuery {
-    Url -> AfterScheme -> SplitAt(Separator("/")) -> Eq(0) -> (
-        * False {
+Url => PathWithQuery
+
+Url -> PathWithQuery
+    = Url -> AfterScheme -> SplitAt(Separator("/")) -> Eq(0) -> (
+        * False => PathWithQuery {
             Url
                 -> AfterScheme
                 -> Substring(
@@ -17,6 +19,5 @@ Url => PathWithQuery {
                 )
                 -> PathWithQuery
         }
-        * True { PathWithQuery("/") }
+        * True => PathWithQuery { PathWithQuery("/") }
     )
-}

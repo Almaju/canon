@@ -4,9 +4,15 @@ SchemeEnd = Int
 
 Url = String
 
-SchemeEnd * String => Result<HostChecked, InvalidUrl> {
-    SchemeEnd -> Eq(0) -> (
-        * False {
+SchemeEnd * String => Result<HostChecked, InvalidUrl>
+
+String => SchemeEnd
+
+String => Result<Url, InvalidUrl>
+
+SchemeEnd -> HostChecked(String)
+    = SchemeEnd -> Eq(0) -> (
+        * False => Result<HostChecked, InvalidUrl> {
             String
                 -> ByteAt(SchemeEnd -> Sum(1))
                 -> Required(`invalid URL: empty host in {String}`)?
@@ -15,16 +21,14 @@ SchemeEnd * String => Result<HostChecked, InvalidUrl> {
                 * True { InvalidUrl(`invalid URL: empty host in {String}`) -> Err }
             )
         }
-        * True {
+        * True => Result<HostChecked, InvalidUrl> {
             InvalidUrl(`invalid URL: expected http:// or https:// prefix, got {String}`) -> Err
         }
     )
-}
-
-String => SchemeEnd {
-    String -> Length -> Ge(7) -> (
-        * False { 0 }
-        * True {
+String -> SchemeEnd
+    = String -> Length -> Ge(7) -> (
+        * False => SchemeEnd { 0 }
+        * True => SchemeEnd {
             String -> Substring(From(1) * To(7)) -> Eq("http://") -> (
                 * False {
                     String -> Length -> Ge(8) -> (
@@ -41,10 +45,4 @@ String => SchemeEnd {
             )
         }
     )
-}
-
-String => Result<Url, InvalidUrl> {
-    String
-        -> SchemeEnd
-        -> HostChecked(String)
-}
+String -> Url = String -> SchemeEnd -> HostChecked(String)

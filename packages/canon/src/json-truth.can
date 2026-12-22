@@ -1,8 +1,6 @@
 Encoded = Json
 
-Bool => Encoded {
-    Bool -> (
-        * False { "false" }
-        * True { "true" }
-    )
-}
+Bool => Encoded
+
+False() -> Encoded = "false"
+True() -> Encoded = "true"

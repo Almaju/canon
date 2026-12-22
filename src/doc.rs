@@ -436,7 +436,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
             continue;
         }
         let file = crate::loader::file_id_of(path);
-        let found = crate::laws::expand_in(&source, file, crate::loader::prelude_type)
+        let found = crate::laws::expand_in(&source, file, &crate::loader::prelude_type)
             .map_err(|e| (path.clone(), e))?;
         if let Some(found) = found {
             laws.insert(module_path(root, path), laws_of(&source));

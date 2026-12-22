@@ -2,9 +2,10 @@ File = String
 
 Read = Stream<String>
 
-File => Result<Read, IoError> {
-    File -> Streamed -> (
-        * Err<FsCode> { FsCode -> IoError -> Err }
-        * Ok<Streamed> { Streamed -> Read -> Ok }
+File => Result<Read, IoError>
+
+File -> Read
+    = File -> Streamed -> (
+        * Err<FsCode> => Result<Read, IoError> { FsCode -> IoError -> Err }
+        * Ok<Streamed> => Result<Read, IoError> { Streamed -> Read -> Ok }
     )
-}

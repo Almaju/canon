@@ -1,8 +1,10 @@
 Authority = String
 
-Url => Authority {
-    Url -> AfterScheme -> SplitAt(Separator("/")) -> Eq(0) -> (
-        * False {
+Url => Authority
+
+Url -> Authority
+    = Url -> AfterScheme -> SplitAt(Separator("/")) -> Eq(0) -> (
+        * False => Authority {
             Url
                 -> AfterScheme
                 -> Substring(
@@ -15,6 +17,5 @@ Url => Authority {
                 )
                 -> Authority
         }
-        * True { Url -> AfterScheme -> Authority }
+        * True => Authority { Url -> AfterScheme -> Authority }
     )
-}

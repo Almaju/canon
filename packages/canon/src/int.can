@@ -4,10 +4,18 @@ Negated = Int
 
 Pos = Int
 
-Int * Pos * String => Result<Digits, MalformedInt> {
-    String -> ByteAt(Pos) -> (
-        * None { Int -> Ok }
-        * Some<Byte> {
+Int * Pos * String => Result<Digits, MalformedInt>
+
+String => Result<Int, MalformedInt>
+
+(Result<Int, MalformedInt>) => Result<Negated, MalformedInt>
+
+String => Result<Negated, MalformedInt>
+
+Int -> Digits(Pos * String)
+    = String -> ByteAt(Pos) -> (
+        * None => Result<Digits, MalformedInt> { Int -> Ok }
+        * Some<Byte> => Result<Digits, MalformedInt> {
             Byte -> IsDigit -> (
                 * False { MalformedInt("invalid integer") -> Err }
                 * True {
@@ -19,30 +27,20 @@ Int * Pos * String => Result<Digits, MalformedInt> {
             )
         }
     )
-}
-
-String => Result<Int, MalformedInt> {
-    String -> ByteAt(1) -> (
-        * None { MalformedInt("empty string is not an Int") -> Err }
-        * Some<Byte> {
+Int -> Ok -> Negated = 0 -> Difference(Int) -> Ok
+MalformedInt -> Err -> Negated = MalformedInt -> Err
+String -> Int
+    = String -> ByteAt(1) -> (
+        * None => Result<Int, MalformedInt> { MalformedInt("empty string is not an Int") -> Err }
+        * Some<Byte> => Result<Int, MalformedInt> {
             Byte -> Eq(45) -> (
                 * False { 0 -> Digits(Pos(1) * String) }
                 * True { String -> Negated }
             )
         }
     )
-}
-
-Result => Result<Negated, MalformedInt> {
-    Result -> (
-        * Err<MalformedInt> { MalformedInt -> Err }
-        * Ok<Int> { 0 -> Difference(Int) -> Ok }
+String -> Negated
+    = String -> Length -> Eq(1) -> (
+        * False => Result<Negated, MalformedInt> { 0 -> Digits(Pos(2) * String) -> Negated }
+        * True => Result<Negated, MalformedInt> { MalformedInt("lone minus is not an Int") -> Err }
     )
-}
-
-String => Result<Negated, MalformedInt> {
-    String -> Length -> Eq(1) -> (
-        * False { 0 -> Digits(Pos(2) * String) -> Negated }
-        * True { MalformedInt("lone minus is not an Int") -> Err }
-    )
-}

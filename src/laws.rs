@@ -394,7 +394,7 @@ fn holes(e: &mut Expr) -> Vec<&mut Expr> {
 pub fn expand_in(
     source: &str,
     file: u32,
-    outside: fn(&str) -> Option<String>,
+    outside: &dyn Fn(&str) -> Option<String>,
 ) -> crate::error::Result<Option<String>> {
     expand(source, outside).map_err(|message| {
         let subject = message.split(": ").next().unwrap_or_default();
@@ -416,7 +416,10 @@ pub fn expand_in(
 
 /// The module with every body found, or none if it has no law to solve.
 /// `outside` is the body of a type declared elsewhere.
-pub fn expand(source: &str, outside: fn(&str) -> Option<String>) -> Result<Option<String>, String> {
+pub fn expand(
+    source: &str,
+    outside: &dyn Fn(&str) -> Option<String>,
+) -> Result<Option<String>, String> {
     // The loader reports a source that does not parse.
     let tokens = Scanner::new(source).scan_tokens();
     let Some(module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
@@ -523,10 +526,10 @@ impl Operation {
         let message = inputs
             .iter()
             .find(|i| inputs.contains(&output) && **i != output);
-        let peeled = output
-            .strip_prefix("Option<")
-            .unwrap_or(&output)
-            .trim_end_matches('>');
+        let peeled = ["Option<", "Result<"]
+            .iter()
+            .find_map(|of| output.strip_prefix(of))
+            .map_or(&output[..], |of| of.split([',', '>']).next().unwrap());
         let name = stem(message.map_or(peeled, |m| m)).to_string();
         let shown = if inputs.is_empty() {
             "Unit".to_string()
@@ -536,6 +539,7 @@ impl Operation {
         let ordered = f.generic_params.iter().filter(|p| p.bound.is_some());
         Operation {
             head: match generics(&f.generic_params) {
+                g if g.is_empty() && shown.ends_with('>') => format!("({shown}) => {output}"),
                 g if g.is_empty() => format!("{shown} => {output}"),
                 g => format!("{g}({shown}) => {output}"),
             },
@@ -601,12 +605,18 @@ impl Laws {
             }
             let _ = i;
         }
+        // Laws that spell a value belong to one constructor: they go first.
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
-                out.push(match self.defined(op, &mut used)? {
-                    Some(body) => format!("{} {{ {body} }}", op.head),
-                    None => self.alone(op, &mut used)?,
-                });
+                if let Some(body) = self.defined(op, &mut used)? {
+                    out.push(format!("{} {{ {body} }}", op.head));
+                    done[i] = true;
+                }
+            }
+        }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                out.push(self.alone(op, &mut used)?);
             }
         }
         // An equation between values is an ordinary test.
@@ -652,7 +662,8 @@ impl Laws {
             let (said, value) = (emit(l), emit(r));
             let again = |(at, _): (usize, &str)| {
                 let next = value[at + said.len()..].chars().next();
-                !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
+                !value[..at].trim_end().ends_with("->")
+                    && !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
             };
             if value.match_indices(&said).any(again) {
                 return Err(format!("{}: {said} = {value} says nothing", op.head));
@@ -731,7 +742,7 @@ impl Laws {
             _ => false,
         };
         let laws = self.laws.iter().enumerate();
-        let laws = laws.filter(|(_, (l, r))| l.open() || r.open() || empty(l));
+        let laws = laws.filter(|(i, (l, r))| !used[*i] && (l.open() || r.open() || empty(l)));
         let mine = laws.filter(|(_, (l, _))| match l {
             Call(n, args) if *n == op.name => args.len() == op.inputs.len(),
             Call(_, args) => args.first().is_some_and(|a| {
@@ -740,11 +751,8 @@ impl Laws {
             }),
             _ => false,
         });
-        let mine = mine.map(|(i, law)| {
-            used[i] = true;
-            law
-        });
-        let mine = mine.collect::<Vec<_>>();
+        let (at, mine): (Vec<_>, Vec<_>) = mine.unzip();
+        at.into_iter().for_each(|i| used[i] = true);
         if mine.is_empty() {
             return Err(format!("{}: no law says what it returns", op.head));
         }
@@ -1048,6 +1056,21 @@ fn one(image: &Term, entry: &Term) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// What each type of a file without parameters stands for.
+pub fn types_of(source: &str) -> Vec<(String, String)> {
+    let tokens = Scanner::new(source).scan_tokens();
+    let module = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
+    let items = module.into_iter().flat_map(|m| m.items);
+    items
+        .filter_map(|item| match item {
+            Item::TypeDef(def) if def.generic_params.is_empty() => {
+                Some((def.name.name, emit_type_expr(&def.body)))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 fn emit(e: &Expr) -> String {

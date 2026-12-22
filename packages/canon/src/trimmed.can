@@ -1,8 +1,10 @@
 Trimmed = String
 
-String => Trimmed {
-    Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (
-        * False {
+String => Trimmed
+
+String -> Trimmed
+    = Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (
+        * False => Trimmed {
             String
                 -> Substring(
                     Position(1)
@@ -15,6 +17,5 @@ String => Trimmed {
                         -> To
                 )
         }
-        * True { "" }
+        * True => Trimmed { "" }
     )
-}

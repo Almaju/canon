@@ -2,10 +2,14 @@ TrimmedFrom = Int
 
 TrimmedTo = Int
 
-Position * String => TrimmedFrom {
-    String -> ByteAt(Position) -> (
-        * None { Position -> TrimmedFrom }
-        * Some<Byte> {
+Position * String => TrimmedFrom
+
+Position * String => TrimmedTo
+
+Position -> TrimmedFrom(String)
+    = String -> ByteAt(Position) -> (
+        * None => TrimmedFrom { Position -> TrimmedFrom }
+        * Some<Byte> => TrimmedFrom {
             Byte -> Lt(11) -> (
                 * False {
                     Byte -> Eq(13) -> (
@@ -27,12 +31,10 @@ Position * String => TrimmedFrom {
             )
         }
     )
-}
-
-Position * String => TrimmedTo {
-    String -> ByteAt(Position) -> (
-        * None { Position -> TrimmedTo }
-        * Some<Byte> {
+Position -> TrimmedTo(String)
+    = String -> ByteAt(Position) -> (
+        * None => TrimmedTo { Position -> TrimmedTo }
+        * Some<Byte> => TrimmedTo {
             Byte -> Lt(11) -> (
                 * False {
                     Byte -> Eq(13) -> (
@@ -59,4 +61,3 @@ Position * String => TrimmedTo {
             )
         }
     )
-}

@@ -4,16 +4,22 @@ EscapedMeaning = String
 
 HexVal = Int
 
-Int => EscapedByte {
-    Int -> (
-        * 8 { "\\b" }
-        * 9 { "\\t" }
-        * 10 { "\\n" }
-        * 12 { "\\f" }
-        * 13 { "\\r" }
-        * 34 { "\\\"" }
-        * 92 { "\\\\" }
-        * Int {
+Int => EscapedByte
+
+Int => EscapedMeaning
+
+Int => HexVal
+
+Int -> EscapedByte
+    = Int -> (
+        * 8 => EscapedByte { "\\b" }
+        * 9 => EscapedByte { "\\t" }
+        * 10 => EscapedByte { "\\n" }
+        * 12 => EscapedByte { "\\f" }
+        * 13 => EscapedByte { "\\r" }
+        * 34 => EscapedByte { "\\\"" }
+        * 92 => EscapedByte { "\\\\" }
+        * Int => EscapedByte {
             Int -> Lt(32) -> (
                 * False { Int -> Byte -> String }
                 * True {
@@ -22,30 +28,25 @@ Int => EscapedByte {
             )
         }
     )
-}
-
-Int => EscapedMeaning {
-    Int -> (
-        * 34 { "\"" }
-        * 47 { "/" }
-        * 92 { "\\" }
-        * 98 { "\u0008" }
-        * 102 { "\u000C" }
-        * 110 { "\n" }
-        * 114 { "\r" }
-        * 116 { "\t" }
-        * Int { "" }
+Int -> EscapedMeaning
+    = Int -> (
+        * 34 => EscapedMeaning { "\"" }
+        * 47 => EscapedMeaning { "/" }
+        * 92 => EscapedMeaning { "\\" }
+        * 98 => EscapedMeaning { "\u0008" }
+        * 102 => EscapedMeaning { "\u000C" }
+        * 110 => EscapedMeaning { "\n" }
+        * 114 => EscapedMeaning { "\r" }
+        * 116 => EscapedMeaning { "\t" }
+        * Int => EscapedMeaning { "" }
     )
-}
-
-Int => HexVal {
-    Int -> Lt(58) -> (
-        * False {
+Int -> HexVal
+    = Int -> Lt(58) -> (
+        * False => HexVal {
             Int -> Lt(71) -> (
                 * False { Int -> Difference(87) }
                 * True { Int -> Difference(55) }
             )
         }
-        * True { Int -> Difference(48) }
+        * True => HexVal { Int -> Difference(48) }
     )
-}

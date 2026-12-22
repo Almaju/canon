@@ -26,35 +26,41 @@ Year = Int
 
 Yoe = Int
 
-Doe * Era => Date {
-    Doe
+Doe * Era => Date
+
+Doy * Era * Yoe => Date
+
+Int => Date
+
+Month * Doy * Era * Mp * Yoe => Date
+
+Mp * Doy * Era * Yoe => Date
+
+Unix => Date
+
+Yoe * Doe * Era => Date
+
+Unix => Hour
+
+Unix => Minute
+
+Unix => Second
+
+Unix => Weekday
+
+Doe -> Date(Era)
+    = Doe
         -> Difference(Doe -> Quotient(1460))
         -> Sum(Doe -> Quotient(36524))
         -> Difference(Doe -> Quotient(146096))
         -> Quotient(365)
         -> Yoe
         -> Date(Doe * Era)
-}
-
-Doy * Era * Yoe => Date {
-    Doy
-        -> Product(5)
-        -> Sum(2)
-        -> Quotient(153)
-        -> Mp
-        -> Date(Doy * Era * Yoe)
-}
-
-Int => Date {
-    Int
-        -> Remainder(146097)
-        -> Doe
-        -> Date(Int -> Quotient(146097) -> Era)
-}
-
-Month * Doy * Era * Mp * Yoe => Date {
-    Month -> Le(2) -> (
-        * False {
+Doy -> Date(Era * Yoe) = Doy -> Product(5) -> Sum(2) -> Quotient(153) -> Mp -> Date(Doy * Era * Yoe)
+Int -> Date = Int -> Remainder(146097) -> Doe -> Date(Int -> Quotient(146097) -> Era)
+Month -> Date(Doy * Era * Mp * Yoe)
+    = Month -> Le(2) -> (
+        * False => Date {
             Yoe
                 -> Sum(Era -> Product(400))
                 -> Year
@@ -66,7 +72,7 @@ Month * Doy * Era * Mp * Yoe => Date {
                         -> Day
                 )
         }
-        * True {
+        * True => Date {
             Yoe
                 -> Sum(Era -> Product(400))
                 -> Sum(1)
@@ -80,56 +86,20 @@ Month * Doy * Era * Mp * Yoe => Date {
                 )
         }
     )
-}
-
-Mp * Doy * Era * Yoe => Date {
-    Mp -> Lt(10) -> (
-        * False { Mp -> Difference(9) -> Month -> Date(Doy * Era * Mp * Yoe) }
-        * True { Mp -> Sum(3) -> Month -> Date(Doy * Era * Mp * Yoe) }
+Mp -> Date(Doy * Era * Yoe)
+    = Mp -> Lt(10) -> (
+        * False => Date { Mp -> Difference(9) -> Month -> Date(Doy * Era * Mp * Yoe) }
+        * True => Date { Mp -> Sum(3) -> Month -> Date(Doy * Era * Mp * Yoe) }
     )
-}
-
-Unix => Date {
-    Unix
-        -> Quotient(86400)
-        -> Sum(719468)
-        -> Date
-}
-
-Yoe * Doe * Era => Date {
-    Doe
+Unix -> Date = Unix -> Quotient(86400) -> Sum(719468) -> Date
+Unix -> Hour = Unix -> Remainder(86400) -> Quotient(3600) -> Hour
+Unix -> Minute = Unix -> Remainder(3600) -> Quotient(60) -> Minute
+Unix -> Second = Unix -> Remainder(60) -> Second
+Unix -> Weekday = Unix -> Quotient(86400) -> Sum(3) -> Remainder(7) -> Sum(1) -> Weekday
+Yoe -> Date(Doe * Era)
+    = Doe
         -> Difference(Yoe -> Product(365))
         -> Difference(Yoe -> Quotient(4))
         -> Sum(Yoe -> Quotient(100))
         -> Doy
         -> Date(Era * Yoe)
-}
-
-Unix => Hour {
-    Unix
-        -> Remainder(86400)
-        -> Quotient(3600)
-        -> Hour
-}
-
-Unix => Minute {
-    Unix
-        -> Remainder(3600)
-        -> Quotient(60)
-        -> Minute
-}
-
-Unix => Second {
-    Unix
-        -> Remainder(60)
-        -> Second
-}
-
-Unix => Weekday {
-    Unix
-        -> Quotient(86400)
-        -> Sum(3)
-        -> Remainder(7)
-        -> Sum(1)
-        -> Weekday
-}

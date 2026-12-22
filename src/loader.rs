@@ -3021,7 +3021,7 @@ impl LoadCtx {
     /// A file with the bodies its laws ask for, a text of its own that
     /// spans can point into. Without them when no body follows.
     fn with_bodies(&mut self, source: &str, file: u32) -> (String, u32) {
-        let found = match crate::laws::expand_in(source, file, prelude_type) {
+        let found = match crate::laws::expand_in(source, file, &prelude_type) {
             Ok(None) => return (source.to_string(), file),
             Ok(Some(found)) => found,
             Err(error) => {

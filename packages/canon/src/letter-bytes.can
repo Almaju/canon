@@ -2,26 +2,27 @@ LowercasedByte = String
 
 UppercasedByte = String
 
-Int => LowercasedByte {
-    Int -> Lt(65) -> (
-        * False {
+Int => LowercasedByte
+
+Int => UppercasedByte
+
+Int -> LowercasedByte
+    = Int -> Lt(65) -> (
+        * False => LowercasedByte {
             Int -> Lt(91) -> (
                 * False { Int -> Byte -> String }
                 * True { Int -> Sum(32) -> Byte -> String }
             )
         }
-        * True { Int -> Byte -> String }
+        * True => LowercasedByte { Int -> Byte -> String }
     )
-}
-
-Int => UppercasedByte {
-    Int -> Lt(97) -> (
-        * False {
+Int -> UppercasedByte
+    = Int -> Lt(97) -> (
+        * False => UppercasedByte {
             Int -> Lt(123) -> (
                 * False { Int -> Byte -> String }
                 * True { Int -> Difference(32) -> Byte -> String }
             )
         }
-        * True { Int -> Byte -> String }
+        * True => UppercasedByte { Int -> Byte -> String }
     )
-}

@@ -6,8 +6,14 @@ Folders = List<Folder>
 
 Listed = Files * Folders
 
-Folder * ReadDirectory => Files {
-    ReadDirectory
+Folder * ReadDirectory => Files
+
+Folder * ReadDirectory => Folders
+
+Folder => Result<Listed, IoError>
+
+Folder -> Files(ReadDirectory)
+    = ReadDirectory
         -> Split(Separator("/"))
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("5") })
         -> Lines
@@ -15,10 +21,8 @@ Folder * ReadDirectory => Files {
         -> List(
             (String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` }
         )
-}
-
-Folder * ReadDirectory => Folders {
-    ReadDirectory
+Folder -> Folders(ReadDirectory)
+    = ReadDirectory
         -> Split(Separator("/"))
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("2") })
         -> Lines
@@ -28,16 +32,13 @@ Folder * ReadDirectory => Folders {
                 `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}`
             }
         )
-}
-
-Folder => Result<Listed, IoError> {
-    Folder -> ReadDirectory -> (
-        * Err<FsCode> { FsCode -> IoError -> Err }
-        * Ok<ReadDirectory> {
+Folder -> Listed
+    = Folder -> ReadDirectory -> (
+        * Err<FsCode> => Result<Listed, IoError> { FsCode -> IoError -> Err }
+        * Ok<ReadDirectory> => Result<Listed, IoError> {
             ReadDirectory
                 -> Files(Folder)
                 -> Listed(ReadDirectory -> Folders(Folder))
                 -> Ok
         }
     )
-}

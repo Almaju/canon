@@ -1,11 +1,12 @@
 EscapedHtmlByte = Escaped
 
-Int => EscapedHtmlByte {
-    Int -> (
-        * 34 { Html("&quot;") }
-        * 38 { Html("&amp;") }
-        * 60 { Html("&lt;") }
-        * 62 { Html("&gt;") }
-        * Int { Int -> Byte -> String -> Html }
+Int => EscapedHtmlByte
+
+Int -> EscapedHtmlByte
+    = Int -> (
+        * 34 => EscapedHtmlByte { Html("&quot;") }
+        * 38 => EscapedHtmlByte { Html("&amp;") }
+        * 60 => EscapedHtmlByte { Html("&lt;") }
+        * 62 => EscapedHtmlByte { Html("&gt;") }
+        * Int => EscapedHtmlByte { Int -> Byte -> String -> Html }
     )
-}
