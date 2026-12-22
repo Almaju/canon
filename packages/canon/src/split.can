@@ -16,7 +16,7 @@ SplitAt = Int
 
 Start = Int
 
-Position * Separator * String => Cut
+Separator * Start * String => Cut
 
 String => Lines
 
@@ -26,8 +26,15 @@ Separator * String => Split
 
 Separator * String => SplitAt
 
+Checked(0)
+    -> Matches(Separator -> Pattern * Cut -> Position * String)
+    -> Not
+    -> Or(Separator -> Cut(Start * String) -> Le(Cut)) = True()
+Checked(0) -> Matches(Separator -> Pattern * Separator -> Cut(Start * String) -> Position * String) = True()
+Cut -> Ge(Start) = True()
+Cut -> Le(String -> Length -> Difference(Separator -> Length) -> Sum(1)) = True()
 Pieces -> Scanned(Separator * Start * String)
-    = Start -> Position -> Cut(Separator * String) -> (
+    = Separator -> Cut(Start * String) -> (
         * 0 => Scanned {
             Pieces
                 -> Joined(List(String -> Substring(Start -> From * String -> Length -> To)))
@@ -40,20 +47,11 @@ Pieces -> Scanned(Separator * Start * String)
                 -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Start * String)
         }
     )
-Position -> Cut(Separator * String)
-    = Position -> Sum(Separator -> Length) -> Difference(1) -> Gt(String -> Length) -> (
-        * False => Cut {
-            Checked(0) -> Matches(Separator -> Pattern * Position * String) -> (
-                * False { Position -> Sum(1) -> Position -> Cut(Separator * String) }
-                * True { Position -> Cut }
-            )
-        }
-        * True => Cut { 0 }
-    )
+Separator -> Cut(Start * String) = 0
 Separator -> Split(String)
     = Separator -> Length -> Eq(0) -> (
         * False => Split { List() -> Pieces -> Scanned(Separator * Start(1) * String) -> Split }
         * True => Split { List(String) -> Split }
     )
-Separator -> SplitAt(String) = Position(1) -> Cut(Separator * String) -> SplitAt
+Separator -> SplitAt(String) = Separator -> Cut(Start(1) * String) -> SplitAt
 String -> Lines = String -> Split(Separator("\n")) -> Lines

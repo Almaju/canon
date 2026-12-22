@@ -263,7 +263,7 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n", "")
         );
     }
 }
@@ -279,6 +279,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let sort = include_str!("../packages/canon/src/sort.can");
     let heading = include_str!("laws/package/heading.can");
     let columns = include_str!("laws/package/columns.can");
+    let root = include_str!("laws/package/root.can");
     let version = include_str!("laws/package/version.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
@@ -329,6 +330,11 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("same text", columns.replace("{Column.1},{Column.2}", "{Column},{Column}").replace("{Column.2} {Column.1}", "{Column}"), "the same text twice"),
         ("no other text", columns.replace("String -> Greeted = `who is {String}?`\n", ""), "no law speaks of any other String"),
         ("missing shape", columns.replace("Rank(`{Column},{Line}`) = 2\n", ""), "no law speaks of `{Column},{Line}`"),
+        ("a list left out", columns.replace("Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)\n", ""), "no law speaks of `{Column},{Line}`"),
+        // The greatest value that obeys, of many.
+        ("which root", root.replace("Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()\n", ""), "no law says which"),
+        ("no end", root.replace("Root -> Le(Area) = True()\n", ""), "have to bound it"),
+        ("another root", root.replace("Root -> Product(Root) -> Le(Area) -> Not", "Root -> Product(3) -> Le(Area) -> Not"), "is not what Root obeys"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

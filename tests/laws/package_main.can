@@ -1,4 +1,4 @@
-Columns * Greeted * Heading * Insertion * Line * Percent * Slug * Tags * Version <- slug
+Area * Columns * Floor * Greeted * Heading * Insertion * Line * Metres * Percent * Root * Slug * Tags * Version <- slug
 
 Shown = String
 
@@ -70,5 +70,41 @@ Stdout => Run {
         -> Print(Stdout)
     Greeted("hello Ada,Lovelace") -> Print(Stdout)
     Greeted("Ada") -> Print(Stdout)
+    Area(0)
+        -> Root
+        -> String
+        -> Print(Stdout)
+    Area(1)
+        -> Root
+        -> String
+        -> Print(Stdout)
+    Area(99)
+        -> Root
+        -> String
+        -> Print(Stdout)
+    Area(100)
+        -> Root
+        -> String
+        -> Print(Stdout)
+    Metres(0)
+        -> Floor
+        -> String
+        -> Print(Stdout)
+    Metres(5)
+        -> Floor
+        -> String
+        -> Print(Stdout)
+    Metres(6)
+        -> Floor
+        -> String
+        -> Print(Stdout)
+    Metres(900)
+        -> Floor
+        -> String
+        -> Print(Stdout)
+    Metres(906)
+        -> Floor
+        -> String
+        -> Print(Stdout)
     Ok()
 }

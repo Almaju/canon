@@ -92,6 +92,26 @@ text of which nothing says so gives `False()`:
 String.1 -> Joined(String.2) -> StartsWith(String.1) = True()
 ```
 
+## The greatest value that obeys
+
+A constructor may return the greatest `Int` for which something holds,
+or the least. One law says what the answer obeys, one that every greater
+value fails, two bound the search, and the last says what to give when
+no value obeys.
+
+```
+Year -> Ge(0) = True()
+Year -> Le(Days -> Quotient(365)) = True()
+Days -> Year -> YearStart -> Le(Days) = True()
+Year -> YearStart -> Le(Days) -> Not -> Or(Days -> Year -> Ge(Year)) = True()
+Days -> Year = 0
+```
+
+The compiler tries the values in order. Here it sees from the law of
+`YearStart` that a later year never starts earlier, and halves the range
+instead. Without the fourth law several years would obey and the file is
+refused. `Month` and the place where `Split` cuts are found this way.
+
 ## A view of a type
 
 A recursive type is known by the list it stands for. The laws of `Map`
@@ -125,11 +145,11 @@ refused. This is a definition: the compiler has nothing to find.
 
 ## What is found and what is written
 
-The prelude has 198 constructors of its own and none has a body. The
-bodies of 80 are found from laws of the kinds above. The other 118 are
+The prelude has 200 constructors of its own and none has a body. The
+bodies of 83 are found from laws of the kinds above. The other 117 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
 `Eq` or a call to the host. Others still spell out an algorithm: the
-shortest decimal of a `Float`, dates, splitting a text, UTF-8.
+shortest decimal of a `Float`, gathering the pieces of a split, UTF-8.
 
 `canon doc packages/canon` shows the laws beside the bodies found.
 

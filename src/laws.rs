@@ -613,6 +613,14 @@ impl Laws {
         }
         out.extend(self.shaped(&mut used, &mut done)?);
         for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                if let Some(found) = self.extreme(op, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
+            }
+        }
+        for (i, op) in self.ops.iter().enumerate() {
             let carrier = op.inputs.first().and_then(|c| {
                 let sum = self.types.get(c)?;
                 (sum.contains(" + ") && self.root(&op.output).starts_with("List<")).then_some(c)
@@ -1116,6 +1124,19 @@ impl Laws {
             if other.is_none() && op.wrapped() == Some("Ok") {
                 return Err(format!("{head}: no law speaks of any other {input}"));
             }
+            if let (None, None, Some(rows)) = (&other, op.wrapped(), shapes.lists.get(name)) {
+                let all = shapes.texts.get(input).map_or(&[][..], |all| all);
+                let said = |s: &&Vec<Shape>| rows.iter().any(|(row, _)| row == *s);
+                match all.iter().find(|s| !said(s)) {
+                    Some(shape) => {
+                        return Err(format!("{head}: no law speaks of {}", spelt(shape)))
+                    }
+                    None if all.is_empty() => {
+                        return Err(format!("{head}: no law speaks of any other {input}"))
+                    }
+                    None => {}
+                }
+            }
             let some = op.wrapped().unwrap_or("Some");
             if shapes.texts.contains_key(name) {
                 let none = other.unwrap_or("None()".into());
@@ -1133,7 +1154,10 @@ impl Laws {
                 false => format!("{input} -> String"),
             };
             let (none, some) = match op.output == op.name {
-                true => (format!("List() -> {name}"), format!("{name}Read -> {name}")),
+                true => (
+                    other.unwrap_or(format!("List() -> {name}")),
+                    format!("{name}Read -> {name}"),
+                ),
                 false => {
                     let mut none = other.unwrap_or("None()".into());
                     if input != "String" && none.contains("String") {
@@ -1402,6 +1426,216 @@ String => {name}Start {{ {begin} }}
         };
         let all = (0..=255).filter(passes).collect::<Vec<_>>();
         (!all.is_empty()).then_some(all)
+    }
+
+    // The least or the greatest value that obeys a law:
+    // `Days -> Year -> YearStart -> Le(Days) = True()`, and no greater one,
+    // `Year -> YearStart -> Le(Days) -> Not -> Or(Days -> Year -> Ge(Year))
+    // = True()`. Two more laws bound the search, and `Days -> Year = …` says
+    // what to give when no value obeys.
+    fn extreme(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let (head, name) = (&op.head, &op.name);
+        if self.root(&op.output) != "Int" || op.inputs.iter().any(|i| i.contains(['^', '<'])) {
+            return Ok(None);
+        }
+        let sorted = |mut all: Vec<String>| {
+            all.sort();
+            all
+        };
+        let plain = |t: &Term| match t {
+            Call(n, args) if n == name => {
+                let all = args
+                    .iter()
+                    .map(|a| matches!(a, Name(_)).then(|| a.to_string()));
+                all.collect::<Option<Vec<_>>>().map(sorted) == Some(sorted(op.inputs.clone()))
+            }
+            _ => false,
+        };
+        let Some(rest) = self.laws.iter().position(|(l, _)| plain(l)) else {
+            return Ok(None);
+        };
+        let subject = emit(&self.raw[rest].0);
+        let truth = Call("True".into(), vec![]);
+        let call = |e: &Expr, method: &str| match e {
+            Expr::MethodCall {
+                receiver,
+                method: m,
+                args,
+                ..
+            } if m.name == method => Some(((**receiver).clone(), args.clone())),
+            _ => None,
+        };
+        let (mut test, mut most) = (None, None);
+        let (mut low, mut high) = (None, None);
+        for (i, (l, _)) in self.raw.iter().enumerate() {
+            if used[i] || self.laws[i].1 != truth {
+                continue;
+            }
+            let bound = |test: &str| {
+                let (of, args) = call(l, test)?;
+                (emit(&of) == *name && args.len() == 1).then(|| emit(&args[0]))
+            };
+            let order = call(l, "Or").and_then(|(no, args)| {
+                let (not, _) = call(&no, "Not")?;
+                let way = ["Ge", "Le"].into_iter().find(|way| {
+                    call(args.first().unwrap_or(l), way).is_some_and(|(of, than)| {
+                        emit(&of) == subject && than.len() == 1 && emit(&than[0]) == *name
+                    })
+                })?;
+                Some((emit(&not), way == "Ge", i))
+            });
+            let slot = if let Some(order) = order {
+                most = Some(order);
+                continue;
+            } else if let Some(at) = bound("Ge") {
+                low.replace((at, i)).is_some()
+            } else if let Some(at) = bound("Le") {
+                high.replace((at, i)).is_some()
+            } else {
+                let mut said = l.clone();
+                put(&mut said, &subject, name);
+                emit(&said) != emit(l) && test.replace((said, i)).is_some()
+            };
+            if slot {
+                return Err(format!("{head}: {} says it a second time", emit(l)));
+            }
+        }
+        let Some((test, at)) = test else {
+            return Ok(None);
+        };
+        let Some((than, greatest, order)) = most else {
+            return Err(format!(
+                "{head}: several values may obey {}, no law says which",
+                emit(&self.raw[at].0)
+            ));
+        };
+        if than != emit(&test) {
+            return Err(format!("{head}: {than} is not what {name} obeys"));
+        }
+        let (Some((low, from)), Some((high, to))) = (low, high) else {
+            return Err(format!(
+                "{head}: {name} -> Ge and {name} -> Le have to bound it"
+            ));
+        };
+        for i in [rest, at, order, from, to] {
+            used[i] = true;
+        }
+        // What only rises crosses its limit once: halve the range.
+        let limit = if greatest { "Le" } else { "Ge" };
+        let halves = call(&test, limit).is_some_and(|(of, args)| {
+            let still = |e: &Expr| Term::new(e).is_ok_and(|t| !t.mentions(name));
+            let rises = Term::new(&of).ok().and_then(|t| self.rise(&t, name));
+            args.iter().all(still) && rises.is_some_and(|r| r.0 >= 0)
+        });
+        let holds = |at: &str| {
+            let mut e = test.clone();
+            put(&mut e, name, at);
+            emit(&e)
+        };
+        let rest = emit(&self.raw[rest].1);
+        let inputs = op.inputs.join(" * ");
+        let end = format!("{name}{}", if greatest { "High" } else { "Low" });
+        let types = ["At", "Found", "High", "Low"].map(|t| format!("{name}{t} = {name}\n\n"));
+        let types = types.concat();
+        let again = |low: &str, high: &str| {
+            format!("{low} -> {name}Low -> {name}Found({inputs} * {high} -> {name}High)")
+        };
+        let past = format!("{name}Low -> Gt({name}High)");
+        if !halves {
+            let (l, h) = match greatest {
+                true => (format!("{name}Low"), format!("{name}High -> Difference(1)")),
+                false => (format!("{name}Low -> Sum(1)"), format!("{name}High")),
+            };
+            return Ok(Some(format!(
+                "{types}{head} {{ {} }}\n\n{inputs} * {name}High * {name}Low => {name}Found {{ {past} -> (\n* False {{ {} -> (\n* False {{ {} }}\n* True {{ {end} }}\n) }}\n* True {{ {rest} }}\n) }}",
+                again(&low, &high),
+                holds(&end),
+                again(&l, &h)
+            )));
+        }
+        let (step, yes, no) = match greatest {
+            true => (
+                format!("{name}High -> Difference({name}Low) -> Sum(1) -> Quotient(2)"),
+                again(&format!("{name}At"), &format!("{name}High")),
+                again(&format!("{name}Low"), &format!("{name}At -> Difference(1)")),
+            ),
+            false => (
+                format!("{name}High -> Difference({name}Low) -> Quotient(2)"),
+                again(&format!("{name}Low"), &format!("{name}At")),
+                again(&format!("{name}At -> Sum(1)"), &format!("{name}High")),
+            ),
+        };
+        Ok(Some(format!(
+            r#"{types}{name}Tried = {name}
+
+{head} {{ {} }}
+
+{inputs} * {name}High * {name}Low => {name}Found {{ {name}Low -> Lt({name}High) -> (
+* False {{ {past} -> (
+* False {{ {} -> (
+* False {{ {rest} }}
+* True {{ {name}Low }}
+) }}
+* True {{ {rest} }}
+) }}
+* True {{ {name}Low -> Sum({step}) -> {name}At -> {name}Tried({inputs} * {name}High * {name}Low) }}
+) }}
+
+{inputs} * {name}At * {name}High * {name}Low => {name}Tried {{ {} -> (
+* False {{ {no} }}
+* True {{ {yes} }}
+) }}"#,
+            again(&low, &high),
+            holds(&format!("{name}Low")),
+            holds(&format!("{name}At")),
+        )))
+    }
+
+    // How much more it is worth, at least and at most, when `name` is one
+    // more. A constructor is worth what its one law says.
+    fn rise(&self, t: &Term, name: &str) -> Option<(i64, i64)> {
+        if !t.mentions(name) {
+            return Some((0, 0));
+        }
+        let Call(op, args) = t else {
+            return (*t == Name(name.into())).then_some((1, 1));
+        };
+        let (a, b) = self.rise(&args[0], name)?;
+        match (&op[..], &args[1..]) {
+            ("Sum", [y]) => {
+                let (c, d) = self.rise(y, name)?;
+                Some((a + c, b + d))
+            }
+            ("Difference", [y]) => {
+                let (c, d) = self.rise(y, name)?;
+                Some((a - d, b - c))
+            }
+            ("Product", [Number(k)]) if (0..1 << 20).contains(k) => {
+                Some((a.checked_mul(*k)?, b.checked_mul(*k)?))
+            }
+            ("Quotient", [Number(k)]) if *k > 0 && a >= 0 => Some((0, (b + k - 1) / k)),
+            _ => {
+                let of = |l: &Term| match l {
+                    Call(n, all) if n == op && all.len() == args.len() => {
+                        let names = all.iter().map(|a| match a {
+                            Name(n) => Some(n.clone()),
+                            _ => None,
+                        });
+                        names.collect::<Option<Vec<_>>>()
+                    }
+                    _ => None,
+                };
+                let mut all = self.laws.iter().filter_map(|(l, r)| Some((of(l)?, r)));
+                let ((names, body), None) = (all.next()?, all.next()) else {
+                    return None;
+                };
+                // Only a plain value of `name` is followed inside.
+                let same = |(a, n): (&Term, &String)| *a == Name(name.into()) && n == name;
+                let still = |(a, _): (&Term, &String)| !a.mentions(name);
+                (args.iter().zip(&names).all(|p| same(p) || still(p)))
+                    .then(|| self.rise(body, name))?
+            }
+        }
     }
 
     fn module(&self, blocks: &[String]) -> Result<String, String> {
