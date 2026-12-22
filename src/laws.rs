@@ -551,6 +551,14 @@ impl Operation {
     }
 }
 
+impl Operation {
+    // `T^2` is two inputs.
+    fn arity(&self) -> usize {
+        let count = |i: &String| i.split_once('^').map_or(1, |(_, n)| n.parse().unwrap_or(1));
+        self.inputs.iter().map(count).sum()
+    }
+}
+
 impl Laws {
     // The type an alias finally stands for.
     fn root(&self, ty: &str) -> String {
@@ -726,7 +734,11 @@ impl Laws {
                 || self.types.keys().any(|t| stem(t) == ty)
                 || ["Bool", "Float", "Int", "List", "Option", "String"].contains(&ty)
         };
-        if let Some(input) = op.inputs.iter().find(|i| !known(stem(i))) {
+        if let Some(input) = op
+            .inputs
+            .iter()
+            .find(|i| !known(stem(i).split('^').next().unwrap()))
+        {
             return Err(format!(
                     "{}: a law speaks of values and {input} is not one of this file, an effect needs a body",
                     op.head
@@ -744,9 +756,9 @@ impl Laws {
         let laws = self.laws.iter().enumerate();
         let laws = laws.filter(|(i, (l, r))| !used[*i] && (l.open() || r.open() || empty(l)));
         let mine = laws.filter(|(_, (l, _))| match l {
-            Call(n, args) if *n == op.name => args.len() == op.inputs.len(),
+            Call(n, args) if *n == op.name => args.len() == op.arity(),
             Call(_, args) => args.first().is_some_and(|a| {
-                matches!(a, Call(n, args) if *n == op.name && args.len() == op.inputs.len())
+                matches!(a, Call(n, args) if *n == op.name && args.len() == op.arity())
                     || *a == Name(op.name.clone())
             }),
             _ => false,
@@ -762,6 +774,9 @@ impl Laws {
         }
         if list.is_some() {
             return self.folded(op, &mine);
+        }
+        if self.root(&op.output) == "Bool" && list.is_none() {
+            return self.located(op, &mine);
         }
         if op.inputs == ["String"] {
             return self.spelled(op, &mine);
@@ -845,6 +860,73 @@ impl Laws {
             ));
         }
         kept(op, tests.into_iter())
+    }
+
+    // Where a text holds another: `any -> Joined(it) -> … = True()`. The
+    // answer is False for a text that no choice of the others gives.
+    fn located(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let [(l, r)] = laws else {
+            return Err(format!("{}: one law has to say when it is True", op.head));
+        };
+        let wrong = || format!("{}: cannot use {l} = {r}", op.head);
+        let (Call(_, args), true) = (l, *r == Call("True".into(), vec![])) else {
+            return Err(wrong());
+        };
+        let [whole, held] = &args[..] else {
+            return Err(wrong());
+        };
+        // The text and the one it holds, by the names of the inputs.
+        let (text, part) = match &op.inputs[..] {
+            [two] if self.root(two.trim_end_matches("^2")) == "String" => {
+                let ty = two.trim_end_matches("^2");
+                (format!("{ty}.1"), format!("{ty}.2"))
+            }
+            [a, b] if [a, b].iter().all(|i| self.root(i) == "String") => match held {
+                Name(n) if n == a => (b.clone(), a.clone()),
+                Name(n) if n == b => (a.clone(), b.clone()),
+                _ => return Err(wrong()),
+            },
+            _ => return Err(wrong()),
+        };
+        fn factors<'a>(t: &'a Term, all: &mut Vec<&'a Term>) {
+            match t {
+                Call(n, parts) if n == "Joined" => parts.iter().for_each(|p| factors(p, all)),
+                t => all.push(t),
+            }
+        }
+        let mut all = Vec::new();
+        factors(whole, &mut all);
+        let known = all.iter().map(|f| *f == held).collect::<Vec<_>>();
+        let free = |f: &&Term| matches!(f, Name(_) | Field(..));
+        let twice = (1..all.len()).any(|i| all[..i].contains(&all[i]));
+        if twice || !all.iter().all(free) {
+            return Err(wrong());
+        }
+        let (head, name) = (&op.head, &op.name);
+        let room = |from: &str| {
+            format!("{text} -> Substring({from} -> From * {from} -> Sum({part} -> Length) -> Difference(1) -> To) -> Eq({part})")
+        };
+        let fits = |body: String| {
+            format!("{head} {{ {part} -> Length -> Gt({text} -> Length) -> (\n* False {{ {body} }}\n* True {{ False() }}\n) }}")
+        };
+        match known[..] {
+            [true, false] => Ok(fits(room("1"))),
+            [false, true] => Ok(fits(room(&format!(
+                "{text} -> Length -> Difference({part} -> Length) -> Sum(1)"
+            )))),
+            [false, true, false] => {
+                let start = format!("{name}Start");
+                let (step, here) = (format!("{start} -> Sum(1) -> {start}"), room(&start));
+                let inputs = op.inputs.join(" * ");
+                let given = |from: &str| format!("{from} -> {name}Found({text} * {part})");
+                Ok(format!(
+                    "{name}Found = {name}\n\n{name}Start = Int\n\n{head} {{ {first} }}\n\n{start} * {inputs} => {name}Found {{\n{start} -> Sum({part} -> Length) -> Difference(1) -> Gt({text} -> Length) -> (\n* False {{ {here} -> (\n* False {{ {next} }}\n* True {{ True() }}\n) }}\n* True {{ False() }}\n) }}",
+                    first = given(&format!("{start}(1)")).replace(&format!("{start}(1) ->"), &format!("1 -> {start} ->")),
+                    next = given(&step),
+                ))
+            }
+            _ => Err(wrong()),
+        }
     }
 
     // The image of one byte and of a concatenation, over the bytes of a

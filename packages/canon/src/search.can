@@ -44,34 +44,6 @@ Checked -> Matches(Pattern * Position * String)
             )
         }
     )
-String.1 -> Contains(String.2)
-    = Position(1) -> Cut(String.2 -> Separator * String.1) -> Eq(0) -> (
-        * False => Contains { True() }
-        * True => Contains { False() }
-    )
-String.1 -> EndsWith(String.2)
-    = String.2 -> Length -> Gt(String.1 -> Length) -> (
-        * False => EndsWith {
-            Checked(0)
-                -> Matches(
-                    String.2 -> Pattern
-                    * String.1
-                        -> Length
-                        -> Difference(String.2 -> Length)
-                        -> Sum(1)
-                        -> Position
-                    * String.1
-                )
-                -> EndsWith
-        }
-        * True => EndsWith { False() }
-    )
-String.1 -> StartsWith(String.2)
-    = String.2 -> Length -> Gt(String.1 -> Length) -> (
-        * False => StartsWith {
-            Checked(0)
-                -> Matches(String.2 -> Pattern * Position(1) * String.1)
-                -> StartsWith
-        }
-        * True => StartsWith { False() }
-    )
+String.1 -> Joined(String.2) -> EndsWith(String.2) = True()
+String.1 -> Joined(String.2) -> Joined(String.3) -> Contains(String.2) = True()
+String.1 -> Joined(String.2) -> StartsWith(String.1) = True()
