@@ -1,0 +1,3 @@
+error[tests/checker/fail/types_defined_through_each_other.can:1:1]: `Left` is defined through itself: a type must reach a primitive, a product or a union
+error[tests/checker/fail/types_defined_through_each_other.can:3:1]: `Right` is defined through itself: a type must reach a primitive, a product or a union
+error[tests/checker/fail/types_defined_through_each_other.can:6:5]: no method `Eq` on type `Left` with 1 argument(s)

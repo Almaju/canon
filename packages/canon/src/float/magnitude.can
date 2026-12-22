@@ -118,9 +118,7 @@ DecimalEmitted -> DecimalGenerate(DecimalGenerate)
             DecimalGenerate.DecimalStep -> DecimalReaching -> (
                 * False {
                     DecimalEmitted
-                        -> DecimalEmit(
-                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String
-                        )
+                        -> DecimalEmit(DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String)
                         -> DecimalGenerate(
                             DecimalGenerate.DecimalStep
                                 -> DecimalAdvanced
@@ -142,9 +140,7 @@ DecimalEmitted -> DecimalGenerate(DecimalGenerate)
             DecimalGenerate.DecimalStep -> DecimalReaching -> (
                 * False {
                     DecimalEmitted
-                        -> DecimalEmit(
-                            DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String
-                        )
+                        -> DecimalEmit(DecimalGenerate.DecimalStep.LimbsDivided.LimbDigit -> String)
                 }
                 * True {
                     DecimalEmitted -> DecimalEmit(DecimalGenerate.DecimalStep -> DecimalRounded)

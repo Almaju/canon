@@ -140,7 +140,9 @@ Stdout => Run {
     Cells("[1,2]")
         -> Shown
         -> Print(Stdout)
-    Cells("(") -> Shown
+    Cells("(")
+        -> Shown
+        -> Print(Stdout)
     Offset(8)
         -> Octal
         -> Print(Stdout)

@@ -10,15 +10,16 @@ String => Result<Int, MalformedInt>
 
 Int => Option<IntDigit>
 
-Int => String
-
 String => Option<IntDigits>
+
+Int => String
 
 Digits(`{IntDigits}{IntDigit}`) = IntDigits
     -> Digits
     -> Product(10)
     -> Sum(IntDigit -> Difference(48))
 Digits(`{IntDigit}`) = IntDigit -> Difference(48)
+Int -> String -> Int = Int -> Ok
 Int(`-{IntDigits}`) = 0
     -> Difference(IntDigits -> Digits)
     -> Ok
@@ -29,4 +30,3 @@ IntDigit -> Ge(48) = True()
 IntDigit -> Le(57) = True()
 IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
 IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)
-Int -> String -> Int = Ok(Int)
