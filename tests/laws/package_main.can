@@ -1,6 +1,15 @@
-Area * Columns * Floor * Greeted * Heading * Insertion * Line * Metres * Percent * Root * Slug * Tags * Version <- slug
+Area * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Percent * Root * Slug * Tags * Version <- slug
+
+Measured = String
 
 Shown = String
+
+(Result<Extent, Malformed>) => Measured {
+    Result -> (
+        * Err<Malformed> { Malformed.String }
+        * Ok<Extent> { Extent -> String }
+    )
+}
 
 (Option<Heading>) => Shown {
     Option -> (
@@ -13,6 +22,13 @@ Shown = String
     Option -> (
         * None { "none" }
         * Some<Percent> { Percent -> Int -> String }
+    )
+}
+
+(Result<Cells, Malformed>) => Shown {
+    Result -> (
+        * Err<Malformed> { Malformed.String }
+        * Ok<Cells> { Cells -> Length -> String }
     )
 }
 
@@ -105,6 +121,27 @@ Stdout => Run {
     Metres(906)
         -> Floor
         -> String
+        -> Print(Stdout)
+    Extent("12x345")
+        -> Measured
+        -> Print(Stdout)
+    Extent("12x")
+        -> Measured
+        -> Print(Stdout)
+    Extent("12y3")
+        -> Measured
+        -> Print(Stdout)
+    Cells("[1;2]")
+        -> Shown
+        -> Print(Stdout)
+    Cells("[1;2")
+        -> Shown
+        -> Print(Stdout)
+    Cells("[1,2]")
+        -> Shown
+        -> Print(Stdout)
+    Cells("(")
+        -> Shown
         -> Print(Stdout)
     Ok()
 }

@@ -1,0 +1,17 @@
+: expected `"`, `-`, `0` to `9`, `[`, `f`, `n`, `t` or `{` at 1
+[1, 2: expected `,` or `]` at 6
+[1 2]: expected `,` or `]` at 4
+[1,]: expected `"`, `-`, `0` to `9`, `[`, `f`, `n`, `t` or `{` at 4
+{"a": 1: expected `,` or `}` at 8
+{"a" 1}: expected `:` at 6
+{"a": 1 "b": 2}: expected `,` or `}` at 9
+{a: 1}: expected `"` or `}` at 2
+"abc: expected `"` at 5
+"\q": expected `"`, `/`, `\`, `b`, `f`, `n`, `r`, `t` or `u` at 3
+"\u00zz": expected `0` to `9`, `A` to `F` or `a` to `f` at 6
+"a	b": expected `"` at 3
+tru: expected `rue` at 2
+01: expected the end at 2
+[1] x: expected the end at 5
+1.: expected `0` to `9` at 3
+-: expected `0` to `9` at 2

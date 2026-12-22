@@ -55,8 +55,16 @@ ColumnByte -> Eq(44) = False()
 
 From these the compiler builds a reader that goes through the text
 once. A text of no shape is `None()`. When the constructor returns a
-`Result`, one more law gives the error, as the last arm of a dispatch
-would: `String -> Json = MalformedJson("not a JSON text") -> Err`.
+`Result`, the reader writes the error: where it stopped, and what it
+would have read there.
+
+```
+Json("[1 2]")   MalformedJson("expected `,` or `]` at 4")
+Int("12a")      MalformedInt("expected `0` to `9` or the end at 3")
+```
+
+One more law gives another error, as the last arm of a dispatch would:
+`String -> Rank = Unranked("no such rank") -> Err`.
 
 Each choice has to follow from the next byte. Without the last law a
 comma could belong to a column or end it, and the file is refused.

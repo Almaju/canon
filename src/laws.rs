@@ -1026,7 +1026,15 @@ impl Laws {
             put(&mut value, &op.inputs[0], "String");
             Some(value)
         };
+        // Without that law a text is refused by saying where it stopped being
+        // one, and what was expected there.
+        let refused = |op: &Operation| {
+            let of = format!("Result<{}, ", op.name);
+            let error = op.output.strip_prefix(&of)?.strip_suffix('>')?;
+            (self.root(error) == "String").then(|| error.to_string())
+        };
         let (mut spec, mut heads, mut checks) = (Vec::new(), Vec::new(), Vec::new());
+        let mut told = false;
         for (at, op) in self.ops.iter().enumerate() {
             let [input] = &op.inputs[..] else { continue };
             if found.contains(&at) || self.root(input) != "String" {
@@ -1074,8 +1082,10 @@ impl Laws {
             let missing = known.map(|all| all.iter().find(|s| !rows.iter().any(|r| r.0 == **s)));
             let strange =
                 |r: &&(Vec<Shape>, Expr, String)| known.is_some_and(|known| !known.contains(&r.0));
+            let error = refused(op).filter(|_| other.is_none() && known.is_none());
             match (&other, missing, rows.iter().find(strange)) {
                 (Some(_), ..) | (None, Some(None), None) => {}
+                _ if error.is_some() => {}
                 (_, Some(Some(shape)), _) => {
                     return Err(format!("{}: no law speaks of {}", op.head, spelt(shape)))
                 }
@@ -1090,17 +1100,26 @@ impl Laws {
                 used[i] |= shape(l, &op.name).is_some();
             }
             done[at] = true;
-            if other.is_some() {
+            let mut rest = other.as_ref().map(emit);
+            if other.is_some() || error.is_some() {
                 // No text may have two of the shapes.
                 let all = rows.iter().map(|r| r.0.clone()).collect();
                 let text = shapes.choice(all)?.join(" ");
                 let name = &op.name;
-                checks.push(format!("{name}Shapes = ParseStep"));
-                checks.push(format!(
+                let to = match &error {
+                    Some(error) => {
+                        told = true;
+                        rest = Some(format!("String -> {name}Shapes -> (\n* ParseFail {{ ParseFail.String -> {error} -> Err }}\n* ParsePos {{ {error}(\"\") -> Err }}\n)"));
+                        &mut spec
+                    }
+                    None => &mut checks,
+                };
+                to.push(format!("{name}Shapes = ParseStep"));
+                to.push(format!(
                     "String => {name}Shapes {{\n    Whole = {text}\n    Failure = \"\"\n}}"
                 ));
             }
-            heads.push(self.told(op, &rows, other, &mut spec)?);
+            heads.push(self.told(op, &rows, rest, &mut spec)?);
         }
         if any {
             spec.push("StringRead = ParseStep".into());
@@ -1121,7 +1140,9 @@ impl Laws {
             let op = &self.ops[*at];
             let (head, name, input) = (&op.head, &op.name, &op.inputs[0]);
             let other = others(op, used).map(|e| emit(&e));
-            if other.is_none() && op.wrapped() == Some("Ok") {
+            let error = refused(op).filter(|_| other.is_none());
+            told |= error.is_some();
+            if other.is_none() && error.is_none() && op.wrapped() == Some("Ok") {
                 return Err(format!("{head}: no law speaks of any other {input}"));
             }
             if let (None, None, Some(rows)) = (&other, op.wrapped(), shapes.lists.get(name)) {
@@ -1139,7 +1160,9 @@ impl Laws {
             }
             let some = op.wrapped().unwrap_or("Some");
             if shapes.texts.contains_key(name) {
-                let none = other.unwrap_or("None()".into());
+                let none = other
+                    .or(error.map(|e| format!("ParseFail.String -> {e} -> Err")))
+                    .unwrap_or("None()".into());
                 heads.push(format!("{head} {{ String -> {name}Whole -> (\n* ParseFail {{ {none} }}\n* ParsePos {{ String -> {some} }}\n) }}"));
                 continue;
             }
@@ -1159,8 +1182,10 @@ impl Laws {
                     format!("{name}Read -> {name}"),
                 ),
                 false => {
-                    let mut none = other.unwrap_or("None()".into());
-                    if input != "String" && none.contains("String") {
+                    let mut none = other
+                        .or(error.map(|e| format!("{name}Refused.String -> {e} -> Err")))
+                        .unwrap_or("None()".into());
+                    if input != "String" && none.contains("String ") && !none.contains("Refused.") {
                         none = format!("{input} -> String -> ( * String {{ {none} }} )");
                     }
                     (none, format!("{name}Read -> {name} -> {some}"))
@@ -1189,6 +1214,11 @@ impl Laws {
         if heads.is_empty() {
             return Ok(None);
         }
+        if told {
+            for block in &mut spec {
+                *block = block.replace("Failure = \"\"", "Failure = expected");
+            }
+        }
         self.module(&[spec.clone(), checks].concat())?;
         Ok(Some(format!(
             "{}\n\n{}",
@@ -1203,7 +1233,7 @@ impl Laws {
         &self,
         op: &Operation,
         rows: &[(Vec<Shape>, Expr, String)],
-        other: Option<Expr>,
+        other: Option<String>,
         spec: &mut Vec<String>,
     ) -> Result<String, String> {
         let (name, input) = (&op.name, &op.inputs[0]);
@@ -1218,7 +1248,7 @@ impl Laws {
             }
         }
         let mut heads = String::new();
-        let mut rest = other.map_or(String::new(), |e| emit(&e));
+        let mut rest = other.unwrap_or_default();
         for (at, (shape, value)) in open.iter().enumerate().rev() {
             let case = format!("{name}Shape{}", at + 1);
             let mut value = (*value).clone();

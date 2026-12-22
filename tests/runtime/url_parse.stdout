@@ -1,6 +1,6 @@
 http://example.com/path
 https://example.com
-invalid URL: expected http://host or https://host, got ftp://example.com
-invalid URL: expected http://host or https://host, got http://
-invalid URL: expected http://host or https://host, got http:///path
+expected `http` at 1
+expected any byte but `/` at 8
+expected any byte but `/` at 8
 https://x

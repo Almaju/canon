@@ -17,8 +17,6 @@ Digits(`{IntDigits}{IntDigit}`) = IntDigits
     -> Product(10)
     -> Sum(IntDigit -> Difference(48))
 Digits(`{IntDigit}`) = IntDigit -> Difference(48)
-Int("") = MalformedInt("empty string is not an Int") -> Err
-Int("-") = MalformedInt("lone minus is not an Int") -> Err
 Int(`-{IntDigits}`) = 0
     -> Difference(IntDigits -> Digits)
     -> Ok
@@ -29,4 +27,3 @@ IntDigit -> Ge(48) = True()
 IntDigit -> Le(57) = True()
 IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
 IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)
-String -> Int = MalformedInt("invalid integer") -> Err

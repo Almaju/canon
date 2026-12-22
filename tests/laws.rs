@@ -241,7 +241,8 @@ fn a_program_uses_a_file_of_laws() {
 }
 
 // A dependency without one body: a set, a bounded number, a text made
-// byte by byte, and two readers found from their writers.
+// byte by byte, two readers found from their writers, and two that say what
+// they expected.
 #[test]
 fn a_package_is_written_in_laws() {
     let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_package/src");
@@ -263,7 +264,7 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n", "")
         );
     }
 }

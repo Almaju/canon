@@ -6,5 +6,5 @@ line
 break	tab.
 esc " quote and \ slash
 café ✓ ok
-not a JSON text
+expected `"`, `/`, `\`, `b`, `f`, `n`, `r`, `t` or `u` at 6
 expected string

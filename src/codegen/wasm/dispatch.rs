@@ -498,7 +498,26 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) {
         let scope = arm_scope;
-        let body = arm.body.clone();
+        let mut body = arm.body.clone();
+        // A payload bound by its variant's name is built back into the
+        // union the dispatch answers with.
+        if let (Ty::NamedPtr(union), Some(last)) = (result_ty, body.exprs.last_mut()) {
+            if let Expr::Ident(id) = &*last {
+                let parent = self.variant_parent.get(&id.name);
+                let answered = |p: &String| self.collect_alias_chain(union).contains(p);
+                let bound = scope.vars.get(&id.name);
+                if parent.is_some_and(answered)
+                    && bound.is_some_and(|(_, ty)| !matches!(ty, Ty::NamedPtr(p) if p == union))
+                {
+                    *last = Expr::Constructor {
+                        name: id.clone(),
+                        type_args: vec![],
+                        args: vec![last.clone()],
+                        span: id.span,
+                    };
+                }
+            }
+        }
         let ty = self.compile_block_return(&body, scope, f);
         // Save result to scratch locals so we can reload after if/else
         match result_ty {

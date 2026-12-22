@@ -39,7 +39,6 @@ PathWithQuery(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlPath
     -> UrlTarget
     -> PathWithQuery
 Scheme(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlScheme -> Scheme
-String -> Url = InvalidUrl(`invalid URL: expected http://host or https://host, got {String}`) -> Err
 Url(`{UrlScheme}://{UrlHost}{UrlPath}`) = Ok(`{UrlScheme}://{UrlHost}{UrlPath}`)
 UrlHost(`{UrlHostByte}`) = Some(`{UrlHostByte}`)
 UrlHost(`{UrlHostByte}{UrlHost}`) = Some(`{UrlHostByte}{UrlHost}`)

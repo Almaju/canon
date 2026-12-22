@@ -367,4 +367,3 @@ List() -> SpokenText = ""
 List(JsonCharacter) -> SpokenText = JsonCharacter -> Character
 List.1 -> Joined(List.2) -> SpokenText = List.1 -> SpokenText -> Joined(List.2 -> SpokenText)
 String -> Encoded = `"{String -> EscapedText}"`
-String -> Json = MalformedJson("not a JSON text") -> Err

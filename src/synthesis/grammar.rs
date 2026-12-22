@@ -6,6 +6,8 @@
 //! byte at a time, and each must be decided by the next byte alone.
 //! What a pair of brackets surrounds is kept, and the result is the list
 //! of what was kept.
+//! The state that stops knows which bytes it would have read, so a failure
+//! can be left to it: `Failure = expected`.
 use super::{finite, identifier};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -176,6 +178,8 @@ struct Facts {
 struct Grammar<'a> {
     rules: BTreeMap<&'a str, Rule<'a>>,
     facts: BTreeMap<&'a str, Facts>,
+    // Bytes that would have been read on wherever a reader stops.
+    tails: BTreeMap<&'a str, Bytes>,
 }
 
 pub(super) fn derive(types: &BTreeMap<&str, &str>, specs: &[Spec]) -> Result<Vec<String>, String> {
@@ -238,9 +242,11 @@ pub(super) fn derive(types: &BTreeMap<&str, &str>, specs: &[Spec]) -> Result<Vec
     }
     let mut grammar = Grammar {
         facts: rules.keys().map(|n| (*n, Facts::default())).collect(),
+        tails: rules.keys().map(|n| (*n, (0..=255).collect())).collect(),
         rules,
     };
     grammar.settle()?;
+    grammar.stops()?;
     let mut out = Vec::new();
     for (name, rule) in &grammar.rules {
         let reader = Reader {
@@ -311,6 +317,55 @@ impl Grammar<'_> {
             }
         }
         Ok(())
+    }
+
+    fn stops(&mut self) -> Result<(), String> {
+        loop {
+            let mut next = BTreeMap::new();
+            for (name, rule) in &self.rules {
+                let tail = self.tail(&rule.text);
+                next.insert(*name, tail.map_err(|e| format!("{}: {e}", rule.head))?);
+            }
+            if next == self.tails {
+                return Ok(());
+            }
+            self.tails = next;
+        }
+    }
+
+    fn tail(&self, text: &[Item]) -> Result<Bytes, String> {
+        let mut out: Bytes = (0..=255).collect();
+        let mut states = vec![(text.to_vec(), Bytes::new())];
+        let mut at = 0;
+        while at < states.len() {
+            let (text, before) = states[at].clone();
+            let (moves, stop) = match &text[..] {
+                [Item::Call(name) | Item::Keep(name), rest @ ..] => (
+                    vec![(Bytes::new(), Move::Call(name.clone()), rest.to_vec())],
+                    false,
+                ),
+                text => self.moves(text)?,
+            };
+            if stop {
+                let on = moves.iter().flat_map(|m| &m.0).chain(&before);
+                let on = on.copied().collect::<Bytes>();
+                out.retain(|b| on.contains(b));
+            }
+            for (_, step, rest) in moves {
+                let before = match step {
+                    Move::Read => Bytes::new(),
+                    Move::Call(name) | Move::Keep(name) => {
+                        self.tails.get(&name[..]).cloned().unwrap_or_default()
+                    }
+                };
+                let state = (rest, before);
+                if !states.contains(&state) {
+                    states.push(state);
+                }
+            }
+            at += 1;
+        }
+        Ok(out)
     }
 
     fn facts(&self, text: &[Item]) -> Result<Facts, String> {
@@ -419,6 +474,10 @@ struct State {
     // Reached from a position, or from a call that may have failed.
     plain: bool,
     after: bool,
+    // What the last reader would have read on, however it was reached.
+    before: Bytes,
+    // What it would have read itself, and whether it may be the end.
+    wanted: (Vec<Bytes>, bool),
 }
 
 /// One constructor and a helper for each state it needs.
@@ -436,7 +495,7 @@ impl Reader<'_> {
         let source = self.source();
         let rule = self.rule;
         if self.rule.cursor.is_some() {
-            self.at(&rule.text, 0, false, false);
+            self.at(&rule.text, 0, false, None);
         } else {
             let start = self.go(&rule.text, "1", 0, "List()")?;
             let text = if self.rule.keep.is_some() {
@@ -472,7 +531,7 @@ impl Reader<'_> {
             let body = if keeping {
                 self.keep(&text, filled)?
             } else {
-                self.state(&text, filled)?
+                self.state(at, &text, filled)?
             };
             // Another state answers as a type of its own.
             let calls = matches!(text[..], [Item::Call(_), ..]) && rule.keep.is_none();
@@ -503,6 +562,7 @@ impl Reader<'_> {
             if after {
                 let inner = if whole {
                     body.replace(&format!("{cursor} -> "), "ParsePos.Int -> ")
+                        .replace(&format!("{{{cursor}}}"), "{ParsePos.Int}")
                         .replace(&format!("ByteAt({cursor})"), "ByteAt(ParsePos.Int)")
                 } else {
                     format!("ParsePos.Int -> {name}({source}{held})")
@@ -517,7 +577,14 @@ impl Reader<'_> {
             }
             at += 1;
         }
-        Ok(heads + &bodies.concat())
+        let mut bodies = bodies.concat();
+        for (at, state) in self.states.iter().enumerate() {
+            let (sets, stop) = &state.wanted;
+            let mut sets = sets.clone();
+            sets.push(state.before.clone());
+            bodies = bodies.replace(&format!("\0{at}\0"), &wanted(&sets, *stop));
+        }
+        Ok(heads + &bodies)
     }
 
     // What a state is given besides a position: nothing, or what was kept.
@@ -585,8 +652,15 @@ impl Reader<'_> {
         }
     }
 
-    fn at(&mut self, text: &[Item], filled: usize, keeping: bool, after: bool) -> String {
+    fn at(&mut self, text: &[Item], filled: usize, keeping: bool, after: Option<&str>) -> String {
         let same = |s: &State| s.text == text && s.filled == filled && s.keeping == keeping;
+        let tail = after.and_then(|name| self.grammar.tails.get(name));
+        let mut tail = tail.cloned().unwrap_or_default();
+        // Neither spaces nor free text help who reads the message.
+        tail.retain(u8::is_ascii_graphic);
+        if tail.len() > 16 {
+            tail.clear();
+        }
         let at = self.states.iter().position(same).unwrap_or_else(|| {
             self.states.push(State {
                 text: text.to_vec(),
@@ -594,11 +668,14 @@ impl Reader<'_> {
                 keeping,
                 plain: false,
                 after: false,
+                before: tail.clone(),
+                wanted: (vec![], false),
             });
             self.states.len() - 1
         });
         let state = &mut self.states[at];
-        *(if after {
+        state.before.retain(|b| tail.contains(b));
+        *(if after.is_some() {
             &mut state.after
         } else {
             &mut state.plain
@@ -653,7 +730,7 @@ impl Reader<'_> {
                 }
                 Ok(format!(
                     "{call} -> {}({source}{held})",
-                    self.at(rest, filled, keeping, true)
+                    self.at(rest, filled, keeping, Some(name))
                 ))
             }
             _ => {
@@ -665,7 +742,7 @@ impl Reader<'_> {
                 let held = given(self.held(filled, false));
                 Ok(format!(
                     "{from}{cast} -> {}({source}{held})",
-                    self.at(text, filled, false, false)
+                    self.at(text, filled, false, None)
                 ))
             }
         }
@@ -688,14 +765,19 @@ impl Reader<'_> {
         })
     }
 
-    fn failure(&self, message: &str) -> String {
+    fn failure(&self, message: &str, wanted: &str) -> String {
+        let said = format!("`expected {wanted} at {{{}}}`", self.cursor());
+        let message = match message {
+            "expected" => &said,
+            message => message,
+        };
         match &self.rule.keep {
             Some(keep) => format!("{}({message}) -> Err", keep.error),
             None => format!("ParseFail({message})"),
         }
     }
 
-    fn state(&mut self, text: &[Item], filled: usize) -> Result<String, String> {
+    fn state(&mut self, at: usize, text: &[Item], filled: usize) -> Result<String, String> {
         let cursor = self.cursor().to_string();
         let source = self.source();
         let list = format!("{}Kept", self.name);
@@ -723,7 +805,7 @@ impl Reader<'_> {
                 )?;
                 return Ok(format!(
                     "Checked(0) -> Matches(\"{word}\" -> Pattern * {cursor} -> Position * {source}) -> (\n* False {{ {} }}\n* True {{ {next} }}\n)",
-                    self.failure(fail)
+                    self.failure(fail, &format!("\\`{word}\\`"))
                 ));
             }
         }
@@ -740,18 +822,25 @@ impl Reader<'_> {
         } else {
             String::new()
         };
+        self.states[at].wanted = (moves.iter().map(|m| m.0.clone()).collect(), stop);
+        // Every way to the state has to be known first.
+        let wanted = format!("\0{at}\0");
         let (none, other) = match self.rule.fail {
             None if stop => (end.clone(), end),
             None => return Err("a cursor alone cannot report a failure".into()),
-            Some((_, fail)) if stop && self.rule.cursor.is_none() => (end, self.failure(fail)),
+            Some((_, fail)) if stop && self.rule.cursor.is_none() => {
+                (end, self.failure(fail, &wanted))
+            }
             Some(_) if stop => (end.clone(), end),
-            Some((end, fail)) => (self.failure(end), self.failure(fail)),
+            Some((end, fail)) => (self.failure(end, &wanted), self.failure(fail, &wanted)),
         };
-        // The only reader that could start here knows better what is wrong.
+        // The only reader that could start here knows better what is wrong,
+        // unless this state says what it wanted itself.
+        let own = matches!(self.rule.fail, Some((_, "expected")));
         let calls = moves.iter().filter(|m| m.1 != Move::Read);
         let calls = calls.collect::<Vec<_>>();
         let only = match calls[..] {
-            [one] if !stop => Some(one.clone()),
+            [one] if !stop && (moves.len() == 1 || !own) => Some(one.clone()),
             _ => None,
         };
         let mut leaves = Vec::new();
@@ -806,7 +895,45 @@ impl Reader<'_> {
     }
 }
 
-fn ranges(set: &Bytes) -> String {
+// The bytes a state would have read, in the words of a message.
+fn wanted(sets: &[Bytes], stop: bool) -> String {
+    let written = |b: u8| match b {
+        b'`' | b'\\' => format!("\\`\\{}\\`", b as char),
+        b'{' | b'}' => format!("\\`{0}{0}\\`", b as char),
+        b'!'..=b'~' => format!("\\`{}\\`", b as char),
+        b' ' => "a space".into(),
+        b => format!("byte {b}"),
+    };
+    let printed = |set: &&Bytes| set.iter().all(|b| matches!(b, b' '..=b'~')) || set.len() < 9;
+    let (few, many): (Vec<_>, Vec<_>) = sets.iter().partition(printed);
+    let few = few.into_iter().flatten().copied().collect::<Bytes>();
+    let mut all = Vec::new();
+    for (a, b) in runs(&few) {
+        match b - a {
+            0 | 1 => all.extend((a..=b).map(written)),
+            _ => all.push(format!("{} to {}", written(a), written(b))),
+        }
+    }
+    for set in many {
+        let but = (0..=255).filter(|b| !set.contains(b)).map(written);
+        let but = but.collect::<Vec<_>>();
+        all.push(match (but.len(), set.first(), set.last()) {
+            (0, ..) => "any byte".into(),
+            (5.., Some(a), Some(b)) => format!("a byte from {a} to {b}"),
+            _ => format!("any byte but {}", but.join(", ")),
+        });
+    }
+    if stop {
+        all.push("the end".into());
+    }
+    let last = all.pop().unwrap_or_default();
+    match all.is_empty() {
+        true => last,
+        false => format!("{} or {last}", all.join(", ")),
+    }
+}
+
+fn runs(set: &Bytes) -> Vec<(u8, u8)> {
     let mut out: Vec<(u8, u8)> = Vec::new();
     for &b in set {
         match out.last_mut() {
@@ -814,6 +941,10 @@ fn ranges(set: &Bytes) -> String {
             _ => out.push((b, b)),
         }
     }
+    out
+}
+
+fn ranges(set: &Bytes) -> String {
     let text = |(a, b): &(u8, u8)| {
         if a == b {
             a.to_string()
@@ -821,5 +952,5 @@ fn ranges(set: &Bytes) -> String {
             format!("{a}..{b}")
         }
     };
-    out.iter().map(text).collect::<Vec<_>>().join(" + ")
+    runs(set).iter().map(text).collect::<Vec<_>>().join(" + ")
 }

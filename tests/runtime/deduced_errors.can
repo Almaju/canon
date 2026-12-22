@@ -1,0 +1,31 @@
+Asked = String
+
+Asked * Stdout => Said {
+    Asked -> Json -> (
+        * Err<MalformedJson> { `{Asked}: {MalformedJson.String}` -> Print(Stdout) }
+        * Ok<Json> { `{Asked}: read` -> Print(Stdout) }
+    )
+}
+
+Said = Unit
+
+Stdout => Run {
+    Asked("") -> Said(Stdout)
+    Asked("[1, 2") -> Said(Stdout)
+    Asked("[1 2]") -> Said(Stdout)
+    Asked("[1,]") -> Said(Stdout)
+    Asked("{\"a\": 1") -> Said(Stdout)
+    Asked("{\"a\" 1}") -> Said(Stdout)
+    Asked("{\"a\": 1 \"b\": 2}") -> Said(Stdout)
+    Asked("{a: 1}") -> Said(Stdout)
+    Asked("\"abc") -> Said(Stdout)
+    Asked("\"\\q\"") -> Said(Stdout)
+    Asked("\"\\u00zz\"") -> Said(Stdout)
+    Asked("\"a\tb\"") -> Said(Stdout)
+    Asked("tru") -> Said(Stdout)
+    Asked("01") -> Said(Stdout)
+    Asked("[1] x") -> Said(Stdout)
+    Asked("1.") -> Said(Stdout)
+    Asked("-") -> Said(Stdout)
+    Ok()
+}

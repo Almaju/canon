@@ -130,7 +130,7 @@ Stdout => Run {
         -> Print(Stdout)
     Int("x")
         -> Actual
-        -> Equation(MalformedInt("invalid integer") -> Err -> Expected)
+        -> Equation(MalformedInt("expected `-` or `0` to `9` at 1") -> Err -> Expected)
         -> Holds
         -> String
         -> Print(Stdout)
