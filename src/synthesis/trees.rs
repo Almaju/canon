@@ -46,8 +46,15 @@ impl Tree {
         match self {
             Self::Leaf(i) => leaves[*i].to_string(),
             Self::Join(l, i, r) => {
-                let left = l.emit(leaves, entries);
-                let right = r.emit(leaves, entries);
+                let child = |tree: &Tree, side: &str| {
+                    let expr = tree.emit(leaves, entries);
+                    match tree {
+                        Self::Leaf(_) => expr,
+                        Self::Join(..) => format!("{expr} -> {side}"),
+                    }
+                };
+                let left = child(l, "Left");
+                let right = child(r, "Right");
                 let p = entries[*i];
                 format!("{p}Key -> Rooted({left} * {right} * {p}Value)")
             }
