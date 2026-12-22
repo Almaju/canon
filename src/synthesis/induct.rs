@@ -19,7 +19,7 @@ type Mask = Vec<u64>;
 
 // Bounds on the measure of a value. The word and the measure are kept
 // apart: rows that differ only in sizes share one evaluation of words.
-type Size = (i32, i32);
+pub(super) type Size = (i32, i32);
 const UNDEFINED: Size = (FAR, -FAR);
 
 fn full(n: usize) -> Mask {
@@ -133,10 +133,10 @@ pub(super) struct Term {
     pub fun: Fun,
     pub args: Vec<Rc<Term>>,
     pub ty: String,
-    cost: usize,
+    pub cost: usize,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(super) enum Probe {
     // Field, and for each variant its name and the number of new variables.
     Open(usize),
@@ -146,7 +146,7 @@ pub(super) enum Probe {
     Above(usize, Option<usize>, i32),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(super) enum Plan {
     // No input leads here. Canon still wants a value.
     Never,
@@ -155,6 +155,16 @@ pub(super) enum Plan {
 }
 
 impl Plan {
+    pub fn operations(&self) -> Vec<usize> {
+        let mut out = BTreeSet::new();
+        self.calls(&mut out);
+        let op = |f| match f {
+            Fun::Op(i) => Some(i),
+            _ => None,
+        };
+        out.into_iter().filter_map(op).collect()
+    }
+
     fn calls(&self, out: &mut BTreeSet<Fun>) {
         fn term(t: &Term, out: &mut BTreeSet<Fun>) {
             if matches!(t.fun, Fun::Call | Fun::Op(_)) {
@@ -239,7 +249,9 @@ pub(super) struct Solver<'a> {
 
 const OPENINGS: usize = 2;
 
-type Found = Option<(Plan, Vec<String>)>;
+/// A plan, its text, and what it adds to the size of its tallest input
+/// by the distance between the two.
+pub(super) type Found = Option<(Plan, Vec<String>, Vec<Size>)>;
 
 /// Look for a plan, smaller search spaces first. If some operations are
 /// barred, the unknown may not call itself either.
@@ -248,7 +260,7 @@ pub(super) fn solve(
     ops: &[Op],
     op: &Op,
     barred: &BTreeSet<usize>,
-    works: impl Fn(&Plan) -> bool,
+    works: impl Fn(&Plan, &[Size]) -> bool,
 ) -> Result<Found, String> {
     let new = |measure, lifts, nesting| Solver {
         types,
@@ -274,7 +286,7 @@ pub(super) fn solve(
         };
         // The symbolic sizes are bounded. A plan that only works below
         // the bound falls on a real collection.
-        if let Some(found) = found.filter(|(plan, _)| works(plan)) {
+        if let Some(found) = found.filter(|(plan, _, lift)| works(plan, lift)) {
             return Ok(Some(found));
         }
     }
@@ -289,7 +301,7 @@ pub(super) fn delegate(
     ops: &[Op],
     plans: &[Plan],
     at: usize,
-    works: impl Fn(&Plan) -> bool,
+    works: impl Fn(&Plan, &[Size]) -> bool,
 ) -> Result<Found, String> {
     let calls = |plan: &Plan| {
         let mut out = BTreeSet::new();
@@ -918,10 +930,7 @@ impl Solver<'_> {
             Fun::Lit(_) if matches!(self.op.law, Law::Measure) => Val::Num(-1, -1, vec![]),
             Fun::Lit(s) => self.types.literal(s, &self.op.output),
             Fun::Some => Val::Maybe(Some(Box::new(args[0].clone()))),
-            Fun::One => match args[0] {
-                Val::Atom(a) => Val::List(vec![Item::One(vec![*a])]),
-                _ => return None,
-            },
+            Fun::One => Val::List(vec![Item::One(args[0].atoms()?)]),
             Fun::Join | Fun::Sum => args[0].join(args[1])?,
             Fun::Make(name) => {
                 let args = args.iter().map(|v| (*v).clone()).collect::<Vec<_>>();
@@ -1049,15 +1058,17 @@ impl Solver<'_> {
         {
             all.push((Fun::Some, vec![inner.into()], out.clone(), 1));
         }
-        if let Law::Fold { list, .. } = &self.op.law {
-            if *list {
-                let root = self.types.root(out);
-                let inner = &root["List<".len()..root.len() - 1];
-                all.push((Fun::One, vec![inner.into()], out.clone(), 1));
-                all.push((Fun::Join, vec![out.clone(); 2], out.clone(), 1));
-            } else {
-                all.push((Fun::Sum, vec![out.clone(); 2], out.clone(), 1));
+        if let Law::List { .. } = &self.op.law {
+            let root = self.types.root(out);
+            let inner = &root["List<".len()..root.len() - 1];
+            if let Some(fields) = self.types.fields(inner) {
+                all.push((Fun::Make(inner.into()), fields, inner.into(), 1));
             }
+            all.push((Fun::One, vec![inner.into()], out.clone(), 1));
+            all.push((Fun::Join, vec![out.clone(); 2], out.clone(), 1));
+        }
+        if let Law::Weight(_) = &self.op.law {
+            all.push((Fun::Sum, vec![out.clone(); 2], out.clone(), 1));
         }
         for (i, op) in self.ops.iter().enumerate() {
             if self.barred.contains(&i) || op.inputs.is_empty() {
@@ -1614,7 +1625,11 @@ impl Solver<'_> {
             format!("{head} {{\n{body}\n}}\n\n")
         });
         let code = code.collect();
-        Some((plan, code))
+        let mut lift = self.lifts.clone();
+        while matches!(lift[..], [.., a, b] if a == b) {
+            lift.pop();
+        }
+        Some((plan, code, lift))
     }
 }
 

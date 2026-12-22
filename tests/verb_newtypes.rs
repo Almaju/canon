@@ -2,7 +2,7 @@
 //! its input back is `T * M => T`, never `… T … => X` with `X = T`. The
 //! checker cannot enforce the spelling — `Contents * Path => Written` is the
 //! evidence a write returns, `Json * String => Field` looks a field up, and
-//! json's `ParseStep * String => ParsedObjectTail` continues a parse: all
+//! json's `ParseStep * String => Result<Json, MalformedJson>` ends a parse: all
 //! queries, all the same syntax as a command in disguise. So the corpus is
 //! pinned instead. Every arrow under `packages/`, `examples/`, `docs/src/`,
 //! and `canonc/` that returns a newtype of one of its own non-scalar inputs
@@ -100,11 +100,6 @@ const PINNED: &[&str] = &[
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
-    "packages/canon/src/json.can: ParseStep * String => CheckedTrailing",
-    "packages/canon/src/json.can: ParseStep * String => ParsedArrayTail",
-    "packages/canon/src/json.can: ParseStep * String => ParsedExpAfter",
-    "packages/canon/src/json.can: ParseStep * String => ParsedObjectColon",
-    "packages/canon/src/json.can: ParseStep * String => ParsedObjectTail",
     // canonc's formatter: canonical order and elided arm types make a new
     // tree, sorted and walked part by part.
     "canonc/src/tidied.can: Bar * Types => Earliest",
@@ -239,23 +234,30 @@ fn every_result_newtype_of_a_state_input_is_pinned() {
     let prelude = Path::new("packages/canon");
     let mut modules = Vec::new();
     let mut aliases: HashMap<PathBuf, HashMap<String, TypeExpr>> = HashMap::new();
-    // Include every emitted arrow under its virtual .can path. This
-    // keeps the same query pins when a module moves to equations.
+    // Include the arrows of a module of equations under its virtual .can
+    // path, except the helpers that synthesis named: nobody wrote those.
     let src = root.join("packages/canon/src");
     let generated: std::collections::BTreeMap<_, _> = canon::loader::bundled_package("canon")
         .unwrap()
         .files
         .iter()
         .filter(|file| file.equations.is_some())
-        .map(|file| (src.join(file.path), file.source))
+        .map(|file| (src.join(file.path), (file.source, file.equations.unwrap())))
         .collect();
     for path in files.iter().chain(generated.keys()) {
         let source = match generated.get(path) {
-            Some(source) => source.to_string(),
+            Some((source, _)) => source.to_string(),
             None => std::fs::read_to_string(path).unwrap(),
         };
         let tokens = Scanner::new(&source).scan_tokens().unwrap();
-        let module = Parser::new(tokens).parse().unwrap();
+        let mut module = Parser::new(tokens).parse().unwrap();
+        if let Some((_, equations)) = generated.get(path) {
+            let written = |ty: &str| equations.contains(&format!("{ty} = "));
+            module.items.retain(|item| match item {
+                Item::Function(f) => constructed(&f.return_ty).is_none_or(written),
+                _ => true,
+            });
+        }
         let path = path.strip_prefix(root).unwrap().to_path_buf();
         let package = path
             .ancestors()

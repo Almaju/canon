@@ -24,7 +24,7 @@ fn prelude_inventory() {
             assert_eq!(formatter::format(&source).unwrap(), source);
             let count = spec
                 .lines()
-                .filter(|l| l.contains(" => ") && l.ends_with(" {"))
+                .filter(|l| l.contains(" => ") && l.ends_with(" {") && !l.starts_with(' '))
                 .count();
             generated += count;
             println!(
@@ -53,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (236, 12));
+    assert_eq!((generated, handwritten), (190, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -115,7 +115,10 @@ fn beyond_map(spec: &str) -> String {
 
 #[test]
 fn a_view_has_to_describe_every_part_of_the_type() {
-    let spec = map_with(&["Balanced", "Height", "Rooted"], "");
+    let fresh = "Fresh<K, V> = Map<K, V>\n\n\
+                 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Fresh<K, V> {\n    \
+                 F = Left ++ [Key * Value] ++ Right\n}";
+    let spec = map_with(&["Height"], fresh);
     assert!(derive(&spec).is_ok());
     for (old, new) in [
         ("    Empty = []\n", ""),
@@ -137,10 +140,7 @@ fn a_view_has_to_describe_every_part_of_the_type() {
             "F = Left ++ [Key * Value] ++ Right",
             "F = Left ++ [Key * Value] ++ Left",
         ),
-        (
-            "F = Left ++ [Key * Value] ++ Right",
-            "Helpers = RotatedLeft",
-        ),
+        ("F = Left ++ [Key * Value] ++ Right", "Helpers = Left"),
         // A size that forgets a child, or that no field caches.
         (
             "F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)",
@@ -170,24 +170,16 @@ fn composition_checks_dependencies_and_reconstructs_in_order() {
 }
 
 #[test]
-fn projection_and_sequence_rules_reject_invalid_domains() {
+fn projection_rules_reject_invalid_domains() {
     for bad in [
         "String => Code {\n    Whole = 21\n}",
         "Int => Digit {\n    Alphabet = \"0120\"\n}",
         "Int => Digit {\n    Digit = 0 mod 60\n}",
         "Int => Digit {\n    Digit = 1 mod 1\n}",
         "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
-        "Int * String => Token {\n    Sequence = +1\n}",
-        "Int * String => Token {\n    Sequence = Token\n}",
-        "Int * String => Token {\n    Sequence = Ws +1\n}",
     ] {
         assert!(derive(bad).is_err(), "{bad}");
     }
-    let src = "ParseStep * String => Tail {\n    Sequence = Ws Item\n}";
-    let derived = derive(src).unwrap();
-    assert!(derived.contains("ParseFail { ParseFail }"));
-    assert_eq!(derived.matches("Ws(String)").count(), 1);
-    assert_eq!(derived.matches("Item(String)").count(), 1);
 }
 
 #[test]
@@ -261,7 +253,7 @@ Stdout => Run {{
 #[test]
 fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
     let spec = "Letter = Bool\n\nInt => Letter {\n    True = 1..3\n    False = 3..5\n}";
-    assert!(derive(spec).unwrap_err().contains("contradictory"));
+    assert!(derive(spec).unwrap_err().contains("no equation"));
     assert!(derive(&spec.replace("3..5", "4..5")).is_err());
     assert!(derive(&spec.replace("Int =>", "String =>")).is_err());
     assert!(derive("Int => String {\n    \"x\" = 0\n}").is_err());
@@ -336,21 +328,171 @@ Stdout => Run {{
 }
 
 #[test]
-fn scans_need_progress_and_an_unambiguous_continuation() {
-    let spec = include_str!("../packages/canon/src/prefixes.eq");
-    for bad in [
-        spec.replace("IsDigit*", "IsDigit?"),
-        spec.replace("IsDigit*", "IsWs*"),
-        spec.replace("IsSign?", "IsSign+"),
-        spec.replace("IsWs*", "*"),
-        spec.replace("IsDigit+", "IsDigit**"),
-        spec.replace("\"true\"", "\"\""),
-        spec.replace("\"true\"", "\"a\\nb\""),
-        spec.replace("    Failure = \"expected null\"\n", ""),
-        spec.replace("AfterDigits = Int", "AfterDigits = ParseStep"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
+fn a_text_is_refused_unless_the_next_byte_decides() {
+    let refuse = |laws: &str, why: &str| {
+        let spec = format!("A = ParseStep\n\nB = Int\n\n{laws}");
+        let error = derive(&spec).unwrap_err();
+        assert!(error.contains(why), "{laws}\n{error}");
+    };
+    let one = |text: &str, why: &str| {
+        let law = format!("Int * String => A {{\n    Prefix = {text}\n    Failure = \"no\"\n}}");
+        refuse(&law, why);
+    };
+    one(
+        "A \"x\" + \"y\"",
+        "A would call itself before reading a byte",
+    );
+    one(
+        "\"x\"? A + \"y\"",
+        "A would call itself before reading a byte",
+    );
+    one("\"x\" A", "no text is finite");
+    one("(\"x\"*)*", "a repetition of nothing never ends");
+    one("\"ab\" + \"ac\"", "byte 97 may be read in two ways");
+    one("(\"a\" + \"b\")* \"a\"", "byte 97 may be read in two ways");
+    one("\"a\" + 98 + C", "no text is given for C");
+    one("\"\"", "expected printable text");
+    one("256", "not a byte");
+    one("9..3", "empty range");
+    one("(\"a\"", "expected a closing parenthesis");
+    refuse(
+        "Int * String => A {\n    Prefix = \"a\"\n}",
+        "missing Failure",
+    );
+    refuse(
+        "Int * String => B {\n    Prefix = \"a\"\n}",
+        "a cursor alone cannot report a failure",
+    );
+    refuse(
+        "Int * String => B {\n    Prefix = 97*\n}\n\n\
+         Int * String => A {\n    Prefix = B \"a\"\n    Failure = \"no\"\n}",
+        "byte 97 may continue B or follow it",
+    );
+}
+
+// Written from RFC 8259, with a stack of open brackets.
+fn is_json(s: &[u8]) -> bool {
+    fn value(s: &[u8], mut i: usize) -> Option<usize> {
+        let digits = |mut i: usize| {
+            let from = i;
+            while s.get(i).is_some_and(u8::is_ascii_digit) {
+                i += 1;
+            }
+            (i > from).then_some(i)
+        };
+        for word in ["true", "false", "null"] {
+            if s[i..].starts_with(word.as_bytes()) {
+                return Some(i + word.len());
+            }
+        }
+        match s.get(i)? {
+            b'"' => string(s, i),
+            open @ (b'[' | b'{') => {
+                let close = open + 2;
+                i = blank(s, i + 1);
+                if s.get(i) == Some(&close) {
+                    return Some(i + 1);
+                }
+                loop {
+                    if *open == b'{' {
+                        i = blank(s, string(s, blank(s, i))?);
+                        if s.get(i) != Some(&b':') {
+                            return None;
+                        }
+                        i += 1;
+                    }
+                    i = blank(s, value(s, blank(s, i))?);
+                    match s.get(i)? {
+                        b',' => i += 1,
+                        b if *b == close => return Some(i + 1),
+                        _ => return None,
+                    }
+                }
+            }
+            _ => {
+                i += usize::from(s[i] == b'-');
+                let end = digits(i)?;
+                if s[i] == b'0' && end > i + 1 {
+                    return None;
+                }
+                i = end;
+                if s.get(i) == Some(&b'.') {
+                    i = digits(i + 1)?;
+                }
+                if matches!(s.get(i), Some(b'e' | b'E')) {
+                    i += 1 + usize::from(matches!(s.get(i + 1), Some(b'+' | b'-')));
+                    i = digits(i)?;
+                }
+                Some(i)
+            }
+        }
     }
+    fn string(s: &[u8], mut i: usize) -> Option<usize> {
+        if s.get(i) != Some(&b'"') {
+            return None;
+        }
+        loop {
+            i += 1;
+            match s.get(i)? {
+                b'"' => return Some(i + 1),
+                b'\\' => i += 1,
+                ..32 => return None,
+                _ => {}
+            }
+        }
+    }
+    fn blank(s: &[u8], mut i: usize) -> usize {
+        while matches!(s.get(i), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            i += 1;
+        }
+        i
+    }
+    value(s, blank(s, 0)).is_some_and(|i| blank(s, i) == s.len())
+}
+
+#[test]
+fn json_is_read_as_an_independent_reader_does() {
+    let seeds = [
+        r#"{"a": [1, -0.5e+3, 20E7], "b\"": {}, "c": [[], [true, false], null]}"#,
+        r#" [0, 10.25, "x\\", {"k":"v","l":{"m":[ ]}}] "#,
+    ];
+    let mut seed = 11u64;
+    let mut draw = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n
+    };
+    let mut program = String::from("Stdout => Run {\n");
+    let mut expected = String::new();
+    let mut valid = 0;
+    for n in 0..400 {
+        let mut text = seeds[n % 2].as_bytes().to_vec();
+        for _ in 0..n % 4 {
+            let (at, len) = (draw(text.len()), 1 + draw(6));
+            let end = (at + len).min(text.len());
+            match draw(3) {
+                0 => drop(text.drain(at..end)),
+                1 => text[at] = b" 0,:[]{}\"\\e.-x"[draw(14)],
+                _ => {
+                    let part = text[at..end].to_vec();
+                    text.splice(at..at, part);
+                }
+            }
+        }
+        valid += usize::from(is_json(&text));
+        let quoted = String::from_utf8(text.clone()).unwrap();
+        let quoted = quoted.replace('\\', "\\\\").replace('"', "\\\"");
+        program.push_str(&format!("    \"{quoted}\" -> Accepted -> Print(Stdout)\n"));
+        expected.push_str(if is_json(&text) { "True\n" } else { "False\n" });
+    }
+    assert!((100..300).contains(&valid), "{valid}");
+    program.push_str("    Ok()\n}\n");
+    program = format!(
+        "Accepted = Bool\n\nString => Accepted {{\n    String -> Validated -> (\n        \
+         * ParseFail {{ False() }}\n        * ParsePos {{ True() }}\n    )\n}}\n\n{program}"
+    );
+    run_both("json", &program, &expected);
 }
 
 #[test]
@@ -359,8 +501,6 @@ fn scans_follow_the_laws_at_every_byte_boundary() {
 
 Many = Int
 
-Mark = Bool
-
 MaybeMark = Int
 
 Nonempty = ParseStep
@@ -368,24 +508,20 @@ Nonempty = ParseStep
 Token = ParseStep
 
 Position * String => Backwards {
-    Suffix = Mark*
-}
-
-Int => Mark {
-    True = 97
+    Suffix = 97*
 }
 
 Int * String => MaybeMark {
-    Prefix = Mark?
+    Prefix = 97?
 }
 
 Int * String => Nonempty {
-    Prefix = Mark+
+    Prefix = 97+
     Failure = "missing mark"
 }
 
 Int * String => Many {
-    Prefix = Mark*
+    Prefix = 97*
 }
 
 Int * String => Token {
@@ -591,15 +727,7 @@ fn ordered_laws_choose_replacement_retention_or_removal() {
     F(Less ++ [Equal] ++ Greater) = {hit}
 }}"#
         );
-        let known = [
-            "Balanced",
-            "Height",
-            "Lowest",
-            "LowestRemoved",
-            "Merged",
-            "Rooted",
-        ];
-        let known = &known[..];
+        let known = &["Height"][..];
         program.push_str(&beyond_map(&map_with(known, &law)));
         for bad in [
             law.replace("Less ++ Greater) =", "Less ++ [Equal] ++ Greater) ="),
@@ -681,7 +809,7 @@ Rest<K, V> = Map<K, V>
     F([]) = []
     F(B ++ [A]) = B
 }"#;
-    let known = &["Balanced", "Height", "Rooted"][..];
+    let known = &["Height"][..];
     for bad in [
         laws.replace("F([]) = []", "F([]) = B"),
         laws.replace("F(B ++ [A]) = B", "F(B ++ [A]) = A"),
@@ -737,16 +865,203 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
     .is_err());
 }
 
+// What brackets surround is kept, two by two when an entry has two fields.
+// `split` is the independent reader.
+#[test]
+fn a_text_gives_the_list_of_what_its_grammar_keeps() {
+    let spec = r#"BadQuery = String
+
+Pair = Asked * Given
+
+Asked = String
+
+Given = String
+
+Pairs = List<Pair>
+
+ReadWord = ParseStep
+
+Int * String => ReadWord {
+    Prefix = 97..122 97..122*
+    Failure = "expected a word"
+}
+
+String => Result<Pairs, BadQuery> {
+    Whole = [ReadWord] "=" [ReadWord] ("&" [ReadWord] "=" [ReadWord])*
+    End = "too short"
+    Failure = "unexpected byte"
+}"#;
+    for (old, new, reason) in [
+        (
+            "(\"&\" [ReadWord] \"=\" [ReadWord])*",
+            "(\"&\" [ReadWord])*",
+            "before Pair is complete",
+        ),
+        ("Pairs = List<Pair>", "Pairs = Pair", "expected a cursor"),
+        (
+            "[ReadWord] \"=\" [ReadWord] (",
+            "[97] \"=\" [ReadWord] (",
+            "one constructor reads",
+        ),
+    ] {
+        assert!(spec.contains(old), "{old}");
+        let error = derive(&spec.replace(old, new)).expect_err(new);
+        assert!(error.contains(reason), "{error}");
+    }
+    let mut program = derive(spec).unwrap();
+    program.push_str(
+        r#"
+Told = String
+
+String => Told {
+    String -> Pairs -> (
+        * Err<BadQuery> { BadQuery }
+        * Ok<Pairs> { Pairs -> List((Pair) => String { `{Pair.Given}<{Pair.Asked}` }) -> Json }
+    )
+}
+
+Stdout => Run {
+"#,
+    );
+    let mut expected = String::new();
+    let word = |w: &str| !w.is_empty() && w.bytes().all(|b| b.is_ascii_lowercase());
+    for query in [
+        "a=b",
+        "a=b&cd=ef&g=hij",
+        "",
+        "a",
+        "a=",
+        "a=b&",
+        "a=b&c",
+        "a=b;c=d",
+        "a=b&c=D",
+        "=a",
+    ] {
+        let pairs = query
+            .split('&')
+            .map(|p| p.split_once('=').filter(|(a, b)| word(a) && word(b)));
+        let line = match pairs.collect::<Option<Vec<_>>>() {
+            Some(pairs) => {
+                let pairs = pairs.iter().map(|(a, b)| format!("\"{b}<{a}\""));
+                format!("[{}]", pairs.collect::<Vec<_>>().join(","))
+            }
+            None => "refused".into(),
+        };
+        expected.push_str(&format!("{line}\n"));
+        program.push_str(&format!("    \"{query}\" -> Told -> Print(Stdout)\n"));
+    }
+    program.push_str("    Ok()\n}\n");
+    check_both("kept_pairs", &program, |out| {
+        let messages = ["too short", "unexpected byte", "expected a word"];
+        let lines = std::str::from_utf8(out).unwrap().lines();
+        let lines = lines.map(|l| if messages.contains(&l) { "refused" } else { l });
+        assert!(
+            lines.eq(expected.lines()),
+            "{}",
+            String::from_utf8_lossy(out)
+        );
+    });
+}
+
+// Every way for laws to say nothing, too much or two things ends in a
+// refusal that names the operation.
+#[test]
+fn laws_that_do_not_say_one_thing_are_refused() {
+    let map = include_str!("../packages/canon/src/map.eq");
+    let set = include_str!("../packages/canon/src/set.eq");
+    let limbs = include_str!("../packages/canon/src/float/limbs.eq");
+    let with = |text: &str, old: &str, new: &str| {
+        assert!(text.contains(old), "{old}");
+        text.replacen(old, new, 1)
+    };
+    let int = |laws: &str| format!("Kind = Bool\n\nInt => Kind {{\n{laws}\n}}\n");
+    let list =
+        |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T> {{\n{laws}\n}}\n");
+    let text = |law: &str| {
+        format!("Read = ParseStep\n\nInt * String => Read {{\n    Prefix = {law}\n    Failure = \"no\"\n}}\n")
+    };
+    for (case, spec, reason) in [
+        (
+            "contradictory",
+            int("    False = ..5\n    True = 3.."),
+            "contradictory equations at 3",
+        ),
+        (
+            "incomplete",
+            int("    False = ..5\n    True = 7.."),
+            "no equation at 6",
+        ),
+        (
+            "incomplete list",
+            list("    F([T]) = [T]"),
+            "missing concatenation law",
+        ),
+        (
+            "no result for an empty map",
+            with(map, "    Empty = []\n", "Empty denotes no word"),
+            "",
+        ),
+        (
+            "ambiguous text",
+            text("\"a\" + \"a\" \"b\"may be read in two ways"),
+            "",
+        ),
+        (
+            "circular text",
+            text("Read \"a\" + \"b\"would call itself"),
+            "",
+        ),
+        ("endless text", text("\"a\" Read"), "no text is finite"),
+        (
+            "duplicates",
+            with(
+                set,
+                "Less ++ [Equal] ++ Greater\n",
+                "Less ++ [Equal] ++ [Equal] ++ Greater\n",
+            ),
+            "breaks an invariant",
+        ),
+        (
+            "out of order",
+            with(
+                set,
+                "    F(A) = A\n    F(A ++ [Equal] ++ B) = A ++ B",
+                "    F = Set ++ [Remove]",
+            ),
+            "out of order or hold a key twice",
+        ),
+        (
+            "overflow",
+            with(limbs, "1073741823", "9223372036854775807"),
+            "within the search bounds",
+        ),
+        (
+            "effect",
+            "Loud = String\n\nStdout => Loud {\n    F(A) = A\n}\n".into(),
+            "neither a list nor a text",
+        ),
+        (
+            "too hard",
+            with(
+                map,
+                "    F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)",
+                "    F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(9)",
+            ),
+            "within the search bounds",
+        ),
+    ] {
+        let error = derive(&spec).expect_err(case);
+        assert!(error.contains(reason), "{case}: {error}");
+    }
+}
+
 // Two trees with other names and another gap. The spec is the only thing
 // they share with the prelude, so nothing can rest on a name.
 #[test]
 fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
-    let map = include_str!("../packages/canon/src/map.eq");
-    let kept = map.split("\n\n").filter(|b| !b.contains("Rotated"));
-    let mut spec = kept.collect::<Vec<_>>().join("\n\n");
+    let mut spec = include_str!("../packages/canon/src/map.eq").to_string();
     for (old, new) in [
         ("MaxGap = 1", "MaxGap = 2"),
-        ("Balanced", "Repair"),
         ("Contains", "Holds"),
         ("Empty", "Bare"),
         ("Height", "Depth"),
@@ -755,15 +1070,12 @@ fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
         ("Key", "Label"),
         ("Left", "Lower"),
         ("Length", "Count"),
-        ("Merged", "Joint"),
         ("Map", "Chart"),
         ("Node", "Knot"),
         ("Remove", "Drop"),
         ("Right", "Upper"),
-        ("Rooted", "Grown"),
         ("Values", "Loads"),
         ("Value", "Worth"),
-        ("Lowest", "Least"),
     ] {
         spec = spec.replace(old, new);
     }
@@ -895,12 +1207,6 @@ Dump = String
     )
 }
 
-Grow<T> = T
-
-<T>(Grow<T> * Rope<T>) => Rope<T> {
-    Rope -> Left -> Glued(Grow -> Item -> Tip(Tall(1)) -> Right)
-}
-
 Stdout => Run {
 "#;
     let row = |range: std::ops::Range<usize>| {
@@ -936,6 +1242,133 @@ Stdout => Run {
 
 // Check the actual Wasm result, independently of the synthesis model.
 // A preorder dump includes every empty child and cached height.
+// Compare with the integers of Rust, in several bases and with the digit
+// of weight one at either end.
+#[test]
+fn numbers_in_any_base_follow_from_the_value_of_a_digit() {
+    let spec = include_str!("synthesis/digits.eq");
+    let little = "[Int] ++ Digits = Int";
+    let big = "Digits ++ [Int] = Int";
+    for (name, base, front, spec) in [
+        ("thousand", 1000, true, spec.to_string()),
+        (
+            "seven",
+            7,
+            false,
+            spec.replace(little, big)
+                .replace("1000", "7")
+                .replace("999", "6"),
+        ),
+        (
+            "binary",
+            1 << 30,
+            true,
+            spec.replace("1000", "1073741824")
+                .replace("999", "1073741823")
+                .replace("10^", "2^"),
+        ),
+    ] {
+        let power: i128 = if name == "binary" { 2 } else { 10 };
+        let values: [i64; 9] = [
+            0,
+            1,
+            6,
+            999,
+            1000,
+            342_999_999_999,
+            1_000_000_000_000,
+            117_649,
+            987_654_321_012,
+        ];
+        let mut lines = String::new();
+        let mut expected = vec![];
+        for (i, a) in values.iter().enumerate() {
+            let b = &values[(i * 5 + 2) % values.len()];
+            let scale = i as i64 % 7;
+            let shift = [0, 1, 2, 3, 9, 14][i % 6];
+            let (a2, b2) = (i128::from(*a), i128::from(*b));
+            let (low, high) = (a.min(b), a.max(b));
+            for (call, value) in [
+                (format!("Digits({a}) -> Plus(Digits({b}))"), a2 + b2),
+                (
+                    format!("Digits({high}) -> Minus(Digits({low}))"),
+                    (a2 - b2).abs(),
+                ),
+                (
+                    format!("Digits({a}) -> Scaled({scale})"),
+                    a2 * i128::from(scale),
+                ),
+                (
+                    format!("Digits({a}) -> Shifted({shift})"),
+                    a2 * power.pow(shift),
+                ),
+                (format!("Digits({a}) -> Times(Digits({b}))"), a2 * b2),
+            ] {
+                lines.push_str(&format!("    {call} -> Json -> Print(Stdout)\n"));
+                expected.push(value);
+            }
+            lines.push_str(&format!(
+                "    Digits({a}) -> Less(Digits({b})) -> Flag -> Json -> Print(Stdout)\n"
+            ));
+            expected.push((a < b).into());
+        }
+        let program = derive(&spec).unwrap() + "Flag = List<Int>\n\nBool => Flag {\n    Bool -> (\n        * False { List() -> Flag }\n        * True { List(1) -> Flag }\n    )\n}\n\nStdout => Run {\n" + &lines + "    Ok()\n}\n";
+        check_both(name, &program, |out| {
+            let out = std::str::from_utf8(out).unwrap();
+            assert_eq!(out.lines().count(), expected.len());
+            for (line, want) in out.lines().zip(&expected) {
+                let digits = line.trim_matches(['[', ']']).split(',');
+                let digits = digits.filter(|d| !d.is_empty());
+                let mut digits = digits.map(|d| d.parse().unwrap()).collect::<Vec<i128>>();
+                assert!(digits.iter().all(|d| (0..base).contains(d)), "{line}");
+                if front {
+                    digits.reverse();
+                }
+                let value = digits.iter().fold(0, |v, d| v * base + d);
+                assert_eq!(value, *want, "{line}");
+            }
+        });
+    }
+}
+
+#[test]
+fn numbers_are_refused_when_the_laws_do_not_hold() {
+    let spec = include_str!("synthesis/digits.eq");
+    for (from, to, message) in [
+        ("    [] = 0\n", "", "missing the value of a list"),
+        ("Int = 0..999", "Int = 0..998", "the digits must be"),
+        ("    Int = 0..999\n", "", "missing the range of a digit"),
+        ("    Minus = 0..Digits\n", "", "the result can be negative"),
+        (
+            "    F = Int\n    Int = 0..",
+            "    F = Int",
+            "the result can be negative",
+        ),
+        (
+            "F = Digits + Plus",
+            "F = Digits + Unknown",
+            "unknown value Unknown",
+        ),
+        ("F = Digits + Plus", "F = Digits + 0.5", "unknown value 0.5"),
+        // A product of 64 bits by a digit does not fit an Int.
+        (
+            "    Scaled = 0..999\n",
+            "    Scaled = 0..\n",
+            "no derivation",
+        ),
+        // Nothing divides a list.
+        (
+            "F = Digits * Scaled",
+            "F = 0 - Digits * Scaled",
+            "the result can be negative",
+        ),
+    ] {
+        assert!(spec.contains(from), "{from}");
+        let error = derive(&spec.replace(from, to)).unwrap_err();
+        assert!(error.contains(message), "{to}: {error}");
+    }
+}
+
 #[test]
 fn generated_maps_preserve_entries_balance_and_cached_heights() {
     use std::collections::BTreeMap;
@@ -1009,11 +1442,11 @@ Stdout => Run {
         let a = build(0..left);
         let b = build(65..65 + right);
         program.push_str(&format!(
-            "    {a} -> Left -> Merged({b} -> Right) -> Dump -> Print(Stdout)\n"
+            "    {a} -> Left -> MapJoined({b} -> Right) -> Dump -> Print(Stdout)\n"
         ));
         expected.push(entries.clone());
         entries.insert(left as usize, (64, 164));
-        program.push_str(&format!("    {a} -> Left -> Balanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
+        program.push_str(&format!("    {a} -> Left -> NodeBalanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
         expected.push(entries);
     }
     program.push_str("    Ok()\n}\n");

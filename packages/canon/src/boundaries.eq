@@ -3,9 +3,9 @@ TrimmedFrom = Int
 TrimmedTo = Int
 
 Position * String => TrimmedFrom {
-    Prefix = Blank*
+    Prefix = (9..10 + 13 + 32)*
 }
 
 Position * String => TrimmedTo {
-    Suffix = Blank*
+    Suffix = (9..10 + 13 + 32)*
 }

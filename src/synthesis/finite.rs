@@ -85,8 +85,15 @@ impl Domain {
                 if cuts.len() > 63 {
                     return Err("more than 63 integer cells".into());
                 }
+                let all = cuts.iter().copied().collect::<Vec<_>>();
                 for (i, cut) in cuts.into_iter().enumerate() {
                     d.rows.push(cut.to_string());
+                    if cut
+                        .checked_add(1)
+                        .is_some_and(|n| all.get(i + 1) == Some(&n))
+                    {
+                        d.tests.push((format!("Int -> Eq({cut})"), 1 << i));
+                    }
                     if i != 0 {
                         d.tests.push((format!("Int -> Lt({cut})"), (1 << i) - 1));
                     }
@@ -147,7 +154,16 @@ impl Domain {
                 });
                 match (choices.next(), choices.next()) {
                     (Some(one), None) => Ok(one),
-                    (None, _) => Err(format!("contradictory equations at {row}")),
+                    (None, _) => {
+                        let mut claims = constraints.values().filter(|mask| *mask & (1 << i) != 0);
+                        let claimed = claims.nth(1).is_some();
+                        let what = if claimed {
+                            "contradictory equations"
+                        } else {
+                            "no equation"
+                        };
+                        Err(format!("{what} at {row}"))
+                    }
                     _ => Err(format!("ambiguous equations at {row}")),
                 }
             })
@@ -194,8 +210,6 @@ impl Plan {
 }
 
 // Split only on a test that strictly reduces both subproblems.
-// For integers every reachable subset is contiguous, so the number
-// of cached subproblems is quadratic in the number of endpoints.
 fn search(domain: &Domain, answers: &[&str]) -> Plan {
     type Choice = ((usize, usize), Plan);
     fn best(

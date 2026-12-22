@@ -394,10 +394,10 @@ impl Trial<'_> {
             }
             Fun::Lit(s) => Leaf(self.types.literal(s, &op.output)),
             Fun::Some => Leaf(Val::Maybe(Some(Box::new(leaf(0))))),
-            Fun::One => match leaf(0) {
-                Val::Atom(a) => Leaf(Val::List(vec![Item::One(vec![a])])),
-                _ => unreachable!("a list of atoms"),
-            },
+            Fun::One => {
+                let atoms = self.denoted(&args[0]).atoms().ok_or("not an entry")?;
+                Leaf(Val::List(vec![Item::One(atoms)]))
+            }
             Fun::Join | Fun::Sum => Leaf(leaf(0).join(&leaf(1)).ok_or("cannot join")?),
             Fun::Make(name) => self
                 .samples

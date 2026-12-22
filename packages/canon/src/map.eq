@@ -1,5 +1,3 @@
-Balanced<K, V> = Map<K, V>
-
 Contains = Bool
 
 Height = Int
@@ -14,25 +12,13 @@ Left<K, V> = Map<K, V>
 
 Length = Int
 
-Lowest<K, V> = Key<K> * Value<V>
-
-LowestRemoved<K, V> = Map<K, V>
-
 Map<K, V> = Empty + Node<K, V>
-
-Merged<K, V> = Map<K, V>
 
 Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
 
 Remove<K> = K
 
 Right<K, V> = Map<K, V>
-
-Rooted<K, V> = Map<K, V>
-
-RotatedLeft<K, V> = Map<K, V>
-
-RotatedRight<K, V> = Map<K, V>
 
 Value<V> = V
 
@@ -49,14 +35,6 @@ Map<K, V> {
     F = []
 }
 
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Rooted<K, V> {
-    F = Node(Key * Left * Right * Value)
-}
-
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    F = Left ++ [Key * Value] ++ Right
-}
-
 <K: Ord, V>(Map<K, V> * Key<K>) => Contains {
     F(Less ++ Greater) = False()
     F(Less ++ [Equal] ++ Greater) = True()
@@ -65,15 +43,6 @@ Map<K, V> {
 <K, V>(Map<K, V>) => Height {
     F(Empty) = 0
     F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)
-}
-
-<K, V>(Node<K, V>) => Lowest<K, V> {
-    F([A] ++ B) = A
-}
-
-<K, V>(Map<K, V>) => LowestRemoved<K, V> {
-    F([]) = []
-    F([A] ++ B) = B
 }
 
 <K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> {
@@ -86,21 +55,9 @@ Map<K, V> {
     F(Less ++ [Equal] ++ Greater) = Less ++ Greater
 }
 
-<K, V>(Left<K, V> * Right<K, V>) => Merged<K, V> {
-    F = Left ++ Right
-}
-
 <K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
     F(Less ++ Greater) = None()
     F(Less ++ [Equal] ++ Greater) = Some(Equal.Value)
-}
-
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedLeft<K, V> {
-    F = Left ++ [Key * Value] ++ Right
-}
-
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedRight<K, V> {
-    F = Left ++ [Key * Value] ++ Right
 }
 
 <K, V>(Map<K, V>) => Keys<K> {
