@@ -46,3 +46,44 @@ Arguments => Handed {
         )
         -> Handed
 }
+
+Vouched = List<Named>
+
+Arguments => Vouched {
+    Arguments
+        -> List(
+            (Expr) => Named {
+                Expr.Steps -> Length -> Eq(0) -> (
+                    * False {
+                        List(Expr) -> Arguments -> Handed -> First -> (
+                            * None { "" }
+                            * Some<Named> { Named }
+                        )
+                    }
+                    * True {
+                        Expr.Operand -> (
+                            * Array { "" }
+                            * Arrow { "" }
+                            * Call {
+                                Call.Arguments
+                                    -> Length
+                                    -> Eq(0)
+                                    -> And(Call.Type -> Container -> Eq("")) -> (
+                                    * False { Call.Type -> Container }
+                                    * True { Call.Type.Named }
+                                )
+                            }
+                            * Decimal { "" }
+                            * Markup { "" }
+                            * Number { "" }
+                            * Object { "" }
+                            * Quoted { "" }
+                            * Template { "" }
+                            * Word { Word -> String -> Named }
+                        )
+                    }
+                )
+            }
+        )
+        -> Vouched
+}

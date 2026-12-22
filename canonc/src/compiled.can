@@ -168,6 +168,8 @@ Picked = Option<Binding>
 
 Polled = Code
 
+Precise = Bool
+
 Prefix = Code
 
 Raising = Compiled
@@ -199,6 +201,8 @@ Situated = Code
 Size = Int
 
 Slotted = Code
+
+Snug = Bool
 
 Sought = String
 
@@ -698,8 +702,8 @@ Rooted * Scope * Type => Builtin {
     )
 }
 
-Arity * Catalog * Handed * Items * Named * Sought => Callee {
-    Items -> Nearest(Arity * Catalog * Handed * Named * Sought) -> (
+Arity * Catalog * Handed * Items * Named * Sought * Vouched => Callee {
+    Items -> Nearest(Arity * Catalog * Handed * Named * Sought * Vouched) -> (
         * None {
             Arity
                 -> Eq(1)
@@ -721,9 +725,11 @@ Arity * Catalog * Handed * Items * Named * Sought => Callee {
                             * Catalog
                             * Handed
                             * Named
+                            * False() -> Precise
                             * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
                             * Sought
                             * False() -> Strict
+                            * Vouched
                         ) -> (
                         * None {
                             Items
@@ -745,7 +751,7 @@ Arity * Catalog * Handed * Items * Named * Sought => Callee {
     )
 }
 
-Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidate {
+Arity * Catalog * Handed * Items * Named * Precise * Seating * Sought * Strict * Vouched => Candidate {
     Seating -> First -> (
         * None { None() }
         * Some<Gathered> {
@@ -771,36 +777,23 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                     ) -> (
                                         * False { False() }
                                         * True {
-                                            Arrow.Inputs
-                                                -> Accepts(
-                                                    Catalog
-                                                    * Gathered(1)
-                                                    * Items
-                                                    * Named
-                                                    * Strict
-                                                )
-                                                -> And(
-                                                    Handed
-                                                        -> Filter(
-                                                            (Named) => Bool {
-                                                                Named
-                                                                    -> Eq("")
-                                                                    -> Or(
-                                                                        Arrow.Inputs
-                                                                            -> Accepts(
-                                                                                Catalog
-                                                                                * Gathered(1)
-                                                                                * Items
-                                                                                * Named
-                                                                                * False() -> Strict
-                                                                            )
-                                                                    )
-                                                                    -> Not
-                                                            }
+                                            Precise -> (
+                                                * False => Bool {
+                                                    Arrow.Inputs
+                                                        -> Accepts(
+                                                            Catalog
+                                                            * Gathered(1)
+                                                            * Items
+                                                            * Named
+                                                            * Strict
                                                         )
-                                                        -> Length
-                                                        -> Eq(0)
-                                                )
+                                                }
+                                                * True => Bool {
+                                                    Arrow.Inputs
+                                                        -> Alike(Named)
+                                                        -> Gt(0)
+                                                }
+                                            ) -> And(Handed -> Filter((Named) => Bool { Named -> Eq("") -> Or(Arrow.Inputs -> Accepts(Catalog * Gathered(1) * Items * Named * False() -> Strict)) -> Not }) -> Length -> Eq(0)) -> And(Precise -> ( * False => Bool { True() } * True => Bool { Arrow.Inputs -> Snug(Vouched) }))
                                         }
                                     )
                                 }
@@ -812,11 +805,13 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                             * Catalog
                                             * Handed
                                             * Named
+                                            * Precise
                                             * Seating
                                                 -> Skip(1)
                                                 -> Seating
                                             * Sought
                                             * Strict
+                                            * Vouched
                                         )
                                 }
                                 * True {
@@ -839,11 +834,13 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                     * Catalog
                                     * Handed
                                     * Named
+                                    * Precise
                                     * Seating
                                         -> Skip(1)
                                         -> Seating
                                     * Sought
                                     * Strict
+                                    * Vouched
                                 )
                         }
                         * Signature {
@@ -853,11 +850,13 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                     * Catalog
                                     * Handed
                                     * Named
+                                    * Precise
                                     * Seating
                                         -> Skip(1)
                                         -> Seating
                                     * Sought
                                     * Strict
+                                    * Vouched
                                 )
                         }
                         * Typedef {
@@ -867,11 +866,13 @@ Arity * Catalog * Handed * Items * Named * Seating * Sought * Strict => Candidat
                                     * Catalog
                                     * Handed
                                     * Named
+                                    * Precise
                                     * Seating
                                         -> Skip(1)
                                         -> Seating
                                     * Sought
                                     * Strict
+                                    * Vouched
                                 )
                         }
                     )
@@ -1455,6 +1456,7 @@ Operand * Scope => Compiled {
                                     * List() -> Handed
                                     * Named("Unit")
                                     * Call.Type.Named -> Sought
+                                    * List() -> Vouched
                                 ) -> (
                                 * None {
                                     Scope.Items
@@ -1923,6 +1925,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                     * Arguments -> Handed
                                                     * Named
                                                     * Type.Named -> Sought
+                                                    * Arguments -> Vouched
                                                 ) -> (
                                                 * None {
                                                     Scope.Items
@@ -2026,6 +2029,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                     * Arguments -> Handed
                                                                     * Typedef.Type.Named
                                                                     * Type.Named -> Sought
+                                                                    * Arguments -> Vouched
                                                                 ) -> (
                                                                 * None {
                                                                     Arguments
@@ -3495,35 +3499,54 @@ Actuals => Members {
         -> Members
 }
 
-Arity * Catalog * Handed * Items * Named * Sought => Nearest {
+Arity * Catalog * Handed * Items * Named * Sought * Vouched => Nearest {
     Items
         -> Candidate(
             Arity
             * Catalog
             * Handed
             * Named
+            * True() -> Precise
             * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
             * Sought
             * True() -> Strict
+            * Vouched
         ) -> (
         * None {
             Items
-                -> Bared(Catalog * Named)
-                -> Eq("")
-                -> Or(Items -> Injects(Catalog * Named * Sought)) -> (
-                * False {
+                -> Candidate(
+                    Arity
+                    * Catalog
+                    * Handed
+                    * Named
+                    * False() -> Precise
+                    * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+                    * Sought
+                    * True() -> Strict
+                    * Vouched
+                ) -> (
+                * None {
                     Items
-                        -> Nearest(
-                            Arity
-                            * Catalog
-                            * Handed
-                            * Items
-                                -> Bared(Catalog * Named)
-                                -> Named
-                            * Sought
-                        )
+                        -> Bared(Catalog * Named)
+                        -> Eq("")
+                        -> Or(Items -> Injects(Catalog * Named * Sought)) -> (
+                        * False {
+                            Items
+                                -> Nearest(
+                                    Arity
+                                    * Catalog
+                                    * Handed
+                                    * Items
+                                        -> Bared(Catalog * Named)
+                                        -> Named
+                                    * Sought
+                                    * Vouched
+                                )
+                        }
+                        * True { None() }
+                    )
                 }
-                * True { None() }
+                * Some<Found> { Found -> Some }
             )
         }
         * Some<Found> { Found -> Some }
@@ -4069,6 +4092,13 @@ Bindings * Catalog * Gathered * Items * Local => Slotted {
                 )
         }
     )
+}
+
+Inputs * Vouched => Snug {
+    Vouched
+        -> Filter((Named) => Bool { Named -> Eq("") -> Or(Inputs -> Alike(Named) -> Gt(0)) -> Not })
+        -> Length
+        -> Eq(0)
 }
 
 Arms * Variants => Specified {
