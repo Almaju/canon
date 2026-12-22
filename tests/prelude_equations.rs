@@ -50,7 +50,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (235, 12));
+    assert_eq!((generated, handwritten), (234, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -529,6 +529,159 @@ fn every_small_priority_list_is_stable() {
     }
     program.push_str("    Ok()\n}\n");
     run_both("priorities", &program, &expected);
+}
+
+// The same payload and arrow give three different programs. None of
+// the names below is a prelude operation or a backend intrinsic.
+#[test]
+fn ordered_laws_choose_replacement_retention_or_removal() {
+    let mut program = String::new();
+    for (name, hit) in [
+        ("Offer", "Less ++ [Equal] ++ Greater"),
+        ("Switch", "Less ++ Greater"),
+        ("Write", "Less ++ [Write] ++ Greater"),
+    ] {
+        let spec = format!(
+            r#"{name}<K, V> = Key<K> * Value<V>
+
+<K: Ord, V>({name}<K, V> * Map<K, V>) => Map<K, V> {{
+    F(Less ++ Greater) = Less ++ [{name}] ++ Greater
+    F(Less ++ [Equal] ++ Greater) = {hit}
+}}"#
+        );
+        program.push_str(&derive(&spec).unwrap());
+        program.push('\n');
+        for bad in [
+            spec.replace("Less ++ Greater) =", "Less ++ [Equal] ++ Greater) ="),
+            spec.replace("Key<K> * Value<V>", "Key<K>"),
+            spec.replace(&format!("[{name}]"), "[Equal]"),
+            spec.replace(&format!("[{name}]"), "[Other]"),
+            spec.replace(&format!("[{name}]"), "[Equal] ++ [Equal]"),
+        ] {
+            assert!(derive(&bad).is_err(), "{bad}");
+        }
+    }
+    program.push_str("Stdout => Run {\n");
+    for name in ["Offer", "Switch", "Write"] {
+        program.push_str("    Map<Int, Int>()");
+        for (key, value) in [(2, 20), (1, 10), (3, 30), (1, 11), (3, 31)] {
+            program.push_str(&format!(" -> {name}(Key({key}) * Value({value}))"));
+        }
+        program.push_str(" -> Values -> Json -> Print(Stdout)\n");
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("ordered_laws", &program, "[10,20,30]\n[20]\n[11,20,31]\n");
+}
+
+#[test]
+fn ordered_sets_and_lookups_on_both_backends() {
+    let mut program = String::from("Stdout => Run {\n");
+    let mut expected = String::new();
+    for code in 0..81 {
+        let mut items = std::collections::BTreeSet::new();
+        program.push_str("    Set<Int>()");
+        for k in 0..4 {
+            let item = (code / 3_i32.pow(k)) % 3;
+            items.insert(item);
+            program.push_str(&format!(" -> Add({item})"));
+        }
+        program.push_str(" -> Items -> Json -> Print(Stdout)\n");
+        let values = items.iter().map(i32::to_string).collect::<Vec<_>>();
+        expected.push_str(&format!("[{}]\n", values.join(",")));
+    }
+    for key in 0..=6 {
+        program.push_str(&format!(
+            r#"    Map<Int, Int>()
+        -> Insert(Key(3) * Value(30))
+        -> Insert(Key(1) * Value(10))
+        -> Insert(Key(5) * Value(50))
+        -> Value({key}) -> (
+            * None => Unit {{ "missing" -> Print(Stdout) }}
+            * Some<Value> => Unit {{ Value -> Print(Stdout) }}
+        )
+"#
+        ));
+        if key % 2 == 0 {
+            expected.push_str("missing\n");
+        } else {
+            expected.push_str(&format!("{}\n", key * 10));
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    run_both("ordered_collections", &program, &expected);
+}
+
+#[test]
+fn deleting_through_the_other_endpoint_uses_complementary_projections() {
+    let spec = r#"Extreme<K, V> = Key<K> * Value<V>
+
+JoinedMap<K, V> = Map<K, V>
+
+Rest<K, V> = Map<K, V>
+
+<K, V>(Left<K, V> * Right<K, V>) => JoinedMap<K, V> {
+    F(Left * Right) = Left ++ Right
+}
+
+<K, V>(Node<K, V>) => Extreme<K, V> {
+    F(B ++ [A]) = A
+}
+
+<K, V>(Map<K, V>) => Rest<K, V> {
+    F([]) = []
+    F(B ++ [A]) = B
+}"#;
+    for bad in [
+        spec.replacen("B ++ [A]", "[A] ++ B", 1),
+        spec.replace("F([]) = []", "F([]) = B"),
+        spec.replace("F(B ++ [A]) = B", "F(B ++ [A]) = A"),
+        spec.replace("Left ++ Right", "Right ++ Left"),
+        spec.replace("    F([]) = []\n", ""),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+    let source = derive(spec).unwrap();
+    assert!(source.contains("Node.Right -> ("));
+    let program = format!(
+        r#"{source}
+Stdout => Run {{
+    Map<Int, Int>()
+        -> Insert(Key(2) * Value(20))
+        -> Insert(Key(1) * Value(10))
+        -> Insert(Key(3) * Value(30))
+        -> Left
+        -> JoinedMap(Map<Int, Int>() -> Insert(Key(5) * Value(50)) -> Right)
+        -> Values
+        -> Json
+        -> Print(Stdout)
+    Ok()
+}}
+"#
+    );
+    run_both("max_join", &program, "[10,20,30,50]\n");
+}
+
+#[test]
+fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
+    let set = include_str!("../packages/canon/src/set.eq");
+    for bad in [
+        set.replace("F(A) = False()", "F(A) = A"),
+        set.replace("F(A) = A", "F(A) = B"),
+        set.replace("F(A ++ [Equal] ++ B) = A ++ B", "F(A ++ [Equal] ++ B) = B"),
+        set.replace("F(A) = A", "F(A ++ [Equal] ++ B) = A ++ B"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+    let generated = derive(set).unwrap();
+    assert_eq!(generated.matches("Entry.Item -> Eq(").count(), 2);
+    assert_eq!(generated.matches("-> Ord(").count(), 1);
+    let map = include_str!("../packages/canon/src/map.eq");
+    assert!(derive(&map.replace("Some(Equal.Value)", "Some(Equal.Key)")).is_err());
+    assert!(derive(&map.replace(
+        "F(Less ++ Greater) = None()",
+        "F(Less ++ Greater) = Some(Equal.Value)"
+    ))
+    .is_err());
 }
 
 // Check the actual Wasm result, independently of the synthesis model.

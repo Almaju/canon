@@ -3,10 +3,13 @@
 use std::collections::BTreeMap;
 
 mod cases;
+mod decompose;
+mod ends;
 mod finite;
 mod formula;
 mod lists;
 mod order;
+mod ordered;
 mod scan;
 mod search;
 mod trees;
@@ -31,6 +34,7 @@ fn module(source: &str) -> Result<String, String> {
     let mut code = String::new();
     let mut declarations = BTreeMap::new();
     let mut runs = BTreeMap::new();
+    let mut ends = BTreeMap::new();
     for block in source.trim().split("\n\n") {
         if !block.contains('\n') {
             if block.contains(" <- ") {
@@ -70,6 +74,19 @@ fn module(source: &str) -> Result<String, String> {
     if declarations.is_empty() {
         return Err("missing equations".into());
     }
+    // Validate all endpoint laws before resolving a join, even when
+    // its complementary projections are declared later in the module.
+    for (input, output, laws) in declarations.values() {
+        if laws
+            .iter()
+            .any(|(lhs, _)| matches!(*lhs, "F([A] ++ B)" | "F(B ++ [A])"))
+        {
+            let end = ends::parse(input, output, laws, &types)?;
+            if ends.insert(*output, end).is_some() {
+                return Err("duplicate endpoint".into());
+            }
+        }
+    }
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);
         if laws
@@ -81,8 +98,24 @@ fn module(source: &str) -> Result<String, String> {
             code.push_str(&family);
             continue;
         }
+        if let [("F(Left * Right)", "Left ++ Right")] = laws.as_slice() {
+            code.push_str(&ends::merge(input, output, &types, &ends)?);
+            continue;
+        }
         let body = if output == "Ord" {
             finite::derive(input, output, ty, &laws)
+        } else if laws.iter().any(|(lhs, _)| {
+            lhs.starts_with("F(Less") || *lhs == "F(A)" || *lhs == "F(A ++ [Equal] ++ B)"
+        }) {
+            ordered::derive(input, output, &laws, &types)
+        } else if let Some(end) = ends.get(output) {
+            if !laws
+                .iter()
+                .any(|(lhs, _)| matches!(*lhs, "F([A] ++ B)" | "F(B ++ [A])"))
+            {
+                return Err("overloaded endpoint".into());
+            }
+            ends::derive(output, end)
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
             cases::derive(&laws)
         } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
