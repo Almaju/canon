@@ -6,7 +6,7 @@ LimbsDivided = LimbsLeftover * LimbsQuotient
 
 LimbsFloor = Int
 
-LimbsHalved = LimbsDivided
+LimbsHalved = Limbs
 
 LimbsLeftover = Limbs
 
@@ -40,9 +40,9 @@ Limbs * LimbsTenfold => Limbs
 
 Limbs^2 => LimbsBelow
 
-LimbsDivided => LimbsFloor
+LimbsDivided * LimbsHalved => LimbsDivided
 
-Limbs * LimbsDivided => LimbsHalved
+LimbsDivided => LimbsFloor
 
 Limbs^2 => LimbsOver
 
@@ -86,15 +86,15 @@ Limbs.1 -> LimbsOver(Limbs.2)
         * True => LimbsOver { Limbs.1 -> LimbsLeftover -> LimbsDivided(LimbsQuotient(0)) }
     )
 LimbsDivided -> LimbsFloor = LimbsDivided.LimbsQuotient -> LimbsFloor
-LimbsDivided -> LimbsHalved(Limbs)
-    = LimbsDivided.LimbsLeftover -> LimbsBelow(Limbs) -> (
-        * False => LimbsHalved {
+LimbsDivided -> LimbsHalved(LimbsHalved)
+    = LimbsDivided.LimbsLeftover -> LimbsBelow(LimbsHalved) -> (
+        * False => LimbsDivided {
             LimbsDivided.LimbsLeftover
-                -> LimbsMinus(Limbs)
+                -> LimbsMinus(LimbsHalved)
                 -> LimbsLeftover
                 -> LimbsDivided(LimbsDivided.LimbsQuotient -> Product(2) -> Sum(1) -> LimbsQuotient)
         }
-        * True => LimbsHalved {
+        * True => LimbsDivided {
             LimbsDivided.LimbsLeftover
                 -> LimbsDivided(LimbsDivided.LimbsQuotient -> Product(2) -> LimbsQuotient)
         }

@@ -8,11 +8,15 @@ OctalDigit = Byte
 
 OctalDigits = String
 
+Octet = Bits
+
 Offset = Int
 
 OffsetValue = Int
 
 Shift = Int
+
+Size = Int
 
 Int => Option<Bit>
 
@@ -27,6 +31,8 @@ String => Option<Octal>
 Int => Option<OctalDigit>
 
 String => Option<OctalDigits>
+
+Shift * Size => Octet
 
 Octal => Offset
 
@@ -54,6 +60,8 @@ OffsetValue(`{OctalDigits}{OctalDigit}`) = OctalDigits
 OffsetValue(`{OctalDigit}`) = OctalDigit -> Difference(48)
 Shift -> Bits -> Shift = Shift
 Shift -> Ge(0) = True()
+Shift -> Octet(Size) -> Length -> Ge(Size) = True()
+Shift -> Octet(Size) -> Shift = Shift
 Shift("") = 0
 Shift(`{Bits}{Bit}`) = Bits
     -> Shift

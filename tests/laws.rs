@@ -264,7 +264,7 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n", "")
         );
     }
 }
@@ -282,6 +282,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let columns = include_str!("laws/package/columns.can");
     let octal = include_str!("laws/package/octal.can");
     let root = include_str!("laws/package/root.can");
+    let shade = include_str!("laws/package/shade.can");
     let version = include_str!("laws/package/version.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
@@ -341,6 +342,10 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("another base", octal.replace("Product(8)", "Product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
         ("no negative", octal.replace("Shift -> Ge(0) = True()\n", ""), "no text is read as a negative Shift"),
         ("no last digit", octal.replace("Shift(\"\") = 0\n", "Shift(\"\") = 1\n"), "is not read digit by digit"),
+        ("no width", with(octal, "Shift -> Octet(Size) -> Length", ""), "no law says what Size does"),
+        ("a gap", shade.replace("Product(16)", "Product(15)"), "Hex.1 counts 15 times"),
+        ("no text", shade.replace("Le(271)", "Le(272)"), "no text is read as 272"),
+        ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

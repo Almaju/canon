@@ -1,0 +1,44 @@
+Hex = String
+
+HexLetter = Byte
+
+HexNumber = Byte
+
+HexWorth = Int
+
+Shade = Int
+
+ShadeCode = String
+
+String => Option<Hex>
+
+Int => Option<HexLetter>
+
+Int => Option<HexNumber>
+
+Hex => HexWorth
+
+String => Option<Shade>
+
+Shade => ShadeCode
+
+Hex(`{HexLetter}`) = Some(`{HexLetter}`)
+Hex(`{HexNumber}`) = Some(`{HexNumber}`)
+HexLetter -> Ge(97) = True()
+HexLetter -> Le(102) = True()
+HexNumber -> Ge(48) = True()
+HexNumber -> Le(57) = True()
+HexWorth(`{HexLetter}`) = HexLetter -> Difference(87)
+HexWorth(`{HexNumber}`) = HexNumber -> Difference(48)
+Shade -> Ge(0) = True()
+Shade -> Le(271) = True()
+Shade -> ShadeCode -> Shade = Shade -> Some
+Shade(`#{Hex.1}{Hex.2}`) = Hex.1
+    -> HexWorth
+    -> Product(16)
+    -> Sum(Hex.2 -> HexWorth)
+    -> Sum(16)
+    -> Some
+Shade(`#{Hex}`) = Hex
+    -> HexWorth
+    -> Some

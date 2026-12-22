@@ -1466,7 +1466,8 @@ String => {name}Start {{ {begin} }}
         let back = |(l, r): &(Term, Term)| {
             let Call(read, args) = l else { return None };
             let read = |o: &&Operation| {
-                o.name == *read && (o.inputs[..] == [name.clone()] || o.inputs == ["String"])
+                let mut chain = std::iter::successors(Some(name), |ty| self.types.get(*ty));
+                o.name == *read && o.inputs.len() == 1 && chain.any(|ty| *ty == o.inputs[0])
             };
             let same = match r {
                 Call(some, all) if some == "Ok" || some == "Some" => all[..] == [number.clone()],

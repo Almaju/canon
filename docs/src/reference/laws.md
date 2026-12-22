@@ -95,7 +95,25 @@ Int -> String -> Int = Ok(Int)
 
 The last law is all that `int.can` says of `Int -> String`. The base, the
 digits and the sign come from the others. `7` and `007` are read alike,
-and the shorter is written.
+and the shorter is written. One more law asks for a length, and gives
+`007`:
+
+```
+Int -> Padded(Width) -> Int = Ok(Int)
+Int -> Padded(Width) -> Length -> Ge(Width) = True()
+```
+
+The text may also have several shapes, each a sum of digits with their
+own bytes. In `utf8.can` they are the three lengths of a character:
+
+```
+CodePoint(`{Utf8Single}`) = Some(Utf8Single)
+CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Some(Utf8LeadOfTwo -> Difference(192) -> Product(64) -> Sum(Utf8Next -> Difference(128)))
+CodePoint -> Utf8 -> CodePoint = Some(CodePoint)
+```
+
+Every value has to have a text, and only one of the shortest length.
+Otherwise the file is refused.
 
 ## The image of the parts
 
@@ -133,7 +151,8 @@ Days -> Year = 0
 The compiler tries the values in order. Here it sees from the law of
 `YearStart` that a later year never starts earlier, and halves the range
 instead. Without the fourth law several years would obey and the file is
-refused. `Month` and the place where `Split` cuts are found this way.
+refused. `Month`, the place where `Split` cuts and the shortest decimal
+of a `Float` are found this way.
 
 ## A view of a type
 
@@ -168,11 +187,11 @@ refused. This is a definition: the compiler has nothing to find.
 
 ## What is found and what is written
 
-The prelude has 198 constructors of its own and none has a body. The
-bodies of 84 are found from laws of the kinds above. The other 114 are
+The prelude has 206 constructors of its own and none has a body. The
+bodies of 95 are found from laws of the kinds above. The other 111 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
-`Eq` or a call to the host. Others still spell out an algorithm: the
-shortest decimal of a `Float`, gathering the pieces of a split, UTF-8.
+`Eq` or a call to the host. Others still spell out an algorithm: long
+division for the digits of a `Float`, gathering the pieces of a split.
 
 `canon doc packages/canon` shows the laws beside the bodies found.
 

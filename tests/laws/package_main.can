@@ -1,4 +1,4 @@
-Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Offset * Percent * Root * Shift * Slug * Tags * Version <- slug
+Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Octet * Offset * Percent * Root * Shade * ShadeCode * Shift * Size * Slug * Tags * Version <- slug
 
 Measured = String
 
@@ -158,6 +158,21 @@ Stdout => Run {
     `[{Shift(0) -> Bits}]` -> Print(Stdout)
     Shift(10)
         -> Bits
+        -> Print(Stdout)
+    Shift(10)
+        -> Octet(Size(8))
+        -> Print(Stdout)
+    Shade(0)
+        -> ShadeCode
+        -> Print(Stdout)
+    Shade(15)
+        -> ShadeCode
+        -> Print(Stdout)
+    Shade(16)
+        -> ShadeCode
+        -> Print(Stdout)
+    Shade(271)
+        -> ShadeCode
         -> Print(Stdout)
     Ok()
 }
