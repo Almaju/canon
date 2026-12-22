@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **249 source constructor declarations**. Overloads
+The prelude has **247 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. For example,
 the public `Sort` equation also generates the two cursor overloads that
@@ -48,12 +48,13 @@ constructor signatures from the previous release.
 | 9 | Matching prefixes and suffixes |
 | 9 | Cursor sequences with a single use of each stage |
 | 8 | Three whole spans, three time components and two digit alphabets |
-| 103 | Complete and disjoint rows over declared observations |
+| 1 | Local map repair under height and inorder constraints |
+| 100 | Complete and disjoint rows over declared observations |
 | 26 | Linear composition of named intermediates |
 | 31 | Direct expressions supplied by the author |
 | 12 | WASI bindings supplied by the host |
 
-Only the last 12 constructors live in `.can` files. The 237 in `.eq`
+Only the last 12 constructors live in `.can` files. The 235 in `.eq`
 have different guarantees. In particular, a direct expression is a
 definition and carries no independent proof of its meaning.
 
@@ -203,28 +204,66 @@ incoming `ParseFail` passes through unchanged. Only a successful cursor
 enters the remaining stages. Each stage receives the same string and the
 previous result. Stage order is part of the specification.
 
-## Decision tables
+## Local map repair
 
 ```text
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    Observe False + True = Left -> Height -> Gt(Right -> Height -> Sum(1))
-    Observe False + True = Right -> Height -> Gt(Left -> Height -> Sum(1))
-    False False = Key -> Rooted(Left * Right * Value)
-    False True = Key -> RotatedLeft(Left * Right * Value)
-    True _ = Key -> RotatedRight(Left * Right * Value)
+    Inorder = Left ++ [Key * Value] ++ Right
+    MaxGap = 1
+    Helpers = RotatedLeft * RotatedRight
 }
 ```
 
-When the left side is too high, the second observation is skipped.
+The first law keeps every entry with its value, in order. The second
+bounds the difference in child heights at every join. The last line
+names the two existing helper constructors for callers. No rotation
+body or decision table is supplied.
+
+The search assumes two valid children with correct cached heights.
+A single insertion or removal can put their heights at most one beyond
+the permitted gap. Within the gap, one join suffices. Otherwise subtract
+the shorter height from all heights. With gap one, the taller child
+now has height two. Its inner and outer children can only have heights
+`(0, 1)`, `(1, 1)` or `(1, 0)`. These offsets cover arbitrarily tall
+inputs because adding a constant commutes with maximum and successor.
+
+The solver tries every parenthesization of the three subtrees, keeping
+entries in order. It checks the gap at every new join and requires the
+old height or one less at the root. The first two cases share a solution,
+including equal heights after deletion. For the last case, neither shape
+works. The inner child must be nonempty, so the solver opens it and
+tries all five shapes on four subtrees for every permitted pair of
+inner heights. A threshold on the difference between inner and outer
+heights separates the cases. The other direction mirrors the word.
+The build also supports a gap of two, which changes the threshold.
+
+The generated code uses one additional overload to share the deeper
+match. It rebuilds at most three nodes. This is a local argument within
+a bounded search grammar. It assumes the input order, the representation,
+the height calculation in `Rooted` and correct code generation. It does
+not verify the whole insertion or removal algorithm.
+
+## Decision tables
+
+```text
+<K, V>(Map<K, V>) => LowestRemoved<K, V> {
+    Observe Empty + Node = Map
+    Observe False + True = Node.Left -> Height -> Eq(0)
+    Empty _ = Empty()
+    Node False = Node.Key -> Balanced(Node.Left -> LowestRemoved -> Left * Node.Right * Node.Value)
+    Node True = Node.Right
+}
+```
+
+For an empty map, the second observation is skipped.
 Row order has no significance. At each reachable prefix the rows must
 either all skip a column or all use it. A missing case, an overlap, an
 unknown outcome or an unused observation fails the build. Canon still
 checks the resulting matches against actual types when loading a program.
 
 This guarantees the choice of a single expression for each declared
-path. The table alone cannot establish that rotations preserve the tree's
-ordering or height invariant. The same limit applies to JSON syntax and
-the accuracy of floating-point decimal rendering.
+path. The table alone cannot establish that the minimum was removed.
+The same limit applies to JSON syntax and decimal rendering.
 
 ## Projections and expressions
 

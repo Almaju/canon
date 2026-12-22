@@ -39,11 +39,9 @@ Value<V> = V
 }
 
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    Observe False + True = Left -> Height -> Gt(Right -> Height -> Sum(1))
-    Observe False + True = Right -> Height -> Gt(Left -> Height -> Sum(1))
-    False False = Key -> Rooted(Left * Right * Value)
-    False True = Key -> RotatedLeft(Left * Right * Value)
-    True _ = Key -> RotatedRight(Left * Right * Value)
+    Inorder = Left ++ [Key * Value] ++ Right
+    MaxGap = 1
+    Helpers = RotatedLeft * RotatedRight
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Contains {
@@ -94,26 +92,6 @@ Value<V> = V
     Observe Empty + Node = Right
     Empty = Left
     Node = Node -> Lowest -> Merged(Left * Right)
-}
-
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedLeft<K, V> {
-    Observe Empty + Node = Right
-    Observe False + True = Node.Left -> Height -> Gt(Node.Right -> Height)
-    Empty _ = Key -> Rooted(Left * Right * Value)
-    Node False = Key -> Rooted(Left * Node.Left -> Right * Value) -> Left -> Rooted(Node.Key
-        * Node.Right * Node.Value)
-    Node True = Key -> RotatedLeft(Left * Node.Key -> RotatedRight(Node.Left * Node.Right
-        * Node.Value) -> Right * Value)
-}
-
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedRight<K, V> {
-    Observe Empty + Node = Left
-    Observe False + True = Node.Right -> Height -> Gt(Node.Left -> Height)
-    Empty _ = Key -> Rooted(Left * Right * Value)
-    Node False = Key -> Rooted(Node.Right -> Left * Right * Value) -> Right -> Rooted(Node.Key
-        * Node.Left * Node.Value)
-    Node True = Key -> RotatedRight(Node.Key -> RotatedLeft(Node.Left * Node.Right * Node.Value)
-        -> Left * Right * Value)
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
