@@ -9,6 +9,7 @@ mod induct;
 mod lists;
 mod number;
 mod order;
+mod proof;
 mod scan;
 mod search;
 mod trial;

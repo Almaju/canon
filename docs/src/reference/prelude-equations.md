@@ -39,7 +39,7 @@ for each of them is who wrote the algorithm.
 | Count | Constructors | Who supplies the algorithm | What is established |
 | --- | --- | --- | --- |
 | 29 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
-| 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Laws hold on classes of inputs by induction, then on real trees |
+| 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
 | 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
 | 33 | Traversals, scans, cursor sequences, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
@@ -255,15 +255,42 @@ recursive join with single and double rotations. No rotation is known
 to the compiler. `RotatedLeft` and `RotatedRight` state the same law as
 `Balanced`, so their bodies just call it.
 
-### Running the result
+### Checking every size
 
-The classes have bounded sizes. The step to all sizes relies on
-an argument about translation that no program checks. So every plan is
-also run during the build on real collections, all the small ones and
-the sparsest and fullest of each height up to eight. The laws judge each
-result and each construction checks the gap. During development this
-refuted a plan for `Lowest` that only descended three levels.
+The search works on collections of small sizes, so its answer could fail
+on larger ones. A second program, which shares no reasoning with the
+search, reads the finished plan and the laws. It follows the plan once
+on inputs of unknown content and unknown size.
 
+- A sequence is a product of entries and blocks. Opening a collection
+  replaces a block by its parts, and two results are equal when the
+  products are.
+- A size is an unknown integer. `Maximum`, `MaxGap` and every comparison
+  add linear inequalities, and a branch whose inequalities contradict
+  each other is never taken.
+- A call has the effect that its law states and nothing more. A call of
+  the plan to itself must receive fewer entries, or as many in fewer
+  variants, or two collections closer in size.
+
+It then has to prove that the result is the sequence of the law, that
+the entries stay in order, that every construction respects the gap and
+that the plan ends. For `Balanced` it also proves by induction how much
+taller than its inputs the result can be. If one proof fails, the plan
+is discarded and the build derives nothing from it.
+
+A test sabotages each plan of the map, the set and the rope in every
+place, one variable, operation, bound or branch at a time. No plan that
+gives a wrong result on a real tree is accepted. The checker also refuses
+wrong plans that the trees do not catch, such as a `Contains` that looks
+for the entry of the collection instead of the key it was given.
+
+The checker trusts three things: the laws themselves, the meaning of the
+primitives, and the translation of a plan to Canon and then to Wasm. The
+tests of generated programs cover that last step for the inputs they
+run, not for all of them.
+
+Every plan also runs during the build on real collections, all the small
+ones and the sparsest and fullest of each height up to eight.
 The runs also count steps. After every operation is known, the solver
 looks for a plan that replaces a costly recursion by other operations.
 `Merged` first descends one side and repairs at every level. The second
@@ -416,7 +443,8 @@ as `F = GetEnvironmentItem.2` contains the entire implementation.
 
 ## Trust boundary
 
-The checker reasons about partitions and abstract traversals. Primitive
+Outside maps, sets and numbers, the checks reason about partitions and
+abstract traversals. Primitive
 operations, the emitter and Wasm lowering remain trusted. Both backends
 already optimize some operations directly, including short-circuit
 Boolean calls. The tests use fresh names as well as prelude calls to

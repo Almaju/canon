@@ -2,7 +2,8 @@
 //! without an arrow gives the word of each variant and the invariants of
 //! the type, once for all of its operations. A law is read as a function
 //! on words, so that it can be run on an argument as well as on a goal.
-use super::{induct, trial};
+use super::induct::{Plan, Size};
+use super::{induct, proof, trial};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const FAR: i32 = 1 << 20;
@@ -196,17 +197,22 @@ pub(super) struct Measure {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Fold {
+pub(super) enum Fold {
     Maximum,
     Sum,
 }
 
-enum Part {
+pub(super) enum Part {
     Child(usize),
     Number(i32),
 }
 
 impl Measure {
+    pub fn folds(&self, tag: &str) -> &[(Fold, Part)] {
+        let step = self.steps.iter().find(|(t, ..)| t == tag);
+        step.map_or(&[], |(_, _, folds)| folds)
+    }
+
     fn step(text: &str, children: &[&str]) -> Option<Vec<(Fold, Part)>> {
         let part = |s: &str| {
             if let Ok(n) = s.parse::<u16>() {
@@ -1159,14 +1165,32 @@ impl Rhs {
 /// Head, inputs, output and laws.
 pub(super) type Spec<'a> = (&'a str, &'a str, &'a str, Vec<(&'a str, &'a str)>);
 
-/// Derive every operation on a viewed type. An operation may use those
-/// already derived, so the order of discovery needs no declaration.
+/// The operations derived from their laws, each with its plan, its text
+/// and what it adds to the size of its tallest input.
+#[derive(Default)]
+pub(super) struct Library {
+    pub ops: Vec<Op>,
+    pub plans: Vec<Plan>,
+    pub lifts: Vec<Vec<Size>>,
+    code: Vec<Vec<String>>,
+}
+
 pub(super) fn derive(
     defs: &BTreeMap<&str, &str>,
     carrier: &str,
     view: &[(&str, &str)],
     specs: &[Spec],
 ) -> Result<Vec<String>, String> {
+    let (types, pending) = read(defs, carrier, view, specs)?;
+    Ok(Library::find(&types, pending)?.code.concat())
+}
+
+pub(super) fn read<'a>(
+    defs: &BTreeMap<&str, &str>,
+    carrier: &str,
+    view: &[(&str, &str)],
+    specs: &[Spec<'a>],
+) -> Result<(Types, Vec<(&'a str, Op)>), String> {
     let mut types = Types::new(defs, carrier, view)?;
     let mut pending = Vec::new();
     for (head, input, output, laws) in specs {
@@ -1182,42 +1206,56 @@ pub(super) fn derive(
         let fills = matches!(op.law, Law::Whole(Rhs::Make(_)));
         (!fills, op.query(), std::cmp::Reverse(op.carriers(&types)))
     });
-    let mut ops = Vec::new();
-    let mut plans = Vec::new();
-    let mut code: Vec<Vec<String>> = Vec::new();
-    let samples = trial::Samples::new(&types);
-    while !pending.is_empty() {
-        let mut stuck = Vec::new();
-        let before = pending.len();
-        for (head, op) in pending {
-            let works = |plan: &_| trial::run(&samples, &ops, &plans, &op, plan).is_ok();
-            let found = induct::solve(&types, &ops, &op, &BTreeSet::new(), works);
-            match found.map_err(|e| format!("{head}: {e}"))? {
-                Some((plan, text)) => {
-                    code.push(text);
-                    plans.push(plan);
-                    ops.push(op);
+    Ok((types, pending))
+}
+
+impl Library {
+    /// An operation may use those already derived, so the order of
+    /// discovery needs no declaration.
+    pub fn find(types: &Types, mut pending: Vec<(&str, Op)>) -> Result<Self, String> {
+        let samples = trial::Samples::new(types);
+        let mut all = Library::default();
+        while !pending.is_empty() {
+            let mut stuck = Vec::new();
+            let before = pending.len();
+            for (head, op) in pending {
+                let works = |plan: &_, lift: &[_]| {
+                    proof::prove(types, &all, &op, lift, plan).is_ok()
+                        && trial::run(&samples, &all.ops, &all.plans, &op, plan).is_ok()
+                };
+                let found = induct::solve(types, &all.ops, &op, &BTreeSet::new(), works);
+                match found.map_err(|e| format!("{head}: {e}"))? {
+                    Some((plan, text, lift)) => {
+                        all.code.push(text);
+                        all.lifts.push(lift);
+                        all.plans.push(plan);
+                        all.ops.push(op);
+                    }
+                    None => stuck.push((head, op)),
                 }
-                None => stuck.push((head, op)),
+            }
+            if stuck.len() == before {
+                return Err(format!(
+                    "{}: no derivation within the search bounds",
+                    stuck[0].0
+                ));
+            }
+            pending = stuck;
+        }
+        // Now that everything is known, look for faster plans.
+        for i in 0..all.ops.len() {
+            let steps = |plan: &_| trial::run(&samples, &all.ops, &all.plans, &all.ops[i], plan);
+            let faster = |plan: &_, lift: &[_]| {
+                proof::prove(types, &all, &all.ops[i], lift, plan).is_ok()
+                    && steps(plan).is_ok_and(|n| steps(&all.plans[i]).is_ok_and(|old| n < old))
+            };
+            let found = induct::delegate(types, &all.ops, &all.plans, i, faster)?;
+            if let Some((plan, text, lift)) = found {
+                all.plans[i] = plan;
+                all.lifts[i] = lift;
+                all.code[i] = text;
             }
         }
-        if stuck.len() == before {
-            return Err(format!(
-                "{}: no derivation within the search bounds",
-                stuck[0].0
-            ));
-        }
-        pending = stuck;
+        Ok(all)
     }
-    // Now that everything is known, look for faster plans.
-    for i in 0..ops.len() {
-        let steps = |plan: &_| trial::run(&samples, &ops, &plans, &ops[i], plan);
-        let faster =
-            |plan: &_| steps(plan).is_ok_and(|n| steps(&plans[i]).is_ok_and(|old| n < old));
-        if let Some((plan, text)) = induct::delegate(&types, &ops, &plans, i, faster)? {
-            plans[i] = plan;
-            code[i] = text;
-        }
-    }
-    Ok(code.concat())
 }
