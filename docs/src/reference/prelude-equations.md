@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **212 source constructor declarations**. Overloads
+The prelude has **202 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. The question
 for each of them is who wrote the algorithm.
@@ -41,16 +41,27 @@ for each of them is who wrote the algorithm.
 | 24 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
 | 15 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
 | 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
-| 13 | Reading JSON, its parts and white space | A search finds the states of the reader and the byte that decides each | One reading for every text, by the rules of the grammar |
+| 17 | Reading JSON, its elements, fields and parts, and white space | A search finds the states of the reader and the byte that decides each | One reading for every text, by the rules of the grammar |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
 | 15 | Traversals, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
-| 126 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
+| 112 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
 | 12 | WASI bindings in `.can` files | The host | Nothing |
 
-So 58 of the 200 constructors in `.eq` files come from a real search.
-In the 126 written by their author, an equation is another notation for
+So 63 of the 190 constructors in `.eq` files come from a real search.
+In the 112 written by their author, an equation is another notation for
 the code. A direct expression is a definition and carries no independent
-proof of its meaning.
+proof of its meaning. Each remains for a precise reason.
+
+| Count | Constructors | Why no search finds them |
+| --- | --- | --- |
+| 24 | Messages, escapes, HTTP and I/O error codes, conversions between a value and its JSON | The table or the expression is the definition. A law would repeat it |
+| 21 | Shortest decimal of a `Float` | The law asks for the shortest number inside an interval. The number solver knows equalities, not a minimum |
+| 17 | Text search, split, trim and the parts of a `Url` | The law says that some way to cut the text exists. The grammar solver only follows what the next byte decides |
+| 17 | Files, environment, clocks and HTTP | They call the host, which no equation describes |
+| 11 | Calendar dates | Months have irregular lengths. The number solver knows one base for every digit |
+| 9 | Decoded JSON strings | An escape becomes another text. The grammar solver keeps text as it was written |
+| 8 | Integers to and from text | The number solver yields a list of digits, not their characters |
+| 5 | Equality of lists, options and results | Two values are taken apart at once. The solver takes one at a time |
 
 ## Finite observations
 
@@ -162,7 +173,24 @@ The build refuses a law when the next byte does not decide.
   could take nothing. Either would never end.
 - No text is finite, as in `"x" A` for `A` itself.
 
-The JSON grammar of the prelude is eleven laws. A test compares it with a
+Brackets keep what a named reader takes, and the result is the list of
+what was kept. When an entry has several fields, as many brackets fill
+them in turn, and the build refuses a text that could stop halfway.
+
+```text
+JsonField = FieldName * FieldValue
+
+Json => Result<Fields, MalformedJson> {
+    Whole = AfterWs ParsedOpenObject AfterWs ("}" + [ParsedString]
+        AfterWs ParsedColon AfterWs [ParsedValue] AfterWs ("," AfterWs
+        [ParsedString] AfterWs ParsedColon AfterWs [ParsedValue]
+        AfterWs)* "}") AfterWs
+    End = "unterminated object"
+    Failure = "expected comma or closing brace in object"
+}
+```
+
+The JSON grammar of the prelude is fifteen laws. A test compares it with a
 reader written in Rust from RFC 8259 on 400 valid and damaged texts, on
 both backends. The messages are the author's choice.
 
@@ -181,7 +209,8 @@ Map<K, V> {
 }
 ```
 
-An operation then states what happens to the sequence. It never mentions
+An operation then states what happens to the sequence. The build refuses
+a result that may be out of order or hold a key twice. It never mentions
 a rotation, a traversal or the operations it needs.
 
 ```text
@@ -226,7 +255,7 @@ result. Each outcome becomes a smaller problem.
 
 The order of discovery is not declared. An operation that cannot be
 derived waits until others are known. If a round adds nothing, the
-search stops. The search is bounded, so a failure does not prove that no
+build stops. The search is bounded, so a failure does not prove that no
 program exists.
 
 ### Helpers nobody wrote

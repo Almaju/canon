@@ -154,7 +154,16 @@ impl Domain {
                 });
                 match (choices.next(), choices.next()) {
                     (Some(one), None) => Ok(one),
-                    (None, _) => Err(format!("contradictory equations at {row}")),
+                    (None, _) => {
+                        let mut claims = constraints.values().filter(|mask| *mask & (1 << i) != 0);
+                        let claimed = claims.nth(1).is_some();
+                        let what = if claimed {
+                            "contradictory equations"
+                        } else {
+                            "no equation"
+                        };
+                        Err(format!("{what} at {row}"))
+                    }
                     _ => Err(format!("ambiguous equations at {row}")),
                 }
             })
