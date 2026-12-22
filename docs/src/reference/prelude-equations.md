@@ -31,7 +31,7 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **247 source constructor declarations**. Overloads
+The prelude has **246 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. For example,
 the public `Sort` equation also generates the two cursor overloads that
@@ -49,12 +49,14 @@ constructor signatures from the previous release.
 | 9 | Cursor sequences with a single use of each stage |
 | 8 | Three whole spans, three time components and two digit alphabets |
 | 1 | Local map repair under height and inorder constraints |
-| 100 | Complete and disjoint rows over declared observations |
-| 26 | Linear composition of named intermediates |
+| 7 | Ordered edits, queries and equality scans on maps and sets |
+| 3 | Complementary endpoint projections and a map join |
+| 90 | Complete and disjoint rows over declared observations |
+| 25 | Linear composition of named intermediates |
 | 31 | Direct expressions supplied by the author |
 | 12 | WASI bindings supplied by the host |
 
-Only the last 12 constructors live in `.can` files. The 235 in `.eq`
+Only the last 12 constructors live in `.can` files. The 234 in `.eq`
 have different guarantees. In particular, a direct expression is a
 definition and carries no independent proof of its meaning.
 
@@ -204,7 +206,22 @@ incoming `ParseFail` passes through unchanged. Only a successful cursor
 enters the remaining stages. Each stage receives the same string and the
 previous result. Stage order is part of the specification.
 
-## Local map repair
+## Searching recursive data
+
+The same search makes three decisions in the prelude. It chooses which
+subtree to open for balancing, where to look for a key and which child
+to inspect when splitting off an endpoint. An input row represents a
+whole class of values. A result can be emitted only if it works for
+every row still possible. Otherwise the solver tries an observation
+and must solve every outcome. Opening a field can introduce several
+new obligations even when the generated code needs just one arm.
+
+The search minimizes the number of observations in the decision tree
+within a depth bound. It caches equivalent subproblems. If no plan fits
+the budget, the build fails. That does not establish impossibility
+outside the search grammar.
+
+### Local map repair
 
 ```text
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
@@ -214,56 +231,109 @@ previous result. Stage order is part of the specification.
 }
 ```
 
-The first law keeps every entry with its value, in order. The second
-bounds the difference in child heights at every join. The last line
-names the two existing helper constructors for callers. No rotation
-body or decision table is supplied.
+Assume two valid children with correct cached heights after one edit.
+Their heights can differ by at most one more than the permitted gap.
+Subtract the shorter height from both. These offsets cover arbitrary
+heights because maximum and successor commute with translation.
 
-The search assumes two valid children with correct cached heights.
-A single insertion or removal can put their heights at most one beyond
-the permitted gap. Within the gap, one join suffices. Otherwise subtract
-the shorter height from all heights. With gap one, the taller child
-now has height two. Its inner and outer children can only have heights
-`(0, 1)`, `(1, 1)` or `(1, 0)`. These offsets cover arbitrarily tall
-inputs because adding a constant commutes with maximum and successor.
+The solver starts with both orientations. It tries every ordered
+parenthesization of the visible subtrees, keeping each entry between
+its neighbors. Each join must satisfy the gap and the resulting height
+must stay the same or fall by one. If a common plan is missing, it can
+compare any pair of heights or open any field proved nonempty. Opening
+a field introduces every pair of child offsets consistent with its height
+and the gap. A zero offset alone cannot prove nonemptiness.
 
-The solver tries every parenthesization of the three subtrees, keeping
-entries in order. It checks the gap at every new join and requires the
-old height or one less at the root. The first two cases share a solution,
-including equal heights after deletion. For the last case, neither shape
-works. The inner child must be nonempty, so the solver opens it and
-tries all five shapes on four subtrees for every permitted pair of
-inner heights. A threshold on the difference between inner and outer
-heights separates the cases. The other direction mirrors the word.
-The build also supports a gap of two, which changes the threshold.
+For a gap of one, an imbalance exposes a taller child at offset two.
+The possible inner and outer offsets are `(0, 1)`, `(1, 1)` and `(1, 0)`.
+The first two cases admit one shared reconstruction. In the last case
+neither three-subtree shape works. The solver discovers it must open
+the inner child. Limiting the search to three subtrees fails. Four
+suffice, including after a deletion with equal grandchildren.
 
-The generated code uses one additional overload to share the deeper
-match. It rebuilds at most three nodes. This is a local argument within
-a bounded search grammar. It assumes the input order, the representation,
-the height calculation in `Rooted` and correct code generation. It does
-not verify the whole insertion or removal algorithm.
+The current emitter has space for four subtrees and uses the two
+existing helper names and a shared overload. The search allows five
+observations per path and supports gaps of one and two.
+
+A separate search test keeps the AVL gap at one and starts with a
+height difference of three, outside the single-edit assumption. Four
+subtrees fail. With five, the same search finds a plan in each
+direction. The test replays both plans over all offsets. These larger
+plans are outside the current emitter and do not run in the prelude.
+
+### Ordered collections
+
+```text
+<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> {
+    F(Less ++ Greater) = Less ++ [Insert] ++ Greater
+    F(Less ++ [Equal] ++ Greater) = Less ++ [Insert] ++ Greater
+}
+```
+
+`Less` and `Greater` are the whole blocks on either side of the key,
+possibly empty. `Equal` is the stored entry in the same equivalence
+class under the total preorder. The new entry is a distinct symbol.
+Keeping `[Equal]` in the second image makes insertion preserve the
+old value. Omitting that slot toggles membership. Both variations are
+tested with fresh commands on both backends.
+
+The solver cuts the abstract word at the current entry and compares
+the required image with the effect of each available expression. A
+recursive call has the specified effect by induction on a proper child.
+Changing at most one child by one edit keeps the repair precondition.
+In a map either child can contain a match. In a sorted chain only the
+remaining suffix can. Lookup returns the value of the matching entry.
+
+The equality-only set operations cannot assume that `Eq` and `Ord`
+agree. In `F(A ++ [Equal] ++ B)`, `A` has no match and `B` is
+unconstrained. Removal returns `A ++ B`, dropping the first match.
+
+### Joining after removal
+
+```text
+<K, V>(Node<K, V>) => Lowest<K, V> {
+    F([A] ++ B) = A
+}
+
+<K, V>(Map<K, V>) => LowestRemoved<K, V> {
+    F([]) = []
+    F([A] ++ B) = B
+}
+
+<K, V>(Left<K, V> * Right<K, V>) => Merged<K, V> {
+    F(Left * Right) = Left ++ Right
+}
+```
+
+The endpoint projections must reconstruct the exact concatenation.
+With these laws, the join takes the first entry from the right and
+reuses the left. Specifying `B ++ [A]` in both projections instead
+selects the last entry from the left. Mixing ends or supplying multiple
+compatible pairs fails the build. The generated helper preserves the
+old overload. The join assumes siblings of a valid node, so extracting
+one endpoint leaves their heights within the repair budget.
+
+The representation, ordering laws, height cache, primitives and mapping
+from symbolic actions to Canon remain trusted. Tests independently
+decode actual Wasm results and check every cached height, key and value.
+The notation here is private to prelude equations and remains experimental.
 
 ## Decision tables
 
 ```text
-<K, V>(Map<K, V>) => LowestRemoved<K, V> {
+<K, V>(Map<K, V>) => Height {
     Observe Empty + Node = Map
-    Observe False + True = Node.Left -> Height -> Eq(0)
-    Empty _ = Empty()
-    Node False = Node.Key -> Balanced(Node.Left -> LowestRemoved -> Left * Node.Right * Node.Value)
-    Node True = Node.Right
+    Empty = 0
+    Node = Node.Height
 }
 ```
 
-For an empty map, the second observation is skipped.
-Row order has no significance. At each reachable prefix the rows must
-either all skip a column or all use it. A missing case, an overlap, an
-unknown outcome or an unused observation fails the build. Canon still
-checks the resulting matches against actual types when loading a program.
-
-This guarantees the choice of a single expression for each declared
-path. The table alone cannot establish that the minimum was removed.
-The same limit applies to JSON syntax and decimal rendering.
+Row order has no significance. An underscore skips an observation.
+At each reachable prefix the rows must either all skip a column or
+all use it. A missing case, an overlap, an unknown outcome or an
+unused observation fails the build. Canon checks the generated matches
+against the actual types. The table guarantees a single expression
+per path. It cannot establish that a cached height is correct.
 
 ## Projections and expressions
 

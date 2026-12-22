@@ -11,26 +11,16 @@ Remove<T> = T
 }
 
 <T>(Set<T> * T) => Contains {
-    Observe Absent + Entry = Set
-    Observe False + True = Entry.Item -> Eq(T)
-    Absent _ = False()
-    Entry False = Entry.Remaining -> Contains(T)
-    Entry True = True()
+    F(A) = False()
+    F(A ++ [Equal] ++ B) = True()
 }
 
 <T: Ord>(Add<T> * Set<T>) => Set<T> {
-    Observe Absent + Entry = Set
-    Observe Equal + Greater + Less = Add -> Ord(Entry.Item)
-    Absent _ = Absent() -> Entry(Add)
-    Entry Equal = Set
-    Entry Greater = Entry.Item -> Entry(Entry.Remaining -> Add(Add))
-    Entry Less = Set -> Entry(Add)
+    F(Less ++ Greater) = Less ++ [Add] ++ Greater
+    F(Less ++ [Equal] ++ Greater) = Less ++ [Equal] ++ Greater
 }
 
 <T>(Remove<T> * Set<T>) => Set<T> {
-    Observe Absent + Entry = Set
-    Observe False + True = Entry.Item -> Eq(Remove)
-    Absent _ = Absent()
-    Entry False = Entry.Item -> Entry(Entry.Remaining -> Remove(Remove))
-    Entry True = Entry.Remaining
+    F(A) = A
+    F(A ++ [Equal] ++ B) = A ++ B
 }

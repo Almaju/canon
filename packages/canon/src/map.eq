@@ -28,11 +28,6 @@ Value<V> = V
     F = Empty()
 }
 
-<K, V>(Lowest<K, V> * Left<K, V> * Right<K, V>) => Merged<K, V> {
-    F = @Balanced -> Merged
-    @Balanced = Left -> Balanced(Lowest.Key * Lowest.Value * Right -> LowestRemoved -> Right)
-}
-
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Rooted<K, V> {
     F = Left -> Height -> Maximum(Right -> Height) -> Sum(1) -> Height -> Node(Key * Left * Right
         * Value)
@@ -45,9 +40,8 @@ Value<V> = V
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Contains {
-    Observe None + Some<Value> = Map -> Value(Key)
-    None = False()
-    Some<Value> = True()
+    F(Less ++ Greater) = False()
+    F(Less ++ [Equal] ++ Greater) = True()
 }
 
 <K, V>(Map<K, V>) => Height {
@@ -57,48 +51,29 @@ Value<V> = V
 }
 
 <K, V>(Node<K, V>) => Lowest<K, V> {
-    Observe Empty + Node = Node.Left
-    Empty = Node.Key -> Lowest(Node.Value)
-    Node = Node -> Lowest
+    F([A] ++ B) = A
 }
 
 <K, V>(Map<K, V>) => LowestRemoved<K, V> {
-    Observe Empty + Node = Map
-    Observe False + True = Node.Left -> Height -> Eq(0)
-    Empty _ = Empty()
-    Node False = Node.Key -> Balanced(Node.Left -> LowestRemoved -> Left * Node.Right * Node.Value)
-    Node True = Node.Right
+    F([]) = []
+    F([A] ++ B) = B
 }
 
 <K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> {
-    Observe Empty + Node = Map
-    Observe Equal + Greater + Less = Insert.Key -> Ord(Node.Key)
-    Empty _ = Empty() -> Left -> Rooted(Empty() -> Right * Insert.Key * Insert.Value)
-    Node Equal = Insert.Key -> Rooted(Insert.Value * Node.Left * Node.Right)
-    Node Greater = Node.Key -> Balanced(Node.Left * Node.Right -> Insert(Insert) -> Right * Node.Value)
-    Node Less = Node.Key -> Balanced(Node.Left -> Insert(Insert) -> Left * Node.Right * Node.Value)
+    F(Less ++ Greater) = Less ++ [Insert] ++ Greater
+    F(Less ++ [Equal] ++ Greater) = Less ++ [Insert] ++ Greater
 }
 
 <K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V> {
-    Observe Empty + Node = Map
-    Observe Equal + Greater + Less = Remove -> Ord(Node.Key)
-    Empty _ = Empty()
-    Node Equal = Node.Left -> Merged(Node.Right)
-    Node Greater = Node.Key -> Balanced(Node.Left * Node.Right -> Remove(Remove) -> Right * Node.Value)
-    Node Less = Node.Key -> Balanced(Node.Left -> Remove(Remove) -> Left * Node.Right * Node.Value)
+    F(Less ++ Greater) = Less ++ Greater
+    F(Less ++ [Equal] ++ Greater) = Less ++ Greater
 }
 
 <K, V>(Left<K, V> * Right<K, V>) => Merged<K, V> {
-    Observe Empty + Node = Right
-    Empty = Left
-    Node = Node -> Lowest -> Merged(Left * Right)
+    F(Left * Right) = Left ++ Right
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
-    Observe Empty + Node = Map
-    Observe Equal + Greater + Less = Key -> Ord(Node.Key)
-    Empty _ = None()
-    Node Equal = Node.Value -> Some
-    Node Greater = Node.Right -> Value(Key)
-    Node Less = Node.Left -> Value(Key)
+    F(Less ++ Greater) = None()
+    F(Less ++ [Equal] ++ Greater) = Some(Equal.Value)
 }
