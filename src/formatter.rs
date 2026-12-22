@@ -760,15 +760,41 @@ fn is_pinned_entry(f: &FunctionDef) -> bool {
         || (f.anonymous && entry_world_of(&f.return_ty) == Some(EntryWorld::Cli))
 }
 
-fn emit_item(item: &Item) -> String {
+pub(crate) fn emit_item(item: &Item) -> String {
     match item {
         Item::TypeDef(td) => emit_type_def(td),
         Item::Function(f) if f.sides().is_some() => {
             let (left, right) = f.sides().expect("an equation");
+            if starts_open(left) {
+                return emit_law(left, right);
+            }
             format!("{} = {}", emit_expr(left, 0), emit_expr(right, 0))
         }
         Item::Function(f) => emit_function(f),
     }
+}
+
+// Whether a chain starts from a free name (`Map -> Length`, `List.1`).
+fn starts_open(e: &Expr) -> bool {
+    match e {
+        Expr::Ident(_) => true,
+        Expr::FieldAccess { receiver, .. } | Expr::MethodCall { receiver, .. } => {
+            starts_open(receiver)
+        }
+        _ => false,
+    }
+}
+
+// A law reads as one line, or with what it states on lines of its own.
+fn emit_law(left: &Expr, right: &Expr) -> String {
+    let (l, r) = (emit_inline(left), emit_inline(right));
+    if !r.contains('\n') && l.len() + r.len() + 3 <= MAX_WIDTH {
+        return format!("{l} = {r}");
+    }
+    if !r.contains('\n') && r.len() + 6 <= MAX_WIDTH {
+        return format!("{l}\n    = {r}");
+    }
+    format!("{l}\n    = {}", emit_expr(right, 1))
 }
 
 // ── Type Definitions ────────────────────────────────────────────────────────
@@ -858,7 +884,7 @@ fn emit_function(func: &FunctionDef) -> String {
     // came from already used the bodyless `name = (P) -> R` form. The
     // loader recreates that shape on every parse, so the formatter
     // just needs to mirror it.
-    if func.extern_wasm.is_none() {
+    if func.extern_wasm.is_none() && !func.body.exprs.is_empty() {
         out.push_str(" {\n");
         for expr in &func.body.exprs {
             out.push_str("    ");
@@ -1103,7 +1129,7 @@ fn flatten_into(expr: &Expr, parts: &mut Vec<ChainPart>) {
 /// Top-level expression formatter.  Tries single-line first; falls back to
 /// chain breaking when the line would exceed [`MAX_WIDTH`], a dispatch is
 /// present, or there are 2+ method calls in the chain.
-fn emit_expr(expr: &Expr, indent: usize) -> String {
+pub(crate) fn emit_expr(expr: &Expr, indent: usize) -> String {
     let chain = flatten_chain(expr);
     let has_dispatch = chain
         .iter()

@@ -123,7 +123,7 @@ Each<T, U> = (T) => U
 Elements = List<Json>
 Encoded = Json
 EndsWith = Bool
-Entry<T> = Item<T> * Remaining<T>
+Present<T> = Item<T> * Remaining<T>
 Environment * String => Option<EnvironmentVariable>
 Environment => Args
 Environment => Option<Cwd>
@@ -373,7 +373,7 @@ Second = Int
 Separator * String => Split
 Separator * String => SplitAt
 Separator = String
-Set<T> = Absent + Entry<T>
+Set<T> = Absent + Present<T>
 Slept = Unit
 Socket = Handle
 Socket => Result<Received, SocketError>

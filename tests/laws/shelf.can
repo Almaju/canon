@@ -1,0 +1,44 @@
+Book<T> = Rest<T> * Title<T>
+
+Count = Int
+
+Placed<T> = T
+
+Rest<T> = Shelf<T>
+
+Shelf<T> = Bare + Book<T>
+
+Taken<T> = T
+
+Title<T> = T
+
+Titles<T> = List<Title<T>>
+
+Wanted = Bool
+
+<T>(Shelf<T>) => Count
+
+<T>(Unit) => Shelf<T>
+
+<T: Ord>(Placed<T> * Shelf<T>) => Shelf<T>
+
+<T: Ord>(Shelf<T> * Taken<T>) => Shelf<T>
+
+<T>(Shelf<T>) => Titles<T>
+
+<T: Ord>(Shelf<T> * T) => Wanted
+
+Bare() -> Titles = List()
+Book -> Titles = Book.Rest -> Titles -> Append(Book.Title)
+Shelf -> Count = Shelf -> Titles -> Length
+Shelf -> Placed(Placed) -> Titles
+    = Shelf
+        -> Titles
+        -> Filter((Title) => Bool { Title -> Lt(Placed) })
+        -> Append(Placed)
+        -> Joined(Shelf -> Titles -> Filter((Title) => Bool { Title -> Gt(Placed) }))
+Shelf -> Taken(Taken) -> Titles = Shelf -> Titles -> Filter((Title) => Bool { Title -> Ne(Taken) })
+Shelf -> Titles -> Ascending = True()
+Shelf -> Titles -> Distinct = True()
+Shelf -> Wanted(T) = Shelf -> Titles -> Contains(T)
+Shelf() -> Titles = List()
