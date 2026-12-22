@@ -1379,6 +1379,23 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         keep
     });
     let pruned = prune_to_reachable(&module, start);
+    // `found-3.Read` becomes `Found3Read`, or another word if the program
+    // writes that one.
+    let mut word = "Found".to_string();
+    let written = |word: &str| {
+        let digit = |rest: &str| rest.starts_with(|c: char| c.is_ascii_digit());
+        let mut texts = loaded.texts.values();
+        texts.any(|text| text.split(word).skip(1).any(digit))
+    };
+    while written(&word) {
+        word.push('d');
+    }
+    let mut spellings = loaded.spellings.clone();
+    for spelling in spellings.values_mut().flat_map(HashMap::values_mut) {
+        if let Some(rest) = spelling.strip_prefix(crate::loader::FOUND) {
+            *spelling = format!("{word}-{rest}");
+        }
+    }
     let mut seen = HashSet::new();
     let mut out = String::new();
     for item in &pruned.items {
@@ -1391,7 +1408,7 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         };
         if span.end > span.start && seen.insert((span.file, span.start)) {
             let text = &text[span.start..span.end];
-            match loaded.spellings.get(&span.file) {
+            match spellings.get(&span.file) {
                 Some(spellings) => out.push_str(&respelled(text, spellings)),
                 None => out.push_str(text),
             }

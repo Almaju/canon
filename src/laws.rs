@@ -10,7 +10,8 @@ use crate::formatter::{emit_item, emit_type_expr};
 use crate::lexer::Scanner;
 use crate::parser::Parser;
 use crate::synthesis;
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Term {
@@ -169,6 +170,33 @@ struct Laws {
     raw: Vec<(Expr, Expr)>,
     // What other files say of the numbers of their types.
     bounds: BTreeMap<String, Vec<Bound>>,
+    // The words of the file, and those that a type found would take.
+    named: BTreeSet<String>,
+    taken: RefCell<BTreeSet<String>>,
+}
+
+// The type that a block declares.
+fn declared(block: &str) -> Option<&str> {
+    let (name, _) = block.split_once(" = ")?;
+    let plain = |c: char| c.is_ascii_alphanumeric() || "<>,: ".contains(c);
+    let ty = name.starts_with(|c: char| c.is_ascii_uppercase()) && name.chars().all(plain);
+    ty.then_some(stem(name))
+}
+
+/// The types of a file that were found from its laws.
+pub fn names_found(source: &str, found: &str) -> Vec<String> {
+    let declared = |text: &str| {
+        let tokens = Scanner::new(text).scan_tokens().ok();
+        let module = tokens.and_then(|t| Parser::new(t).parse().ok());
+        let items = module.map_or(vec![], |m| m.items);
+        let names = items.into_iter().filter_map(|item| match item {
+            Item::TypeDef(def) => Some(def.name.name),
+            Item::Function(_) => None,
+        });
+        names.collect::<BTreeSet<_>>()
+    };
+    let given = declared(source);
+    declared(found).difference(&given).cloned().collect()
 }
 
 // `Digit -> Ge(48) = True()`.
@@ -476,9 +504,70 @@ pub fn expand(
 ) -> Result<Option<String>, String> {
     // The loader reports a source that does not parse.
     let tokens = Scanner::new(source).scan_tokens();
-    let Some(module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
+    let Some(mut module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
         return Ok(None);
     };
+    let named: BTreeSet<String> = source
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .map(str::to_string)
+        .collect();
+    let taken = match bodies(&module, source, &named, outside)? {
+        Ok(found) => return Ok(found),
+        Err(taken) => taken,
+    };
+    // A type found would have the name of one that the file speaks of: that
+    // one steps aside while the bodies are found, then the other does.
+    let fresh = |name: &str, end: &str| {
+        let mut other = format!("{name}{end}");
+        while named.contains(&other) {
+            other += end;
+        }
+        other
+    };
+    let aside = |name: &String| (name.clone(), fresh(name, "Given"));
+    let aside: HashMap<_, _> = taken.iter().map(aside).collect();
+    let given: HashMap<_, _> = aside.iter().map(|(a, b)| (b.clone(), a.clone())).collect();
+    for item in &mut module.items {
+        crate::ast::rename_item(item, &aside);
+    }
+    let named = named.iter().map(|n| aside.get(n).unwrap_or(n).clone());
+    let known = |name: &str| outside(given.get(name).map_or(name, |n| n));
+    let back = |error: String| {
+        let whole = |text: String, (a, b): (&String, &String)| text.replace(a, b);
+        given.iter().fold(error, whole)
+    };
+    let found = bodies(&module, source, &named.collect(), &known).map_err(back)?;
+    let Ok(Some(found)) = found else {
+        let taken = taken.into_iter().collect::<Vec<_>>().join(", ");
+        return Err(format!("the bodies found need the name {taken}"));
+    };
+    let tokens = Scanner::new(&found).scan_tokens();
+    let mut module = tokens
+        .and_then(|t| Parser::new(t).parse())
+        .map_err(|e| e.to_string())?;
+    let found = taken.iter().map(|n| (n.clone(), fresh(n, "Found")));
+    let names: HashMap<_, _> = given.into_iter().chain(found).collect();
+    let imports = module.imports.iter().map(|i| {
+        let name = &i.name.name;
+        format!("{} <- {}", names.get(name).unwrap_or(name), i.path)
+    });
+    let mut out = imports.collect::<Vec<_>>();
+    for item in &mut module.items {
+        crate::ast::rename_item(item, &names);
+        out.push(emit_item(item).trim().into());
+    }
+    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    Ok(Some(text))
+}
+
+// The file with the bodies its laws ask for, or the names that they take
+// from it.
+fn bodies(
+    module: &Module,
+    source: &str,
+    named: &BTreeSet<String>,
+    outside: &dyn Fn(&str) -> Option<Known>,
+) -> Result<Result<Option<String>, BTreeSet<String>>, String> {
     let bare = |f: &FunctionDef| {
         let braces = source
             .get(f.body.span.start..)
@@ -490,7 +579,7 @@ pub fn expand(
         .iter()
         .any(|item| matches!(item, Item::Function(f) if bare(f)))
     {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let mut all = Laws {
         types: BTreeMap::new(),
@@ -499,6 +588,8 @@ pub fn expand(
         laws: vec![],
         raw: vec![],
         bounds: BTreeMap::new(),
+        named: named.clone(),
+        taken: RefCell::default(),
     };
     let mut equations = Vec::new();
     let mut out: Vec<_> = (module.imports.iter())
@@ -560,7 +651,16 @@ pub fn expand(
             }
         }
     }
-    let (found, tests) = all.solve()?;
+    let solved = all.solve();
+    let mut taken = all.taken.take();
+    let found = solved.as_ref().map_or(&[][..], |(found, _)| found);
+    let blocks = found.iter().flat_map(|text| text.split("\n\n"));
+    let found = blocks.filter_map(declared).map(str::to_string);
+    taken.extend(found.filter(|name| named.contains(name)));
+    if !taken.is_empty() {
+        return Ok(Err(taken));
+    }
+    let (found, tests) = solved?;
     out.extend(tests.into_iter().map(|i| equations[i].trim().to_string()));
     for text in found {
         for block in text.trim().split("\n\n") {
@@ -573,7 +673,7 @@ pub fn expand(
         eprintln!("{}\n", out.join("\n\n"));
     }
     let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
-    Ok(Some(text))
+    Ok(Ok(Some(text)))
 }
 
 fn generics(params: &[GenericParam]) -> String {
@@ -2627,7 +2727,19 @@ String => {name}Start {{ {begin} }}
         if std::env::var_os("CANON_LAWS").is_some() {
             eprintln!("{spec}\n");
         }
-        synthesis::derive(&spec)
+        for name in blocks.iter().filter_map(|b| declared(b)) {
+            if self.named.contains(name) {
+                self.taken.borrow_mut().insert(name.to_string());
+            }
+        }
+        // The types are here already.
+        let found = synthesis::derive(&spec)?;
+        let given = |b: &&str| {
+            let mut types = self.types.iter();
+            !types.any(|(name, body)| b.split_once(" = ") == Some((name, body)))
+        };
+        let found = found.trim().split("\n\n").filter(given);
+        Ok(found.collect::<Vec<_>>().join("\n\n"))
     }
 
     // An operation on lists or numbers, by its own laws.

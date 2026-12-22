@@ -294,6 +294,32 @@ fn a_law_speaks_of_an_imported_type() {
     );
 }
 
+// The reader found for `Alpha` would be called `AlphaRead`, which its file
+// declares, and its other one `AlphaWhole`, which another file does.
+#[test]
+fn a_name_found_never_meets_a_name_written() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_names/src");
+    std::fs::create_dir_all(&src).unwrap();
+    let alpha = include_str!("laws/names/alpha.can");
+    std::fs::write(src.join("alpha.can"), alpha).unwrap();
+    let whole = include_str!("laws/names/alpha-whole.can");
+    std::fs::write(src.join("alpha-whole.can"), whole).unwrap();
+    std::fs::write(src.join("main.can"), include_str!("laws/names/main.can")).unwrap();
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        run.arg("run").arg(src.parent().unwrap());
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            (&*String::from_utf8_lossy(&out.stdout), &*err),
+            ("b\nnone\n4\nTrue\nmine\n12\n", "")
+        );
+    }
+}
+
 // Laws that do not say one thing are refused, never guessed at.
 #[test]
 fn laws_that_cannot_be_followed_are_refused() {
