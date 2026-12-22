@@ -1,0 +1,6 @@
+Encoded = Json
+
+Bool => Encoded
+
+False() -> Encoded = "false"
+True() -> Encoded = "true"

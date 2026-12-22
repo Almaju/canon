@@ -108,8 +108,8 @@ text piece by piece is linear, not quadratic.
 
 A new list is built from another by constructing it. Each element of
 `list -> List((T) => U { … })` comes from the lambda. This constructor
-and `Filter` use `Folded` in the generated prelude. The [equations
-for `Reverse`](./prelude-equations.md) give a balanced recursion that
+and `Filter` use `Folded` in the generated prelude. The [laws
+of `Reverse`](./laws.md) give a balanced recursion that
 joins the right half before the left.
 
 `list -> Sort` orders the list by `Ord`, keeping elements that compare

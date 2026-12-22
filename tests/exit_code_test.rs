@@ -205,7 +205,7 @@ fn a_result_entry_fails_on_err() {
         .expect("canon run spawns");
     assert_eq!(out.status.code(), Some(1), "`?` on Err exits 1");
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("invalid integer"),
+        String::from_utf8_lossy(&out.stderr).contains("expected `"),
         "the error payload reaches stderr, got:\n{}",
         String::from_utf8_lossy(&out.stderr)
     );

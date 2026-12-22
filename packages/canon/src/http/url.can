@@ -1,0 +1,53 @@
+Authority = String
+
+PathWithQuery = String
+
+Scheme = String
+
+Url = String
+
+UrlHost = String
+
+UrlHostByte = Byte
+
+UrlPath = String
+
+UrlScheme = String
+
+UrlTarget = String
+
+Url => Authority
+
+Url => PathWithQuery
+
+Url => Scheme
+
+String => Result<Url, InvalidUrl>
+
+String => Option<UrlHost>
+
+Int => Option<UrlHostByte>
+
+String => Option<UrlPath>
+
+String => Option<UrlScheme>
+
+UrlPath => UrlTarget
+
+Authority(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlHost -> Authority
+PathWithQuery(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlPath
+    -> UrlTarget
+    -> PathWithQuery
+Scheme(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlScheme -> Scheme
+Url(`{UrlScheme}://{UrlHost}{UrlPath}`) = Ok(`{UrlScheme}://{UrlHost}{UrlPath}`)
+UrlHost(`{UrlHostByte}`) = Some(`{UrlHostByte}`)
+UrlHost(`{UrlHostByte}{UrlHost}`) = Some(`{UrlHostByte}{UrlHost}`)
+UrlHostByte -> Eq(47) = False()
+UrlHostByte -> Ge(0) = True()
+UrlHostByte -> Le(255) = True()
+UrlPath("") = Some("")
+UrlPath(`/{String}`) = Some(`/{String}`)
+UrlScheme("http") = Some("http")
+UrlScheme("https") = Some("https")
+UrlTarget("") = "/"
+UrlTarget(`/{String}`) = `/{String}`

@@ -1,0 +1,27 @@
+EscapedByte = String
+
+Int => EscapedByte
+
+Int -> EscapedByte
+    = Int -> (
+        * 8 => EscapedByte { "\\b" }
+        * 9 => EscapedByte { "\\t" }
+        * 10 => EscapedByte { "\\n" }
+        * 12 => EscapedByte { "\\f" }
+        * 13 => EscapedByte { "\\r" }
+        * 34 => EscapedByte { "\\\"" }
+        * 92 => EscapedByte { "\\\\" }
+        * Int => EscapedByte {
+            Int -> Lt(32) -> (
+                * False { Int -> Byte -> String }
+                * True {
+                    `\\u00{Int -> Quotient(16) -> HexDigitValue -> HexDigit}{
+                        Int
+                            -> Remainder(16)
+                            -> HexDigitValue
+                            -> HexDigit
+                    }`
+                }
+            )
+        }
+    )

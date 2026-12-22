@@ -44,11 +44,11 @@ Lined = String
 
 Margin = Int
 
+Naming = String
+
 Pad = String
 
 Passed = String
-
-Pipes = Int
 
 Expr * Margin => Ahead {
     Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Sum(2) -> Gt(100) -> (
@@ -155,7 +155,36 @@ Items => Equated {
 Body => Equated {
     Body -> First -> (
         * None { "" }
-        * Some<Expr> { `{Expr -> Posed} = {Expr.Steps -> Solved}` }
+        * Some<Expr> {
+            Expr.Operand -> (
+                * Array { Expr -> Equated }
+                * Arrow { Expr -> Equated }
+                * Call { Expr -> Equated }
+                * Decimal { Expr -> Equated }
+                * Markup { Expr -> Equated }
+                * Number { Expr -> Equated }
+                * Object { Expr -> Equated }
+                * Quoted { Expr -> Equated }
+                * Template { Expr -> Equated }
+                * Word { Expr.Steps -> Stating -> Arguments -> Equated(Expr -> Naming) }
+            )
+        }
+    )
+}
+
+Expr => Equated {
+    `{Expr -> Posed} = {Expr.Steps -> Stating -> Arguments -> Solved(Margin(0))}`
+}
+
+Arguments * Naming => Equated {
+    Naming -> Length -> Sum(Arguments -> Linear -> Length) -> Gt(97) -> (
+        * False { `{Naming} = {Arguments -> Linear}` }
+        * True {
+            Arguments -> Linear -> Length -> Gt(94) -> (
+                * False { `{Naming}\n    = {Arguments -> Linear}` }
+                * True { `{Naming}\n    = {Arguments -> Solved(Margin(1))}` }
+            )
+        }
     )
 }
 
@@ -417,6 +446,8 @@ Operand * Margin => Founded {
     )
 }
 
+Pipes = Int
+
 Posed = String
 
 Prior = Int
@@ -438,6 +469,8 @@ Spanned = String
 Stacked = String
 
 Stated = String
+
+Stating = Arguments
 
 Stiff = Bool
 
@@ -787,6 +820,15 @@ Body * Margin => Lined {
     )
 }
 
+Expr => Naming {
+    Expr.Steps
+        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> Steps
+        -> Expr(Expr.Operand)
+        -> Linear
+        -> Naming
+}
+
 Margin * Shift => Pad {
     "                                                                                                    "
         -> Substring(From(1) * Margin -> Sum(Shift) -> Product(4) -> To)
@@ -887,23 +929,10 @@ Arms * Margin => Rowed {
     )
 }
 
-Steps => Solved {
-    Steps -> Skip(Steps -> Length -> Difference(1)) -> Steps -> First -> (
+Arguments * Margin => Solved {
+    Arguments -> First -> (
         * None { "" }
-        * Some<Step> {
-            Step -> (
-                * Call {
-                    Call.Arguments -> First -> (
-                        * None { "" }
-                        * Some<Expr> { Expr -> Typeset(Margin(0)) -> Solved }
-                    )
-                }
-                * Field { "" }
-                * Match { "" }
-                * Method { "" }
-                * Try { "" }
-            )
-        }
+        * Some<Expr> { Expr -> Typeset(Margin) -> Solved }
     )
 }
 
@@ -1009,7 +1038,12 @@ Steps * Margin => Stacked {
 
 Item => Stated {
     Item -> (
-        * Arrow { `{Arrow -> Headed} {{\n{Arrow.Body -> Lined(Margin(1))}}}` }
+        * Arrow {
+            Arrow.Body -> Length -> Eq(0) -> (
+                * False { `{Arrow -> Headed} {{\n{Arrow.Body -> Lined(Margin(1))}}}` }
+                * True { `{Arrow -> Headed}` }
+            )
+        }
         * Import { `{Import.Names -> Names -> Linear(Separator(" * "))} <- {Import.Path}` }
         * Signature {
             `{Signature.Named -> Titled} = ({Signature.Inputs -> Names -> Linear(Separator(" * "))}) => {
@@ -1072,6 +1106,21 @@ Item => Stated {
                         }
                     )
                 }
+            )
+        }
+    )
+}
+
+Steps => Stating {
+    Steps -> Skip(Steps -> Length -> Difference(1)) -> Steps -> First -> (
+        * None { List() }
+        * Some<Step> {
+            Step -> (
+                * Call { Call.Arguments }
+                * Field { List() }
+                * Match { List() }
+                * Method { List() }
+                * Try { List() }
             )
         }
     )

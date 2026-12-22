@@ -1,0 +1,6 @@
+TestResult = Result<Unit, String>
+
+Bool => TestResult
+
+False() -> TestResult = Err("")
+True() -> TestResult = Ok()

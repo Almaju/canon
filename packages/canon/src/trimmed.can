@@ -1,0 +1,15 @@
+Blank = String
+
+Trimmed = String
+
+String => Option<Blank>
+
+String => Trimmed
+
+Blank(" ") = Some(" ")
+Blank("\n") = Some("\n")
+Blank("\r") = Some("\r")
+Blank("\t") = Some("\t")
+String -> Trimmed = String
+Trimmed(`{Blank}{String}`) = String -> Trimmed
+Trimmed(`{String}{Blank}`) = String -> Trimmed

@@ -1,0 +1,5 @@
+Exited = Unit
+
+Exit * Int => Exited
+
+Exit -> Exited(Int) = Exit -> ExitWithCode(Int)

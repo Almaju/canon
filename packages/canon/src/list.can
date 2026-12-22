@@ -1,0 +1,7 @@
+Each<T, U> = (T) => U
+
+<T, U>(Each<T, U> * List<T>) => List<U>
+
+List() -> List(Each) = List()
+List(T) -> List(Each) = List(T -> Each)
+List.1 -> Joined(List.2) -> List(Each) = List.1 -> List(Each) -> Joined(List.2 -> List(Each))

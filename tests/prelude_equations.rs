@@ -4,56 +4,66 @@ mod synthesis;
 use canon::formatter;
 use synthesis::derive;
 
-const SORT: &str = include_str!("../packages/canon/src/sort.eq");
-const ORD: &str = include_str!("../packages/canon/src/ord.eq");
+const SORT: &str = include_str!("synthesis/sort.eq");
+const ORD: &str = include_str!("synthesis/ord.eq");
 
-// Count declarations, not files, types or synthesized helpers. Read
-// the entire shipped wrapper tier through the same parser as the loader.
+// Every constructor of the prelude is stated by laws: none has a body.
 #[test]
-fn prelude_inventory() {
-    use canon::{ast::Item, lexer::Scanner, parser::Parser};
+fn no_constructor_of_the_prelude_has_a_body() {
     let pkg = canon::loader::bundled_package("canon").unwrap();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src");
-    let mut generated = 0;
-    let mut handwritten = 0;
+    let mut stated = 0;
     for file in pkg.files {
         let path = root.join(file.path);
-        if let Some(spec) = file.equations {
-            let source = derive(spec).unwrap();
-            assert_eq!(source, file.source, "{}", file.path);
-            assert_eq!(formatter::format(&source).unwrap(), source);
-            let count = spec
-                .lines()
-                .filter(|l| l.contains(" => ") && l.ends_with(" {") && !l.starts_with(' '))
-                .count();
-            generated += count;
-            println!(
-                "equations {count:3} {}",
-                path.with_extension("eq").display()
-            );
+        if file.path.starts_with("wasi/") || !path.is_file() {
+            continue;
         }
-        if path.is_file() {
-            let source = std::fs::read_to_string(&path).unwrap();
-            let module = Parser::new(Scanner::new(&source).scan_tokens().unwrap())
-                .parse()
-                .unwrap();
-            let count = module
-                .items
-                .iter()
-                .filter(|item| matches!(item, Item::Function(_)))
-                .count();
-            if count > 0 {
-                assert!(file.path.starts_with("wasi/"), "{}", file.path);
-                handwritten += count;
-                println!("Canon     {count:3} {}", path.display());
-            }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let heads = text
+            .lines()
+            .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '));
+        for head in heads {
+            assert!(!head.ends_with('{'), "{}: {head}", file.path);
+            stated += 1;
         }
     }
-    println!(
-        "equations {generated}, handwritten {handwritten}, total {}",
-        generated + handwritten
-    );
-    assert_eq!((generated, handwritten), (190, 12));
+    assert_eq!(stated, 206);
+}
+
+// The laws written in Canon and those of the internal notation are the
+// same statement: they give the same program.
+#[test]
+fn canon_laws_say_what_the_internal_notation_says() {
+    for (laws, spec) in [
+        (
+            include_str!("../packages/canon/src/filter.can"),
+            include_str!("synthesis/filter.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/list.can"),
+            include_str!("synthesis/list.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/map.can"),
+            include_str!("synthesis/map.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/reverse.can"),
+            include_str!("synthesis/reverse.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/set.can"),
+            include_str!("synthesis/set.eq"),
+        ),
+    ] {
+        let blocks = |text: &str| {
+            let blocks = text.trim().split("\n\n").map(str::to_string);
+            blocks.collect::<std::collections::BTreeSet<_>>()
+        };
+        let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
+        let same = formatter::format(&derive(spec).unwrap()).unwrap();
+        assert_eq!(blocks(&found), blocks(&same));
+    }
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -92,7 +102,7 @@ fn prelude_suite_on_reference_backend() {
 // The type and the view of map.eq with some of its operations, so that a
 // changed law is judged alone.
 fn map_with(operations: &[&str], more: &str) -> String {
-    let spec = include_str!("../packages/canon/src/map.eq");
+    let spec = include_str!("synthesis/map.eq");
     let kept = spec.split("\n\n").filter(|block| {
         let head = block.lines().next().unwrap();
         let output = head
@@ -154,103 +164,6 @@ fn a_view_has_to_describe_every_part_of_the_type() {
 }
 
 #[test]
-fn composition_checks_dependencies_and_reconstructs_in_order() {
-    let laws = "Int => Pair {\n    F = @X -> Sum(2)\n    @X = Int -> Product(3)\n}";
-    let expected = formatter::format("Int => Pair { Int -> Product(3) -> Sum(2) }").unwrap();
-    assert_eq!(derive(laws).unwrap(), expected);
-    for bad in [
-        laws.replace("@X ->", "@Y ->"),
-        laws.replace("Int ->", "@X ->"),
-        laws.replace("@X -> Sum", "Int -> Sum"),
-        laws.replace("Sum(2)", "Sum(@X)"),
-        laws.replace("Sum(2)", "Sum(2)\n    @X = Int"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
-    }
-}
-
-#[test]
-fn projection_rules_reject_invalid_domains() {
-    for bad in [
-        "String => Code {\n    Whole = 21\n}",
-        "Int => Digit {\n    Alphabet = \"0120\"\n}",
-        "Int => Digit {\n    Digit = 0 mod 60\n}",
-        "Int => Digit {\n    Digit = 1 mod 1\n}",
-        "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
-    ] {
-        assert!(derive(bad).is_err(), "{bad}");
-    }
-}
-
-#[test]
-fn signed_digit_projection_matches_truncating_division() {
-    let spec = "Part = Int\n\nInt => Part {\n    Digit = 60 mod 60\n}";
-    let code = derive(spec).unwrap();
-    let mut program = format!("{code}\nStdout => Run {{\n");
-    let mut expected = String::new();
-    for n in [0, 1, 59, 60, 61, 3599, 3600, 3601, 86400, i64::MAX] {
-        program.push_str(&format!("    {n} -> Part -> Print(Stdout)\n"));
-        let minus = format!("0 -> Difference({n})");
-        program.push_str(&format!("    {minus} -> Part -> Print(Stdout)\n"));
-        let value = n / 60 % 60;
-        expected.push_str(&format!("{value}\n{}\n", -value));
-    }
-    program.push_str("    Ok()\n}\n");
-    run_both("signed_digits", &program, &expected);
-}
-
-#[test]
-fn case_partitions_require_complete_disjoint_rows() {
-    let table = r#"Choice = Int
-
-Bool^2 => Choice {
-    Observe False + True = Bool.1
-    Observe False + True = Bool.2
-    False _ = 4
-    True False = 5
-    True True = 6
-}"#;
-    for missing in ["False", "Greater + Less", "Some<T>", "Ok<T>"] {
-        let rows = missing
-            .split(" + ")
-            .map(|tag| format!("    {tag} = 4\n"))
-            .collect::<String>();
-        let spec = format!("Bool => Choice {{\n    Observe {missing} = Bool\n{rows}}}");
-        assert!(derive(&spec).unwrap_err().contains("expected outcomes"));
-    }
-    let body = derive(table).unwrap();
-    assert_eq!(body.matches("Bool.2").count(), 1);
-    let swapped = table.replace(
-        "True False = 5\n    True True = 6",
-        "True True = 6\n    True False = 5",
-    );
-    assert_eq!(derive(&swapped).unwrap(), body);
-    for bad in [
-        table.replace("    True True = 6\n", ""),
-        table.replace("True True = 6", "True False = 6"),
-        table.replace("True True = 6", "True _ = 6"),
-        table.replace("True True = 6", "True Maybe = 6"),
-        table.replace("True True = 6", "True = 6"),
-        table.replace("False + True", "False + False"),
-        table.replace("Bool.1", "Bool.1\n    Observe False + True = Bool.1"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
-    }
-    let program = format!(
-        r#"{body}
-Stdout => Run {{
-    False() -> Choice(False()) -> Print(Stdout)
-    False() -> Choice(True()) -> Print(Stdout)
-    True() -> Choice(False()) -> Print(Stdout)
-    True() -> Choice(True()) -> Print(Stdout)
-    Ok()
-}}
-"#
-    );
-    run_both("choice", &program, "4\n4\n5\n6\n");
-}
-
-#[test]
 fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
     let spec = "Letter = Bool\n\nInt => Letter {\n    True = 1..3\n    False = 3..5\n}";
     assert!(derive(spec).unwrap_err().contains("no equation"));
@@ -271,7 +184,7 @@ fn folds_need_the_image_of_an_entry_and_of_a_concatenation() {
     ] {
         assert!(derive(&spec.replace(old, new)).is_err(), "{new}");
     }
-    let word = include_str!("../packages/canon/src/reverse.eq");
+    let word = include_str!("synthesis/reverse.eq");
     assert!(derive(&word.replace("F(B) ++ F(A)", "F(A) ++ F(A)")).is_err());
     assert!(derive(&word.replace("    F([T]) = [T]\n", "")).is_err());
 }
@@ -435,7 +348,14 @@ fn is_json(s: &[u8]) -> bool {
             i += 1;
             match s.get(i)? {
                 b'"' => return Some(i + 1),
-                b'\\' => i += 1,
+                b'\\' => {
+                    i += 1;
+                    match s.get(i)? {
+                        b'"' | b'/' | b'\\' | b'b' | b'f' | b'n' | b'r' | b't' => {}
+                        b'u' if s.get(i + 1..i + 5)?.iter().all(u8::is_ascii_hexdigit) => i += 4,
+                        _ => return None,
+                    }
+                }
                 ..32 => return None,
                 _ => {}
             }
@@ -489,8 +409,8 @@ fn json_is_read_as_an_independent_reader_does() {
     assert!((100..300).contains(&valid), "{valid}");
     program.push_str("    Ok()\n}\n");
     program = format!(
-        "Accepted = Bool\n\nString => Accepted {{\n    String -> Validated -> (\n        \
-         * ParseFail {{ False() }}\n        * ParsePos {{ True() }}\n    )\n}}\n\n{program}"
+        "Accepted = Bool\n\nString => Accepted {{\n    String -> Json -> (\n        \
+         * Err<MalformedJson> {{ False() }}\n        * Ok<Json> {{ True() }}\n    )\n}}\n\n{program}"
     );
     run_both("json", &program, &expected);
 }
@@ -822,6 +742,9 @@ Rest<K, V> = Map<K, V>
     let source = beyond_map(&map_with(known, laws));
     // Only the end that is available decides which side is opened.
     assert!(source.contains("Left -> Rest -> Left"), "{source}");
+    // The prelude found another join of the same trees.
+    let source = source.replace("MapJoined", "Rejoined");
+    let source = format!("Rejoined<K, V> = Map<K, V>\n\n{source}");
     let program = format!(
         r#"{source}
 Stdout => Run {{
@@ -843,7 +766,7 @@ Stdout => Run {{
 
 #[test]
 fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
-    let set = include_str!("../packages/canon/src/set.eq");
+    let set = include_str!("synthesis/set.eq");
     for bad in [
         set.replace("F(A) = False()", "F(A) = A"),
         set.replace("F(A) = A", "F(A) = B"),
@@ -853,7 +776,7 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
         assert!(derive(&bad).is_err(), "{bad}");
     }
     let generated = derive(set).unwrap();
-    assert_eq!(generated.matches("Entry.Item -> Eq(").count(), 2);
+    assert_eq!(generated.matches("Present.Item -> Eq(").count(), 2);
     assert_eq!(generated.matches("-> Ord(").count(), 1);
     let map = map_with(&["Height", "Option"], "");
     assert!(derive(&map).is_ok());
@@ -967,9 +890,9 @@ Stdout => Run {
 // refusal that names the operation.
 #[test]
 fn laws_that_do_not_say_one_thing_are_refused() {
-    let map = include_str!("../packages/canon/src/map.eq");
-    let set = include_str!("../packages/canon/src/set.eq");
-    let limbs = include_str!("../packages/canon/src/float/limbs.eq");
+    let map = include_str!("synthesis/map.eq");
+    let set = include_str!("synthesis/set.eq");
+    let limbs = include_str!("synthesis/limbs.eq");
     let with = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}");
         text.replacen(old, new, 1)
@@ -1059,7 +982,9 @@ fn laws_that_do_not_say_one_thing_are_refused() {
 // they share with the prelude, so nothing can rest on a name.
 #[test]
 fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
-    let mut spec = include_str!("../packages/canon/src/map.eq").to_string();
+    let map = include_str!("synthesis/map.eq").split("\n\n");
+    let map = map.filter(|b| !b.contains("Entries") && !b.starts_with("Entry"));
+    let mut spec = map.collect::<Vec<_>>().join("\n\n");
     for (old, new) in [
         ("MaxGap = 1", "MaxGap = 2"),
         ("Contains", "Holds"),

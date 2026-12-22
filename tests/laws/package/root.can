@@ -1,0 +1,22 @@
+Area = Int
+
+Floor = Int
+
+Metres = Int
+
+Root = Int
+
+Metres => Floor
+
+Area => Root
+
+Area -> Root -> Product(Area -> Root) -> Le(Area) = True()
+Area -> Root = 0
+Floor -> Ge(0) = True()
+Floor -> Le(300) = True()
+Floor -> Product(3) -> Sum(5) -> Ge(Metres) -> Not -> Or(Metres -> Floor -> Le(Floor)) = True()
+Metres -> Floor -> Product(3) -> Sum(5) -> Ge(Metres) = True()
+Metres -> Floor = 0 -> Difference(1)
+Root -> Ge(1) = True()
+Root -> Le(Area) = True()
+Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()

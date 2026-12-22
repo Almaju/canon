@@ -1,0 +1,11 @@
+Contents = String
+
+Written = Path
+
+Contents * Path => Result<Written, IoError>
+
+Contents -> Written(Path)
+    = Contents -> Stored(Path) -> (
+        * Err<FsCode> => Result<Written, IoError> { FsCode -> IoError -> Err }
+        * Ok<Stored> => Result<Written, IoError> { Stored -> Written -> Ok }
+    )

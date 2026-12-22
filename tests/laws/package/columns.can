@@ -1,0 +1,37 @@
+Column = String
+
+ColumnByte = Byte
+
+Columns = List<Column>
+
+Greeted = String
+
+Line = String
+
+Rank = Int
+
+String => Option<Column>
+
+Int => Option<ColumnByte>
+
+Line => Columns
+
+String => Greeted
+
+String => Option<Line>
+
+Line => Rank
+
+Column("") = Some("")
+Column(`{ColumnByte}{Column}`) = Some(`{ColumnByte}{Column}`)
+ColumnByte -> Eq(44) = False()
+ColumnByte -> Ge(32) = True()
+ColumnByte -> Le(255) = True()
+Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)
+Columns(`{Column}`) = List(Column)
+Greeted(`hello {Column.1},{Column.2}`) = `{Column.2} {Column.1}`
+Line(`{Column},{Line}`) = Some(`{Column},{Line}`)
+Line(`{Column}`) = Some(`{Column}`)
+Rank(`{Column},{Line}`) = 2
+Rank(`{Column}`) = 1
+String -> Greeted = `who is {String}?`

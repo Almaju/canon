@@ -1452,8 +1452,8 @@ mod tests {
     #[test]
     fn no_wrong_plan_is_proved() {
         for source in [
-            include_str!("../../packages/canon/src/map.eq"),
-            include_str!("../../packages/canon/src/set.eq"),
+            include_str!("../../tests/synthesis/map.eq"),
+            include_str!("../../tests/synthesis/set.eq"),
             include_str!("../../tests/synthesis/rope.eq"),
         ] {
             // A plan that never ends runs out of fuel deep in the stack.

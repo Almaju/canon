@@ -1,0 +1,108 @@
+Limbs = List<Int>
+
+LimbsBelow = Bool
+
+LimbsDivided = LimbsLeftover * LimbsQuotient
+
+LimbsFloor = Int
+
+LimbsHalved = Limbs
+
+LimbsLeftover = Limbs
+
+LimbsMinus = Limbs
+
+LimbsOver = LimbsDivided
+
+LimbsPlus = Limbs
+
+LimbsQuotient = Int
+
+LimbsShift = Int
+
+LimbsTenfold = Int
+
+LimbsTimes = Int
+
+LimbsValue = Int
+
+Int => Limbs
+
+Limbs * LimbsMinus => Limbs
+
+Limbs * LimbsPlus => Limbs
+
+Limbs * LimbsShift => Limbs
+
+Limbs * LimbsTimes => Limbs
+
+Limbs * LimbsTenfold => Limbs
+
+Limbs^2 => LimbsBelow
+
+LimbsDivided * LimbsHalved => LimbsDivided
+
+LimbsDivided => LimbsFloor
+
+Limbs^2 => LimbsOver
+
+Limbs => LimbsValue
+
+Int -> Limbs -> LimbsValue = Int -> Maximum(0)
+Limbs -> LimbsMinus(LimbsMinus) -> LimbsValue
+    = Limbs -> LimbsValue -> Difference(LimbsMinus -> LimbsValue)
+Limbs -> LimbsPlus(LimbsPlus) -> LimbsValue = Limbs -> LimbsValue -> Sum(LimbsPlus -> LimbsValue)
+Limbs -> LimbsShift(LimbsShift -> Sum(1) -> LimbsShift) -> LimbsValue
+    = Limbs -> LimbsShift(LimbsShift) -> LimbsValue -> Product(2)
+Limbs -> LimbsShift(LimbsShift(0)) -> LimbsValue = Limbs -> LimbsValue
+Limbs -> LimbsTenfold(LimbsTenfold)
+    = LimbsTenfold -> Lt(9) -> (
+        * False => Limbs {
+            Limbs
+                -> LimbsTimes(1000000000)
+                -> LimbsTenfold(LimbsTenfold -> Difference(9) -> LimbsTenfold)
+        }
+        * True => Limbs {
+            LimbsTenfold -> Eq(0) -> (
+                * False {
+                    Limbs
+                        -> LimbsTimes(10)
+                        -> LimbsTenfold(LimbsTenfold -> Difference(1) -> LimbsTenfold)
+                }
+                * True { Limbs }
+            )
+        }
+    )
+Limbs -> LimbsTimes(LimbsTimes) -> LimbsValue = Limbs -> LimbsValue -> Product(LimbsTimes)
+Limbs -> LimbsValue -> Ge(LimbsMinus -> LimbsValue) = True()
+Limbs.1 -> LimbsBelow(Limbs.2) = Limbs.1 -> LimbsValue -> Lt(Limbs.2 -> LimbsValue)
+Limbs.1 -> LimbsOver(Limbs.2)
+    = Limbs.1 -> LimbsBelow(Limbs.2) -> (
+        * False => LimbsOver {
+            Limbs.1
+                -> LimbsOver(Limbs.2 -> LimbsShift(1))
+                -> LimbsHalved(Limbs.2)
+        }
+        * True => LimbsOver { Limbs.1 -> LimbsLeftover -> LimbsDivided(LimbsQuotient(0)) }
+    )
+LimbsDivided -> LimbsFloor = LimbsDivided.LimbsQuotient -> LimbsFloor
+LimbsDivided -> LimbsHalved(LimbsHalved)
+    = LimbsDivided.LimbsLeftover -> LimbsBelow(LimbsHalved) -> (
+        * False => LimbsDivided {
+            LimbsDivided.LimbsLeftover
+                -> LimbsMinus(LimbsHalved)
+                -> LimbsLeftover
+                -> LimbsDivided(LimbsDivided.LimbsQuotient -> Product(2) -> Sum(1) -> LimbsQuotient)
+        }
+        * True => LimbsDivided {
+            LimbsDivided.LimbsLeftover
+                -> LimbsDivided(LimbsDivided.LimbsQuotient -> Product(2) -> LimbsQuotient)
+        }
+    )
+LimbsShift -> Ge(0) = True()
+LimbsTimes -> Ge(0) = True()
+LimbsTimes -> Le(1073741823) = True()
+List() -> LimbsValue = 0
+List(Int)
+    -> Joined(Limbs)
+    -> LimbsValue = Int -> Sum(Limbs -> LimbsValue -> Product(1073741824))

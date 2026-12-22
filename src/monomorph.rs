@@ -229,7 +229,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
                 }
                 type_schemas.insert(td.name.name.clone(), td.clone());
             }
-            Item::Function(f) if !f.generic_params.is_empty() => {
+            Item::Function(f) if !f.generic_params.is_empty() && !f.is_law() => {
                 // The call-site spelling a family is reached by — the
                 // receiver's type name for a `Self`-normalized
                 // constructor — shared with ordering and dead-code.
@@ -431,6 +431,15 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
             }
             Item::Function(f) if f.generic_params.is_empty() => {
                 ex.rewrite_function(f, &empty_binding);
+            }
+            // A law stands for every type: it is read at some.
+            Item::Function(f) if f.is_law() => {
+                let bounds = std::mem::take(&mut f.generic_params);
+                let types = bounds.iter().map(|p| {
+                    let at = p.bound.clone().expect("a law names its types");
+                    (p.name.name.clone(), at)
+                });
+                ex.rewrite_function(f, &types.collect());
             }
             _ => {}
         }

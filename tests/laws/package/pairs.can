@@ -1,0 +1,59 @@
+Pair = PairDigits
+
+PairDigit = String
+
+PairDigits = String
+
+PairNumber = Int
+
+PairText = PairsRead
+
+PairWidth = Int
+
+PairWorth = Int
+
+Pairs = String
+
+PairsFailure = String
+
+PairsRead = String
+
+PairsWritten = Pairs
+
+PairNumber * PairWidth => Pair
+
+String => Option<PairDigit>
+
+String => Option<PairDigits>
+
+PairDigits => PairNumber
+
+Pairs => Result<PairText, PairsFailure>
+
+PairDigit => PairWorth
+
+Pairs => Result<PairsRead, PairsFailure>
+
+String => PairsWritten
+
+PairDigit(`{IntDigit}`) = Some(`{IntDigit}`)
+PairDigit(`{Letter}`) = Some(`{Letter}`)
+PairDigits(`{PairDigits}{PairDigit}`) = Some(`{PairDigits}{PairDigit}`)
+PairDigits(`{PairDigit}`) = Some(`{PairDigit}`)
+PairNumber -> Ge(0) = True()
+PairNumber -> Pair(PairWidth) -> Length -> Ge(PairWidth) = True()
+PairNumber -> Pair(PairWidth) -> PairNumber = PairNumber
+PairNumber(`{PairDigits}{PairDigit}`) = PairDigits
+    -> PairNumber
+    -> Product(16)
+    -> Sum(PairDigit -> PairWorth)
+PairNumber(`{PairDigit}`) = PairDigit
+    -> PairWorth
+    -> PairNumber
+PairWorth(`{IntDigit}`) = IntDigit -> Difference(48)
+PairWorth(`{Letter}`) = Letter -> Difference(87)
+Pairs -> PairText = Pairs -> Lowercased -> Pairs -> PairsRead? -> Ok
+PairsWritten("") = ""
+PairsWritten(`{Byte.1}{Byte.2}{String}`) = `{Byte.1 -> Product(256) -> Sum(Byte.2) -> PairNumber -> Pair(PairWidth(4))}{String -> PairsWritten}`
+PairsWritten(`{Byte}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}.`
+String -> PairsWritten -> PairsRead = String -> Ok

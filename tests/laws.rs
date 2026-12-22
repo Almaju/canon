@@ -1,0 +1,530 @@
+//! Programs written with laws alone: no constructor of `tests/laws/*.can`
+//! has a body. The compiler finds the bodies, the program runs on both
+//! backends, and an independent Rust collection judges what it prints.
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn write(name: &str, laws: &str, main: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("main.can");
+    // Equations come last.
+    let (declared, laws) = laws.trim().rsplit_once("\n\n").unwrap();
+    let source = format!("{declared}\n\n{main}\n\n{laws}\n");
+    std::fs::write(&path, canon::formatter::format(&source).unwrap()).unwrap();
+    path
+}
+
+fn lines(name: &str, laws: &str, main: &str) -> Vec<String> {
+    let path = write(name, laws, main);
+    let loaded = canon::loader::load_module(&path).unwrap();
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "{name} fell back to the reference"
+    );
+    let run = |reference: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_canon"));
+        cmd.arg("run").arg(&path).env_remove("CANON_REFERENCE");
+        if reference {
+            cmd.env("CANON_REFERENCE", "1");
+        }
+        let out = cmd.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{name}: {err}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let printed = run(false);
+    assert_eq!(printed, run(true), "{name}: the backends disagree");
+    printed.lines().map(str::to_string).collect()
+}
+
+// A file of the prelude read as a program: the family it shares with
+// `contains.can` comes along.
+fn prelude(laws: &str) -> String {
+    let contains = include_str!("../packages/canon/src/contains.can");
+    let contains = contains.replace("Contains = Bool\n\n", "");
+    let (declared, laws) = laws.trim().rsplit_once("\n\n").unwrap();
+    format!("{declared}\n\n{}\n\n{laws}\n", contains.trim())
+}
+
+fn random(seed: &mut u32, below: u32) -> u32 {
+    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+    (*seed >> 16) % below
+}
+
+fn main_of(steps: &[String]) -> String {
+    format!("Stdout => Run {{\n{}    Ok()\n}}", steps.concat())
+}
+
+fn json<T: std::fmt::Display>(all: impl IntoIterator<Item = T>) -> String {
+    let all = all.into_iter().map(|v| v.to_string()).collect::<Vec<_>>();
+    format!("[{}]", all.join(","))
+}
+
+// Preorder: the size, what the node holds, then its children.
+fn sound(tokens: &mut std::str::SplitWhitespace, gap: i32, held: usize) -> i32 {
+    match tokens.next().unwrap() {
+        "." => 0,
+        "leaf" => 1,
+        size => {
+            for _ in 0..held {
+                tokens.next().unwrap();
+            }
+            let a = sound(tokens, gap, held);
+            let b = sound(tokens, gap, held);
+            assert!((a - b).abs() <= gap, "unbalanced");
+            assert_eq!(size.parse(), Ok(a.max(b) + 1), "stale size");
+            a.max(b) + 1
+        }
+    }
+}
+
+#[test]
+fn an_agenda_is_a_balanced_tree_that_keeps_the_first_booking() {
+    let shape = r#"Booked = String
+
+Report = String
+
+Shape = String
+
+(Agenda<Int, Int>) => Report {
+    `{Agenda -> Slots -> Json}/{Agenda -> Task(Slot(0)) -> Booked}/{Agenda -> Task(Slot(7)) -> Booked}/{Agenda -> Shape}`
+}
+
+(Option<Task<Int>>) => Booked {
+    Option -> (
+        * None { "none" }
+        * Some<Task<Int>> { Task -> String }
+    )
+}
+
+<S, T>(Agenda<S, T>) => Shape {
+    Agenda -> (
+        * Day { `{Day.Depth} {Day.Slot} {Day.Task} {Day.Earlier -> Shape} {Day.Later -> Shape}` }
+        * Free { "." }
+    )
+}
+
+"#;
+    let (mut seed, mut steps, mut expected) = (7, vec![], vec![]);
+    for run in 0..6 {
+        let mut agenda = BTreeMap::new();
+        let mut code = String::from("    Agenda<Int, Int>()");
+        for i in 0..24 {
+            // One run in order, the rest at random.
+            let slot = if run == 0 { i } else { random(&mut seed, 20) };
+            if run > 0 && random(&mut seed, 4) == 0 {
+                agenda.remove(&slot);
+                code += &format!(" -> Cancel({slot})");
+            } else {
+                agenda.entry(slot).or_insert(100 + i);
+                code += &format!(" -> Reserve(Slot({slot}) * Task({}))", 100 + i);
+            }
+        }
+        steps.push(format!("{code} -> Report -> Print(Stdout)\n"));
+        let booked = |slot| {
+            agenda
+                .get(slot)
+                .map_or("none".to_string(), |t| t.to_string())
+        };
+        let slots = json(agenda.keys());
+        expected.push(format!("{slots}/{}/{}", booked(&0), booked(&7)));
+    }
+    let laws = include_str!("laws/agenda.can");
+    let printed = lines("laws_agenda", laws, &(shape.to_string() + &main_of(&steps)));
+    assert_eq!(printed.len(), expected.len());
+    for (line, wanted) in printed.iter().zip(&expected) {
+        let (seen, shape) = line.rsplit_once('/').unwrap();
+        assert_eq!(seen, wanted);
+        sound(&mut shape.split_whitespace(), 2, 2);
+    }
+}
+
+#[test]
+fn a_playlist_joins_and_stays_balanced() {
+    let shape = r#"Shape = String
+
+<T>(Playlist<T>) => Shape {
+    Playlist -> (
+        * Mix { `{Mix.Tall} {Mix.Opening -> Shape} {Mix.Closing -> Shape}` }
+        * Silence { "." }
+        * Single { "leaf" }
+    )
+}
+
+"#;
+    let (mut seed, mut steps, mut expected) = (3, vec![], vec![]);
+    for (a, b) in [(0, 0), (0, 5), (5, 0), (1, 30), (30, 1), (9, 17)] {
+        let mut row = |n: u32| {
+            let tracks = (0..n).map(|_| random(&mut seed, 9)).collect::<Vec<_>>();
+            let code = tracks.iter().map(|t| format!(" -> Added({t})"));
+            (
+                format!("Playlist<Int>(){}", code.collect::<String>()),
+                tracks,
+            )
+        };
+        let ((left, first), (right, second)) = (row(a), row(b));
+        let code = format!("    {left} -> Opening -> Medley({right} -> Closing)");
+        let all = [first, second].concat();
+        steps.push(format!("{code} -> Tracks -> Json -> Print(Stdout)\n"));
+        expected.push(json(&all));
+        steps.push(format!("{code} -> Calls -> Print(Stdout)\n"));
+        expected.push(all.len().to_string());
+        steps.push(format!("{code} -> Shape -> Print(Stdout)\n"));
+        expected.push("shape".into());
+    }
+    let laws = include_str!("laws/playlist.can");
+    let printed = lines(
+        "laws_playlist",
+        laws,
+        &(shape.to_string() + &main_of(&steps)),
+    );
+    assert_eq!(printed.len(), expected.len());
+    for (line, wanted) in printed.iter().zip(&expected) {
+        if wanted == "shape" {
+            sound(&mut line.split_whitespace(), 1, 0);
+        } else {
+            assert_eq!(line, wanted);
+        }
+    }
+}
+
+#[test]
+fn a_shelf_is_sorted_from_its_far_end() {
+    let (mut seed, mut steps, mut expected) = (11, vec![], vec![]);
+    for _ in 0..8 {
+        let mut shelf = BTreeSet::new();
+        let mut code = String::from("    Shelf<Int>()");
+        for _ in 0..16 {
+            let title = random(&mut seed, 9);
+            if random(&mut seed, 3) == 0 {
+                shelf.remove(&title);
+                code += &format!(" -> Taken({title})");
+            } else {
+                shelf.insert(title);
+                code += &format!(" -> Placed({title})");
+            }
+        }
+        steps.push(format!("{code} -> Titles -> Json -> Print(Stdout)\n"));
+        expected.push(json(&shelf));
+        steps.push(format!("{code} -> Count -> Print(Stdout)\n"));
+        expected.push(shelf.len().to_string());
+        steps.push(format!("{code} -> Wanted(4) -> String -> Print(Stdout)\n"));
+        expected.push(if shelf.contains(&4) { "True" } else { "False" }.into());
+    }
+    let laws = include_str!("laws/shelf.can");
+    assert_eq!(lines("laws_shelf", laws, &main_of(&steps)), expected);
+}
+
+// The laws of a file the program names, and not the entry's own.
+#[test]
+fn a_program_uses_a_file_of_laws() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_beside");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("shelf.can"), include_str!("laws/shelf.can")).unwrap();
+    let main = main_of(&[
+        "    Shelf<Int>() -> Placed(2) -> Placed(1) -> Titles -> Json -> Print(Stdout)\n".into(),
+    ]);
+    let path = dir.join("main.can");
+    std::fs::write(&path, canon::formatter::format(&main).unwrap()).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("[1,2]\n", "")
+    );
+}
+
+// A dependency without one body: a set, a bounded number, a text made
+// byte by byte, one block by block, two readers found from their writers, and two that say what
+// they expected.
+#[test]
+fn a_package_is_written_in_laws() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_package/src");
+    let _ = std::fs::remove_dir_all(&src);
+    let package = src.join("slug@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    let laws = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/laws/package");
+    for file in std::fs::read_dir(laws).unwrap().flatten() {
+        std::fs::copy(file.path(), package.join(file.file_name())).unwrap();
+    }
+    std::fs::write(src.join("main.can"), include_str!("laws/package_main.can")).unwrap();
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        run.arg("run").arg(src.parent().unwrap());
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            (&*String::from_utf8_lossy(&out.stdout), &*err),
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
+        );
+    }
+}
+
+// A hole names a type of another package, which says its bytes there.
+#[test]
+fn a_law_speaks_of_an_imported_type() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_imported/src");
+    let package = src.join("dye@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(
+        package.join("letter.can"),
+        include_str!("laws/package/letter.can"),
+    )
+    .unwrap();
+    std::fs::write(src.join("hue.can"), "Letter <- dye\n\nHue = String\n\nString => Option<Hue>\n\nHue(`#{Letter}`) = Some(`#{Letter}`)\n").unwrap();
+    std::fs::write(src.join("main.can"), canon::formatter::format("Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> Print(Stdout)\n    Hue(\"#g\") -> Shown -> Print(Stdout)\n    Ok()\n}\n").unwrap()).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(src.parent().unwrap())
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("#b\nnone\n", "")
+    );
+}
+
+// Laws that do not say one thing are refused, never guessed at.
+#[test]
+fn laws_that_cannot_be_followed_are_refused() {
+    let list = |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T>\n\n{laws}\n");
+    let int = |laws: &str| format!("Small = Int\n\nInt => Option<Small>\n\n{laws}\n");
+    let joined = "List(T) -> Twice = List(T)\nList.1 -> Joined(List.2) -> Twice = List.1 -> Twice -> Joined(List.2 -> Twice)";
+    let map = &prelude(include_str!("../packages/canon/src/map.can"));
+    let set = &prelude(include_str!("../packages/canon/src/set.can"));
+    let sort = include_str!("../packages/canon/src/sort.can");
+    let heading = include_str!("laws/package/heading.can");
+    let columns = include_str!("laws/package/columns.can");
+    let octal = include_str!("laws/package/octal.can");
+    let pairs = include_str!("laws/package/pairs.can");
+    let root = include_str!("laws/package/root.can");
+    let shade = include_str!("laws/package/shade.can");
+    let version = include_str!("laws/package/version.can");
+    // The law that starts so, replaced. A long one is broken over lines.
+    let with = |text: &str, start: &str, new: &str| {
+        let (declared, laws) = text.trim().rsplit_once("\n\n").unwrap();
+        let mut all: Vec<String> = vec![];
+        for line in laws.lines() {
+            let begins = line.starts_with(|c: char| c.is_ascii_uppercase());
+            if begins {
+                all.push(line.to_string());
+            } else if let Some(law) = all.last_mut() {
+                *law = format!("{law} {}", line.trim());
+            }
+        }
+        let law = all.iter_mut().find(|l| l.starts_with(start));
+        *law.unwrap_or_else(|| panic!("no law starts with {start}")) = new.to_string();
+        format!("{declared}\n\n{}\n", all.join("\n"))
+    };
+    for (case, laws, reason) in [
+        // Contradictory.
+        ("no value", int("Small -> Ge(9) = True()\nSmall -> Le(1) = True()"), "contradict each other"),
+        ("empty list", list(&format!("List() -> Twice = List(1)\n{joined}")), "contradicts the law of a concatenation"),
+        ("two images", list(&format!("{joined}\nList.1 -> Joined(List.2) -> Twice = List.2 -> Twice -> Joined(List.1 -> Twice)")), "contradicts another law"),
+        ("two results", with(set, "Set -> Contains(T)", "Set -> Contains(T) = Set -> Items -> Contains(T)\nSet -> Contains(T) = Set -> Items -> Contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
+        // Incomplete.
+        ("nothing", int(""), "no law says what it returns"),
+        ("no join", list("List(T) -> Twice = List(T)"), "missing concatenation law"),
+        ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
+        ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
+        // Several results.
+        ("any order", with(sort, "List -> Sort -> Ascending", ""), "both preserve distinct keys"),
+        ("any entries", with(sort, "List -> Sort -> Ties", ""), "both satisfy the order"),
+        // A definition that calls itself without end.
+        ("circular", list("List -> Twice = List -> Twice"), "says nothing"),
+        ("circular view", with(map, "Map -> Remove(Remove)", "Map -> Remove(Remove) -> Entries = Map -> Remove(Remove) -> Entries"), "nothing says what"),
+        // Duplicates and order.
+        ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
+        ("out of order", with(map, "Map -> Insert(Insert)", "Map -> Insert(Insert) -> Entries = Map -> Entries -> Append(Insert.Key -> Entry(Insert.Value))"), "out of order"),
+        ("no order", set.replace("<T: Ord>", "<T>"), "ask for Ord"),
+        // Int bounds.
+        ("overflow", int("Small -> Gt(9223372036854775807) = True()"), "no Int satisfies"),
+        // A text that two values share, or that says itself.
+        ("ambiguous", "Host = String\n\nPath = String\n\nPlace = Host * Path\n\nPlace => String\n\nString => Option<Place>\n\nPlace -> String = `{Place.Host}/{Place.Path}`\nPlace -> String -> Place = Some(Place)\n".into(), "two values may be written alike"),
+        ("alike", heading.replace("\"west\"", "\"east\""), "are both written \"east\""),
+        ("incomplete", version.replace(".{Version.Patch}", ""), "does not say every part"),
+        ("itself", "Percent = Int\n\nPercent => String\n\nPercent -> String = `{Percent}%`\n".into(), "says nothing"),
+        ("missing case", heading.replace("West() -> String = \"west\"\n", ""), "for West"),
+        ("two readings", columns.replace("ColumnByte -> Eq(44) = False()\n", ""), "may"),
+        ("same text", columns.replace("{Column.1},{Column.2}", "{Column},{Column}").replace("{Column.2} {Column.1}", "{Column}"), "the same text twice"),
+        ("no other text", columns.replace("String -> Greeted = `who is {String}?`\n", ""), "no law speaks of any other String"),
+        ("missing shape", columns.replace("Rank(`{Column},{Line}`) = 2\n", ""), "no law speaks of `{Column},{Line}`"),
+        ("a list left out", columns.replace("Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)\n", ""), "no law speaks of `{Column},{Line}`"),
+        // The greatest value that obeys, of many.
+        ("which root", root.replace("Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()\n", ""), "no law says which"),
+        ("no end", root.replace("Root -> Le(Area) = True()\n", ""), "have to bound it"),
+        ("another root", root.replace("Root -> Product(Root) -> Le(Area) -> Not", "Root -> Product(3) -> Le(Area) -> Not"), "is not what Root obeys"),
+        // A number that cannot be written as it is read.
+        ("another base", octal.replace("Product(8)", "Product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
+        ("no negative", octal.replace("Shift -> Ge(0) = True()\n", ""), "no text is read as a negative Shift"),
+        ("no last digit", octal.replace("Shift(\"\") = 0\n", "Shift(\"\") = 1\n"), "is not read digit by digit"),
+        ("no width", with(octal, "Shift -> Octet(Size) -> Length", ""), "no law says what Size does"),
+        ("a gap", shade.replace("Product(16)", "Product(15)"), "Hex.1 counts 15 times"),
+        ("no text", shade.replace("Le(271)", "Le(272)"), "no text is read as 272"),
+        ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
+        // A text written block by block.
+        ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
+        ("two blocks", with(pairs, "PairsWritten(`{Byte.1}", "PairsWritten(`{Byte}{String}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}{String -> PairsWritten}`"), "two laws speak of `{Byte}`"),
+        ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
+        ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
+        ("half a byte", pairs.replace("Product(256)", "Product(128)"), "cannot read"),
+        // Nothing found is not a proof that nothing exists.
+        ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
+        ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),
+    ] {
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_refused");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("letter.can"), include_str!("laws/package/letter.can")).unwrap();
+        let path = dir.join("main.can");
+        std::fs::write(&path, format!("{laws}\n")).unwrap();
+        let loaded = canon::loader::load_module(&path).unwrap();
+        let errors = canon::checker::check_semantics(&loaded);
+        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
+        assert!(error.message().contains(reason), "{case}: {}", error.message());
+    }
+}
+
+#[test]
+fn the_laws_of_the_prelude_are_well_typed() {
+    for (name, laws) in [
+        ("filter", include_str!("../packages/canon/src/filter.can")),
+        ("list", include_str!("../packages/canon/src/list.can")),
+        (
+            "map",
+            &prelude(include_str!("../packages/canon/src/map.can"))[..],
+        ),
+        ("reverse", include_str!("../packages/canon/src/reverse.can")),
+        (
+            "set",
+            &prelude(include_str!("../packages/canon/src/set.can"))[..],
+        ),
+        ("sort", include_str!("../packages/canon/src/sort.can")),
+    ] {
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("laws_of_{name}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("main.can");
+        std::fs::write(&path, laws).unwrap();
+        let loaded = canon::loader::load_module(&path).unwrap();
+        assert!(!loaded.laws.is_empty(), "{name}");
+        assert!(loaded.refusal.is_none(), "{name}: {:?}", loaded.refusal);
+        let file = canon::loader::file_id_of(&path);
+        let errors = canon::checker::check_semantics(&loaded);
+        let errors = errors.iter().filter(|e| e.span().file == file);
+        let errors = errors.map(|e| format!("{}: {}", e.span().line, e.message()));
+        assert_eq!(errors.collect::<Vec<_>>(), Vec::<String>::new(), "{name}");
+    }
+}
+
+// A law is read like any function: what is wrong with its types is said
+// before what cannot be derived from it.
+#[test]
+fn a_law_is_well_typed() {
+    let shelf = include_str!("laws/shelf.can");
+    let agenda = include_str!("laws/agenda.can");
+    let playlist = include_str!("laws/playlist.can");
+    for (case, laws, old, new, reason) in [
+        (
+            "two types",
+            shelf,
+            "Titles -> Length",
+            "Titles",
+            "the same type",
+        ),
+        (
+            "no such name",
+            shelf,
+            "Shelf -> Titles -> Length",
+            "Shelf -> Titles -> Lenght",
+            "Lenght",
+        ),
+        (
+            "not a value here",
+            shelf,
+            "= Shelf -> Titles -> Length",
+            "= Other -> Titles -> Length",
+            "Other",
+        ),
+        (
+            "another entry",
+            playlist,
+            "Append(Added -> Track)",
+            "Append(Added)",
+            "takes `Track<Int>`",
+        ),
+        (
+            "too many inputs",
+            agenda,
+            "Agenda -> Slots -> Ascending",
+            "Agenda -> Slots(1) -> Ascending",
+            "Slots",
+        ),
+    ] {
+        assert!(laws.contains(old), "{case}");
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_typed");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("main.can");
+        std::fs::write(&path, laws.replacen(old, new, 1)).unwrap();
+        let loaded = canon::loader::load_module(&path).unwrap();
+        let errors = canon::checker::check_semantics(&loaded);
+        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
+        let line = laws.lines().position(|l| l.contains(old)).unwrap() as u32 + 1;
+        assert!(
+            error.message().contains(reason),
+            "{case}: {}",
+            error.message()
+        );
+        assert_eq!(
+            error.span().file,
+            canon::loader::file_id_of(&path),
+            "{case}"
+        );
+        assert!(
+            error.span().line.abs_diff(line) < 12,
+            "{case}: line {}",
+            error.span().line
+        );
+    }
+}
+
+#[test]
+fn a_law_holds_at_the_edges_of_its_type() {
+    let source = |ty: &str, kept: &str, laws: &str, values: &[&str]| {
+        let shown = values
+            .iter()
+            .map(|v| format!("    {v} -> Shown -> Print(Stdout)\n"));
+        format!(
+            "{kept} = {ty}\n\nShown = String\n\n{ty} => Option<{kept}>\n\n{ty} => Shown {{\n    {ty} -> {kept} -> (\n        * None {{ \"no\" }}\n        * Some<{kept}> {{ {kept} -> String }}\n    )\n}}\n\n{}",
+            main_of(&shown.collect::<Vec<_>>())
+        ) + "\n\n" + laws
+    };
+    let ints = source(
+        "Int",
+        "Small",
+        "Small -> Ge(3) = True()\nSmall -> Lt(9223372036854775807) = True()",
+        &["2", "3", "9223372036854775806", "9223372036854775807"],
+    );
+    // NaN compares false with everything, so it never meets a law.
+    let floats = source(
+        "Float",
+        "Ratio",
+        "Ratio -> Ge(0.0) = True()\nRatio -> Le(1.0) = True()",
+        &["0.0 -> Quotient(0.0)", "1.0 -> Quotient(0.0)", "0.5", "1.5"],
+    );
+    for (name, program, expected) in [
+        ("laws_ints", ints, ["no", "3", "9223372036854775806", "no"]),
+        ("laws_floats", floats, ["no", "no", "0.5", "no"]),
+    ] {
+        let (main, laws) = program.rsplit_once("\n\n").unwrap();
+        assert_eq!(lines(name, &format!("{main}\n\n{laws}"), ""), expected);
+    }
+}

@@ -400,8 +400,11 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
     let out = tmpdir("equations");
     doc::render(&api(), &out).unwrap();
     for (name, law) in [
-        ("Ord", "Greater = Int.2 -&gt; Lt(Int.1)"),
-        ("Sort", "Sort -&gt; Ties(Pivot) = List -&gt; Ties(Pivot)"),
+        (
+            "Required",
+            "None() -&gt; Required(String) = String -&gt; Err",
+        ),
+        ("Sort", "List -&gt; Sort -&gt; Ties(T) = List -&gt; Ties(T)"),
     ] {
         for page in [
             format!("type/{name}"),
@@ -414,25 +417,24 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
     for (page, law, unrelated) in [
         (
             "Keys",
-            "F([Key * Value]) = [Key]",
-            "F([Key * Value]) = [Value]",
+            "Map -&gt; Keys = Map -&gt; Entries",
+            "Map -&gt; Values = ",
         ),
         (
             "Map",
-            "Node = Left ++ [Key * Value] ++ Right",
-            "F([Key * Value]) = [Key]",
+            "Map() -&gt; Entries = List()",
+            "Set() -&gt; Items = List()",
         ),
-        ("IsHex", "65..70", "65..90"),
+        ("Lowercased", "Lowercased = Byte", "Uppercased = Byte"),
         (
-            "ParsedTrue",
-            "Failure = &quot;expected true&quot;",
-            "expected null",
+            "Contains",
+            "Contains(String.2) = True()",
+            "StartsWith(String.1) = True()",
         ),
-        ("TrimmedTo", "Suffix = (9..10", "Prefix = (9..10"),
         (
             "Filter",
-            "F([T]) = [T | T -&gt; Filter]",
-            "F([T]) = [T -&gt; Each]",
+            "List() -&gt; Filter(Filter) = List()",
+            "List() -&gt; List(Each) = List()",
         ),
     ] {
         let html = fs::read_to_string(out.join(format!("type/{page}.html"))).unwrap();
@@ -440,5 +442,5 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
         assert!(!html.contains(unrelated), "{page}");
     }
     let helper = fs::read_to_string(out.join("type/Placed.html")).unwrap();
-    assert!(!helper.contains("Prelude equations"));
+    assert!(!helper.contains("<h2>Laws</h2>"));
 }

@@ -1,0 +1,40 @@
+Digits = Int
+
+IntDigit = Byte
+
+IntDigits = String
+
+Padded = String
+
+Width = Int
+
+IntDigits => Digits
+
+String => Result<Int, MalformedInt>
+
+Int => Option<IntDigit>
+
+String => Option<IntDigits>
+
+Int * Width => Padded
+
+Int => String
+
+Digits(`{IntDigits}{IntDigit}`) = IntDigits
+    -> Digits
+    -> Product(10)
+    -> Sum(IntDigit -> Difference(48))
+Digits(`{IntDigit}`) = IntDigit -> Difference(48)
+Int -> Padded(Width) -> Int = Int -> Ok
+Int -> Padded(Width) -> Length -> Ge(Width) = True()
+Int -> String -> Int = Int -> Ok
+Int(`-{IntDigits}`) = 0
+    -> Difference(IntDigits -> Digits)
+    -> Ok
+Int(`{IntDigits}`) = IntDigits
+    -> Digits
+    -> Ok
+IntDigit -> Ge(48) = True()
+IntDigit -> Le(57) = True()
+IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
+IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)

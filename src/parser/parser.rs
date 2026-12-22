@@ -248,9 +248,10 @@ impl Parser {
         }))
     }
 
-    /// An equation starts with a value: a literal, or a call
-    /// (`Uppercase("GoodBye") = "GOODBYE"`). A declaration starts with a
-    /// type name followed by anything but `(`, its type parameters
+    /// An equation starts with a value: a literal, a call
+    /// (`Uppercase("GoodBye") = "GOODBYE"`), or a name piped or read
+    /// (`List -> Reverse -> Reverse = List`). A declaration starts with
+    /// a type name followed by anything else, its type parameters
     /// included (`Box<T> = T`).
     fn at_equation(&self) -> bool {
         match self.peek().kind {
@@ -276,9 +277,20 @@ impl Parser {
                     }
                     at += 1;
                 }
-                self.tokens
+                // A long equation breaks before its first pipe.
+                while self
+                    .tokens
                     .get(at)
-                    .is_some_and(|t| t.kind == TokenKind::LParen)
+                    .is_some_and(|t| t.kind == TokenKind::Newline)
+                {
+                    at += 1;
+                }
+                self.tokens.get(at).is_some_and(|t| {
+                    matches!(
+                        t.kind,
+                        TokenKind::LParen | TokenKind::Arrow | TokenKind::Dot
+                    )
+                })
             }
             _ => false,
         }
@@ -290,6 +302,10 @@ impl Parser {
     /// body.
     fn parse_equation(&mut self, start_span: Span) -> Result<Item> {
         let left = self.parse_expr()?;
+        // The sign of a long law stands on the next line.
+        if self.peek_past_newlines() == TokenKind::Eq {
+            self.skip_newlines();
+        }
         let sign = self
             .expect(TokenKind::Eq, "expected `=` after an equation's left side")?
             .span;
@@ -360,15 +376,15 @@ impl Parser {
                 span: start_span,
             });
         };
-        if !self.check(TokenKind::LBrace) {
-            return Err(CanonError::ParseError {
-                message: "an anonymous constructor requires a body `{ … }` — a body-less \
-                          function type needs a name (`Shape = (A) => B`)"
-                    .to_string(),
-                span: self.peek().span,
-            });
-        }
-        let body = self.parse_block()?;
+        // Without a body, the equations of the file define it.
+        let body = if self.check(TokenKind::LBrace) {
+            self.parse_block()?
+        } else {
+            Block {
+                exprs: Vec::new(),
+                span: self.previous_span(),
+            }
+        };
         let end_span = self.previous_span();
         Ok(Item::Function(FunctionDef {
             receiver: None,

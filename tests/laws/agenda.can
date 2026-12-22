@@ -1,0 +1,72 @@
+Agenda<S, T> = Day<S, T> + Free
+
+Cancel<S> = S
+
+Day<S, T> = Depth * Earlier<S, T> * Later<S, T> * Slot<S> * Task<T>
+
+Depth = Int
+
+Earlier<S, T> = Agenda<S, T>
+
+Later<S, T> = Agenda<S, T>
+
+Plan<S, T> = List<Planned<S, T>>
+
+Planned<S, T> = Slot<S> * Task<T>
+
+Reserve<S, T> = Slot<S> * Task<T>
+
+Slot<S> = S
+
+Slots<S> = List<Slot<S>>
+
+Task<T> = T
+
+<S, T>(Unit) => Agenda<S, T>
+
+<S: Ord, T>(Agenda<S, T> * Cancel<S>) => Agenda<S, T>
+
+<S: Ord, T>(Agenda<S, T> * Reserve<S, T>) => Agenda<S, T>
+
+<S, T>(Agenda<S, T>) => Depth
+
+<S, T>(Agenda<S, T>) => Plan<S, T>
+
+<S, T>(Agenda<S, T>) => Slots<S>
+
+<S: Ord, T>(Agenda<S, T> * Slot<S>) => Option<Task<T>>
+
+Agenda -> Cancel(Cancel) -> Plan
+    = Agenda -> Plan -> Filter((Planned) => Bool { Planned.Slot -> Ne(Cancel) })
+Agenda -> Reserve(Reserve) -> Plan
+    = Agenda -> Slots -> Contains(Reserve.Slot) -> (
+        * False => Plan {
+            Agenda
+                -> Plan
+                -> Filter((Planned) => Bool { Planned.Slot -> Lt(Reserve.Slot) })
+                -> Append(Reserve.Slot -> Planned(Reserve.Task))
+                -> Joined(
+                    Agenda
+                        -> Plan
+                        -> Filter((Planned) => Bool { Planned.Slot -> Gt(Reserve.Slot) })
+                )
+        }
+        * True => Plan { Agenda -> Plan }
+    )
+Agenda -> Slots -> Ascending = True()
+Agenda -> Slots -> Distinct = True()
+Agenda -> Slots = Agenda -> Plan -> List((Planned) => Slot { Planned.Slot })
+Agenda -> Task(Slot)
+    = Agenda
+        -> Plan
+        -> Filter((Planned) => Bool { Planned.Slot -> Eq(Slot) })
+        -> List((Planned) => Task { Planned.Task })
+        -> At(1)
+Agenda() -> Plan = List()
+Day -> Depth = Day.Earlier -> Depth -> Maximum(Day.Later -> Depth) -> Sum(1)
+Day -> Plan
+    = Day.Earlier -> Plan -> Append(Day.Slot -> Planned(Day.Task)) -> Joined(Day.Later -> Plan)
+Day.Earlier -> Depth -> Le(Day.Later -> Depth -> Sum(2)) = True()
+Day.Later -> Depth -> Le(Day.Earlier -> Depth -> Sum(2)) = True()
+Free() -> Depth = 0
+Free() -> Plan = List()

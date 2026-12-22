@@ -1,0 +1,37 @@
+Drained = String
+
+(Stream<String>) => String
+
+Float => String
+
+Float -> String
+    = Float -> Eq(Float) -> (
+        * False => String { "NaN" }
+        * True => String {
+            Float -> Difference(Float) -> Eq(0.0) -> (
+                * False {
+                    Float -> Lt(0.0) -> (
+                        * False { "Inf" }
+                        * True { "-Inf" }
+                    )
+                }
+                * True {
+                    Float -> Eq(0.0) -> (
+                        * False {
+                            Float -> Lt(0.0) -> (
+                                * False { Float -> Magnitude }
+                                * True { `-{0.0 -> Difference(Float) -> Magnitude}` }
+                            )
+                        }
+                        * True { "0" }
+                    )
+                }
+            )
+        }
+    )
+Stream -> String
+    = Stream
+        -> Folded(
+            Drained("")
+            * (Drained * String) => Drained { Drained -> Joined(String) -> Drained }
+        )

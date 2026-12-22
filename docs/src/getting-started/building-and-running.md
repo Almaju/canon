@@ -101,10 +101,8 @@ Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
 
-For the prelude, the [build-time equations](../reference/prelude-equations.md)
-appear above the generated declarations on type and module pages.
-Rebuild the toolchain after editing an `.eq` file so the embedded
-implementation and the equations being documented agree.
+The [laws](../reference/laws.md) of a file appear above the bodies found
+for them on type and module pages.
 
 There is nothing to configure and no prose to write. Canon has no
 comments, so the declaration surface *is* the documentation — which

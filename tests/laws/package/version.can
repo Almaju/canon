@@ -1,0 +1,14 @@
+Major = Int
+
+Minor = Int
+
+Patch = Int
+
+Version = Major * Minor * Patch
+
+Version => String
+
+String => Option<Version>
+
+Version -> String -> Version = Version -> Some
+Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`

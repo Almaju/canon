@@ -3,18 +3,18 @@ DecodeRejectsBadEscape = TestResult
 DecodeRejectsMalformedUnicodeEscape = TestResult
 
 Unit => DecodeRejectsBadEscape {
-    Json("\"\\q\"")? -> Decoded -> (
+    Json("\"\\q\"") -> (
         * Err<MalformedJson> { Ok() }
-        * Ok<Decoded> { Err("unknown escape should be rejected") }
+        * Ok<Json> { Err("unknown escape should be rejected") }
     )
 }
 
 DecodeUnescapesALongStringInLinearMemory = TestResult
 
 Unit => DecodeRejectsMalformedUnicodeEscape {
-    Json("\"\\u00zz\"")? -> Decoded -> (
+    Json("\"\\u00zz\"") -> (
         * Err<MalformedJson> { Ok() }
-        * Ok<Decoded> { Err("non-hex \\u escape should be rejected") }
+        * Ok<Json> { Err("non-hex \\u escape should be rejected") }
     )
 }
 

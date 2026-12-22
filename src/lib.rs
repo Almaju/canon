@@ -11,6 +11,7 @@ pub mod doc;
 pub mod error;
 pub mod formatter;
 pub mod install;
+pub mod laws;
 pub mod lexer;
 pub mod loader;
 pub mod lsp;
@@ -21,6 +22,7 @@ pub mod playground;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod specialize;
+mod synthesis;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;

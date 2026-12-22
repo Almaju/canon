@@ -1,0 +1,11 @@
+Left = Right
+
+Right = Left
+
+Stdout => Run {
+    Left(1)
+        -> Eq(Left(2))
+        -> String
+        -> Print(Stdout)
+    Ok()
+}

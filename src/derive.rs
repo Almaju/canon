@@ -873,13 +873,14 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         ty: &TypeExpr,
         defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
         newtypes: &HashMap<&str, &TypeDef>,
+        seen: &mut Vec<String>,
     ) -> Option<Option<&'a str>> {
         let TypeExpr::Named { name, generics, .. } = ty else {
             return None;
         };
         match (name.as_str(), generics.as_slice()) {
-            ("List" | "Option", [inner]) => compared(inner, defs, newtypes),
-            (_, []) => by_name(name, defs, newtypes),
+            ("List" | "Option", [inner]) => compared(inner, defs, newtypes, seen),
+            (_, []) => by_name(name, defs, newtypes, seen),
             (_, arguments) => {
                 let newtype = newtypes.get(name.as_str())?;
                 let parameters = newtype.generic_params.iter().map(|g| g.name.name.clone());
@@ -888,6 +889,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                     &substitute_type_params(&newtype.body, &binding),
                     defs,
                     newtypes,
+                    seen,
                 )
             }
         }
@@ -896,15 +898,19 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         name: &str,
         defs: &HashMap<&'a str, (usize, &'a TypeExpr)>,
         newtypes: &HashMap<&str, &TypeDef>,
+        seen: &mut Vec<String>,
     ) -> Option<Option<&'a str>> {
         if matches!(name, "Bool" | "Float" | "Int" | "String" | "Unit") {
             return Some(None);
         }
+        // A type defined through itself is the checker's to refuse.
+        if seen.iter().any(|s| s == name) {
+            return None;
+        }
+        seen.push(name.to_string());
         match defs.get_key_value(name)? {
             (shape, (_, TypeExpr::Union { .. } | TypeExpr::Product { .. })) => Some(Some(*shape)),
-            (_, (_, body @ TypeExpr::Named { .. })) if body.simple_name() != Some(name) => {
-                compared(body, defs, newtypes)
-            }
+            (_, (_, body @ TypeExpr::Named { .. })) => compared(body, defs, newtypes, seen),
             _ => None,
         }
     }
@@ -928,7 +934,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
     let mut queue: Vec<&str> = targets
         .compared
         .iter()
-        .filter_map(|t| by_name(t, &defs, &newtypes).flatten())
+        .filter_map(|t| by_name(t, &defs, &newtypes, &mut vec![]).flatten())
         .collect();
     while let Some(name) = queue.pop() {
         if declared.contains(name) || derived.contains_key(name) {
@@ -943,7 +949,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             TypeExpr::Product { fields, .. } => fields
                 .iter()
                 .map(|f| {
-                    reach(compared(f, &defs, &newtypes))?;
+                    reach(compared(f, &defs, &newtypes, &mut vec![]))?;
                     // A field is read by its name, which two applications
                     // of one newtype (`Tag<Int> * Tag<String>`) share.
                     match f {
@@ -989,7 +995,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                                     .collect::<String>();
                                 return Some(format!("* {v} {{ {name}.2 -> (\n{arms}) }}\n"));
                             }
-                            reach(by_name(v, &defs, &newtypes))?;
+                            reach(by_name(v, &defs, &newtypes, &mut vec![]))?;
                             let arms = vs
                                 .iter()
                                 .map(|o| match (o == v, payload_less(o)) {

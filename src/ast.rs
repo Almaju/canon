@@ -1099,8 +1099,16 @@ impl FunctionDef {
             [Expr::MethodCall { receiver, args, .. }] if args.len() == 1 => {
                 Some((receiver, &args[0]))
             }
+            [left, right] => Some((left, right)),
             _ => None,
         }
+    }
+
+    /// A law: an equation that holds for every value of the types it
+    /// names. Its inputs are those types, its body both sides. It is
+    /// checked and never run.
+    pub fn is_law(&self) -> bool {
+        self.name.name == EQUATION && self.body.exprs.len() == 2
     }
 }
 
@@ -1196,16 +1204,18 @@ pub fn resolve_new_syntax(module: &mut Module) {
             }
             if func.receiver.is_none() && func.name.name != "main" && is_type_name(&func.name.name)
             {
-                // A repetition has no first input to land on: its arrow
-                // joins the family of the type it builds wherever that
+                // A repetition has no first input to land on, and landing
+                // on a generic one would drop its parameters: these arrows
+                // join the family of the type they build wherever that
                 // type is declared (`Point^2 => Eq` beside the prelude's
-                // `Eq`).
-                let repeated = func.anonymous
-                    && matches!(
-                        func.params.first().map(|p| &p.ty),
-                        Some(TypeExpr::Repeat { .. })
-                    );
-                if type_names.contains(&func.name.name) || repeated {
+                // `Eq`, `<T>(Bag<T>) => Length` beside its `Length`).
+                let joins = func.anonymous
+                    && (!func.generic_params.is_empty()
+                        || matches!(
+                            func.params.first().map(|p| &p.ty),
+                            Some(TypeExpr::Repeat { .. })
+                        ));
+                if type_names.contains(&func.name.name) || joins {
                     // Constructor (including zero-arg): set receiver to type name, rename to "Self"
                     let recv_name = func.name.name.clone();
                     let recv_span = func.name.span;

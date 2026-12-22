@@ -1,0 +1,44 @@
+Fetched = Body
+
+Body * Client * Method * RequestHeaders * Url => Result<Fetched, HttpError>
+
+Client * Url => Result<Fetched, HttpError>
+
+Exchanged => Result<Fetched, HttpError>
+
+Body -> Fetched(Client * Method * RequestHeaders * Url)
+    = Url
+        -> Authority
+        -> Exchanged(Body * Client * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
+        -> Fetched
+Client -> Fetched(Url) = Body("") -> Fetched(Client * Method("GET") * RequestHeaders("") * Url)
+Exchanged -> Fetched
+    = Exchanged -> ByteAt(1) -> (
+        * None => Result<Fetched, HttpError> { HttpError("empty response from the host") -> Err }
+        * Some<Byte> => Result<Fetched, HttpError> {
+            Byte -> Eq(48) -> (
+                * False {
+                    Byte -> Eq(50) -> (
+                        * False {
+                            HttpError(`HTTP {Exchanged -> Substring(From(1) * To(3))}: {
+                                Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
+                            }`)
+                                -> Err
+                        }
+                        * True {
+                            Exchanged
+                                -> Substring(From(5) * Exchanged -> Length -> To)
+                                -> Fetched
+                                -> Ok
+                        }
+                    )
+                }
+                * True {
+                    HttpError(`transport error-code {Exchanged -> Substring(From(2) * To(3))}: {
+                        Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
+                    }`)
+                        -> Err
+                }
+            )
+        }
+    )

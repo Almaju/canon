@@ -455,6 +455,10 @@ pub struct LoadResult {
     /// a library, which needs no entry and builds to a component
     /// exporting its constructors.
     pub library: bool,
+    /// The laws of the local files, checked and never run.
+    pub laws: Vec<FunctionDef>,
+    /// Why no body follows from them, reported once they are well typed.
+    pub refusal: Option<CanonError>,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -476,6 +480,7 @@ struct LoadCtx {
     /// The text of every file loaded, by file id: the local ones, the
     /// bundled ones, and the JSON codecs `derive` writes.
     texts: HashMap<u32, String>,
+    refusal: Option<CanonError>,
     seen: HashSet<PathBuf>,
     /// Deduplicates bundled imports so a single package is loaded once even
     /// when multiple files transitively reference it. Keyed by absolute
@@ -674,6 +679,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         unnamed_decls: Vec::new(),
         local_decls: None,
         texts: HashMap::new(),
+        refusal: None,
         local_sources: vec![LoadedSource {
             path: path.to_path_buf(),
             source: source.to_string(),
@@ -705,6 +711,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     entry_items_start += minted;
     crate::checker::auto_await::transform(&mut module);
     expand_errors.extend(crate::checker::try_plan::plan(&mut module));
+    let laws = take_laws(&mut module, &mut entry_items_start);
     Ok(LoadResult {
         module,
         entry_items_start,
@@ -712,8 +719,28 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         texts: ctx.texts,
         spellings,
         expand_errors,
+        laws,
+        refusal: ctx.refusal,
         library: false,
     })
+}
+
+/// A law has nothing to run: it leaves the program for the checker.
+fn take_laws(module: &mut Module, entry_items_start: &mut usize) -> Vec<FunctionDef> {
+    let mut laws = Vec::new();
+    let mut items = Vec::new();
+    let start = *entry_items_start;
+    for (i, item) in std::mem::take(&mut module.items).into_iter().enumerate() {
+        match item {
+            Item::Function(f) if f.is_law() => {
+                *entry_items_start -= usize::from(i < start);
+                laws.push(f);
+            }
+            item => items.push(item),
+        }
+    }
+    module.items = items;
+    laws
 }
 
 /// Loads the program entered at `entry`, or, where `entry` is a
@@ -774,6 +801,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         unnamed_decls: Vec::new(),
         local_decls: None,
         texts: HashMap::new(),
+        refusal: None,
         local_sources: Vec::new(),
         local_root: dir.to_path_buf(),
         local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
@@ -817,6 +845,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     entry_items_start += minted;
     crate::checker::auto_await::transform(&mut module);
     expand_errors.extend(crate::checker::try_plan::plan(&mut module));
+    let laws = take_laws(&mut module, &mut entry_items_start);
     Ok(LoadResult {
         module,
         entry_items_start,
@@ -824,6 +853,8 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         texts: ctx.texts,
         spellings,
         expand_errors,
+        laws,
+        refusal: ctx.refusal,
         library,
     })
 }
@@ -866,10 +897,14 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
     let home = Home::local_root();
     let mut modules = Vec::new();
     for (source, file) in sources {
-        let mut scanner = Scanner::in_file(source, *file);
+        let (text, text_file) = ctx.with_bodies(source, *file);
+        let mut scanner = Scanner::in_file(&text, text_file);
         let tokens = scanner.scan_tokens()?;
         let mut parser = Parser::new(tokens);
         let mut module = parser.parse()?;
+        if text_file != *file {
+            crate::laws::state(&mut module, source, *file)?;
+        }
         // The entry file is never a binding file (binding files live in
         // vendored package directories), so no bindings rewrite applies.
         resolve_new_syntax(&mut module);
@@ -2269,6 +2304,7 @@ pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
         .and_then(|p| p.canonicalize().ok());
     let mut ctx = LoadCtx {
         texts: HashMap::new(),
+        refusal: None,
         seen: HashSet::new(),
         seen_bundled: HashSet::new(),
         items: Vec::new(),
@@ -2329,6 +2365,26 @@ pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
         }
         items
     })
+}
+
+/// A type as a file of laws sees it: one of its folder, or of the prelude.
+pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
+    static PRELUDE: OnceLock<HashMap<String, crate::laws::Known>> = OnceLock::new();
+    let near = path.with_file_name(format!("{}.can", kebab_case(name)));
+    let near = std::fs::read_to_string(near).unwrap_or_default();
+    let mut near = crate::laws::types_of(&near).into_iter();
+    near.find(|(n, _)| n == name)
+        .map(|(_, known)| known)
+        .or_else(|| {
+            let prelude = PRELUDE.get_or_init(|| {
+                let files = bundled_package("canon").into_iter().flat_map(|p| p.files);
+                let files = files.filter(|f| !f.path.contains('@'));
+                files
+                    .flat_map(|f| crate::laws::types_of(f.equations.unwrap_or(f.source)))
+                    .collect()
+            });
+            prelude.get(name).cloned()
+        })
 }
 
 /// Bundled files declaring `name`, wrapper tier first. Tooling helper
@@ -2713,10 +2769,14 @@ fn load_source(
     ctx: &mut LoadCtx,
     file: u32,
 ) -> Result<()> {
-    let mut scanner = Scanner::in_file(source, file);
+    let (text, text_file) = ctx.with_bodies(source, file);
+    let mut scanner = Scanner::in_file(&text, text_file);
     let tokens = scanner.scan_tokens()?;
     let mut parser = Parser::new(tokens);
     let mut module = parser.parse()?;
+    if text_file != file {
+        crate::laws::state(&mut module, source, file)?;
+    }
     // A vendored top-level file's path seeds the base URN — a binding
     // file is recognized by shape, not by a header. Rewrite runs before
     // resolve_new_syntax so the produced FunctionDefs go through the
@@ -2966,6 +3026,39 @@ impl LoadCtx {
         }
         segs.extend(to.module.iter().cloned());
         segs.join(".")
+    }
+
+    /// A file with the bodies its laws ask for, a text of its own that
+    /// spans can point into. Without them when no body follows.
+    fn with_bodies(&mut self, source: &str, file: u32) -> (String, u32) {
+        let path = crate::error::file_path(file).unwrap_or_default();
+        let tokens = Scanner::new(source).scan_tokens();
+        let written = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
+        let imports = written.map_or(vec![], |m| m.imports);
+        let ctx = std::cell::RefCell::new(&mut *self);
+        let near = |name: &str| {
+            let Some(import) = imports.iter().find(|i| i.name.name == name) else {
+                return type_near(Path::new(&path), name);
+            };
+            let mut ctx = ctx.borrow_mut();
+            let home = ctx.home_of(&Found::Local(PathBuf::from(&path)));
+            let found = ctx.module_declarers(name, &import.path, &home).ok()?;
+            found.iter().find_map(|f| match f {
+                Found::Local(path) => type_near(path, name),
+                Found::Bundled(..) => None,
+            })
+        };
+        let found = match crate::laws::expand_in(source, file, &near) {
+            Ok(None) => return (source.to_string(), file),
+            Ok(Some(found)) => found,
+            Err(error) => {
+                self.refusal.get_or_insert(error);
+                source.to_string()
+            }
+        };
+        let text = crate::error::file_id(&format!("{path} (found)"));
+        self.texts.insert(text, found.clone());
+        (found, text)
     }
 
     /// Keep a local file's import lines as written, for the format phase.

@@ -289,8 +289,17 @@ Rules the compiler enforces:
 
 An **equation** compares same-typed values (`1 -> Sum(2) = 3`).
 Equations end a file, sorted. [`canon test`](../tour/testing.md) checks
-them and `canon doc` displays them. [Prelude synthesis](../reference/prelude-equations.md)
-runs separately at build time.
+them and `canon doc` displays them.
+
+## Laws
+
+A constructor without a body is defined by its file's equations, where a
+type name is any value of that type. The compiler checks their types and
+finds the body, or refuses ([Laws](../reference/laws.md)).
+
+```
+Percent -> Le(100) = True()
+```
 
 ## Declaration Order
 
