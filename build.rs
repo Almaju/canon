@@ -90,7 +90,7 @@ fn main() {
             code.push_str("            BundledFile {\n");
             code.push_str(&format!("                path: {:?},\n", file.rel_path));
             let written = fs::read_to_string(&file.abs_path).expect("read a bundled file");
-            let generated = laws::expand(&written)
+            let generated = laws::expand(&written, |_| None)
                 .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
             let source = if let Some(generated) = generated {
                 let output = Path::new(&out_dir).join(&file.rel_path);

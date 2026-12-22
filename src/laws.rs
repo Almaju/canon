@@ -353,8 +353,12 @@ fn variables(
 
 /// The same for a file being loaded: a refusal points at the arrow or the
 /// law it names.
-pub fn expand_in(source: &str, file: u32) -> crate::error::Result<Option<String>> {
-    expand(source).map_err(|message| {
+pub fn expand_in(
+    source: &str,
+    file: u32,
+    outside: fn(&str) -> Option<String>,
+) -> crate::error::Result<Option<String>> {
+    expand(source, outside).map_err(|message| {
         let subject = message.split(": ").next().unwrap_or_default();
         let subject = subject
             .strip_prefix("no constructor follows from ")
@@ -373,7 +377,8 @@ pub fn expand_in(source: &str, file: u32) -> crate::error::Result<Option<String>
 }
 
 /// The module with every body found, or none if it has no law to solve.
-pub fn expand(source: &str) -> Result<Option<String>, String> {
+/// `outside` is the body of a type declared elsewhere.
+pub fn expand(source: &str, outside: fn(&str) -> Option<String>) -> Result<Option<String>, String> {
     // The loader reports a source that does not parse.
     let tokens = Scanner::new(source).scan_tokens();
     let Some(module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
@@ -424,11 +429,25 @@ pub fn expand(source: &str) -> Result<Option<String>, String> {
             Item::Function(_) => out.push(emit_item(item).trim().into()),
         }
     }
+    // A constructor may join the family of a type of the prelude.
+    let mut named: Vec<String> = (all.ops.iter())
+        .flat_map(|op| op.inputs.iter().chain([&op.output]).cloned())
+        .collect();
+    let mut elsewhere = Vec::new();
+    while let Some(name) = named.pop() {
+        if !all.types.keys().any(|t| stem(t) == stem(&name)) {
+            if let Some(body) = outside(&name) {
+                elsewhere.push(format!("{name} = {body}"));
+                named.push(body.clone());
+                all.types.insert(name, body);
+            }
+        }
+    }
     let (found, tests) = all.solve()?;
     out.extend(tests.into_iter().map(|i| equations[i].trim().to_string()));
     for text in found {
         for block in text.trim().split("\n\n") {
-            if !out.iter().any(|b| b == block) {
+            if !out.iter().chain(&elsewhere).any(|b| b == block) {
                 out.push(block.to_string());
             }
         }
@@ -585,7 +604,18 @@ impl Laws {
 
     // An operation on lists or numbers, by its own laws.
     fn alone(&self, op: &Operation, used: &mut [bool]) -> Result<String, String> {
-        let mine = self.laws.iter().enumerate().filter(|(_, (l, _))| match l {
+        // Without a variable, only what an empty input gives is a law.
+        let empty = |t: &Term| match t {
+            Call(n, args) if *n == op.name => match args.first() {
+                Some(Call(n, all)) => n == "List" && all.is_empty(),
+                Some(Literal(text)) => text == "\"\"",
+                _ => false,
+            },
+            _ => false,
+        };
+        let laws = self.laws.iter().enumerate();
+        let laws = laws.filter(|(_, (l, r))| l.open() || r.open() || empty(l));
+        let mine = laws.filter(|(_, (l, _))| match l {
             Call(n, args) if *n == op.name => args.len() == op.inputs.len(),
             Call(_, args) => args.first().is_some_and(|a| {
                 matches!(a, Call(n, args) if *n == op.name && args.len() == op.inputs.len())

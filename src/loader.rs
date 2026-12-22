@@ -2367,6 +2367,16 @@ pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
     })
 }
 
+/// What a type of the prelude stands for.
+pub(crate) fn prelude_type(name: &str) -> Option<String> {
+    bundled_wrapper_items().iter().find_map(|item| match item {
+        Item::TypeDef(def) if def.name.name == name && def.generic_params.is_empty() => {
+            Some(crate::formatter::emit_type_expr(&def.body))
+        }
+        _ => None,
+    })
+}
+
 /// Bundled files declaring `name`, wrapper tier first. Tooling helper
 /// (go-to-definition into the shipped sources).
 pub fn bundled_files_declaring(name: &str) -> Vec<&'static BundledFile> {
@@ -3011,7 +3021,7 @@ impl LoadCtx {
     /// A file with the bodies its laws ask for, a text of its own that
     /// spans can point into. Without them when no body follows.
     fn with_bodies(&mut self, source: &str, file: u32) -> (String, u32) {
-        let found = match crate::laws::expand_in(source, file) {
+        let found = match crate::laws::expand_in(source, file, prelude_type) {
             Ok(None) => return (source.to_string(), file),
             Ok(Some(found)) => found,
             Err(error) => {
