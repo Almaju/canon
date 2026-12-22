@@ -719,6 +719,7 @@ fn generated_maps_preserve_entries_balance_and_cached_heights() {
 Stdout => Run {
 "#,
     );
+    let preamble = program.clone();
     let mut expected = Vec::new();
     // LL, RR, LR, RL, equal grandchildren on deletion, both inner
     // orientations below the pivot, replacement and successor removal.
@@ -750,6 +751,24 @@ Stdout => Run {
             expected.push(map.clone().into_iter().collect::<Vec<_>>());
         }
     }
+    program.push_str("    Ok()\n}\n");
+    let verify = |out: &[u8], expected: &[Vec<(i32, i32)>]| {
+        let mut lines = std::str::from_utf8(out).unwrap().lines();
+        for want in expected {
+            let mut tokens = lines.next().unwrap().split_whitespace();
+            let mut entries = Vec::new();
+            visit(&mut tokens, &mut entries);
+            assert_eq!(&entries, want);
+            assert_eq!(tokens.next(), None);
+        }
+        assert_eq!(lines.next(), None);
+    };
+    check_both("tree_edits", &program, |out| verify(out, &expected));
+
+    // Keep separate compilation units within the self-hosted compiler's
+    // arena. Both programs must compile without a reference fallback.
+    let mut program = preamble;
+    expected.clear();
     // Build each side independently. These heights cannot occur on
     // the ordinary single-edit path. Exercise both directions, wrapping
     // a central entry and concatenating two nonempty maps.
@@ -775,17 +794,7 @@ Stdout => Run {
         expected.push(entries);
     }
     program.push_str("    Ok()\n}\n");
-    check_both("tree_edits", &program, |out| {
-        let mut lines = std::str::from_utf8(out).unwrap().lines();
-        for want in &expected {
-            let mut tokens = lines.next().unwrap().split_whitespace();
-            let mut entries = Vec::new();
-            visit(&mut tokens, &mut entries);
-            assert_eq!(&entries, want);
-            assert_eq!(tokens.next(), None);
-        }
-        assert_eq!(lines.next(), None);
-    });
+    check_both("tree_joins", &program, |out| verify(out, &expected));
 }
 
 fn run_both(name: &str, program: &str, expected: &str) {
