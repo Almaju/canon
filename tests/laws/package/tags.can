@@ -1,0 +1,45 @@
+Insertion<T> = T
+
+Item<T> = T
+
+Items<T> = List<Item<T>>
+
+Present<T> = Item<T> * Remaining<T>
+
+Remaining<T> = Tags<T>
+
+Removal<T> = T
+
+Tags<T> = Absent + Present<T>
+
+<T>(Tags<T> * T) => Contains
+
+<T>(Tags<T>) => Items<T>
+
+<T>(Tags<T>) => Length
+
+<T>(Removal<T> * Tags<T>) => Tags<T>
+
+<T>(Unit) => Tags<T>
+
+<T: Ord>(Insertion<T> * Tags<T>) => Tags<T>
+
+Absent() -> Items = List()
+Present -> Items = List(Present.Item) -> Joined(Present.Remaining -> Items)
+Tags -> Contains(T) = Tags -> Items -> Contains(T)
+Tags -> Insertion(Insertion) -> Items
+    = Tags -> Contains(Insertion) -> (
+        * False => Items {
+            Tags
+                -> Items
+                -> Filter((Item) => Bool { Item -> Lt(Insertion) })
+                -> Append(Insertion)
+                -> Joined(Tags -> Items -> Filter((Item) => Bool { Item -> Gt(Insertion) }))
+        }
+        * True => Items { Tags -> Items }
+    )
+Tags -> Items -> Ascending = True()
+Tags -> Items -> Distinct = True()
+Tags -> Length = Tags -> Items -> Length
+Tags -> Removal(Removal) -> Items = Tags -> Items -> Filter((Item) => Bool { Item -> Ne(Removal) })
+Tags() -> Items = List()

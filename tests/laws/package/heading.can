@@ -1,0 +1,14 @@
+Heading = East
+  + North
+  + South
+  + West
+
+String => Option<Heading>
+
+Heading => String
+
+East() -> String = "east"
+Heading -> String -> Heading = Heading -> Some
+North() -> String = "north"
+South() -> String = "south"
+West() -> String = "west"

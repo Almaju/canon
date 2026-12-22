@@ -16,7 +16,7 @@ Int -> Digits(Pos * String)
     = String -> ByteAt(Pos) -> (
         * None => Result<Digits, MalformedInt> { Int -> Ok }
         * Some<Byte> => Result<Digits, MalformedInt> {
-            Byte -> IsDigit -> (
+            Byte -> IsIntDigit -> (
                 * False { MalformedInt("invalid integer") -> Err }
                 * True {
                     Int

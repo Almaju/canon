@@ -30,7 +30,7 @@ Int -> AfterDigits(String)
     = String -> ByteAt(Int) -> (
         * None => AfterDigits { Int }
         * Some<Byte> => AfterDigits {
-            Byte -> IsDigit -> (
+            Byte -> IsIntDigit -> (
                 * False { Int }
                 * True { Int -> Sum(1) -> AfterDigits(String) }
             )
@@ -90,7 +90,7 @@ Int -> RequiredDigits(String)
     = String -> ByteAt(Int) -> (
         * None => RequiredDigits { ParseFail("expected digit") }
         * Some<Byte> => RequiredDigits {
-            Byte -> IsDigit -> (
+            Byte -> IsIntDigit -> (
                 * False { ParseFail("expected digit") }
                 * True { Int -> Sum(1) -> AfterDigits(String) -> ParsePos }
             )

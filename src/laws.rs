@@ -638,16 +638,15 @@ impl Laws {
         Ok((out, rest))
     }
 
-    // The body that laws `inputs -> Op = value` spell, one for each way
-    // the inputs can be. None if they say it by other means.
-    fn defined(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+    // The inputs as a law names them, with the variants of each.
+    fn subjects(&self, op: &Operation) -> Vec<Subject> {
         let mut subjects = Vec::new();
         for input in &op.inputs {
             let variants = self.variants(input);
             match input.split_once('^') {
                 Some((ty, n)) => {
                     let variants = self.variants(ty);
-                    let n = n.parse::<usize>().map_err(|e| e.to_string())?;
+                    let n = n.parse::<usize>().unwrap_or(1);
                     subjects.extend((1..=n).map(|i| (format!("{ty}.{i}"), variants.clone())));
                 }
                 None => subjects.push((stem(input).to_string(), variants)),
@@ -659,6 +658,13 @@ impl Laws {
                 *name = format!("{}.{i}", stem(ty));
             }
         }
+        subjects
+    }
+
+    // The body that laws `inputs -> Op = value` spell, one for each way
+    // the inputs can be. None if they say it by other means.
+    fn defined(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let subjects = self.subjects(op);
         let mut rows = Vec::new();
         for (at, (l, r)) in self.raw.iter().enumerate() {
             if used[at] {
@@ -1579,6 +1585,17 @@ impl View<'_> {
         }
         for (i, (l, r)) in laws.iter().enumerate() {
             if used[i] {
+                continue;
+            }
+            // What another constructor of the file says of other types.
+            let others = self.laws.ops.iter().filter(|o| {
+                let about = |ty: &String| ty == self.carrier || self.same(stem(ty));
+                !o.inputs.iter().any(about) && !about(&o.output)
+            });
+            let (left, right) = &self.laws.raw[i];
+            let mut others =
+                others.filter(|o| row(left, right, &o.name, &self.laws.subjects(o)).is_some());
+            if others.next().is_some() {
                 continue;
             }
             let Some((at, lines)) = self.read(l, r).map_err(|e| format!("{l} = {r}: {e}"))? else {

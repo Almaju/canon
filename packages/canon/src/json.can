@@ -482,7 +482,7 @@ Int -> ParsedIntPart(String)
         * Some<Byte> => ParsedIntPart {
             Byte -> Eq(48) -> (
                 * False {
-                    Byte -> IsDigit -> (
+                    Byte -> IsIntDigit -> (
                         * False { ParseFail("expected digit") }
                         * True { Int -> Sum(1) -> AfterDigits(String) -> ParsedFracExp(String) }
                     )

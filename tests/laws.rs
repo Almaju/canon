@@ -240,6 +240,34 @@ fn a_program_uses_a_file_of_laws() {
     );
 }
 
+// A dependency without one body: a set, a bounded number, a text made
+// byte by byte, and two readers found from their writers.
+#[test]
+fn a_package_is_written_in_laws() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_package/src");
+    let _ = std::fs::remove_dir_all(&src);
+    let package = src.join("slug@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    let laws = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/laws/package");
+    for file in std::fs::read_dir(laws).unwrap().flatten() {
+        std::fs::copy(file.path(), package.join(file.file_name())).unwrap();
+    }
+    std::fs::write(src.join("main.can"), include_str!("laws/package_main.can")).unwrap();
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        run.arg("run").arg(src.parent().unwrap());
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            (&*String::from_utf8_lossy(&out.stdout), &*err),
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n", "")
+        );
+    }
+}
+
 // Laws that do not say one thing are refused, never guessed at.
 #[test]
 fn laws_that_cannot_be_followed_are_refused() {
@@ -249,6 +277,8 @@ fn laws_that_cannot_be_followed_are_refused() {
     let map = &prelude(include_str!("../packages/canon/src/map.can"));
     let set = &prelude(include_str!("../packages/canon/src/set.can"));
     let sort = include_str!("../packages/canon/src/sort.can");
+    let heading = include_str!("laws/package/heading.can");
+    let version = include_str!("laws/package/version.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
         let (declared, laws) = text.trim().rsplit_once("\n\n").unwrap();
@@ -280,7 +310,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("any order", with(sort, "List -> Sort -> Ascending", ""), "both preserve distinct keys"),
         ("any entries", with(sort, "List -> Sort -> Ties", ""), "both satisfy the order"),
         // A definition that calls itself without end.
-        ("circular", list("List -> Twice = List -> Twice"), "cannot use"),
+        ("circular", list("List -> Twice = List -> Twice"), "says nothing"),
         ("circular view", with(map, "Map -> Remove(Remove)", "Map -> Remove(Remove) -> Entries = Map -> Remove(Remove) -> Entries"), "nothing says what"),
         // Duplicates and order.
         ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
@@ -288,8 +318,12 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no order", set.replace("<T: Ord>", "<T>"), "ask for Ord"),
         // Int bounds.
         ("overflow", int("Small -> Gt(9223372036854775807) = True()"), "no Int satisfies"),
-        // Effects.
-        ("effect", "Loud = String\n\nStdout => Loud\n\nStdout -> Loud = \"hi\"\n".into(), "an effect needs a body"),
+        // A text that two values share, or that says itself.
+        ("ambiguous", "Host = String\n\nPath = String\n\nPlace = Host * Path\n\nPlace => String\n\nString => Option<Place>\n\nPlace -> String = `{Place.Host}/{Place.Path}`\nPlace -> String -> Place = Some(Place)\n".into(), "two values may be written alike"),
+        ("alike", heading.replace("\"west\"", "\"east\""), "are both written \"east\""),
+        ("incomplete", version.replace(".{Version.Patch}", ""), "does not say every part"),
+        ("itself", "Percent = Int\n\nPercent => String\n\nPercent -> String = `{Percent}%`\n".into(), "says nothing"),
+        ("missing case", heading.replace("West() -> String = \"west\"\n", ""), "for West"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

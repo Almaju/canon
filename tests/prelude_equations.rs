@@ -5,67 +5,29 @@ use canon::formatter;
 use synthesis::derive;
 
 const SORT: &str = include_str!("synthesis/sort.eq");
-const ORD: &str = include_str!("../packages/canon/src/ord.eq");
+const ORD: &str = include_str!("synthesis/ord.eq");
 
-// Count declarations, not files, types or synthesized helpers. Read
-// the entire shipped wrapper tier through the same parser as the loader.
+// Every constructor of the prelude is stated by laws: none has a body.
 #[test]
-fn prelude_inventory() {
-    use canon::{ast::Item, lexer::Scanner, parser::Parser};
+fn no_constructor_of_the_prelude_has_a_body() {
     let pkg = canon::loader::bundled_package("canon").unwrap();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src");
-    let mut generated = 0;
-    let mut handwritten = 0;
+    let mut stated = 0;
     for file in pkg.files {
         let path = root.join(file.path);
-        if let Some(spec) = file.equations {
-            let source = match canon::laws::expand(spec).unwrap() {
-                Some(source) => source,
-                None => derive(spec).unwrap(),
-            };
-            assert_eq!(source, file.source, "{}", file.path);
-            assert_eq!(formatter::format(&source).unwrap(), source);
-            let heads = || {
-                let lines = spec.lines();
-                lines.filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '))
-            };
-            // Among laws in Canon, a body is written by its author.
-            let bodied = heads().filter(|l| l.ends_with(" {")).count();
-            let bodied = if path.is_file() { bodied } else { 0 };
-            let count = heads().count() - bodied;
-            generated += count;
-            handwritten += bodied;
-            println!(
-                "equations {count:3} {}",
-                path.with_extension("eq").display()
-            );
+        if file.path.starts_with("wasi/") || !path.is_file() {
+            continue;
         }
-        if file.equations.is_none() && path.is_file() {
-            let source = std::fs::read_to_string(&path).unwrap();
-            let module = Parser::new(Scanner::new(&source).scan_tokens().unwrap())
-                .parse()
-                .unwrap();
-            let count = module
-                .items
-                .iter()
-                .filter(|item| matches!(item, Item::Function(_)))
-                .count();
-            if count > 0 {
-                assert!(
-                    file.path.starts_with("wasi/") || file.path == "contains.can",
-                    "{}",
-                    file.path
-                );
-                handwritten += count;
-                println!("Canon     {count:3} {}", path.display());
-            }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let heads = text
+            .lines()
+            .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '));
+        for head in heads {
+            assert!(!head.ends_with('{'), "{}: {head}", file.path);
+            stated += 1;
         }
     }
-    println!(
-        "equations {generated}, handwritten {handwritten}, total {}",
-        generated + handwritten
-    );
-    assert_eq!((generated, handwritten), (191, 17));
+    assert_eq!(stated, 229);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -98,7 +60,7 @@ fn canon_laws_say_what_the_internal_notation_says() {
             let blocks = text.trim().split("\n\n").map(str::to_string);
             blocks.collect::<std::collections::BTreeSet<_>>()
         };
-        let found = canon::laws::expand(laws).unwrap().unwrap();
+        let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
         let same = formatter::format(&derive(spec).unwrap()).unwrap();
         assert_eq!(blocks(&found), blocks(&same));
     }
@@ -870,6 +832,9 @@ Rest<K, V> = Map<K, V>
     let source = beyond_map(&map_with(known, laws));
     // Only the end that is available decides which side is opened.
     assert!(source.contains("Left -> Rest -> Left"), "{source}");
+    // The prelude found another join of the same trees.
+    let source = source.replace("MapJoined", "Rejoined");
+    let source = format!("Rejoined<K, V> = Map<K, V>\n\n{source}");
     let program = format!(
         r#"{source}
 Stdout => Run {{
@@ -1017,7 +982,7 @@ Stdout => Run {
 fn laws_that_do_not_say_one_thing_are_refused() {
     let map = include_str!("synthesis/map.eq");
     let set = include_str!("synthesis/set.eq");
-    let limbs = include_str!("../packages/canon/src/float/limbs.eq");
+    let limbs = include_str!("synthesis/limbs.eq");
     let with = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}");
         text.replacen(old, new, 1)
