@@ -1,48 +1,52 @@
-HostChecked = Url
+Authority = String
 
-SchemeEnd = Int
+PathWithQuery = String
+
+Scheme = String
 
 Url = String
 
-SchemeEnd * String => Result<HostChecked, InvalidUrl>
+UrlHostByte = Byte
 
-String => SchemeEnd
+UrlHost = String
+
+UrlPath = String
+
+UrlScheme = String
+
+UrlTarget = String
+
+Int => Option<UrlHostByte>
 
 String => Result<Url, InvalidUrl>
 
-SchemeEnd -> HostChecked(String)
-    = SchemeEnd -> Eq(0) -> (
-        * False => Result<HostChecked, InvalidUrl> {
-            String
-                -> ByteAt(SchemeEnd -> Sum(1))
-                -> Required(`invalid URL: empty host in {String}`)?
-                -> Eq(47) -> (
-                * False { String -> Ok }
-                * True { InvalidUrl(`invalid URL: empty host in {String}`) -> Err }
-            )
-        }
-        * True => Result<HostChecked, InvalidUrl> {
-            InvalidUrl(`invalid URL: expected http:// or https:// prefix, got {String}`) -> Err
-        }
-    )
-String -> SchemeEnd
-    = String -> Length -> Ge(7) -> (
-        * False => SchemeEnd { 0 }
-        * True => SchemeEnd {
-            String -> Substring(From(1) * To(7)) -> Eq("http://") -> (
-                * False {
-                    String -> Length -> Ge(8) -> (
-                        * False { 0 }
-                        * True {
-                            String -> Substring(From(1) * To(8)) -> Eq("https://") -> (
-                                * False { 0 }
-                                * True { 8 }
-                            )
-                        }
-                    )
-                }
-                * True { 7 }
-            )
-        }
-    )
-String -> Url = String -> SchemeEnd -> HostChecked(String)
+String => Option<UrlHost>
+
+String => Option<UrlPath>
+
+String => Option<UrlScheme>
+
+UrlPath => UrlTarget
+
+Url => Authority
+
+Url => PathWithQuery
+
+Url => Scheme
+
+"" -> UrlPath = "" -> Some
+"http" -> UrlScheme = "http" -> Some
+"https" -> UrlScheme = "https" -> Some
+`/{String}` -> UrlPath = `/{String}` -> Some
+`{UrlHostByte}` -> UrlHost = `{UrlHostByte}` -> Some
+`{UrlHostByte}{UrlHost}` -> UrlHost = `{UrlHostByte}{UrlHost}` -> Some
+"" -> UrlTarget = "/"
+`/{String}` -> UrlTarget = `/{String}`
+`{UrlScheme}://{UrlHost}{UrlPath}` -> PathWithQuery = UrlPath -> UrlTarget -> PathWithQuery
+`{UrlScheme}://{UrlHost}{UrlPath}` -> Authority = UrlHost -> Authority
+`{UrlScheme}://{UrlHost}{UrlPath}` -> Scheme = UrlScheme -> Scheme
+`{UrlScheme}://{UrlHost}{UrlPath}` -> Url = `{UrlScheme}://{UrlHost}{UrlPath}` -> Ok
+String -> Url = InvalidUrl(`invalid URL: expected http://host or https://host, got {String}`) -> Err
+UrlHostByte -> Eq(47) = False()
+UrlHostByte -> Ge(0) = True()
+UrlHostByte -> Le(255) = True()

@@ -1,46 +1,23 @@
 Digits = Int
 
-Negated = Int
+IntDigit = Byte
 
-Pos = Int
+IntDigits = String
 
-Int * Pos * String => Result<Digits, MalformedInt>
+IntDigits => Digits
+
+Int => Option<IntDigit>
+
+String => Option<IntDigits>
 
 String => Result<Int, MalformedInt>
 
-(Result<Digits, MalformedInt>) => Result<Negated, MalformedInt>
-
-String => Result<Negated, MalformedInt>
-
-Digits -> Ok -> Negated = 0 -> Difference(Digits) -> Ok
-Int -> Digits(Pos * String)
-    = String -> ByteAt(Pos) -> (
-        * None => Result<Digits, MalformedInt> { Int -> Ok }
-        * Some<Byte> => Result<Digits, MalformedInt> {
-            Byte -> IsIntDigit -> (
-                * False { MalformedInt("invalid integer") -> Err }
-                * True {
-                    Int
-                        -> Product(10)
-                        -> Sum(Byte -> Difference(48))
-                        -> Digits(Pos -> Sum(1) -> Pos * String)
-                }
-            )
-        }
-    )
-MalformedInt -> Err -> Negated = MalformedInt -> Err
-String -> Int
-    = String -> ByteAt(1) -> (
-        * None => Result<Int, MalformedInt> { MalformedInt("empty string is not an Int") -> Err }
-        * Some<Byte> => Result<Int, MalformedInt> {
-            Byte -> Eq(45) -> (
-                * False { 0 -> Digits(Pos(1) * String) }
-                * True { String -> Negated }
-            )
-        }
-    )
-String -> Negated
-    = String -> Length -> Eq(1) -> (
-        * False => Result<Negated, MalformedInt> { 0 -> Digits(Pos(2) * String) -> Negated }
-        * True => Result<Negated, MalformedInt> { MalformedInt("lone minus is not an Int") -> Err }
-    )
+`-{IntDigits}` -> Int = 0 -> Difference(IntDigits -> Digits) -> Ok
+`{IntDigits}` -> Int = IntDigits -> Digits -> Ok
+`{IntDigits}{IntDigit}` -> Digits = IntDigits -> Digits -> Product(10) -> Sum(IntDigit -> Difference(48))
+`{IntDigits}{IntDigit}` -> IntDigits = `{IntDigits}{IntDigit}` -> Some
+`{IntDigit}` -> Digits = IntDigit -> Difference(48)
+`{IntDigit}` -> IntDigits = `{IntDigit}` -> Some
+IntDigit -> Ge(48) = True()
+IntDigit -> Le(57) = True()
+String -> Int = MalformedInt("not an integer") -> Err

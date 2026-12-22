@@ -1,21 +1,15 @@
+Blank = String
+
 Trimmed = String
+
+String => Option<Blank>
 
 String => Trimmed
 
-String -> Trimmed
-    = Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (
-        * False => Trimmed {
-            String
-                -> Substring(
-                    Position(1)
-                        -> TrimmedFrom(String)
-                        -> From
-                    * String
-                        -> Length
-                        -> Position
-                        -> TrimmedTo(String)
-                        -> To
-                )
-        }
-        * True => Trimmed { "" }
-    )
+" " -> Blank = " " -> Some
+"\n" -> Blank = "\n" -> Some
+"\r" -> Blank = "\r" -> Some
+"\t" -> Blank = "\t" -> Some
+String -> Trimmed = String
+`{Blank}{String}` -> Trimmed = String -> Trimmed
+`{String}{Blank}` -> Trimmed = String -> Trimmed

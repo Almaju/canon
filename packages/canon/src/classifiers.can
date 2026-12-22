@@ -1,5 +1,0 @@
-IsIntDigit = Bool
-
-Int => IsIntDigit
-
-Int -> IsIntDigit = Int -> Ge(48) -> And(Int -> Le(57)) -> IsIntDigit
