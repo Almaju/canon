@@ -556,7 +556,7 @@ fn generated_maps_preserve_entries_balance_and_cached_heights() {
     let mut program = String::from(
         r#"Dump = String
 
-Map<Int, Int> => Dump {
+(Map<Int, Int>) => Dump {
     Map -> (
         * Empty { "." }
         * Node { `{Node.Height} {Node.Key} {Node.Value} {Node.Left -> Dump} {Node.Right -> Dump}` }
