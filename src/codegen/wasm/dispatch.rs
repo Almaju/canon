@@ -393,6 +393,9 @@ impl<'m> WasmGen<'m> {
                     .vars
                     .insert(n.clone(), (scope.lit_scrut_ptr(), scrut_ty.clone()));
             }
+            // A literal binds nothing: its arm sees what is around it.
+            let mut lit_scope = arm_scope.clone();
+            lit_scope.vars.extend(scope.vars.clone());
             for arm in &lit_arms {
                 for (i, literal) in arm.literals.iter().enumerate() {
                     match literal {
@@ -415,7 +418,7 @@ impl<'m> WasmGen<'m> {
                     }
                 }
                 f.instruction(&Instruction::If(BlockType::Empty));
-                self.compile_arm_body_prebound(arm, result_ty, &arm_scope, f);
+                self.compile_arm_body_prebound(arm, result_ty, &lit_scope, f);
                 f.instruction(&Instruction::Else);
             }
             if let Some(arm) = catch_all {
@@ -440,6 +443,9 @@ impl<'m> WasmGen<'m> {
                     .vars
                     .insert(n.clone(), (scope.lit_scrut_i64(), scrut_ty.clone()));
             }
+            // A literal binds nothing: its arm sees what is around it.
+            let mut lit_scope = arm_scope.clone();
+            lit_scope.vars.extend(scope.vars.clone());
             for arm in &lit_arms {
                 for (i, literal) in arm.literals.iter().enumerate() {
                     match literal {
@@ -457,7 +463,7 @@ impl<'m> WasmGen<'m> {
                     }
                 }
                 f.instruction(&Instruction::If(BlockType::Empty));
-                self.compile_arm_body_prebound(arm, result_ty, &arm_scope, f);
+                self.compile_arm_body_prebound(arm, result_ty, &lit_scope, f);
                 f.instruction(&Instruction::Else);
             }
             if let Some(arm) = catch_all {

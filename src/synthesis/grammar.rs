@@ -896,7 +896,7 @@ impl Reader<'_> {
 }
 
 // The bytes a state would have read, in the words of a message.
-fn wanted(sets: &[Bytes], stop: bool) -> String {
+pub(super) fn wanted(sets: &[Bytes], stop: bool) -> String {
     let written = |b: u8| match b {
         b'`' | b'\\' => format!("\\`\\{}\\`", b as char),
         b'{' | b'}' => format!("\\`{0}{0}\\`", b as char),
@@ -933,7 +933,7 @@ fn wanted(sets: &[Bytes], stop: bool) -> String {
     }
 }
 
-fn runs(set: &Bytes) -> Vec<(u8, u8)> {
+pub(super) fn runs(set: &Bytes) -> Vec<(u8, u8)> {
     let mut out: Vec<(u8, u8)> = Vec::new();
     for &b in set {
         match out.last_mut() {

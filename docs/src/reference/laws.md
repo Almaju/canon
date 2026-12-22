@@ -4,7 +4,8 @@ A constructor without a body is defined by the equations of its file.
 A type name in an equation stands for any value of that type, and
 `List.1`, `List.2` for two of them. The compiler finds a body that
 obeys the equations, or refuses the file. The standard library is
-written this way, and so can any package.
+written this way, and so can any package. A law may name any type
+that its file could, imported ones too.
 
 ```
 Percent = Int
@@ -114,6 +115,22 @@ CodePoint -> Utf8 -> CodePoint = Some(CodePoint)
 
 Every value has to have a text, and only one of the shortest length.
 Otherwise the file is refused.
+
+A long text is written block by block. The laws say what a few bytes
+give before the rest, and what the last ones give when a block is not
+full. Here `Block` writes a number in base 64, as above:
+
+```
+Encoded("") = ""
+Encoded(`{Byte.1}{Byte.2}{Byte.3}{String}`) = `{Byte.1 -> Product(65536) -> Sum(Byte.2 -> Product(256)) -> Sum(Byte.3) -> Number -> Block(Width(4))}{String -> Encoded}`
+Encoded(`{Byte.1}{Byte.2}`) = `{Byte.1 -> Product(1024) -> Sum(Byte.2 -> Product(4)) -> Number -> Block(Width(3))}=`
+Encoded(`{Byte}`) = `{Byte -> Product(16) -> Number -> Block(Width(2))}==`
+String -> Encoded -> Decoded = Ok(String)
+```
+
+The last law is all there is to say of the decoder. It accepts what
+`Encoded` writes and nothing else, and says where another text goes
+wrong. An end that could be taken for a block is refused.
 
 ## The image of the parts
 

@@ -14,13 +14,11 @@ Split = List<String>
 
 SplitAt = Int
 
-Start = Int
-
-Separator * Start * String => Cut
+Separator * Position * String => Cut
 
 String => Lines
 
-Pieces * Separator * Start * String => Scanned
+Pieces * Separator * Position * String => Scanned
 
 Separator * String => Split
 
@@ -29,29 +27,30 @@ Separator * String => SplitAt
 Checked(0)
     -> Matches(Separator -> Pattern * Cut -> Position * String)
     -> Not
-    -> Or(Separator -> Cut(Start * String) -> Le(Cut)) = True()
-Checked(0) -> Matches(Separator -> Pattern * Separator -> Cut(Start * String) -> Position * String) = True()
-Cut -> Ge(Start) = True()
+    -> Or(Separator -> Cut(Position * String) -> Le(Cut)) = True()
+Checked(0)
+    -> Matches(Separator -> Pattern * Separator -> Cut(Position * String) -> Position * String) = True()
+Cut -> Ge(Position) = True()
 Cut -> Le(String -> Length -> Difference(Separator -> Length) -> Sum(1)) = True()
-Pieces -> Scanned(Separator * Start * String)
-    = Separator -> Cut(Start * String) -> (
+Pieces -> Scanned(Separator * Position * String)
+    = Separator -> Cut(Position * String) -> (
         * 0 => Scanned {
             Pieces
-                -> Joined(List(String -> Substring(Start -> From * String -> Length -> To)))
+                -> Joined(List(String -> Substring(Position -> From * String -> Length -> To)))
                 -> Scanned
         }
         * Int => Scanned {
             Pieces
-                -> Joined(List(String -> Substring(Start -> From * Int -> Difference(1) -> To)))
+                -> Joined(List(String -> Substring(Position -> From * Int -> Difference(1) -> To)))
                 -> Pieces
-                -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Start * String)
+                -> Scanned(Separator * Int -> Sum(Separator -> Length) -> Position * String)
         }
     )
-Separator -> Cut(Start * String) = 0
+Separator -> Cut(Position * String) = 0
 Separator -> Split(String)
     = Separator -> Length -> Eq(0) -> (
-        * False => Split { List() -> Pieces -> Scanned(Separator * Start(1) * String) -> Split }
+        * False => Split { List() -> Pieces -> Scanned(Separator * Position(1) * String) -> Split }
         * True => Split { List(String) -> Split }
     )
-Separator -> SplitAt(String) = Separator -> Cut(Start(1) * String) -> SplitAt
+Separator -> SplitAt(String) = Separator -> Cut(Position(1) * String) -> SplitAt
 String -> Lines = String -> Split(Separator("\n")) -> Lines

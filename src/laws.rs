@@ -167,6 +167,28 @@ struct Laws {
     ops: Vec<Operation>,
     laws: Vec<(Term, Term)>,
     raw: Vec<(Expr, Expr)>,
+    // What other files say of the numbers of their types.
+    bounds: BTreeMap<String, Vec<Bound>>,
+}
+
+// `Digit -> Ge(48) = True()`.
+type Bound = (String, i64, bool);
+
+/// A type of another file, and the laws that bound its numbers.
+#[derive(Clone)]
+pub struct Known {
+    body: String,
+    bounds: Vec<Bound>,
+}
+
+fn bound(l: &Term, r: &Term, name: &str) -> Option<Bound> {
+    match (l, r) {
+        (Call(test, args), Call(said, none)) if none.is_empty() => match &args[..] {
+            [Name(n), Number(number)] if n == name => Some((test.clone(), *number, said == "True")),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The laws of a file beside the declarations found for it: each becomes
@@ -224,6 +246,21 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         let Some((left, right)) = law.sides() else {
             continue;
         };
+        // What a `?` lets out is given by the constructor the law defines.
+        let given = match left {
+            Expr::MethodCall { method, .. } => &method.name,
+            Expr::Constructor { name, .. } => &name.name,
+            _ => "",
+        };
+        let mut given = written.items.iter().filter_map(|item| match item {
+            Item::Function(f) => {
+                let op = Operation::new(f);
+                (op.name == given && op.wrapped().is_some()).then_some(&f.return_ty)
+            }
+            _ => None,
+        });
+        let return_ty = given.next().filter(|_| emit(right).contains('?'));
+        let return_ty = return_ty.unwrap_or(&law.return_ty).clone();
         let mut sides = vec![left.clone(), right.clone()];
         let mut free = BTreeMap::new();
         for side in &mut sides {
@@ -264,6 +301,7 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
             laws.push(Item::Function(FunctionDef {
                 generic_params: generic_params.collect(),
                 params: params.clone(),
+                return_ty: return_ty.clone(),
                 body: Block {
                     exprs: sides.clone(),
                     span: law.span,
@@ -410,7 +448,7 @@ fn holes(e: &mut Expr) -> Vec<&mut Expr> {
 pub fn expand_in(
     source: &str,
     file: u32,
-    outside: &dyn Fn(&str) -> Option<String>,
+    outside: &dyn Fn(&str) -> Option<Known>,
 ) -> crate::error::Result<Option<String>> {
     expand(source, outside).map_err(|message| {
         let subject = message.split(": ").next().unwrap_or_default();
@@ -434,7 +472,7 @@ pub fn expand_in(
 /// `outside` is the body of a type declared elsewhere.
 pub fn expand(
     source: &str,
-    outside: &dyn Fn(&str) -> Option<String>,
+    outside: &dyn Fn(&str) -> Option<Known>,
 ) -> Result<Option<String>, String> {
     // The loader reports a source that does not parse.
     let tokens = Scanner::new(source).scan_tokens();
@@ -460,6 +498,7 @@ pub fn expand(
         ops: vec![],
         laws: vec![],
         raw: vec![],
+        bounds: BTreeMap::new(),
     };
     let mut equations = Vec::new();
     let mut out: Vec<_> = (module.imports.iter())
@@ -495,10 +534,26 @@ pub fn expand(
         .flat_map(|ty| ty.split(|c: char| !c.is_alphanumeric()))
         .map(str::to_string)
         .collect();
+    // And so may what a hole stands for.
+    for (l, _) in &all.raw {
+        let text = match l {
+            Expr::MethodCall { receiver, .. } => receiver,
+            Expr::Constructor { args, .. } if args.len() == 1 => &args[0],
+            _ => continue,
+        };
+        if let Expr::FormatLit { .. } = text {
+            let holes = pieces(text, "").unwrap_or_default();
+            named.extend(holes.into_iter().filter_map(|p| match p {
+                Shape::Hole(name, _) => Some(name),
+                _ => None,
+            }));
+        }
+    }
     let mut elsewhere = Vec::new();
     while let Some(name) = named.pop() {
         if !all.types.keys().any(|t| stem(t) == stem(&name)) {
-            if let Some(body) = outside(&name) {
+            if let Some(Known { body, bounds }) = outside(&name) {
+                all.bounds.insert(name.clone(), bounds);
                 elsewhere.push(format!("{name} = {body}"));
                 named.push(body.clone());
                 all.types.insert(name, body);
@@ -513,6 +568,9 @@ pub fn expand(
                 out.push(block.to_string());
             }
         }
+    }
+    if std::env::var_os("CANON_LAWS").is_some() {
+        eprintln!("{}\n", out.join("\n\n"));
     }
     let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
     Ok(Some(text))
@@ -609,6 +667,22 @@ impl Laws {
         for op in &self.ops {
             if let Some(found) = self.valued(op, &mut used, &mut done)? {
                 out.push(found);
+            }
+        }
+        let mut blocks: Vec<Blocks> = Vec::new();
+        for (i, op) in self.ops.iter().enumerate() {
+            if let Some(found) = self.blocks(op, &mut used)? {
+                out.push(self.forwards(&found));
+                blocks.push(found);
+                done[i] = true;
+            }
+        }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                if let Some(found) = self.unblocked(op, &blocks, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
             }
         }
         out.extend(self.shaped(&mut used, &mut done)?);
@@ -973,6 +1047,11 @@ impl Laws {
             bytes: BTreeMap::new(),
             lists: BTreeMap::new(),
         };
+        for ty in self.bounds.keys().filter(|ty| !self.bounds[*ty].is_empty()) {
+            if let Some(set) = self.bytes(ty) {
+                shapes.bytes.insert(ty.clone(), set);
+            }
+        }
         let (mut found, mut any) = (Vec::new(), false);
         for (at, op) in self.ops.iter().enumerate() {
             let [input] = &op.inputs[..] else { continue };
@@ -995,7 +1074,7 @@ impl Laws {
                     found.push(at);
                 }
             } else if op.inputs[0] == "Int" && some == Some("Some") && root == "Int" {
-                if let Some(set) = self.bytes(op) {
+                if let Some(set) = self.bytes(&op.name) {
                     shapes.bytes.insert(op.name.clone(), set);
                 }
             }
@@ -1139,10 +1218,11 @@ impl Laws {
             );
         }
         for (name, set) in &shapes.bytes {
+            let name = self.read(name);
             let set = set.iter().map(u8::to_string).collect::<Vec<_>>();
-            spec.push(format!("{name}Read = ParseStep"));
+            spec.push(format!("{name} = ParseStep"));
             spec.push(format!(
-                "Int * String => {name}Read {{\n    Prefix = {}\n    Failure = \"\"\n}}",
+                "Int * String => {name} {{\n    Prefix = {}\n    Failure = \"\"\n}}",
                 set.join(" + ")
             ));
         }
@@ -1277,10 +1357,10 @@ impl Laws {
                 let before = emit(&value);
                 put(&mut value, &hole, &alias);
                 if emit(&value) == before {
-                    text.push(Shape::As(format!("{ty}Read")));
+                    text.push(Shape::As(self.read(ty)));
                     continue;
                 }
-                text.push(Shape::As(format!("[{ty}Read]")));
+                text.push(Shape::As(format!("[{}]", self.read(ty))));
                 heads += &format!("{alias} = {ty}\n\n");
                 let part = format!("{case} -> At({}) -> {name}Part", given.len() + 1);
                 given.push(match self.root(ty) == "Int" {
@@ -1375,7 +1455,15 @@ impl Laws {
         };
         let byte = |s: &Shape| match s {
             Shape::Hole(n, None) if self.root(n) == "Int" => Some(n.clone()),
+            Shape::Hole(n, None) if self.single(n) => Some(n.clone()),
             _ => None,
+        };
+        // A digit of several shapes is a text of one byte.
+        let mut digits = rows.iter().filter_map(|r| byte(r.0.last()?));
+        let digit = digits.find(|n| self.root(n) == "String");
+        let (held, handed) = match &digit {
+            Some(digit) => (digit.as_str(), format!("String -> {name}Byte")),
+            None => ("Int", format!("{name}Byte")),
         };
         let (mut start, mut step) = (None, None);
         for row in rows {
@@ -1419,14 +1507,14 @@ impl Laws {
         };
         let begin = match from {
             0 => format!("{name}First() -> {name}Start"),
-            _ => format!("String -> ByteAt(1) -> (\n* None {{ 0 -> {name}Byte -> {name}First -> {name}Start }}\n* Some<Byte> {{ Byte -> {name}Byte -> {name}First -> {name}Start }}\n)"),
+            _ => format!("String -> ByteAt(1) -> (\n* None {{ 0 -> Byte -> {handed} -> {name}First -> {name}Start }}\n* Some<Byte> {{ Byte -> {handed} -> {name}First -> {name}Start }}\n)"),
         };
         let types = ["Before", "First", "Next", "Rest", "Start"];
         let types = types.map(|t| format!("{name}{t} = {output}\n\n")).concat();
         Ok(format!(
             r#"{types}{name}At = Int
 
-{name}Byte = Int
+{name}Byte = {held}
 
 {first}
 
@@ -1434,7 +1522,7 @@ impl Laws {
 
 {name}At * {name}Before * String => {name}Rest {{ String -> ByteAt({name}At) -> (
 * None {{ {name}Before }}
-* Some<Byte> {{ {name}Before -> {name}Next(Byte -> {name}Byte) -> {name}Before -> {name}Rest({name}At -> Sum(1) -> {name}At * String) }}
+* Some<Byte> {{ {name}Before -> {name}Next(Byte -> {handed}) -> {name}Before -> {name}Rest({name}At -> Sum(1) -> {name}At * String) }}
 ) }}
 
 String => {name}Start {{ {begin} }}
@@ -1443,6 +1531,399 @@ String => {name}Start {{ {begin} }}
             op.head,
             from + 1
         ))
+    }
+
+    // Whether every text of a type is one byte.
+    fn single(&self, ty: &str) -> bool {
+        let mut read = self.ops.iter().filter(|o| o.name == ty);
+        let read = read.find(|o| o.inputs == ["String"]);
+        let rows = read.and_then(|o| self.rows(o).ok()).unwrap_or_default();
+        let one = |(shape, _): &(Vec<Shape>, Term)| match &shape[..] {
+            [Shape::Byte(_)] => true,
+            [Shape::Hole(n, None)] => self.root(n) == "Int",
+            _ => false,
+        };
+        !rows.is_empty() && rows.iter().all(one)
+    }
+
+    // A text written block by block: `{Byte.1}{Byte.2}{String}` gives what
+    // the bytes give, then what `String` gives. The other laws say what the
+    // last bytes give when there are too few for a block.
+    fn blocks<'a>(
+        &'a self,
+        op: &'a Operation,
+        used: &mut [bool],
+    ) -> Result<Option<Blocks<'a>>, String> {
+        let head = &op.head;
+        if op.inputs != ["String"] || op.output != op.name || self.root(&op.name) != "String" {
+            return Ok(None);
+        }
+        let itself = format!("String -> {}", op.name);
+        let itself = |e: &Expr| Term::new(e).is_ok_and(|t| t.to_string() == itself);
+        let rest = Shape::Hole("String".into(), None);
+        let (mut block, mut ends, mut laws) = (None, Vec::new(), Vec::new());
+        for (i, (l, r)) in self.raw.iter().enumerate() {
+            let Some(text) = shape(l, &op.name) else {
+                continue;
+            };
+            let mut shape = pieces(text, head)?;
+            let more = shape.last() == Some(&rest);
+            shape.truncate(shape.len() - usize::from(more));
+            if (shape.iter()).any(|s| !matches!(s, Shape::Hole(n, _) if n == "Byte")) {
+                return Ok(None);
+            }
+            laws.push(i);
+            if !more {
+                ends.push((shape, r.clone()));
+                continue;
+            }
+            let value = match r {
+                Expr::FormatLit { parts, span } => match &parts[..] {
+                    [parts @ .., FormatLitPart::Interp(last)] if itself(last) => Expr::FormatLit {
+                        parts: parts.to_vec(),
+                        span: *span,
+                    },
+                    _ => return Ok(None),
+                },
+                Expr::MethodCall {
+                    receiver,
+                    method,
+                    args,
+                    ..
+                } if method.name == "Joined" && matches!(&args[..], [one] if itself(one)) => {
+                    (**receiver).clone()
+                }
+                _ => return Ok(None),
+            };
+            if shape.is_empty() || block.replace((shape, value)).is_some() {
+                return Ok(None);
+            }
+        }
+        let Some(block) = block else { return Ok(None) };
+        ends.sort_by_key(|e| e.0.len());
+        for left in 0..block.0.len() {
+            if ends.get(left).is_none_or(|e| e.0.len() != left) {
+                let number = |n: usize| (left > 1).then(|| n.to_string());
+                let bytes = (1..=left).map(|n| Shape::Hole("Byte".into(), number(n)));
+                let shape = spelt(&bytes.collect::<Vec<_>>());
+                return Err(format!("{head}: no law speaks of {shape}"));
+            }
+        }
+        if let Some((shape, _)) = ends.get(block.0.len()) {
+            return Err(format!("{head}: two laws speak of {}", spelt(shape)));
+        }
+        laws.into_iter().for_each(|i| used[i] = true);
+        Ok(Some(Blocks { op, block, ends }))
+    }
+
+    // What the blocks and the end give, from the bytes at their place.
+    fn forwards(&self, blocks: &Blocks) -> String {
+        let name = &blocks.op.name;
+        let length = blocks.block.0.len();
+        let mut heads = String::new();
+        let mut given = |part: &str, (shape, value): &(Vec<Shape>, Expr)| {
+            let mut value = value.clone();
+            let (mut all, mut bytes) = (Vec::new(), Vec::new());
+            for (at, hole) in shape.iter().enumerate() {
+                let alias = format!("{name}{part}{}", at + 1);
+                put(
+                    &mut value,
+                    spelt(std::slice::from_ref(hole)).trim_matches(['`', '{', '}']),
+                    &alias,
+                );
+                heads += &format!("{alias} = Byte\n\n");
+                bytes.push(format!(
+                    "String -> ByteAt({name}At -> Sum({at})) -> {name}Byte -> {alias}"
+                ));
+                all.push(alias);
+            }
+            let inputs = match all.is_empty() {
+                true => "Unit".into(),
+                false => all.join(" * "),
+            };
+            heads += &format!(
+                "{name}{part} = String\n\n{inputs} => {name}{part} {{ {} }}\n\n",
+                emit(&value)
+            );
+            match &bytes[..] {
+                [] => format!("`{{{name}{part}()}}`"),
+                [one] => format!("`{{{one} -> {name}{part}}}`"),
+                [first, rest @ ..] => {
+                    format!("`{{{first} -> {name}{part}({})}}`", rest.join(" * "))
+                }
+            }
+        };
+        let block = given("Block", &blocks.block);
+        let ends = blocks.ends.iter().enumerate();
+        let ends = ends.map(|(left, end)| given(&format!("End{left}"), end));
+        let mut ends = ends.collect::<Vec<_>>();
+        let last = ends.pop().expect("a last end");
+        let end = match ends.is_empty() {
+            true => last,
+            false => {
+                let arms = ends.iter().enumerate();
+                let arms = arms.map(|(left, end)| format!("* {left} {{ {end} }}\n"));
+                format!(
+                    "String -> Length -> Remainder({length}) -> (\n{}* Int {{ {last} }}\n)",
+                    arms.collect::<String>()
+                )
+            }
+        };
+        format!(
+            "{heads}{name}Byte = Int\n\n\
+             (Option<Byte>) => {name}Byte {{ Option -> (\n* None {{ 0 }}\n* Some<Byte> {{ Byte }}\n) }}\n\n\
+             {name}End = String\n\n{name}At * String => {name}End {{ {end} }}\n\n\
+             {}{} {{ {} -> Joined(String -> Length -> Quotient({length}) -> Product({length}) -> Sum(1) -> {name}At -> {name}End(String)) }}",
+            halves(name, length, &block),
+            blocks.op.head,
+            spans(name, &format!("Quotient({length})"))
+        )
+    }
+
+    // `String -> Text -> Read = Ok(String)`: what a text written block by
+    // block came from. The digits of each block are read back as a number,
+    // and the bytes are the digits of that number in base 256. A text that
+    // is not what its bytes write is refused.
+    fn unblocked(
+        &self,
+        op: &Operation,
+        blocks: &[Blocks],
+        used: &mut [bool],
+    ) -> Result<Option<String>, String> {
+        let (name, head) = (&op.name, &op.head);
+        let ([input], Some(some)) = (&op.inputs[..], op.wrapped()) else {
+            return Ok(None);
+        };
+        let Some((law, blocks)) = blocks.iter().find_map(|b| {
+            let (law, reader) = self.reader(b.op)?;
+            std::ptr::eq(reader, op).then_some((law, b))
+        }) else {
+            return Ok(None);
+        };
+        used[law] = true;
+        let mut heads = String::new();
+        let block = self.unwritten(op, "Block", &blocks.block, &mut heads)?;
+        let length = block.0.len();
+        let mut ends = Vec::new();
+        for (left, end) in blocks.ends.iter().enumerate() {
+            ends.push(self.unwritten(op, &format!("End{left}"), end, &mut heads)?);
+        }
+        // The end is known by its length and its fixed bytes. No other end,
+        // and no block, may look like it.
+        let fixed = |sets: &[Vec<u8>]| sets.iter().filter(|s| s.len() == 1).count();
+        ends.sort_by_key(|(sets, _)| (std::cmp::Reverse(fixed(sets)), sets.len()));
+        for (i, (one, _)) in ends.iter().enumerate() {
+            for (other, _) in &ends[i + 1..] {
+                if one.len() % length != other.len() % length {
+                    continue;
+                }
+                // From the last byte back, where the blocks go on for ever.
+                let far = one.len().max(other.len());
+                let byte = |sets: &[Vec<u8>], back: usize| match back < sets.len() {
+                    true => sets[sets.len() - 1 - back].clone(),
+                    false => block.0[length - 1 - (back - sets.len()) % length].clone(),
+                };
+                let apart = (0..far).any(|back| {
+                    let (a, b) = (byte(one, back), byte(other, back));
+                    a.len() == 1 && back < one.len() && !b.contains(&a[0])
+                });
+                if !apart {
+                    return Err(format!("{head}: two texts may be written alike"));
+                }
+            }
+        }
+        // The message of a refused text, and what becomes of it.
+        let error = op.output.strip_prefix(&format!("Result<{name}, "));
+        let error = error.map(|e| e.trim_end_matches('>'));
+        if error.is_some_and(|e| self.root(e) != "String") {
+            return Err(format!("{head}: no law speaks of any other {input}"));
+        }
+        let refused = |said: &str| match error {
+            None => "None()".to_string(),
+            Some(error) => format!("{said} -> {error} -> Err"),
+        };
+        let mut body = String::new();
+        for (n, (sets, value)) in ends.iter().enumerate().rev() {
+            let size = sets.len();
+            let case = format!("{name}Case{}", n + 1);
+            let mut said = spans(name, &format!("Difference({size}) -> Quotient({length})"));
+            if size > 0 {
+                said += &format!(
+                    " -> Joined(String -> Length -> Difference({}) -> {name}At -> {value}(String))",
+                    size - 1
+                );
+            }
+            let (right, wanted) = placed(name, &format!("{name}Right{}", n + 1), &block.0, sets);
+            heads += &format!(
+                "{case} = {0}\n\n{case}Built = String\n\n{case}Wrong = String\n\n\
+                 String => {case}Built {{ `{{{said}}}` }}\n\n\
+                 {name}At * String => {case}Wrong {{ {name}At -> Gt(String -> Length) -> (\n\
+                 * False {{ String -> ByteAt({name}At) -> {name}Byte -> {name}Right{1}({name}At -> Difference(String -> Length) -> Sum({size}) -> {name}Place * {name}At) -> (\n\
+                 * False {{ `expected {{{name}At -> Difference(String -> Length) -> Sum({size}) -> {name}Place -> {name}Wanted{1}({name}At)}} at {{{name}At}}` }}\n\
+                 * True {{ {name}At -> Sum(1) -> {name}At -> {case}Wrong(String) }}\n) }}\n\
+                 * True {{ String -> Length -> Difference({size}) -> Remainder({length}) -> Eq(0) -> (\n\
+                 * False {{ `expected more at {{{name}At}}` }}\n* True {{ \"\" }}\n) }}\n) }}\n\n\
+                 {name}Right{1} = Bool\n\n{name}Wanted{1} = String\n\n\
+                 {name}At * {name}Byte * {name}Place => {name}Right{1} {{ {right} }}\n\n\
+                 {name}At * {name}Place => {name}Wanted{1} {{ {wanted} }}\n\n\
+                 String => {case} {{ 1 -> {name}At -> {case}Wrong(String) -> String -> (\n\
+                 * \"\" {{ String -> {case}Built -> {name}Built -> {name}Checked(String) }}\n* String {{ {2} }}\n) }}\n\n",
+                op.output,
+                n + 1,
+                refused("String")
+            );
+            if body.is_empty() {
+                body = format!("String -> {case} -> {name}Unwritten");
+                continue;
+            }
+            let mut test = format!(
+                "String -> Length -> Remainder({length}) -> Eq({})",
+                size % length
+            );
+            for (at, set) in sets.iter().enumerate().filter(|(_, set)| set.len() == 1) {
+                test += &format!(
+                    " -> And(String -> ByteAt(String -> Length -> Difference({})) -> {name}Byte -> Eq({}))",
+                    size - 1 - at,
+                    set[0]
+                );
+            }
+            body = format!("{test} -> (\n* False {{ {body} }}\n* True {{ String -> {case} -> {name}Unwritten }}\n)");
+        }
+        let writer = &blocks.op.name;
+        Ok(Some(format!(
+            "{heads}{name}Built = String\n\n{name}Byte = Int\n\n{name}Place = Int\n\n\
+             (Option<Byte>) => {name}Byte {{ Option -> (\n* None {{ 0 }}\n* Some<Byte> {{ Byte }}\n) }}\n\n\
+             {}{name}Checked = {}\n\n\
+             {name}Built * String => {name}Checked {{ {name}Built -> {writer} -> String -> Eq(String) -> (\n* False {{ {} }}\n* True {{ {name}Built -> {name} -> {some} }}\n) }}\n\n\
+             {name}Unwritten = {}\n\n\
+             String => {name}Unwritten {{ {body} }}\n\n\
+             {head} {{ {input} -> String -> {name}Unwritten }}",
+            halves(name, length, &format!("`{{{name}At -> {}(String)}}`", block.1)),
+            op.output,
+            refused("\"no text is written this way\""),
+            op.output,
+        )))
+    }
+
+    // One block read back: the bytes that each place may hold, and the
+    // constructor that gives what was written there.
+    fn unwritten(
+        &self,
+        op: &Operation,
+        part: &str,
+        (shape, value): &(Vec<Shape>, Expr),
+        heads: &mut String,
+    ) -> Result<(Vec<Vec<u8>>, String), String> {
+        let head = &op.head;
+        let part = format!("{}{part}", op.name);
+        let parts = match value {
+            Expr::FormatLit { parts, .. } => parts.clone(),
+            Expr::StringLit { value, .. } => vec![FormatLitPart::Static(value.clone())],
+            value => vec![FormatLitPart::Interp(Box::new(value.clone()))],
+        };
+        let mut left = shape.iter();
+        let (mut sets, mut texts) = (Vec::new(), Vec::new());
+        for piece in parts {
+            let value = match piece {
+                FormatLitPart::Static(text) => {
+                    sets.extend(text.bytes().map(|b| vec![b]));
+                    continue;
+                }
+                FormatLitPart::Interp(value) => Term::new(&value)?,
+            };
+            let wrong = || format!("{head}: cannot read {{{value}}} back");
+            let Call(writer, args) = &value else {
+                return Err(wrong());
+            };
+            let [number, width] = &args[..] else {
+                return Err(wrong());
+            };
+            let width = match width {
+                Number(n) => *n,
+                Call(_, args) => match args[..] {
+                    [Number(n)] => n,
+                    _ => return Err(wrong()),
+                },
+                _ => return Err(wrong()),
+            };
+            let writer = self
+                .ops
+                .iter()
+                .find(|o| o.name == *writer && o.arity() == 2);
+            let writer = writer.ok_or_else(wrong)?;
+            let (_, reader) = self.reader(writer).ok_or_else(wrong)?;
+            let digits = self.digits(writer, reader)?;
+            // The bytes from the one that counts most, and nothing between.
+            let number = match number {
+                Call(to, of) if *to == writer.inputs[0] && of.len() == 1 => &of[0],
+                number => number,
+            };
+            let (start, mut terms) = linear(number).ok_or_else(wrong)?;
+            terms.sort_by_key(|t| std::cmp::Reverse(t.0));
+            let least = terms.last().map_or(0, |t| t.0);
+            let mut most = 0i64;
+            let mut text = String::new();
+            for (n, (times, hole)) in terms.iter().enumerate() {
+                let next = left.next().map(|s| spelt(std::slice::from_ref(s)));
+                let after = terms
+                    .get(n + 1)
+                    .map_or(Some(*times), |t| t.0.checked_mul(256));
+                if start != 0
+                    || least < 1
+                    || next != Some(format!("`{{{hole}}}`"))
+                    || after != Some(*times)
+                {
+                    return Err(wrong());
+                }
+                most = times
+                    .checked_mul(255)
+                    .and_then(|t| t.checked_add(most))
+                    .ok_or_else(wrong)?;
+                text += &format!(
+                    "{{{part}Number -> Quotient({times}) -> Remainder(256) -> Byte -> String}}"
+                );
+            }
+            let room = u32::try_from(width)
+                .ok()
+                .and_then(|w| digits.base.checked_pow(w));
+            if room.is_none_or(|room| most >= room) {
+                return Err(format!("{head}: {width} digits do not hold {{{value}}}"));
+            }
+            texts.push((sets.len(), width, reader, text));
+            let bytes = digits
+                .runs
+                .iter()
+                .flat_map(|(from, to, shift)| from + shift..=to + shift);
+            let mut set = bytes.map(|b| b as u8).collect::<Vec<_>>();
+            set.sort();
+            sets.extend((0..width).map(|_| set.clone()));
+        }
+        if left.next().is_some() {
+            return Err(format!("{head}: {} is not written in full", spelt(shape)));
+        }
+        let mut body = Vec::new();
+        for (n, (at, width, reader, text)) in texts.iter().enumerate() {
+            let one = format!("{part}Text{}", n + 1);
+            let text = text.replace(&format!("{part}Number"), &format!("{one}Number"));
+            *heads += &format!(
+                "{one} = String\n\n{one}Digits = {}\n\n{one}Number = Int\n\n{one}Digits => {one}Number {{ {one}Digits -> {} -> Sum(0) }}\n\n{one}Number => {one} {{ `{text}` }}\n\n",
+                reader.inputs[0], reader.name
+            );
+            body.push(format!(
+                "String -> Substring({0}At -> Sum({at}) -> From * {0}At -> Sum({1}) -> To) -> {one}Digits -> {one}Number -> {one}",
+                op.name,
+                *at as i64 + width - 1,
+                            ));
+        }
+        let body = body
+            .into_iter()
+            .reduce(|a, b| format!("{a} -> Joined({b})"));
+        *heads += &format!(
+            "{part} = String\n\n{}At * String => {part} {{ {} }}\n\n",
+            op.name,
+            body.map_or("\"\"".into(), |body| format!("`{{{body}}}`"))
+        );
+        Ok((sets, part))
     }
 
     // `Int -> Text -> Read = Int`: the text that is read back as a number,
@@ -1463,21 +1944,7 @@ String => {name}Start {{ {begin} }}
         let number = Name(input.clone());
         let text = Call(name.clone(), op.inputs.iter().cloned().map(Name).collect());
         let truth = Call("True".into(), vec![]);
-        let back = |(l, r): &(Term, Term)| {
-            let Call(read, args) = l else { return None };
-            let read = |o: &&Operation| {
-                let mut chain = std::iter::successors(Some(name), |ty| self.types.get(*ty));
-                o.name == *read && o.inputs.len() == 1 && chain.any(|ty| *ty == o.inputs[0])
-            };
-            let same = match r {
-                Call(some, all) if some == "Ok" || some == "Some" => all[..] == [number.clone()],
-                r => *r == number,
-            };
-            let reader = self.ops.iter().find(read);
-            reader.filter(|_| same && args[..] == [text.clone()])
-        };
-        let mut found = self.laws.iter().enumerate();
-        let Some((law, reader)) = found.find_map(|(i, l)| Some((i, back(l)?))) else {
+        let Some((law, reader)) = self.reader(op) else {
             return Ok(None);
         };
         used[law] = true;
@@ -1586,7 +2053,7 @@ String => {name}Start {{ {begin} }}
                 for (from, to, shift) in runs.iter().rev() {
                     let byte = match shift {
                         0 => format!("{digit}Worth -> Byte -> String"),
-                        n => format!("{digit}Worth -> Sum({n}) -> Byte -> String"),
+                        n => format!("{digit}Worth -> {} -> Byte -> String", moved(*n)),
                     };
                     body = match body.is_empty() {
                         true => byte,
@@ -1682,6 +2149,31 @@ String => {name}Start {{ {begin} }}
         Ok(Some(format!("{heads}{head} {{ {body} }}")))
     }
 
+    // The constructor that reads back what another writes, by the law that
+    // says so.
+    fn reader(&self, op: &Operation) -> Option<(usize, &Operation)> {
+        let value = Name(op.inputs[0].clone());
+        let text = Call(
+            op.name.clone(),
+            op.inputs.iter().cloned().map(Name).collect(),
+        );
+        let back = |(l, r): &(Term, Term)| {
+            let Call(read, args) = l else { return None };
+            let read = |o: &&Operation| {
+                let mut chain = std::iter::successors(Some(&op.name), |ty| self.types.get(*ty));
+                o.name == *read && o.inputs.len() == 1 && chain.any(|ty| *ty == o.inputs[0])
+            };
+            let same = match r {
+                Call(some, all) if some == "Ok" || some == "Some" => all[..] == [value.clone()],
+                r => *r == value,
+            };
+            let reader = self.ops.iter().find(read);
+            reader.filter(|_| same && args[..] == [text.clone()])
+        };
+        let mut found = self.laws.iter().enumerate();
+        found.find_map(|(i, l)| Some((i, back(l)?)))
+    }
+
     // Any number of digits: the last one is what is left of the number
     // divided by the base, and the others are written from the quotient.
     // Going by negative numbers reaches the least Int too.
@@ -1692,7 +2184,48 @@ String => {name}Start {{ {begin} }}
         width: Option<&String>,
         less: &str,
     ) -> Result<(String, String), String> {
-        let (name, head) = (&op.name, &op.head);
+        let name = &op.name;
+        let Digits { base, runs, empty } = self.digits(op, digits)?;
+        let mut last = String::new();
+        for (_, to, shift) in runs.iter().rev() {
+            let byte = format!(
+                "0 -> {} -> Difference({name}Negative -> Remainder({base})) -> Byte -> String",
+                moved(*shift)
+            );
+            last = match last.is_empty() {
+                true => byte,
+                false => format!("0 -> Difference({name}Negative -> Remainder({base})) -> Le({to}) -> (\n* False {{ {last} }}\n* True {{ {byte} }}\n)"),
+            };
+        }
+        let (more, mut test, none) = match empty {
+            true => (0, format!("{name}Negative -> Eq(0)"), "\"\"".to_string()),
+            false => (
+                1,
+                format!("{name}Negative -> Quotient({base}) -> Eq(0)"),
+                format!("{name}Negative -> {name}Last"),
+            ),
+        };
+        let (mut types, mut held, mut next, mut given) = Default::default();
+        if let Some(width) = width {
+            test += &format!(" -> And({name}Left -> Le({more}))");
+            types = format!("{name}Left = Int\n\n");
+            held = format!("{name}Left * ");
+            next = format!("({name}Left -> Difference(1) -> {name}Left)");
+            given = format!("({width}{less} -> {name}Left)");
+        }
+        Ok((
+            format!(
+                "{types}{name}Last = String\n\n{name}Negative = Int\n\n{name}Spelled = String\n\n\
+                 {name}Negative => {name}Last {{ {last} }}\n\n\
+                 {held}{name}Negative => {name}Spelled {{ {test} -> (\n* False {{ {name}Negative -> Quotient({base}) -> {name}Negative -> {name}Spelled{next} -> Joined({name}Negative -> {name}Last) }}\n* True {{ {none} }}\n) }}\n\n"
+            ),
+            given,
+        ))
+    }
+
+    // How a text is read digit by digit.
+    fn digits(&self, op: &Operation, digits: &Operation) -> Result<Digits, String> {
+        let head = &op.head;
         let rows = self.rows(digits)?;
         let wrong = || format!("{head}: {} is not read digit by digit", digits.inputs[0]);
         let (digit, value) = self.last(digits, &rows).ok_or_else(wrong)?;
@@ -1734,40 +2267,11 @@ String => {name}Start {{ {begin} }}
             }
         }
         let empty = none.ok_or_else(wrong)?;
-        let mut last = String::new();
-        for (_, to, shift) in runs.iter().rev() {
-            let byte = format!(
-                "{shift} -> Difference({name}Negative -> Remainder({base})) -> Byte -> String"
-            );
-            last = match last.is_empty() {
-                true => byte,
-                false => format!("0 -> Difference({name}Negative -> Remainder({base})) -> Le({to}) -> (\n* False {{ {last} }}\n* True {{ {byte} }}\n)"),
-            };
-        }
-        let (more, mut test, none) = match empty {
-            true => (0, format!("{name}Negative -> Eq(0)"), "\"\"".to_string()),
-            false => (
-                1,
-                format!("{name}Negative -> Quotient({base}) -> Eq(0)"),
-                format!("{name}Negative -> {name}Last"),
-            ),
-        };
-        let (mut types, mut held, mut next, mut given) = Default::default();
-        if let Some(width) = width {
-            test += &format!(" -> And({name}Left -> Le({more}))");
-            types = format!("{name}Left = Int\n\n");
-            held = format!("{name}Left * ");
-            next = format!("({name}Left -> Difference(1) -> {name}Left)");
-            given = format!("({width}{less} -> {name}Left)");
-        }
-        Ok((
-            format!(
-                "{types}{name}Last = String\n\n{name}Negative = Int\n\n{name}Spelled = String\n\n\
-                 {name}Negative => {name}Last {{ {last} }}\n\n\
-                 {held}{name}Negative => {name}Spelled {{ {test} -> (\n* False {{ {name}Negative -> Quotient({base}) -> {name}Negative -> {name}Spelled{next} -> Joined({name}Negative -> {name}Last) }}\n* True {{ {none} }}\n) }}\n\n"
-            ),
-            given,
-        ))
+        Ok(Digits {
+            base: *base,
+            runs,
+            empty,
+        })
     }
 
     // What the bytes of a hole are worth: runs of values that follow each
@@ -1779,7 +2283,7 @@ String => {name}Start {{ {begin} }}
             _ => return None,
         };
         let bytes = |ty: &str| {
-            let all = self.bytes(self.ops.iter().find(|o| o.name == ty)?)?;
+            let all = self.bytes(ty)?;
             let (from, to) = (i64::from(*all.first()?), i64::from(*all.last()?));
             (all.len() as i64 == to - from + 1).then_some((from, to))
         };
@@ -1791,8 +2295,14 @@ String => {name}Start {{ {begin} }}
         let rows = self.rows(self.ops.iter().find(reads)?).ok()?;
         let mut all = Vec::new();
         for (shape, value) in rows {
-            let ([Shape::Hole(digit, None)], (start, terms)) = (&shape[..], linear(&value)?) else {
-                return None;
+            let (digit, (start, terms)) = match (&shape[..], linear(&value)?) {
+                ([Shape::Hole(digit, None)], value) => (digit, value),
+                // A digit of its own.
+                ([Shape::Byte(b)], (n, terms)) if terms.is_empty() => {
+                    all.push((n, n, i64::from(*b) - n));
+                    continue;
+                }
+                _ => return None,
             };
             if terms != [(1, Name(digit.clone()))] {
                 return None;
@@ -1851,30 +2361,39 @@ String => {name}Start {{ {begin} }}
             if let Some(text) = shape(l, &op.name) {
                 let value = op.wrapped().map_or(Some(r), |some| argument(r, some));
                 if let Some(value) = value {
-                    out.push((pieces(text, &op.head)?, Term::new(value)?));
+                    // The name of what is given says nothing more.
+                    let value = match Term::new(value)? {
+                        Call(to, mut of)
+                            if to == op.name && matches!(of[..], [Call(..) | Number(_)]) =>
+                        {
+                            of.remove(0)
+                        }
+                        value => value,
+                    };
+                    out.push((pieces(text, &op.head)?, value));
                 }
             }
         }
         Ok(out)
     }
 
-    // The bytes that pass every test of a type.
-    fn bytes(&self, op: &Operation) -> Option<Vec<u8>> {
-        let about = |t: &Term| *t == Name(op.name.clone());
-        let mut tests = Vec::new();
-        for (l, r) in &self.laws {
-            match (l, r) {
-                (Call(test, args), Call(said, none)) if none.is_empty() => match &args[..] {
-                    [x, Number(n)] if about(x) => tests.push((&test[..], *n, said == "True")),
-                    _ => {}
-                },
-                _ => {}
-            }
+    // The name of what reads a text of a type, which is of this file even
+    // if the type is not.
+    fn read(&self, ty: &str) -> String {
+        match self.bounds.contains_key(ty) {
+            true => format!("{}{ty}Read", self.ops[0].name),
+            false => format!("{ty}Read"),
         }
+    }
+
+    // The bytes that pass every test of a type.
+    fn bytes(&self, ty: &str) -> Option<Vec<u8>> {
+        let mut tests = self.bounds.get(ty).cloned().unwrap_or_default();
+        tests.extend(self.laws.iter().filter_map(|(l, r)| bound(l, r, ty)));
         let passes = |b: &u8| {
             tests.iter().all(|(test, n, said)| {
                 let b = i64::from(*b);
-                let holds = match *test {
+                let holds = match &test[..] {
                     "Eq" => b == *n,
                     "Ge" => b >= *n,
                     "Gt" => b > *n,
@@ -2699,18 +3218,29 @@ fn one(image: &Term, entry: &Term) -> Option<String> {
 }
 
 /// What each type of a file without parameters stands for.
-pub fn types_of(source: &str) -> Vec<(String, String)> {
+pub fn types_of(source: &str) -> Vec<(String, Known)> {
     let tokens = Scanner::new(source).scan_tokens();
     let module = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
-    let items = module.into_iter().flat_map(|m| m.items);
-    items
-        .filter_map(|item| match item {
-            Item::TypeDef(def) if def.generic_params.is_empty() => {
-                Some((def.name.name, emit_type_expr(&def.body)))
-            }
-            _ => None,
-        })
-        .collect()
+    let items = module.map_or(vec![], |m| m.items);
+    let laws = items.iter().filter_map(|item| match item {
+        Item::Function(f) => {
+            let (l, r) = f.sides()?;
+            Some((Term::new(l).ok()?, Term::new(r).ok()?))
+        }
+        _ => None,
+    });
+    let laws = laws.collect::<Vec<_>>();
+    let known = |name: &str, body: &TypeExpr| Known {
+        body: emit_type_expr(body),
+        bounds: laws.iter().filter_map(|(l, r)| bound(l, r, name)).collect(),
+    };
+    let types = items.iter().filter_map(|item| match item {
+        Item::TypeDef(def) if def.generic_params.is_empty() => {
+            Some((def.name.name.clone(), known(&def.name.name, &def.body)))
+        }
+        _ => None,
+    });
+    types.collect()
 }
 
 fn emit(e: &Expr) -> String {
@@ -2886,6 +3416,81 @@ fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
 
 /// The shapes of the texts of each type, the bytes of others, and what is
 /// kept of a text to make a list.
+// The base of a number, the values of its digits with how far the bytes are
+// from them, and whether no digit at all is 0.
+struct Digits {
+    base: i64,
+    runs: Vec<(i64, i64, i64)>,
+    empty: bool,
+}
+
+// A negative number has no literal.
+fn moved(by: i64) -> String {
+    match by {
+        0.. => format!("Sum({by})"),
+        by => format!("Difference({})", -by),
+    }
+}
+
+// Whether the byte at a place may be there, and what may: a place of the
+// end counts from 1, and the others are in a block.
+fn placed(name: &str, ty: &str, block: &[Vec<u8>], end: &[Vec<u8>]) -> (String, String) {
+    let same = block.iter().all(|set| *set == block[0]);
+    let mut all = Vec::new();
+    for (n, set) in end.iter().enumerate() {
+        all.push((format!("{name}Place -> Eq({})", n + 1), set));
+    }
+    for (n, set) in block.iter().enumerate().skip(1).filter(|_| !same) {
+        let test = format!(
+            "{name}At -> Difference(1) -> Remainder({}) -> Eq({n})",
+            block.len()
+        );
+        all.push((test, set));
+    }
+    let right = |set: &[u8]| {
+        let runs = synthesis::runs(set)
+            .into_iter()
+            .map(|(from, to)| match from == to {
+                true => format!("{name}Byte -> Eq({from})"),
+                false => format!("{name}Byte -> Ge({from}) -> And({name}Byte -> Le({to}))"),
+            });
+        let test = runs.reduce(|a, b| format!("{a} -> Or({b})"));
+        format!("{} -> {ty}", test.expect("a byte"))
+    };
+    let wanted = |set: &[u8]| format!("`{}`", synthesis::wanted(set));
+    let mut out = (right(&block[0]), wanted(&block[0]));
+    for (test, set) in all.into_iter().rev() {
+        let either =
+            |a: &str, b: &str| format!("{test} -> (\n* False {{ {a} }}\n* True {{ {b} }}\n)");
+        out = (either(&out.0, &right(set)), either(&out.1, &wanted(set)));
+    }
+    out
+}
+
+// The blocks of a text from one to another: both halves of them, down to
+// one block.
+fn halves(name: &str, length: usize, block: &str) -> String {
+    format!(
+        "{name}At = Int\n\n{name}From = Int\n\n{name}Span = String\n\n{name}Step = String\n\n{name}To = Int\n\n\
+         {name}At * String => {name}Step {{ {block} }}\n\n\
+         {name}From * String * {name}To => {name}Span {{ {name}To -> Lt({name}From) -> (\n* False {{ {name}From -> Eq({name}To) -> (\n\
+         * False {{ {name}From -> {name}Span(String * {name}From -> Sum({name}To) -> Quotient(2) -> {name}To) -> Joined({name}From -> Sum({name}To) -> Quotient(2) -> Sum(1) -> {name}From -> {name}Span(String * {name}To)) }}\n\
+         * True {{ {name}From -> Difference(1) -> Product({length}) -> Sum(1) -> {name}At -> {name}Step(String) }}\n) }}\n* True {{ \"\" }}\n) }}\n\n"
+    )
+}
+
+// All the blocks of a text.
+fn spans(name: &str, count: &str) -> String {
+    format!("1 -> {name}From -> {name}Span(String * String -> Length -> {count} -> {name}To)")
+}
+
+// What a text gives block by block, and at its end.
+struct Blocks<'a> {
+    op: &'a Operation,
+    block: (Vec<Shape>, Expr),
+    ends: Vec<(Vec<Shape>, Expr)>,
+}
+
 struct Shapes<'a> {
     laws: &'a Laws,
     texts: BTreeMap<String, Vec<Vec<Shape>>>,

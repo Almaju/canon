@@ -436,8 +436,13 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
             continue;
         }
         let file = crate::loader::file_id_of(path);
-        let found = crate::laws::expand_in(&source, file, &crate::loader::prelude_type)
-            .map_err(|e| (path.clone(), e))?;
+        // A type of another folder is found by its file.
+        let near = |name: &str| {
+            let file = format!("{}.can", crate::loader::kebab_case(name));
+            let other = paths.iter().find(|p| p.ends_with(&file));
+            crate::loader::type_near(path, name).or_else(|| crate::loader::type_near(other?, name))
+        };
+        let found = crate::laws::expand_in(&source, file, &near).map_err(|e| (path.clone(), e))?;
         if let Some(found) = found {
             laws.insert(module_path(root, path), laws_of(&source));
             generated.insert(path.clone(), found);

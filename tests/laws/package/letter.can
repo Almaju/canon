@@ -1,0 +1,6 @@
+Letter = Byte
+
+Int => Option<Letter>
+
+Letter -> Ge(97) = True()
+Letter -> Le(102) = True()

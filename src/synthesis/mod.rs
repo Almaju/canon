@@ -130,3 +130,13 @@ fn module(source: &str) -> Result<String, String> {
     code[1..].sort();
     Ok(code.concat())
 }
+
+/// Bytes as runs that follow each other.
+pub fn runs(set: &[u8]) -> Vec<(u8, u8)> {
+    grammar::runs(&set.iter().copied().collect())
+}
+
+/// Bytes as a message names them, inside a format string.
+pub fn wanted(set: &[u8]) -> String {
+    grammar::wanted(&[set.iter().copied().collect()], false)
+}

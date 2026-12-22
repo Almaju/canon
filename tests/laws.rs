@@ -241,7 +241,7 @@ fn a_program_uses_a_file_of_laws() {
 }
 
 // A dependency without one body: a set, a bounded number, a text made
-// byte by byte, two readers found from their writers, and two that say what
+// byte by byte, one block by block, two readers found from their writers, and two that say what
 // they expected.
 #[test]
 fn a_package_is_written_in_laws() {
@@ -264,9 +264,34 @@ fn a_package_is_written_in_laws() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n", "")
+            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
         );
     }
+}
+
+// A hole names a type of another package, which says its bytes there.
+#[test]
+fn a_law_speaks_of_an_imported_type() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_imported/src");
+    let package = src.join("dye@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(
+        package.join("letter.can"),
+        include_str!("laws/package/letter.can"),
+    )
+    .unwrap();
+    std::fs::write(src.join("hue.can"), "Letter <- dye\n\nHue = String\n\nString => Option<Hue>\n\nHue(`#{Letter}`) = Some(`#{Letter}`)\n").unwrap();
+    std::fs::write(src.join("main.can"), "Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> Print(Stdout)\n    Hue(\"#g\") -> Shown -> Print(Stdout)\n    Ok()\n}\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(src.parent().unwrap())
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("#b\nnone\n", "")
+    );
 }
 
 // Laws that do not say one thing are refused, never guessed at.
@@ -281,6 +306,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let heading = include_str!("laws/package/heading.can");
     let columns = include_str!("laws/package/columns.can");
     let octal = include_str!("laws/package/octal.can");
+    let pairs = include_str!("laws/package/pairs.can");
     let root = include_str!("laws/package/root.can");
     let shade = include_str!("laws/package/shade.can");
     let version = include_str!("laws/package/version.can");
@@ -346,12 +372,19 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("a gap", shade.replace("Product(16)", "Product(15)"), "Hex.1 counts 15 times"),
         ("no text", shade.replace("Le(271)", "Le(272)"), "no text is read as 272"),
         ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
+        // A text written block by block.
+        ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
+        ("two blocks", pairs.replace("}.`", "}`").replace("{Byte.1}{Byte.2}{String}", "{Byte}{String}"), "two laws speak of `{Byte}`"),
+        ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
+        ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
+        ("half a byte", pairs.replace("Product(256)", "Product(128)"), "cannot read"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_refused");
         std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("letter.can"), include_str!("laws/package/letter.can")).unwrap();
         let path = dir.join("main.can");
         std::fs::write(&path, format!("{laws}\n")).unwrap();
         let loaded = canon::loader::load_module(&path).unwrap();

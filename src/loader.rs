@@ -2367,14 +2367,24 @@ pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
     })
 }
 
-/// What a type of the prelude stands for.
-pub(crate) fn prelude_type(name: &str) -> Option<String> {
-    bundled_wrapper_items().iter().find_map(|item| match item {
-        Item::TypeDef(def) if def.name.name == name && def.generic_params.is_empty() => {
-            Some(crate::formatter::emit_type_expr(&def.body))
-        }
-        _ => None,
-    })
+/// A type as a file of laws sees it: one of its folder, or of the prelude.
+pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
+    static PRELUDE: OnceLock<HashMap<String, crate::laws::Known>> = OnceLock::new();
+    let near = path.with_file_name(format!("{}.can", kebab_case(name)));
+    let near = std::fs::read_to_string(near).unwrap_or_default();
+    let mut near = crate::laws::types_of(&near).into_iter();
+    near.find(|(n, _)| n == name)
+        .map(|(_, known)| known)
+        .or_else(|| {
+            let prelude = PRELUDE.get_or_init(|| {
+                let files = bundled_package("canon").into_iter().flat_map(|p| p.files);
+                let files = files.filter(|f| !f.path.contains('@'));
+                files
+                    .flat_map(|f| crate::laws::types_of(f.equations.unwrap_or(f.source)))
+                    .collect()
+            });
+            prelude.get(name).cloned()
+        })
 }
 
 /// Bundled files declaring `name`, wrapper tier first. Tooling helper
@@ -3021,7 +3031,24 @@ impl LoadCtx {
     /// A file with the bodies its laws ask for, a text of its own that
     /// spans can point into. Without them when no body follows.
     fn with_bodies(&mut self, source: &str, file: u32) -> (String, u32) {
-        let found = match crate::laws::expand_in(source, file, &prelude_type) {
+        let path = crate::error::file_path(file).unwrap_or_default();
+        let tokens = Scanner::new(source).scan_tokens();
+        let written = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
+        let imports = written.map_or(vec![], |m| m.imports);
+        let ctx = std::cell::RefCell::new(&mut *self);
+        let near = |name: &str| {
+            let Some(import) = imports.iter().find(|i| i.name.name == name) else {
+                return type_near(Path::new(&path), name);
+            };
+            let mut ctx = ctx.borrow_mut();
+            let home = ctx.home_of(&Found::Local(PathBuf::from(&path)));
+            let found = ctx.module_declarers(name, &import.path, &home).ok()?;
+            found.iter().find_map(|f| match f {
+                Found::Local(path) => type_near(path, name),
+                Found::Bundled(..) => None,
+            })
+        };
+        let found = match crate::laws::expand_in(source, file, &near) {
             Ok(None) => return (source.to_string(), file),
             Ok(Some(found)) => found,
             Err(error) => {
@@ -3029,7 +3056,6 @@ impl LoadCtx {
                 source.to_string()
             }
         };
-        let path = crate::error::file_path(file).unwrap_or_default();
         let text = crate::error::file_id(&format!("{path} (found)"));
         self.texts.insert(text, found.clone());
         (found, text)

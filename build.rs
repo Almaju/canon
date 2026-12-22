@@ -89,7 +89,7 @@ fn main() {
         code.push_str("        files: &[\n");
         // The bindings speak of the host: only what is written by hand.
         let written = pkg.files.iter().filter(|f| !f.rel_path.contains('@'));
-        let types: BTreeMap<String, String> = written
+        let types: BTreeMap<String, laws::Known> = written
             .flat_map(|f| {
                 laws::types_of(&fs::read_to_string(&f.abs_path).expect("read a bundled file"))
             })

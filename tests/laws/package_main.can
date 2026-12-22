@@ -1,13 +1,20 @@
-Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Octet * Offset * Percent * Root * Shade * ShadeCode * Shift * Size * Slug * Tags * Version <- slug
+Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Octet * Offset * PairText * Pairs * PairsFailure * PairsWritten * Percent * Root * Shade * ShadeCode * Shift * Size * Slug * Tags * Version <- slug
 
 Measured = String
 
-Shown = String
+PairsShown = String
 
 (Result<Extent, Malformed>) => Measured {
     Result -> (
         * Err<Malformed> { Malformed.String }
         * Ok<Extent> { Extent -> String }
+    )
+}
+
+Pairs => PairsShown {
+    Pairs -> PairText -> (
+        * Err<PairsFailure> { PairsFailure }
+        * Ok<PairText> { PairText }
     )
 }
 
@@ -31,6 +38,8 @@ Shown = String
         * Ok<Cells> { Cells -> Length -> String }
     )
 }
+
+Shown = String
 
 (Option<Version>) => Shown {
     Option -> (
@@ -173,6 +182,22 @@ Stdout => Run {
         -> Print(Stdout)
     Shade(271)
         -> ShadeCode
+        -> Print(Stdout)
+    PairsWritten("abc") -> Print(Stdout)
+    Pairs("6162.")
+        -> PairsShown
+        -> Print(Stdout)
+    Pairs("616263.")
+        -> PairsShown
+        -> Print(Stdout)
+    Pairs("6A.")
+        -> PairsShown
+        -> Print(Stdout)
+    Pairs("6A6.")
+        -> PairsShown
+        -> Print(Stdout)
+    Pairs("6A6g")
+        -> PairsShown
         -> Print(Stdout)
     Ok()
 }
