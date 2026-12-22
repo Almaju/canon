@@ -1,6 +1,15 @@
 Attempted = Compiled
 
 Arrow * Catalog * Gathered * Items * Shelf => Attempted {
+    Arrow -> Instruction -> (
+        * None { Arrow -> Bodied(Catalog * Gathered * Items * Shelf) -> Compiled }
+        * Some<Code> { List(0) -> Code -> Lowered(List() -> Locals * Arrow.Type.Named) -> Compiled }
+    )
+}
+
+Bodied = Compiled
+
+Arrow * Catalog * Gathered * Items * Shelf => Bodied {
     Arrow.Body
         -> Tailed
         -> Body

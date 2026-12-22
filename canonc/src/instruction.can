@@ -1,0 +1,91 @@
+Dialled = Code
+
+Instruction = Option<Code>
+
+Operands = Code
+
+Found * Parked * Scope * Type => Dialled {
+    Found.Arrow -> Instruction -> (
+        * None {
+            Parked.Bindings
+                -> Fetched(
+                    Scope.Catalog
+                    * Found.Arrow.Inputs
+                    * Gathered(1)
+                    * Scope.Items
+                    * Scope.Params
+                        -> Sum(Parked.Locals -> Length)
+                        -> Spare
+                )
+                -> Joined(Type -> Opcode(Found * Scope))
+                -> Joined(Found.Index -> Leb)
+        }
+        * Some<Code> { Parked.Bindings -> Operands(Scope.Catalog * Scope.Items) -> Joined(Code) }
+    )
+}
+
+Arrow => Instruction {
+    Arrow -> Fragment -> (
+        * "f64.abs" { List(153) -> Some }
+        * "f64.add" { List(160) -> Some }
+        * "f64.ceil" { List(155) -> Some }
+        * "f64.convert_i64_s" { List(185) -> Some }
+        * "f64.div" { List(163) -> Some }
+        * "f64.eq" { List(97) -> Some }
+        * "f64.floor" { List(156) -> Some }
+        * "f64.ge" { List(102) -> Some }
+        * "f64.gt" { List(100) -> Some }
+        * "f64.le" { List(101) -> Some }
+        * "f64.lt" { List(99) -> Some }
+        * "f64.max" { List(165) -> Some }
+        * "f64.min" { List(164) -> Some }
+        * "f64.mul" { List(162) -> Some }
+        * "f64.ne" { List(98) -> Some }
+        * "f64.sqrt" { List(159) -> Some }
+        * "f64.sub" { List(161) -> Some }
+        * "i32.and" { List(113) -> Some }
+        * "i32.eq" { List(70) -> Some }
+        * "i32.eqz" { List(69) -> Some }
+        * "i32.or" { List(114) -> Some }
+        * "i64.add" { List(124) -> Some }
+        * "i64.and" { List(131) -> Some }
+        * "i64.clz" { List(121) -> Some }
+        * "i64.div_s" { List(127) -> Some }
+        * "i64.div_u" { List(128) -> Some }
+        * "i64.eq" { List(81) -> Some }
+        * "i64.ge_s" { List(89) -> Some }
+        * "i64.ge_u" { List(90) -> Some }
+        * "i64.gt_s" { List(85) -> Some }
+        * "i64.gt_u" { List(86) -> Some }
+        * "i64.le_s" { List(87) -> Some }
+        * "i64.le_u" { List(88) -> Some }
+        * "i64.lt_s" { List(83) -> Some }
+        * "i64.lt_u" { List(84) -> Some }
+        * "i64.mul" { List(126) -> Some }
+        * "i64.ne" { List(82) -> Some }
+        * "i64.or" { List(132) -> Some }
+        * "i64.popcnt" { List(123) -> Some }
+        * "i64.rem_s" { List(129) -> Some }
+        * "i64.rem_u" { List(130) -> Some }
+        * "i64.rotl" { List(137) -> Some }
+        * "i64.shl" { List(134) -> Some }
+        * "i64.shr_s" { List(135) -> Some }
+        * "i64.shr_u" { List(136) -> Some }
+        * "i64.sub" { List(125) -> Some }
+        * "i64.trunc_f64_s" { List(176) -> Some }
+        * "i64.xor" { List(133) -> Some }
+        * String { None() }
+    )
+}
+
+Bindings * Catalog * Items => Operands {
+    Bindings
+        -> Folded(
+            List() -> Operands
+            * (Binding * Operands) => Operands {
+                Operands
+                    -> Joined(Binding -> Fetched(Catalog * Items))
+                    -> Operands
+            }
+        )
+}

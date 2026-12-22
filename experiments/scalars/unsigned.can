@@ -1,0 +1,21 @@
+Answer = String
+
+Root = Float
+
+Unsigned = Int
+
+UnsignedQuotient = Unsigned
+
+Float => Root { "f64.sqrt" }
+
+Unsigned * UnsignedQuotient => Unsigned { "i64.div_u" }
+
+Unsigned^2 => Lt { "i64.lt_u" }
+
+Shown = String
+
+Bool => Shown { Bool -> ( * False { "non" } * True { "oui" } ) }
+
+Unit => Answer {
+    `max<1 : {Unsigned(0 -> Difference(1)) -> Lt(Unsigned(1)) -> Shown}, -1<1 : {0 -> Difference(1) -> Lt(1) -> Shown}, max/2 : {Unsigned(0 -> Difference(1)) -> UnsignedQuotient(2) -> Int}, racine de 2.0 x 1000 : {2.0 -> Root -> Float -> Product(1000.0) -> Int}` -> Answer
+}

@@ -7,9 +7,11 @@ Pos = Int
 Int * Pos * String => Result<Digits, MalformedInt> {
     Observe None + Some<Byte> = String -> ByteAt(Pos)
     Observe False + True = Byte -> IsIntDigit
-    None _ = Int -> Ok
-    Some<Byte> False = MalformedInt("invalid integer") -> Err
-    Some<Byte> True = Int -> Product(10) -> Sum(Byte -> Difference(48)) -> Digits(Pos -> Sum(1)
+    Observe False + True = Int -> Gt(922337203685477580) -> Or(Int -> Eq(922337203685477580) -> And(Byte -> Gt(55)))
+    None _ _ = Int -> Ok
+    Some<Byte> False _ = MalformedInt("invalid integer") -> Err
+    Some<Byte> True True = MalformedInt("a number too large for Int") -> Err
+    Some<Byte> True False = Int -> Product(10) -> Sum(Byte -> Difference(48)) -> Digits(Pos -> Sum(1)
         -> Pos * String)
 }
 

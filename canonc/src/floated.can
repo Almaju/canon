@@ -41,9 +41,9 @@ Numeral * Places => Floated {
         -> Gt(1)
         -> And(Numeral -> Substring(Numeral -> Length -> From * Numeral -> Length -> To) -> Eq("0")) -> (
         * False {
-            Numeral -> Magnitude(Place(1) * Running(0)) -> (
-                * None { List() -> Floated }
-                * Some<Int> { Int -> Mantissa -> Floated(Places) }
+            Numeral -> Int -> (
+                * Err<MalformedInt> { List() -> Floated }
+                * Ok<Int> { Int -> Mantissa -> Floated(Places) }
             )
         }
         * True {

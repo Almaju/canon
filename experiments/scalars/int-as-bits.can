@@ -1,0 +1,206 @@
+
+Answer = Int
+
+Carry = Bool
+
+W1 = Bool
+
+Rounds = Int
+
+Acc = W64
+
+D1 = Carry * W1
+
+W2 = W1^2
+
+D2 = Carry * W2
+
+W4 = W2^2
+
+L2 = D1
+
+F2 = W1
+
+S2 = W1
+
+H2 = D1
+
+I2 = Int
+
+D4 = Carry * W4
+
+W8 = W4^2
+
+L4 = D2
+
+F4 = W2
+
+S4 = W2
+
+H4 = D2
+
+I4 = Int
+
+D8 = Carry * W8
+
+W16 = W8^2
+
+L8 = D4
+
+F8 = W4
+
+S8 = W4
+
+H8 = D4
+
+I8 = Int
+
+D16 = Carry * W16
+
+W32 = W16^2
+
+L16 = D8
+
+F16 = W8
+
+S16 = W8
+
+H16 = D8
+
+I16 = Int
+
+D32 = Carry * W32
+
+W64 = W32^2
+
+L32 = D16
+
+F32 = W16
+
+S32 = W16
+
+H32 = D16
+
+I32 = Int
+
+D64 = Carry * W64
+
+W128 = W64^2
+
+L64 = D32
+
+F64 = W32
+
+S64 = W32
+
+H64 = D32
+
+I64 = Int
+
+I1 = Int
+
+Next = D64
+
+Total = Int
+
+Step = W64
+
+Two = W128
+
+Carry * W4 => D2 { W2(W4.1 -> F2 * W4.2 -> F2) -> D1(Carry) -> L2 -> D2(W4) }
+
+W2 => F2 { W2.1 }
+
+W2 => S2 { W2.2 }
+
+L2 * W4 => D2 { W2(W4.1 -> S2 -> W1 * W4.2 -> S2 -> W1) -> D1(L2.D1.Carry) -> H2 -> D2(L2) }
+
+H2 * L2 => D2 { H2.D1.Carry -> D2(W2(L2.D1.W1 * H2.D1.W1)) }
+
+Int => W2 { W2(Int -> W1 * Int -> ShiftedRight(1) -> W1) }
+
+W2 => I2 { W2.2 -> I1 -> Int -> ShiftedLeft(1) -> Sum(W2.1 -> I1 -> Int) -> I2 }
+
+Carry * W8 => D4 { W4(W8.1 -> F4 * W8.2 -> F4) -> D2(Carry) -> L4 -> D4(W8) }
+
+W4 => F4 { W4.1 }
+
+W4 => S4 { W4.2 }
+
+L4 * W8 => D4 { W4(W8.1 -> S4 -> W2 * W8.2 -> S4 -> W2) -> D2(L4.D2.Carry) -> H4 -> D4(L4) }
+
+H4 * L4 => D4 { H4.D2.Carry -> D4(W4(L4.D2.W2 * H4.D2.W2)) }
+
+Int => W4 { W4(Int -> W2 * Int -> ShiftedRight(2) -> W2) }
+
+W4 => I4 { W4.2 -> I2 -> Int -> ShiftedLeft(2) -> Sum(W4.1 -> I2 -> Int) -> I4 }
+
+Carry * W16 => D8 { W8(W16.1 -> F8 * W16.2 -> F8) -> D4(Carry) -> L8 -> D8(W16) }
+
+W8 => F8 { W8.1 }
+
+W8 => S8 { W8.2 }
+
+L8 * W16 => D8 { W8(W16.1 -> S8 -> W4 * W16.2 -> S8 -> W4) -> D4(L8.D4.Carry) -> H8 -> D8(L8) }
+
+H8 * L8 => D8 { H8.D4.Carry -> D8(W8(L8.D4.W4 * H8.D4.W4)) }
+
+Int => W8 { W8(Int -> W4 * Int -> ShiftedRight(4) -> W4) }
+
+W8 => I8 { W8.2 -> I4 -> Int -> ShiftedLeft(4) -> Sum(W8.1 -> I4 -> Int) -> I8 }
+
+Carry * W32 => D16 { W16(W32.1 -> F16 * W32.2 -> F16) -> D8(Carry) -> L16 -> D16(W32) }
+
+W16 => F16 { W16.1 }
+
+W16 => S16 { W16.2 }
+
+L16 * W32 => D16 { W16(W32.1 -> S16 -> W8 * W32.2 -> S16 -> W8) -> D8(L16.D8.Carry) -> H16 -> D16(L16) }
+
+H16 * L16 => D16 { H16.D8.Carry -> D16(W16(L16.D8.W8 * H16.D8.W8)) }
+
+Int => W16 { W16(Int -> W8 * Int -> ShiftedRight(8) -> W8) }
+
+W16 => I16 { W16.2 -> I8 -> Int -> ShiftedLeft(8) -> Sum(W16.1 -> I8 -> Int) -> I16 }
+
+Carry * W64 => D32 { W32(W64.1 -> F32 * W64.2 -> F32) -> D16(Carry) -> L32 -> D32(W64) }
+
+W32 => F32 { W32.1 }
+
+W32 => S32 { W32.2 }
+
+L32 * W64 => D32 { W32(W64.1 -> S32 -> W16 * W64.2 -> S32 -> W16) -> D16(L32.D16.Carry) -> H32 -> D32(L32) }
+
+H32 * L32 => D32 { H32.D16.Carry -> D32(W32(L32.D16.W16 * H32.D16.W16)) }
+
+Int => W32 { W32(Int -> W16 * Int -> ShiftedRight(16) -> W16) }
+
+W32 => I32 { W32.2 -> I16 -> Int -> ShiftedLeft(16) -> Sum(W32.1 -> I16 -> Int) -> I32 }
+
+Carry * W128 => D64 { W64(W128.1 -> F64 * W128.2 -> F64) -> D32(Carry) -> L64 -> D64(W128) }
+
+W64 => F64 { W64.1 }
+
+W64 => S64 { W64.2 }
+
+L64 * W128 => D64 { W64(W128.1 -> S64 -> W32 * W128.2 -> S64 -> W32) -> D32(L64.D32.Carry) -> H64 -> D64(L64) }
+
+H64 * L64 => D64 { H64.D32.Carry -> D64(W64(L64.D32.W32 * H64.D32.W32)) }
+
+Int => W64 { W64(Int -> W32 * Int -> ShiftedRight(32) -> W32) }
+
+W64 => I64 { W64.2 -> I32 -> Int -> ShiftedLeft(32) -> Sum(W64.1 -> I32 -> Int) -> I64 }
+
+Carry * W2 => D1 { Carry -> Eq(W2.1 -> Eq(W2.2)) -> W1 -> D1(Carry -> And(W2.1 -> Or(W2.2)) -> Or(W2.1 -> And(W2.2)) -> Carry) }
+
+Int => W1 { Int -> BitAnd(1) -> Eq(0) -> Not -> W1 }
+
+W1 => I1 { W1 -> ( * False { 0 } * True { 1 } ) }
+
+Acc * Rounds * Step => Total { Rounds -> Eq(0) -> ( * False { Acc.W64 -> Two(Step.W64) -> W128 -> D64(Carry(False())) -> Next -> Total(Rounds * Step) } * True { Acc.W64 -> I64 -> Int -> Total } ) }
+
+Next * Rounds * Step => Total { Next.D64.W64 -> Acc -> Total(Rounds -> Difference(1) -> Rounds * Step) }
+
+W64^2 => Two { W128(W64.1 * W64.2) -> Two }
+
+Unit => Answer { 1000 -> W64 -> Acc -> Total(Rounds(20000) * 7 -> W64 -> Step) -> Int -> Answer }

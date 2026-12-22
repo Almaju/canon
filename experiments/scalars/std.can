@@ -1,0 +1,70 @@
+And = Bool
+
+BitAnd = Int
+
+BitOr = Int
+
+BitXor = Int
+
+Eq = Bool
+
+Ge = Bool
+
+Gt = Bool
+
+Le = Bool
+
+Lt = Bool
+
+Ne = Bool
+
+Not = Bool
+
+Or = Bool
+
+ShiftedLeft = Int
+
+ShiftedRight = Int
+
+Sum<T> = T
+
+Difference<T> = T
+
+Product<T> = T
+
+Quotient<T> = T
+
+Remainder<T> = T
+
+Bool^2 => And { "i32.and" }
+Bool^2 => Eq { "i32.eq" }
+Bool => Not { "i32.eqz" }
+Bool^2 => Or { "i32.or" }
+Float^2 => Difference<Float> { "f64.sub" }
+Int^2 => Difference<Int> { "i64.sub" }
+Float^2 => Product<Float> { "f64.mul" }
+Float^2 => Quotient<Float> { "f64.div" }
+Float^2 => Sum<Float> { "f64.add" }
+Int^2 => Product<Int> { "i64.mul" }
+Int^2 => Quotient<Int> { "i64.div_s" }
+Int^2 => Remainder<Int> { "i64.rem_s" }
+Int^2 => Sum<Int> { "i64.add" }
+Int^2 => BitAnd { "i64.and" }
+Int^2 => BitOr { "i64.or" }
+Int^2 => BitXor { "i64.xor" }
+Int^2 => ShiftedLeft { "i64.shl" }
+Int^2 => ShiftedRight { "i64.shr_s" }
+Float => Int { "i64.trunc_f64_s" }
+Int => Float { "f64.convert_i64_s" }
+Float^2 => Eq { "f64.eq" }
+Float^2 => Ge { "f64.ge" }
+Float^2 => Gt { "f64.gt" }
+Float^2 => Le { "f64.le" }
+Float^2 => Lt { "f64.lt" }
+Float^2 => Ne { "f64.ne" }
+Int^2 => Eq { "i64.eq" }
+Int^2 => Ge { "i64.ge_s" }
+Int^2 => Gt { "i64.gt_s" }
+Int^2 => Le { "i64.le_s" }
+Int^2 => Lt { "i64.lt_s" }
+Int^2 => Ne { "i64.ne" }

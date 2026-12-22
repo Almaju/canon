@@ -1,0 +1,16 @@
+Acc = Int
+
+Answer = Int
+
+Rounds = Int
+
+Total = Int
+
+Acc * Rounds => Total {
+    Rounds -> Eq(0) -> (
+        * False { Acc -> Sum(7) -> BitXor(Rounds) -> Acc -> Total(Rounds -> Difference(1) -> Rounds) }
+        * True { Acc -> Int -> Total }
+    )
+}
+
+Unit => Answer { Acc(1000) -> Total(Rounds(200000000)) -> Int -> Answer }

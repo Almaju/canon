@@ -1,0 +1,41 @@
+Answer = Int
+
+Collatz = Int
+
+Countdown = Int
+
+Fib = Int
+
+Steps = Int
+
+Int => Fib {
+    Int -> Lt(2) -> (
+        * False { Int -> Difference(1) -> Fib -> Int -> Sum(Int -> Difference(2) -> Fib -> Int) -> Fib }
+        * True { Int }
+    )
+}
+
+Int * Steps => Collatz {
+    Int -> Eq(1) -> (
+        * False {
+            Int -> Remainder(2) -> Eq(0) -> (
+                * False { Int -> Product(3) -> Sum(1) -> Int -> Collatz(Steps -> Sum(1) -> Steps) }
+                * True { Int -> Quotient(2) -> Int -> Collatz(Steps -> Sum(1) -> Steps) }
+            )
+        }
+        * True { Steps -> Int -> Collatz }
+    )
+}
+
+Total = Int
+
+Countdown * Total => Summed {
+    Countdown -> Eq(0) -> (
+        * False { Countdown -> Difference(1) -> Countdown -> Summed(Total -> Sum(Countdown -> Int -> Collatz(Steps(0)) -> Int) -> Total) }
+        * True { Total -> Int -> Summed }
+    )
+}
+
+Summed = Int
+
+Unit => Answer { 36 -> Fib -> Int -> Sum(Countdown(300000) -> Summed(Total(0)) -> Int) -> Answer }

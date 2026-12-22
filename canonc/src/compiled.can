@@ -579,10 +579,6 @@ Rooted * Scope * Type => Builtin {
     Rooted -> (
         * "Bool" {
             Type.Named -> (
-                * "And" { List(113) -> Op(Named("Bool")) -> Some }
-                * "Eq" { List(70) -> Op(Named("Bool")) -> Some }
-                * "Not" { List(69) -> Op(Named("Bool")) -> Some }
-                * "Or" { List(114) -> Op(Named("Bool")) -> Some }
                 * "Print" { List(16 * 28 * 16 * 25) -> Op(Named("Unit")) -> Some }
                 * "String" { List(16 * 28) -> Op(Named("String")) -> Some }
                 * String { None() }
@@ -596,42 +592,14 @@ Rooted * Scope * Type => Builtin {
         }
         * "Float" {
             Type.Named -> (
-                * "Difference" { List(161) -> Op(Named("")) -> Some }
-                * "Eq" { List(97) -> Op(Named("Bool")) -> Some }
-                * "Ge" { List(102) -> Op(Named("Bool")) -> Some }
-                * "Gt" { List(100) -> Op(Named("Bool")) -> Some }
                 * "Int" { List(176) -> Op(Named("Int")) -> Some }
-                * "Le" { List(101) -> Op(Named("Bool")) -> Some }
-                * "Lt" { List(99) -> Op(Named("Bool")) -> Some }
-                * "Ne" { List(98) -> Op(Named("Bool")) -> Some }
-                * "Product" { List(162) -> Op(Named("")) -> Some }
-                * "Quotient" { List(163) -> Op(Named("")) -> Some }
-                * "Remainder" { List(16 * 32) -> Op(Named("")) -> Some }
-                * "Sum" { List(160) -> Op(Named("")) -> Some }
                 * String { None() }
             )
         }
         * "Int" {
             Type.Named -> (
-                * "BitAnd" { List(131) -> Op(Named("")) -> Some }
-                * "BitOr" { List(132) -> Op(Named("")) -> Some }
-                * "BitXor" { List(133) -> Op(Named("")) -> Some }
-                * "Difference" { List(125) -> Op(Named("")) -> Some }
-                * "Eq" { List(81) -> Op(Named("Bool")) -> Some }
-                * "Float" { List(185) -> Op(Named("Float")) -> Some }
-                * "Ge" { List(89) -> Op(Named("Bool")) -> Some }
-                * "Gt" { List(85) -> Op(Named("Bool")) -> Some }
-                * "Le" { List(87) -> Op(Named("Bool")) -> Some }
-                * "Lt" { List(83) -> Op(Named("Bool")) -> Some }
-                * "Ne" { List(82) -> Op(Named("Bool")) -> Some }
                 * "Print" { List(16 * 13 * 16 * 25) -> Op(Named("Unit")) -> Some }
-                * "Product" { List(126) -> Op(Named("")) -> Some }
-                * "Quotient" { List(127) -> Op(Named("")) -> Some }
-                * "Remainder" { List(129) -> Op(Named("")) -> Some }
-                * "ShiftedLeft" { List(134) -> Op(Named("")) -> Some }
-                * "ShiftedRight" { List(135) -> Op(Named("")) -> Some }
                 * "String" { List(16 * 13) -> Op(Named("String")) -> Some }
-                * "Sum" { List(124) -> Op(Named("")) -> Some }
                 * String { None() }
             )
         }
@@ -3197,20 +3165,7 @@ Arguments * Code * Found * Named * Scope * Type => Invoked {
                         * False { Arguments -> Constructed(Code * Named * Scope * Type) }
                         * True {
                             Parked.Code
-                                -> Joined(
-                                    Parked.Bindings
-                                        -> Fetched(
-                                            Scope.Catalog
-                                            * Found.Arrow.Inputs
-                                            * Gathered(1)
-                                            * Scope.Items
-                                            * Scope.Params
-                                                -> Sum(Parked.Locals -> Length)
-                                                -> Spare
-                                        )
-                                )
-                                -> Joined(Type -> Opcode(Found * Scope))
-                                -> Joined(Found.Index -> Leb)
+                                -> Joined(Type -> Dialled(Found * Parked * Scope))
                                 -> Code
                                 -> Lowered(
                                     Parked.Locals
