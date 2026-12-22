@@ -661,13 +661,12 @@ impl Types {
     pub fn makers(&self, out: &str, ops: &[Op]) -> Vec<(String, Vec<String>, String)> {
         if self.is_open(out) {
             // A derived constructor already fills the cache.
-            if ops
-                .iter()
-                .any(|op| matches!(op.law, Law::Whole(Rhs::Make(_))))
-            {
-                return vec![];
-            }
-            let full = self.views.iter().filter(|(_, v)| v.is_some());
+            let filled = |tag: &str| {
+                let fills = |op: &Op| matches!(&op.law, Law::Whole(Rhs::Make(t)) if t == tag);
+                ops.iter().any(fills)
+            };
+            let full = self.views.iter();
+            let full = full.filter(|(tag, v)| v.is_some() && !filled(tag));
             return full
                 .map(|(tag, _)| (self.full(tag), self.given(tag), self.full(&self.carrier)))
                 .collect();
@@ -1212,6 +1211,29 @@ pub(super) fn library(
     specs: &[Spec],
 ) -> Result<(Types, Library, Vec<Lemma>), String> {
     let (types, pending) = read(defs, carrier, view, specs)?;
+    // A node keeps its parts in order, and they are named for their place.
+    // Nothing orders other inputs.
+    let placed = |word: &[Factor]| {
+        types.views.iter().filter_map(|(_, v)| v.as_ref()).any(|v| {
+            let mut parts = v.iter();
+            word.iter().all(|f| {
+                parts.any(|part| match (f, part) {
+                    (Factor::Name(name), Some(child)) => name == stem(child),
+                    (Factor::Entry(_), None) => true,
+                    _ => false,
+                })
+            })
+        })
+    };
+    for (head, op) in &pending {
+        if let (Some(_), Law::Whole(Rhs::Word(word))) = (types.sort, &op.law) {
+            if word.len() > 1 && !placed(word) {
+                return Err(format!(
+                    "{head}: the result may be out of order or hold a key twice"
+                ));
+            }
+        }
+    }
     // Children of any sizes meet a bound on sizes only through an
     // operation that restores it. Without one the search is hopeless.
     let restores = |(_, op): &(&str, Op)| {
@@ -1235,6 +1257,11 @@ pub(super) fn library(
     let (types, pending) = read(&defs, carrier, view, &all)?;
     let library = Library::find(&types, pending)?;
     Ok((types, library, lemmas))
+}
+
+fn mentions(text: &str, name: &str) -> bool {
+    let mut words = text.split(|c: char| !c.is_alphanumeric());
+    words.any(|word| word == name)
 }
 
 /// Operations nobody asked for, from the view alone: fill a variant, join
@@ -1334,10 +1361,10 @@ fn read<'a>(
 impl Library {
     // The text of what was asked and of the lemmas it rests on.
     fn serving(self, lemmas: &[Lemma]) -> Vec<String> {
-        let invented = |op: &Op| lemmas.iter().find(|(name, ..)| *name == op.output);
+        let invented = |op: &Op| lemmas.iter().any(|(name, ..)| *name == op.output);
         let ops = &self.ops;
         let mut used = (0..ops.len())
-            .filter(|&i| invented(&ops[i]).is_none())
+            .filter(|&i| !invented(&ops[i]))
             .collect::<BTreeSet<_>>();
         loop {
             let calls = used.iter().flat_map(|&i| self.plans[i].operations());
@@ -1349,10 +1376,15 @@ impl Library {
         }
         let mut out = Vec::new();
         for i in used {
-            if let Some((name, body, _)) = invented(&ops[i]) {
+            out.extend(self.code[i].iter().cloned());
+        }
+        // The name of one that does not serve may still tell two arguments
+        // of a type apart.
+        for (name, body, _) in lemmas {
+            let named = |text: &String| mentions(text, stem(name));
+            if out.iter().any(named) {
                 out.push(format!("{name} = {body}\n\n"));
             }
-            out.extend(self.code[i].iter().cloned());
         }
         out
     }

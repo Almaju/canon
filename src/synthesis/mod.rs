@@ -105,7 +105,7 @@ fn module(source: &str) -> Result<String, String> {
         let reads = laws
             .iter()
             .any(|(lhs, _)| matches!(*lhs, "Prefix" | "Suffix"));
-        let whole = laws.len() > 1 && laws[0].0 == "Whole";
+        let whole = laws.len() > 1 && laws.iter().any(|(lhs, _)| *lhs == "Whole");
         if reads || whole {
             texts.push((*head, *input, *output, std::mem::take(laws)));
         }
@@ -132,6 +132,11 @@ fn module(source: &str) -> Result<String, String> {
                 "String -> {span}(From(1) * String -> Length -> To)"
             ))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
+            if !input.contains("List<") && !input.contains("String") {
+                return Err(format!(
+                    "{head}: {input} is neither a list nor a text, so nothing can be said of its parts"
+                ));
+            }
             words::derive(input, output, &laws)
         } else {
             finite::derive(input, output, ty, &laws)

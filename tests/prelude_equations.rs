@@ -24,7 +24,7 @@ fn prelude_inventory() {
             assert_eq!(formatter::format(&source).unwrap(), source);
             let count = spec
                 .lines()
-                .filter(|l| l.contains(" => ") && l.ends_with(" {"))
+                .filter(|l| l.contains(" => ") && l.ends_with(" {") && !l.starts_with(' '))
                 .count();
             generated += count;
             println!(
@@ -53,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (200, 12));
+    assert_eq!((generated, handwritten), (190, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -253,7 +253,7 @@ Stdout => Run {{
 #[test]
 fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
     let spec = "Letter = Bool\n\nInt => Letter {\n    True = 1..3\n    False = 3..5\n}";
-    assert!(derive(spec).unwrap_err().contains("contradictory"));
+    assert!(derive(spec).unwrap_err().contains("no equation"));
     assert!(derive(&spec.replace("3..5", "4..5")).is_err());
     assert!(derive(&spec.replace("Int =>", "String =>")).is_err());
     assert!(derive("Int => String {\n    \"x\" = 0\n}").is_err());
@@ -865,6 +865,196 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
     .is_err());
 }
 
+// What brackets surround is kept, two by two when an entry has two fields.
+// `split` is the independent reader.
+#[test]
+fn a_text_gives_the_list_of_what_its_grammar_keeps() {
+    let spec = r#"BadQuery = String
+
+Pair = Asked * Given
+
+Asked = String
+
+Given = String
+
+Pairs = List<Pair>
+
+ReadWord = ParseStep
+
+Int * String => ReadWord {
+    Prefix = 97..122 97..122*
+    Failure = "expected a word"
+}
+
+String => Result<Pairs, BadQuery> {
+    Whole = [ReadWord] "=" [ReadWord] ("&" [ReadWord] "=" [ReadWord])*
+    End = "too short"
+    Failure = "unexpected byte"
+}"#;
+    for (old, new, reason) in [
+        (
+            "(\"&\" [ReadWord] \"=\" [ReadWord])*",
+            "(\"&\" [ReadWord])*",
+            "before Pair is complete",
+        ),
+        ("Pairs = List<Pair>", "Pairs = Pair", "expected a cursor"),
+        (
+            "[ReadWord] \"=\" [ReadWord] (",
+            "[97] \"=\" [ReadWord] (",
+            "one constructor reads",
+        ),
+    ] {
+        assert!(spec.contains(old), "{old}");
+        let error = derive(&spec.replace(old, new)).expect_err(new);
+        assert!(error.contains(reason), "{error}");
+    }
+    let mut program = derive(spec).unwrap();
+    program.push_str(
+        r#"
+Told = String
+
+String => Told {
+    String -> Pairs -> (
+        * Err<BadQuery> { BadQuery }
+        * Ok<Pairs> { Pairs -> List((Pair) => String { `{Pair.Given}<{Pair.Asked}` }) -> Json }
+    )
+}
+
+Stdout => Run {
+"#,
+    );
+    let mut expected = String::new();
+    let word = |w: &str| !w.is_empty() && w.bytes().all(|b| b.is_ascii_lowercase());
+    for query in [
+        "a=b",
+        "a=b&cd=ef&g=hij",
+        "",
+        "a",
+        "a=",
+        "a=b&",
+        "a=b&c",
+        "a=b;c=d",
+        "a=b&c=D",
+        "=a",
+    ] {
+        let pairs = query
+            .split('&')
+            .map(|p| p.split_once('=').filter(|(a, b)| word(a) && word(b)));
+        let line = match pairs.collect::<Option<Vec<_>>>() {
+            Some(pairs) => {
+                let pairs = pairs.iter().map(|(a, b)| format!("\"{b}<{a}\""));
+                format!("[{}]", pairs.collect::<Vec<_>>().join(","))
+            }
+            None => "refused".into(),
+        };
+        expected.push_str(&format!("{line}\n"));
+        program.push_str(&format!("    \"{query}\" -> Told -> Print(Stdout)\n"));
+    }
+    program.push_str("    Ok()\n}\n");
+    check_both("kept_pairs", &program, |out| {
+        let messages = ["too short", "unexpected byte", "expected a word"];
+        let lines = std::str::from_utf8(out).unwrap().lines();
+        let lines = lines.map(|l| if messages.contains(&l) { "refused" } else { l });
+        assert!(
+            lines.eq(expected.lines()),
+            "{}",
+            String::from_utf8_lossy(out)
+        );
+    });
+}
+
+// Every way for laws to say nothing, too much or two things ends in a
+// refusal that names the operation.
+#[test]
+fn laws_that_do_not_say_one_thing_are_refused() {
+    let map = include_str!("../packages/canon/src/map.eq");
+    let set = include_str!("../packages/canon/src/set.eq");
+    let limbs = include_str!("../packages/canon/src/float/limbs.eq");
+    let with = |text: &str, old: &str, new: &str| {
+        assert!(text.contains(old), "{old}");
+        text.replacen(old, new, 1)
+    };
+    let int = |laws: &str| format!("Kind = Bool\n\nInt => Kind {{\n{laws}\n}}\n");
+    let list =
+        |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T> {{\n{laws}\n}}\n");
+    let text = |law: &str| {
+        format!("Read = ParseStep\n\nInt * String => Read {{\n    Prefix = {law}\n    Failure = \"no\"\n}}\n")
+    };
+    for (case, spec, reason) in [
+        (
+            "contradictory",
+            int("    False = ..5\n    True = 3.."),
+            "contradictory equations at 3",
+        ),
+        (
+            "incomplete",
+            int("    False = ..5\n    True = 7.."),
+            "no equation at 6",
+        ),
+        (
+            "incomplete list",
+            list("    F([T]) = [T]"),
+            "missing concatenation law",
+        ),
+        (
+            "no result for an empty map",
+            with(map, "    Empty = []\n", "Empty denotes no word"),
+            "",
+        ),
+        (
+            "ambiguous text",
+            text("\"a\" + \"a\" \"b\"may be read in two ways"),
+            "",
+        ),
+        (
+            "circular text",
+            text("Read \"a\" + \"b\"would call itself"),
+            "",
+        ),
+        ("endless text", text("\"a\" Read"), "no text is finite"),
+        (
+            "duplicates",
+            with(
+                set,
+                "Less ++ [Equal] ++ Greater\n",
+                "Less ++ [Equal] ++ [Equal] ++ Greater\n",
+            ),
+            "breaks an invariant",
+        ),
+        (
+            "out of order",
+            with(
+                set,
+                "    F(A) = A\n    F(A ++ [Equal] ++ B) = A ++ B",
+                "    F = Set ++ [Remove]",
+            ),
+            "out of order or hold a key twice",
+        ),
+        (
+            "overflow",
+            with(limbs, "1073741823", "9223372036854775807"),
+            "within the search bounds",
+        ),
+        (
+            "effect",
+            "Loud = String\n\nStdout => Loud {\n    F(A) = A\n}\n".into(),
+            "neither a list nor a text",
+        ),
+        (
+            "too hard",
+            with(
+                map,
+                "    F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)",
+                "    F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(9)",
+            ),
+            "within the search bounds",
+        ),
+    ] {
+        let error = derive(&spec).expect_err(case);
+        assert!(error.contains(reason), "{case}: {error}");
+    }
+}
+
 // Two trees with other names and another gap. The spec is the only thing
 // they share with the prelude, so nothing can rest on a name.
 #[test]
@@ -1015,12 +1205,6 @@ Dump = String
         * Nil { "." }
         * Tip { `tip {Tip.Item}` }
     )
-}
-
-Grow<T> = T
-
-<T>(Grow<T> * Rope<T>) => Rope<T> {
-    Rope -> Left -> Glued(Grow -> Item -> Tip(Tall(1)) -> Right)
 }
 
 Stdout => Run {

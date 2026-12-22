@@ -2,6 +2,8 @@ Fork<T> = Left<T> * Right<T> * Tall
 
 Glued<T> = Rope<T>
 
+Grow<T> = T
+
 Item<T> = T
 
 Items<T> = List<Item<T>>
@@ -48,4 +50,8 @@ Rope<T> {
 <T>(Rope<T>) => Items<T> {
     F(A ++ B) = F(A) ++ F(B)
     F([Item]) = [Item]
+}
+
+<T>(Grow<T> * Rope<T>) => Rope<T> {
+    F = Rope ++ [Grow]
 }
