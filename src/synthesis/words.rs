@@ -8,19 +8,7 @@ fn join(a: &str, b: &str, backwards: bool) -> String {
     format!("{left} -> Joined({right})")
 }
 
-pub fn derive(
-    input: &str,
-    output: &str,
-    laws: &[(&str, &str)],
-    types: &std::collections::BTreeMap<&str, &str>,
-) -> Result<String, String> {
-    if let Some((_, carrier)) = input.split_once(">(") {
-        if let Some(ty) = carrier.strip_suffix(')') {
-            if let Some(variants) = types.get(ty) {
-                return fold(ty, variants, output, laws, types);
-            }
-        }
-    }
+pub fn derive(input: &str, output: &str, laws: &[(&str, &str)]) -> Result<String, String> {
     let mut order = None;
     let mut singleton = None;
     let mut unit = None;
@@ -112,96 +100,4 @@ pub fn derive(
         }
         _ => Err("unsupported combination of word carrier and singleton".into()),
     }
-}
-
-// A recursive sum can expose a word without ever allocating it. Fuse
-// the observation with the traversal. Every child must be a proper
-// field of the node, of exactly the parent type, used once.
-fn stem(name: &str) -> &str {
-    name.split('<').next().unwrap()
-}
-
-fn fold(
-    ty: &str,
-    variants: &str,
-    output: &str,
-    laws: &[(&str, &str)],
-    types: &std::collections::BTreeMap<&str, &str>,
-) -> Result<String, String> {
-    let (empty, variant) = variants
-        .split_once(" + ")
-        .ok_or("expected empty and recursive variants")?;
-    let node = stem(variant);
-    if !super::identifier(empty) || types.contains_key(empty) {
-        return Err("expected empty tag".into());
-    }
-    let fields = types
-        .get(variant)
-        .ok_or("missing node fields")?
-        .split(" * ")
-        .collect::<Vec<_>>();
-    let mut children = fields
-        .iter()
-        .filter(|field| types.get(**field) == Some(&ty))
-        .map(|field| stem(field))
-        .collect::<Vec<_>>();
-    let [(view, factors), ("F(A ++ B)", combine), (point, value)] = laws else {
-        return Err("expected traversal, concatenation and singleton laws".into());
-    };
-    if children.is_empty() || *view != format!("F({node})") || *point != format!("F([{node}])") {
-        return Err("expected observations of the recursive variant".into());
-    }
-    let factors = factors
-        .strip_prefix("F(")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or("expected traversal")?;
-    let (unit, operation, singleton) = match (*combine, types.get(output).copied()) {
-        ("F(A) + F(B)", Some("Int")) => (
-            "0",
-            "Sum",
-            value
-                .parse::<u32>()
-                .map_err(|_| "expected natural weight")?
-                .to_string(),
-        ),
-        ("F(A) ++ F(B)", Some(list)) => {
-            let field = value
-                .strip_prefix(&format!("[{node}."))
-                .and_then(|s| s.strip_suffix(']'))
-                .ok_or("expected projection")?;
-            if !fields
-                .iter()
-                .any(|f| stem(f) == field && list == format!("List<{f}>"))
-            {
-                return Err("field must match the list element type".into());
-            }
-            ("List()", "Joined", format!("List({node}.{field})"))
-        }
-        _ => return Err("incompatible combination and result".into()),
-    };
-    let mut here = Some(singleton);
-    let mut terms = Vec::new();
-    for factor in factors.split(" ++ ") {
-        if factor == format!("[{node}]") {
-            terms.push(here.take().ok_or("duplicate singleton")?);
-        } else {
-            let i = children
-                .iter()
-                .position(|c| *c == factor)
-                .ok_or("expected an unused recursive child")?;
-            children.remove(i);
-            terms.push(format!("{node}.{factor} -> {}", stem(output)));
-        }
-    }
-    if here.is_some() || !children.is_empty() {
-        return Err("incomplete traversal".into());
-    }
-    let body = terms
-        .into_iter()
-        .reduce(|a, b| format!("{a} -> {operation}({b})"))
-        .unwrap();
-    Ok(format!(
-        "{} -> (\n* {empty} {{ {unit} }}\n* {node} {{ {body} }}\n)",
-        stem(ty)
-    ))
 }

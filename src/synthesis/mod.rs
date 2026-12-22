@@ -3,16 +3,15 @@
 use std::collections::BTreeMap;
 
 mod cases;
-mod decompose;
-mod ends;
 mod finite;
 mod formula;
+mod induct;
 mod lists;
 mod order;
-mod ordered;
 mod scan;
 mod search;
-mod trees;
+mod trial;
+mod view;
 mod words;
 
 fn identifier(s: &str) -> bool {
@@ -34,7 +33,7 @@ fn module(source: &str) -> Result<String, String> {
     let mut code = String::new();
     let mut declarations = BTreeMap::new();
     let mut runs = BTreeMap::new();
-    let mut ends = BTreeMap::new();
+    let mut views = BTreeMap::new();
     for block in source.trim().split("\n\n") {
         if !block.contains('\n') {
             if block.contains(" <- ") {
@@ -49,7 +48,6 @@ fn module(source: &str) -> Result<String, String> {
             continue;
         }
         let (head, body) = block.split_once(" {\n").ok_or("expected a constructor")?;
-        let (input, output) = head.split_once(" => ").ok_or("expected an arrow")?;
         let laws = body
             .strip_suffix("\n}")
             .ok_or("expected closing brace")?
@@ -60,6 +58,12 @@ fn module(source: &str) -> Result<String, String> {
                     .ok_or("expected label = observation")
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let Some((input, output)) = head.split_once(" => ") else {
+            if views.insert(head, laws).is_some() {
+                return Err(format!("duplicate view {head}"));
+            }
+            continue;
+        };
         if let ("Int * String", [("Prefix", pattern)]) = (input, laws.as_slice()) {
             if let Some(pred) = pattern.strip_suffix('*') {
                 if runs.insert(pred, output).is_some() {
@@ -74,48 +78,32 @@ fn module(source: &str) -> Result<String, String> {
     if declarations.is_empty() {
         return Err("missing equations".into());
     }
-    // Validate all endpoint laws before resolving a join, even when
-    // its complementary projections are declared later in the module.
-    for (input, output, laws) in declarations.values() {
-        if laws
-            .iter()
-            .any(|(lhs, _)| matches!(*lhs, "F([A] ++ B)" | "F(B ++ [A])"))
-        {
-            let end = ends::parse(input, output, laws, &types)?;
-            if ends.insert(*output, end).is_some() {
-                return Err("duplicate endpoint".into());
+    let mut code = vec![code];
+    for (carrier, view) in views {
+        let sum = *types.get(carrier).ok_or("a view needs its type")?;
+        let about = |s: &str| {
+            let body = types.get(s).copied().unwrap_or_default();
+            s == carrier || body == carrier || sum.split(" + ").any(|v| v == s)
+        };
+        let mut specs = Vec::new();
+        declarations.retain(|head, (input, output, laws)| {
+            let inputs = input.split_once(">(").map_or(*input, |(_, i)| i);
+            let mut inputs = inputs.trim_end_matches(')').split(" * ");
+            let mine = laws
+                .iter()
+                .all(|(lhs, _)| *lhs == "F" || lhs.starts_with("F("))
+                && (about(output) || inputs.any(about));
+            if mine {
+                specs.push((*head, *input, *output, std::mem::take(laws)));
             }
-        }
+            !mine
+        });
+        code.extend(view::derive(&types, carrier, &view, &specs)?);
     }
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);
-        if laws
-            .iter()
-            .any(|(lhs, _)| *lhs == "Inorder" || *lhs == "MaxGap")
-        {
-            let family =
-                trees::derive(input, output, &laws, &types).map_err(|e| format!("{head}: {e}"))?;
-            code.push_str(&family);
-            continue;
-        }
-        if let [("F(Left * Right)", "Left ++ Right")] = laws.as_slice() {
-            code.push_str(&ends::merge(input, output, &types, &ends)?);
-            continue;
-        }
         let body = if output == "Ord" {
             finite::derive(input, output, ty, &laws)
-        } else if laws.iter().any(|(lhs, _)| {
-            lhs.starts_with("F(Less") || *lhs == "F(A)" || *lhs == "F(A ++ [Equal] ++ B)"
-        }) {
-            ordered::derive(input, output, &laws, &types)
-        } else if let Some(end) = ends.get(output) {
-            if !laws
-                .iter()
-                .any(|(lhs, _)| matches!(*lhs, "F([A] ++ B)" | "F(B ++ [A])"))
-            {
-                return Err("overloaded endpoint".into());
-            }
-            ends::derive(output, end)
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
             cases::derive(&laws)
         } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
@@ -134,14 +122,15 @@ fn module(source: &str) -> Result<String, String> {
                 "String -> {span}(From(1) * String -> Length -> To)"
             ))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
-            words::derive(input, output, &laws, &types)
+            words::derive(input, output, &laws)
         } else if matches!(input, "Int * String" | "Position * String") {
             scan::derive(input, output, ty, &laws, &runs)
         } else {
             finite::derive(input, output, ty, &laws)
         }
         .map_err(|e| format!("{head}: {e}"))?;
-        code.push_str(&format!("{head} {{\n{body}\n}}\n\n"));
+        code.push(format!("{head} {{\n{body}\n}}\n\n"));
     }
-    Ok(code)
+    code[1..].sort();
+    Ok(code.concat())
 }

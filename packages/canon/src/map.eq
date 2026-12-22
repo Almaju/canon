@@ -8,13 +8,25 @@ Insert<K, V> = Key<K> * Value<V>
 
 Key<K> = K
 
+Keys<K> = List<Key<K>>
+
+Left<K, V> = Map<K, V>
+
+Length = Int
+
 Lowest<K, V> = Key<K> * Value<V>
 
 LowestRemoved<K, V> = Map<K, V>
 
+Map<K, V> = Empty + Node<K, V>
+
 Merged<K, V> = Map<K, V>
 
+Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
+
 Remove<K> = K
+
+Right<K, V> = Map<K, V>
 
 Rooted<K, V> = Map<K, V>
 
@@ -24,19 +36,25 @@ RotatedRight<K, V> = Map<K, V>
 
 Value<V> = V
 
+Values<V> = List<Value<V>>
+
+Map<K, V> {
+    Empty = []
+    Node = Left ++ [Key * Value] ++ Right
+    Ascending = Key
+    MaxGap = 1
+}
+
 <K, V>(Unit) => Map<K, V> {
-    F = Empty()
+    F = []
 }
 
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Rooted<K, V> {
-    F = Left -> Height -> Maximum(Right -> Height) -> Sum(1) -> Height -> Node(Key * Left * Right
-        * Value)
+    F = Node(Key * Left * Right * Value)
 }
 
 <K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    Inorder = Left ++ [Key * Value] ++ Right
-    MaxGap = 1
-    Helpers = RotatedLeft * RotatedRight
+    F = Left ++ [Key * Value] ++ Right
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Contains {
@@ -45,9 +63,8 @@ Value<V> = V
 }
 
 <K, V>(Map<K, V>) => Height {
-    Observe Empty + Node = Map
-    Empty = 0
-    Node = Node.Height
+    F(Empty) = 0
+    F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)
 }
 
 <K, V>(Node<K, V>) => Lowest<K, V> {
@@ -70,10 +87,33 @@ Value<V> = V
 }
 
 <K, V>(Left<K, V> * Right<K, V>) => Merged<K, V> {
-    F(Left * Right) = Left ++ Right
+    F = Left ++ Right
 }
 
 <K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>> {
     F(Less ++ Greater) = None()
     F(Less ++ [Equal] ++ Greater) = Some(Equal.Value)
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedLeft<K, V> {
+    F = Left ++ [Key * Value] ++ Right
+}
+
+<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => RotatedRight<K, V> {
+    F = Left ++ [Key * Value] ++ Right
+}
+
+<K, V>(Map<K, V>) => Keys<K> {
+    F(A ++ B) = F(A) ++ F(B)
+    F([Key * Value]) = [Key]
+}
+
+<K, V>(Map<K, V>) => Length {
+    F(A ++ B) = F(A) + F(B)
+    F([Key * Value]) = 1
+}
+
+<K, V>(Map<K, V>) => Values<V> {
+    F(A ++ B) = F(A) ++ F(B)
+    F([Key * Value]) = [Value]
 }
