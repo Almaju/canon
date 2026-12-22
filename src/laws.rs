@@ -578,6 +578,11 @@ impl Laws {
         let mut out = Vec::new();
         let mut used = vec![false; self.laws.len()];
         let mut done = vec![false; self.ops.len()];
+        for op in &self.ops {
+            if let Some(found) = self.valued(op, &mut used, &mut done)? {
+                out.push(found);
+            }
+        }
         for (i, op) in self.ops.iter().enumerate() {
             let carrier = op.inputs.first().and_then(|c| {
                 let sum = self.types.get(c)?;
@@ -724,6 +729,192 @@ impl Laws {
         arms.into_iter()
             .map(|a| (stem(&a).to_string(), a))
             .collect()
+    }
+
+    // A list of digits read as a number: `List() -> Value = 0` and
+    // `List(Int) -> Joined(Digits) -> Value = Int + base * …`. The laws of
+    // the other operations speak of that value, which has no bound.
+    fn valued(
+        &self,
+        op: &Operation,
+        used: &mut [bool],
+        done: &mut [bool],
+    ) -> Result<Option<String>, String> {
+        let [carrier] = &op.inputs[..] else {
+            return Ok(None);
+        };
+        if self.root(carrier) != "List<Int>" || self.root(&op.output) != "Int" {
+            return Ok(None);
+        }
+        let of = |t: Term| Call(op.name.clone(), vec![t]);
+        let find = |wanted: &Term| self.laws.iter().position(|(l, _)| l == wanted);
+        let (digit, rest) = (Name("Int".into()), Name(carrier.clone()));
+        let one = Call("List".into(), vec![digit.clone()]);
+        let nil = find(&of(Call("List".into(), vec![])));
+        let front = find(&of(Call("Joined".into(), vec![one.clone(), rest.clone()])));
+        let back = find(&of(Call("Joined".into(), vec![rest.clone(), one])));
+        let (Some(nil), Some(step)) = (nil, front.or(back)) else {
+            return Ok(None);
+        };
+        let terms = |t: &Term| {
+            let text = self.sum(t, op);
+            text.ok_or(format!("{carrier}: {t} is no sum of products"))
+        };
+        let said = terms(&self.laws[step].1)?;
+        let base = said
+            .split([' ', '+', '*'])
+            .filter_map(|w| w.parse::<i64>().ok());
+        let base = base.max().filter(|b| *b > 1);
+        let base = base.ok_or(format!("{carrier}: no base in {said}"))?;
+        if self.laws[nil].1 != Number(0) {
+            return Err(format!("{carrier}: no digit has to be worth 0"));
+        }
+        used[nil] = true;
+        used[step] = true;
+        let list = match front {
+            Some(_) => format!("[Int] ++ {carrier}"),
+            None => format!("{carrier} ++ [Int]"),
+        };
+        let mut view = format!(
+            "{carrier} {{\n    [] = 0\n    {list} = {said}\n    Int = 0..{}",
+            base - 1
+        );
+        // What a caller has to respect: a range, or another value.
+        let mut most = BTreeMap::new();
+        let mut ends: BTreeMap<String, (Option<i64>, Option<i64>)> = BTreeMap::new();
+        for (i, (l, r)) in self.laws.iter().enumerate() {
+            let (Call(test, args), true) = (l, *r == Call("True".into(), vec![])) else {
+                continue;
+            };
+            match (&test[..], &args[..]) {
+                ("Ge", [Name(n), Number(low)]) => ends.entry(n.clone()).or_default().0 = Some(*low),
+                ("Le", [Name(n), Number(high)]) => {
+                    ends.entry(n.clone()).or_default().1 = Some(*high)
+                }
+                ("Ge", [big, small]) => match (self.sum(big, op), self.sum(small, op)) {
+                    (Some(big), Some(small)) => drop(most.insert(small, big)),
+                    _ => continue,
+                },
+                _ => continue,
+            }
+            used[i] = true;
+        }
+        for (name, (low, high)) in ends {
+            let end = |n: Option<i64>| n.map_or(String::new(), |n| n.to_string());
+            view += &format!("\n    {name} = {}..{}", end(low), end(high));
+        }
+        let mut spec = vec![view + "\n}"];
+        for (at, other) in self.ops.iter().enumerate() {
+            if std::ptr::eq(other, op) {
+                done[at] = true;
+                continue;
+            }
+            let mine =
+                |t: &Term| matches!(t, Call(n, a) if *n == other.name && a.len() == other.arity());
+            let mut lines = Vec::new();
+            let (mut start, mut steps) = (None, None);
+            for (i, (l, r)) in self.laws.iter().enumerate() {
+                let subject = match l {
+                    Call(v, a) if *v == op.name && a.len() == 1 && mine(&a[0]) => &a[0],
+                    l if mine(l) && self.root(&other.output) == "Bool" => l,
+                    _ => continue,
+                };
+                let Call(_, args) = subject else { continue };
+                let plain = |t: &Term| matches!(t, Name(_) | Field(..));
+                if args.iter().all(plain) {
+                    let said = match r {
+                        Call(lt, sides) if lt == "Lt" && std::ptr::eq(l, subject) => {
+                            let sides = sides.iter().map(terms).collect::<Result<Vec<_>, _>>();
+                            sides?.join(" < ")
+                        }
+                        // No list is worth less than 0.
+                        Call(max, sides) if max == "Maximum" && sides[1] == Number(0) => {
+                            let said = terms(&sides[0])?;
+                            lines.push(format!("    {said} = 0.."));
+                            said
+                        }
+                        r => terms(r)?,
+                    };
+                    lines.insert(0, format!("    F = {said}"));
+                    lines.extend(args.iter().filter_map(|a| {
+                        Some(format!("    {a} = 0..{}", most.get(&a.to_string())?))
+                    }));
+                } else if let [value, Call(m, n)] = &args[..] {
+                    // By steps of one: nothing, then once more.
+                    // `LimbsShift(0)` is 0.
+                    let n = match &n[..] {
+                        [Call(label, inner)] if label == m => inner,
+                        _ => n,
+                    };
+                    match (m == &other.name, &n[..]) {
+                        (true, [Number(0)]) if *r == of(value.clone()) => start = Some(value),
+                        (true, [Call(sum, by)])
+                            if sum == "Sum" && by[..] == [Name(m.clone()), Number(1)] =>
+                        {
+                            let before = of(Call(m.clone(), vec![value.clone(), Name(m.clone())]));
+                            match r {
+                                Call(p, by) if p == "Product" && by[0] == before => {
+                                    steps = Some(format!("    F = {value} * {}^{m}", by[1]))
+                                }
+                                _ => return Err(format!("{}: cannot use {l} = {r}", other.head)),
+                            }
+                        }
+                        _ => return Err(format!("{}: cannot use {l} = {r}", other.head)),
+                    }
+                } else {
+                    continue;
+                }
+                used[i] = true;
+            }
+            if let (Some(_), Some(line)) = (start, steps) {
+                lines.push(line);
+            }
+            if !lines.is_empty() {
+                done[at] = true;
+                spec.push(format!("{} {{\n{}\n}}", other.head, lines.join("\n")));
+            }
+        }
+        // The value itself, for those that fit an Int.
+        let (look, rest) = match front {
+            Some(_) => (
+                format!("{carrier} -> First"),
+                format!("{carrier} -> Skip(1)"),
+            ),
+            None => (
+                format!("{carrier} -> At({carrier} -> Length)"),
+                format!("{carrier} -> Take({carrier} -> Length -> Difference(1))"),
+            ),
+        };
+        Ok(Some(format!(
+            "{}\n\n{} {{ {look} -> (\n* None {{ 0 }}\n* Some<Int> {{ Int -> Sum({rest} -> {carrier} -> {} -> Product({base})) }}\n) }}",
+            self.module(&spec)?.trim(),
+            op.head,
+            op.name
+        )))
+    }
+
+    // A sum of products, where a list stands for its value.
+    fn sum(&self, t: &Term, value: &Operation) -> Option<String> {
+        match t {
+            Name(n) if self.root(n) == "Int" => Some(n.clone()),
+            Number(n) => Some(n.to_string()),
+            Call(v, a) if *v == value.name && a.len() == 1 => match &a[0] {
+                a @ (Name(_) | Field(..)) => Some(a.to_string()),
+                _ => None,
+            },
+            Call(op, a) if a.len() == 2 => {
+                let (x, y) = (self.sum(&a[0], value)?, self.sum(&a[1], value)?);
+                let one = |t: &str| !t.contains(" + ") && !t.contains(" - ");
+                match &op[..] {
+                    "Sum" => Some(format!("{x} + {y}")),
+                    "Difference" if one(&y) => Some(format!("{x} - {y}")),
+                    "Product" if one(&x) && y.parse::<i64>().is_ok() => Some(format!("{y} * {x}")),
+                    "Product" if one(&x) && one(&y) => Some(format!("{x} * {y}")),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
     }
 
     fn module(&self, blocks: &[String]) -> Result<String, String> {
