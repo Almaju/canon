@@ -1,11 +1,5 @@
 Drained = String
 
-Padded = String
-
-Width = Int
-
-Int * Width => Padded
-
 (Stream<String>) => String
 
 Float => String
@@ -32,21 +26,6 @@ Float -> String
                         * True { "0" }
                     )
                 }
-            )
-        }
-    )
-Int -> Padded(Width)
-    = Int -> Quotient(10) -> Eq(0) -> (
-        * False => Padded {
-            Int
-                -> Quotient(10)
-                -> Padded(Width -> Difference(1) -> Width)
-                -> Joined(Int -> Remainder(10) -> String)
-        }
-        * True => Padded {
-            Width -> Lt(2) -> (
-                * False { `0{Int -> Padded(Width -> Difference(1) -> Width)}` }
-                * True { Int -> String }
             )
         }
     )

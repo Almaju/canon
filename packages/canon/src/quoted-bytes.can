@@ -15,7 +15,7 @@ Int -> EscapedByte
             Int -> Lt(32) -> (
                 * False { Int -> Byte -> String }
                 * True {
-                    `\\u00{Int -> Quotient(16) -> HexDigit}{Int -> Remainder(16) -> HexDigit}`
+                    `\\u00{Int -> Quotient(16) -> HexDigitValue -> HexDigit}{Int -> Remainder(16) -> HexDigitValue -> HexDigit}`
                 }
             )
         }

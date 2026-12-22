@@ -4,6 +4,10 @@ IntDigit = Byte
 
 IntDigits = String
 
+Padded = String
+
+Width = Int
+
 IntDigits => Digits
 
 String => Result<Int, MalformedInt>
@@ -11,6 +15,8 @@ String => Result<Int, MalformedInt>
 Int => Option<IntDigit>
 
 String => Option<IntDigits>
+
+Int * Width => Padded
 
 Int => String
 
@@ -30,3 +36,5 @@ IntDigit -> Ge(48) = True()
 IntDigit -> Le(57) = True()
 IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
 IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)
+Int -> Padded(Width) -> Int = Ok(Int)
+Int -> Padded(Width) -> Length -> Ge(Width) = True()

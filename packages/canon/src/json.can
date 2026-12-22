@@ -2,8 +2,6 @@ Character = String
 
 CharacterList = List<JsonCharacter>
 
-CodePoint = Int
-
 Decoded = String
 
 Elements = List<Json>
@@ -19,6 +17,8 @@ FieldValue = String
 Fields = List<JsonField>
 
 HexDigit = String
+
+HexDigitValue = Int
 
 HexValue = Int
 
@@ -78,11 +78,9 @@ Members = String
 
 Number = Int
 
+Spoken = Int
+
 SpokenText = String
-
-Utf8 = String
-
-Utf8Three = Utf8
 
 Json => Result<Bool, MalformedJson>
 
@@ -106,7 +104,11 @@ Json * String => Result<Field, MalformedJson>
 
 JsonMembers => Fields
 
-Int => HexDigit
+HexDigitValue => HexDigit
+
+HexDigit => HexDigitValue
+
+String => Option<HexDigit>
 
 JsonHex => HexValue
 
@@ -162,11 +164,9 @@ JsonItems => JsonValues
 
 Json => Result<Number, MalformedJson>
 
+Int => Spoken
+
 (List<JsonCharacter>) => SpokenText
-
-CodePoint => Utf8
-
-CodePoint => Utf8Three
 
 Character("\\/") = "/"
 Character("\\\"") = "\""
@@ -182,6 +182,7 @@ Character(`\\u{JsonHex.1}{JsonHex.2}{JsonHex.3}{JsonHex.4}`) = JsonHex.1
     -> Sum(JsonHex.2 -> HexValue -> Product(256))
     -> Sum(JsonHex.3 -> HexValue -> Product(16))
     -> Sum(JsonHex.4 -> HexValue)
+    -> Spoken
     -> CodePoint
     -> Utf8
     -> String
@@ -190,39 +191,6 @@ Character(`{JsonByte}`) = JsonByte
     -> String
 CharacterList("") = List()
 CharacterList(`{JsonCharacter}{JsonCharacters}`) = List(JsonCharacter) -> Joined(JsonCharacters -> CharacterList)
-CodePoint -> Utf8
-    = CodePoint -> Lt(128) -> (
-        * False => Utf8 {
-            CodePoint -> Lt(2048) -> (
-                * False {
-                    CodePoint -> Ge(55296) -> (
-                        * False { CodePoint -> Utf8Three }
-                        * True {
-                            CodePoint -> Le(57343) -> (
-                                * False { CodePoint -> Utf8Three }
-                                * True { CodePoint(65533) -> Utf8Three }
-                            )
-                        }
-                    )
-                }
-                * True {
-                    192
-                        -> Sum(CodePoint -> Quotient(64))
-                        -> Byte
-                        -> String
-                        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
-                }
-            )
-        }
-        * True => Utf8 { CodePoint -> Byte -> String }
-    )
-CodePoint -> Utf8Three
-    = 224
-        -> Sum(CodePoint -> Quotient(4096))
-        -> Byte
-        -> String
-        -> Joined(128 -> Sum(CodePoint -> Quotient(64) -> Remainder(64)) -> Byte -> String)
-        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
 Decoded(`{JsonSpaces.1}"{JsonCharacters}"{JsonSpaces.2}`) = JsonCharacters
     -> CharacterList
     -> SpokenText
@@ -240,11 +208,9 @@ Float -> Encoded
         * False => Encoded { "null" }
         * True => Encoded { Float -> String }
     )
-HexValue(`{JsonDigit}`) = JsonDigit -> Difference(48)
-HexValue(`{JsonHexLower}`) = JsonHexLower -> Difference(87)
+HexValue(`{HexDigit}`) = HexDigit -> HexDigitValue
 HexValue(`{JsonHexUpper}`) = JsonHexUpper -> Difference(55)
 Int -> Encoded = Int -> String
-Int -> HexDigit = "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
 Json -> Bool
     = Json -> String -> (
         * "false" => Result<Bool, MalformedJson> { False() -> Ok }
@@ -312,8 +278,7 @@ JsonExponent(`E{JsonSign}{JsonDigits}`) = Some(`E{JsonSign}{JsonDigits}`)
 JsonExponent(`e{JsonSign}{JsonDigits}`) = Some(`e{JsonSign}{JsonDigits}`)
 JsonFraction("") = Some("")
 JsonFraction(`.{JsonDigits}`) = Some(`.{JsonDigits}`)
-JsonHex(`{JsonDigit}`) = Some(`{JsonDigit}`)
-JsonHex(`{JsonHexLower}`) = Some(`{JsonHexLower}`)
+JsonHex(`{HexDigit}`) = Some(`{HexDigit}`)
 JsonHex(`{JsonHexUpper}`) = Some(`{JsonHexUpper}`)
 JsonHexLower -> Ge(97) = True()
 JsonHexLower -> Le(102) = True()
@@ -367,3 +332,14 @@ List() -> SpokenText = ""
 List(JsonCharacter) -> SpokenText = JsonCharacter -> Character
 List.1 -> Joined(List.2) -> SpokenText = List.1 -> SpokenText -> Joined(List.2 -> SpokenText)
 String -> Encoded = `"{String -> EscapedText}"`
+HexDigit(`{JsonDigit}`) = Some(`{JsonDigit}`)
+HexDigit(`{JsonHexLower}`) = Some(`{JsonHexLower}`)
+HexDigitValue(`{JsonDigit}`) = JsonDigit -> Difference(48)
+HexDigitValue(`{JsonHexLower}`) = JsonHexLower -> Difference(87)
+HexDigitValue -> HexDigit -> HexDigitValue = HexDigitValue
+HexDigitValue -> Ge(0) = True()
+HexDigitValue -> Le(15) = True()
+Int -> Spoken = Int -> Ge(55296) -> And(Int -> Le(57343)) -> (
+    * False => Spoken { Int }
+    * True => Spoken { 65533 }
+)
