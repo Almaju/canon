@@ -100,7 +100,9 @@ fn map_repair_needs_the_invariants_and_responds_to_the_gap() {
     ] {
         assert!(derive(&bad).is_err(), "{bad}");
     }
-    let renamed = spec.replace("Balanced", "Repair").replace("Rotated", "Turn");
+    let renamed = spec
+        .replace("Balanced", "Repair")
+        .replace("Rotated", "Turn");
     let strict = derive(&renamed).unwrap();
     let relaxed = derive(&renamed.replace("MaxGap = 1", "MaxGap = 2")).unwrap();
     assert!(strict.contains("TurnLeft"));
@@ -529,7 +531,91 @@ fn every_small_priority_list_is_stable() {
     run_both("priorities", &program, &expected);
 }
 
+// Check the actual Wasm result, independently of the synthesis model.
+// A preorder dump includes every empty child and cached height.
+#[test]
+fn generated_maps_preserve_entries_balance_and_cached_heights() {
+    use std::collections::BTreeMap;
+
+    fn visit(tokens: &mut std::str::SplitWhitespace<'_>, entries: &mut Vec<(i32, i32)>) -> i32 {
+        let token = tokens.next().unwrap();
+        if token == "." {
+            return 0;
+        }
+        let height = token.parse::<i32>().unwrap();
+        let key = tokens.next().unwrap().parse().unwrap();
+        let value = tokens.next().unwrap().parse().unwrap();
+        let left = visit(tokens, entries);
+        entries.push((key, value));
+        let right = visit(tokens, entries);
+        assert!((left - right).abs() <= 1, "unbalanced at {key}");
+        assert_eq!(height, left.max(right) + 1, "stale height at {key}");
+        height
+    }
+
+    let mut program = String::from(
+        r#"Dump = String
+
+Map<Int, Int> => Dump {
+    Map -> (
+        * Empty { "." }
+        * Node { `{Node.Height} {Node.Key} {Node.Value} {Node.Left -> Dump} {Node.Right -> Dump}` }
+    )
+}
+
+Stdout => Run {
+"#,
+    );
+    let mut expected = Vec::new();
+    // LL, RR, LR, RL, equal grandchildren on deletion, both inner
+    // orientations below the pivot, replacement and successor removal.
+    for edits in [
+        &[3, 2, 1][..],
+        &[1, 2, 3],
+        &[3, 1, 2],
+        &[1, 3, 2],
+        &[2, 1, 4, 3, 5, -1],
+        &[4, 5, 2, 3, 1, -5],
+        &[2, 1, 5, 4, 6, 3],
+        &[2, 1, 5, 3, 6, 4],
+        &[5, 6, 2, 3, 1, 4],
+        &[5, 6, 2, 4, 1, 3],
+        &[4, 2, 6, 1, 3, 5, 7, 5, -4, -8, -6, -1, -2, -5, -3, -7],
+    ] {
+        let mut map = BTreeMap::new();
+        let mut expr = String::from("Map<Int, Int>()");
+        for (i, &key) in edits.iter().enumerate() {
+            if key > 0 {
+                let value = 100 + i as i32;
+                map.insert(key, value);
+                expr.push_str(&format!(" -> Insert(Key({key}) * Value({value}))"));
+            } else {
+                map.remove(&-key);
+                expr.push_str(&format!(" -> Remove({})", -key));
+            }
+            program.push_str(&format!("    {expr} -> Dump -> Print(Stdout)\n"));
+            expected.push(map.clone().into_iter().collect::<Vec<_>>());
+        }
+    }
+    program.push_str("    Ok()\n}\n");
+    check_both("tree_edits", &program, |out| {
+        let mut lines = std::str::from_utf8(out).unwrap().lines();
+        for want in &expected {
+            let mut tokens = lines.next().unwrap().split_whitespace();
+            let mut entries = Vec::new();
+            visit(&mut tokens, &mut entries);
+            assert_eq!(&entries, want);
+            assert_eq!(tokens.next(), None);
+        }
+        assert_eq!(lines.next(), None);
+    });
+}
+
 fn run_both(name: &str, program: &str, expected: &str) {
+    check_both(name, program, |out| assert_eq!(out, expected.as_bytes()));
+}
+
+fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
@@ -558,6 +644,6 @@ fn run_both(name: &str, program: &str, expected: &str) {
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        assert_eq!(out.stdout, expected.as_bytes());
+        check(&out.stdout);
     }
 }

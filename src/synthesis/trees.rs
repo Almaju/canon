@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 const INPUT: &str = "<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>)";
-const OPEN: &str = "<K, V>(Insert<K, V> * Key<K> * Left<K, V> * Map<K, V> * Right<K, V> * Value<V>)";
+const OPEN: &str =
+    "<K, V>(Insert<K, V> * Key<K> * Left<K, V> * Map<K, V> * Right<K, V> * Value<V>)";
 
 // Every parenthesization of an alternating word of subtrees and entries.
 // Splitting at i consumes entry i exactly once, between its two intervals.
@@ -94,9 +95,7 @@ fn search(gap: i32) -> Result<Plan, String> {
         }
     }
     let threshold = (0..=gap)
-        .find(|&k| {
-            easy.iter().all(|[_, a, b]| a - b <= k) && hard.iter().all(|(_, d)| *d > k)
-        })
+        .find(|&k| easy.iter().all(|[_, a, b]| a - b <= k) && hard.iter().all(|(_, d)| *d > k))
         .ok_or("no separating height comparison")?;
     let shallow = candidates
         .into_iter()
@@ -131,17 +130,20 @@ fn helper(plan: &Plan, name: &str, result: &str, tall_right: bool) -> String {
         (
             "Right",
             "Left",
-            plan.shallow
-                .emit(&["Left", "Node.Left -> Right", "Node.Right"], &["", "Node."]),
+            plan.shallow.emit(
+                &["Left", "Node.Left -> Right", "Node.Right"],
+                &["", "Node."],
+            ),
             "Key * Left * Node.Key -> Insert(Node.Value) * Node.Right * Value",
         )
     } else {
         (
             "Left",
             "Right",
-            plan.shallow
-                .mirror(2)
-                .emit(&["Node.Left", "Node.Right -> Left", "Right"], &["Node.", ""]),
+            plan.shallow.mirror(2).emit(
+                &["Node.Left", "Node.Right -> Left", "Right"],
+                &["Node.", ""],
+            ),
             "Key -> Insert(Value) * Node.Key * Node.Left * Node.Value * Right",
         )
     };
