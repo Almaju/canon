@@ -750,6 +750,30 @@ Stdout => Run {
             expected.push(map.clone().into_iter().collect::<Vec<_>>());
         }
     }
+    // Build each side independently. These heights cannot occur on
+    // the ordinary single-edit path. Exercise both directions, wrapping
+    // a central entry and concatenating two nonempty maps.
+    for (left, right) in [(0, 31), (31, 0), (1, 63), (63, 1), (3, 32), (32, 3)] {
+        let mut entries = Vec::new();
+        let mut build = |range: std::ops::Range<i32>| {
+            let mut expr = String::from("Map<Int, Int>()");
+            for key in range {
+                let value = key + 100;
+                entries.push((key, value));
+                expr.push_str(&format!(" -> Insert(Key({key}) * Value({value}))"));
+            }
+            expr
+        };
+        let a = build(0..left);
+        let b = build(65..65 + right);
+        program.push_str(&format!(
+            "    {a} -> Left -> Merged({b} -> Right) -> Dump -> Print(Stdout)\n"
+        ));
+        expected.push(entries.clone());
+        entries.insert(left as usize, (64, 164));
+        program.push_str(&format!("    {a} -> Left -> Balanced(Key(64) * {b} -> Right * Value(164)) -> Dump -> Print(Stdout)\n"));
+        expected.push(entries);
+    }
     program.push_str("    Ok()\n}\n");
     check_both("tree_edits", &program, |out| {
         let mut lines = std::str::from_utf8(out).unwrap().lines();

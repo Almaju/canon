@@ -261,6 +261,33 @@ subtrees fail. With five, the same search finds a plan in each
 direction. The test replays both plans over all offsets. These larger
 plans are outside the current emitter and do not run in the prelude.
 
+### Joining trees of arbitrary heights
+
+A direct search gets expensive when many subtrees have to be opened.
+The build instead looks for a recursive plan outside the local domain.
+There is no extra law to write. Both inputs must already be valid and
+ordered around the new entry.
+
+Let the taller input have height H and the allowed gap be g. If the
+difference exceeds g + 1, the shorter side lies strictly below both
+children of the taller input. Subtract H. One side now has an unknown
+height of at most −g − 2, and the two children have offsets between
+−g − 1 and −1, with at least one at −1.
+
+After opening the taller input the solver enumerates the two ordered
+groupings on three subtrees. For each grouping it checks every possible
+pair of child offsets. The inner call must strictly reduce the maximum
+height. By induction its output height is the larger of its inputs or
+one more. For **both** results, the outer call must fall inside the
+local repair domain and return height H or H + 1. The outer call need
+not decrease because it cannot take the recursive branch.
+
+This covers all height differences with a finite set of obligations.
+Only the decomposition and its local height argument are checked. The
+implementation still relies on correct cached heights, primitive joins
+and code generation. Two independently built maps can now be joined
+without assuming that they were siblings.
+
 ### Ordered collections
 
 ```text
@@ -310,8 +337,8 @@ With these laws, the join takes the first entry from the right and
 reuses the left. Specifying `B ++ [A]` in both projections instead
 selects the last entry from the left. Mixing ends or supplying multiple
 compatible pairs fails the build. The generated helper preserves the
-old overload. The join assumes siblings of a valid node, so extracting
-one endpoint leaves their heights within the repair budget.
+old overload. The two inputs must be ordered with every key on the left strictly
+below every key on the right. There is no relative height restriction.
 
 The representation, ordering laws, height cache, primitives and mapping
 from symbolic actions to Canon remain trusted. Tests independently

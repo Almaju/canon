@@ -1,5 +1,6 @@
-//! Local repair after one edit. Subtree heights are offsets from the
-//! shorter input, so only a positive offset proves that a child exists.
+//! Join ordered subtrees around an entry. A bounded search handles local
+//! repair after one edit. For arbitrary gaps, search for a smaller call
+//! followed by a join that falls back inside that local domain.
 use super::decompose::{solve, Plan, Problem};
 use std::collections::BTreeMap;
 
@@ -51,18 +52,18 @@ impl Tree {
         }
     }
 
-    fn emit(&self, leaves: &[&str], entries: &[&str]) -> String {
+    fn emit(&self, leaves: &[&str], entries: &[&str], join: &str) -> String {
         match self {
             Self::Leaf(i) => leaves[*i].to_string(),
             Self::Join(l, i, r) => {
                 let child = |t: &Tree, side: &str| {
-                    let expr = t.emit(leaves, entries);
+                    let expr = t.emit(leaves, entries, join);
                     tagged(&expr, side)
                 };
                 let left = child(l, "Left");
                 let right = child(r, "Right");
                 let p = entries[*i];
-                format!("{p}Key -> Rooted({left} * {right} * {p}Value)")
+                format!("{p}Key -> {join}({left} * {right} * {p}Value)")
             }
         }
     }
@@ -162,12 +163,65 @@ impl Problem for Repair {
     }
 }
 
+// For a gap > g+1, normalize the taller height to zero. The shorter
+// input (None) can be arbitrarily low, but it is strictly below BOTH
+// children of the taller input. Their exact offsets lie in [-g-1,-1].
+//
+// Try every ordered grouping after one opening. A successful inner join
+// must decrease the maximum input height. Its contract by induction is
+// [max, max+1]. The outer call must be local for BOTH possible results.
+// In particular, termination does not rely on the outer call decreasing.
+fn extends_local(tree: &Tree, heights: &[Option<i32>], gap: i32) -> bool {
+    let Tree::Join(l, _, r) = tree else {
+        return false;
+    };
+    let (pair, other) = match (&**l, &**r) {
+        (pair, Tree::Leaf(i)) | (Tree::Leaf(i), pair) => (pair, heights[*i]),
+        _ => return false,
+    };
+    let (Tree::Join(a, _, b), Some(outer)) = (pair, other) else {
+        return false;
+    };
+    let (Tree::Leaf(i), Tree::Leaf(j)) = (&**a, &**b) else {
+        return false;
+    };
+    let inner = match (heights[*i], heights[*j]) {
+        (Some(h), None) | (None, Some(h)) if h < 0 && h >= -gap - 1 => h,
+        _ => return false,
+    };
+    [inner, inner + 1].into_iter().all(|h| {
+        let difference = (h - outer).abs();
+        let before = 1 + h.max(outer);
+        // Within the gap the local plan is a single join. Just outside,
+        // it may also reduce the height by one.
+        difference <= gap + 1 && before <= 1 && before - i32::from(difference > gap) >= 0
+    })
+}
+
+fn extension(gap: i32, field: usize) -> Result<Tree, String> {
+    let mut cases = Vec::new();
+    for a in -gap - 1..=-1 {
+        for b in -gap - 1..=-1 {
+            if a.max(b) == -1 {
+                let mut heights = vec![None];
+                heights.splice(field..field, [Some(a), Some(b)]);
+                cases.push(heights);
+            }
+        }
+    }
+    shapes(0, 2)
+        .into_iter()
+        .find(|t| cases.iter().all(|row| extends_local(t, row, gap)))
+        .ok_or_else(|| "no decreasing join covers all child heights".into())
+}
+
 type Strategy = Plan<Probe, Tree>;
 
 // The existing Canon ABI has two single-child entry points and one
 // continuation carrying two entries. Share a continuation only if the
 // independently synthesized bodies agree.
 struct Emitter<'a> {
+    gap: i32,
     names: [&'a str; 2],
     result: &'a str,
     bodies: BTreeMap<String, String>,
@@ -190,7 +244,7 @@ impl Emitter<'_> {
         entries: &[&str],
     ) -> Result<String, String> {
         match plan {
-            Plan::Done(tree) => Ok(tree.emit(leaves, entries)),
+            Plan::Done(tree) => Ok(tree.emit(leaves, entries, "Rooted")),
             Plan::Inspect(Greater(a, b, k), arms) => {
                 let test = format!(
                     "{} -> Height -> Gt({} -> Height -> Sum({k}))",
@@ -208,8 +262,17 @@ impl Emitter<'_> {
                 parts.splice(*i..=*i, ["Node.Left", "Node.Right"]);
                 let mut keys = entries.to_vec();
                 keys.insert(*i, "Node.");
-                let next = self.emit(&arms[0], &parts, &keys)?;
+                let local = self.emit(&arms[0], &parts, &keys)?;
+                let recursive = extension(self.gap, *i)?.emit(&parts, &keys, self.result);
                 let subject = leaves[*i];
+                let other = leaves[1 - *i];
+                let limit = self.gap + 1;
+                let next = format!(
+                    "{subject} -> Height -> Gt({other} -> Height -> Sum({limit})) -> (
+                        * False {{ {local} }}
+                        * True {{ {recursive} }}
+                    )"
+                );
                 let body = format!(
                     "{subject} -> (\n* Empty {{ Key -> Rooted(Left * Right * Value) }}\n* Node {{ {next} }}\n)"
                 );
@@ -279,6 +342,7 @@ pub(super) fn derive(
     let repair = Repair { gap, width: 4 };
     let strategy = solve(&repair, repair.inputs(), 5)?;
     let mut emitter = Emitter {
+        gap,
         names: [right, left],
         result,
         bodies: BTreeMap::new(),
@@ -324,6 +388,20 @@ mod tests {
                             check(&arms[0], gap, &sub, before);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn recursive_join_rejects_rebuilding_the_original_tall_input() {
+        for gap in [1, 2] {
+            for side in 0..2 {
+                let chosen = extension(gap, side).unwrap();
+                let mut equal_children = vec![None];
+                equal_children.splice(side..side, [Some(-1), Some(-1)]);
+                for tree in shapes(0, 2) {
+                    assert_eq!(tree == chosen, extends_local(&tree, &equal_children, gap));
                 }
             }
         }
