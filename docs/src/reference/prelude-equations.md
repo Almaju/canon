@@ -31,23 +31,24 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **242 source constructor declarations**. Overloads
+The prelude has **212 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. The question
 for each of them is who wrote the algorithm.
 
 | Count | Constructors | Who supplies the algorithm | What is established |
 | --- | --- | --- | --- |
-| 29 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
-| 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Laws hold on classes of inputs by induction, then on real trees |
+| 24 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
+| 15 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
 | 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
+| 13 | Reading JSON, its parts and white space | A search finds the states of the reader and the byte that decides each | One reading for every text, by the rules of the grammar |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
-| 33 | Traversals, scans, cursor sequences, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
-| 139 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
+| 15 | Traversals, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
+| 126 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
 | 12 | WASI bindings in `.can` files | The host | Nothing |
 
-So 57 of the 230 constructors in `.eq` files come from a real search.
-In the 139 written by their author, an equation is another notation for
+So 58 of the 200 constructors in `.eq` files come from a real search.
+In the 126 written by their author, an equation is another notation for
 the code. A direct expression is a definition and carries no independent
 proof of its meaning.
 
@@ -119,65 +120,51 @@ results in reverse order. Pointwise images and guards use a forward
 fold. For example, `[T | T -> Filter]` contributes a singleton when
 the predicate holds and the empty list otherwise.
 
-## Byte cursors
+## Texts
 
-A scan describes the longest match starting at a one-based byte
-position. `Prefix` reads forward. `Suffix` reads backward, including
-the byte at the cursor. The result points to the first unconsumed
-byte. For example, starting at position 2 in `"x123!"` gives 5.
-
-```text
-Int * String => AfterDigits {
-    Prefix = IsDigit*
-}
-
-Int * String => RequiredDigits {
-    Prefix = IsDigit+
-    Failure = "expected digit"
-}
-```
-
-A star accepts zero or more bytes. A question mark accepts at most
-one, so `IsSign?` consumes just the first sign in `"++"`. At the first
-mismatch or end of input both leave the cursor where it is. Each
-successful step removes one byte from the available span. This also
-derives both ends of whitespace trimming from `Blank*`.
-
-A plus requires a first match. The build finds the unique forward
-star law for the same predicate in the module, independently of the
-constructor name and declaration order. It rejects a missing or
-ambiguous continuation. Failure returns the declared `ParseFail`.
+A reader starts at a one-based byte position and returns the position of
+the first byte it did not take. Its law is the shape of the text, as a
+regular expression that can name other readers and itself. A number is a
+byte, `..` a range, `+` a choice, and `?`, `*` and a closing `+` repeat.
 
 ```text
-Int * String => ParsedTrue {
-    Prefix = "true"
-    Failure = "expected true"
+Int * String => AfterWs {
+    Prefix = (9..10 + 13 + 32)*
 }
-```
 
-A nonempty literal either advances by its full byte length or fails.
-The current fragment accepts printable ASCII without escapes and
-uses the prelude's `Matches`. The cursor rules assume correct byte
-predicates, matching and indexing. They do not verify a complete
-JSON grammar or prove the correctness of the chosen error message.
-
-## Composing parsers
-
-```text
 Int * String => ParsedArray {
-    Sequence = +1 AfterWs ParsedArrayItems
-}
-
-ParseStep * String => ParsedArrayTail {
-    Sequence = AfterWs ConsumedArrayTail
+    Prefix = "[" AfterWs ("]" + ParsedValue AfterWs
+        ("," AfterWs ParsedValue AfterWs)* "]")
+    End = "unterminated array"
+    Failure = "expected comma or closing bracket in array"
 }
 ```
 
-The first equation starts just after an opening bracket that the caller
-has recognized. The second consumes the previous parser's result. An
-incoming `ParseFail` passes through unchanged. Only a successful cursor
-enters the remaining stages. Each stage receives the same string and the
-previous result. Stage order is part of the specification.
+Reading goes on as long as what was read can still become such a text.
+It succeeds if it is one. `End` is the message where the string stops
+too early and `Failure` the message on any other byte. A reader that
+returns an `Int` cannot fail, so its text must be allowed to stop
+anywhere. `Suffix` reads backward, which finds the end of a trimmed
+string. `Whole` takes the entire string.
+
+The states of the reader are not written. The solver starts from the
+whole expression and removes one byte, or one named text, in every
+possible way. What remains is the next state, and an expression seen
+before is the same state. For `ParsedArray` this gives four of them. A
+state then has to choose from the next byte, which is the question of
+the finite observations above and gets the same smallest tree.
+
+The build refuses a law when the next byte does not decide.
+
+- Two choices start with the same byte.
+- A repetition or a named text could take a byte that may also follow it.
+- A reader would call itself before reading anything, or a repetition
+  could take nothing. Either would never end.
+- No text is finite, as in `"x" A` for `A` itself.
+
+The JSON grammar of the prelude is eleven laws. A test compares it with a
+reader written in Rust from RFC 8259 on 400 valid and damaged texts, on
+both backends. The messages are the author's choice.
 
 ## One view, many operations
 
@@ -198,10 +185,6 @@ An operation then states what happens to the sequence. It never mentions
 a rotation, a traversal or the operations it needs.
 
 ```text
-<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>) => Balanced<K, V> {
-    F = Left ++ [Key * Value] ++ Right
-}
-
 <K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V> {
     F(Less ++ Greater) = Less ++ Greater
     F(Less ++ [Equal] ++ Greater) = Less ++ Greater
@@ -243,30 +226,66 @@ result. Each outcome becomes a smaller problem.
 
 The order of discovery is not declared. An operation that cannot be
 derived waits until others are known. If a round adds nothing, the
-build fails and names it. The search is bounded, so a failure does not
-prove that no program exists.
+search stops. The search is bounded, so a failure does not prove that no
+program exists.
+
+### Helpers nobody wrote
+
+`MaxGap` cannot survive an insertion unless something repairs the tree.
+When the declared operations are not enough, the solver states helpers of
+its own from the view: fill a variant, join its factors whatever their
+sizes, join two collections, and take the first entry apart. They go
+through the same search and the same proof. The module keeps those that
+serve. For the map these are `NodeBalanced`, `MapJoined` and the two
+halves of its first entry, and `map.eq` mentions none of them.
 
 Two collections of any sizes need another induction. The solver first
 derives the join of trees with equal sizes and records how much taller
 than its inputs the result can be. It uses these bounds for a difference
 of one, then two, until they stop changing. Then it asks for one plan
-that meets the bounds at every difference. For `Balanced` this gives a
+that meets the bounds at every difference. For `NodeBalanced` this gives a
 recursive join with single and double rotations. No rotation is known
-to the compiler. `RotatedLeft` and `RotatedRight` state the same law as
-`Balanced`, so their bodies just call it.
+to the compiler.
 
-### Running the result
+### Checking every size
 
-The classes have bounded sizes. The step to all sizes relies on
-an argument about translation that no program checks. So every plan is
-also run during the build on real collections, all the small ones and
-the sparsest and fullest of each height up to eight. The laws judge each
-result and each construction checks the gap. During development this
-refuted a plan for `Lowest` that only descended three levels.
+The search works on collections of small sizes, so its answer could fail
+on larger ones. A second program, which shares no reasoning with the
+search, reads the finished plan and the laws. It follows the plan once
+on inputs of unknown content and unknown size.
 
+- A sequence is a product of entries and blocks. Opening a collection
+  replaces a block by its parts, and two results are equal when the
+  products are.
+- A size is an unknown integer. `Maximum`, `MaxGap` and every comparison
+  add linear inequalities, and a branch whose inequalities contradict
+  each other is never taken.
+- A call has the effect that its law states and nothing more. A call of
+  the plan to itself must receive fewer entries, or as many in fewer
+  variants, or two collections closer in size.
+
+It then has to prove that the result is the sequence of the law, that
+the entries stay in order, that every construction respects the gap and
+that the plan ends. For `NodeBalanced` it also proves by induction how much
+taller than its inputs the result can be. If one proof fails, the plan
+is discarded and the build derives nothing from it.
+
+A test sabotages each plan of the map, the set and the rope in every
+place, one variable, operation, bound or branch at a time. No plan that
+gives a wrong result on a real tree is accepted. The checker also refuses
+wrong plans that the trees do not catch, such as a `Contains` that looks
+for the entry of the collection instead of the key it was given.
+
+The checker trusts three things: the laws themselves, the meaning of the
+primitives, and the translation of a plan to Canon and then to Wasm. The
+tests of generated programs cover that last step for the inputs they
+run, not for all of them.
+
+Every plan also runs during the build on real collections, all the small
+ones and the sparsest and fullest of each height up to eight.
 The runs also count steps. After every operation is known, the solver
 looks for a plan that replaces a costly recursion by other operations.
-`Merged` first descends one side and repairs at every level. The second
+`MapJoined` first descends one side and repairs at every level. The second
 plan removes the lowest entry of the right side and repairs once. It
 takes 40,892 steps instead of 75,728 on the same samples and is kept.
 
@@ -416,7 +435,8 @@ as `F = GetEnvironmentItem.2` contains the entire implementation.
 
 ## Trust boundary
 
-The checker reasons about partitions and abstract traversals. Primitive
+Outside maps, sets and numbers, the checks reason about partitions and
+abstract traversals. Primitive
 operations, the emitter and Wasm lowering remain trusted. Both backends
 already optimize some operations directly, including short-circuit
 Boolean calls. The tests use fresh names as well as prelude calls to

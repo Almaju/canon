@@ -2,7 +2,7 @@
 //! its input back is `T * M => T`, never `… T … => X` with `X = T`. The
 //! checker cannot enforce the spelling — `Contents * Path => Written` is the
 //! evidence a write returns, `Json * String => Field` looks a field up, and
-//! json's `ParseStep * String => ParsedObjectTail` continues a parse: all
+//! json's `ParseStep * String => Result<Json, MalformedJson>` ends a parse: all
 //! queries, all the same syntax as a command in disguise. So the corpus is
 //! pinned instead. Every arrow under `packages/`, `examples/`, `docs/src/`,
 //! and `canonc/` that returns a newtype of one of its own non-scalar inputs
@@ -100,11 +100,6 @@ const PINNED: &[&str] = &[
     // The JSON parser's continuation steps: the parse step after the
     // piece each one consumed, a position or a failure, never the step
     // it was handed changed.
-    "packages/canon/src/json.can: ParseStep * String => CheckedTrailing",
-    "packages/canon/src/json.can: ParseStep * String => ParsedArrayTail",
-    "packages/canon/src/json.can: ParseStep * String => ParsedExpAfter",
-    "packages/canon/src/json.can: ParseStep * String => ParsedObjectColon",
-    "packages/canon/src/json.can: ParseStep * String => ParsedObjectTail",
     // canonc's formatter: canonical order and elided arm types make a new
     // tree, sorted and walked part by part.
     "canonc/src/tidied.can: Bar * Types => Earliest",
