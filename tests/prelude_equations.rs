@@ -27,7 +27,7 @@ fn no_constructor_of_the_prelude_has_a_body() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 229);
+    assert_eq!(stated, 225);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -161,103 +161,6 @@ fn a_view_has_to_describe_every_part_of_the_type() {
         assert!(spec.contains(old), "{old}");
         assert!(derive(&spec.replace(old, new)).is_err(), "{new}");
     }
-}
-
-#[test]
-fn composition_checks_dependencies_and_reconstructs_in_order() {
-    let laws = "Int => Pair {\n    F = @X -> Sum(2)\n    @X = Int -> Product(3)\n}";
-    let expected = formatter::format("Int => Pair { Int -> Product(3) -> Sum(2) }").unwrap();
-    assert_eq!(derive(laws).unwrap(), expected);
-    for bad in [
-        laws.replace("@X ->", "@Y ->"),
-        laws.replace("Int ->", "@X ->"),
-        laws.replace("@X -> Sum", "Int -> Sum"),
-        laws.replace("Sum(2)", "Sum(@X)"),
-        laws.replace("Sum(2)", "Sum(2)\n    @X = Int"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
-    }
-}
-
-#[test]
-fn projection_rules_reject_invalid_domains() {
-    for bad in [
-        "String => Code {\n    Whole = 21\n}",
-        "Int => Digit {\n    Alphabet = \"0120\"\n}",
-        "Int => Digit {\n    Digit = 0 mod 60\n}",
-        "Int => Digit {\n    Digit = 1 mod 1\n}",
-        "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
-    ] {
-        assert!(derive(bad).is_err(), "{bad}");
-    }
-}
-
-#[test]
-fn signed_digit_projection_matches_truncating_division() {
-    let spec = "Part = Int\n\nInt => Part {\n    Digit = 60 mod 60\n}";
-    let code = derive(spec).unwrap();
-    let mut program = format!("{code}\nStdout => Run {{\n");
-    let mut expected = String::new();
-    for n in [0, 1, 59, 60, 61, 3599, 3600, 3601, 86400, i64::MAX] {
-        program.push_str(&format!("    {n} -> Part -> Print(Stdout)\n"));
-        let minus = format!("0 -> Difference({n})");
-        program.push_str(&format!("    {minus} -> Part -> Print(Stdout)\n"));
-        let value = n / 60 % 60;
-        expected.push_str(&format!("{value}\n{}\n", -value));
-    }
-    program.push_str("    Ok()\n}\n");
-    run_both("signed_digits", &program, &expected);
-}
-
-#[test]
-fn case_partitions_require_complete_disjoint_rows() {
-    let table = r#"Choice = Int
-
-Bool^2 => Choice {
-    Observe False + True = Bool.1
-    Observe False + True = Bool.2
-    False _ = 4
-    True False = 5
-    True True = 6
-}"#;
-    for missing in ["False", "Greater + Less", "Some<T>", "Ok<T>"] {
-        let rows = missing
-            .split(" + ")
-            .map(|tag| format!("    {tag} = 4\n"))
-            .collect::<String>();
-        let spec = format!("Bool => Choice {{\n    Observe {missing} = Bool\n{rows}}}");
-        assert!(derive(&spec).unwrap_err().contains("expected outcomes"));
-    }
-    let body = derive(table).unwrap();
-    assert_eq!(body.matches("Bool.2").count(), 1);
-    let swapped = table.replace(
-        "True False = 5\n    True True = 6",
-        "True True = 6\n    True False = 5",
-    );
-    assert_eq!(derive(&swapped).unwrap(), body);
-    for bad in [
-        table.replace("    True True = 6\n", ""),
-        table.replace("True True = 6", "True False = 6"),
-        table.replace("True True = 6", "True _ = 6"),
-        table.replace("True True = 6", "True Maybe = 6"),
-        table.replace("True True = 6", "True = 6"),
-        table.replace("False + True", "False + False"),
-        table.replace("Bool.1", "Bool.1\n    Observe False + True = Bool.1"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
-    }
-    let program = format!(
-        r#"{body}
-Stdout => Run {{
-    False() -> Choice(False()) -> Print(Stdout)
-    False() -> Choice(True()) -> Print(Stdout)
-    True() -> Choice(False()) -> Print(Stdout)
-    True() -> Choice(True()) -> Print(Stdout)
-    Ok()
-}}
-"#
-    );
-    run_both("choice", &program, "4\n4\n5\n6\n");
 }
 
 #[test]

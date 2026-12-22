@@ -1,10 +1,8 @@
-//! Closed build-time fragments for the prelude. An unsupported or
+//! The solver of the laws that `src/laws.rs` reads. An unsupported or
 //! underdetermined specification must never turn into a default body.
 use std::collections::BTreeMap;
 
-mod cases;
 mod finite;
-mod formula;
 mod grammar;
 mod induct;
 mod lists;
@@ -116,21 +114,6 @@ fn module(source: &str) -> Result<String, String> {
         let ty = types.get(output).copied().unwrap_or(output);
         let body = if output == "Ord" {
             finite::derive(input, output, ty, &laws)
-        } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
-            cases::derive(&laws)
-        } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
-            formula::derive(&laws)
-        } else if let [("Digit", spec)] = laws.as_slice() {
-            formula::digit(input, output, spec)
-        } else if let [("Alphabet", spec)] = laws.as_slice() {
-            formula::alphabet(input, spec)
-        } else if let [("Whole", span)] = laws.as_slice() {
-            if input != "String" || !identifier(span) {
-                return Err("expected a byte span over a string".into());
-            }
-            Ok(format!(
-                "String -> {span}(From(1) * String -> Length -> To)"
-            ))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
             if !input.contains("List<") && !input.contains("String") {
                 return Err(format!(

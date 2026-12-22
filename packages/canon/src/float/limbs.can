@@ -24,8 +24,6 @@ LimbsValue = Int
 
 Int => Limbs
 
-LimbSteps * Limbs^2 => LimbsStepped
-
 Limbs * LimbsMinus => Limbs
 
 Limbs * LimbsPlus => Limbs
@@ -34,21 +32,28 @@ Limbs * LimbsShift => Limbs
 
 Limbs * LimbsTimes => Limbs
 
-Limbs => LimbsValue
-
 Limbs^2 => LimbsBelow
+
+LimbSteps * Limbs^2 => LimbsStepped
+
+Limbs => LimbsValue
 
 Int -> Limbs -> LimbsValue = Int -> Maximum(0)
 LimbSteps -> LimbsStepped(Limbs.1 * Limbs.2)
     = Limbs.1 -> LimbsBelow(Limbs.2) -> (
         * False => LimbsStepped {
-            LimbSteps -> Sum(1) -> LimbSteps -> LimbsStepped(Limbs.1 -> LimbsMinus(Limbs.2) * Limbs.2)
+            LimbSteps
+                -> Sum(1)
+                -> LimbSteps
+                -> LimbsStepped(Limbs.1 -> LimbsMinus(Limbs.2) * Limbs.2)
         }
         * True => LimbsStepped { LimbSteps -> LimbDigit -> LimbsDivided(Limbs.1 -> LimbsLeftover) }
     )
-Limbs -> LimbsMinus(LimbsMinus) -> LimbsValue = Limbs -> LimbsValue -> Difference(LimbsMinus -> LimbsValue)
+Limbs -> LimbsMinus(LimbsMinus) -> LimbsValue
+    = Limbs -> LimbsValue -> Difference(LimbsMinus -> LimbsValue)
 Limbs -> LimbsPlus(LimbsPlus) -> LimbsValue = Limbs -> LimbsValue -> Sum(LimbsPlus -> LimbsValue)
-Limbs -> LimbsShift(LimbsShift -> Sum(1) -> LimbsShift) -> LimbsValue = Limbs -> LimbsShift(LimbsShift) -> LimbsValue -> Product(2)
+Limbs -> LimbsShift(LimbsShift -> Sum(1) -> LimbsShift) -> LimbsValue
+    = Limbs -> LimbsShift(LimbsShift) -> LimbsValue -> Product(2)
 Limbs -> LimbsShift(LimbsShift(0)) -> LimbsValue = Limbs -> LimbsValue
 Limbs -> LimbsTimes(LimbsTimes) -> LimbsValue = Limbs -> LimbsValue -> Product(LimbsTimes)
 Limbs -> LimbsValue -> Ge(LimbsMinus -> LimbsValue) = True()
@@ -57,4 +62,6 @@ LimbsShift -> Ge(0) = True()
 LimbsTimes -> Ge(0) = True()
 LimbsTimes -> Le(1073741823) = True()
 List() -> LimbsValue = 0
-List(Int) -> Joined(Limbs) -> LimbsValue = Int -> Sum(Limbs -> LimbsValue -> Product(1073741824))
+List(Int)
+    -> Joined(Limbs)
+    -> LimbsValue = Int -> Sum(Limbs -> LimbsValue -> Product(1073741824))

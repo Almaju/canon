@@ -474,7 +474,10 @@ pub fn expand(
     }
     // A constructor may join the family of a type of the prelude.
     let mut named: Vec<String> = (all.ops.iter())
-        .flat_map(|op| op.inputs.iter().chain([&op.output]).cloned())
+        .flat_map(|op| op.inputs.iter().chain([&op.output]))
+        .chain(all.types.values())
+        .flat_map(|ty| ty.split(|c: char| !c.is_alphanumeric()))
+        .map(str::to_string)
         .collect();
     let mut elsewhere = Vec::new();
     while let Some(name) = named.pop() {
@@ -583,6 +586,7 @@ impl Laws {
                 out.push(found);
             }
         }
+        out.extend(self.shaped(&mut used, &mut done)?);
         for (i, op) in self.ops.iter().enumerate() {
             let carrier = op.inputs.first().and_then(|c| {
                 let sum = self.types.get(c)?;
@@ -917,6 +921,297 @@ impl Laws {
         }
     }
 
+    // Texts told by their shapes: `` `{Digit}{Digits}` -> Digits = `…` ->
+    // Some ``. A hole stands for any text of its type, and a text of no
+    // shape is None. What is read from one shape may also be a list, whose
+    // entries are the texts of some of the holes.
+    fn shaped(&self, used: &mut [bool], done: &mut [bool]) -> Result<Option<String>, String> {
+        let mut shapes = Shapes {
+            laws: self,
+            texts: BTreeMap::new(),
+            bytes: BTreeMap::new(),
+            lists: BTreeMap::new(),
+        };
+        let mut found = Vec::new();
+        for (at, op) in self.ops.iter().enumerate() {
+            let [input] = &op.inputs[..] else { continue };
+            let some = op.output == format!("Option<{}>", op.name);
+            let root = self.root(&op.name);
+            if input == "String" && some && root == "String" {
+                let mut all = Vec::new();
+                for (i, (l, r)) in self.raw.iter().enumerate() {
+                    let Some(text) = shape(l, &op.name) else {
+                        continue;
+                    };
+                    let same = matches!(r, Expr::MethodCall { receiver, method, .. }
+                        if method.name == "Some" && emit(receiver) == emit(text));
+                    if same {
+                        used[i] = true;
+                        all.push(pieces(text, &op.head)?);
+                    }
+                }
+                if !all.is_empty() {
+                    shapes.texts.insert(op.name.clone(), all);
+                    found.push(at);
+                }
+            } else if op.inputs[0] == "Int" && some && root == "Int" {
+                if let Some(set) = self.bytes(op) {
+                    shapes.bytes.insert(op.name.clone(), set);
+                }
+            }
+        }
+        for (at, op) in self.ops.iter().enumerate() {
+            let [input] = &op.inputs[..] else { continue };
+            let of = shapes.texts.contains_key(input) || input == "String";
+            if !of || !self.root(&op.name).starts_with("List<") {
+                continue;
+            }
+            let mut all = Vec::new();
+            for (i, (l, r)) in self.raw.iter().enumerate() {
+                let Some(text) = shape(l, &op.name) else {
+                    continue;
+                };
+                let value = match (op.output == op.name, r) {
+                    (true, r) => r,
+                    (
+                        false,
+                        Expr::MethodCall {
+                            receiver, method, ..
+                        },
+                    ) if method.name == "Some" => receiver,
+                    _ => continue,
+                };
+                let said = Term::new(value)?;
+                used[i] = true;
+                all.push((pieces(text, &op.head)?, said));
+            }
+            if !all.is_empty() {
+                shapes.lists.insert(op.name.clone(), all);
+                found.push(at);
+            }
+        }
+        if found.is_empty() {
+            return Ok(None);
+        }
+        let (mut spec, mut heads) = (Vec::new(), Vec::new());
+        for (at, op) in self.ops.iter().enumerate() {
+            let [input] = &op.inputs[..] else { continue };
+            let Some(shapes) = shapes.texts.get(input).filter(|_| !found.contains(&at)) else {
+                continue;
+            };
+            let mut rows = Vec::new();
+            for (i, (l, r)) in self.raw.iter().enumerate() {
+                if let Some(text) = shape(l, &op.name) {
+                    rows.push((pieces(text, &op.head)?, r.clone(), emit(text)));
+                    used[i] = true;
+                }
+            }
+            if rows.is_empty() {
+                continue;
+            }
+            for shape in shapes {
+                if !rows.iter().any(|row| row.0 == *shape) {
+                    return Err(format!("{}: no law speaks of {}", op.head, spelt(shape)));
+                }
+            }
+            if let Some(row) = rows.iter().find(|row| !shapes.contains(&row.0)) {
+                return Err(format!("{}: {} is no shape of {input}", op.head, row.2));
+            }
+            done[at] = true;
+            heads.push(self.told(op, &rows, &mut spec)?);
+        }
+        for (name, set) in &shapes.bytes {
+            let set = set.iter().map(u8::to_string).collect::<Vec<_>>();
+            spec.push(format!("{name}Read = ParseStep"));
+            spec.push(format!(
+                "Int * String => {name}Read {{\n    Prefix = {}\n    Failure = \"\"\n}}",
+                set.join(" + ")
+            ));
+        }
+        for name in shapes.texts.keys() {
+            let text = shapes.text(name)?;
+            let sure = shapes.sure(name);
+            let (ty, fail) = match sure {
+                true => ("Int", ""),
+                false => ("ParseStep", "\n    Failure = \"\""),
+            };
+            spec.push(format!("{name}Read = {ty}"));
+            spec.push(format!("{name}Whole = ParseStep"));
+            spec.push(format!(
+                "Int * String => {name}Read {{\n    Prefix = {text}{fail}\n}}"
+            ));
+            spec.push(format!(
+                "String => {name}Whole {{\n    Whole = {name}Read\n    Failure = \"\"\n}}"
+            ));
+        }
+        for at in &found {
+            done[*at] = true;
+            let op = &self.ops[*at];
+            let (head, name, input) = (&op.head, &op.name, &op.inputs[0]);
+            if shapes.texts.contains_key(name) {
+                heads.push(format!("{head} {{ String -> {name}Whole -> (\n* ParseFail {{ None() }}\n* ParsePos {{ String -> Some }}\n) }}"));
+                continue;
+            }
+            let text = shapes.list(name)?;
+            spec.push(format!("{name}Refused = String"));
+            spec.push(format!("{name}Read = {}", self.root(name)));
+            spec.push(format!(
+                "String => Result<{name}Read, {name}Refused> {{\n    Whole = {text}\n    Failure = \"\"\n}}"
+            ));
+            let whole = match input == "String" {
+                true => "String".into(),
+                false => format!("{input} -> String"),
+            };
+            let (none, some) = match op.output == op.name {
+                true => (format!("List() -> {name}"), format!("{name}Read -> {name}")),
+                false => ("None()".into(), format!("{name}Read -> {name} -> Some")),
+            };
+            heads.push(format!("{head} {{ {whole} -> {name}Read -> (\n* Err<{name}Refused> {{ {none} }}\n* Ok<{name}Read> {{ {some} }}\n) }}"));
+        }
+        Ok(Some(format!(
+            "{}\n\n{}",
+            self.module(&spec)?.trim(),
+            heads.join("\n\n")
+        )))
+    }
+
+    // What each shape of a text gives. The fixed ones are told apart at
+    // once, the others by reading their holes.
+    fn told(
+        &self,
+        op: &Operation,
+        rows: &[(Vec<Shape>, Expr, String)],
+        spec: &mut Vec<String>,
+    ) -> Result<String, String> {
+        let (name, input) = (&op.name, &op.inputs[0]);
+        let (mut fixed, mut open) = (Vec::new(), Vec::new());
+        for (shape, value, text) in rows {
+            match shape.iter().any(|s| matches!(s, Shape::Hole(..))) {
+                false => fixed.push(format!("* {text} {{ {} }}", emit(value))),
+                true => open.push((shape, value)),
+            }
+        }
+        let mut heads = String::new();
+        let mut rest = String::new();
+        for (at, (shape, value)) in open.iter().enumerate().rev() {
+            let case = format!("{name}Shape{}", at + 1);
+            let mut value = (*value).clone();
+            let (mut text, mut given, mut taken) = (Vec::new(), Vec::new(), Vec::new());
+            for piece in *shape {
+                let Shape::Hole(ty, number) = piece else {
+                    text.push(piece.clone());
+                    continue;
+                };
+                text.push(Shape::As(format!("[{ty}Read]")));
+                let alias = format!("{case}{ty}{}", number.as_deref().unwrap_or(""));
+                heads += &format!("{alias} = {ty}\n\n");
+                let part = format!("{case} -> At({}) -> {name}Part", given.len() + 1);
+                given.push(match self.root(ty) == "Int" {
+                    true => format!("{part} -> ByteAt(1) -> {name}PartByte -> {alias}"),
+                    false => format!("{part} -> {alias}"),
+                });
+                let hole = match number {
+                    Some(n) => format!("{ty}.{n}"),
+                    None => ty.clone(),
+                };
+                put(&mut value, &hole, &alias);
+                taken.push(alias);
+            }
+            spec.push(format!("{case}Refused = String"));
+            spec.push(format!("{case} = List<String>"));
+            let shapes = Shapes {
+                laws: self,
+                texts: BTreeMap::new(),
+                bytes: BTreeMap::new(),
+                lists: BTreeMap::new(),
+            };
+            spec.push(format!(
+                "String => Result<{case}, {case}Refused> {{\n    Whole = {}\n    Failure = \"\"\n}}",
+                shapes.sequence(&text)?.join(" ")
+            ));
+            heads += &format!(
+                "{case}Value = {}\n\n{} => {case}Value {{ {} }}\n\n",
+                op.output,
+                taken.join(" * "),
+                emit(&value)
+            );
+            let call = match &given[..] {
+                [one] => format!("{one} -> {case}Value -> {case}Read"),
+                [first, more @ ..] => {
+                    format!("{first} -> {case}Value({}) -> {case}Read", more.join(" * "))
+                }
+                [] => unreachable!(),
+            };
+            // A text of the type that has no other shape has the last one.
+            let other = match rest.is_empty() {
+                true => format!("List() -> {case} -> {case}Read"),
+                false => rest,
+            };
+            heads += &format!(
+                "{case}Read = {}
+
+{case} => {case}Read {{ {call} }}
+
+",
+                op.output
+            );
+            rest = format!(
+                "String -> {case} -> (
+* Err<{case}Refused> {{ {other} }}
+* Ok<{case}> {{ {case} -> {case}Read }}
+)"
+            );
+        }
+        if !open.is_empty() {
+            heads += &format!("{name}Part = String\n\n(Option<String>) => {name}Part {{ Option -> (\n* None {{ \"\" }}\n* Some<String> {{ String }}\n) }}\n\n{name}PartByte = Int\n\n(Option<Byte>) => {name}PartByte {{ Option -> (\n* None {{ 0 }}\n* Some<Byte> {{ Byte }}\n) }}\n\n");
+        }
+        if rest.is_empty() {
+            // The last fixed text is what is left.
+            let last = fixed.pop().ok_or(format!("{}: no law", op.head))?;
+            let (_, value) = last.split_once(" { ").expect("an arm");
+            rest = value.trim_end_matches(" }").to_string();
+        }
+        let body = match fixed.is_empty() {
+            true => rest,
+            false => format!(
+                "String -> (\n{}\n* String {{ {rest} }}\n)",
+                fixed.join("\n")
+            ),
+        };
+        Ok(format!("{heads}{name}Told = {}\n\nString => {name}Told {{ {body} }}\n\n{} {{ {input} -> String -> {name}Told -> {name} }}", op.output, op.head))
+    }
+
+    // The bytes that pass every test of a type.
+    fn bytes(&self, op: &Operation) -> Option<Vec<u8>> {
+        let about = |t: &Term| *t == Name(op.name.clone());
+        let mut tests = Vec::new();
+        for (l, r) in &self.laws {
+            match (l, r) {
+                (Call(test, args), Call(said, none)) if none.is_empty() => match &args[..] {
+                    [x, Number(n)] if about(x) => tests.push((&test[..], *n, said == "True")),
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        let passes = |b: &u8| {
+            tests.iter().all(|(test, n, said)| {
+                let b = i64::from(*b);
+                let holds = match *test {
+                    "Eq" => b == *n,
+                    "Ge" => b >= *n,
+                    "Gt" => b > *n,
+                    "Le" => b <= *n,
+                    "Lt" => b < *n,
+                    _ => return false,
+                };
+                holds == *said
+            })
+        };
+        let all = (0..=255).filter(passes).collect::<Vec<_>>();
+        (!all.is_empty()).then_some(all)
+    }
+
     fn module(&self, blocks: &[String]) -> Result<String, String> {
         let types = self.types.iter().map(|(n, b)| format!("{n} = {b}"));
         let spec = types
@@ -974,16 +1269,16 @@ impl Laws {
         if list.is_some() && op.inputs.len() == 1 && !op.ordered.is_empty() {
             return self.sorted(op, &mine);
         }
-        if list.is_some() {
+        if list.is_some_and(|_| self.root(&op.output).starts_with("List<")) {
             return self.folded(op, &mine);
         }
-        if self.root(&op.output) == "Bool" && list.is_none() {
+        if self.root(&op.output) == "Bool" && op.arity() == 2 {
             return self.located(op, &mine);
         }
         if op.inputs == ["String"] && op.output == format!("Option<{}>", op.name) {
             return self.inverted(op, &mine);
         }
-        if op.inputs == ["String"] {
+        if op.inputs == ["String"] || list.is_some() && op.inputs.len() == 1 {
             return self.spelled(op, &mine);
         }
         if op.inputs == ["Float"] && op.output.starts_with("Option<") {
@@ -998,8 +1293,17 @@ impl Laws {
     // Int => Option<Percent>, with what every Percent satisfies.
     fn refined(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
         let (mut low, mut high) = (i64::MIN, i64::MAX);
+        let mut never = Vec::new();
         for (l, r) in laws {
             let about = |t: &Term| *t == Name(op.name.clone());
+            if let (Call(test, args), Call(t, _)) = (l, r) {
+                if let ([x, Number(n)], "Eq", "False") = (&args[..], &test[..], &t[..]) {
+                    if about(x) {
+                        never.push(format!("Int -> Eq({n}) -> Not"));
+                        continue;
+                    }
+                }
+            }
             let bound = match (l, r) {
                 (Call(test, args), Call(t, _)) if t == "True" => match &args[..] {
                     [x, Number(n)] if about(x) => Some((&test[..], *n)),
@@ -1033,7 +1337,8 @@ impl Laws {
         }
         let tests = [("Ge", low, i64::MIN), ("Le", high, i64::MAX)];
         let tests = tests.iter().filter(|(_, n, open)| n != open);
-        kept(op, tests.map(|(test, n, _)| format!("Int -> {test}({n})")))
+        let tests = tests.map(|(test, n, _)| format!("Int -> {test}({n})"));
+        kept(op, tests.chain(never))
     }
 
     // The same over floats. Every comparison with NaN is false, so a law
@@ -1278,16 +1583,23 @@ impl Laws {
     }
 
     // The image of one byte and of a concatenation, over the bytes of a
-    // text. At two bytes or more both halves are shorter.
+    // text or the entries of a list. At two bytes or more both halves are shorter.
     fn spelled(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
         let name = &op.name;
+        let entry = op.inputs[0].strip_prefix("List<");
+        let entry = entry.map_or("Byte", |e| e.trim_end_matches('>'));
+        let (whole, one, at) = match entry {
+            "Byte" => ("String", "String", "ByteAt"),
+            _ => ("List", "List", "At"),
+        };
+        let input = &op.inputs[0];
         let half = |n: &str| {
             Call(
                 name.clone(),
-                vec![Field(Box::new(Name("String".into())), n.into())],
+                vec![Field(Box::new(Name(whole.into())), n.into())],
             )
         };
-        let (mut none, mut one, mut both) = (None, None, None);
+        let (mut none, mut unit, mut both) = (None, None, None);
         for (l, r) in laws {
             let wrong = || format!("{}: cannot use {l} = {r}", op.head);
             let Call(_, args) = l else {
@@ -1295,21 +1607,32 @@ impl Laws {
             };
             let (slot, image) = match &args[0] {
                 Literal(text) if text == "\"\"" && !r.open() => (&mut none, r.to_string()),
-                Call(n, a) if n == "String" && a[..] == [Name("Byte".into())] => {
-                    if r.mentions(name) || r.mentions("String") || r.to_string().contains('…') {
+                Call(n, a) if n == "List" && a.is_empty() && !r.open() => {
+                    (&mut none, r.to_string())
+                }
+                Call(n, a) if n == one && a[..] == [Name(entry.into())] => {
+                    if r.mentions(name) || r.mentions(whole) || r.to_string().contains('…') {
                         return Err(wrong());
                     }
-                    (&mut one, r.to_string())
+                    (&mut unit, r.to_string())
                 }
                 Call(n, a) if n == "Joined" && a.len() == 2 => {
                     // What wraps the joined halves, if anything does.
                     let (joined, wrap) = match r {
-                        Call(w, a) if w != "Joined" && a.len() == 1 => (&a[0], Some(w)),
+                        Call(w, a) if a.len() == 1 => (&a[0], Some(w)),
                         r => (r, None),
                     };
                     let Call(j, halves) = joined else {
                         return Err(wrong());
                     };
+                    // However the text is cut, these give the same.
+                    if ![
+                        "And", "Joined", "Maximum", "Minimum", "Or", "Product", "Sum",
+                    ]
+                    .contains(&&j[..])
+                    {
+                        return Err(wrong());
+                    }
                     let (from, to) = (half("1"), half("2"));
                     let numbered = |t: &Term| match t {
                         Field(_, n) => Some(half(n)),
@@ -1322,15 +1645,15 @@ impl Laws {
                         _ => return Err(wrong()),
                     };
                     let forwards = match &halves[..] {
-                        [a, b] if j == "Joined" && *a == from && *b == to => forwards,
-                        [a, b] if j == "Joined" && *a == to && *b == from => !forwards,
+                        [a, b] if *a == from && *b == to => forwards,
+                        [a, b] if *a == to && *b == from => !forwards,
                         _ => return Err(wrong()),
                     };
                     let first = format!(
-                        "From -> {name}Span(From -> Sum(To) -> Quotient(2) -> To * String)"
+                        "From -> {name}Span(From -> Sum(To) -> Quotient(2) -> To * {whole})"
                     );
                     let last = format!(
-                        "From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> {name}Span(String * To)"
+                        "From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> {name}Span({whole} * To)"
                     );
                     let (a, b) = if forwards {
                         (first, last)
@@ -1338,7 +1661,7 @@ impl Laws {
                         (last, first)
                     };
                     let wrap = wrap.map_or(String::new(), |w| format!(" -> {w}"));
-                    (&mut both, format!("{a} -> Joined({b}){wrap}"))
+                    (&mut both, format!("{a} -> {j}({b}){wrap}"))
                 }
                 _ => return Err(wrong()),
             };
@@ -1348,7 +1671,7 @@ impl Laws {
             *slot = Some(image);
         }
         let missing = |what: &str| format!("{}: no law gives the image of {what}", op.head);
-        let one = one.ok_or(missing("one byte"))?;
+        let one = unit.ok_or(missing("one byte"))?;
         let both = both.ok_or(missing("a concatenation"))?;
         let none = match (none, &self.root(&op.output)[..]) {
             (Some(none), _) => none,
@@ -1360,15 +1683,15 @@ impl Laws {
         Ok(format!(
             r#"{name}Span = {output}
 
-{head} {{ String -> {name}Span(From(1) * String -> Length -> To) }}
+{head} {{ {whole} -> {name}Span(From(1) * {whole} -> Length -> To) }}
 
-From * String * To => {name}Span {{
+From * {input} * To => {name}Span {{
     To -> Lt(From) -> (
         * False {{ From -> Eq(To) -> (
             * False {{ {both} }}
-            * True {{ String -> ByteAt(From) -> (
+            * True {{ {whole} -> {at}(From) -> (
                 * None {{ {none} }}
-                * Some<Byte> {{ {one} }}
+                * Some<{entry}> {{ {one} }}
             ) }}
         ) }}
         * True {{ {none} }}
@@ -1600,36 +1923,46 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
 
 // `Bool` is the one input of two that no variant names.
 fn renamed(e: &mut Expr, name: &str, index: &str) {
-    if let Expr::Ident(id) = e {
-        if id.name == name {
-            *e = Expr::FieldAccess {
-                receiver: Box::new(e.clone()),
-                field: Ident {
-                    name: index.to_string(),
-                    span: e.span(),
+    put(e, name, &format!("{name}.{index}"));
+}
+
+// The name `to` where `from` was written, either may be a field.
+fn put(e: &mut Expr, from: &str, to: &str) {
+    if let Expr::Ident(_) | Expr::FieldAccess { .. } = e {
+        if emit(e) == from {
+            let span = e.span();
+            let ident = |name: &str| Ident {
+                name: name.to_string(),
+                span,
+            };
+            *e = match to.split_once('.') {
+                Some((of, field)) => Expr::FieldAccess {
+                    receiver: Box::new(Expr::Ident(ident(of))),
+                    field: ident(field),
+                    span,
                 },
-                span: e.span(),
+                None => Expr::Ident(ident(to)),
             };
         }
         return;
     }
     match e {
         Expr::Constructor { args, .. } | Expr::ProductValue { fields: args, .. } => {
-            args.iter_mut().for_each(|a| renamed(a, name, index))
+            args.iter_mut().for_each(|a| put(a, from, to))
         }
         Expr::MethodCall { receiver, args, .. } => {
-            renamed(receiver, name, index);
-            args.iter_mut().for_each(|a| renamed(a, name, index));
+            put(receiver, from, to);
+            args.iter_mut().for_each(|a| put(a, from, to));
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => renamed(inner, name, index),
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => put(inner, from, to),
         Expr::Match {
             scrutinee, arms, ..
         } => {
-            renamed(scrutinee, name, index);
+            put(scrutinee, from, to);
             let bodies = arms.iter_mut().flat_map(|a| &mut a.body.exprs);
-            bodies.for_each(|x| renamed(x, name, index));
+            bodies.for_each(|x| put(x, from, to));
         }
-        e => holes(e).into_iter().for_each(|x| renamed(x, name, index)),
+        e => holes(e).into_iter().for_each(|x| put(x, from, to)),
     }
 }
 
@@ -1661,6 +1994,273 @@ fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
         arms.push(format!("* {arm} {{ {} }}", dispatched(subjects, &left)?));
     }
     Ok(format!("{} -> (\n{}\n)", subjects[at].0, arms.join("\n")))
+}
+
+/// The shapes of the texts of each type, the bytes of others, and what is
+/// kept of a text to make a list.
+struct Shapes<'a> {
+    laws: &'a Laws,
+    texts: BTreeMap<String, Vec<Vec<Shape>>>,
+    bytes: BTreeMap<String, Vec<u8>>,
+    lists: BTreeMap<String, Vec<(Vec<Shape>, Term)>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Shape {
+    Byte(u8),
+    // A hole, and its number if the type is written more than once.
+    Hole(String, Option<String>),
+    // The same once it is known how it is read.
+    As(String),
+}
+
+// `text -> Op`, where the text is a literal or has holes.
+fn shape<'a>(l: &'a Expr, op: &str) -> Option<&'a Expr> {
+    let text = match l {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == op && args.is_empty() => receiver,
+        Expr::Constructor { name, args, .. } if name.name == op && args.len() == 1 => &args[0],
+        _ => return None,
+    };
+    matches!(text, Expr::FormatLit { .. } | Expr::StringLit { .. }).then_some(text)
+}
+
+fn pieces(text: &Expr, head: &str) -> Result<Vec<Shape>, String> {
+    let bytes = |s: &str| s.bytes().map(Shape::Byte).collect::<Vec<_>>();
+    let parts = match text {
+        Expr::FormatLit { parts, .. } => parts,
+        Expr::StringLit { value, .. } => return Ok(bytes(value)),
+        _ => return Err(format!("{head}: {} is no text", emit(text))),
+    };
+    let mut out = Vec::new();
+    for part in parts {
+        match part {
+            FormatLitPart::Static(fixed) => out.extend(bytes(fixed)),
+            FormatLitPart::Interp(hole) => {
+                let hole = match Term::new(hole)? {
+                    Name(n) => Shape::Hole(n, None),
+                    Field(of, i) if matches!(*of, Name(_)) => Shape::Hole(of.to_string(), Some(i)),
+                    t => return Err(format!("{head}: {{{t}}} is not the text of a type")),
+                };
+                if out.contains(&hole) {
+                    return Err(format!(
+                        "{head}: {} is the same text twice, number them to tell them apart",
+                        emit(text)
+                    ));
+                }
+                out.push(hole);
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn spelt(shape: &[Shape]) -> String {
+    let one = |s: &Shape| match s {
+        Shape::Byte(b) => (*b as char).to_string(),
+        Shape::Hole(n, None) | Shape::As(n) => format!("{{{n}}}"),
+        Shape::Hole(n, Some(i)) => format!("{{{n}.{i}}}"),
+    };
+    format!("`{}`", shape.iter().map(one).collect::<String>())
+}
+
+impl Shapes<'_> {
+    fn text(&self, name: &str) -> Result<String, String> {
+        self.joined(name, self.texts[name].clone())
+    }
+
+    // Whether every text starts with one, be it empty.
+    fn sure(&self, name: &str) -> bool {
+        let mut again = false;
+        let all = &self.texts[name];
+        all.contains(&vec![])
+            && all.iter().all(|alt| match &alt[..] {
+                [] => true,
+                [one, Shape::Hole(n, _)]
+                    if n == name
+                        && !matches!(one, Shape::Hole(n, _) if self.texts.contains_key(n)) =>
+                {
+                    again = true;
+                    true
+                }
+                _ => false,
+            })
+            && again
+    }
+
+    // Shapes that end with their own type repeat: `P (E + Q X)` is
+    // `P (Q P)* E`.
+    fn joined(&self, name: &str, all: Vec<Vec<Shape>>) -> Result<String, String> {
+        let common = |all: &[Vec<Shape>]| {
+            let same = |i: &usize| {
+                let first = all[0].get(*i);
+                first.is_some() && all.iter().all(|a| self.alike(a.get(*i), first))
+            };
+            (0..).take_while(same).count()
+        };
+        let itself = |s: Option<&Shape>| matches!(s, Some(Shape::Hole(n, _)) if n == name);
+        let mut start = common(&all);
+        if all.iter().any(|a| a.len() == start && itself(a.last())) {
+            start -= 1;
+        }
+        let first = self.sequence(&all[0][..start])?;
+        let (again, ends): (Vec<_>, Vec<_>) = all
+            .into_iter()
+            .map(|a| a[start..].to_vec())
+            .partition(|a| itself(a.last()));
+        if ends.is_empty() {
+            return Err(format!("{name}: no text of it ends"));
+        }
+        let end = self.choice(ends)?;
+        if again.is_empty() {
+            return Ok([first, end].concat().join(" "));
+        }
+        let again = again.into_iter().map(|a| a[..a.len() - 1].to_vec());
+        let round = [self.choice(again.collect())?, first.clone()].concat();
+        if round.is_empty() {
+            return Err(format!("{name}: a law says that it is itself"));
+        }
+        let round = vec![format!("({})*", round.join(" "))];
+        Ok([first, round, end].concat().join(" "))
+    }
+
+    // Alternatives, read from their first difference on.
+    fn choice(&self, all: Vec<Vec<Shape>>) -> Result<Vec<String>, String> {
+        let mut groups: Vec<Vec<Vec<Shape>>> = Vec::new();
+        let mut empty = false;
+        for alt in all {
+            if alt.is_empty() {
+                empty = true;
+                continue;
+            }
+            let group = groups
+                .iter_mut()
+                .find(|g| self.alike(g[0].first(), alt.first()));
+            match group {
+                Some(group) => group.push(alt),
+                None => groups.push(vec![alt]),
+            }
+        }
+        let mut out = Vec::new();
+        for group in groups {
+            let first = self.sequence(&group[0][..1])?;
+            let rest = group.into_iter().map(|a| a[1..].to_vec()).collect();
+            out.push([first, self.choice(rest)?].concat().join(" "));
+        }
+        Ok(match (&out[..], empty) {
+            ([], _) => vec![],
+            ([one], false) => vec![one.clone()],
+            (_, false) => vec![format!("({})", out.join(" + "))],
+            (_, true) => vec![format!("({})?", out.join(" + "))],
+        })
+    }
+
+    fn alike(&self, a: Option<&Shape>, b: Option<&Shape>) -> bool {
+        match (a, b) {
+            (Some(Shape::Hole(a, _)), Some(Shape::Hole(b, _))) => a == b,
+            (a, b) => a == b,
+        }
+    }
+
+    fn sequence(&self, all: &[Shape]) -> Result<Vec<String>, String> {
+        let one = |s: &Shape| match s {
+            Shape::Byte(b) => Ok(b.to_string()),
+            Shape::As(text) => Ok(text.clone()),
+            Shape::Hole(n, _) if self.texts.contains_key(n) => Ok(format!("{n}Read")),
+            Shape::Hole(n, _) if n == "Byte" => Ok("0..255".into()),
+            Shape::Hole(n, _) => {
+                let set = self.bytes.get(n);
+                let set = set.ok_or(format!("{n}: no law says which texts it has"))?;
+                let all = set.iter().map(u8::to_string).collect::<Vec<_>>();
+                Ok(format!("({})", all.join(" + ")))
+            }
+        };
+        all.iter().map(one).collect()
+    }
+
+    // The text of a list, with what is kept between brackets.
+    fn list(&self, name: &str) -> Result<String, String> {
+        let mut all = Vec::new();
+        for (text, value) in &self.lists[name] {
+            let wrong = |why: &str| format!("{name}: {value} {why}");
+            let mut kept = Vec::new();
+            self.kept(name, value, &mut kept)
+                .ok_or(wrong("is no list of texts"))?;
+            let mut kept = kept.into_iter().peekable();
+            let mut said = Vec::new();
+            for piece in text {
+                match kept.next_if(|(hole, _)| hole == piece) {
+                    Some((Shape::Hole(n, i), Some(list))) if list == name => {
+                        let last = std::ptr::eq(piece, &text[text.len() - 1]);
+                        if !last || n == name {
+                            return Err(wrong("comes back before the end"));
+                        }
+                        said.push(Shape::Hole(name.into(), i));
+                    }
+                    Some((_, Some(list))) => {
+                        said.push(Shape::As(format!("({})", self.list(&list)?)))
+                    }
+                    Some((Shape::Hole(n, _), None)) if self.texts.contains_key(&n) => {
+                        said.push(Shape::As(format!("[{n}Read]")))
+                    }
+                    Some(_) => return Err(wrong("keeps what is no text")),
+                    None => said.push(piece.clone()),
+                }
+            }
+            if kept.next().is_some() {
+                return Err(wrong("does not follow the order of the text"));
+            }
+            all.push(said);
+        }
+        self.joined(name, all)
+    }
+
+    // The holes a list is made of, in order, with the list each gives.
+    fn kept(&self, name: &str, t: &Term, out: &mut Vec<(Shape, Option<String>)>) -> Option<()> {
+        let hole = |t: &Term| match t {
+            Name(n) => Some(Shape::Hole(n.clone(), None)),
+            Field(of, i) => Some(Shape::Hole(of.to_string(), Some(i.clone()))),
+            _ => None,
+        };
+        match t {
+            Call(list, args) if list == "List" => {
+                for arg in args {
+                    let fields = match arg {
+                        // An entry of several fields.
+                        Call(n, args) if self.laws.types.get(n)?.contains(" * ") => &args[..],
+                        one => std::slice::from_ref(one),
+                    };
+                    for mut field in fields {
+                        while let Call(to, of) = field {
+                            let label = self.laws.root(to) == "String" && of.len() == 1;
+                            field = label.then(|| &of[0])?;
+                        }
+                        out.push((hole(field)?, None));
+                    }
+                }
+                Some(())
+            }
+            Call(op, args) if op == "Joined" && args.len() == 2 => {
+                self.kept(name, &args[0], out)?;
+                self.kept(name, &args[1], out)
+            }
+            Call(list, args)
+                if self.lists.contains_key(list) && matches!(args[..], [Name(_) | Field(..)]) =>
+            {
+                out.push((hole(&args[0])?, Some(list.clone())));
+                Some(())
+            }
+            // Another name of the same list.
+            Call(to, args) if args.len() == 1 && self.laws.root(to).starts_with("List<") => {
+                self.kept(name, &args[0], out)
+            }
+            _ => None,
+        }
+    }
 }
 
 /// A recursive type whose laws are stated on the list of its entries.

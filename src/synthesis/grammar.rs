@@ -474,6 +474,12 @@ impl Reader<'_> {
             } else {
                 self.state(&text, filled)?
             };
+            // Another state answers as a type of its own.
+            let calls = matches!(text[..], [Item::Call(_), ..]) && rule.keep.is_none();
+            let body = match calls {
+                true => format!("{body} -> {name}"),
+                false => body,
+            };
             let State { plain, after, .. } = self.states[at];
             if name != self.name {
                 let ty = match (&self.rule.keep, self.rule.fail) {
