@@ -673,7 +673,12 @@ impl Laws {
                 !value[..at].trim_end().ends_with("->")
                     && !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
             };
-            if value.match_indices(&said).any(again) {
+            // A hole is converted by the same constructor.
+            let itself = op.name == "String"
+                && matches!(r, Expr::FormatLit { parts, .. } if parts.iter().any(|p| {
+                    matches!(p, FormatLitPart::Interp(e) if said == format!("{} -> String", emit(e)))
+                }));
+            if itself || value.match_indices(&said).any(again) {
                 return Err(format!("{}: {said} = {value} says nothing", op.head));
             }
             used[at] = true;
@@ -777,6 +782,9 @@ impl Laws {
         }
         if self.root(&op.output) == "Bool" && list.is_none() {
             return self.located(op, &mine);
+        }
+        if op.inputs == ["String"] && op.output == format!("Option<{}>", op.name) {
+            return self.inverted(op, &mine);
         }
         if op.inputs == ["String"] {
             return self.spelled(op, &mine);
@@ -927,6 +935,149 @@ impl Laws {
             }
             _ => Err(wrong()),
         }
+    }
+
+    // `X -> String -> X = Some(X)`: reading is the inverse of writing, and
+    // a text nobody writes reads as None.
+    fn inverted(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let (head, name) = (&op.head, &op.name);
+        let me = Name(name.clone());
+        let written = Call("String".into(), vec![me.clone()]);
+        let [(l, r)] = laws else {
+            return Err(format!("{head}: one law has to say how it is written"));
+        };
+        if *l != Call(name.clone(), vec![written]) || *r != Call("Some".into(), vec![me]) {
+            return Err(format!("{head}: cannot use {l} = {r}"));
+        }
+        let ty = self
+            .types
+            .get(name)
+            .ok_or(format!("{head}: unknown {name}"))?;
+        let subject = [(name.clone(), self.variants(name))];
+        let rows = self.raw.iter();
+        let rows = rows.filter_map(|(l, r)| Some((row(l, r, "String", &subject)?.0.remove(0), r)));
+        let rows = rows.collect::<Vec<_>>();
+        // A union of tags: each text gives back the one that writes it.
+        if !rows.is_empty() && rows.iter().all(|(tag, _)| tag.is_some()) {
+            let mut arms = BTreeMap::new();
+            for (tag, text) in &rows {
+                let tag = tag.as_ref().unwrap();
+                let Expr::StringLit { .. } = text else {
+                    return Err(format!("{head}: {tag} is not written as a fixed text"));
+                };
+                if let Some(other) = arms.insert(emit(text), tag) {
+                    return Err(format!(
+                        "{head}: {other} and {tag} are both written {}, which one to read is not said",
+                        emit(text)
+                    ));
+                }
+            }
+            let arms = arms.iter();
+            let arms = arms.map(|(text, tag)| format!("* {text} {{ {tag}() -> Some }}"));
+            return Ok(format!(
+                "{head} {{ String -> (\n{}\n* String {{ None() }}\n) }}",
+                arms.collect::<Vec<_>>().join("\n")
+            ));
+        }
+        let [(None, Expr::FormatLit { parts, .. })] = &rows[..] else {
+            return Err(format!(
+                "{head}: no text with holes says how {name} is written"
+            ));
+        };
+        let product = ty.contains(" * ");
+        let (mut text, mut fields) = (Vec::new(), Vec::new());
+        for part in parts {
+            match part {
+                FormatLitPart::Static(fixed) if fixed.is_empty() => {}
+                FormatLitPart::Static(fixed) => {
+                    text.extend(fixed.bytes().map(|b| b.to_string()));
+                }
+                FormatLitPart::Interp(hole) => {
+                    let field = match Term::new(hole)? {
+                        Field(of, f) if product && *of == Name(name.clone()) => f,
+                        Call(to, of)
+                            if !product
+                                && of[..] == [Name(name.clone())]
+                                && to == self.root(name) =>
+                        {
+                            name.clone()
+                        }
+                        t => return Err(format!("{head}: nothing reads {{{t}}} back")),
+                    };
+                    let root = self.root(&field);
+                    if fields.contains(&(field.clone(), root.clone())) {
+                        return Err(format!("{head}: {field} is written twice"));
+                    }
+                    text.push(format!("[{name}{field}Read]"));
+                    fields.push((field, root));
+                }
+            }
+        }
+        if fields.len() != ty.split(" * ").count() {
+            return Err(format!(
+                "{head}: the text does not say every part of {name}"
+            ));
+        }
+        let mut spec = vec![
+            format!("{name}Refused = String"),
+            format!("{name}Read = List<{name}Texts>"),
+        ];
+        let texts = fields.iter().map(|(f, _)| format!("{name}{f}Text"));
+        let texts = texts.collect::<Vec<_>>();
+        spec.extend(texts.iter().map(|t| format!("{t} = String")));
+        spec.push(format!("{name}Texts = {}", texts.join(" * ")));
+        for (field, root) in &fields {
+            let shape = match &root[..] {
+                "Int" => "\"0\" + \"-\"? 49..57 48..57*",
+                "String" => "0..255*",
+                _ => return Err(format!("{head}: nothing reads a {field} back")),
+            };
+            spec.push(format!("{name}{field}Read = ParseStep"));
+            spec.push(format!(
+                "Int * String => {name}{field}Read {{\n    Prefix = {shape}\n    Failure = \"\"\n}}"
+            ));
+        }
+        spec.push(format!(
+            "String => Result<{name}Read, {name}Refused> {{\n    Whole = {}\n    Failure = \"\"\n}}",
+            text.join(" ")
+        ));
+        let readers = synthesis::derive(&spec.join("\n\n"))
+            .map_err(|e| format!("{head}: two values may be written alike ({e})"))?;
+        // Built back, it has to write the same text.
+        let whole = |field: &str| match product {
+            true => format!("{name}Texts.{name}{field}Text"),
+            false => format!("{name}Texts -> {name}{field}Text"),
+        };
+        let value = |(field, root): &(String, String)| match &root[..] {
+            "Int" => format!("{} -> {name}{field}Value -> {field}", whole(field)),
+            _ => format!("{} -> String -> {field}", whole(field)),
+        };
+        let values = fields.iter().map(value).collect::<Vec<_>>();
+        let names = fields.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>();
+        let built = match product {
+            true => format!("{} -> {name}({})", fields[0].0, names[1..].join(" * ")),
+            false => fields[0].0.clone(),
+        };
+        let given = match product {
+            true => format!("{} -> {name}Built({})", values[0], values[1..].join(" * ")),
+            false => format!("{} -> {name}Built", values[0]),
+        };
+        let body = format!("{given} -> {name}Checked(String)");
+        // What is no Int is not written back as it was.
+        let ints = fields.iter().filter(|(_, root)| root == "Int");
+        let ints = ints.map(|(field, _)| {
+            let text = format!("{name}{field}Text");
+            format!("{name}{field}Value = Int\n\n{text} => {name}{field}Value {{ {text} -> String -> Int -> (\n* Err<MalformedInt> {{ 0 }}\n* Ok<Int> {{ Int }}\n) }}\n\n")
+        });
+        let ints = ints.collect::<String>();
+        let inputs = names.join(" * ");
+        let back = match product {
+            true => String::new(),
+            false => format!("{name} -> "),
+        };
+        Ok(format!(
+            "{readers}\n{ints}{name}Built = {name}\n\n{name}Checked = {name}\n\n{inputs} => {name}Built {{ {built} }}\n\n{name}Built * String => Option<{name}Checked> {{ {name}Built -> {back}String -> Eq(String) -> (\n* False {{ None() }}\n* True {{ {name}Built -> {name}Checked -> Some }}\n) }}\n\n{head} {{ String -> {name}Read -> (\n* Err<{name}Refused> {{ None() }}\n* Ok<{name}Read> {{ {name}Read -> First -> (\n* None {{ None() }}\n* Some<{name}Texts> {{ {body} }}\n) }}\n) }}"
+        ))
     }
 
     // The image of one byte and of a concatenation, over the bytes of a
