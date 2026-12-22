@@ -1,0 +1,49 @@
+Ord = Equal
+  + Greater
+  + Less
+
+Float^2 => Ord {
+    Float.1 -> Lt(Float.2) -> (
+        * False {
+            Float.2 -> Eq(Float.2) -> (
+                * False {
+                    Float.1 -> Eq(Float.1) -> (
+                        * False { Equal() }
+                        * True { Less() }
+                    )
+                }
+                * True {
+                    Float.1 -> Eq(Float.2) -> (
+                        * False { Greater() }
+                        * True { Equal() }
+                    )
+                }
+            )
+        }
+        * True { Less() }
+    )
+}
+
+Int^2 => Ord {
+    Int.1 -> Lt(Int.2) -> (
+        * False {
+            Int.2 -> Lt(Int.1) -> (
+                * False { Equal() }
+                * True { Greater() }
+            )
+        }
+        * True { Less() }
+    )
+}
+
+String^2 => Ord {
+    String.1 -> Lt(String.2) -> (
+        * False {
+            String.2 -> Lt(String.1) -> (
+                * False { Equal() }
+                * True { Greater() }
+            )
+        }
+        * True { Less() }
+    )
+}

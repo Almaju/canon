@@ -1,0 +1,97 @@
+AfterDigits = Int
+
+AfterSign = Int
+
+AfterWs = Int
+
+ParsedFalse = ParseStep
+
+ParsedNull = ParseStep
+
+ParsedTrue = ParseStep
+
+RequiredDigits = ParseStep
+
+Int * String => AfterDigits {
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> IsDigit -> (
+                * False { Int }
+                * True { Int -> Sum(1) -> AfterDigits(String) }
+            )
+        }
+    )
+}
+
+Int * String => AfterSign {
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> IsSign -> (
+                * False { Int }
+                * True { Int -> Sum(1) }
+            )
+        }
+    )
+}
+
+Int * String => AfterWs {
+    String -> ByteAt(Int) -> (
+        * None { Int }
+        * Some<Byte> {
+            Byte -> IsWs -> (
+                * False { Int }
+                * True { Int -> Sum(1) -> AfterWs(String) }
+            )
+        }
+    )
+}
+
+Int * String => ParsedFalse {
+    Int -> Sum(4) -> Le(String -> Length) -> (
+        * False { ParseFail("expected false") }
+        * True {
+            String -> Substring(Int -> From * Int -> Sum(4) -> To) -> Eq("false") -> (
+                * False { ParseFail("expected false") }
+                * True { Int -> Sum(5) -> ParsePos }
+            )
+        }
+    )
+}
+
+Int * String => ParsedNull {
+    Int -> Sum(3) -> Le(String -> Length) -> (
+        * False { ParseFail("expected null") }
+        * True {
+            String -> Substring(Int -> From * Int -> Sum(3) -> To) -> Eq("null") -> (
+                * False { ParseFail("expected null") }
+                * True { Int -> Sum(4) -> ParsePos }
+            )
+        }
+    )
+}
+
+Int * String => ParsedTrue {
+    Int -> Sum(3) -> Le(String -> Length) -> (
+        * False { ParseFail("expected true") }
+        * True {
+            String -> Substring(Int -> From * Int -> Sum(3) -> To) -> Eq("true") -> (
+                * False { ParseFail("expected true") }
+                * True { Int -> Sum(4) -> ParsePos }
+            )
+        }
+    )
+}
+
+Int * String => RequiredDigits {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("expected digit") }
+        * Some<Byte> {
+            Byte -> IsDigit -> (
+                * False { ParseFail("expected digit") }
+                * True { Int -> Sum(1) -> AfterDigits(String) -> ParsePos }
+            )
+        }
+    )
+}

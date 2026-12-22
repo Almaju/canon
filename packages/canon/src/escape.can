@@ -1,0 +1,24 @@
+EscapeChar = EscapeOther
+  + EscapePlain
+  + EscapeUnicode
+
+EscapeOther = Unit
+
+EscapePlain = Unit
+
+EscapeUnicode = Unit
+
+Int => EscapeChar {
+    Int -> (
+        * 34 { EscapePlain() }
+        * 47 { EscapePlain() }
+        * 92 { EscapePlain() }
+        * 98 { EscapePlain() }
+        * 102 { EscapePlain() }
+        * 110 { EscapePlain() }
+        * 114 { EscapePlain() }
+        * 116 { EscapePlain() }
+        * 117 { EscapeUnicode() }
+        * Int { EscapeOther() }
+    )
+}

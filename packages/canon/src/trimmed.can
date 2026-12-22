@@ -1,0 +1,20 @@
+Trimmed = String
+
+String => Trimmed {
+    Position(1) -> TrimmedFrom(String) -> Gt(String -> Length) -> (
+        * False {
+            String
+                -> Substring(
+                    Position(1)
+                        -> TrimmedFrom(String)
+                        -> From
+                    * String
+                        -> Length
+                        -> Position
+                        -> TrimmedTo(String)
+                        -> To
+                )
+        }
+        * True { "" }
+    )
+}

@@ -1,0 +1,8 @@
+Encoded = Json
+
+Bool => Encoded {
+    Bool -> (
+        * False { "false" }
+        * True { "true" }
+    )
+}

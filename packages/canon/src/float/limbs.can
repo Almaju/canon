@@ -1,0 +1,358 @@
+LimbDigit = Int
+
+LimbSteps = Int
+
+Limbs = List<Int>
+
+LimbsBelow = Bool
+
+LimbsBelowCarried = LimbsBelow
+
+LimbsBelowCarriedDigit = Int
+
+LimbsBelowCarry = Int
+
+LimbsDivided = LimbDigit * LimbsLeftover
+
+LimbsLeftover = Limbs
+
+LimbsMinus = Limbs
+
+LimbsMinusCarried = Limbs
+
+Int => Limbs {
+    Int -> Lt(1) -> (
+        * False {
+            List(Int -> Remainder(1073741824))
+                -> Joined(Int -> Quotient(1073741824) -> Limbs)
+                -> Limbs
+        }
+        * True { List() -> Limbs }
+    )
+}
+
+Limbs * LimbsMinus => Limbs {
+    LimbsMinusCarry(0)
+        -> LimbsMinusCarried(Limbs * LimbsMinus)
+        -> Limbs
+}
+
+Limbs * LimbsPlus => Limbs {
+    LimbsPlusCarry(0)
+        -> LimbsPlusCarried(Limbs * LimbsPlus)
+        -> Limbs
+}
+
+Limbs * LimbsShift => Limbs {
+    LimbsShift -> Lt(1) -> (
+        * False {
+            LimbsShift -> Lt(30) -> (
+                * False {
+                    List(0)
+                        -> Joined(Limbs -> LimbsShift(LimbsShift -> Difference(30)))
+                        -> Limbs
+                }
+                * True {
+                    LimbsShiftCarry(0)
+                        -> LimbsShiftCarried(
+                            Limbs
+                                -> LimbsShift(LimbsShift -> Difference(1))
+                                -> Limbs
+                        )
+                        -> Limbs
+                }
+            )
+        }
+        * True { Limbs }
+    )
+}
+
+Limbs * LimbsTimes => Limbs {
+    LimbsTimesCarry(0)
+        -> LimbsTimesCarried(Limbs * LimbsTimes)
+        -> Limbs
+}
+
+Limbs^2 => LimbsBelow {
+    LimbsBelowCarry(0) -> LimbsBelowCarried(Limbs.1 * Limbs.2)
+}
+
+LimbsMinusCarriedDigit = Int
+
+LimbsMinusCarry = Int
+
+LimbsBelowCarry * Limbs^2 => LimbsBelowCarried {
+    Limbs.1 -> First -> (
+        * None {
+            Limbs.2 -> First -> (
+                * None { LimbsBelowCarry -> Lt(0) }
+                * Some<Int> {
+                    LimbsBelowCarry -> Difference(Int) -> Lt(0) -> (
+                        * False {
+                            LimbsBelowCarry(0)
+                                -> LimbsBelowCarried(Limbs.1 * Limbs.2 -> Skip(1) -> Limbs)
+                        }
+                        * True { True() }
+                    )
+                }
+            )
+        }
+        * Some<Int> {
+            Int -> LimbsBelowCarriedDigit -> (
+                * LimbsBelowCarriedDigit {
+                    Limbs.2 -> First -> (
+                        * None {
+                            LimbsBelowCarry -> Sum(LimbsBelowCarriedDigit) -> Lt(0) -> (
+                                * False { False() }
+                                * True {
+                                    0
+                                        -> Difference(1)
+                                        -> LimbsBelowCarry
+                                        -> LimbsBelowCarried(Limbs.1 -> Skip(1) -> Limbs * Limbs.2)
+                                }
+                            )
+                        }
+                        * Some<Int> {
+                            LimbsBelowCarry
+                                -> Sum(LimbsBelowCarriedDigit)
+                                -> Difference(Int)
+                                -> Lt(0) -> (
+                                * False {
+                                    LimbsBelowCarry(0)
+                                        -> LimbsBelowCarried(
+                                            Limbs.1
+                                                -> Skip(1)
+                                                -> Limbs
+                                            * Limbs.2
+                                                -> Skip(1)
+                                                -> Limbs
+                                        )
+                                }
+                                * True {
+                                    0
+                                        -> Difference(1)
+                                        -> LimbsBelowCarry
+                                        -> LimbsBelowCarried(
+                                            Limbs.1
+                                                -> Skip(1)
+                                                -> Limbs
+                                            * Limbs.2
+                                                -> Skip(1)
+                                                -> Limbs
+                                        )
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+LimbsPlus = Limbs
+
+LimbsPlusCarried = Limbs
+
+LimbsPlusCarriedDigit = Int
+
+LimbsMinusCarry * Limbs * LimbsMinus => LimbsMinusCarried {
+    Limbs -> First -> (
+        * None { Limbs -> LimbsMinusCarried }
+        * Some<Int> {
+            Int -> LimbsMinusCarriedDigit -> (
+                * LimbsMinusCarriedDigit {
+                    LimbsMinus -> First -> (
+                        * None {
+                            LimbsMinusCarry -> Sum(LimbsMinusCarriedDigit) -> Lt(0) -> (
+                                * False {
+                                    List(LimbsMinusCarry -> Sum(LimbsMinusCarriedDigit))
+                                        -> Joined(Limbs -> Skip(1))
+                                        -> LimbsMinusCarried
+                                }
+                                * True {
+                                    List(
+                                        LimbsMinusCarry
+                                            -> Sum(LimbsMinusCarriedDigit)
+                                            -> Sum(1073741824)
+                                    )
+                                        -> Joined(
+                                            0
+                                                -> Difference(1)
+                                                -> LimbsMinusCarry
+                                                -> LimbsMinusCarried(
+                                                    Limbs
+                                                        -> Skip(1)
+                                                        -> Limbs
+                                                    * LimbsMinus
+                                                )
+                                        )
+                                        -> LimbsMinusCarried
+                                }
+                            )
+                        }
+                        * Some<Int> {
+                            LimbsMinusCarry
+                                -> Sum(LimbsMinusCarriedDigit)
+                                -> Difference(Int)
+                                -> Lt(0) -> (
+                                * False {
+                                    List(
+                                        LimbsMinusCarry
+                                            -> Sum(LimbsMinusCarriedDigit)
+                                            -> Difference(Int)
+                                    )
+                                        -> Joined(
+                                            LimbsMinusCarry(0)
+                                                -> LimbsMinusCarried(
+                                                    Limbs
+                                                        -> Skip(1)
+                                                        -> Limbs
+                                                    * LimbsMinus
+                                                        -> Skip(1)
+                                                        -> LimbsMinus
+                                                )
+                                        )
+                                        -> LimbsMinusCarried
+                                }
+                                * True {
+                                    List(
+                                        LimbsMinusCarry
+                                            -> Sum(LimbsMinusCarriedDigit)
+                                            -> Difference(Int)
+                                            -> Sum(1073741824)
+                                    )
+                                        -> Joined(
+                                            0
+                                                -> Difference(1)
+                                                -> LimbsMinusCarry
+                                                -> LimbsMinusCarried(
+                                                    Limbs
+                                                        -> Skip(1)
+                                                        -> Limbs
+                                                    * LimbsMinus
+                                                        -> Skip(1)
+                                                        -> LimbsMinus
+                                                )
+                                        )
+                                        -> LimbsMinusCarried
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+LimbsPlusCarry = Int
+
+LimbsShift = Int
+
+LimbsShiftCarried = Limbs
+
+LimbsPlusCarry * Limbs * LimbsPlus => LimbsPlusCarried {
+    Limbs -> First -> (
+        * None {
+            LimbsPlusCarry
+                -> LimbsTimesCarry
+                -> LimbsTimesCarried(LimbsPlus -> Limbs * LimbsTimes(1))
+                -> LimbsPlusCarried
+        }
+        * Some<Int> {
+            Int -> LimbsPlusCarriedDigit -> (
+                * LimbsPlusCarriedDigit {
+                    LimbsPlus -> First -> (
+                        * None {
+                            LimbsPlusCarry
+                                -> LimbsTimesCarry
+                                -> LimbsTimesCarried(Limbs * LimbsTimes(1))
+                                -> LimbsPlusCarried
+                        }
+                        * Some<Int> {
+                            List(
+                                LimbsPlusCarry
+                                    -> Sum(LimbsPlusCarriedDigit)
+                                    -> Sum(Int)
+                                    -> Remainder(1073741824)
+                            )
+                                -> Joined(
+                                    LimbsPlusCarry
+                                        -> Sum(LimbsPlusCarriedDigit)
+                                        -> Sum(Int)
+                                        -> Quotient(1073741824)
+                                        -> LimbsPlusCarry
+                                        -> LimbsPlusCarried(
+                                            Limbs
+                                                -> Skip(1)
+                                                -> Limbs
+                                            * LimbsPlus
+                                                -> Skip(1)
+                                                -> LimbsPlus
+                                        )
+                                )
+                                -> LimbsPlusCarried
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+LimbsShiftCarry = Int
+
+LimbsStepped = LimbsDivided
+
+LimbsShiftCarry * Limbs => LimbsShiftCarried {
+    Limbs -> First -> (
+        * None { LimbsShiftCarry -> Limbs -> LimbsShiftCarried }
+        * Some<Int> {
+            List(LimbsShiftCarry -> Sum(Int -> Product(2)) -> Remainder(1073741824))
+                -> Joined(
+                    LimbsShiftCarry
+                        -> Sum(Int -> Product(2))
+                        -> Quotient(1073741824)
+                        -> LimbsShiftCarry
+                        -> LimbsShiftCarried(Limbs -> Skip(1) -> Limbs)
+                )
+                -> LimbsShiftCarried
+        }
+    )
+}
+
+LimbsTimes = Int
+
+LimbsTimesCarried = Limbs
+
+LimbSteps * Limbs^2 => LimbsStepped {
+    Limbs.1 -> LimbsBelow(Limbs.2) -> (
+        * False {
+            LimbSteps
+                -> Sum(1)
+                -> LimbSteps
+                -> LimbsStepped(Limbs.1 -> LimbsMinus(Limbs.2) * Limbs.2)
+        }
+        * True { LimbSteps -> LimbDigit -> LimbsDivided(Limbs.1 -> LimbsLeftover) }
+    )
+}
+
+LimbsTimesCarry = Int
+
+LimbsTimesCarry * Limbs * LimbsTimes => LimbsTimesCarried {
+    Limbs -> First -> (
+        * None { LimbsTimesCarry -> Limbs -> LimbsTimesCarried }
+        * Some<Int> {
+            List(LimbsTimesCarry -> Sum(LimbsTimes -> Product(Int)) -> Remainder(1073741824))
+                -> Joined(
+                    LimbsTimesCarry
+                        -> Sum(LimbsTimes -> Product(Int))
+                        -> Quotient(1073741824)
+                        -> LimbsTimesCarry
+                        -> LimbsTimesCarried(Limbs -> Skip(1) -> Limbs * LimbsTimes)
+                )
+                -> LimbsTimesCarried
+        }
+    )
+}

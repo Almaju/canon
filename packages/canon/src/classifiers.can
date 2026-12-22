@@ -1,0 +1,50 @@
+IsDigit = Bool
+
+IsExpMarker = Bool
+
+IsHex = Bool
+
+IsSign = Bool
+
+IsWs = Bool
+
+Int => IsDigit {
+    Int
+        -> Ge(48)
+        -> And(Int -> Le(57))
+        -> IsDigit
+}
+
+Int => IsExpMarker {
+    Int -> (
+        * 69 { True() }
+        * 101 { True() }
+        * Int { False() }
+    )
+}
+
+Int => IsHex {
+    Int
+        -> IsDigit
+        -> Or(Int -> Ge(65) -> And(Int -> Le(70)))
+        -> Or(Int -> Ge(97) -> And(Int -> Le(102)))
+        -> IsHex
+}
+
+Int => IsSign {
+    Int -> (
+        * 43 { True() }
+        * 45 { True() }
+        * Int { False() }
+    )
+}
+
+Int => IsWs {
+    Int -> (
+        * 9 { True() }
+        * 10 { True() }
+        * 13 { True() }
+        * 32 { True() }
+        * Int { False() }
+    )
+}

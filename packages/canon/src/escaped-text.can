@@ -1,0 +1,7 @@
+EscapedText = String
+
+String => EscapedText
+
+Byte -> String -> EscapedText = Byte -> EscapedByte
+String.1 -> Joined(String.2) -> EscapedText
+    = String.1 -> EscapedText -> Joined(String.2 -> EscapedText)

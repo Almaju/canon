@@ -1,0 +1,19 @@
+Escaped = Html
+
+Html = String
+
+Html => Escaped {
+    Html
+}
+
+Int => Escaped {
+    Int
+        -> String
+        -> Escaped
+}
+
+String => Escaped
+
+Byte -> String -> Escaped = Byte -> EscapedHtmlByte
+Escaped("") = Html("")
+String.1 -> Joined(String.2) -> Escaped = String.1 -> Escaped -> Joined(String.2 -> Escaped) -> Html

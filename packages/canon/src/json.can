@@ -1,0 +1,758 @@
+CheckedTrailing = ParseStep
+
+ClosedOrKey = Json
+
+CodePoint = Int
+
+CodeUnit = Int
+
+ColonChecked = Json
+
+ConsumedArrayTail = ParseStep
+
+ConsumedColonValue = ParseStep
+
+ConsumedObjectTail = ParseStep
+
+Decoded = String
+
+DispatchedValue = ParseStep
+
+Element = Json
+
+ElementTail = Int
+
+Elements = List<Json>
+
+ElementsAfter = List<Element>
+
+ElementsBody = List<Element>
+
+ElementsFrom = List<Element>
+
+ElementsOpen = List<Element>
+
+ElementsTail = List<Element>
+
+Encoded = Json
+
+Field = Json
+
+HexDigit = String
+
+HexDigits = Int
+
+HexQuad = Bool
+
+Json = String
+
+JsonKey = String
+
+KeyEq = Bool
+
+KeyExpected = Json
+
+KeyParsed = Json
+
+KeyStart = Int
+
+Members = String
+
+Number = Int
+
+OpenedObject = Json
+
+ParsedArray = ParseStep
+
+ParsedArrayItems = ParseStep
+
+ParsedArrayTail = ParseStep
+
+ParsedExp = ParseStep
+
+ParsedExpAfter = ParseStep
+
+ParsedFrac = ParseStep
+
+ParsedFracExp = ParseStep
+
+ParsedIntPart = ParseStep
+
+ParsedNumber = ParseStep
+
+ParsedObject = ParseStep
+
+ParsedObjectColon = ParseStep
+
+ParsedObjectItems = ParseStep
+
+ParsedObjectTail = ParseStep
+
+ParsedString = ParseStep
+
+ParsedStringBody = ParseStep
+
+ParsedValue = ParseStep
+
+QuoteChecked = Decoded
+
+TailChecked = Json
+
+Unescaped = Decoded
+
+UnescapedEscape = Decoded
+
+UnescapedTail = Decoded
+
+UnescapedUnicode = Decoded
+
+Utf8 = String
+
+Utf8Three = Utf8
+
+Validated = ParseStep
+
+ValueEnded = Json
+
+ValueParsed = Json
+
+ValueStart = Int
+
+Json => Result<Bool, MalformedJson> {
+    Json -> String -> (
+        * "false" { False() -> Ok }
+        * "true" { True() -> Ok }
+        * String { MalformedJson(`expected true or false, got {String}`) -> Err }
+    )
+}
+
+ParseStep * String => CheckedTrailing {
+    ParseStep -> (
+        * ParseFail { ParseFail }
+        * ParsePos {
+            ParsePos.Int -> AfterWs(String) -> Eq(String -> Length -> Sum(1)) -> (
+                * False { ParseFail("trailing characters") }
+                * True { ParsePos.Int -> ParsePos }
+            )
+        }
+    )
+}
+
+Int * Json * String => Result<ClosedOrKey, MalformedJson> {
+    Json -> ByteAt(Int) -> Required("unterminated object")? -> Eq(125) -> (
+        * False { Int -> KeyExpected(Json * String) }
+        * True { MalformedJson(`field \`{String}\` not found`) -> Err }
+    )
+}
+
+CodeUnit * HexDigits * Int * Json => CodePoint {
+    HexDigits -> Eq(4) -> (
+        * False {
+            Json -> ByteAt(Int -> Sum(HexDigits)) -> (
+                * None { CodeUnit -> CodePoint }
+                * Some<Byte> {
+                    CodeUnit
+                        -> Product(16)
+                        -> Sum(Byte -> HexVal)
+                        -> CodeUnit
+                        -> CodePoint(HexDigits -> Sum(1) -> HexDigits * Int * Json)
+                }
+            )
+        }
+        * True { CodeUnit -> CodePoint }
+    )
+}
+
+Int * KeyEq * Json * String => Result<ColonChecked, MalformedJson> {
+    Json -> ByteAt(Int) -> Required("expected colon after key")? -> Eq(58) -> (
+        * False { MalformedJson("expected colon after key") -> Err }
+        * True { Int -> Sum(1) -> AfterWs(Json) -> ValueParsed(KeyEq * Json * String) }
+    )
+}
+
+Int * String => ConsumedArrayTail {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unterminated array") }
+        * Some<Byte> {
+            Byte -> Eq(44) -> (
+                * False {
+                    Byte -> Eq(93) -> (
+                        * False { ParseFail("expected comma or closing bracket in array") }
+                        * True { Int -> Sum(1) -> ParsePos }
+                    )
+                }
+                * True {
+                    Int
+                        -> Sum(1)
+                        -> AfterWs(String)
+                        -> ParsedValue(String)
+                        -> ParsedArrayTail(String)
+                }
+            )
+        }
+    )
+}
+
+Int * String => ConsumedColonValue {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("expected colon after key") }
+        * Some<Byte> {
+            Byte -> Eq(58) -> (
+                * False { ParseFail("expected colon after key") }
+                * True { Int -> Sum(1) -> ParsedValue(String) -> ParsedObjectTail(String) }
+            )
+        }
+    )
+}
+
+Int * String => ConsumedObjectTail {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unterminated object") }
+        * Some<Byte> {
+            Byte -> Eq(44) -> (
+                * False {
+                    Byte -> Eq(125) -> (
+                        * False { ParseFail("expected comma or closing brace in object") }
+                        * True { Int -> Sum(1) -> ParsePos }
+                    )
+                }
+                * True {
+                    Int
+                        -> Sum(1)
+                        -> AfterWs(String)
+                        -> ParsedString(String)
+                        -> ParsedObjectColon(String)
+                }
+            )
+        }
+    )
+}
+
+Json => Result<Decoded, MalformedJson> {
+    1
+        -> AfterWs(Json)
+        -> QuoteChecked(Json)
+}
+
+Int * String => DispatchedValue {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unexpected end of input") }
+        * Some<Byte> {
+            Byte -> (
+                * 34 { Int -> ParsedString(String) }
+                * 91 { Int -> ParsedArray(String) }
+                * 102 { Int -> ParsedFalse(String) }
+                * 110 { Int -> ParsedNull(String) }
+                * 116 { Int -> ParsedTrue(String) }
+                * 123 { Int -> ParsedObject(String) }
+                * Byte { Int -> ParsedNumber(String) }
+            )
+        }
+    )
+}
+
+Json => Result<Elements, MalformedJson> {
+    1
+        -> AfterWs(Json)
+        -> ElementsOpen(Json)?
+        -> Elements
+        -> Ok
+}
+
+Int * Json * ParseStep => Result<ElementsAfter, MalformedJson> {
+    ParseStep -> (
+        * ParseFail { ParseFail -> MalformedJson -> Err }
+        * ParsePos {
+            ParsePos
+                -> AfterWs(Json)
+                -> ElementTail
+                -> ElementsTail(
+                    Json
+                    * Json -> Substring(Int -> From * ParsePos -> Difference(1) -> To)
+                )?
+                -> ElementsAfter
+                -> Ok
+        }
+    )
+}
+
+AfterWs * Json => Result<ElementsBody, MalformedJson> {
+    Json -> ByteAt(AfterWs) -> Required("unterminated array")? -> Eq(93) -> (
+        * False { AfterWs -> ElementsFrom(Json)? -> ElementsBody -> Ok }
+        * True { List() -> ElementsBody -> Ok }
+    )
+}
+
+Int * Json => Result<ElementsFrom, MalformedJson> {
+    Int
+        -> ParsedValue(Json)
+        -> ElementsAfter(Int * Json)?
+        -> ElementsFrom
+        -> Ok
+}
+
+AfterWs * Json => Result<ElementsOpen, MalformedJson> {
+    Json -> ByteAt(AfterWs) -> Required("expected an array")? -> Eq(91) -> (
+        * False { MalformedJson("expected an array") -> Err }
+        * True { AfterWs -> Sum(1) -> AfterWs(Json) -> ElementsBody(Json)? -> ElementsOpen -> Ok }
+    )
+}
+
+ElementTail * Json * String => Result<ElementsTail, MalformedJson> {
+    Json -> ByteAt(ElementTail) -> (
+        * None { MalformedJson("unterminated array") -> Err }
+        * Some<Byte> {
+            Byte -> (
+                * 44 {
+                    List(String -> Element)
+                        -> Joined(ElementTail -> Sum(1) -> AfterWs(Json) -> ElementsFrom(Json)?)
+                        -> ElementsTail
+                        -> Ok
+                }
+                * 93 { List(String -> Element) -> ElementsTail -> Ok }
+                * Byte { MalformedJson("expected comma or closing bracket in array") -> Err }
+            )
+        }
+    )
+}
+
+Float => Encoded {
+    Float -> Difference(Float) -> Eq(0.0) -> (
+        * False { "null" }
+        * True { Float -> String }
+    )
+}
+
+Int => Encoded {
+    Int -> String
+}
+
+Json => Encoded {
+    Json
+}
+
+String => Encoded {
+    `"{String -> EscapedText}"`
+}
+
+Json * String => Result<Field, MalformedJson> {
+    1
+        -> AfterWs(Json)
+        -> OpenedObject(Json * String)
+}
+
+Int => HexDigit {
+    "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
+}
+
+HexDigits * Int * Json => HexQuad {
+    HexDigits -> Eq(4) -> (
+        * False {
+            Json -> ByteAt(Int -> Sum(HexDigits)) -> (
+                * None { False() }
+                * Some<Byte> {
+                    Byte -> IsHex -> (
+                        * False { False() }
+                        * True { HexDigits -> Sum(1) -> HexDigits -> HexQuad(Int * Json) }
+                    )
+                }
+            )
+        }
+        * True { True() }
+    )
+}
+
+<T>(List<T>) => Json {
+    List
+        -> Folded(
+            Members("")
+            * (Members * T) => Members {
+                Members -> (
+                    * "" { T -> Encoded -> Members }
+                    * Members { `{Members},{T -> Encoded}` }
+                )
+            }
+        ) -> (
+        * Members { `[{Members}]` }
+    )
+}
+
+ParseStep * String => Result<Json, MalformedJson> {
+    ParseStep -> (
+        * ParseFail { ParseFail.String -> MalformedJson -> Err }
+        * ParsePos { String -> Ok }
+    )
+}
+
+String => Result<Json, MalformedJson> {
+    String
+        -> Validated
+        -> Json(String)
+}
+
+Int * Json * String => Result<KeyExpected, MalformedJson> {
+    Int
+        -> ParsedString(Json)
+        -> KeyParsed(Int -> KeyStart * Json * String)
+}
+
+ParseStep * KeyStart * Json * String => Result<KeyParsed, MalformedJson> {
+    ParseStep -> (
+        * ParseFail { ParseFail.String -> MalformedJson -> Err }
+        * ParsePos {
+            ParsePos.Int
+                -> AfterWs(Json)
+                -> ColonChecked(
+                    Json
+                        -> Substring(
+                            KeyStart
+                                -> Sum(1)
+                                -> From
+                            * ParsePos.Int
+                                -> Difference(2)
+                                -> To
+                        )
+                        -> Eq(String)
+                        -> KeyEq
+                    * Json
+                    * String
+                )
+        }
+    )
+}
+
+Json => Result<Number, MalformedJson> {
+    Json -> String -> Int -> (
+        * Err<MalformedInt> { MalformedInt -> MalformedJson -> Err }
+        * Ok<Int> { Int -> Number -> Ok }
+    )
+}
+
+Int * Json * String => Result<OpenedObject, MalformedJson> {
+    Json -> ByteAt(Int) -> Required("expected object")? -> Eq(123) -> (
+        * False { MalformedJson("expected object") -> Err }
+        * True { Int -> Sum(1) -> AfterWs(Json) -> ClosedOrKey(Json * String) }
+    )
+}
+
+Int * String => ParsedArray {
+    Int
+        -> Sum(1)
+        -> AfterWs(String)
+        -> ParsedArrayItems(String)
+        -> ParsedArray
+}
+
+Int * String => ParsedArrayItems {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unterminated array") }
+        * Some<Byte> {
+            Byte -> Eq(93) -> (
+                * False { Int -> ParsedValue(String) -> ParsedArrayTail(String) }
+                * True { Int -> Sum(1) -> ParsePos }
+            )
+        }
+    )
+}
+
+ParseStep * String => ParsedArrayTail {
+    ParseStep -> (
+        * ParseFail { ParseFail }
+        * ParsePos { ParsePos.Int -> AfterWs(String) -> ConsumedArrayTail(String) }
+    )
+}
+
+Int * String => ParsedExp {
+    String -> ByteAt(Int) -> (
+        * None { Int -> ParsePos }
+        * Some<Byte> {
+            Byte -> IsExpMarker -> (
+                * False { Int -> ParsePos }
+                * True { Int -> Sum(1) -> AfterSign(String) -> RequiredDigits(String) }
+            )
+        }
+    )
+}
+
+ParseStep * String => ParsedExpAfter {
+    ParseStep -> (
+        * ParseFail { ParseFail }
+        * ParsePos { ParsePos.Int -> ParsedExp(String) }
+    )
+}
+
+Int * String => ParsedFrac {
+    String -> ByteAt(Int) -> (
+        * None { Int -> ParsePos }
+        * Some<Byte> {
+            Byte -> Eq(46) -> (
+                * False { Int -> ParsePos }
+                * True { Int -> Sum(1) -> RequiredDigits(String) }
+            )
+        }
+    )
+}
+
+Int * String => ParsedFracExp {
+    Int
+        -> ParsedFrac(String)
+        -> ParsedExpAfter(String)
+        -> ParsedFracExp
+}
+
+Int * String => ParsedIntPart {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("expected digit") }
+        * Some<Byte> {
+            Byte -> Eq(48) -> (
+                * False {
+                    Byte -> IsDigit -> (
+                        * False { ParseFail("expected digit") }
+                        * True { Int -> Sum(1) -> AfterDigits(String) -> ParsedFracExp(String) }
+                    )
+                }
+                * True { Int -> Sum(1) -> ParsedFracExp(String) }
+            )
+        }
+    )
+}
+
+Int * String => ParsedNumber {
+    String -> ByteAt(Int) -> (
+        * None { Int -> ParsedIntPart(String) }
+        * Some<Byte> {
+            Byte -> Eq(45) -> (
+                * False { Int -> ParsedIntPart(String) }
+                * True { Int -> Sum(1) -> ParsedIntPart(String) }
+            )
+        }
+    )
+}
+
+Int * String => ParsedObject {
+    Int
+        -> Sum(1)
+        -> AfterWs(String)
+        -> ParsedObjectItems(String)
+        -> ParsedObject
+}
+
+ParseStep * String => ParsedObjectColon {
+    ParseStep -> (
+        * ParseFail { ParseFail }
+        * ParsePos { ParsePos.Int -> AfterWs(String) -> ConsumedColonValue(String) }
+    )
+}
+
+Int * String => ParsedObjectItems {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unterminated object") }
+        * Some<Byte> {
+            Byte -> Eq(125) -> (
+                * False { Int -> ParsedString(String) -> ParsedObjectColon(String) }
+                * True { Int -> Sum(1) -> ParsePos }
+            )
+        }
+    )
+}
+
+ParseStep * String => ParsedObjectTail {
+    ParseStep -> (
+        * ParseFail { ParseFail }
+        * ParsePos { ParsePos.Int -> AfterWs(String) -> ConsumedObjectTail(String) }
+    )
+}
+
+Int * String => ParsedString {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("expected quote to start string") }
+        * Some<Byte> {
+            Byte -> Eq(34) -> (
+                * False { ParseFail("expected quote to start string") }
+                * True { Int -> Sum(1) -> ParsedStringBody(String) }
+            )
+        }
+    )
+}
+
+Int * String => ParsedStringBody {
+    String -> ByteAt(Int) -> (
+        * None { ParseFail("unterminated string") }
+        * Some<Byte> {
+            Byte -> Eq(34) -> (
+                * False {
+                    Byte -> Eq(92) -> (
+                        * False {
+                            Byte -> Lt(32) -> (
+                                * False { Int -> Sum(1) -> ParsedStringBody(String) }
+                                * True { ParseFail("unescaped control character") }
+                            )
+                        }
+                        * True { Int -> Sum(2) -> ParsedStringBody(String) }
+                    )
+                }
+                * True { Int -> Sum(1) -> ParsePos }
+            )
+        }
+    )
+}
+
+Int * String => ParsedValue {
+    Int
+        -> AfterWs(String)
+        -> DispatchedValue(String)
+        -> ParsedValue
+}
+
+Int * Json => Result<QuoteChecked, MalformedJson> {
+    Json -> ByteAt(Int) -> Required("expected string")? -> Eq(34) -> (
+        * False { MalformedJson("expected string") -> Err }
+        * True { Int -> Sum(1) -> UnescapedTail(Json * Unescaped("")) }
+    )
+}
+
+Int * Json * String => Result<TailChecked, MalformedJson> {
+    Json -> ByteAt(Int) -> (
+        * None { MalformedJson("expected comma or closing brace in object") -> Err }
+        * Some<Byte> {
+            Byte -> Eq(44) -> (
+                * False {
+                    Byte -> Eq(125) -> (
+                        * False {
+                            MalformedJson("expected comma or closing brace in object") -> Err
+                        }
+                        * True { MalformedJson(`field \`{String}\` not found`) -> Err }
+                    )
+                }
+                * True { Int -> Sum(1) -> AfterWs(Json) -> KeyExpected(Json * String) }
+            )
+        }
+    )
+}
+
+Int * Json * Unescaped => Result<UnescapedEscape, MalformedJson> {
+    Json -> ByteAt(Int) -> (
+        * None { MalformedJson("truncated escape") -> Err }
+        * Some<Byte> {
+            Byte -> EscapeChar -> (
+                * EscapeOther { MalformedJson("bad escape") -> Err }
+                * EscapePlain {
+                    Int
+                        -> Sum(1)
+                        -> UnescapedTail(
+                            Json
+                            * Unescaped
+                                -> Joined(Byte -> EscapedMeaning)
+                                -> Unescaped
+                        )
+                }
+                * EscapeUnicode { Int -> Sum(1) -> UnescapedUnicode(Json * Unescaped) }
+            )
+        }
+    )
+}
+
+Int * Json * Unescaped => Result<UnescapedTail, MalformedJson> {
+    Json -> ByteAt(Int) -> (
+        * None { MalformedJson("unterminated string") -> Err }
+        * Some<Byte> {
+            Byte -> Eq(34) -> (
+                * False {
+                    Byte -> Eq(92) -> (
+                        * False {
+                            Int
+                                -> Sum(1)
+                                -> UnescapedTail(
+                                    Json
+                                    * Unescaped
+                                        -> Joined(Json -> Substring(Int -> From * Int -> To))
+                                        -> Unescaped
+                                )
+                        }
+                        * True { Int -> Sum(1) -> UnescapedEscape(Json * Unescaped) }
+                    )
+                }
+                * True { Unescaped -> Ok }
+            )
+        }
+    )
+}
+
+Int * Json * Unescaped => Result<UnescapedUnicode, MalformedJson> {
+    HexDigits(0) -> HexQuad(Int * Json) -> (
+        * False { MalformedJson("bad \\u escape") -> Err }
+        * True {
+            Int
+                -> Sum(4)
+                -> UnescapedTail(
+                    Json
+                    * CodeUnit(0)
+                        -> CodePoint(HexDigits(0) * Int * Json)
+                        -> Utf8(Unescaped)
+                        -> Unescaped
+                )
+        }
+    )
+}
+
+CodePoint * Unescaped => Utf8 {
+    CodePoint -> Lt(128) -> (
+        * False {
+            CodePoint -> Lt(2048) -> (
+                * False {
+                    CodePoint -> Ge(55296) -> (
+                        * False { CodePoint -> Utf8Three(Unescaped) }
+                        * True {
+                            CodePoint -> Le(57343) -> (
+                                * False { CodePoint -> Utf8Three(Unescaped) }
+                                * True { CodePoint(65533) -> Utf8Three(Unescaped) }
+                            )
+                        }
+                    )
+                }
+                * True {
+                    Unescaped
+                        -> Joined(192 -> Sum(CodePoint -> Quotient(64)) -> Byte -> String)
+                        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
+                }
+            )
+        }
+        * True { Unescaped -> Joined(CodePoint -> Byte -> String) }
+    )
+}
+
+CodePoint * Unescaped => Utf8Three {
+    Unescaped
+        -> Joined(224 -> Sum(CodePoint -> Quotient(4096)) -> Byte -> String)
+        -> Joined(128 -> Sum(CodePoint -> Quotient(64) -> Remainder(64)) -> Byte -> String)
+        -> Joined(128 -> Sum(CodePoint -> Remainder(64)) -> Byte -> String)
+}
+
+String => Validated {
+    1
+        -> ParsedValue(String)
+        -> CheckedTrailing(String)
+        -> Validated
+}
+
+ParseStep * ValueStart * KeyEq * Json * String => Result<ValueEnded, MalformedJson> {
+    ParseStep -> (
+        * ParseFail { ParseFail.String -> MalformedJson -> Err }
+        * ParsePos {
+            KeyEq -> (
+                * False { ParsePos.Int -> AfterWs(Json) -> TailChecked(Json * String) }
+                * True {
+                    Json
+                        -> Substring(ValueStart -> From * ParsePos.Int -> Difference(1) -> To)
+                        -> Ok
+                }
+            )
+        }
+    )
+}
+
+Int * KeyEq * Json * String => Result<ValueParsed, MalformedJson> {
+    Int
+        -> DispatchedValue(Json)
+        -> ValueEnded(Int -> ValueStart * KeyEq * Json * String)
+}

@@ -1,0 +1,76 @@
+Checked = Int
+
+Contains = Bool
+
+EndsWith = Bool
+
+Matches = Bool
+
+Pattern = String
+
+PatternByte = Byte
+
+StartsWith = Bool
+
+String^2 => Contains {
+    Position(1) -> Cut(String.2 -> Separator * String.1) -> Eq(0) -> (
+        * False { True() }
+        * True { False() }
+    )
+}
+
+String^2 => EndsWith {
+    String.2 -> Length -> Gt(String.1 -> Length) -> (
+        * False {
+            Checked(0)
+                -> Matches(
+                    String.2 -> Pattern
+                    * String.1
+                        -> Length
+                        -> Difference(String.2 -> Length)
+                        -> Sum(1)
+                        -> Position
+                    * String.1
+                )
+                -> EndsWith
+        }
+        * True { False() }
+    )
+}
+
+Checked * Pattern * Position * String => Matches {
+    Pattern -> ByteAt(Checked -> Sum(1)) -> (
+        * None { True() }
+        * Some<Byte> {
+            Byte -> PatternByte -> (
+                * PatternByte {
+                    String -> ByteAt(Position -> Sum(Checked)) -> (
+                        * None { False() }
+                        * Some<Byte> {
+                            Byte -> Eq(PatternByte) -> (
+                                * False { False() }
+                                * True {
+                                    Checked
+                                        -> Sum(1)
+                                        -> Checked
+                                        -> Matches(Pattern * Position * String)
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+String^2 => StartsWith {
+    String.2 -> Length -> Gt(String.1 -> Length) -> (
+        * False {
+            Checked(0)
+                -> Matches(String.2 -> Pattern * Position(1) * String.1)
+                -> StartsWith
+        }
+        * True { False() }
+    )
+}

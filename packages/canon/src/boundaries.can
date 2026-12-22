@@ -1,0 +1,62 @@
+TrimmedFrom = Int
+
+TrimmedTo = Int
+
+Position * String => TrimmedFrom {
+    String -> ByteAt(Position) -> (
+        * None { Position -> TrimmedFrom }
+        * Some<Byte> {
+            Byte -> Lt(11) -> (
+                * False {
+                    Byte -> Eq(13) -> (
+                        * False {
+                            Byte -> Eq(32) -> (
+                                * False { Position -> TrimmedFrom }
+                                * True { Position -> Sum(1) -> Position -> TrimmedFrom(String) }
+                            )
+                        }
+                        * True { Position -> Sum(1) -> Position -> TrimmedFrom(String) }
+                    )
+                }
+                * True {
+                    Byte -> Lt(9) -> (
+                        * False { Position -> Sum(1) -> Position -> TrimmedFrom(String) }
+                        * True { Position -> TrimmedFrom }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Position * String => TrimmedTo {
+    String -> ByteAt(Position) -> (
+        * None { Position -> TrimmedTo }
+        * Some<Byte> {
+            Byte -> Lt(11) -> (
+                * False {
+                    Byte -> Eq(13) -> (
+                        * False {
+                            Byte -> Eq(32) -> (
+                                * False { Position -> TrimmedTo }
+                                * True {
+                                    Position
+                                        -> Difference(1)
+                                        -> Position
+                                        -> TrimmedTo(String)
+                                }
+                            )
+                        }
+                        * True { Position -> Difference(1) -> Position -> TrimmedTo(String) }
+                    )
+                }
+                * True {
+                    Byte -> Lt(9) -> (
+                        * False { Position -> Difference(1) -> Position -> TrimmedTo(String) }
+                        * True { Position -> TrimmedTo }
+                    )
+                }
+            )
+        }
+    )
+}

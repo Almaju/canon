@@ -1,0 +1,51 @@
+EscapedByte = String
+
+EscapedMeaning = String
+
+HexVal = Int
+
+Int => EscapedByte {
+    Int -> (
+        * 8 { "\\b" }
+        * 9 { "\\t" }
+        * 10 { "\\n" }
+        * 12 { "\\f" }
+        * 13 { "\\r" }
+        * 34 { "\\\"" }
+        * 92 { "\\\\" }
+        * Int {
+            Int -> Lt(32) -> (
+                * False { Int -> Byte -> String }
+                * True {
+                    `\\u00{Int -> Quotient(16) -> HexDigit}{Int -> Remainder(16) -> HexDigit}`
+                }
+            )
+        }
+    )
+}
+
+Int => EscapedMeaning {
+    Int -> (
+        * 34 { "\"" }
+        * 47 { "/" }
+        * 92 { "\\" }
+        * 98 { "\u0008" }
+        * 102 { "\u000C" }
+        * 110 { "\n" }
+        * 114 { "\r" }
+        * 116 { "\t" }
+        * Int { "" }
+    )
+}
+
+Int => HexVal {
+    Int -> Lt(58) -> (
+        * False {
+            Int -> Lt(71) -> (
+                * False { Int -> Difference(87) }
+                * True { Int -> Difference(55) }
+            )
+        }
+        * True { Int -> Difference(48) }
+    )
+}

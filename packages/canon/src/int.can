@@ -1,0 +1,48 @@
+Digits = Int
+
+Negated = Int
+
+Pos = Int
+
+Int * Pos * String => Result<Digits, MalformedInt> {
+    String -> ByteAt(Pos) -> (
+        * None { Int -> Ok }
+        * Some<Byte> {
+            Byte -> IsDigit -> (
+                * False { MalformedInt("invalid integer") -> Err }
+                * True {
+                    Int
+                        -> Product(10)
+                        -> Sum(Byte -> Difference(48))
+                        -> Digits(Pos -> Sum(1) -> Pos * String)
+                }
+            )
+        }
+    )
+}
+
+String => Result<Int, MalformedInt> {
+    String -> ByteAt(1) -> (
+        * None { MalformedInt("empty string is not an Int") -> Err }
+        * Some<Byte> {
+            Byte -> Eq(45) -> (
+                * False { 0 -> Digits(Pos(1) * String) }
+                * True { String -> Negated }
+            )
+        }
+    )
+}
+
+Result => Result<Negated, MalformedInt> {
+    Result -> (
+        * Err<MalformedInt> { MalformedInt -> Err }
+        * Ok<Int> { 0 -> Difference(Int) -> Ok }
+    )
+}
+
+String => Result<Negated, MalformedInt> {
+    String -> Length -> Eq(1) -> (
+        * False { 0 -> Digits(Pos(2) * String) -> Negated }
+        * True { MalformedInt("lone minus is not an Int") -> Err }
+    )
+}

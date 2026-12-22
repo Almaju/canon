@@ -1,7 +1,7 @@
-//! Prototype: constructors without a body, defined by the equations of
+//! Constructors without a body, defined by the equations of
 //! their file. A free type name in an equation stands for any value. The
 //! equations are read as statements about sequences and handed to the
-//! solver of the prelude, which returns ordinary Canon.
+//! solver, which returns ordinary Canon.
 use crate::ast::{Block, Expr, FunctionDef, GenericParam, Ident, Item, Module, Param, TypeExpr};
 use crate::formatter::{emit_item, emit_type_expr};
 use crate::lexer::Scanner;
@@ -608,6 +608,9 @@ impl Laws {
         if list.is_some() {
             return self.folded(op, &mine);
         }
+        if op.inputs == ["String"] {
+            return self.spelled(op, &mine);
+        }
         if op.inputs == ["Float"] && op.output.starts_with("Option<") {
             return self.measured(op, &mine);
         }
@@ -653,22 +656,9 @@ impl Laws {
                 op.head, op.name
             ));
         }
-        let end = |n: i64, open: i64| {
-            if n == open {
-                String::new()
-            } else {
-                n.to_string()
-            }
-        };
-        let range = format!("{}..{}", end(low, i64::MIN), end(high, i64::MAX));
-        let name = &op.name;
-        let test = synthesis::derive(&format!(
-            "Is{name} = Bool\n\nInt => Is{name} {{\n    True = {range}\n}}"
-        ))?;
-        Ok(format!(
-            "{test}\n{} {{\n    Int -> Is{name} -> (\n        * False {{ None() }}\n        * True {{ Int -> Some }}\n    )\n}}",
-            op.head
-        ))
+        let tests = [("Ge", low, i64::MIN), ("Le", high, i64::MAX)];
+        let tests = tests.iter().filter(|(_, n, open)| n != open);
+        kept(op, tests.map(|(test, n, _)| format!("Int -> {test}({n})")))
     }
 
     // The same over floats. Every comparison with NaN is false, so a law
@@ -699,11 +689,107 @@ impl Laws {
                 op.head, op.name
             ));
         }
-        let all = tests.into_iter().reduce(|a, b| format!("{a} -> And({b})"));
+        kept(op, tests.into_iter())
+    }
+
+    // The image of one byte and of a concatenation, over the bytes of a
+    // text. At two bytes or more both halves are shorter.
+    fn spelled(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let name = &op.name;
+        let half = |n: &str| {
+            Call(
+                name.clone(),
+                vec![Field(Box::new(Name("String".into())), n.into())],
+            )
+        };
+        let (mut none, mut one, mut both) = (None, None, None);
+        for (l, r) in laws {
+            let wrong = || format!("{}: cannot use {l} = {r}", op.head);
+            let Call(_, args) = l else {
+                return Err(wrong());
+            };
+            let (slot, image) = match &args[0] {
+                Literal(text) if text == "\"\"" && !r.open() => (&mut none, r.to_string()),
+                Call(n, a) if n == "String" && a[..] == [Name("Byte".into())] => {
+                    if r.mentions(name) || r.mentions("String") || r.to_string().contains('…') {
+                        return Err(wrong());
+                    }
+                    (&mut one, r.to_string())
+                }
+                Call(n, a) if n == "Joined" && a.len() == 2 => {
+                    // What wraps the joined halves, if anything does.
+                    let (joined, wrap) = match r {
+                        Call(w, a) if w != "Joined" && a.len() == 1 => (&a[0], Some(w)),
+                        r => (r, None),
+                    };
+                    let Call(j, halves) = joined else {
+                        return Err(wrong());
+                    };
+                    let (from, to) = (half("1"), half("2"));
+                    let numbered = |t: &Term| match t {
+                        Field(_, n) => Some(half(n)),
+                        _ => None,
+                    };
+                    let said = a.iter().map(numbered).collect::<Option<Vec<_>>>();
+                    let forwards = match said {
+                        Some(said) if said == [from.clone(), to.clone()] => true,
+                        Some(said) if said == [to.clone(), from.clone()] => false,
+                        _ => return Err(wrong()),
+                    };
+                    let forwards = match &halves[..] {
+                        [a, b] if j == "Joined" && *a == from && *b == to => forwards,
+                        [a, b] if j == "Joined" && *a == to && *b == from => !forwards,
+                        _ => return Err(wrong()),
+                    };
+                    let first = format!(
+                        "From -> {name}Span(From -> Sum(To) -> Quotient(2) -> To * String)"
+                    );
+                    let last = format!(
+                        "From -> Sum(To) -> Quotient(2) -> Sum(1) -> From -> {name}Span(String * To)"
+                    );
+                    let (a, b) = if forwards {
+                        (first, last)
+                    } else {
+                        (last, first)
+                    };
+                    let wrap = wrap.map_or(String::new(), |w| format!(" -> {w}"));
+                    (&mut both, format!("{a} -> Joined({b}){wrap}"))
+                }
+                _ => return Err(wrong()),
+            };
+            if slot.as_ref().is_some_and(|old| *old != image) {
+                return Err(format!("{}: {l} = {r} contradicts another law", op.head));
+            }
+            *slot = Some(image);
+        }
+        let missing = |what: &str| format!("{}: no law gives the image of {what}", op.head);
+        let one = one.ok_or(missing("one byte"))?;
+        let both = both.ok_or(missing("a concatenation"))?;
+        let none = match (none, &self.root(&op.output)[..]) {
+            (Some(none), _) => none,
+            (None, "String") => "\"\"".into(),
+            (None, root) if root.starts_with("List<") => "List()".into(),
+            _ => return Err(missing("\"\"")),
+        };
+        let output = &op.output;
         Ok(format!(
-            "{} {{\n    {} -> (\n        * False {{ None() }}\n        * True {{ Float -> Some }}\n    )\n}}",
-            op.head,
-            all.ok_or("no law")?
+            r#"{name}Span = {output}
+
+{head} {{ String -> {name}Span(From(1) * String -> Length -> To) }}
+
+From * String * To => {name}Span {{
+    To -> Lt(From) -> (
+        * False {{ From -> Eq(To) -> (
+            * False {{ {both} }}
+            * True {{ String -> ByteAt(From) -> (
+                * None {{ {none} }}
+                * Some<Byte> {{ {one} }}
+            ) }}
+        ) }}
+        * True {{ {none} }}
+    )
+}}"#,
+            head = op.head
         ))
     }
 
@@ -783,6 +869,17 @@ impl Laws {
         }
         self.module(&[format!("{} {{\n{}\n}}", op.head, lines.join("\n"))])
     }
+}
+
+// The value itself when it passes every test.
+fn kept(op: &Operation, tests: impl Iterator<Item = String>) -> Result<String, String> {
+    let all = tests.reduce(|a, b| format!("{a} -> And({b})"));
+    Ok(format!(
+        "{} {{\n    {} -> (\n        * False {{ None() }}\n        * True {{ {} -> Some }}\n    )\n}}",
+        op.head,
+        all.ok_or("no law")?,
+        op.inputs[0]
+    ))
 }
 
 // What becomes of a list with one entry.
