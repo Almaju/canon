@@ -281,7 +281,7 @@ fn a_law_speaks_of_an_imported_type() {
     )
     .unwrap();
     std::fs::write(src.join("hue.can"), "Letter <- dye\n\nHue = String\n\nString => Option<Hue>\n\nHue(`#{Letter}`) = Some(`#{Letter}`)\n").unwrap();
-    std::fs::write(src.join("main.can"), "Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> Print(Stdout)\n    Hue(\"#g\") -> Shown -> Print(Stdout)\n    Ok()\n}\n").unwrap();
+    std::fs::write(src.join("main.can"), canon::formatter::format("Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> Print(Stdout)\n    Hue(\"#g\") -> Shown -> Print(Stdout)\n    Ok()\n}\n").unwrap()).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
         .arg("run")
         .arg(src.parent().unwrap())
@@ -374,7 +374,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
         // A text written block by block.
         ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
-        ("two blocks", pairs.replace("}.`", "}`").replace("{Byte.1}{Byte.2}{String}", "{Byte}{String}"), "two laws speak of `{Byte}`"),
+        ("two blocks", with(pairs, "PairsWritten(`{Byte.1}", "PairsWritten(`{Byte}{String}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}{String -> PairsWritten}`"), "two laws speak of `{Byte}`"),
         ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
         ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
         ("half a byte", pairs.replace("Product(256)", "Product(128)"), "cannot read"),
