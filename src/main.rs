@@ -1693,29 +1693,6 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // resulting items into the loaded module. Parsing the synthesised
     // source (rather than building AST by hand) keeps this code small
     // and means the runtime sees ordinary Canon expressions.
-    //
-    // The harness also needs `wasi:cli/exit#exit-with-code` so a
-    // failing run terminates the process with exit code 1. The binding
-    // is synthesised as source too and inserted into the *import
-    // region* of the module (before `entry_items_start`), where the
-    // alphabetical-ordering rule doesn't apply to it.
-    let exit_binding = "ExitWithCode = Unit\n\nInt => ExitWithCode {\n    \"exit-with-code\"\n}\n";
-    let mut exit_items = match parse_binding(exit_binding) {
-        Ok(items) => items,
-        Err(err) => {
-            eprintln!(
-                "internal error: synthesised exit binding failed to parse: {}",
-                err.message()
-            );
-            return None;
-        }
-    };
-    canon::loader::apply_bindings(&mut exit_items, Some("wasi:cli/exit@0.3.3"));
-    for item in exit_items.into_iter().rev() {
-        loaded.module.items.insert(0, item);
-        loaded.entry_items_start += 1;
-    }
-
     let synthesised = synthesise_test_main(&tests, &equations);
     let mut synth_items = match parse_synthesised(&synthesised) {
         Ok(items) => items,
@@ -1762,8 +1739,8 @@ fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -
     // `[FAIL] testName: message` line (the assertion message is the
     // `String` payload of `TestResult = Result<Unit, String>`) and
     // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
-    // summed with `.add` and the total failure count drives
-    // `exit-with-code`: any failure exits 1, all-pass exits 0.
+    // summed with `.add`, and any failure ends the run with an empty
+    // error: exit code 1.
     let probes = tests.iter().map(|(name, caps)| {
         format!(
             "{name}({}) -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )",
@@ -1792,14 +1769,10 @@ fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -
         .iter()
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
-    let mut src = if received.is_empty() {
-        String::from("main = () => Unit {\n    ")
-    } else {
-        format!(
-            "({}) => Unit {{\n    ",
-            received.into_iter().collect::<Vec<_>>().join(" * ")
-        )
-    };
+    let mut src = format!(
+        "main = ({}) => Result<Unit, String> {{\n    ",
+        received.into_iter().collect::<Vec<_>>().join(" * ")
+    );
     for (i, probe) in probes.chain(checks).enumerate() {
         if i > 0 {
             src.push_str(".add(");
@@ -1810,8 +1783,8 @@ fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -
         }
     }
     src.push_str(".eq(0) -> (\n");
-    src.push_str("        * False => Unit { ExitWithCode(1) }\n");
-    src.push_str("        * True => Unit { ExitWithCode(0) }\n");
+    src.push_str("        * False { Err(\"\") }\n");
+    src.push_str("        * True { Ok() }\n");
     src.push_str("    )\n");
     src.push_str("}\n");
     src
@@ -1842,17 +1815,6 @@ fn parse_synthesised(source: &str) -> Result<Vec<Item>, CanonError> {
     let mut module = parser.parse()?;
     resolve_new_syntax(&mut module);
     Ok(module.items)
-}
-
-/// Parse a synthesised *binding* source without `resolve_new_syntax`:
-/// as in the loader pipeline, `apply_bindings` must see the raw
-/// anonymous constructor to lift its string-anchored WIT fragment (and
-/// leaves it fully normalised, so no later resolution pass is needed).
-fn parse_binding(source: &str) -> Result<Vec<Item>, CanonError> {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    Ok(parser.parse()?.items)
 }
 
 /// `canon run [target] [-p name] [--addr <ip:port>] [args...]`

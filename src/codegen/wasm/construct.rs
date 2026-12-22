@@ -383,7 +383,7 @@ impl<'m> WasmGen<'m> {
     pub(super) fn builtin_result_type(
         &self,
         method: &str,
-        receiver: &Expr,
+        receiver: Option<&str>,
         args: &[Expr],
     ) -> Option<String> {
         // A constructor family of the same name owns it (`Map => Length`
@@ -401,6 +401,12 @@ impl<'m> WasmGen<'m> {
             }
             "Length" => Some("Int".to_string()),
             "ByteAt" => Some("Option".to_string()),
+            "Joined"
+                if receiver
+                    .is_some_and(|r| self.collect_alias_chain(r).iter().any(|t| t == "List")) =>
+            {
+                Some("List".to_string())
+            }
             "Joined" | "Substring" => Some("String".to_string()),
             // List transforms preserve list-ness; a fold yields its
             // accumulator, the lambda's declared return type.
@@ -411,9 +417,8 @@ impl<'m> WasmGen<'m> {
             // `expr_type_name_in_scope` agrees), so binding it to a
             // `Width` slot takes a relabel.
             "Sum" | "Difference" | "Product" | "Quotient" | "Remainder" | "BitAnd" | "BitOr"
-            | "BitXor" | "ShiftedLeft" | "ShiftedRight" => self
-                .infer_ctor_arg_type_name(receiver)
-                .map(|r| self.resolve_repr(&r))
+            | "BitXor" | "ShiftedLeft" | "ShiftedRight" => receiver
+                .map(|r| self.resolve_repr(r))
                 .and_then(|repr| match repr {
                     Ty::I64 => Some("Int".to_string()),
                     Ty::F64 => Some("Float".to_string()),
@@ -470,7 +475,7 @@ impl<'m> WasmGen<'m> {
                 {
                     return Some(target);
                 }
-                for c in recv.into_iter().flat_map(|r| self.dispatch_candidates(&r)) {
+                for c in recv.iter().flat_map(|r| self.dispatch_candidates(r)) {
                     if let Some(info) = self.func_table.get(&(Some(c), method.name.clone())) {
                         // A constructor's result is its own type, and a
                         // bodied declaration is always named after the
@@ -499,7 +504,7 @@ impl<'m> WasmGen<'m> {
                 // result type so a constructor family keyed on that type
                 // still resolves through a builtin-terminated chain
                 // (`Eq(5) -> TestResult`, `Sum(1) -> Digits`).
-                if let Some(t) = self.builtin_result_type(&method.name, receiver, args) {
+                if let Some(t) = self.builtin_result_type(&method.name, recv.as_deref(), args) {
                     return Some(t);
                 }
                 // A command whose message is a lambda keeps its receiver.
