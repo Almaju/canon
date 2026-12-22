@@ -661,13 +661,12 @@ impl Types {
     pub fn makers(&self, out: &str, ops: &[Op]) -> Vec<(String, Vec<String>, String)> {
         if self.is_open(out) {
             // A derived constructor already fills the cache.
-            if ops
-                .iter()
-                .any(|op| matches!(op.law, Law::Whole(Rhs::Make(_))))
-            {
-                return vec![];
-            }
-            let full = self.views.iter().filter(|(_, v)| v.is_some());
+            let filled = |tag: &str| {
+                let fills = |op: &Op| matches!(&op.law, Law::Whole(Rhs::Make(t)) if t == tag);
+                ops.iter().any(fills)
+            };
+            let full = self.views.iter();
+            let full = full.filter(|(tag, v)| v.is_some() && !filled(tag));
             return full
                 .map(|(tag, _)| (self.full(tag), self.given(tag), self.full(&self.carrier)))
                 .collect();
@@ -1237,6 +1236,11 @@ pub(super) fn library(
     Ok((types, library, lemmas))
 }
 
+fn mentions(text: &str, name: &str) -> bool {
+    let mut words = text.split(|c: char| !c.is_alphanumeric());
+    words.any(|word| word == name)
+}
+
 /// Operations nobody asked for, from the view alone: fill a variant, join
 /// its factors whatever their sizes, join two collections, and take the
 /// first entry apart. Name, type, inputs and laws.
@@ -1334,10 +1338,10 @@ fn read<'a>(
 impl Library {
     // The text of what was asked and of the lemmas it rests on.
     fn serving(self, lemmas: &[Lemma]) -> Vec<String> {
-        let invented = |op: &Op| lemmas.iter().find(|(name, ..)| *name == op.output);
+        let invented = |op: &Op| lemmas.iter().any(|(name, ..)| *name == op.output);
         let ops = &self.ops;
         let mut used = (0..ops.len())
-            .filter(|&i| invented(&ops[i]).is_none())
+            .filter(|&i| !invented(&ops[i]))
             .collect::<BTreeSet<_>>();
         loop {
             let calls = used.iter().flat_map(|&i| self.plans[i].operations());
@@ -1349,10 +1353,15 @@ impl Library {
         }
         let mut out = Vec::new();
         for i in used {
-            if let Some((name, body, _)) = invented(&ops[i]) {
+            out.extend(self.code[i].iter().cloned());
+        }
+        // The name of one that does not serve may still tell two arguments
+        // of a type apart.
+        for (name, body, _) in lemmas {
+            let named = |text: &String| mentions(text, stem(name));
+            if out.iter().any(named) {
                 out.push(format!("{name} = {body}\n\n"));
             }
-            out.extend(self.code[i].iter().cloned());
         }
         out
     }

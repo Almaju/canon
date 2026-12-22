@@ -4,7 +4,7 @@ mod synthesis;
 use canon::formatter;
 use synthesis::derive;
 
-const SORT: &str = include_str!("../packages/canon/src/sort.eq");
+const SORT: &str = include_str!("synthesis/sort.eq");
 const ORD: &str = include_str!("../packages/canon/src/ord.eq");
 
 // Count declarations, not files, types or synthesized helpers. Read
@@ -19,12 +19,15 @@ fn prelude_inventory() {
     for file in pkg.files {
         let path = root.join(file.path);
         if let Some(spec) = file.equations {
-            let source = derive(spec).unwrap();
+            let source = match canon::laws::expand(spec).unwrap() {
+                Some(source) => source,
+                None => derive(spec).unwrap(),
+            };
             assert_eq!(source, file.source, "{}", file.path);
             assert_eq!(formatter::format(&source).unwrap(), source);
             let count = spec
                 .lines()
-                .filter(|l| l.contains(" => ") && l.ends_with(" {"))
+                .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '))
                 .count();
             generated += count;
             println!(
@@ -32,7 +35,7 @@ fn prelude_inventory() {
                 path.with_extension("eq").display()
             );
         }
-        if path.is_file() {
+        if file.equations.is_none() && path.is_file() {
             let source = std::fs::read_to_string(&path).unwrap();
             let module = Parser::new(Scanner::new(&source).scan_tokens().unwrap())
                 .parse()
@@ -53,7 +56,43 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (200, 12));
+    assert_eq!((generated, handwritten), (201, 12));
+}
+
+// The laws written in Canon and those of the internal notation are the
+// same statement: they give the same program.
+#[test]
+fn canon_laws_say_what_the_internal_notation_says() {
+    for (laws, spec) in [
+        (
+            include_str!("../packages/canon/src/filter.can"),
+            include_str!("synthesis/filter.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/list.can"),
+            include_str!("synthesis/list.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/map.can"),
+            include_str!("synthesis/map.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/reverse.can"),
+            include_str!("synthesis/reverse.eq"),
+        ),
+        (
+            include_str!("../packages/canon/src/set.can"),
+            include_str!("synthesis/set.eq"),
+        ),
+    ] {
+        let blocks = |text: &str| {
+            let blocks = text.trim().split("\n\n").map(str::to_string);
+            blocks.collect::<std::collections::BTreeSet<_>>()
+        };
+        let found = canon::laws::expand(laws).unwrap().unwrap();
+        let same = formatter::format(&derive(spec).unwrap()).unwrap();
+        assert_eq!(blocks(&found), blocks(&same));
+    }
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -92,7 +131,7 @@ fn prelude_suite_on_reference_backend() {
 // The type and the view of map.eq with some of its operations, so that a
 // changed law is judged alone.
 fn map_with(operations: &[&str], more: &str) -> String {
-    let spec = include_str!("../packages/canon/src/map.eq");
+    let spec = include_str!("synthesis/map.eq");
     let kept = spec.split("\n\n").filter(|block| {
         let head = block.lines().next().unwrap();
         let output = head
@@ -271,7 +310,7 @@ fn folds_need_the_image_of_an_entry_and_of_a_concatenation() {
     ] {
         assert!(derive(&spec.replace(old, new)).is_err(), "{new}");
     }
-    let word = include_str!("../packages/canon/src/reverse.eq");
+    let word = include_str!("synthesis/reverse.eq");
     assert!(derive(&word.replace("F(B) ++ F(A)", "F(A) ++ F(A)")).is_err());
     assert!(derive(&word.replace("    F([T]) = [T]\n", "")).is_err());
 }
@@ -843,7 +882,7 @@ Stdout => Run {{
 
 #[test]
 fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
-    let set = include_str!("../packages/canon/src/set.eq");
+    let set = include_str!("synthesis/set.eq");
     for bad in [
         set.replace("F(A) = False()", "F(A) = A"),
         set.replace("F(A) = A", "F(A) = B"),
@@ -853,7 +892,7 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
         assert!(derive(&bad).is_err(), "{bad}");
     }
     let generated = derive(set).unwrap();
-    assert_eq!(generated.matches("Entry.Item -> Eq(").count(), 2);
+    assert_eq!(generated.matches("Present.Item -> Eq(").count(), 2);
     assert_eq!(generated.matches("-> Ord(").count(), 1);
     let map = map_with(&["Height", "Option"], "");
     assert!(derive(&map).is_ok());
@@ -869,7 +908,9 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
 // they share with the prelude, so nothing can rest on a name.
 #[test]
 fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
-    let mut spec = include_str!("../packages/canon/src/map.eq").to_string();
+    let map = include_str!("synthesis/map.eq").split("\n\n");
+    let map = map.filter(|b| !b.contains("Entries") && !b.starts_with("Entry"));
+    let mut spec = map.collect::<Vec<_>>().join("\n\n");
     for (old, new) in [
         ("MaxGap = 1", "MaxGap = 2"),
         ("Contains", "Holds"),

@@ -1,0 +1,12 @@
+Ascending = Bool
+
+Distinct = Bool
+
+Sort<T> = List<T>
+
+Ties<T> = List<T>
+
+<T: Ord>(List<T>) => Sort<T>
+
+List -> Sort -> Ascending = True()
+List -> Sort -> Ties(T) = List -> Ties(T)

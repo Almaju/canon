@@ -1,0 +1,9 @@
+Reverse<T> = Reversed<T>
+
+Reversed<T> = List<T>
+
+<T>(List<T>) => Reverse<T>
+
+List() -> Reverse = List()
+List(T) -> Reverse = List(T)
+List.1 -> Joined(List.2) -> Reverse = List.2 -> Reverse -> Joined(List.1 -> Reverse)

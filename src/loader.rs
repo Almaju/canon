@@ -866,7 +866,8 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
     let home = Home::local_root();
     let mut modules = Vec::new();
     for (source, file) in sources {
-        let mut scanner = Scanner::in_file(source, *file);
+        let (text, text_file) = ctx.with_bodies(source, *file, true)?;
+        let mut scanner = Scanner::in_file(&text, text_file);
         let tokens = scanner.scan_tokens()?;
         let mut parser = Parser::new(tokens);
         let mut module = parser.parse()?;
@@ -2713,7 +2714,8 @@ fn load_source(
     ctx: &mut LoadCtx,
     file: u32,
 ) -> Result<()> {
-    let mut scanner = Scanner::in_file(source, file);
+    let (text, text_file) = ctx.with_bodies(source, file, false)?;
+    let mut scanner = Scanner::in_file(&text, text_file);
     let tokens = scanner.scan_tokens()?;
     let mut parser = Parser::new(tokens);
     let mut module = parser.parse()?;
@@ -2966,6 +2968,23 @@ impl LoadCtx {
         }
         segs.extend(to.module.iter().cloned());
         segs.join(".")
+    }
+
+    /// A file with the bodies its laws ask for, a text of its own that
+    /// spans can point into.
+    fn with_bodies(&mut self, source: &str, file: u32, entry: bool) -> Result<(String, u32)> {
+        let Some(found) = crate::laws::expand_in(source, file)? else {
+            return Ok((source.to_string(), file));
+        };
+        let found = if entry {
+            crate::laws::reached(source, found)
+        } else {
+            found
+        };
+        let path = crate::error::file_path(file).unwrap_or_default();
+        let text = crate::error::file_id(&format!("{path} (found)"));
+        self.texts.insert(text, found.clone());
+        Ok((found, text))
     }
 
     /// Keep a local file's import lines as written, for the format phase.

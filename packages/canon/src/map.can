@@ -1,0 +1,78 @@
+Contains = Bool
+
+Entries<K, V> = List<Entry<K, V>>
+
+Entry<K, V> = Key<K> * Value<V>
+
+Height = Int
+
+Insert<K, V> = Key<K> * Value<V>
+
+Key<K> = K
+
+Keys<K> = List<Key<K>>
+
+Left<K, V> = Map<K, V>
+
+Length = Int
+
+Map<K, V> = Empty + Node<K, V>
+
+Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
+
+Remove<K> = K
+
+Right<K, V> = Map<K, V>
+
+Value<V> = V
+
+Values<V> = List<Value<V>>
+
+<K: Ord, V>(Map<K, V> * Key<K>) => Contains
+
+<K, V>(Map<K, V>) => Entries<K, V>
+
+<K, V>(Map<K, V>) => Height
+
+<K, V>(Map<K, V>) => Keys<K>
+
+<K, V>(Map<K, V>) => Length
+
+<K, V>(Unit) => Map<K, V>
+
+<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V>
+
+<K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V>
+
+<K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
+
+<K, V>(Map<K, V>) => Values<V>
+
+Empty() -> Entries = List()
+Empty() -> Height = 0
+Map -> Contains(Key) = Map -> Keys -> Contains(Key)
+Map -> Insert(Insert) -> Entries
+    = Map
+        -> Entries
+        -> Filter((Entry) => Bool { Entry.Key -> Lt(Insert.Key) })
+        -> Append(Insert)
+        -> Joined(Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Gt(Insert.Key) }))
+Map -> Keys -> Ascending = True()
+Map -> Keys -> Distinct = True()
+Map -> Keys = Map -> Entries -> List((Entry) => Key { Entry.Key })
+Map -> Length = Map -> Entries -> Length
+Map -> Remove(Remove) -> Entries
+    = Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Ne(Remove) })
+Map -> Value(Key)
+    = Map
+        -> Entries
+        -> Filter((Entry) => Bool { Entry.Key -> Eq(Key) })
+        -> List((Entry) => Value { Entry.Value })
+        -> At(1)
+Map -> Values = Map -> Entries -> List((Entry) => Value { Entry.Value })
+Map() -> Entries = List()
+Node -> Entries
+    = Node.Left -> Entries -> Append(Node.Key -> Entry(Node.Value)) -> Joined(Node.Right -> Entries)
+Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height) -> Sum(1)
+Node.Left -> Height -> Le(Node.Right -> Height -> Sum(1)) = True()
+Node.Right -> Height -> Le(Node.Left -> Height -> Sum(1)) = True()

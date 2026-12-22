@@ -34,6 +34,9 @@ mod error;
 #[path = "src/formatter.rs"]
 mod formatter;
 #[allow(dead_code)]
+#[path = "src/laws.rs"]
+mod laws;
+#[allow(dead_code)]
 #[path = "src/lexer/mod.rs"]
 mod lexer;
 #[allow(dead_code)]
@@ -63,6 +66,7 @@ fn main() {
         "derive.rs",
         "error.rs",
         "formatter.rs",
+        "laws.rs",
         "lexer",
         "parser",
         "synthesis",
@@ -85,10 +89,15 @@ fn main() {
         for file in &pkg.files {
             code.push_str("            BundledFile {\n");
             code.push_str(&format!("                path: {:?},\n", file.rel_path));
-            let source = if file.abs_path.extension().is_some_and(|e| e == "eq") {
-                let spec = fs::read_to_string(&file.abs_path).expect("read prelude equations");
-                let generated = synthesis::derive(&spec)
-                    .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
+            let written = fs::read_to_string(&file.abs_path).expect("read a bundled file");
+            let generated = if file.abs_path.extension().is_some_and(|e| e == "eq") {
+                synthesis::derive(&written).map(Some)
+            } else {
+                laws::expand(&written).map_err(|e| e.to_string())
+            };
+            let generated =
+                generated.unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
+            let source = if let Some(generated) = generated {
                 let output = Path::new(&out_dir).join(&file.rel_path);
                 fs::create_dir_all(output.parent().unwrap())
                     .expect("create generated module directory");

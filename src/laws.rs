@@ -1,0 +1,1104 @@
+//! Prototype: constructors without a body, defined by the equations of
+//! their file. A free type name in an equation stands for any value. The
+//! equations are read as statements about sequences and handed to the
+//! solver of the prelude, which returns ordinary Canon.
+use crate::ast::{Expr, FunctionDef, GenericParam, Item, TypeExpr};
+use crate::formatter::{emit_item, emit_type_expr};
+use crate::lexer::Scanner;
+use crate::parser::Parser;
+use crate::synthesis;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, PartialEq)]
+enum Term {
+    Name(String),
+    Field(Box<Term>, String),
+    Call(String, Vec<Term>),
+    Number(i64),
+    Literal(String),
+    Lambda(Vec<String>, Box<Term>),
+    Case(Box<Term>, Vec<(String, Term)>),
+}
+use Term::*;
+
+impl Term {
+    fn new(e: &Expr) -> Result<Self, String> {
+        let all = |args: &[Expr]| {
+            let flat = args.iter().flat_map(|a| match a {
+                Expr::ProductValue { fields, .. } => fields.iter().collect::<Vec<_>>(),
+                a => vec![a],
+            });
+            flat.map(Term::new).collect::<Result<Vec<_>, _>>()
+        };
+        Ok(match e {
+            Expr::Ident(name) => Name(name.name.clone()),
+            Expr::IntLit { value, .. } => Number(*value),
+            Expr::FloatLit { .. } | Expr::StringLit { .. } => {
+                Literal(crate::formatter::emit_expr(e, 0))
+            }
+            Expr::Constructor { name, args, .. } => Call(name.name.clone(), all(args)?),
+            Expr::MethodCall {
+                receiver,
+                method,
+                args,
+                ..
+            } => {
+                let mut inputs = vec![Term::new(receiver)?];
+                inputs.extend(all(args)?);
+                Call(method.name.clone(), inputs)
+            }
+            Expr::FieldAccess {
+                receiver, field, ..
+            } => Field(Box::new(Term::new(receiver)?), field.name.clone()),
+            Expr::Lambda { params, body, .. } => {
+                let names = params.iter().map(|p| stem(&emit_type_expr(&p.ty)).into());
+                Lambda(names.collect(), Box::new(only(&body.exprs)?))
+            }
+            Expr::Match {
+                scrutinee, arms, ..
+            } => {
+                let arm = |a: &crate::ast::MatchArm| {
+                    let tag = stem(&emit_type_expr(&a.param_ty)).to_string();
+                    Ok((tag, only(&a.body.exprs)?))
+                };
+                let arms = arms.iter().map(arm).collect::<Result<_, String>>()?;
+                Case(Box::new(Term::new(scrutinee)?), arms)
+            }
+            _ => return Err("a law is made of calls, names and numbers".into()),
+        })
+    }
+
+    // Whether it holds a free name.
+    fn open(&self) -> bool {
+        match self {
+            Name(_) => true,
+            Field(t, _) => t.open(),
+            Call(_, args) => args.iter().any(Term::open),
+            Number(_) | Literal(_) => false,
+            Lambda(..) => false,
+            Case(t, _) => t.open(),
+        }
+    }
+
+    fn mentions(&self, name: &str) -> bool {
+        match self {
+            Name(n) => n == name,
+            Field(t, _) => t.mentions(name),
+            Call(n, args) => n == name || args.iter().any(|a| a.mentions(name)),
+            Number(_) | Literal(_) => false,
+            Lambda(_, t) => t.mentions(name),
+            Case(t, arms) => t.mentions(name) || arms.iter().any(|(_, a)| a.mentions(name)),
+        }
+    }
+}
+
+impl std::fmt::Display for Term {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let list = |all: &[Term]| {
+            all.iter()
+                .map(Term::to_string)
+                .collect::<Vec<_>>()
+                .join(" * ")
+        };
+        match self {
+            Name(n) => write!(f, "{n}"),
+            Field(t, n) => write!(f, "{t}.{n}"),
+            Number(n) => write!(f, "{n}"),
+            Literal(text) => write!(f, "{text}"),
+            Call(n, args) => match &args[..] {
+                [] => write!(f, "{n}()"),
+                [one] => write!(f, "{one} -> {n}"),
+                [first, rest @ ..] => write!(f, "{first} -> {n}({})", list(rest)),
+            },
+            Lambda(names, body) => write!(f, "({}) => … {{ {body} }}", names.join(" * ")),
+            Case(on, _) => write!(f, "{on} -> ( … )"),
+        }
+    }
+}
+
+fn only(exprs: &[Expr]) -> Result<Term, String> {
+    match exprs {
+        [one] => Term::new(one),
+        _ => Err("expected one expression".into()),
+    }
+}
+
+fn stem(ty: &str) -> &str {
+    ty.split('<').next().unwrap()
+}
+
+/// A factor of a sequence: any entries, or one entry by its parts.
+#[derive(Clone, Debug, PartialEq)]
+enum Piece {
+    Many(String),
+    One(Vec<String>),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Value {
+    List(Vec<Piece>),
+    Flag(bool),
+    Maybe(Option<String>),
+    Length(Vec<Piece>),
+}
+
+struct Operation {
+    head: String,
+    inputs: Vec<String>,
+    // The name it is called by, and what it returns.
+    name: String,
+    output: String,
+    ordered: Vec<String>,
+}
+
+struct Laws {
+    types: BTreeMap<String, String>,
+    generics: Vec<String>,
+    ops: Vec<Operation>,
+    laws: Vec<(Term, Term)>,
+}
+
+/// An entry file without what only its laws speak of: dead code is an
+/// error, but a law may need a name the program does not.
+pub fn reached(source: &str, found: String) -> String {
+    let words = |text: &str| {
+        let words = text.split(|c: char| !c.is_alphanumeric());
+        words.map(str::to_string).collect::<Vec<_>>()
+    };
+    let laws = source
+        .lines()
+        .filter(|l| l.contains(" = ") && !l.contains(" = {"));
+    let laws = laws.flat_map(words).collect::<Vec<_>>();
+    let mut blocks = found.trim().split("\n\n").collect::<Vec<_>>();
+    loop {
+        let before = blocks.len();
+        let all = blocks.clone();
+        blocks.retain(|b| {
+            let name = made(b);
+            let elsewhere = |o: &&str| made(o) != name && words(o).contains(&name);
+            !laws.contains(&name) || all.iter().any(elsewhere)
+        });
+        if blocks.len() == before {
+            return blocks.join("\n\n") + "\n";
+        }
+    }
+}
+
+// What a block defines or constructs.
+fn made(block: &str) -> String {
+    let head = block.lines().next().unwrap_or_default();
+    let made = head
+        .rsplit_once(" => ")
+        .map(|(_, o)| o.trim_end_matches(" {"));
+    stem(made.or(head.split(" = ").next()).unwrap_or_default()).to_string()
+}
+
+/// The same for a file being loaded: a refusal points at the arrow or the
+/// law it names.
+pub fn expand_in(source: &str, file: u32) -> crate::error::Result<Option<String>> {
+    expand(source).map_err(|message| {
+        let subject = message.split(": ").next().unwrap_or_default();
+        let subject = subject
+            .strip_prefix("no constructor follows from ")
+            .unwrap_or(subject);
+        let line = (source.lines())
+            .position(|l| l == subject)
+            .map_or(1, |i| i as u32 + 1);
+        let mut span = Scanner::in_file(source, file)
+            .scan_tokens()
+            .ok()
+            .and_then(|all| all.iter().find(|t| t.span.line == line).map(|t| t.span))
+            .unwrap_or_default();
+        span.file = file;
+        crate::error::CanonError::CheckError { message, span }
+    })
+}
+
+/// The module with every body found, or none if it has no law to solve.
+pub fn expand(source: &str) -> Result<Option<String>, String> {
+    // The loader reports a source that does not parse.
+    let tokens = Scanner::new(source).scan_tokens();
+    let Some(module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
+        return Ok(None);
+    };
+    let bare = |f: &FunctionDef| {
+        let braces = source
+            .get(f.body.span.start..)
+            .is_some_and(|s| s.starts_with('{'));
+        f.body.exprs.is_empty() && !braces && f.extern_wasm.is_none()
+    };
+    if !module
+        .items
+        .iter()
+        .any(|item| matches!(item, Item::Function(f) if bare(f)))
+    {
+        return Ok(None);
+    }
+    let mut all = Laws {
+        types: BTreeMap::new(),
+        generics: vec![],
+        ops: vec![],
+        laws: vec![],
+    };
+    let mut equations = Vec::new();
+    let mut out: Vec<_> = (module.imports.iter())
+        .map(|i| format!("{} <- {}", i.name.name, i.path))
+        .collect();
+    for item in &module.items {
+        match item {
+            Item::TypeDef(def) => {
+                let name = format!("{}{}", def.name.name, generics(&def.generic_params));
+                all.types.insert(name, emit_type_expr(&def.body));
+                out.push(emit_item(item).trim().into());
+            }
+            Item::Function(f) if f.name.name == "=" => {
+                let Some(Expr::MethodCall { receiver, args, .. }) = f.body.exprs.first() else {
+                    continue;
+                };
+                all.laws.push((Term::new(receiver)?, Term::new(&args[0])?));
+                equations.push(emit_item(item));
+            }
+            Item::Function(f) if bare(f) => {
+                all.ops.push(Operation::new(f));
+                all.generics
+                    .extend(f.generic_params.iter().map(|p| p.name.name.clone()));
+            }
+            Item::Function(_) => out.push(emit_item(item).trim().into()),
+        }
+    }
+    let (found, tests) = all.solve()?;
+    out.extend(tests.into_iter().map(|i| equations[i].trim().to_string()));
+    for text in found {
+        for block in text.trim().split("\n\n") {
+            if !out.iter().any(|b| b == block) {
+                out.push(block.to_string());
+            }
+        }
+    }
+    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    Ok(Some(text))
+}
+
+fn generics(params: &[GenericParam]) -> String {
+    let one = |p: &GenericParam| match &p.bound {
+        Some(bound) => format!("{}: {}", p.name.name, emit_type_expr(bound)),
+        None => p.name.name.clone(),
+    };
+    match params {
+        [] => String::new(),
+        all => format!("<{}>", all.iter().map(one).collect::<Vec<_>>().join(", ")),
+    }
+}
+
+impl Operation {
+    fn new(f: &FunctionDef) -> Self {
+        let mut inputs = Vec::new();
+        for p in &f.params {
+            match &p.ty {
+                TypeExpr::Product { fields, .. } => {
+                    inputs.extend(fields.iter().map(emit_type_expr))
+                }
+                ty => inputs.push(emit_type_expr(ty)),
+            }
+        }
+        inputs.retain(|i| i != "Unit");
+        let output = emit_type_expr(&f.return_ty);
+        let message = inputs
+            .iter()
+            .find(|i| inputs.contains(&output) && **i != output);
+        let peeled = output
+            .strip_prefix("Option<")
+            .unwrap_or(&output)
+            .trim_end_matches('>');
+        let name = stem(message.map_or(peeled, |m| m)).to_string();
+        let shown = if inputs.is_empty() {
+            "Unit".to_string()
+        } else {
+            inputs.join(" * ")
+        };
+        let ordered = f.generic_params.iter().filter(|p| p.bound.is_some());
+        Operation {
+            head: match generics(&f.generic_params) {
+                g if g.is_empty() => format!("{shown} => {output}"),
+                g => format!("{g}({shown}) => {output}"),
+            },
+            inputs,
+            name,
+            output,
+            ordered: ordered.map(|p| p.name.name.clone()).collect(),
+        }
+    }
+}
+
+impl Laws {
+    // The type an alias finally stands for.
+    fn root(&self, ty: &str) -> String {
+        let mut ty = ty.to_string();
+        loop {
+            let def = self.types.iter().find(|(n, _)| stem(n) == stem(&ty));
+            match def {
+                Some((_, body)) if !body.contains(" + ") && !body.contains(" * ") => {
+                    ty = body.clone();
+                }
+                _ => return ty,
+            }
+        }
+    }
+
+    fn solve(&self) -> Result<(Vec<String>, Vec<usize>), String> {
+        for op in &self.ops {
+            let known = |ty: &str| {
+                self.generics.iter().any(|g| g == ty)
+                    || self.types.keys().any(|t| stem(t) == ty)
+                    || ["Bool", "Float", "Int", "List", "Option", "String"].contains(&ty)
+            };
+            if let Some(input) = op.inputs.iter().find(|i| !known(stem(i))) {
+                return Err(format!(
+                    "{}: a law speaks of values and {input} is not one of this file, an effect needs a body",
+                    op.head
+                ));
+            }
+        }
+        let mut out = Vec::new();
+        let mut used = vec![false; self.laws.len()];
+        let mut done = vec![false; self.ops.len()];
+        for (i, op) in self.ops.iter().enumerate() {
+            let carrier = op.inputs.first().and_then(|c| {
+                let sum = self.types.get(c)?;
+                (sum.contains(" + ") && self.root(&op.output).starts_with("List<")).then_some(c)
+            });
+            let Some(carrier) = carrier.filter(|_| op.inputs.len() == 1) else {
+                continue;
+            };
+            let variant = |t: &Term| match t {
+                Call(name, args) if *name == op.name => match &args[..] {
+                    [Name(v)] => Some(v.clone()),
+                    [Call(v, args)] if args.is_empty() => Some(v.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let sum = &self.types[carrier];
+            let defines = |v: &String| sum.split(" + ").any(|t| stem(t) == v);
+            if self
+                .laws
+                .iter()
+                .any(|(l, _)| variant(l).is_some_and(|v| defines(&v)))
+            {
+                let mut view = View {
+                    laws: self,
+                    view: op,
+                    carrier,
+                    entry: vec![],
+                    sorted: false,
+                    distinct: false,
+                };
+                out.push(view.solve(&mut used, &mut done)?);
+            }
+            let _ = i;
+        }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                out.push(self.alone(op, &mut used)?);
+            }
+        }
+        // An equation between values is an ordinary test.
+        let rest = (0..used.len()).filter(|&i| !used[i]).collect::<Vec<_>>();
+        for &i in &rest {
+            let (l, r) = &self.laws[i];
+            if l.open() || r.open() {
+                return Err(format!("no constructor follows from {l} = {r}"));
+            }
+        }
+        Ok((out, rest))
+    }
+
+    fn module(&self, blocks: &[String]) -> Result<String, String> {
+        let types = self.types.iter().map(|(n, b)| format!("{n} = {b}"));
+        let spec = types
+            .chain(blocks.iter().cloned())
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        if std::env::var_os("CANON_LAWS").is_some() {
+            eprintln!("{spec}\n");
+        }
+        synthesis::derive(&spec)
+    }
+
+    // An operation on lists or numbers, by its own laws.
+    fn alone(&self, op: &Operation, used: &mut [bool]) -> Result<String, String> {
+        let mine = self.laws.iter().enumerate().filter(|(_, (l, _))| match l {
+            Call(n, args) if *n == op.name => args.len() == op.inputs.len(),
+            Call(_, args) => args.first().is_some_and(|a| {
+                matches!(a, Call(n, args) if *n == op.name && args.len() == op.inputs.len())
+                    || *a == Name(op.name.clone())
+            }),
+            _ => false,
+        });
+        let mine = mine.map(|(i, law)| {
+            used[i] = true;
+            law
+        });
+        let mine = mine.collect::<Vec<_>>();
+        if mine.is_empty() {
+            return Err(format!("{}: no law says what it returns", op.head));
+        }
+        let list = op.inputs.iter().find(|i| i.starts_with("List<"));
+        if list.is_some() && op.inputs.len() == 1 && !op.ordered.is_empty() {
+            return self.sorted(op, &mine);
+        }
+        if list.is_some() {
+            return self.folded(op, &mine);
+        }
+        if op.inputs == ["Float"] && op.output.starts_with("Option<") {
+            return self.measured(op, &mine);
+        }
+        if op.inputs == ["Int"] && op.output.starts_with("Option<") {
+            return self.refined(op, &mine);
+        }
+        Err(format!("{}: no solver reads these laws", op.head))
+    }
+
+    // Int => Option<Percent>, with what every Percent satisfies.
+    fn refined(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let (mut low, mut high) = (i64::MIN, i64::MAX);
+        for (l, r) in laws {
+            let about = |t: &Term| *t == Name(op.name.clone());
+            let bound = match (l, r) {
+                (Call(test, args), Call(t, _)) if t == "True" => match &args[..] {
+                    [x, Number(n)] if about(x) => Some((&test[..], *n)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match bound {
+                Some(("Ge", n)) => low = low.max(n),
+                Some(("Gt", n)) => {
+                    low = low.max(
+                        n.checked_add(1)
+                            .ok_or(format!("{}: no Int satisfies {l} = {r}", op.head))?,
+                    )
+                }
+                Some(("Le", n)) => high = high.min(n),
+                Some(("Lt", n)) => {
+                    high = high.min(
+                        n.checked_sub(1)
+                            .ok_or(format!("{}: no Int satisfies {l} = {r}", op.head))?,
+                    )
+                }
+                _ => return Err(format!("{}: cannot use {l} = {r}", op.head)),
+            }
+        }
+        if low > high {
+            return Err(format!(
+                "{}: the laws contradict each other, no {} exists",
+                op.head, op.name
+            ));
+        }
+        let end = |n: i64, open: i64| {
+            if n == open {
+                String::new()
+            } else {
+                n.to_string()
+            }
+        };
+        let range = format!("{}..{}", end(low, i64::MIN), end(high, i64::MAX));
+        let name = &op.name;
+        let test = synthesis::derive(&format!(
+            "Is{name} = Bool\n\nInt => Is{name} {{\n    True = {range}\n}}"
+        ))?;
+        Ok(format!(
+            "{test}\n{} {{\n    Int -> Is{name} -> (\n        * False {{ None() }}\n        * True {{ Int -> Some }}\n    )\n}}",
+            op.head
+        ))
+    }
+
+    // The same over floats. Every comparison with NaN is false, so a law
+    // that must hold keeps NaN out.
+    fn measured(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let (mut low, mut high) = (f64::NEG_INFINITY, f64::INFINITY);
+        let mut tests = Vec::new();
+        for (l, r) in laws {
+            let wrong = || format!("{}: cannot use {l} = {r}", op.head);
+            let (Call(test, args), true) = (l, *r == Call("True".into(), vec![])) else {
+                return Err(wrong());
+            };
+            let [subject, Literal(bound)] = &args[..] else {
+                return Err(wrong());
+            };
+            let value = bound.parse::<f64>().map_err(|_| wrong())?;
+            match &test[..] {
+                _ if *subject != Name(op.name.clone()) => return Err(wrong()),
+                "Ge" => low = low.max(value),
+                "Le" => high = high.min(value),
+                _ => return Err(wrong()),
+            }
+            tests.push(format!("Float -> {test}({bound})"));
+        }
+        if low > high {
+            return Err(format!(
+                "{}: the laws contradict each other, no {} exists",
+                op.head, op.name
+            ));
+        }
+        let all = tests.into_iter().reduce(|a, b| format!("{a} -> And({b})"));
+        Ok(format!(
+            "{} {{\n    {} -> (\n        * False {{ None() }}\n        * True {{ Float -> Some }}\n    )\n}}",
+            op.head,
+            all.ok_or("no law")?
+        ))
+    }
+
+    fn sorted(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let mut lines = Vec::new();
+        for (l, r) in laws {
+            let subject = |t: &Term| matches!(t, Call(n, a) if *n == op.name && a.len() == 1);
+            match (l, r) {
+                (Call(asc, a), Call(t, _))
+                    if asc == "Ascending" && t == "True" && subject(&a[0]) =>
+                {
+                    lines.push(format!("    {} -> Ascending = True()", op.name));
+                }
+                (Call(x, a), Call(y, b))
+                    if x == "Ties" && y == "Ties" && subject(&a[0]) && a[1] == b[1] =>
+                {
+                    lines.push(format!(
+                        "    (Pivot<T>) => ({} -> Ties(Pivot) = List -> Ties(Pivot))",
+                        op.name
+                    ));
+                }
+                _ => return Err(format!("{}: cannot use {l} = {r}", op.head)),
+            }
+        }
+        synthesis::derive(&format!("{} {{\n{}\n}}", op.head, lines.join("\n")))
+    }
+
+    // The image of one entry and of a concatenation.
+    fn folded(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
+        let mut lines = Vec::new();
+        for (l, r) in laws {
+            let Call(_, args) = l else { continue };
+            let wrong = || format!("{}: cannot use {l} = {r}", op.head);
+            let line = match args.first() {
+                Some(Call(n, all)) if n == "List" && all.is_empty() => {
+                    // Follows from the image of a concatenation.
+                    if *r != Call("List".into(), vec![]) {
+                        return Err(format!(
+                            "{}: {l} = {r} contradicts the law of a concatenation, whose image of an empty list is empty",
+                            op.head
+                        ));
+                    }
+                    continue;
+                }
+                Some(Call(n, all)) if n == "List" => {
+                    format!("    F([T]) = {}", one(r, &all[0]).ok_or_else(wrong)?)
+                }
+                Some(Call(n, all)) if n == "Joined" => {
+                    let half = |t: &Term| match t {
+                        Call(n, a) if *n == op.name && a[1..] == args[1..] => {
+                            let at = all.iter().position(|x| *x == a[0])?;
+                            Some(["F(A)", "F(B)"][at])
+                        }
+                        _ => None,
+                    };
+                    let Call(j, parts) = r else {
+                        return Err(wrong());
+                    };
+                    if j != "Joined" {
+                        return Err(wrong());
+                    }
+                    let parts = parts.iter().map(half).collect::<Option<Vec<_>>>();
+                    format!("    F(A ++ B) = {}", parts.ok_or_else(wrong)?.join(" ++ "))
+                }
+                _ => return Err(wrong()),
+            };
+            let lhs = line.split(" = ").next();
+            if lines
+                .iter()
+                .any(|k: &String| k.split(" = ").next() == lhs && *k != line)
+            {
+                return Err(format!("{}: {l} = {r} contradicts another law", op.head));
+            }
+            if !lines.contains(&line) {
+                lines.push(line);
+            }
+        }
+        self.module(&[format!("{} {{\n{}\n}}", op.head, lines.join("\n"))])
+    }
+}
+
+// What becomes of a list with one entry.
+fn one(image: &Term, entry: &Term) -> Option<String> {
+    let Name(name) = entry else { return None };
+    match image {
+        Call(n, all) if n == "List" && all[..] == [entry.clone()] => Some(format!("[{name}]")),
+        Call(n, all) if n == "List" && all.len() == 1 => match &all[0] {
+            Call(f, args) if args[..] == [entry.clone()] => Some(format!("[{name} -> {f}]")),
+            _ => None,
+        },
+        Case(test, arms) => {
+            let Call(f, args) = &**test else { return None };
+            let get = |tag: &str| arms.iter().find(|(t, _)| t == tag).map(|(_, a)| a);
+            let empty = *get("False")? == Call("List".into(), vec![]);
+            let kept = one(get("True")?, entry)?;
+            (empty && args[..] == [entry.clone()] && kept == format!("[{name}]"))
+                .then(|| format!("[{name} | {name} -> {f}]"))
+        }
+        _ => None,
+    }
+}
+
+/// A recursive type whose laws are stated on the list of its entries.
+struct View<'a> {
+    laws: &'a Laws,
+    view: &'a Operation,
+    carrier: &'a str,
+    entry: Vec<String>,
+    sorted: bool,
+    distinct: bool,
+}
+
+/// What is known of the entry an operation asks about.
+#[derive(Clone, Copy)]
+struct Seen {
+    ordered: bool,
+    hit: bool,
+}
+
+impl View<'_> {
+    fn solve(&mut self, used: &mut [bool], done: &mut [bool]) -> Result<String, String> {
+        let (types, laws) = (&self.laws.types, &self.laws.laws);
+        let carrier = stem(self.carrier).to_string();
+        let sum = types[self.carrier].clone();
+        let mut view = Vec::new();
+        let mut keys = (None, false);
+        let mut gaps = BTreeMap::new();
+        let mut blocks: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+        for variant in sum.split(" + ") {
+            let tag = stem(variant);
+            let lhs = |t: &Term| {
+                *t == Call(self.view.name.clone(), vec![Name(tag.into())])
+                    || *t == Call(self.view.name.clone(), vec![Call(tag.into(), vec![])])
+            };
+            let at = laws.iter().position(|(l, _)| lhs(l));
+            let at = at.ok_or(format!("no law gives the {} of {tag}", self.view.name))?;
+            used[at] = true;
+            let Value::List(word) = self.eval(&laws[at].1, None)? else {
+                return Err(format!("{} is not a sequence", laws[at].1));
+            };
+            if let Some(Piece::One(parts)) = word.iter().find(|p| matches!(p, Piece::One(_))) {
+                self.entry = parts.clone();
+            }
+            view.push(format!("    {tag} = {}", spell(&word)));
+        }
+        for (i, (l, r)) in laws.iter().enumerate() {
+            if used[i] {
+                continue;
+            }
+            let truth = *r == Call("True".into(), vec![]);
+            match l {
+                Call(name, args) if truth && (name == "Ascending" || name == "Distinct") => {
+                    let field = match self.eval(&args[0], None)? {
+                        Value::List(all) => match &all[..] {
+                            [Piece::Many(f)] if f != &carrier => f.clone(),
+                            _ => self.entry[0].clone(),
+                        },
+                        _ => return Err(format!("cannot use {l} = {r}")),
+                    };
+                    if name == "Ascending" {
+                        keys.0 = Some(field);
+                    } else {
+                        keys.1 = true;
+                    }
+                    used[i] = true;
+                }
+                // Sizes at most `n` apart, said once from each side.
+                Call(le, args) if truth && le == "Le" => {
+                    let wrong = || format!("cannot use {l} = {r}");
+                    let [Call(_, small), Call(sum, tall)] = &args[..] else {
+                        return Err(wrong());
+                    };
+                    let (Some(Field(_, a)), true) = (small.first(), sum == "Sum") else {
+                        return Err(wrong());
+                    };
+                    let [Call(_, big), Number(n)] = &tall[..] else {
+                        return Err(wrong());
+                    };
+                    let Some(Field(_, b)) = big.first() else {
+                        return Err(wrong());
+                    };
+                    gaps.insert((a.clone(), b.clone()), *n);
+                    used[i] = true;
+                }
+                _ => {}
+            }
+        }
+        match keys {
+            (Some(field), true) => {
+                self.sorted = true;
+                view.push(format!("    Ascending = {field}"));
+            }
+            (None, false) => {}
+            (None, true) => self.distinct = true,
+            (Some(_), false) => {
+                return Err(format!(
+                    "{carrier}: nothing says whether a key may appear twice, add Distinct"
+                ));
+            }
+        }
+        for ((a, b), gap) in &gaps {
+            if gaps.get(&(b.clone(), a.clone())) != Some(gap) {
+                return Err(format!("{carrier}: nothing bounds {b} by {a} the same way"));
+            }
+        }
+        if let Some(gap) = gaps.values().next() {
+            if *gap < 1 {
+                return Err(format!(
+                    "{carrier}: only collections of some sizes are that balanced, allow a gap of 1"
+                ));
+            }
+            view.push(format!("    MaxGap = {gap}"));
+        }
+        for (i, (l, r)) in laws.iter().enumerate() {
+            if used[i] {
+                continue;
+            }
+            let Some((at, lines)) = self.read(l, r).map_err(|e| format!("{l} = {r}: {e}"))? else {
+                continue;
+            };
+            used[i] = true;
+            let known = blocks.entry(at).or_default();
+            for line in lines {
+                let lhs = line.split(" = ").next();
+                match known.iter().find(|k| k.split(" = ").next() == lhs) {
+                    Some(old) if *old != line => {
+                        return Err(format!(
+                            "{}: two laws contradict each other: {} and {}",
+                            self.laws.ops[at].head,
+                            old.trim(),
+                            line.trim()
+                        ));
+                    }
+                    Some(_) => {}
+                    None => known.push(line),
+                }
+            }
+        }
+        let me = self
+            .laws
+            .ops
+            .iter()
+            .position(|o| std::ptr::eq(o, self.view))
+            .unwrap();
+        let entry = self.entry.join(" * ");
+        let whole = vec![
+            "    F(A ++ B) = F(A) ++ F(B)".to_string(),
+            format!("    F([{entry}]) = [{entry}]"),
+        ];
+        blocks.insert(me, whole);
+        let mut spec = vec![format!("{} {{\n{}\n}}", self.carrier, view.join("\n"))];
+        for (at, op) in self.laws.ops.iter().enumerate() {
+            let about = |ty: &String| ty == self.carrier || self.same(stem(ty));
+            if !op.inputs.iter().any(about) && !about(&op.output) {
+                continue;
+            }
+            let Some(lines) = blocks.get(&at) else {
+                return Err(format!("{}: no law says what it returns", op.head));
+            };
+            done[at] = true;
+            spec.push(format!("{} {{\n{}\n}}", op.head, lines.join("\n")));
+        }
+        self.laws.module(&spec)
+    }
+
+    // The operation a law defines, and what it says case by case.
+    fn read(&self, l: &Term, r: &Term) -> Result<Option<(usize, Vec<String>)>, String> {
+        let ops = &self.laws.ops;
+        let inner = match l {
+            Call(view, args) if *view == self.view.name && args.len() == 1 => &args[0],
+            l => l,
+        };
+        let Call(name, args) = inner else {
+            return Ok(None);
+        };
+        let carrier = stem(self.carrier);
+        if name == carrier && args.is_empty() {
+            let at = ops
+                .iter()
+                .position(|o| o.inputs.is_empty() && o.output == self.carrier);
+            let at = at.ok_or(format!("nothing builds {name}()"))?;
+            let Value::List(word) = self.eval(r, None)? else {
+                return Err("expected a sequence".into());
+            };
+            return Ok(Some((at, vec![format!("    F = {}", spell(&word))])));
+        }
+        let Some(at) = ops.iter().position(|o| o.name == *name) else {
+            return Ok(None);
+        };
+        let op = &ops[at];
+        let sum = &self.laws.types[self.carrier];
+        let tag = match args.first() {
+            Some(Name(v)) => sum.split(" + ").map(stem).find(|t| t == v),
+            Some(Call(v, a)) if a.is_empty() => sum.split(" + ").map(stem).find(|t| t == v),
+            _ => None,
+        };
+        if let Some(tag) = tag {
+            return Ok(Some((
+                at,
+                vec![format!("    F({tag}) = {}", self.size(r, op)?)],
+            )));
+        }
+        let input = |a: &Term| op.inputs.iter().any(|i| *a == Name(stem(i).into()));
+        if args.first() != Some(&Name(carrier.into())) && !args.iter().all(input) {
+            return Err(format!("a law about {name} starts from {carrier}"));
+        }
+        if let [_, key] = &args[..] {
+            if !op.inputs.iter().any(|i| stem(i) == key.to_string()) {
+                return Err(format!("{key} is not an input of {name}"));
+            }
+        }
+        let asks = self.asks(r);
+        if !asks {
+            let line = match self.eval(r, None)? {
+                Value::List(all) => match &all[..] {
+                    [Piece::Many(f)] if f != carrier => {
+                        return Ok(Some((
+                            at,
+                            vec![
+                                "    F(A ++ B) = F(A) ++ F(B)".into(),
+                                format!("    F([{}]) = [{f}]", self.entry.join(" * ")),
+                            ],
+                        )));
+                    }
+                    all if self.sorted && all.len() > 1 => {
+                        return Err("the result may be out of order or hold a key twice".into());
+                    }
+                    all => format!("    F = {}", spell(all)),
+                },
+                Value::Length(all) if all == [Piece::Many(carrier.into())] => {
+                    return Ok(Some((
+                        at,
+                        vec![
+                            "    F(A ++ B) = F(A) + F(B)".into(),
+                            format!("    F([{}]) = 1", self.entry.join(" * ")),
+                        ],
+                    )));
+                }
+                _ => return Err("nothing here depends on the entries".into()),
+            };
+            return Ok(Some((at, vec![line])));
+        }
+        let ordered = !op.ordered.is_empty();
+        let mut lines = Vec::new();
+        for hit in [false, true] {
+            let value = self.eval(r, Some(Seen { ordered, hit }))?;
+            let image = match value {
+                Value::List(all) => spell(&all),
+                Value::Flag(true) => "True()".into(),
+                Value::Flag(false) => "False()".into(),
+                Value::Maybe(None) => "None()".into(),
+                Value::Maybe(Some(s)) => format!("Some({s})"),
+                Value::Length(_) => return Err("a length is not expected here".into()),
+            };
+            let word = self.word(Some(Seen { ordered, hit }));
+            lines.push(format!("    F({}) = {image}", spell(&word)));
+        }
+        Ok(Some((at, lines)))
+    }
+
+    // A size from those of the children.
+    fn size(&self, t: &Term, op: &Operation) -> Result<String, String> {
+        Ok(match t {
+            Number(n) => n.to_string(),
+            Call(n, a) if *n == op.name => match &a[0] {
+                Field(_, child) => format!("F({child})"),
+                _ => return Err(format!("{t} is not the size of a child")),
+            },
+            Call(n, a) if (n == "Maximum" || n == "Sum") && a.len() == 2 => {
+                format!(
+                    "{} -> {n}({})",
+                    self.size(&a[0], op)?,
+                    self.size(&a[1], op)?
+                )
+            }
+            _ => return Err(format!("{t} is not a size")),
+        })
+    }
+
+    // Whether a result depends on where a key is found.
+    fn asks(&self, t: &Term) -> bool {
+        ["Contains", "Filter"].iter().any(|n| t.mentions(n))
+    }
+
+    fn word(&self, seen: Option<Seen>) -> Vec<Piece> {
+        let many = |s: &str| Piece::Many(s.into());
+        let equal = Piece::One(vec!["Equal".into()]);
+        match seen {
+            None => vec![many(stem(self.carrier))],
+            Some(Seen { ordered, hit }) => {
+                let (a, b) = if ordered {
+                    ("Less", "Greater")
+                } else {
+                    ("A", "B")
+                };
+                match (hit, ordered) {
+                    (true, _) => vec![many(a), equal, many(b)],
+                    (false, true) => vec![many(a), many(b)],
+                    (false, false) => vec![many(a)],
+                }
+            }
+        }
+    }
+
+    fn entry(&self, t: &Term) -> Result<Vec<String>, String> {
+        Ok(match t {
+            Name(n) => vec![n.clone()],
+            Field(_, part) => vec![part.clone()],
+            Call(_, args) => {
+                let parts = args
+                    .iter()
+                    .map(|a| self.entry(a))
+                    .collect::<Result<Vec<_>, _>>()?;
+                parts.concat()
+            }
+            _ => return Err(format!("{t} is not an entry")),
+        })
+    }
+
+    fn same(&self, name: &str) -> bool {
+        let mut name = name;
+        while let Some((_, body)) = self.laws.types.iter().find(|(n, _)| stem(n) == name) {
+            if body == self.carrier {
+                return true;
+            }
+            name = stem(body);
+        }
+        false
+    }
+
+    // The value of an expression on the sequence of entries.
+    fn eval(&self, t: &Term, seen: Option<Seen>) -> Result<Value, String> {
+        let list = |t: &Term| match self.eval(t, seen)? {
+            Value::List(all) => Ok(all),
+            _ => Err(format!("{t} is not a sequence")),
+        };
+        let equal = Piece::One(vec!["Equal".into()]);
+        let unknown = || format!("nothing says what {t} is in terms of the entries");
+        Ok(match t {
+            Call(n, a) if *n == self.view.name && a.len() == 1 => match &a[0] {
+                Name(c) if c == stem(self.carrier) => Value::List(self.word(seen)),
+                // Another name of the same type.
+                Name(c) if self.same(c) => Value::List(vec![Piece::Many(c.clone())]),
+                Field(_, child) => Value::List(vec![Piece::Many(child.clone())]),
+                _ => return Err(unknown()),
+            },
+            Call(n, a) if n == "Joined" && a.len() == 2 => {
+                Value::List([list(&a[0])?, list(&a[1])?].concat())
+            }
+            Call(n, a) if n == "Append" && a.len() == 2 => {
+                let entry = Piece::One(self.entry(&a[1])?);
+                Value::List([list(&a[0])?, vec![entry]].concat())
+            }
+            Call(n, a) if n == "List" && a.is_empty() => Value::List(vec![]),
+            Call(n, a) if n == "List" && a.len() == 1 => {
+                Value::List(vec![Piece::One(self.entry(&a[0])?)])
+            }
+            // A field of every entry.
+            Call(n, a) if n == "List" && a.len() == 2 => {
+                let Lambda(names, body) = &a[1] else {
+                    return Err(unknown());
+                };
+                let Field(of, field) = &**body else {
+                    return Err(unknown());
+                };
+                if **of != Name(names[0].clone()) {
+                    return Err(unknown());
+                }
+                let all = list(&a[0])?;
+                let image = |p: &Piece| match p {
+                    Piece::Many(c) if c == stem(self.carrier) => Piece::Many(field.clone()),
+                    Piece::Many(c) => Piece::Many(c.clone()),
+                    Piece::One(e) => Piece::One(vec![format!("{}.{field}", e[0])]),
+                };
+                Value::List(all.iter().map(image).collect())
+            }
+            Call(n, a) if n == "Contains" && a.len() == 2 => match self.eval(&a[0], seen) {
+                Ok(Value::List(all)) => Value::Flag(
+                    seen.is_some()
+                        && all.iter().any(|p| match p {
+                            Piece::One(e) => e[0].split('.').next() == Some("Equal"),
+                            _ => false,
+                        }),
+                ),
+                _ if a[0] == Name(stem(self.carrier).into()) => {
+                    Value::Flag(seen.is_some_and(|s| s.hit))
+                }
+                _ => return Err(unknown()),
+            },
+            Call(n, a) if n == "Filter" && a.len() == 2 => {
+                let Lambda(_, test) = &a[1] else {
+                    return Err(unknown());
+                };
+                let Call(test, _) = &**test else {
+                    return Err(unknown());
+                };
+                if test == "Ne" && !self.sorted && !self.distinct {
+                    return Err(format!(
+                        "{t}: {} may hold an entry several times, add Distinct",
+                        stem(self.carrier)
+                    ));
+                }
+                if matches!(&test[..], "Gt" | "Lt") && !seen.is_some_and(|s| s.ordered) {
+                    return Err(format!("{t}: nothing orders the keys, ask for Ord"));
+                }
+                let side = |name: &str| Piece::Many(name.into());
+                let all = list(&a[0])?.into_iter();
+                Value::List(match &test[..] {
+                    "Eq" => all.filter(|p| *p == equal).collect(),
+                    "Ne" => all.filter(|p| *p != equal).collect(),
+                    "Gt" => all.filter(|p| *p == side("Greater")).collect(),
+                    "Lt" => all.filter(|p| *p == side("Less")).collect(),
+                    _ => return Err(unknown()),
+                })
+            }
+            Call(n, a) if n == "At" && a.len() == 2 && a[1] == Number(1) => match &list(&a[0])?[..]
+            {
+                [] => Value::Maybe(None),
+                [Piece::One(e), ..] => Value::Maybe(Some(e[0].clone())),
+                _ => return Err(unknown()),
+            },
+            Call(n, a) if n == "Length" && a.len() == 1 => Value::Length(list(&a[0])?),
+            Call(n, a) if a.is_empty() && (n == "True" || n == "False") => Value::Flag(n == "True"),
+            Case(on, arms) => {
+                let Value::Flag(b) = self.eval(on, seen)? else {
+                    return Err(unknown());
+                };
+                let tag = if b { "True" } else { "False" };
+                let arm = arms.iter().find(|(t, _)| t == tag).ok_or_else(unknown)?;
+                self.eval(&arm.1, seen)?
+            }
+            // Another constructor stands for its own law.
+            Call(n, a) => {
+                let call = |l: &Term| match l {
+                    Call(m, b) => m == n && b.first() == a.first() && b.len() == a.len(),
+                    _ => false,
+                };
+                let law = self.laws.laws.iter().find(|(l, _)| call(l) && a.len() == 1);
+                let (_, body) = law.ok_or_else(unknown)?;
+                self.eval(body, seen)?
+            }
+            _ => return Err(unknown()),
+        })
+    }
+}
+
+fn spell(word: &[Piece]) -> String {
+    let one = |p: &Piece| match p {
+        Piece::Many(n) => n.clone(),
+        Piece::One(parts) => format!("[{}]", parts.join(" * ")),
+    };
+    match word {
+        [] => "[]".into(),
+        all => all.iter().map(one).collect::<Vec<_>>().join(" ++ "),
+    }
+}

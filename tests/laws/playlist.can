@@ -1,0 +1,50 @@
+Added<T> = T
+
+Calls = Int
+
+Closing<T> = Playlist<T>
+
+Medley<T> = Playlist<T>
+
+Mix<T> = Closing<T> * Opening<T> * Tall
+
+Opening<T> = Playlist<T>
+
+Playlist<T> = Mix<T>
+  + Silence
+  + Single<T>
+
+Silence = Unit
+
+Single<T> = Tall * Track<T>
+
+Tall = Int
+
+Track<T> = T
+
+Tracks<T> = List<Track<T>>
+
+<T>(Playlist<T>) => Calls
+
+<T>(Opening<T> * Closing<T>) => Medley<T>
+
+<T>(Added<T> * Playlist<T>) => Playlist<T>
+
+<T>(Unit) => Playlist<T>
+
+<T>(Playlist<T>) => Tall
+
+<T>(Playlist<T>) => Tracks<T>
+
+Mix -> Tall = Mix.Opening -> Tall -> Maximum(Mix.Closing -> Tall) -> Sum(1)
+Mix -> Tracks = Mix.Opening -> Tracks -> Joined(Mix.Closing -> Tracks)
+Mix.Closing -> Tall -> Le(Mix.Opening -> Tall -> Sum(1)) = True()
+Mix.Opening -> Tall -> Le(Mix.Closing -> Tall -> Sum(1)) = True()
+Opening -> Medley(Closing) -> Tracks = Opening -> Tracks -> Joined(Closing -> Tracks)
+Playlist -> Added(Added) -> Tracks = Playlist -> Tracks -> Append(Added)
+Playlist -> Calls = Playlist -> Tracks -> Length
+Playlist() -> Tracks = List()
+Silence() -> Tall = 0
+Silence() -> Tracks = List()
+Single -> Tall = 1
+Single -> Tracks = List(Single.Track)

@@ -1,5 +1,9 @@
 Contains = Bool
 
+Entries<K, V> = List<Entry<K, V>>
+
+Entry<K, V> = Key<K> * Value<V>
+
 Height = Int
 
 Insert<K, V> = Key<K> * Value<V>
@@ -38,6 +42,11 @@ Map<K, V> {
 <K: Ord, V>(Map<K, V> * Key<K>) => Contains {
     F(Less ++ Greater) = False()
     F(Less ++ [Equal] ++ Greater) = True()
+}
+
+<K, V>(Map<K, V>) => Entries<K, V> {
+    F(A ++ B) = F(A) ++ F(B)
+    F([Key * Value]) = [Key * Value]
 }
 
 <K, V>(Map<K, V>) => Height {

@@ -2,7 +2,7 @@ Add<T> = T
 
 Contains = Bool
 
-Entry<T> = Item<T> * Remaining<T>
+Present<T> = Item<T> * Remaining<T>
 
 Item<T> = T
 
@@ -14,11 +14,11 @@ Remaining<T> = Set<T>
 
 Remove<T> = T
 
-Set<T> = Absent + Entry<T>
+Set<T> = Absent + Present<T>
 
 Set<T> {
     Absent = []
-    Entry = [Item] ++ Remaining
+    Present = [Item] ++ Remaining
     Ascending = Item
 }
 
