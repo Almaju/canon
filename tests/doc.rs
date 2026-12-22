@@ -423,7 +423,11 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             "F([Key * Value]) = [Key]",
         ),
         ("IsHex", "65..70", "65..90"),
-        ("ParsedTrue", "Failure = &quot;expected true&quot;", "expected null"),
+        (
+            "ParsedTrue",
+            "Failure = &quot;expected true&quot;",
+            "expected null",
+        ),
         ("TrimmedTo", "Suffix = (9..10", "Prefix = (9..10"),
         (
             "Filter",
