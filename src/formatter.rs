@@ -858,7 +858,7 @@ fn emit_function(func: &FunctionDef) -> String {
     // came from already used the bodyless `name = (P) -> R` form. The
     // loader recreates that shape on every parse, so the formatter
     // just needs to mirror it.
-    if func.extern_wasm.is_none() && !func.body.exprs.is_empty() {
+    if func.extern_wasm.is_none() {
         out.push_str(" {\n");
         for expr in &func.body.exprs {
             out.push_str("    ");

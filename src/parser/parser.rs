@@ -248,10 +248,9 @@ impl Parser {
         }))
     }
 
-    /// An equation starts with a value: a literal, a call
-    /// (`Uppercase("GoodBye") = "GOODBYE"`), or a name piped or read
-    /// (`List -> Reverse -> Reverse = List`). A declaration starts with
-    /// a type name followed by anything else, its type parameters
+    /// An equation starts with a value: a literal, or a call
+    /// (`Uppercase("GoodBye") = "GOODBYE"`). A declaration starts with a
+    /// type name followed by anything but `(`, its type parameters
     /// included (`Box<T> = T`).
     fn at_equation(&self) -> bool {
         match self.peek().kind {
@@ -277,12 +276,9 @@ impl Parser {
                     }
                     at += 1;
                 }
-                self.tokens.get(at).is_some_and(|t| {
-                    matches!(
-                        t.kind,
-                        TokenKind::LParen | TokenKind::Arrow | TokenKind::Dot
-                    )
-                })
+                self.tokens
+                    .get(at)
+                    .is_some_and(|t| t.kind == TokenKind::LParen)
             }
             _ => false,
         }
@@ -364,15 +360,15 @@ impl Parser {
                 span: start_span,
             });
         };
-        // Without a body, the equations of the file define it.
-        let body = if self.check(TokenKind::LBrace) {
-            self.parse_block()?
-        } else {
-            Block {
-                exprs: Vec::new(),
-                span: self.previous_span(),
-            }
-        };
+        if !self.check(TokenKind::LBrace) {
+            return Err(CanonError::ParseError {
+                message: "an anonymous constructor requires a body `{ … }` — a body-less \
+                          function type needs a name (`Shape = (A) => B`)"
+                    .to_string(),
+                span: self.peek().span,
+            });
+        }
+        let body = self.parse_block()?;
         let end_span = self.previous_span();
         Ok(Item::Function(FunctionDef {
             receiver: None,
