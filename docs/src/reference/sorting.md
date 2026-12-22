@@ -59,64 +59,26 @@ their relative order. Map lookup and set insertion treat NaNs as one key. Set
 membership and removal still use IEEE `Eq`, so a NaN fails those checks
 even when a NaN is present.
 
-## What the prelude author writes
+## The laws
 
-Two of the [prelude specifications](./prelude-equations.md) in
-`packages/canon/src/` concern sorting.
-Application code still uses ordinary Canon and `list -> Sort`.
-Equations in `.can` files keep their existing test semantics.
+`sort.can` gives [laws](./laws.md) and no body:
 
-In `ord.eq`, each equation says exactly when an output tag holds.
-
-```text
-Ord = Equal + Greater + Less
-
-Int^2 => Ord {
-    Greater = Int.2 -> Lt(Int.1)
-    Less = Int.1 -> Lt(Int.2)
-}
 ```
+<T: Ord>(List<T>) => Sort<T>
 
-There are three possible observations of the two strict comparisons.
-For each row the build requires exactly one of `Less`, `Equal`, and
-`Greater`. It checks inversion and transitivity of the induced
-non-strict comparison. Three ranks cover every ordering of a triple,
-assuming the primitive strict order on integers and strings. Adding
-an unordered value exposes the problem with these equations on
-`Float`. They would identify `1` with `NaN` and `NaN` with `0` while
-still putting `1` after `0`. The prelude supplies the missing cases.
-
-```text
-Float^2 => Ord {
-    Greater = Float.2 -> Lt(Float.1) + LeftNaN
-    Less = Float.1 -> Lt(Float.2) + RightNaN
-}
-```
-
-`LeftNaN` and `RightNaN` each mean exactly one NaN. When both operands
-are NaNs the only remaining answer is `Equal`.
-
-In `sort.eq`, `List` denotes the input and `Sort` denotes the unknown output.
-
-```text
-<T: Ord>(List<T>) => Sort<T> {
-    Sort -> Ascending = True()
-    (Pivot<T>) => (Sort -> Ties(Pivot) = List -> Ties(Pivot))
-}
+List -> Sort -> Ascending = True()
+List -> Sort -> Ties(T) = List -> Ties(T)
 ```
 
 - `Ascending` means each element is at most its successor.
-  The experiment also understands `Descending`.
-- For **every** pivot of type `T`, `Ties` selects the complete sequence
-  of elements that compare `Equal` to that pivot. Equality here preserves
-  each element and its position within the group. For tickets A, B, C
-  with priorities 2, 1, 2, the only valid result is B, A, C.
+- `Ties` selects the complete sequence of elements that compare `Equal`
+  to a value, whichever it is. For tickets A, B, C with priorities 2, 1,
+  2, the only valid result is B, A, C.
 
 For a total preorder, the groups partition the input. The first law
 fixes the order of the groups and the second fixes their contents,
 including duplicates. This characterizes a unique stable sort.
-The guarantee concerns one input and its output. Picking the right
-key for a business rule remains the author's decision.
+Picking the right key for a business rule remains the author's decision.
 
 ## What runs at build time
 
@@ -137,24 +99,7 @@ plans it can justify by induction.
    The emitter, cursor arithmetic and WebAssembly lowering are trusted.
    The checker establishes the abstract plan's obligations only.
 
-The observations are part of this small build-time experiment. They
-have no runtime representation. The generated `Sort<T>` alias preserves
-the existing call syntax. A value carrying that name alone provides
-no guarantee that a particular input was sorted.
-
-## Inspect the result
-
-From a checkout, run the following commands.
-
-```sh
-cargo run -- doc packages/canon
-cargo run -- run tests/runtime/stable_tickets.can
-cargo test --test prelude_equations
-```
-
-Open `packages/canon/build/doc/type/Sort.html` or `Ord.html` to compare
-the equations with the generated declarations. The old handwritten
-sort chose a midpoint, recursed on both halves and advanced cursors.
-The equations mention none of these choices. The compiler still knows
-how to lower a two-cursor plan. It cannot discover an arbitrary new
-algorithm from a mathematical statement.
+`canon doc packages/canon` shows the laws beside the body found. They
+mention no midpoint, recursion or cursor. The compiler knows how to lower
+a two-cursor plan. It cannot discover an arbitrary new algorithm from a
+mathematical statement.
