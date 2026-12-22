@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 mod cases;
 mod finite;
 mod formula;
+mod grammar;
 mod induct;
 mod lists;
 mod number;
 mod order;
 mod proof;
-mod scan;
 mod search;
 mod trial;
 mod view;
@@ -34,7 +34,6 @@ fn module(source: &str) -> Result<String, String> {
     let mut types = BTreeMap::new();
     let mut code = String::new();
     let mut declarations = BTreeMap::new();
-    let mut runs = BTreeMap::new();
     let mut views = BTreeMap::new();
     for block in source.trim().split("\n\n") {
         if !block.contains('\n') {
@@ -66,13 +65,6 @@ fn module(source: &str) -> Result<String, String> {
             }
             continue;
         };
-        if let ("Int * String", [("Prefix", pattern)]) = (input, laws.as_slice()) {
-            if let Some(pred) = pattern.strip_suffix('*') {
-                if runs.insert(pred, output).is_some() {
-                    return Err(format!("ambiguous prefix scan for {pred}"));
-                }
-            }
-        }
         if declarations.insert(head, (input, output, laws)).is_some() {
             return Err(format!("duplicate declaration {head}"));
         }
@@ -108,6 +100,18 @@ fn module(source: &str) -> Result<String, String> {
         };
         code.extend(derive(&types, carrier, &view, &specs)?);
     }
+    let mut texts = Vec::new();
+    declarations.retain(|head, (input, output, laws)| {
+        let reads = laws
+            .iter()
+            .any(|(lhs, _)| matches!(*lhs, "Prefix" | "Suffix"));
+        let whole = laws.len() > 1 && laws[0].0 == "Whole";
+        if reads || whole {
+            texts.push((*head, *input, *output, std::mem::take(laws)));
+        }
+        !reads && !whole
+    });
+    code.extend(grammar::derive(&types, &texts)?);
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);
         let body = if output == "Ord" {
@@ -116,8 +120,6 @@ fn module(source: &str) -> Result<String, String> {
             cases::derive(&laws)
         } else if laws.iter().any(|(lhs, _)| *lhs == "F") {
             formula::derive(&laws)
-        } else if let [("Sequence", spec)] = laws.as_slice() {
-            scan::sequence(input, output, spec)
         } else if let [("Digit", spec)] = laws.as_slice() {
             formula::digit(input, output, spec)
         } else if let [("Alphabet", spec)] = laws.as_slice() {
@@ -131,8 +133,6 @@ fn module(source: &str) -> Result<String, String> {
             ))
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("F(")) {
             words::derive(input, output, &laws)
-        } else if matches!(input, "Int * String" | "Position * String") {
-            scan::derive(input, output, ty, &laws, &runs)
         } else {
             finite::derive(input, output, ty, &laws)
         }

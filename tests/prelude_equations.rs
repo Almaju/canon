@@ -53,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (230, 12));
+    assert_eq!((generated, handwritten), (207, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -170,24 +170,16 @@ fn composition_checks_dependencies_and_reconstructs_in_order() {
 }
 
 #[test]
-fn projection_and_sequence_rules_reject_invalid_domains() {
+fn projection_rules_reject_invalid_domains() {
     for bad in [
         "String => Code {\n    Whole = 21\n}",
         "Int => Digit {\n    Alphabet = \"0120\"\n}",
         "Int => Digit {\n    Digit = 0 mod 60\n}",
         "Int => Digit {\n    Digit = 1 mod 1\n}",
         "Int => Digit {\n    Digit = 9223372036854775807 mod 2\n}",
-        "Int * String => Token {\n    Sequence = +1\n}",
-        "Int * String => Token {\n    Sequence = Token\n}",
-        "Int * String => Token {\n    Sequence = Ws +1\n}",
     ] {
         assert!(derive(bad).is_err(), "{bad}");
     }
-    let src = "ParseStep * String => Tail {\n    Sequence = Ws Item\n}";
-    let derived = derive(src).unwrap();
-    assert!(derived.contains("ParseFail { ParseFail }"));
-    assert_eq!(derived.matches("Ws(String)").count(), 1);
-    assert_eq!(derived.matches("Item(String)").count(), 1);
 }
 
 #[test]
@@ -336,21 +328,171 @@ Stdout => Run {{
 }
 
 #[test]
-fn scans_need_progress_and_an_unambiguous_continuation() {
-    let spec = include_str!("../packages/canon/src/prefixes.eq");
-    for bad in [
-        spec.replace("IsDigit*", "IsDigit?"),
-        spec.replace("IsDigit*", "IsWs*"),
-        spec.replace("IsSign?", "IsSign+"),
-        spec.replace("IsWs*", "*"),
-        spec.replace("IsDigit+", "IsDigit**"),
-        spec.replace("\"true\"", "\"\""),
-        spec.replace("\"true\"", "\"a\\nb\""),
-        spec.replace("    Failure = \"expected null\"\n", ""),
-        spec.replace("AfterDigits = Int", "AfterDigits = ParseStep"),
-    ] {
-        assert!(derive(&bad).is_err(), "{bad}");
+fn a_text_is_refused_unless_the_next_byte_decides() {
+    let refuse = |laws: &str, why: &str| {
+        let spec = format!("A = ParseStep\n\nB = Int\n\n{laws}");
+        let error = derive(&spec).unwrap_err();
+        assert!(error.contains(why), "{laws}\n{error}");
+    };
+    let one = |text: &str, why: &str| {
+        let law = format!("Int * String => A {{\n    Prefix = {text}\n    Failure = \"no\"\n}}");
+        refuse(&law, why);
+    };
+    one(
+        "A \"x\" + \"y\"",
+        "A would call itself before reading a byte",
+    );
+    one(
+        "\"x\"? A + \"y\"",
+        "A would call itself before reading a byte",
+    );
+    one("\"x\" A", "no text is finite");
+    one("(\"x\"*)*", "a repetition of nothing never ends");
+    one("\"ab\" + \"ac\"", "byte 97 may be read in two ways");
+    one("(\"a\" + \"b\")* \"a\"", "byte 97 may be read in two ways");
+    one("\"a\" + 98 + C", "no text is given for C");
+    one("\"\"", "expected printable text");
+    one("256", "not a byte");
+    one("9..3", "empty range");
+    one("(\"a\"", "expected a closing parenthesis");
+    refuse(
+        "Int * String => A {\n    Prefix = \"a\"\n}",
+        "missing Failure",
+    );
+    refuse(
+        "Int * String => B {\n    Prefix = \"a\"\n}",
+        "a cursor alone cannot report a failure",
+    );
+    refuse(
+        "Int * String => B {\n    Prefix = 97*\n}\n\n\
+         Int * String => A {\n    Prefix = B \"a\"\n    Failure = \"no\"\n}",
+        "byte 97 may continue B or follow it",
+    );
+}
+
+// Written from RFC 8259, with a stack of open brackets.
+fn is_json(s: &[u8]) -> bool {
+    fn value(s: &[u8], mut i: usize) -> Option<usize> {
+        let digits = |mut i: usize| {
+            let from = i;
+            while s.get(i).is_some_and(u8::is_ascii_digit) {
+                i += 1;
+            }
+            (i > from).then_some(i)
+        };
+        for word in ["true", "false", "null"] {
+            if s[i..].starts_with(word.as_bytes()) {
+                return Some(i + word.len());
+            }
+        }
+        match s.get(i)? {
+            b'"' => string(s, i),
+            open @ (b'[' | b'{') => {
+                let close = open + 2;
+                i = blank(s, i + 1);
+                if s.get(i) == Some(&close) {
+                    return Some(i + 1);
+                }
+                loop {
+                    if *open == b'{' {
+                        i = blank(s, string(s, blank(s, i))?);
+                        if s.get(i) != Some(&b':') {
+                            return None;
+                        }
+                        i += 1;
+                    }
+                    i = blank(s, value(s, blank(s, i))?);
+                    match s.get(i)? {
+                        b',' => i += 1,
+                        b if *b == close => return Some(i + 1),
+                        _ => return None,
+                    }
+                }
+            }
+            _ => {
+                i += usize::from(s[i] == b'-');
+                let end = digits(i)?;
+                if s[i] == b'0' && end > i + 1 {
+                    return None;
+                }
+                i = end;
+                if s.get(i) == Some(&b'.') {
+                    i = digits(i + 1)?;
+                }
+                if matches!(s.get(i), Some(b'e' | b'E')) {
+                    i += 1 + usize::from(matches!(s.get(i + 1), Some(b'+' | b'-')));
+                    i = digits(i)?;
+                }
+                Some(i)
+            }
+        }
     }
+    fn string(s: &[u8], mut i: usize) -> Option<usize> {
+        if s.get(i) != Some(&b'"') {
+            return None;
+        }
+        loop {
+            i += 1;
+            match s.get(i)? {
+                b'"' => return Some(i + 1),
+                b'\\' => i += 1,
+                ..32 => return None,
+                _ => {}
+            }
+        }
+    }
+    fn blank(s: &[u8], mut i: usize) -> usize {
+        while matches!(s.get(i), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            i += 1;
+        }
+        i
+    }
+    value(s, blank(s, 0)).is_some_and(|i| blank(s, i) == s.len())
+}
+
+#[test]
+fn json_is_read_as_an_independent_reader_does() {
+    let seeds = [
+        r#"{"a": [1, -0.5e+3, 20E7], "b\"": {}, "c": [[], [true, false], null]}"#,
+        r#" [0, 10.25, "x\\", {"k":"v","l":{"m":[ ]}}] "#,
+    ];
+    let mut seed = 11u64;
+    let mut draw = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n
+    };
+    let mut program = String::from("Stdout => Run {\n");
+    let mut expected = String::new();
+    let mut valid = 0;
+    for n in 0..400 {
+        let mut text = seeds[n % 2].as_bytes().to_vec();
+        for _ in 0..n % 4 {
+            let (at, len) = (draw(text.len()), 1 + draw(6));
+            let end = (at + len).min(text.len());
+            match draw(3) {
+                0 => drop(text.drain(at..end)),
+                1 => text[at] = b" 0,:[]{}\"\\e.-x"[draw(14)],
+                _ => {
+                    let part = text[at..end].to_vec();
+                    text.splice(at..at, part);
+                }
+            }
+        }
+        valid += usize::from(is_json(&text));
+        let quoted = String::from_utf8(text.clone()).unwrap();
+        let quoted = quoted.replace('\\', "\\\\").replace('"', "\\\"");
+        program.push_str(&format!("    \"{quoted}\" -> Accepted -> Print(Stdout)\n"));
+        expected.push_str(if is_json(&text) { "True\n" } else { "False\n" });
+    }
+    assert!((100..300).contains(&valid), "{valid}");
+    program.push_str("    Ok()\n}\n");
+    program = format!(
+        "Accepted = Bool\n\nString => Accepted {{\n    String -> Validated -> (\n        \
+         * ParseFail {{ False() }}\n        * ParsePos {{ True() }}\n    )\n}}\n\n{program}"
+    );
+    run_both("json", &program, &expected);
 }
 
 #[test]
@@ -359,8 +501,6 @@ fn scans_follow_the_laws_at_every_byte_boundary() {
 
 Many = Int
 
-Mark = Bool
-
 MaybeMark = Int
 
 Nonempty = ParseStep
@@ -368,24 +508,20 @@ Nonempty = ParseStep
 Token = ParseStep
 
 Position * String => Backwards {
-    Suffix = Mark*
-}
-
-Int => Mark {
-    True = 97
+    Suffix = 97*
 }
 
 Int * String => MaybeMark {
-    Prefix = Mark?
+    Prefix = 97?
 }
 
 Int * String => Nonempty {
-    Prefix = Mark+
+    Prefix = 97+
     Failure = "missing mark"
 }
 
 Int * String => Many {
-    Prefix = Mark*
+    Prefix = 97*
 }
 
 Int * String => Token {

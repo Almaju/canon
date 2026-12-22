@@ -422,9 +422,9 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             "Node = Left ++ [Key * Value] ++ Right",
             "F([Key * Value]) = [Key]",
         ),
-        ("IsHex", "65..70", "69 + 101"),
-        ("RequiredDigits", "Prefix = IsDigit+", "Prefix = IsDigit*"),
-        ("TrimmedTo", "Suffix = Blank*", "Prefix = Blank*"),
+        ("IsHex", "65..70", "65..90"),
+        ("ParsedTrue", "Failure = &quot;expected true&quot;", "expected null"),
+        ("TrimmedTo", "Suffix = (9..10", "Prefix = (9..10"),
         (
             "Filter",
             "F([T]) = [T | T -&gt; Filter]",

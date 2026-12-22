@@ -31,23 +31,24 @@ name still routes a call. The laws determine the generated body.
 
 ## Which operations fit?
 
-The prelude has **242 source constructor declarations**. Overloads
+The prelude has **219 source constructor declarations**. Overloads
 count separately. This inventory excludes tests, compiler intrinsics,
 generated WIT bindings and helpers introduced by synthesis. The question
 for each of them is who wrote the algorithm.
 
 | Count | Constructors | Who supplies the algorithm | What is established |
 | --- | --- | --- | --- |
-| 29 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
+| 24 | Primitive orders, Boolean logic, integer ranges | A search finds the decision tree | Unique answer in each cell of a closed partition |
 | 22 | Every operation on maps and sets | A search finds the recursion, the cases and the helpers | Proved for every size by a separate checker, then run on real trees |
 | 6 | Sum, difference, product, shift, comparison and conversion of large integers | A search finds the recursion, the cases and the carry | Identities between polynomials, for every length |
+| 13 | Reading JSON, its parts and white space | A search finds the states of the reader and the byte that decides each | One reading for every text, by the rules of the grammar |
 | 1 | [Stable sorting](./sorting.md) | A search finds the split and the merge step. The merging loop is written in the compiler | Identities for a total preorder |
-| 33 | Traversals, scans, cursor sequences, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
-| 139 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
+| 15 | Traversals, spans and digits | A template in the compiler, filled by the law | Side conditions of the template |
+| 126 | Selected expressions, decision tables, compositions and direct expressions | The author | Tables are complete and disjoint, names are used once |
 | 12 | WASI bindings in `.can` files | The host | Nothing |
 
-So 57 of the 230 constructors in `.eq` files come from a real search.
-In the 139 written by their author, an equation is another notation for
+So 65 of the 207 constructors in `.eq` files come from a real search.
+In the 126 written by their author, an equation is another notation for
 the code. A direct expression is a definition and carries no independent
 proof of its meaning.
 
@@ -119,65 +120,51 @@ results in reverse order. Pointwise images and guards use a forward
 fold. For example, `[T | T -> Filter]` contributes a singleton when
 the predicate holds and the empty list otherwise.
 
-## Byte cursors
+## Texts
 
-A scan describes the longest match starting at a one-based byte
-position. `Prefix` reads forward. `Suffix` reads backward, including
-the byte at the cursor. The result points to the first unconsumed
-byte. For example, starting at position 2 in `"x123!"` gives 5.
-
-```text
-Int * String => AfterDigits {
-    Prefix = IsDigit*
-}
-
-Int * String => RequiredDigits {
-    Prefix = IsDigit+
-    Failure = "expected digit"
-}
-```
-
-A star accepts zero or more bytes. A question mark accepts at most
-one, so `IsSign?` consumes just the first sign in `"++"`. At the first
-mismatch or end of input both leave the cursor where it is. Each
-successful step removes one byte from the available span. This also
-derives both ends of whitespace trimming from `Blank*`.
-
-A plus requires a first match. The build finds the unique forward
-star law for the same predicate in the module, independently of the
-constructor name and declaration order. It rejects a missing or
-ambiguous continuation. Failure returns the declared `ParseFail`.
+A reader starts at a one-based byte position and returns the position of
+the first byte it did not take. Its law is the shape of the text, as a
+regular expression that can name other readers and itself. A number is a
+byte, `..` a range, `+` a choice, and `?`, `*` and a closing `+` repeat.
 
 ```text
-Int * String => ParsedTrue {
-    Prefix = "true"
-    Failure = "expected true"
+Int * String => AfterWs {
+    Prefix = (9..10 + 13 + 32)*
 }
-```
 
-A nonempty literal either advances by its full byte length or fails.
-The current fragment accepts printable ASCII without escapes and
-uses the prelude's `Matches`. The cursor rules assume correct byte
-predicates, matching and indexing. They do not verify a complete
-JSON grammar or prove the correctness of the chosen error message.
-
-## Composing parsers
-
-```text
 Int * String => ParsedArray {
-    Sequence = +1 AfterWs ParsedArrayItems
-}
-
-ParseStep * String => ParsedArrayTail {
-    Sequence = AfterWs ConsumedArrayTail
+    Prefix = "[" AfterWs ("]" + ParsedValue AfterWs
+        ("," AfterWs ParsedValue AfterWs)* "]")
+    End = "unterminated array"
+    Failure = "expected comma or closing bracket in array"
 }
 ```
 
-The first equation starts just after an opening bracket that the caller
-has recognized. The second consumes the previous parser's result. An
-incoming `ParseFail` passes through unchanged. Only a successful cursor
-enters the remaining stages. Each stage receives the same string and the
-previous result. Stage order is part of the specification.
+Reading goes on as long as what was read can still become such a text.
+It succeeds if it is one. `End` is the message where the string stops
+too early and `Failure` the message on any other byte. A reader that
+returns an `Int` cannot fail, so its text must be allowed to stop
+anywhere. `Suffix` reads backward, which finds the end of a trimmed
+string. `Whole` takes the entire string.
+
+The states of the reader are not written. The solver starts from the
+whole expression and removes one byte, or one named text, in every
+possible way. What remains is the next state, and an expression seen
+before is the same state. For `ParsedArray` this gives four of them. A
+state then has to choose from the next byte, which is the question of
+the finite observations above and gets the same smallest tree.
+
+The build refuses a law when the next byte does not decide.
+
+- Two choices start with the same byte.
+- A repetition or a named text could take a byte that may also follow it.
+- A reader would call itself before reading anything, or a repetition
+  could take nothing. Either would never end.
+- No text is finite, as in `"x" A` for `A` itself.
+
+The JSON grammar of the prelude is eleven laws. A test compares it with a
+reader written in Rust from RFC 8259 on 400 valid and damaged texts, on
+both backends. The messages are the author's choice.
 
 ## One view, many operations
 

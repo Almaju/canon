@@ -1185,12 +1185,14 @@ pub(super) fn derive(
     Ok(Library::find(&types, pending)?.code.concat())
 }
 
+type Pending<'a> = Vec<(&'a str, Op)>;
+
 pub(super) fn read<'a>(
     defs: &BTreeMap<&str, &str>,
     carrier: &str,
     view: &[(&str, &str)],
     specs: &[Spec<'a>],
-) -> Result<(Types, Vec<(&'a str, Op)>), String> {
+) -> Result<(Types, Pending<'a>), String> {
     let mut types = Types::new(defs, carrier, view)?;
     let mut pending = Vec::new();
     for (head, input, output, laws) in specs {
@@ -1212,7 +1214,7 @@ pub(super) fn read<'a>(
 impl Library {
     /// An operation may use those already derived, so the order of
     /// discovery needs no declaration.
-    pub fn find(types: &Types, mut pending: Vec<(&str, Op)>) -> Result<Self, String> {
+    pub fn find(types: &Types, mut pending: Pending) -> Result<Self, String> {
         let samples = trial::Samples::new(types);
         let mut all = Library::default();
         while !pending.is_empty() {

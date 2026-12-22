@@ -119,6 +119,9 @@ enum Piece {
 }
 type Word = Vec<Piece>;
 
+/// One entry at the end of a word, and the rest.
+type End = Option<(Vec<usize>, Word)>;
+
 /// A field of an entry, or the same field of every entry of a block.
 #[derive(Clone, Debug, PartialEq)]
 enum Span {
@@ -318,7 +321,7 @@ impl World {
 
     // The first entry of a word and what follows it, or the last one and
     // what precedes it. None where the word is empty.
-    fn first(self, word: &[Piece], back: bool) -> Vec<(Self, Option<(Vec<usize>, Word)>)> {
+    fn first(self, word: &[Piece], back: bool) -> Vec<(Self, End)> {
         let word = self.word(word);
         let end = if back {
             word.split_last()
@@ -845,8 +848,8 @@ impl Proof<'_> {
                     _ => unreachable!("an entry fills its place"),
                 }
             }
-            let gaps = self.gaps(&kids).into_iter();
-            let Some(world) = gaps.fold(Some(world), |w, gap| w?.with(gap)) else {
+            let mut gaps = self.gaps(&kids).into_iter();
+            let Some(world) = gaps.try_fold(world, |w, gap| w.with(gap)) else {
                 continue;
             };
             let nodes = nodes(&kids);
@@ -1120,7 +1123,7 @@ impl Proof<'_> {
         }
         let back = |p: &[Factor]| matches!(p, [Factor::Name(_), Factor::Entry(_)]);
         let paths = world.first(word, cases.iter().any(|(p, _)| back(p)));
-        let seen = |end: Option<(Vec<usize>, Word)>| match end {
+        let seen = |end: End| match end {
             Some((atoms, rest)) => Seen::End(atoms, rest),
             None => Seen::Nothing,
         };
