@@ -425,7 +425,7 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             "Map() -&gt; Entries = List()",
             "Set() -&gt; Items = List()",
         ),
-        ("IsHex", "Int -&gt; IsHex", "Int -&gt; IsSign"),
+        ("Lowercased", "Lowercased = Byte", "Uppercased = Byte"),
         (
             "Contains",
             "Contains(String.2) = True()",

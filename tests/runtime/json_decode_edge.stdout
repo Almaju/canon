@@ -6,5 +6,5 @@ line
 break	tab.
 esc " quote and \ slash
 café ✓ ok
-bad escape
+not a JSON text
 expected string

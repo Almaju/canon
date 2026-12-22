@@ -253,12 +253,12 @@ Json -> Bool
             MalformedJson(`expected true or false, got {String}`) -> Err
         }
     )
-Json -> Decoded = MalformedJson("expected a string") -> Err
+Json -> Decoded = MalformedJson("expected string") -> Err
 Json -> Elements = MalformedJson("expected an array") -> Err
 Json -> Encoded = Json
 Json -> Field(String)
     = Json -> String -> JsonEntries -> (
-        * None { MalformedJson("expected an object") -> Err }
+        * None { MalformedJson("expected object") -> Err }
         * Some<JsonEntries> {
             JsonEntries
                 -> Filter(

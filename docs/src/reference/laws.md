@@ -125,8 +125,8 @@ refused. This is a definition: the compiler has nothing to find.
 
 ## What is found and what is written
 
-The prelude has 197 constructors of its own and none has a body. The
-bodies of 80 are found from laws of the kinds above. The other 117 are
+The prelude has 198 constructors of its own and none has a body. The
+bodies of 80 are found from laws of the kinds above. The other 118 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
 `Eq` or a call to the host. Others still spell out an algorithm: the
 shortest decimal of a `Float`, dates, splitting a text, UTF-8.

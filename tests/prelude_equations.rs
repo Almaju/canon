@@ -27,7 +27,7 @@ fn no_constructor_of_the_prelude_has_a_body() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 197);
+    assert_eq!(stated, 198);
 }
 
 // The laws written in Canon and those of the internal notation are the

@@ -962,13 +962,13 @@ impl Laws {
             let [input] = &op.inputs[..] else { continue };
             let some = op.wrapped();
             let root = self.root(&op.name);
-            if input == "String" && some.is_some() && root == "String" {
+            if let (true, Some(some)) = (input == "String" && root == "String", some) {
                 let mut all = Vec::new();
                 for (i, (l, r)) in self.raw.iter().enumerate() {
                     let Some(text) = shape(l, &op.name) else {
                         continue;
                     };
-                    let same = argument(r, some.unwrap()).is_some_and(|t| emit(t) == emit(text));
+                    let same = argument(r, some).is_some_and(|t| emit(t) == emit(text));
                     if same {
                         used[i] = true;
                         all.push(pieces(text, &op.head)?);
@@ -2418,7 +2418,7 @@ impl Shapes<'_> {
         for (text, value) in &self.lists[name] {
             let wrong = |why: &str| format!("{name}: {value} {why}");
             let mut kept = Vec::new();
-            self.kept(name, value, &mut kept)
+            self.kept(value, &mut kept)
                 .ok_or(wrong("is no list of texts"))?;
             let mut kept = kept.into_iter().peekable();
             let mut said = Vec::new();
@@ -2450,7 +2450,7 @@ impl Shapes<'_> {
     }
 
     // The holes a list is made of, in order, with the list each gives.
-    fn kept(&self, name: &str, t: &Term, out: &mut Vec<(Shape, Option<String>)>) -> Option<()> {
+    fn kept(&self, t: &Term, out: &mut Vec<(Shape, Option<String>)>) -> Option<()> {
         let hole = |t: &Term| match t {
             Name(n) => Some(Shape::Hole(n.clone(), None)),
             Field(of, i) => Some(Shape::Hole(of.to_string(), Some(i.clone()))),
@@ -2475,8 +2475,8 @@ impl Shapes<'_> {
                 Some(())
             }
             Call(op, args) if op == "Joined" && args.len() == 2 => {
-                self.kept(name, &args[0], out)?;
-                self.kept(name, &args[1], out)
+                self.kept(&args[0], out)?;
+                self.kept(&args[1], out)
             }
             Call(list, args)
                 if self.lists.contains_key(list) && matches!(args[..], [Name(_) | Field(..)]) =>
@@ -2486,7 +2486,7 @@ impl Shapes<'_> {
             }
             // Another name of the same list.
             Call(to, args) if args.len() == 1 && self.laws.root(to).starts_with("List<") => {
-                self.kept(name, &args[0], out)
+                self.kept(&args[0], out)
             }
             _ => None,
         }
