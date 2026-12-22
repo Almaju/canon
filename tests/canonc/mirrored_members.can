@@ -1,0 +1,29 @@
+Left = Pile
+
+Pile = List<Int>
+
+Right = Pile
+
+Size = Int
+
+Told = String
+
+Left * Right * Size => Told {
+    Size -> Gt(0) -> (
+        * False { `left {Left -> Length} right {Right -> Length}` }
+        * True { Right -> Told(Left * Size -> Difference(1) -> Size) }
+    )
+}
+
+Right * Left * Size => Told {
+    `mirrored: left {Left -> Length} right {Right -> Length}`
+}
+
+Stdout => Run {
+    List(1 * 2)
+        -> Pile
+        -> Left
+        -> Told(List(3) -> Pile -> Right * Size(1))
+        -> Print(Stdout)
+    Ok()
+}

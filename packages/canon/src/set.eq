@@ -2,12 +2,28 @@ Add<T> = T
 
 Contains = Bool
 
+Entry<T> = Item<T> * Remaining<T>
+
 Item<T> = T
+
+Items<T> = List<Item<T>>
+
+Length = Int
+
+Remaining<T> = Set<T>
 
 Remove<T> = T
 
+Set<T> = Absent + Entry<T>
+
+Set<T> {
+    Absent = []
+    Entry = [Item] ++ Remaining
+    Ascending = Item
+}
+
 <T>(Unit) => Set<T> {
-    F = Absent()
+    F = []
 }
 
 <T>(Set<T> * T) => Contains {
@@ -23,4 +39,14 @@ Remove<T> = T
 <T>(Remove<T> * Set<T>) => Set<T> {
     F(A) = A
     F(A ++ [Equal] ++ B) = A ++ B
+}
+
+<T>(Set<T>) => Items<T> {
+    F(A ++ B) = F(A) ++ F(B)
+    F([Item]) = [Item]
+}
+
+<T>(Set<T>) => Length {
+    F(A ++ B) = F(A) + F(B)
+    F([Item]) = 1
 }
