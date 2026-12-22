@@ -753,4 +753,3 @@ fn canonc_reads_environment_variables() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
-
