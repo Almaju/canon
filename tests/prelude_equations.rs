@@ -50,7 +50,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (237, 12));
+    assert_eq!((generated, handwritten), (235, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -84,6 +84,28 @@ fn prelude_suite_on_reference_backend() {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+#[test]
+fn map_repair_needs_the_invariants_and_responds_to_the_gap() {
+    let spec = include_str!("../packages/canon/src/map.eq");
+    for bad in [
+        spec.replace("    Inorder = Left ++ [Key * Value] ++ Right\n", ""),
+        spec.replace("[Key * Value]", "[Key]"),
+        spec.replace("++ Right", "++ Left"),
+        spec.replace("MaxGap = 1", "MaxGap = 0"),
+        spec.replace("MaxGap = 1", "Helpers = A * B"),
+        spec.replace("RotatedLeft * RotatedRight", "RotatedRight * RotatedRight"),
+        spec.replace("RotatedLeft<K, V> = Map<K, V>", "RotatedLeft<K, V> = Bool"),
+    ] {
+        assert!(derive(&bad).is_err(), "{bad}");
+    }
+    let renamed = spec.replace("Balanced", "Repair").replace("Rotated", "Turn");
+    let strict = derive(&renamed).unwrap();
+    let relaxed = derive(&renamed.replace("MaxGap = 1", "MaxGap = 2")).unwrap();
+    assert!(strict.contains("TurnLeft"));
+    assert!(strict.contains("Gt(Right -> Height -> Sum(1))"));
+    assert!(relaxed.contains("Gt(Right -> Height -> Sum(2))"));
 }
 
 #[test]

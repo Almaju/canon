@@ -9,6 +9,7 @@ mod lists;
 mod order;
 mod scan;
 mod search;
+mod trees;
 mod words;
 
 fn identifier(s: &str) -> bool {
@@ -71,6 +72,12 @@ fn module(source: &str) -> Result<String, String> {
     }
     for (head, (input, output, laws)) in declarations {
         let ty = types.get(output).copied().unwrap_or(output);
+        if laws.iter().any(|(lhs, _)| *lhs == "Inorder" || *lhs == "MaxGap") {
+            let family = trees::derive(input, output, &laws, &types)
+                .map_err(|e| format!("{head}: {e}"))?;
+            code.push_str(&family);
+            continue;
+        }
         let body = if output == "Ord" {
             finite::derive(input, output, ty, &laws)
         } else if laws.iter().any(|(lhs, _)| lhs.starts_with("Observe ")) {
