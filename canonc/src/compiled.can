@@ -88,6 +88,8 @@ Exits = Bool
 
 Extent = Size
 
+Fallen = Option<Found>
+
 Faulted = Named
 
 Fetched = Code
@@ -99,6 +101,8 @@ Fits = Bool
 Formed = Compiled
 
 Found = Arrow * Index
+
+Frontal = Option<Found>
 
 Fused = Steps
 
@@ -117,6 +121,8 @@ Kept = Code
 Leading = Bool
 
 Leaving = Compiled
+
+Led = List<Gathered>
 
 Lift = Code
 
@@ -709,51 +715,20 @@ Rooted * Scope * Type => Builtin {
 }
 
 Arity * Catalog * Handed * Items * Named * Sought * Vouched => Callee {
-    Items -> Nearest(Arity * Catalog * Handed * Named * Sought * Vouched) -> (
-        * None {
-            Arity
-                -> Eq(1)
-                -> And(
-                    Items
-                        -> Rooted(Catalog * Sought -> Named)
-                        -> Eq(Named)
-                        -> Or(
-                            Items
-                                -> Rooted(Catalog * Named)
-                                -> Eq(Named)
-                                -> And(Items -> Rooted(Catalog * Sought -> Named) -> Eq("Unit"))
-                        )
-                ) -> (
-                * False {
-                    Items
-                        -> Candidate(
-                            Arity
-                            * Catalog
-                            * Handed
-                            * Named
-                            * False() -> Precise
-                            * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
-                            * Sought
-                            * False() -> Strict
-                            * Vouched
-                        ) -> (
-                        * None {
-                            Items
-                                -> Instantiable(
-                                    Catalog
-                                    * Arity
-                                    * Named
-                                    * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
-                                    * Sought
-                                )
-                        }
-                        * Some<Found> { Found -> Some }
-                    )
-                }
-                * True { None() }
-            )
+    Arity -> Gt(1) -> (
+        * False { Items -> Fallen(Arity * Catalog * Handed * Named * Sought * Vouched) }
+        * True {
+            Items
+                -> Frontal(
+                    Arity
+                    * Catalog
+                    * Handed
+                    * Items -> Led(Named * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key))
+                    * Named
+                    * Sought
+                    * Vouched
+                )
         }
-        * Some<Found> { Found -> Some }
     )
 }
 
@@ -2488,8 +2463,6 @@ Pieces * Prefix * Scope => Compiled {
     )
 }
 
-Unwrapped = Bool
-
 Catalog * Items * Local => Concatenated {
     Local
         -> Held
@@ -2531,6 +2504,8 @@ Variant * Variants => Concrete {
         }
     )
 }
+
+Unwrapped = Bool
 
 Arguments * Code * Named * Scope * Type => Constructed {
     Type.Named
@@ -2831,6 +2806,55 @@ Catalog * Factors * Gathered * Items => Extent {
     )
 }
 
+Arity * Catalog * Handed * Items * Named * Sought * Vouched => Fallen {
+    Items -> Nearest(Arity * Catalog * Handed * Named * Sought * Vouched) -> (
+        * None {
+            Arity
+                -> Eq(1)
+                -> And(
+                    Items
+                        -> Rooted(Catalog * Sought -> Named)
+                        -> Eq(Named)
+                        -> Or(
+                            Items
+                                -> Rooted(Catalog * Named)
+                                -> Eq(Named)
+                                -> And(Items -> Rooted(Catalog * Sought -> Named) -> Eq("Unit"))
+                        )
+                ) -> (
+                * False {
+                    Items
+                        -> Candidate(
+                            Arity
+                            * Catalog
+                            * Handed
+                            * Named
+                            * False() -> Precise
+                            * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+                            * Sought
+                            * False() -> Strict
+                            * Vouched
+                        ) -> (
+                        * None {
+                            Items
+                                -> Instantiable(
+                                    Catalog
+                                    * Arity
+                                    * Named
+                                    * Catalog.Roster -> Seating(Sought -> Named -> Stem -> Key)
+                                    * Sought
+                                )
+                        }
+                        * Some<Found> { Found -> Some }
+                    )
+                }
+                * True { None() }
+            )
+        }
+        * Some<Found> { Found -> Some }
+    )
+}
+
 Actuals => Faulted {
     Actuals
         -> Skip(1)
@@ -3079,6 +3103,29 @@ Arguments * Code * Named * Scope * Type => Formed {
     )
 }
 
+Arity * Catalog * Handed * Items * Led * Named * Sought * Vouched => Frontal {
+    Items
+        -> Candidate(
+            Arity
+            * Catalog
+            * Handed
+            * Named
+            * True() -> Precise
+            * Led -> Seating
+            * Sought
+            * True() -> Strict
+            * Vouched
+        ) -> (
+        * None {
+            Items -> Instantiable(Arity * Catalog * Named * Led -> Seating * Sought) -> (
+                * None { Items -> Fallen(Arity * Catalog * Handed * Named * Sought * Vouched) }
+                * Some<Found> { Found -> Some }
+            )
+        }
+        * Some<Found> { Found -> Some }
+    )
+}
+
 Call * Steps => Fused {
     Call.Type.Named
         -> Eq("Unfolded")
@@ -3297,6 +3344,31 @@ Code * Members * Named * Scope => Leaving {
             )
         }
     )
+}
+
+Items * Named * Seating => Led {
+    Seating
+        -> Filter(
+            (Gathered) => Bool {
+                Items -> At(Gathered) -> (
+                    * None { False() }
+                    * Some<Item> {
+                        Item -> (
+                            * Arrow {
+                                Arrow.Inputs -> First -> (
+                                    * None { False() }
+                                    * Some<Type> { Type.Named -> Stem -> Eq(Named -> Stem) }
+                                )
+                            }
+                            * Import { False() }
+                            * Signature { False() }
+                            * Typedef { False() }
+                        )
+                    }
+                )
+            }
+        )
+        -> Led
 }
 
 Binding * Catalog * Items * Spare => Lift {

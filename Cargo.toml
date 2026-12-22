@@ -19,6 +19,13 @@ crate-type = ["cdylib", "rlib"]
 [profile.dev]
 opt-level = 1
 
+# The build script derives the prelude: a search, worth optimizing.
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 3
+
 # Smaller, faster release binaries for the installer. Thin LTO and a single
 # codegen unit trade build time for a leaner artifact.
 [profile.release]

@@ -901,9 +901,8 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
             let Some(header) = block.lines().next().and_then(|s| s.strip_suffix(" {")) else {
                 continue;
             };
-            let Some((inputs, result)) = header.split_once(" => ") else {
-                continue;
-            };
+            // The view of a type has no arrow.
+            let (inputs, result) = header.split_once(" => ").unwrap_or(("", header));
             if result.split('<').next() == Some(name)
                 || (doc.modules.contains(module)
                     && matches!(doc.body, Some(TypeExpr::Function { .. }))

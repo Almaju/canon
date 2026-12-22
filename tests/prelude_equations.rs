@@ -22,7 +22,10 @@ fn prelude_inventory() {
             let source = derive(spec).unwrap();
             assert_eq!(source, file.source, "{}", file.path);
             assert_eq!(formatter::format(&source).unwrap(), source);
-            let count = spec.lines().filter(|line| line.ends_with(" {")).count();
+            let count = spec
+                .lines()
+                .filter(|l| l.contains(" => ") && l.ends_with(" {"))
+                .count();
             generated += count;
             println!(
                 "equations {count:3} {}",
@@ -50,7 +53,7 @@ fn prelude_inventory() {
         "equations {generated}, handwritten {handwritten}, total {}",
         generated + handwritten
     );
-    assert_eq!((generated, handwritten), (234, 12));
+    assert_eq!((generated, handwritten), (236, 12));
 }
 
 // Signatures and type definitions shipped by main at 483eb898.
@@ -86,28 +89,68 @@ fn prelude_suite_on_reference_backend() {
     );
 }
 
-#[test]
-fn map_repair_needs_the_invariants_and_responds_to_the_gap() {
+// The type and the view of map.eq with some of its operations, so that a
+// changed law is judged alone.
+fn map_with(operations: &[&str], more: &str) -> String {
     let spec = include_str!("../packages/canon/src/map.eq");
-    for bad in [
-        spec.replace("    Inorder = Left ++ [Key * Value] ++ Right\n", ""),
-        spec.replace("[Key * Value]", "[Key]"),
-        spec.replace("++ Right", "++ Left"),
-        spec.replace("MaxGap = 1", "MaxGap = 0"),
-        spec.replace("MaxGap = 1", "Helpers = A * B"),
-        spec.replace("RotatedLeft * RotatedRight", "RotatedRight * RotatedRight"),
-        spec.replace("RotatedLeft<K, V> = Map<K, V>", "RotatedLeft<K, V> = Bool"),
+    let kept = spec.split("\n\n").filter(|block| {
+        let head = block.lines().next().unwrap();
+        let output = head
+            .split_once(" => ")
+            .map(|(_, o)| o.trim_end_matches(" {"));
+        output.is_none_or(|o| operations.contains(&o.split('<').next().unwrap()))
+    });
+    format!("{}\n\n{more}", kept.collect::<Vec<_>>().join("\n\n"))
+}
+
+// What a specification adds to the map of the prelude.
+fn beyond_map(spec: &str) -> String {
+    let pkg = canon::loader::bundled_package("canon").unwrap();
+    let map = pkg.files.iter().find(|f| f.path == "map.can").unwrap();
+    let known = map.source.trim().split("\n\n").collect::<Vec<_>>();
+    let source = derive(spec).unwrap();
+    let new = source.trim().split("\n\n").filter(|b| !known.contains(b));
+    new.collect::<Vec<_>>().join("\n\n") + "\n\n"
+}
+
+#[test]
+fn a_view_has_to_describe_every_part_of_the_type() {
+    let spec = map_with(&["Balanced", "Height", "Rooted"], "");
+    assert!(derive(&spec).is_ok());
+    for (old, new) in [
+        ("    Empty = []\n", ""),
+        ("    Node = Left ++ [Key * Value] ++ Right\n", ""),
+        ("Node = Left ++ [Key * Value]", "Node = Left ++ [Key]"),
+        (
+            "Node = Left ++ [Key * Value] ++ Right",
+            "Node = Left ++ [Key * Value] ++ Left",
+        ),
+        ("Ascending = Key", "Ascending = Left"),
+        ("Ascending = Key", "Descending = Key"),
+        ("MaxGap = 1", "MaxGap = 0"),
+        // The image of an operation is judged too.
+        (
+            "F = Left ++ [Key * Value] ++ Right",
+            "F = Left ++ [Key] ++ Right",
+        ),
+        (
+            "F = Left ++ [Key * Value] ++ Right",
+            "F = Left ++ [Key * Value] ++ Left",
+        ),
+        (
+            "F = Left ++ [Key * Value] ++ Right",
+            "Helpers = RotatedLeft",
+        ),
+        // A size that forgets a child, or that no field caches.
+        (
+            "F(Node) = F(Left) -> Maximum(F(Right)) -> Sum(1)",
+            "F(Node) = F(Left)",
+        ),
+        ("Node<K, V> = Height * Key", "Node<K, V> = Key"),
     ] {
-        assert!(derive(&bad).is_err(), "{bad}");
+        assert!(spec.contains(old), "{old}");
+        assert!(derive(&spec.replace(old, new)).is_err(), "{new}");
     }
-    let renamed = spec
-        .replace("Balanced", "Repair")
-        .replace("Rotated", "Turn");
-    let strict = derive(&renamed).unwrap();
-    let relaxed = derive(&renamed.replace("MaxGap = 1", "MaxGap = 2")).unwrap();
-    assert!(strict.contains("TurnLeft"));
-    assert!(strict.contains("Gt(Right -> Height -> Sum(1))"));
-    assert!(relaxed.contains("Gt(Right -> Height -> Sum(2))"));
 }
 
 #[test]
@@ -226,17 +269,16 @@ fn finite_relations_reject_overlaps_holes_and_unknown_inputs() {
 }
 
 #[test]
-fn traversals_require_exactly_one_visit_to_every_child() {
-    let spec = include_str!("../packages/canon/src/map-folds.eq");
-    for bad in [
-        "Left ++ [Node]",
-        "Left ++ [Node] ++ Left",
-        "Key ++ [Node] ++ Right",
-        "Left ++ Right",
+fn folds_need_the_image_of_an_entry_and_of_a_concatenation() {
+    let spec = map_with(&["Height", "Keys"], "");
+    assert!(derive(&spec).is_ok());
+    for (old, new) in [
+        ("F(A) ++ F(B)", "F(A) ++ F(A)"),
+        ("F([Key * Value]) = [Key]", "F([Key * Value]) = [Value]"),
+        ("    F([Key * Value]) = [Key]\n", ""),
     ] {
-        assert!(derive(&spec.replacen("Left ++ [Node] ++ Right", bad, 1)).is_err());
+        assert!(derive(&spec.replace(old, new)).is_err(), "{new}");
     }
-    assert!(derive(&spec.replace("[Node.Key]", "[Node.Value]")).is_err());
     let word = include_str!("../packages/canon/src/reverse.eq");
     assert!(derive(&word.replace("F(B) ++ F(A)", "F(A) ++ F(A)")).is_err());
     assert!(derive(&word.replace("    F([T]) = [T]\n", "")).is_err());
@@ -541,7 +583,7 @@ fn ordered_laws_choose_replacement_retention_or_removal() {
         ("Switch", "Less ++ Greater"),
         ("Write", "Less ++ [Write] ++ Greater"),
     ] {
-        let spec = format!(
+        let law = format!(
             r#"{name}<K, V> = Key<K> * Value<V>
 
 <K: Ord, V>({name}<K, V> * Map<K, V>) => Map<K, V> {{
@@ -549,16 +591,24 @@ fn ordered_laws_choose_replacement_retention_or_removal() {
     F(Less ++ [Equal] ++ Greater) = {hit}
 }}"#
         );
-        program.push_str(&derive(&spec).unwrap());
-        program.push('\n');
+        let known = [
+            "Balanced",
+            "Height",
+            "Lowest",
+            "LowestRemoved",
+            "Merged",
+            "Rooted",
+        ];
+        let known = &known[..];
+        program.push_str(&beyond_map(&map_with(known, &law)));
         for bad in [
-            spec.replace("Less ++ Greater) =", "Less ++ [Equal] ++ Greater) ="),
-            spec.replace("Key<K> * Value<V>", "Key<K>"),
-            spec.replace(&format!("[{name}]"), "[Equal]"),
-            spec.replace(&format!("[{name}]"), "[Other]"),
-            spec.replace(&format!("[{name}]"), "[Equal] ++ [Equal]"),
+            law.replace("Less ++ Greater) =", "Less ++ [Equal] ++ Greater) ="),
+            law.replace("Key<K> * Value<V>", "Key<K>"),
+            law.replace(&format!("[{name}]"), "[Equal]"),
+            law.replace(&format!("[{name}]"), "[Other]"),
+            law.replace(&format!("[{name}]"), "[Equal] ++ [Equal]"),
         ] {
-            assert!(derive(&bad).is_err(), "{bad}");
+            assert!(derive(&map_with(known, &bad)).is_err(), "{bad}");
         }
     }
     program.push_str("Stdout => Run {\n");
@@ -613,14 +663,14 @@ fn ordered_sets_and_lookups_on_both_backends() {
 
 #[test]
 fn deleting_through_the_other_endpoint_uses_complementary_projections() {
-    let spec = r#"Extreme<K, V> = Key<K> * Value<V>
+    let laws = r#"Extreme<K, V> = Key<K> * Value<V>
 
 JoinedMap<K, V> = Map<K, V>
 
 Rest<K, V> = Map<K, V>
 
 <K, V>(Left<K, V> * Right<K, V>) => JoinedMap<K, V> {
-    F(Left * Right) = Left ++ Right
+    F = Left ++ Right
 }
 
 <K, V>(Node<K, V>) => Extreme<K, V> {
@@ -631,17 +681,19 @@ Rest<K, V> = Map<K, V>
     F([]) = []
     F(B ++ [A]) = B
 }"#;
+    let known = &["Balanced", "Height", "Rooted"][..];
     for bad in [
-        spec.replacen("B ++ [A]", "[A] ++ B", 1),
-        spec.replace("F([]) = []", "F([]) = B"),
-        spec.replace("F(B ++ [A]) = B", "F(B ++ [A]) = A"),
-        spec.replace("Left ++ Right", "Right ++ Left"),
-        spec.replace("    F([]) = []\n", ""),
+        laws.replace("F([]) = []", "F([]) = B"),
+        laws.replace("F(B ++ [A]) = B", "F(B ++ [A]) = A"),
+        laws.replace("    F([]) = []\n", ""),
+        // Without a repair no join keeps the balance.
+        laws.replace("F(B ++ [A]) = A", "F(B ++ [A]) = B"),
     ] {
-        assert!(derive(&bad).is_err(), "{bad}");
+        assert!(derive(&map_with(known, &bad)).is_err(), "{bad}");
     }
-    let source = derive(spec).unwrap();
-    assert!(source.contains("Node.Right -> ("));
+    let source = beyond_map(&map_with(known, laws));
+    // Only the end that is available decides which side is opened.
+    assert!(source.contains("Left -> Rest -> Left"), "{source}");
     let program = format!(
         r#"{source}
 Stdout => Run {{
@@ -675,7 +727,8 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
     let generated = derive(set).unwrap();
     assert_eq!(generated.matches("Entry.Item -> Eq(").count(), 2);
     assert_eq!(generated.matches("-> Ord(").count(), 1);
-    let map = include_str!("../packages/canon/src/map.eq");
+    let map = map_with(&["Height", "Option"], "");
+    assert!(derive(&map).is_ok());
     assert!(derive(&map.replace("Some(Equal.Value)", "Some(Equal.Key)")).is_err());
     assert!(derive(&map.replace(
         "F(Less ++ Greater) = None()",
@@ -684,27 +737,208 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
     .is_err());
 }
 
+// Two trees with other names and another gap. The spec is the only thing
+// they share with the prelude, so nothing can rest on a name.
+#[test]
+fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
+    let map = include_str!("../packages/canon/src/map.eq");
+    let kept = map.split("\n\n").filter(|b| !b.contains("Rotated"));
+    let mut spec = kept.collect::<Vec<_>>().join("\n\n");
+    for (old, new) in [
+        ("MaxGap = 1", "MaxGap = 2"),
+        ("Balanced", "Repair"),
+        ("Contains", "Holds"),
+        ("Empty", "Bare"),
+        ("Height", "Depth"),
+        ("Insert", "Add"),
+        ("Keys", "Names"),
+        ("Key", "Label"),
+        ("Left", "Lower"),
+        ("Length", "Count"),
+        ("Merged", "Joint"),
+        ("Map", "Chart"),
+        ("Node", "Knot"),
+        ("Remove", "Drop"),
+        ("Right", "Upper"),
+        ("Rooted", "Grown"),
+        ("Values", "Loads"),
+        ("Value", "Worth"),
+        ("Lowest", "Least"),
+    ] {
+        spec = spec.replace(old, new);
+    }
+    let source = derive(&spec).unwrap();
+    assert!(source.contains("Sum(2)"));
+    let mut program = source
+        + r#"
+Dump = String
+
+<K, V>(Chart<K, V>) => Dump {
+    Chart -> (
+        * Bare { "." }
+        * Knot { `{Knot.Depth} {Knot.Label} {Knot.Worth} {Knot.Lower -> Dump} {Knot.Upper -> Dump}` }
+    )
+}
+
+Stdout => Run {
+"#;
+    let mut expected = Vec::new();
+    let sample = "Chart<Int, Int>() -> Add(Label(2) * Worth(20)) -> Add(Label(1) * Worth(10))";
+    for seen in [
+        "Names -> Json",
+        "Loads -> Json",
+        "Count",
+        "Holds(1)",
+        "Holds(3)",
+    ] {
+        program.push_str(&format!("    {sample} -> {seen} -> Print(Stdout)\n"));
+    }
+    let mut seed = 1;
+    for _ in 0..6 {
+        let mut map = std::collections::BTreeMap::new();
+        program.push_str("    Chart<Int, Int>()");
+        for i in 0..24 {
+            seed = (seed * 75 + 74) % 65537;
+            let key = seed % 17;
+            if i % 3 == 2 {
+                map.remove(&key);
+                program.push_str(&format!(" -> Drop({key})"));
+            } else {
+                map.insert(key, i);
+                program.push_str(&format!(" -> Add(Label({key}) * Worth({i}))"));
+            }
+        }
+        program.push_str(" -> Dump -> Print(Stdout)\n");
+        expected.push(map.into_iter().collect::<Vec<_>>());
+    }
+    program.push_str("    Ok()\n}\n");
+    check_both("renamed_tree", &program, |out| {
+        let trees = out.strip_prefix(b"[1,2]\n[10,20]\n2\nTrue\nFalse\n");
+        judge(trees.unwrap(), &expected, 2);
+    });
+}
+
+// Structures the prelude does not have: a list that grows at its end, a
+// tree without balance and a balanced tree whose entries are its leaves.
+#[test]
+fn unknown_structures_follow_from_their_views() {
+    let line = derive(include_str!("synthesis/line.eq")).unwrap();
+    run_both(
+        "line",
+        &format!(
+            r#"{line}
+Stdout => Run {{
+    Line<Int>() -> Push(2) -> Push(3) -> Push(1) -> Push(2) -> Drop(3) -> Push(5) -> Lasts -> Json -> Print(Stdout)
+    Line<Int>() -> Push(2) -> Push(3) -> Push(1) -> Total -> Print(Stdout)
+    Line<Int>() -> Push(2) -> Push(3) -> Seen(3) -> Print(Stdout)
+    Line<Int>() -> Push(2) -> Push(3) -> Seen(4) -> Print(Stdout)
+    Ok()
+}}
+"#
+        ),
+        "[5,2,1]\n9\nTrue\nFalse\n",
+    );
+    let bush = derive(include_str!("synthesis/bush.eq")).unwrap();
+    // Nothing asks for balance, so no size is ever compared.
+    assert!(!bush.contains("Gt("));
+    run_both(
+        "bush",
+        &format!(
+            r#"{bush}
+Dump = String
+
+<K>(Bush<K>) => Dump {{
+    Bush -> (
+        * Bud {{ "." }}
+        * Twig {{ `{{Twig.Lower -> Dump}} {{Twig.Item}} {{Twig.Upper -> Dump}}` }}
+    )
+}}
+
+Stdout => Run {{
+    Bush<Int>() -> Plant(2) -> Plant(1) -> Plant(4) -> Plant(3) -> Plant(4) -> Uproot(2) -> Dump -> Print(Stdout)
+    Ok()
+}}
+"#
+        ),
+        ". 1 . 3 . 4 .\n",
+    );
+}
+
+#[test]
+fn a_rope_is_joined_without_losing_its_balance() {
+    fn visit(tokens: &mut std::str::SplitWhitespace<'_>, items: &mut Vec<usize>) -> i32 {
+        match tokens.next().unwrap() {
+            "." => 0,
+            "tip" => {
+                items.push(tokens.next().unwrap().parse().unwrap());
+                1
+            }
+            tall => {
+                let left = visit(tokens, items);
+                let right = visit(tokens, items);
+                assert!((left - right).abs() <= 1, "unbalanced");
+                assert_eq!(tall.parse(), Ok(left.max(right) + 1), "stale size");
+                left.max(right) + 1
+            }
+        }
+    }
+
+    let mut program = derive(include_str!("synthesis/rope.eq")).unwrap()
+        + r#"
+Dump = String
+
+<T>(Rope<T>) => Dump {
+    Rope -> (
+        * Fork { `{Fork.Tall} {Fork.Left -> Dump} {Fork.Right -> Dump}` }
+        * Nil { "." }
+        * Tip { `tip {Tip.Item}` }
+    )
+}
+
+Grow<T> = T
+
+<T>(Grow<T> * Rope<T>) => Rope<T> {
+    Rope -> Left -> Glued(Grow -> Item -> Tip(Tall(1)) -> Right)
+}
+
+Stdout => Run {
+"#;
+    let row = |range: std::ops::Range<usize>| {
+        let mut out = String::from("Rope<Int>()");
+        for i in range {
+            out.push_str(&format!(" -> Grow({i})"));
+        }
+        out
+    };
+    let splits = [(0, 9), (9, 9), (1, 30), (29, 30), (14, 40)];
+    for (cut, end) in splits {
+        let (a, b) = (row(0..cut), row(cut..end));
+        program.push_str(&format!(
+            "    {a} -> Left -> Glued({b} -> Right) -> Dump -> Print(Stdout)\n"
+        ));
+    }
+    program.push_str(&format!(
+        "    {} -> Items -> Json -> Print(Stdout)\n",
+        row(1..4)
+    ));
+    program.push_str("    Ok()\n}\n");
+    check_both("rope", &program, |out| {
+        let trees = out.strip_suffix(b"[1,2,3]\n").unwrap();
+        let lines = std::str::from_utf8(trees).unwrap().lines();
+        assert_eq!(lines.clone().count(), splits.len());
+        for (line, (_, end)) in lines.zip(splits) {
+            let mut items = Vec::new();
+            visit(&mut line.split_whitespace(), &mut items);
+            assert_eq!(items, (0..end).collect::<Vec<_>>());
+        }
+    });
+}
+
 // Check the actual Wasm result, independently of the synthesis model.
 // A preorder dump includes every empty child and cached height.
 #[test]
 fn generated_maps_preserve_entries_balance_and_cached_heights() {
     use std::collections::BTreeMap;
-
-    fn visit(tokens: &mut std::str::SplitWhitespace<'_>, entries: &mut Vec<(i32, i32)>) -> i32 {
-        let token = tokens.next().unwrap();
-        if token == "." {
-            return 0;
-        }
-        let height = token.parse::<i32>().unwrap();
-        let key = tokens.next().unwrap().parse().unwrap();
-        let value = tokens.next().unwrap().parse().unwrap();
-        let left = visit(tokens, entries);
-        entries.push((key, value));
-        let right = visit(tokens, entries);
-        assert!((left - right).abs() <= 1, "unbalanced at {key}");
-        assert_eq!(height, left.max(right) + 1, "stale height at {key}");
-        height
-    }
 
     let mut program = String::from(
         r#"Dump = String
@@ -752,18 +986,7 @@ Stdout => Run {
         }
     }
     program.push_str("    Ok()\n}\n");
-    let verify = |out: &[u8], expected: &[Vec<(i32, i32)>]| {
-        let mut lines = std::str::from_utf8(out).unwrap().lines();
-        for want in expected {
-            let mut tokens = lines.next().unwrap().split_whitespace();
-            let mut entries = Vec::new();
-            visit(&mut tokens, &mut entries);
-            assert_eq!(&entries, want);
-            assert_eq!(tokens.next(), None);
-        }
-        assert_eq!(lines.next(), None);
-    };
-    check_both("tree_edits", &program, |out| verify(out, &expected));
+    check_both("tree_edits", &program, |out| judge(out, &expected, 1));
 
     // Keep separate compilation units within the self-hosted compiler's
     // arena. Both programs must compile without a reference fallback.
@@ -794,7 +1017,40 @@ Stdout => Run {
         expected.push(entries);
     }
     program.push_str("    Ok()\n}\n");
-    check_both("tree_joins", &program, |out| verify(out, &expected));
+    check_both("tree_joins", &program, |out| judge(out, &expected, 1));
+}
+
+// Read a preorder dump back, checking the balance and every cached size.
+fn visit(
+    tokens: &mut std::str::SplitWhitespace<'_>,
+    entries: &mut Vec<(i32, i32)>,
+    gap: i32,
+) -> i32 {
+    let token = tokens.next().unwrap();
+    if token == "." {
+        return 0;
+    }
+    let height = token.parse::<i32>().unwrap();
+    let key = tokens.next().unwrap().parse().unwrap();
+    let value = tokens.next().unwrap().parse().unwrap();
+    let left = visit(tokens, entries, gap);
+    entries.push((key, value));
+    let right = visit(tokens, entries, gap);
+    assert!((left - right).abs() <= gap, "unbalanced at {key}");
+    assert_eq!(height, left.max(right) + 1, "stale height at {key}");
+    height
+}
+
+fn judge(out: &[u8], expected: &[Vec<(i32, i32)>], gap: i32) {
+    let mut lines = std::str::from_utf8(out).unwrap().lines();
+    for want in expected {
+        let mut tokens = lines.next().unwrap().split_whitespace();
+        let mut entries = Vec::new();
+        visit(&mut tokens, &mut entries, gap);
+        assert_eq!(&entries, want);
+        assert_eq!(tokens.next(), None);
+    }
+    assert_eq!(lines.next(), None);
 }
 
 fn run_both(name: &str, program: &str, expected: &str) {
