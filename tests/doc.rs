@@ -400,7 +400,10 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
     let out = tmpdir("equations");
     doc::render(&api(), &out).unwrap();
     for (name, law) in [
-        ("Ord", "Greater = Int.2 -&gt; Lt(Int.1)"),
+        (
+            "Required",
+            "None() -&gt; Required(String) = String -&gt; Err",
+        ),
         ("Sort", "List -&gt; Sort -&gt; Ties(T) = List -&gt; Ties(T)"),
     ] {
         for page in [
@@ -422,13 +425,12 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             "Map() -&gt; Entries = List()",
             "Set() -&gt; Items = List()",
         ),
-        ("IsHex", "65..70", "65..90"),
+        ("IsHex", "Int -&gt; IsHex", "Int -&gt; IsSign"),
         (
-            "ParsedTrue",
-            "Failure = &quot;expected true&quot;",
-            "expected null",
+            "Contains",
+            "Contains(String.2) = True()",
+            "StartsWith(String.1) = True()",
         ),
-        ("TrimmedTo", "Suffix = (9..10", "Prefix = (9..10"),
         (
             "Filter",
             "List() -&gt; Filter(Filter) = List()",

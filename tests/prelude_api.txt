@@ -358,7 +358,7 @@ Required<T> = T
 Response = (Body * Headers * Status) => Response
 Response = (Chunks * Headers * Status) => Response
 Response = Handle
-Result => Result<Negated, MalformedInt>
+(Result<Digits, MalformedInt>) => Result<Negated, MalformedInt>
 Reverse<T> = Reversed<T>
 Reversed<T> = List<T>
 Right<K, V> = Map<K, V>

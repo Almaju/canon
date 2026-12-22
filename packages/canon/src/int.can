@@ -8,10 +8,11 @@ Int * Pos * String => Result<Digits, MalformedInt>
 
 String => Result<Int, MalformedInt>
 
-(Result<Int, MalformedInt>) => Result<Negated, MalformedInt>
+(Result<Digits, MalformedInt>) => Result<Negated, MalformedInt>
 
 String => Result<Negated, MalformedInt>
 
+Digits -> Ok -> Negated = 0 -> Difference(Digits) -> Ok
 Int -> Digits(Pos * String)
     = String -> ByteAt(Pos) -> (
         * None => Result<Digits, MalformedInt> { Int -> Ok }
@@ -27,7 +28,6 @@ Int -> Digits(Pos * String)
             )
         }
     )
-Int -> Ok -> Negated = 0 -> Difference(Int) -> Ok
 MalformedInt -> Err -> Negated = MalformedInt -> Err
 String -> Int
     = String -> ByteAt(1) -> (
