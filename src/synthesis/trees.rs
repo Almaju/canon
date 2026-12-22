@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 const INPUT: &str = "<K, V>(Key<K> * Left<K, V> * Right<K, V> * Value<V>)";
 const OPEN: &str =
-    "<K, V>(Insert<K, V> * Key<K> * Left<K, V> * Map<K, V> * Right<K, V> * Value<V>)";
+    "<K, V>(Insert<K, V> * Key<K> * Left<K, V> * Right<K, V> * Rooted<K, V> * Value<V>)";
 
 // Every parenthesization of an alternating word of subtrees and entries.
 // Splitting at i consumes entry i exactly once, between its two intervals.
@@ -162,7 +162,7 @@ fn helper(plan: &Plan, name: &str, result: &str, tall_right: bool) -> String {
                 * Node {{
                     Node.{inner} -> Height -> Gt(Node.{outer} -> Height -> Sum({k})) -> (
                         * False {{ {shallow} }}
-                        * True {{ Node.{inner}.Map -> {result}({args}) }}
+                        * True {{ Node.{inner} -> Rooted -> {result}({args}) }}
                     )
                 }}
             )
@@ -205,7 +205,7 @@ pub(super) fn derive(
     let plan = search(gap)?;
     // Both directions pass the same inorder word to the deeper match.
     // Insert carries the second key/value pair without shadowing Node.
-    // Project the middle child to Map explicitly. Otherwise two arguments
+    // Tag the middle child as Rooted. Otherwise two arguments
     // have the same Left (or Right) type when the backend assigns slots.
     let deep = plan.deep.emit(
         &["Left", "Node.Left -> Right", "Node.Right -> Left", "Right"],
@@ -223,7 +223,7 @@ pub(super) fn derive(
                 * True {{ Key -> {right}(Left * Right * Value) }}
             )
         }}\n\n{OPEN} => {output} {{
-            Map -> (
+            Rooted -> (
                 * Empty {{ Key -> Rooted(Left * Insert.Key -> Rooted(Empty() -> Left * Right * Insert.Value) -> Right * Value) }}
                 * Node {{ {deep} }}
             )
