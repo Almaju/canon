@@ -239,23 +239,30 @@ fn every_result_newtype_of_a_state_input_is_pinned() {
     let prelude = Path::new("packages/canon");
     let mut modules = Vec::new();
     let mut aliases: HashMap<PathBuf, HashMap<String, TypeExpr>> = HashMap::new();
-    // Include every emitted arrow under its virtual .can path. This
-    // keeps the same query pins when a module moves to equations.
+    // Include the arrows of a module of equations under its virtual .can
+    // path, except the helpers that synthesis named: nobody wrote those.
     let src = root.join("packages/canon/src");
     let generated: std::collections::BTreeMap<_, _> = canon::loader::bundled_package("canon")
         .unwrap()
         .files
         .iter()
         .filter(|file| file.equations.is_some())
-        .map(|file| (src.join(file.path), file.source))
+        .map(|file| (src.join(file.path), (file.source, file.equations.unwrap())))
         .collect();
     for path in files.iter().chain(generated.keys()) {
         let source = match generated.get(path) {
-            Some(source) => source.to_string(),
+            Some((source, _)) => source.to_string(),
             None => std::fs::read_to_string(path).unwrap(),
         };
         let tokens = Scanner::new(&source).scan_tokens().unwrap();
-        let module = Parser::new(tokens).parse().unwrap();
+        let mut module = Parser::new(tokens).parse().unwrap();
+        if let Some((_, equations)) = generated.get(path) {
+            let written = |ty: &str| equations.contains(&format!("{ty} = "));
+            module.items.retain(|item| match item {
+                Item::Function(f) => constructed(&f.return_ty).is_none_or(written),
+                _ => true,
+            });
+        }
         let path = path.strip_prefix(root).unwrap().to_path_buf();
         let package = path
             .ancestors()
