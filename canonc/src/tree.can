@@ -83,10 +83,9 @@ Inputs * Parameters * Source * Start => ArrowParsed {
             Past -> Cursor -> TypeParsed(Source) -> (
                 * Failure { Failure -> ArrowParsed }
                 * TypeAt {
-                    TypeAt.Cursor -> Consumed(Source * Wanted("{")) -> (
-                        * Failure { Failure -> ArrowParsed }
-                        * Past {
-                            Past -> Cursor -> BodyParsed(Source) -> (
+                    TypeAt.Cursor -> Spelled(Source) -> (
+                        * "{" {
+                            TypeAt.Cursor -> Next(Source) -> Cursor -> BodyParsed(Source) -> (
                                 * BodyAt {
                                     BodyAt.Body
                                         -> Arrow(Inputs * Parameters * TypeAt.Type)
@@ -95,6 +94,13 @@ Inputs * Parameters * Source * Start => ArrowParsed {
                                 }
                                 * Failure { Failure -> ArrowParsed }
                             )
+                        }
+                        * String {
+                            List()
+                                -> Body
+                                -> Arrow(Inputs * Parameters * TypeAt.Type)
+                                -> ArrowAt(TypeAt.Cursor)
+                                -> ArrowParsed
                         }
                     )
                 }
@@ -445,7 +451,12 @@ Cursor * Source => Opens {
         * True {
             Cursor -> TypeParsed(Source) -> (
                 * Failure { False() }
-                * TypeAt { TypeAt.Cursor -> Spelled(Source) -> Eq("(") }
+                * TypeAt {
+                    TypeAt.Cursor -> Spelled(Source) -> (
+                        * "(" + "->" + "." { True() }
+                        * String { False() }
+                    )
+                }
             )
         }
     )

@@ -287,9 +287,15 @@ fn the_laws_of_the_prelude_are_well_typed() {
     for (name, laws) in [
         ("filter", include_str!("../packages/canon/src/filter.can")),
         ("list", include_str!("../packages/canon/src/list.can")),
-        ("map", &prelude(include_str!("../packages/canon/src/map.can"))[..]),
+        (
+            "map",
+            &prelude(include_str!("../packages/canon/src/map.can"))[..],
+        ),
         ("reverse", include_str!("../packages/canon/src/reverse.can")),
-        ("set", &prelude(include_str!("../packages/canon/src/set.can"))[..]),
+        (
+            "set",
+            &prelude(include_str!("../packages/canon/src/set.can"))[..],
+        ),
         ("sort", include_str!("../packages/canon/src/sort.can")),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("laws_of_{name}"));
@@ -315,11 +321,41 @@ fn a_law_is_well_typed() {
     let agenda = include_str!("laws/agenda.can");
     let playlist = include_str!("laws/playlist.can");
     for (case, laws, old, new, reason) in [
-        ("two types", shelf, "Titles -> Length", "Titles", "the same type"),
-        ("no such name", shelf, "Shelf -> Titles -> Length", "Shelf -> Titles -> Lenght", "Lenght"),
-        ("not a value here", shelf, "= Shelf -> Titles -> Length", "= Other -> Titles -> Length", "Other"),
-        ("another entry", playlist, "Append(Added -> Track)", "Append(Added)", "takes `Track<Int>`"),
-        ("too many inputs", agenda, "Agenda -> Slots -> Ascending", "Agenda -> Slots(1) -> Ascending", "Slots"),
+        (
+            "two types",
+            shelf,
+            "Titles -> Length",
+            "Titles",
+            "the same type",
+        ),
+        (
+            "no such name",
+            shelf,
+            "Shelf -> Titles -> Length",
+            "Shelf -> Titles -> Lenght",
+            "Lenght",
+        ),
+        (
+            "not a value here",
+            shelf,
+            "= Shelf -> Titles -> Length",
+            "= Other -> Titles -> Length",
+            "Other",
+        ),
+        (
+            "another entry",
+            playlist,
+            "Append(Added -> Track)",
+            "Append(Added)",
+            "takes `Track<Int>`",
+        ),
+        (
+            "too many inputs",
+            agenda,
+            "Agenda -> Slots -> Ascending",
+            "Agenda -> Slots(1) -> Ascending",
+            "Slots",
+        ),
     ] {
         assert!(laws.contains(old), "{case}");
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_typed");
@@ -330,9 +366,21 @@ fn a_law_is_well_typed() {
         let errors = canon::checker::check_semantics(&loaded);
         let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
         let line = laws.lines().position(|l| l.contains(old)).unwrap() as u32 + 1;
-        assert!(error.message().contains(reason), "{case}: {}", error.message());
-        assert_eq!(error.span().file, canon::loader::file_id_of(&path), "{case}");
-        assert!(error.span().line.abs_diff(line) < 12, "{case}: line {}", error.span().line);
+        assert!(
+            error.message().contains(reason),
+            "{case}: {}",
+            error.message()
+        );
+        assert_eq!(
+            error.span().file,
+            canon::loader::file_id_of(&path),
+            "{case}"
+        );
+        assert!(
+            error.span().line.abs_diff(line) < 12,
+            "{case}: line {}",
+            error.span().line
+        );
     }
 }
 

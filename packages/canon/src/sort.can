@@ -16,7 +16,7 @@ Ties<T> = List<T>
     List -> At(1) -> (
         * None { True() }
         * Some<T> {
-            List -> Skip(1) -> Follows(Earlier(T)) -> (
+            List -> Skip(1) -> Follows(T -> Earlier) -> (
                 * False { False() }
                 * True { List -> Skip(1) -> Ascending }
             )
@@ -43,11 +43,11 @@ Ties<T> = List<T>
     )
 }
 
+<T: Ord>(List<T>) => Sort<T>
+
 <T: Ord>(Tied<T> * List<T>) => Ties<T> {
     List -> Filter((T) => Bool { T -> Le(Tied) -> And(T -> Ge(Tied)) })
 }
-
-<T: Ord>(List<T>) => Sort<T>
 
 List -> Sort -> Ascending = True()
 List -> Sort -> Ties(T) = List -> Ties(T)
