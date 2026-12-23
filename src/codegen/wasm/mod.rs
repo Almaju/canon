@@ -1051,10 +1051,17 @@ pub fn generate_library(
     roots: usize,
     package: &str,
 ) -> Result<(Vec<u8>, Vec<String>), String> {
+    // What the laws of a file ask for stays inside.
+    let found = |f: &FunctionDef| {
+        let inputs = f.params.iter().filter_map(|p| named_type_name(&p.ty));
+        let names = inputs.chain(f.receiver.iter().map(|r| r.name.clone()));
+        let mut names = names.chain([f.name.name.clone()]);
+        names.any(|name| name.starts_with(crate::loader::FOUND))
+    };
     let root_funcs: Vec<FunctionDef> = module.items[roots..]
         .iter()
         .filter_map(|item| match item {
-            Item::Function(f) => Some(f.clone()),
+            Item::Function(f) if !found(f) => Some(f.clone()),
             _ => None,
         })
         .collect();

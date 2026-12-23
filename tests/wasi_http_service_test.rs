@@ -18,8 +18,8 @@ mod common;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{Child, Command};
+use std::time::Duration;
 
 #[test]
 fn wasi_http_service_smoke() {
@@ -35,8 +35,7 @@ fn wasi_http_service_smoke() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     // Two sequential requests on separate connections: the second one
     // guards against per-request state corruption. The 201 pins the
@@ -83,8 +82,7 @@ fn wasi_http_service_response_headers() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     let response = send_request(&addr).unwrap_or_else(|e| {
         let _ = child.kill();
@@ -135,8 +133,7 @@ fn wasi_http_service_method_dispatch() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     for (verb, expected_status, expected_body) in [
         ("GET", "200", "got GET"),
@@ -192,8 +189,7 @@ Request => Response {
     .unwrap();
     common::vendor_from("examples/notes-api", &workdir);
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     let found = send_path(&addr, "/notes/42?x=1").unwrap_or_else(|e| {
         let _ = child.kill();
@@ -241,8 +237,7 @@ fn wasi_http_service_request_body() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     let long = "x".repeat(200_000);
     for body in ["hello world", "", long.as_str(), "again"] {
@@ -292,8 +287,7 @@ fn wasi_http_service_request_header() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     let carried = send_header(&addr, "Authorization: Bearer abc");
     let absent = send_verb(&addr, "GET");
@@ -330,8 +324,7 @@ fn wasi_http_service_streamed_body() {
     )
     .unwrap();
 
-    let addr = common::free_address();
-    let mut child = serve(&src_path, &addr);
+    let (mut child, addr) = serve(&src_path);
 
     let sent = "abc".repeat(100_000);
     let response = send_body(&addr, &sent);
@@ -359,8 +352,7 @@ fn wasi_http_service_streamed_body() {
 #[test]
 fn wasi_http_service_notes_api_example() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/notes-api");
-    let addr = common::free_address();
-    let mut child = serve(&package, &addr);
+    let (mut child, addr) = serve(&package);
     let [root, notes, one, missing] =
         ["/", "/notes", "/notes/1", "/notes/9"].map(|path| send_path(&addr, path));
     let _ = child.kill();
@@ -411,13 +403,12 @@ fn wasi_http_service_imports() {
     )
     .unwrap();
 
-    let addr = common::free_address();
     for reference in [false, true] {
         let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
         if reference {
             command.env("CANON_REFERENCE", "1");
         }
-        let mut child = serve_with(command, &src_path, &addr);
+        let (mut child, addr) = serve_with(command, &src_path);
         let response = send_request(&addr).unwrap_or_else(|e| {
             let _ = child.kill();
             panic!("request failed: {e}");
@@ -432,37 +423,16 @@ fn wasi_http_service_imports() {
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
-/// `canon run --addr` on `target` (a file or a package directory);
-/// returns once the port accepts connections (the first request also
-/// pays component compilation, hence the generous cap).
-fn serve(target: &Path, addr: &str) -> Child {
-    serve_with(Command::new(env!("CARGO_BIN_EXE_canon")), target, addr)
+/// `canon run --addr` on `target` (a file or a package directory), and the
+/// address it listens on.
+fn serve(target: &Path) -> (Child, String) {
+    serve_with(Command::new(env!("CARGO_BIN_EXE_canon")), target)
 }
 
 /// `serve` through `command`, for a caller that sets its environment.
-fn serve_with(mut command: Command, target: &Path, addr: &str) -> Child {
-    let mut child = command
-        .arg("run")
-        .arg(target)
-        .arg("--addr")
-        .arg(addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr`");
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(addr).is_ok() {
-            return child;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let _ = child.kill();
-    let out = child.wait_with_output().expect("server output");
-    panic!(
-        "server never bound {addr}\nstderr:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+fn serve_with(mut command: Command, target: &Path) -> (Child, String) {
+    command.arg("run").arg(target);
+    common::serve(command.args(["--addr", common::ANY_ADDRESS]))
 }
 
 fn send_verb(addr: &str, verb: &str) -> std::io::Result<String> {

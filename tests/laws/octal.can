@@ -1,0 +1,37 @@
+Octal = Int
+
+OctalDigit = Byte
+
+OctalDigits = String
+
+OctalWorth = Int
+
+Shown = String
+
+String => Option<Octal>
+
+Int => Option<OctalDigit>
+
+String => Option<OctalDigits>
+
+OctalDigits => OctalWorth
+
+String => Shown {
+    String -> Octal -> (
+        * None { "no" }
+        * Some<Octal> { Octal -> String }
+    )
+}
+
+Octal(`{OctalDigits}`) = OctalDigits
+    -> OctalWorth
+    -> Some
+OctalDigit -> Ge(48) = True()
+OctalDigit -> Le(55) = True()
+OctalDigits(`{OctalDigits}{OctalDigit}`) = Some(`{OctalDigits}{OctalDigit}`)
+OctalDigits(`{OctalDigit}`) = Some(`{OctalDigit}`)
+OctalWorth(`{OctalDigits}{OctalDigit}`) = OctalDigits
+    -> OctalWorth
+    -> Product(8)
+    -> Sum(OctalDigit -> Difference(48))
+OctalWorth(`{OctalDigit}`) = OctalDigit -> Difference(48)
