@@ -2,6 +2,7 @@ use crate::ast::extract_receiver_from_params;
 use crate::ast::*;
 use crate::error::{CanonError, Result, Span};
 use crate::lexer::{Token, TokenKind};
+use std::collections::HashSet;
 
 /// Recursive-descent expressions and types both bottom out through
 /// `parse_expr` / `parse_type_expr`, so a pathologically nested input
@@ -22,6 +23,14 @@ pub struct Parser {
     errors: Vec<CanonError>,
     /// Current expression/type nesting depth; see `MAX_NEST_DEPTH`.
     nest_depth: u32,
+    /// The functions the source names, by the name the tree gives them
+    /// (`take` is `Take`), each with where it is written.
+    functions: Vec<Ident>,
+    /// Those it declares.
+    declared: HashSet<String>,
+    /// Keep a function's declaration in one piece, as the formatter
+    /// writes it.
+    surface: bool,
 }
 
 impl Parser {
@@ -31,6 +40,44 @@ impl Parser {
             pos: 0,
             errors: Vec::new(),
             nest_depth: 0,
+            functions: Vec::new(),
+            declared: HashSet::new(),
+            surface: false,
+        }
+    }
+
+    /// A parser whose tree keeps the declarations as written.
+    pub fn surface(tokens: Vec<Token>) -> Self {
+        Self {
+            surface: true,
+            ..Self::new(tokens)
+        }
+    }
+
+    /// The functions the parsed source names, then those it declares.
+    pub fn functions(&self) -> (&[Ident], &HashSet<String>) {
+        (&self.functions, &self.declared)
+    }
+
+    /// The name the tree gives what `token` names. A function is written
+    /// in lowercase and builds a type of its own that no source can
+    /// write, so every later pass sees a constructor.
+    fn named(&mut self, token: &Token) -> Ident {
+        let mut chars = token.lexeme.chars();
+        let name = match chars.next() {
+            Some(first) if first.is_lowercase() && token.lexeme != "main" => {
+                let name = first.to_uppercase().chain(chars).collect::<String>();
+                self.functions.push(Ident {
+                    name: name.clone(),
+                    span: token.span,
+                });
+                name
+            }
+            _ => token.lexeme.clone(),
+        };
+        Ident {
+            name,
+            span: token.span,
         }
     }
 
@@ -124,6 +171,9 @@ impl Parser {
             self.skip_newlines();
         }
 
+        if !self.surface {
+            items = self.split_functions(items);
+        }
         let end = self.previous_span();
         let module = Module {
             imports,
@@ -132,6 +182,88 @@ impl Parser {
             wit: None,
         };
         (module, std::mem::take(&mut self.errors))
+    }
+
+    /// `take<T> = Int * List<T> => List<T>` as the type and the
+    /// constructor it stands for: `Take<T> = List<T>` and
+    /// `<T>(Int * List<T>) => Take<T>`. A function of any `T` that no
+    /// equation of the file defines is a trait: the type alone, for each
+    /// type to give its constructor.
+    fn split_functions(&self, items: Vec<Item>) -> Vec<Item> {
+        let defined: HashSet<String> = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Function(f) => f.sides(),
+                Item::TypeDef(_) => None,
+            })
+            .flat_map(|(left, _)| calls(left))
+            .collect();
+        let mut out = Vec::new();
+        for item in items {
+            let func = match item {
+                Item::Function(f) if !f.anonymous && self.declared.contains(&f.name.name) => f,
+                other => {
+                    out.push(other);
+                    continue;
+                }
+            };
+            let any = |ty: &TypeExpr| {
+                let ty = match ty {
+                    TypeExpr::Repeat { ty, .. } => ty,
+                    ty => ty,
+                };
+                ty.simple_name()
+                    .is_some_and(|n| func.generic_params.iter().any(|g| g.name.name == n))
+            };
+            let is_trait = func.body.exprs.is_empty()
+                && !defined.contains(&func.name.name)
+                && func.params.iter().any(|p| match &p.ty {
+                    TypeExpr::Product { fields, .. } => fields.iter().any(any),
+                    ty => any(ty),
+                });
+            let built = constructed_type_expr(&func.return_ty)
+                .cloned()
+                .unwrap_or_else(|| func.return_ty.clone());
+            let text = type_expr_canonical(&built);
+            let carried: Vec<GenericParam> = func
+                .generic_params
+                .iter()
+                .filter(|g| {
+                    text.split(|c: char| !c.is_alphanumeric())
+                        .any(|word| word == g.name.name)
+                })
+                .map(|g| GenericParam {
+                    bound: None,
+                    ..g.clone()
+                })
+                .collect();
+            let own = TypeExpr::Named {
+                name: func.name.name.clone(),
+                generics: carried
+                    .iter()
+                    .map(|g| TypeExpr::Named {
+                        name: g.name.name.clone(),
+                        generics: Vec::new(),
+                        span: g.span,
+                    })
+                    .collect(),
+                span: func.name.span,
+            };
+            out.push(Item::TypeDef(TypeDef {
+                name: func.name.clone(),
+                generic_params: carried,
+                body: built,
+                span: func.span,
+            }));
+            if !is_trait {
+                out.push(Item::Function(FunctionDef {
+                    return_ty: rebuilt(&func.return_ty, &own),
+                    anonymous: true,
+                    ..func
+                }));
+            }
+        }
+        out
     }
 
     pub fn parse(&mut self) -> Result<Module> {
@@ -180,7 +312,7 @@ impl Parser {
                 span: first.span,
             });
         }
-        let first_ident = Ident {
+        let mut first_ident = Ident {
             name: first.lexeme.clone(),
             span: first.span,
         };
@@ -220,6 +352,15 @@ impl Parser {
         };
 
         self.expect(TokenKind::Eq, "expected `=` in top-level definition")?;
+        // `path = (Request) => String`, its input between parentheses,
+        // is a binding.
+        if first.lexeme.starts_with(char::is_lowercase)
+            && !self.check(TokenKind::LParen)
+            && !self.check(TokenKind::Lt)
+        {
+            first_ident = self.named(&first);
+            return self.parse_function(first_ident, pre_eq_generics, start_span);
+        }
 
         if self.check(TokenKind::LParen) || self.check(TokenKind::Lt) {
             let span = first_ident.span;
@@ -239,12 +380,55 @@ impl Parser {
         }
 
         let body = self.parse_type_expr()?;
+        if self.at_decl_arrow() {
+            return Err(CanonError::ParseError {
+                message: format!(
+                    "`{}` is declared by an arrow: a function is written in lowercase",
+                    first_ident.name
+                ),
+                span: first_ident.span,
+            });
+        }
         let end_span = self.previous_span();
         Ok(Item::TypeDef(TypeDef {
             name: first_ident,
             generic_params: pre_eq_generics,
             body,
             span: span_join(start_span, end_span),
+        }))
+    }
+
+    /// `name<T> = Input => Output`, its body in the equations of the file
+    /// or between braces.
+    fn parse_function(
+        &mut self,
+        name: Ident,
+        generic_params: Vec<GenericParam>,
+        start_span: Span,
+    ) -> Result<Item> {
+        let input = self.parse_type_expr()?;
+        if !self.at_decl_arrow() {
+            return Err(CanonError::ParseError {
+                message: "a lowercase name is a function, declared by an arrow \
+                          (`take<T> = Int * List<T> => List<T>`): a type is capitalised"
+                    .to_string(),
+                span: name.span,
+            });
+        }
+        let param = Param {
+            span: input.span(),
+            ty: input,
+        };
+        let Item::Function(func) =
+            self.finish_anonymous_ctor(generic_params, vec![param], start_span)?
+        else {
+            unreachable!("an arrow declares a function");
+        };
+        self.declared.insert(name.name.clone());
+        Ok(Item::Function(FunctionDef {
+            name,
+            anonymous: false,
+            ..func
         }))
     }
 
@@ -490,7 +674,17 @@ impl Parser {
                 };
                 let bound = if self.check(TokenKind::Colon) {
                     self.advance();
-                    Some(self.parse_type_expr()?)
+                    let token = self.peek().clone();
+                    if token.lexeme.starts_with(char::is_lowercase) {
+                        self.advance();
+                        Some(TypeExpr::Named {
+                            name: self.named(&token).name,
+                            generics: Vec::new(),
+                            span: token.span,
+                        })
+                    } else {
+                        Some(self.parse_type_expr()?)
+                    }
                 } else {
                     None
                 };
@@ -845,17 +1039,8 @@ impl Parser {
                     continue;
                 }
                 let name_tok = self.expect(TokenKind::Ident, "expected a type name after `->`")?;
-                if !Self::is_pascal_case_str(&name_tok.lexeme) {
-                    return Err(CanonError::ParseError {
-                        message: format!(
-                            "`->` pipes into a constructor, which is named by its type: \
-                             expected a PascalCase type name, found `{}`",
-                            name_tok.lexeme
-                        ),
-                        span: name_tok.span,
-                    });
-                }
-                let type_args = self.parse_expr_type_args(&name_tok.lexeme)?;
+                let method = self.named(&name_tok);
+                let type_args = self.parse_expr_type_args(&method.name)?;
                 let mut args = vec![expr];
                 let mut end_span = name_tok.span;
                 if self.check(TokenKind::LParen) {
@@ -876,10 +1061,7 @@ impl Parser {
                 let start_span = receiver.span();
                 expr = Expr::MethodCall {
                     receiver: Box::new(receiver),
-                    method: Ident {
-                        name: name_tok.lexeme.clone(),
-                        span: name_tok.span,
-                    },
+                    method,
                     type_args,
                     args,
                     piped: true,
@@ -916,10 +1098,7 @@ impl Parser {
                     let rparen =
                         self.expect(TokenKind::RParen, "expected `)` to close constructor")?;
                     return Ok(Expr::Constructor {
-                        name: Ident {
-                            name: tok.lexeme,
-                            span: tok.span,
-                        },
+                        name: self.named(&tok),
                         type_args,
                         args,
                         span: span_join(tok.span, rparen.span),
@@ -1670,6 +1849,42 @@ impl Parser {
         }
         self.expect(TokenKind::Gt, "expected `>` to close generic argument list")?;
         Ok(type_args)
+    }
+}
+
+/// Every function called inside `expr`, by its name in the tree.
+fn calls(expr: &Expr) -> Vec<String> {
+    match expr {
+        Expr::MethodCall {
+            receiver, method, ..
+        } => {
+            let mut out = calls(receiver);
+            out.push(method.name.clone());
+            out
+        }
+        Expr::Constructor { name, .. } => vec![name.name.clone()],
+        _ => Vec::new(),
+    }
+}
+
+/// `ty` with the type it constructs replaced by `own`, its `Result`,
+/// `Option` or `Future` kept.
+fn rebuilt(ty: &TypeExpr, own: &TypeExpr) -> TypeExpr {
+    match ty {
+        TypeExpr::Named {
+            name,
+            generics,
+            span,
+        } if matches!(name.as_str(), "Result" | "Option" | "Future") && !generics.is_empty() => {
+            let mut generics = generics.clone();
+            generics[0] = rebuilt(&generics[0], own);
+            TypeExpr::Named {
+                name: name.clone(),
+                generics,
+                span: *span,
+            }
+        }
+        _ => own.clone(),
     }
 }
 

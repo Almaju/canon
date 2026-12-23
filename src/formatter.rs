@@ -56,7 +56,7 @@ pub fn format_with_imports(source: &str, imports: &[String]) -> Result<String> {
 fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     let mut scanner = Scanner::new(source);
     let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
+    let mut parser = Parser::surface(tokens);
     let mut module = parser.parse()?;
     if let Some(imports) = imports {
         module.imports = imports;
@@ -66,7 +66,23 @@ fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     // ceremony; the elided form is canonical
     // (spec § Dispatch, "Arm Types").
     crate::ast::strip_contextual_arm_types(&mut module);
-    Ok(emit_module(&module))
+    in_lowercase(emit_module(&module), parser.functions().0)
+}
+
+/// `text` with the functions it names in the lowercase they are written
+/// in: the tree gives them the name of a type.
+fn in_lowercase(mut text: String, functions: &[Ident]) -> Result<String> {
+    if functions.is_empty() {
+        return Ok(text);
+    }
+    for token in Scanner::new(&text).scan_tokens()?.iter().rev() {
+        if functions.iter().any(|f| f.name == token.lexeme) {
+            let first = token.span.start..token.span.start + 1;
+            let lower = text[first.clone()].to_lowercase();
+            text.replace_range(first, &lower);
+        }
+    }
+    Ok(text)
 }
 
 /// Formatting is a compiler phase: a divergence from canonical form is
@@ -864,6 +880,13 @@ fn emit_function(func: &FunctionDef) -> String {
         out.push_str(&input);
         out.push_str(" => ");
         out.push_str(&emit_type_expr(&func.return_ty));
+    } else if !func.anonymous && func.extern_wasm.is_none() && is_function(func) {
+        out.push_str(&func.name.name);
+        out.push_str(&emit_generic_params(&func.generic_params));
+        out.push_str(" = ");
+        out.push_str(&emit_type_expr(&func.params[0].ty));
+        out.push_str(" => ");
+        out.push_str(&emit_type_expr(&func.return_ty));
     } else {
         if !func.anonymous {
             out.push_str(&func.name.name);
@@ -895,6 +918,16 @@ fn emit_function(func: &FunctionDef) -> String {
     }
 
     out
+}
+
+/// Whether `func` is declared as a function, `take<T> = Int * List<T> =>
+/// List<T>`: named after another type than the one it gives.
+fn is_function(func: &FunctionDef) -> bool {
+    func.receiver.is_none()
+        && func.params.len() == 1
+        && crate::ast::is_type_name(&func.name.name)
+        && crate::ast::constructed_type_name(&func.return_ty).as_deref()
+            != Some(func.name.name.as_str())
 }
 
 /// The paren-free input rendering of an anonymous constructor, or `None`
