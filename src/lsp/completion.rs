@@ -417,7 +417,7 @@ fn arrow_items(
                     .find(|(_, ret)| ret != "<unknown>");
                 if let Some((base, ret)) = hit {
                     out.push(CompletionItem {
-                        label: (*pascal).to_string(),
+                        label: ast::lowercased(pascal),
                         detail: format!("{} => {}", base, ret),
                         kind: CompletionKind::Function,
                     });
@@ -436,7 +436,7 @@ fn arrow_items(
             }
             for (pascal, _) in ast::builtin_pipe_aliases() {
                 out.push(CompletionItem {
-                    label: (*pascal).to_string(),
+                    label: ast::lowercased(pascal),
                     detail: "compiler builtin".to_string(),
                     kind: CompletionKind::Function,
                 });

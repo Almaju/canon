@@ -1027,7 +1027,7 @@ Owners => Seeds {
         -> filter(
             (Spelling) => Bool {
                 Spelling -> String -> (
-                    * "Response" + "main" { True() }
+                    * "=" + "Response" + "main" { True() }
                     * String { False() }
                 )
             }
