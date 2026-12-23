@@ -314,8 +314,137 @@ fn a_power_follows_from_the_power_of_a_sum() {
     beside("powers", "1024\n0.015625\n1\n1\n4052555153018976267\n");
 }
 
+// What a server may send, up to three lists deep.
+fn answer(seed: &mut u32, depth: u32) -> String {
+    let text = |seed: &mut u32, all: &[&str]| {
+        let length = random(seed, 6);
+        (0..length)
+            .map(|_| all[random(seed, all.len() as u32) as usize])
+            .collect::<String>()
+    };
+    let safe = ["a", "é", "1", "-", "$", "*", " "];
+    match random(seed, if depth < 3 { 8 } else { 6 }) {
+        0 => "*-1\r\n".into(),
+        1 => "$-1\r\n".into(),
+        2 => format!("+{}\r\n", text(seed, &safe)),
+        3 => format!("-{}\r\n", text(seed, &safe)),
+        4 => format!(":{}\r\n", random(seed, 4000) as i32 - 2000),
+        5 => {
+            let held = text(seed, &["a", "é", "\r", "\n", "$", "+", "0"]);
+            format!("${}\r\n{held}\r\n", held.len())
+        }
+        _ => {
+            let count = random(seed, 4);
+            let held = (0..count).map(|_| answer(seed, depth + 1));
+            format!("*{count}\r\n{}", held.collect::<String>())
+        }
+    }
+}
+
+// Where the answer that starts a text ends: an independent reader. Err says
+// whether it only lacks its end.
+fn answered(text: &[u8]) -> Result<usize, bool> {
+    let end = text.iter().position(|b| [b'\r', b'\n'].contains(b));
+    let line = end.map_or(text, |end| &text[..end]);
+    let (kind, held) = line.split_first().ok_or(text.is_empty())?;
+    let held = std::str::from_utf8(held).unwrap();
+    let counts = b"$*".contains(kind);
+    let digits = held.strip_prefix('-').unwrap_or(held);
+    let negative = digits.len() < held.len();
+    let begins = match kind {
+        b'+' | b'-' => true,
+        b'$' | b'*' if negative => "1".starts_with(digits),
+        b'$' | b'*' | b':' => {
+            digits.bytes().all(|b| b.is_ascii_digit())
+                && !(digits.starts_with('0') && (negative || digits.len() > 1))
+        }
+        _ => false,
+    };
+    let Some(end) = end.filter(|_| begins) else {
+        return Err(begins);
+    };
+    let number = held.parse::<i64>();
+    if !b"+-".contains(kind) && number.is_err() {
+        return Err(false);
+    }
+    // Compared as far as it goes.
+    let ends = |at: usize| match (text.get(at), text.get(at + 1)) {
+        (Some(b'\r'), Some(b'\n')) => Ok(at + 2),
+        (Some(b'\r'), None) | (None, _) => Err(true),
+        _ => Err(false),
+    };
+    let mut at = ends(end)?;
+    let count = number.unwrap_or(-1);
+    if !counts || count < 0 {
+        return Ok(at);
+    }
+    if *kind == b'$' {
+        return ends(at.saturating_add(count as usize).min(text.len()));
+    }
+    for _ in 0..count {
+        at += answered(&text[at..])?;
+    }
+    Ok(at)
+}
+
+// The reader found from how an answer is written, on answers whole, cut
+// short, changed and followed by more.
+#[test]
+fn a_reader_follows_from_a_text_that_says_its_own_length() {
+    let mut seed = 11;
+    let mut all: Vec<String> = [
+        "",
+        "$3\r\nabcd\r\n",
+        "$03\r\nabc\r\n",
+        ":99999999999999999999\r\n",
+        "$18446744073709551617\r\na\r\n",
+        "$9223372036854775807\r\n",
+        ":-0\r\n",
+        "+a\nb\r\n",
+        "$-2\r\n",
+    ]
+    .map(str::to_string)
+    .into();
+    for _ in 0..150 {
+        let text = answer(&mut seed, 0);
+        let near = |seed: &mut u32| {
+            let mut at = random(seed, text.len() as u32 + 1) as usize;
+            while !text.is_char_boundary(at) {
+                at -= 1;
+            }
+            at
+        };
+        let (cut, at) = (near(&mut seed), near(&mut seed));
+        let other = ["\r", "\n", "1", "-", "$", "a"][random(&mut seed, 6) as usize];
+        let after = text[at..].chars().next().map_or(at, |c| at + c.len_utf8());
+        all.push(text[..cut].to_string());
+        all.push(format!("{}{other}{}", &text[..at], &text[after..]));
+        all.push(format!("{text}{other}"));
+        all.push(text);
+    }
+    let expected = all.iter().map(|text| match answered(text.as_bytes()) {
+        Ok(end) if end == text.len() => text.clone(),
+        Err(true) => "unfinished".into(),
+        _ => "broken".into(),
+    });
+    let quoted = |text: String| {
+        let text = text.replace('\r', "\\r").replace('\n', "\\n");
+        format!("\"{text}\"")
+    };
+    let expected = json(expected.map(quoted)) + "\n";
+    let given = all
+        .iter()
+        .map(|text| format!("={text}"))
+        .collect::<Vec<_>>();
+    beside_given("wire", &given, &expected);
+}
+
 // The program `tests/laws/<name>/`, by both generators.
 fn beside(name: &str, said: &str) {
+    beside_given(name, &[], said);
+}
+
+fn beside_given(name: &str, given: &[String], said: &str) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/laws")
         .join(name);
@@ -327,7 +456,8 @@ fn beside(name: &str, said: &str) {
     );
     for reference in [false, true] {
         let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(&main).env_remove("CANON_REFERENCE");
+        run.arg("run").arg(&main).args(given);
+        run.env_remove("CANON_REFERENCE");
         if reference {
             run.env("CANON_REFERENCE", "1");
         }
@@ -380,6 +510,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let shade = include_str!("laws/package/shade.can");
     let version = include_str!("laws/package/version.can");
     let growth = include_str!("laws/powers/growth.can");
+    let wire = include_str!("laws/wire/answer.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
         let (declared, laws) = text.trim().rsplit_once("\n\n").unwrap();
@@ -446,6 +577,16 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("a gap", shade.replace("Product(16)", "Product(15)"), "Hex.1 counts 15 times"),
         ("no text", shade.replace("Le(271)", "Le(272)"), "no text is read as 272"),
         ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
+        // A text that says its own length.
+        ("no length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob}\r\n`"), "nothing says where the text of Blob ends"),
+        ("a late length", with(wire, "Blob -> Frame", r"Blob -> Frame = `{Blob}${Blob -> Length}\r\n`"), "nothing says where the text of Blob ends"),
+        ("a length run on", with(wire, "Blob -> Frame", "Blob -> Frame = `${Blob -> Length}{Blob}`"), "may be written alike"),
+        ("one start", wire.replace("$-1", "$3"), "may be written alike"),
+        ("no end of line", wire.replace(r"+{Status}\r\n", "+{Status}"), "may be written alike"),
+        ("backwards", with(wire, "List.1 -> Joined", "List.1 -> Joined(List.2) -> Frames = List.2 -> Frames -> Joined(List.1 -> Frames)"), "in turn"),
+        ("only its length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob -> Length}\r\n`"), "does not say what Blob holds"),
+        ("another beginning", wire.replace("Int -> Lt(", "Int -> Le("), "the beginning of a Frame"),
+        ("no other answer", with(wire, "Frame -> Answer", ""), "no law speaks of any other Frame"),
         // A text written block by block.
         ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
         ("two blocks", with(pairs, "PairsWritten(`{Byte.1}", "PairsWritten(`{Byte}{String}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}{String -> PairsWritten}`"), "two laws speak of `{Byte}`"),

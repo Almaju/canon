@@ -83,6 +83,34 @@ Version -> String -> Version = Some(Version)
 It accepts what some `Version` writes and nothing else, so `01.2.3` is
 `None()`. A writer that gives two values the same text is refused.
 
+A union is written by cases, and read back in the same way. A text may
+give the length of what follows, then hold any bytes, or that many
+values one after the other. This is how a Redis server answers:
+
+```
+Blob -> Frame = `${Blob -> Length}\r\n{Blob}\r\n`
+Status -> Frame = `+{Status}\r\n`
+Answers -> Frame = `*{Answers -> Length}\r\n{Answers -> Frames}`
+List(Answer) -> Frames = Answer -> Frame
+List.1 -> Joined(List.2) -> Frames = List.1 -> Frames -> Joined(List.2 -> Frames)
+Answer -> Frame -> Answer = Ok(Answer)
+Frame -> Answer = Err(Broken())
+```
+
+What comes from the network may stop too early, which is no mistake. One
+more law tells the beginning of a `Frame` from a wrong one:
+
+```
+Answer -> Frame -> Substring(From(1) * Int -> To) -> Frame -> Answer
+    = Int -> Lt(Answer -> Frame -> Length) -> (
+        * False => Result<Answer, Unread> { Answer -> Ok }
+        * True => Result<Answer, Unread> { Unfinished() -> Err }
+    )
+```
+
+Where a text ends has to be known without what follows it: a line needs
+a type without line ends, and a text of any bytes needs its length.
+
 The other way round, a number is written from how it is read, digit by
 digit:
 

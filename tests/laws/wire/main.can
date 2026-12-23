@@ -1,0 +1,32 @@
+Shown = String
+
+(Result<Answer, Unread>) => Shown {
+    Result -> (
+        * Err<Unread> { Unread -> Shown }
+        * Ok<Answer> { Answer -> Frame -> Shown }
+    )
+}
+
+Unread => Shown {
+    Unread -> (
+        * Broken { "broken" }
+        * Unfinished { "unfinished" }
+    )
+}
+
+Environment * Stdout => Run {
+    Environment
+        -> Args
+        -> List(
+            (String) => Shown {
+                String
+                    -> Substring(From(2) * String -> Length -> To)
+                    -> Frame
+                    -> Answer
+                    -> Shown
+            }
+        )
+        -> Json
+        -> Print(Stdout)
+    Ok()
+}
