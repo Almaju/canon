@@ -1,0 +1,18 @@
+Mark = Blank
+  + O
+  + X
+
+O = Unit
+
+O => Shown {
+    Shown("o")
+}
+
+Shown = String
+
+Stdout => Run {
+    O()
+        -> Shown
+        -> print(Stdout)
+    Ok()
+}

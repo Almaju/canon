@@ -4606,6 +4606,16 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 || (is_piped_construction && construction_takes_args)
                 || has_alias_method;
             check_repeated_inputs(&recv_ty, &method.name, args, symbols, *span, errors);
+            if let Some((case, union)) = case_of(receiver, &method.name, symbols) {
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "`{case}()` is a `{union}`, and `{0}` takes the `{case}` an arm \
+                         binds: dispatch on the `{union}`, and write `{case} -> {0}` in the arm",
+                        method.name
+                    ),
+                    span: *span,
+                });
+            }
             if !(known || (recv_ty == "<unknown>" && receiver_reported)) {
                 errors.push(CanonError::CheckError {
                     message: if recv_ty == "<unknown>" {
@@ -5303,6 +5313,31 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             check_expr(inner, scope, symbols, errors);
         }
     }
+}
+
+/// A bare case and its union (`O()`, with `O = Unit`), when the constructor
+/// `name` takes the case alone.
+fn case_of<'a>(
+    value: &'a Expr,
+    name: &str,
+    symbols: &'a SymbolTable,
+) -> Option<(&'a String, &'a String)> {
+    let Expr::Constructor {
+        name: case, args, ..
+    } = value
+    else {
+        return None;
+    };
+    let member = |of: &str| {
+        symbols
+            .member_arities
+            .contains_key(&(of.into(), name.into()))
+    };
+    if !args.is_empty() || symbols.resolve_alias(&case.name) != "Unit" || !member(&case.name) {
+        return None;
+    }
+    let union = symbols.variant_of.get(&case.name)?;
+    (!member(union)).then_some((&case.name, union))
 }
 
 /// Whether `value` is a union's, and `name` another union that can't

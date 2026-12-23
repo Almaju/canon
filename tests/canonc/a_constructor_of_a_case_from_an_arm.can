@@ -1,0 +1,26 @@
+Mark = Blank
+  + O
+  + X
+
+O = Unit
+
+O => Shown {
+    Shown("o")
+}
+
+Shown = String
+
+shows = Mark => Shown {
+    Mark -> (
+        * Blank { Shown("blank") }
+        * O { O -> Shown }
+        * X { Shown("x") }
+    )
+}
+
+Stdout => Run {
+    O()
+        -> shows
+        -> print(Stdout)
+    Ok()
+}
