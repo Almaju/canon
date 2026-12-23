@@ -7,7 +7,7 @@ use crate::ast::{
     Module, Param, TypeExpr,
 };
 use crate::formatter::{emit_item, emit_type_expr};
-use crate::lexer::Scanner;
+use crate::lexer::{Scanner, TokenKind};
 use crate::parser::Parser;
 use crate::synthesis;
 use std::cell::RefCell;
@@ -620,8 +620,24 @@ pub fn expand(
         crate::ast::rename_item(item, &names);
         out.push(emit_item(item).trim().into());
     }
-    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    let text = canonical(&out)?;
     Ok(Some(text))
+}
+
+/// `items` in canonical form. The tree they come from names a builtin
+/// as it does a type (`Length`), which the formatter would write as a
+/// construction.
+fn canonical(items: &[String]) -> Result<String, String> {
+    let mut text = items.join("\n\n");
+    let tokens = Scanner::new(&text).scan_tokens();
+    for pair in tokens.map_err(|e| e.to_string())?.windows(2) {
+        let name = &pair[1].lexeme;
+        if pair[0].kind == TokenKind::Arrow && crate::ast::is_builtin_pipe_vocabulary(name) {
+            let start = pair[1].span.start;
+            text.replace_range(start..start + name.len(), &crate::ast::lowercased(name));
+        }
+    }
+    crate::formatter::format(&text).map_err(|e| e.to_string())
 }
 
 // The file with the bodies its laws ask for, or the names that they take
@@ -745,7 +761,7 @@ fn bodies(
     if std::env::var_os("CANON_LAWS").is_some() {
         eprintln!("{}\n", out.join("\n\n"));
     }
-    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    let text = canonical(&out)?;
     Ok(Ok(Some(text)))
 }
 

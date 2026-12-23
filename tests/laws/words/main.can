@@ -70,6 +70,12 @@ Stdout => Run {
     Verdict("grade a") -> print(Stdout)
     Verdict("grade b") -> print(Stdout)
     Verdict("grade") -> print(Stdout)
+    Word("abc") -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Word> => Unit {
+            Word -> Sized -> print(Stdout)
+        }
+    )
     True()
         -> Again((Unit) => Result<Word, Wanted> { Wanted("bob") -> Err })
         -> Shown
