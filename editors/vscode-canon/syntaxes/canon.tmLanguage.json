@@ -81,12 +81,8 @@
       ]
     },
     "function-def": {
-      "match": "^\\s*(?:([A-Z][A-Za-z0-9_]*)\\s*\\.\\s*)?([a-z_][A-Za-z0-9_]*)\\s*(=)\\s*(?=\\()",
-      "captures": {
-        "1": { "name": "entity.name.type.canon" },
-        "2": { "name": "entity.name.function.canon" },
-        "3": { "name": "keyword.operator.assignment.canon" }
-      }
+      "name": "entity.name.function.canon",
+      "match": "^[a-z_][A-Za-z0-9_]*(?=\\s*[=<*])|(?<=[A-Z]: )[a-z_][A-Za-z0-9_]*|(?<=\\* )[a-z_][A-Za-z0-9_]*(?=.*<-)"
     },
     "type-def": {
       "match": "^\\s*([A-Z][A-Za-z0-9_]*)\\s*(=)",
@@ -104,8 +100,8 @@
       "name": "entity.name.function.method.canon"
     },
     "function-call": {
-      "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
-      "name": "entity.name.function.call.canon"
+      "name": "entity.name.function.call.canon",
+      "match": "(?<=-> )[a-z_][A-Za-z0-9_]*|\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()"
     },
     "types": {
       "name": "entity.name.type.canon",
