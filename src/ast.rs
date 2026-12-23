@@ -1030,6 +1030,22 @@ pub fn lowercased(name: &str) -> String {
     first.chain(chars).collect()
 }
 
+/// `message` naming each function as the source writes it: `sort`, not
+/// the type `Sort` its declaration stands for.
+pub fn in_lowercase(message: &str, functions: &HashSet<&str>) -> String {
+    let mut out = String::new();
+    for part in message.split_inclusive(|c: char| !c.is_alphanumeric()) {
+        let name = part.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let applied = out.ends_with("-> ") || (out.ends_with('`') && part.ends_with('`'));
+        if applied && functions.contains(name) {
+            out.push_str(&lowercased(part));
+        } else {
+            out.push_str(part);
+        }
+    }
+    out
+}
+
 /// Whether `name` is the PascalCase pipe spelling of a compiler builtin
 /// (`Sum`, `Print`, `Joined`, …). Builtins are receiver-oriented machine
 /// operations, not constructions — they have no prefix call form, so

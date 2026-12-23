@@ -241,15 +241,6 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     errors
 }
 
-/// `message` naming each function as the source writes it: `sort`, not
-/// the type `Sort` its declaration stands for.
-fn in_lowercase(message: &str, functions: &HashSet<&str>) -> String {
-    functions.iter().fold(message.to_string(), |text, name| {
-        let written = crate::ast::lowercased(name);
-        text.replace(&format!("`{name}`"), &format!("`{written}`"))
-    })
-}
-
 /// A function written as a type (`-> Sort`), or a type as a function
 /// (`-> percent`).
 fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) -> Vec<CanonError> {
@@ -349,7 +340,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     functions.extend(declared.map(|name| name.split('<').next().unwrap_or(name)));
     let mut errors: Vec<CanonError> = errors
         .into_iter()
-        .map(|e| e.reworded(|message| in_lowercase(message, &functions)))
+        .map(|e| e.reworded(|message| crate::ast::in_lowercase(message, &functions)))
         .collect();
     errors.extend(case_errors(loaded, &functions));
     errors

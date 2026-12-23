@@ -1422,7 +1422,9 @@ fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
     // The internal notation capitalises a function.
     let mut program = program.replace(": Ord", ": ord");
     let prelude = [
- "Add", "Contains", "Filter", "Ge", "Gt", "Insert", "Le", "Maximum", "Minimum", "Ne", "Not", "Ord", "Remove"];
+        "Add", "Contains", "Filter", "Ge", "Gt", "Insert", "Le", "Maximum", "Minimum", "Ne", "Not",
+        "Ord", "Remove",
+    ];
     for name in canon::ast::builtin_pipe_vocabulary().chain(prelude) {
         let declared = |line: &str| {
             line.strip_prefix(name)

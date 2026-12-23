@@ -509,6 +509,10 @@ pub fn expand_in(
     outside: &dyn Fn(&str) -> Option<Known>,
 ) -> crate::error::Result<Option<String>> {
     expand(source, outside).map_err(|message| {
+        let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
+        let _ = parser.parse();
+        let functions = parser.functions().0.iter().map(|f| &f.name[..]).collect();
+        let message = crate::ast::in_lowercase(&message, &functions);
         let subject = message.split(": ").next().unwrap_or_default();
         let subject = subject
             .strip_prefix("no constructor follows from ")
