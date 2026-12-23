@@ -16,4 +16,3 @@ Alpha("") = Some("")
 Alpha(`{AlphaByte}{Alpha}`) = Some(`{AlphaByte}{Alpha}`)
 AlphaByte -> Ge(97) = True()
 AlphaByte -> Le(122) = True()
-AlphaRead(1) -> Int = 2

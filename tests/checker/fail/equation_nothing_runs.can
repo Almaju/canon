@@ -1,0 +1,12 @@
+Shout = String
+
+String => Shout {
+    `{String}!`
+}
+
+Stdout => Run {
+    Shout("hi") -> Print(Stdout)
+    Ok()
+}
+
+Shout("hi") = "hi?"

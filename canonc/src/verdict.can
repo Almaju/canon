@@ -950,7 +950,12 @@ Items => Owners {
             List() -> Owners
             * (Item * Owners) => Owners {
                 Item -> (
-                    * Arrow { Owners -> Append(Arrow -> Moniker -> Spelling) }
+                    * Arrow {
+                        Arrow.Type.Named -> Eq("=") -> (
+                            * False { Owners -> Append(Arrow -> Moniker -> Spelling) }
+                            * True { Owners }
+                        )
+                    }
                     * Import { Owners }
                     * Signature { Owners }
                     * Typedef { Owners -> Append(Spelling(`{Typedef.Type.Named -> Stem}`)) }

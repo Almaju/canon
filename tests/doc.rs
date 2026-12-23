@@ -361,17 +361,7 @@ fn the_reference_explains_with_code() {
         "a test's plumbing shows in its example"
     );
 
-    let map = fs::read_to_string(prelude_out.join("type/Map.html")).expect("Map page");
-    assert!(
-        map.contains("=&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; {\n    <a href=\"../type/Empty.html\">Empty</a>()\n}"),
-        "a constructor's body is missing:\n{map}"
-    );
-
     let module = fs::read_to_string(prelude_out.join("module/map.html")).expect("map module");
-    assert!(
-        module.contains("=&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; {\n    <a href=\"../type/Empty.html\">Empty</a>()\n}"),
-        "a module page does not show its declarations' bodies"
-    );
     assert!(
         !module.contains("<li><a href=\"../type/Empty.html\">Empty</a></li>"),
         "a tag is listed on its own instead of on its union's line"
@@ -393,10 +383,19 @@ fn the_reference_explains_with_code() {
         segments.contains("id=\"SegmentsKeepOrder\""),
         "an example has no anchor"
     );
+    assert!(
+        segments.contains("<a href=\"../type/Segments.html\">Segments</a> {\n"),
+        "a constructor's body is missing:\n{segments}"
+    );
+    let module = fs::read_to_string(out.join("module/segments.html")).expect("segments module");
+    assert!(
+        module.contains("<a href=\"../type/Segments.html\">Segments</a> {\n"),
+        "a module page does not show its declarations' bodies:\n{module}"
+    );
 }
 
 #[test]
-fn the_prelude_shows_the_laws_beside_their_implementation() {
+fn a_page_shows_the_laws_as_written() {
     let out = tmpdir("equations");
     doc::render(&api(), &out).unwrap();
     for (name, law) in [
@@ -441,6 +440,6 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
         assert!(html.contains(law), "{page}");
         assert!(!html.contains(unrelated), "{page}");
     }
-    let helper = fs::read_to_string(out.join("type/Placed.html")).unwrap();
-    assert!(!helper.contains("<h2>Laws</h2>"));
+    // What the compiler finds from them is no part of the API.
+    assert!(!out.join("type/AuthorityShape1Rest2.html").exists());
 }
