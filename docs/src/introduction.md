@@ -47,34 +47,33 @@ Stdout => Run {
 }
 ```
 
-This one mirrors a list. Its constructor has no body: the last three
-lines say what a mirrored list is, for every list, and the compiler finds
-the rest.
+This one mirrors a list. `mirrored` is a function, from a list to a list,
+and it has no body: the last three lines say what a mirrored list is, for
+every list, and the compiler finds the rest.
 
 ```canon,run
-Mirrored<T> = List<T>
-
-<T>(List<T>) => Mirrored<T>
+mirrored<T> = List<T> => List<T>
 
 Stdout => Run {
     List(1 * 2 * 3)
-        -> Mirrored
+        -> mirrored
         -> Json
         -> print(Stdout)
     Ok()
 }
 
-List() -> Mirrored = List()
-List(T) -> Mirrored = List(T)
-List.1 -> joined(List.2) -> Mirrored = List.2 -> Mirrored -> joined(List.1 -> Mirrored)
+List() -> mirrored = List()
+List(T) -> mirrored = List(T)
+List.1 -> joined(List.2) -> mirrored = List.2 -> mirrored -> joined(List.1 -> mirrored)
 ```
 
 The whole standard library is written this way. [Laws](./reference/laws.md)
 says what the compiler can find, and what it only takes your word for.
 
 Five commitments explain nearly every design decision — one way to do
-everything, types and functions told apart by their names, say what and not how, having a value
-is having the capability, and the artifact is a standard. [The
+everything, types and functions told apart by their names, say what and
+not how, having a value is having the capability, and the artifact is a
+standard. [The
 Philosophy](./philosophy.md) takes each in turn.
 
 Seventeen steps of the [Tour](./tour/hello.md) teach the rest, each one

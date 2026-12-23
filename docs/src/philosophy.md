@@ -72,8 +72,8 @@ which is Canon's entire encapsulation story.
 
 An algorithm is a choice too. Ask ten programmers to sort a list and you
 get ten loops, each one to be read, trusted and maintained. What they
-agree on is what a sorted list *is*. So a Canon constructor may leave its
-body out and state its **laws**:
+agree on is what a sorted list *is*. So a constructor or a function may
+leave its body out and state its **laws**:
 
 ```canon
 Percent = Int
@@ -94,8 +94,8 @@ test of the bounds to get wrong.
 - **A test is the same equation about one value.** The laws say what
   holds for all, and a few examples check that the laws mean what you
   think.
-- **The standard library is the proof of use.** None of its constructors
-  has a body: `sort` says that the result ascends and that ties keep
+- **The standard library is the proof of use.** Nothing in it has a
+  body: `sort` says that the result ascends and that ties keep
   their order, `Map` says what each operation does to its list of
   entries, and neither mentions a midpoint or a rotation.
 

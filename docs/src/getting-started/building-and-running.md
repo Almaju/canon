@@ -65,7 +65,7 @@ it rewrites sources into canonical form (spacing, call shape, every
 sort-order rule) and reports whatever it couldn't fix. There is no
 separate formatter command.
 
-A constructor without a body is checked too: `canon check` finds the body
+A constructor or a function without a body is checked too: `canon check` finds the body
 its [laws](../reference/laws.md) ask for, or reports the law that is
 missing or that it cannot use.
 
@@ -94,9 +94,9 @@ canon doc packages              # every package under a directory, as one site
 
 Renders the package's API reference as a static site: a page per type
 with its definition, the constructors that produce it, and — the list
-worth having — every constructor that *accepts* it. Canon has no
-methods, so "what can I do with a `Map`?" is answered by the
-constructors whose first input is a `Map`, and that is a question only
+worth having — every constructor and function that *accepts* it. Canon
+has no methods, so "what can I do with a `Map`?" is answered by those
+whose first input is a `Map`, and that is a question only
 the compiler can answer completely:
 
 ```text
@@ -105,7 +105,7 @@ Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
 
-The [laws](../reference/laws.md) of a constructor without a body appear
+The [laws](../reference/laws.md) of what has no body appear
 as written, on type and module pages.
 
 There is nothing to configure and no prose to write. Canon has no

@@ -13,8 +13,8 @@ by every later 1.x toolchain and behaves the same. That covers:
   every accepted program.
 - **The canonical form.** A canonical file stays canonical: a later
   formatter does not rewrite it.
-- **The prelude.** Every name the `canon` package declares, and every
-  constructor's inputs and result. New names may be added; none are
+- **The prelude.** Every name the `canon` package declares, and the inputs
+  and result of every constructor and function. New names may be added; none are
   removed or changed.
 - **The entry shapes and their worlds.** `Unit => Run`,
   `Request => Response` and the web triple, and the WIT world each

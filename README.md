@@ -48,8 +48,8 @@ Functions are defined over compositions of types — there is no privileged rece
 
 ### Say what, not how
 
-A constructor may leave its body out and state its **laws**, equations in
-which a type name stands for any value of that type. The compiler finds a
+A constructor or a function may leave its body out and state its **laws**,
+equations in which a type name stands for any value of that type. The compiler finds a
 body that obeys them, or refuses the file:
 
 ```canon
@@ -71,9 +71,9 @@ Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`
 
 One law says how a `Version` is written, the other that reading it back
 gives the same version. Nobody wrote the parser, and `Version("01.2.3")` is
-`None()`. No constructor of the standard library has a body: about half are
+`None()`. Nothing in the standard library has a body: about half of it is
 found from laws like these, such as sorting, balanced maps and the JSON
-reader, and the others are definitions written as equations. The
+reader, and the rest are definitions written as equations. The
 [Laws page](docs/src/reference/laws.md) lists what the compiler can find,
 what it proves and what it trusts.
 
@@ -167,7 +167,7 @@ A first program:
 ```sh
 cat > hello.can <<'EOF'
 Stdout => Run {
-    "hello" -> Print(Stdout)
+    "hello" -> print(Stdout)
     Ok()
 }
 EOF

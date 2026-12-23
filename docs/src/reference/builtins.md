@@ -55,7 +55,7 @@ provides; the other four are one dispatch each in the stdlib
 (`ne`, `le`, `gt`, `ge`), as are `and`, `or`, `not` on `Bool`. `eq` on
 an `Option`, a `Result` or a `List` is stdlib Canon too: it compares
 what they hold (`Some(1) -> eq(Some(1))` is `True()`). A product or a
-union a program compares without a `T^2 => Eq` of its own gets one
+union a program compares without an `eq = T^2 => Bool` of its own gets one
 from the compiler, comparing it part by part.
 
 ```canon

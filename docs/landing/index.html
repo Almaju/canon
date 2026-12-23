@@ -619,7 +619,7 @@ Stdout =&gt; Run {
       <div class="cell">
         <span class="glyph">=</span>
         <h3>Tests are the documentation</h3>
-        <p>A test is an equation about one value, <code>Uppercased("Hello, World") = "HELLO, WORLD"</code>. <code>canon test</code> checks it and <code>canon doc</code> shows it on the page of every type it names. A reviewer reads what the code does, checked.</p>
+        <p>A test is an equation about one value, <code>uppercased("Hello, World") = "HELLO, WORLD"</code>. <code>canon test</code> checks it and <code>canon doc</code> shows it on the page of every type it names. A reviewer reads what the code does, checked.</p>
       </div>
       <div class="cell">
         <span class="glyph">&#10003;</span>
@@ -645,7 +645,7 @@ Stdout =&gt; Run {
     <span class="kicker">Laws</span>
     <h2>Say what, not how.</h2>
     <p class="lede">
-      A constructor may leave its body out and state its laws: equations
+      A constructor or a function may leave its body out and state its laws: equations
       where a type name stands for any value of that type. The compiler
       finds a body that obeys them, or refuses the file.
     </p>
@@ -660,7 +660,7 @@ Stdout =&gt; Run {
           that way.
         </p>
         <p>
-          No constructor of the standard library has a body: its sorting,
+          Nothing in the standard library has a body: its sorting,
           its balanced maps and its JSON reader are stated the same way.
           <a href="doc/#laws">What the compiler finds, and what it takes your word for&thinsp;&rarr;</a>
         </p>

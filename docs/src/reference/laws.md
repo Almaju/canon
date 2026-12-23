@@ -1,6 +1,7 @@
 # Laws
 
-A constructor without a body is defined by the equations of its file.
+A constructor or a function without a body is defined by the equations of
+its file.
 A type name in an equation stands for any value of that type, and
 `List.1`, `List.2` for two of them. The compiler finds a body that
 obeys the equations, or refuses the file. The standard library is
@@ -122,20 +123,20 @@ A union is written by cases, and read back in the same way. A text may
 give the length of what follows, then hold any bytes, or that many
 values one after the other. This is how a Redis server answers:
 
-```
+```text
 Blob -> Frame = `${Blob -> length}\r\n{Blob}\r\n`
 Status -> Frame = `+{Status}\r\n`
 Answers -> Frame = `*{Answers -> length}\r\n{Answers -> Frames}`
 List(Answer) -> Frames = Answer -> Frame
 List.1 -> joined(List.2) -> Frames = List.1 -> Frames -> joined(List.2 -> Frames)
-Answer -> Frame -> Answer = Ok(Answer)
-Frame -> Answer = Err(Broken())
+Answer -> Frame -> Answer = Answer -> Ok
+Frame -> Answer = Broken() -> Err
 ```
 
 What comes from the network may stop too early, which is no mistake. One
 more law tells the beginning of a `Frame` from a wrong one:
 
-```
+```text
 Answer -> Frame -> substring(From(1) * Int -> To) -> Frame -> Answer
     = Int -> lt(Answer -> Frame -> length) -> (
         * False => Result<Answer, Unread> { Answer -> Ok }
@@ -260,7 +261,7 @@ String.1 -> joined(String.2) -> startsWith(String.1) = True()
 
 ## The greatest value that obeys
 
-A constructor may return the greatest `Int` for which something holds,
+A constructor or a function may return the greatest `Int` for which something holds,
 or the least. Here is the whole square root of an `Area`:
 
 ```canon
@@ -374,7 +375,7 @@ their end. A long list needs neither a deep stack nor a copy per piece.
 ## When the file is refused
 
 A law that is missing, that contradicts another or that no solver reads
-is an error of `canon check`, at the constructor it leaves undefined.
+is an error of `canon check`, at the declaration it leaves undefined.
 There is no default body.
 
 | What the laws say | The error |
@@ -387,11 +388,12 @@ There is no default body.
 | a kind of law not on this page | `no solver reads these laws` or `cannot use …` |
 
 The last row is a limit of the compiler, and says nothing of the law.
-Write the constructor as a definition, or give it a body.
+State it as a definition, or give it a body.
 
 ## What is found and what is written
 
-The prelude has 207 constructors of its own and none has a body. The
+The prelude has 207 constructors and functions of its own, and none has
+a body. The
 bodies of 100 are found from laws of the kinds above. The other 107 are
 definitions. Some have nothing to find, such as `ne` as the opposite of
 `eq` or a call to the host. Others are as short as any law we know for

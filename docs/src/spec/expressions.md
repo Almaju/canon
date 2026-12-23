@@ -36,7 +36,7 @@ always the type.
 
 ## Canonical Call Form
 
-A call applies one PascalCase name to an input product. The three
+A call applies one name to an input product. The three
 spellings -- `Name(a * b)`, `a.Name(b)`, and `a -> Name(b)` -- denote the
 *same* call. The receiver is not privileged: it is one component of the
 input product like any other, and which component it is follows from its
@@ -118,7 +118,7 @@ The full rule, case by case:
   a product type's fields (`Node`'s `Key` and `Value`) or a
   constructor's input components (`Int * Width => Padded`, called as
   `5 -> Padded(Width(4))`). Where order genuinely *is* the meaning, the
-  input is a repetition (`Int^2 => Gt`), which binds positionally and is
+  input is a repetition (`gt = Int^2 => Bool`), which binds positionally and is
   exempt. So reshuffling accepted operands never changes meaning. Only an
   all-computed input list (where every operand carries its type
   syntactically) is sorted for determinism before the first pipes.

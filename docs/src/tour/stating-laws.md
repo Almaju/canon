@@ -1,8 +1,9 @@
 # Laws Instead of Bodies
 
-`Mirrored` below has a constructor without a body. The equations at the
-end of the file say what a mirrored list is, and the compiler finds a
-program that obeys them.
+`mirrored` below is a [function](./messages.md) without a body. The
+equations at the end of the file say what a mirrored list is, and the
+compiler finds a program that obeys them. A constructor may leave its
+body out in the same way.
 
 A type name in an equation stands for **any value** of that type, and
 `List.1`, `List.2` for two of them. An equation like that is a **law**.
@@ -14,21 +15,19 @@ wrote a loop, an index or a recursion.
 `<T>` says that the elements may be of any type.
 
 ```canon,run
-Mirrored<T> = List<T>
-
-<T>(List<T>) => Mirrored<T>
+mirrored<T> = List<T> => List<T>
 
 Stdout => Run {
     List(1 * 2 * 3)
-        -> Mirrored
+        -> mirrored
         -> Json
         -> print(Stdout)
     Ok()
 }
 
-List() -> Mirrored = List()
-List(T) -> Mirrored = List(T)
-List.1 -> joined(List.2) -> Mirrored = List.2 -> Mirrored -> joined(List.1 -> Mirrored)
+List() -> mirrored = List()
+List(T) -> mirrored = List(T)
+List.1 -> joined(List.2) -> mirrored = List.2 -> mirrored -> joined(List.1 -> mirrored)
 ```
 
 Exchange `List.1` and `List.2` on the right of the last law and the

@@ -111,7 +111,7 @@ just ci          # fmt --check + clippy + test
 
 ### Laws
 
-The standard library has no body to edit: a constructor of
+The standard library has no body to edit: everything in
 `packages/canon/src/` is stated by [laws](reference/laws.md), and
 `cargo build` runs the solver (`src/laws.rs`, `src/synthesis/`) over
 them. `cargo run -- doc packages/canon` shows the laws of each type. The
