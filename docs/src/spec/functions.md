@@ -5,8 +5,7 @@
 Every callable is a **constructor**, named after the type it produces.
 The declaration arrow is `=>`; writing `->` at a declaration site is a
 parse error (`->` is the value-level pipe -- see
-[Expressions](./expressions.md)). The anonymous form needs no name of
-its own, because the return type *is* the name:
+[Expressions](./expressions.md)). The return type *is* the name:
 
 ```text
 Components => ReturnType {
@@ -14,9 +13,8 @@ Components => ReturnType {
 }
 ```
 
-The components form a **product**: the input is a product type, written
-with the same `*` used everywhere else. There are no commas, no
-parameter names, no defaults:
+The input is a **product** type, written with the same `*` used
+everywhere else. There are no commas, no parameter names, no defaults:
 
 ```canon
 Greeting = String
@@ -26,17 +24,16 @@ Line = String
 Name = String
 
 Greeting * Name => Line {
-    Greeting -> Joined(Name)
+    Greeting -> joined(Name)
 }
 ```
 
+The body may be left to the compiler ([Laws](#laws)).
+
 The anonymous arrow is the **only** bodied declaration form in
-canonical Canon. A named declaration whose name is just the constructed
-type spells the name twice, so `canon check --fix` rewrites it to the
-anonymous arrow (`Url = (String) => Result<Url, InvalidUrl>` becomes
-`String => Result<Url, InvalidUrl>`); a named declaration whose name is
-anything else is a checker error. The checker enforces the
-boundary from both sides:
+canonical Canon. `canon check --fix` rewrites a named declaration whose
+name is just the constructed type (`Url = (String) => Result<Url,
+InvalidUrl>`). The checker holds two rules:
 
 - A bodied declaration's name must be the **type it constructs**
   (modulo `Result`/`Option`/`Future` peeling and newtype chains).
@@ -69,7 +66,6 @@ everywhere except [binding files](./compilation.md).
 - `Unit` is the name of "no input": a nullary constructor is
   `Unit => X`, and call sites write `X()` -- the `Unit` is
   auto-supplied.
-- There are no local variables.
 
 ## Commutative Calling
 
@@ -87,8 +83,8 @@ more inputs, group the remaining components as a product.
 ```canon,run
 Stdout => Run {
     "canon"
-        -> Substring(From(2) * To(4))
-        -> Print(Stdout)
+        -> substring(From(2) * To(4))
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -101,17 +97,17 @@ A command is reached only through its message: the value pipes into the
 message, and what rides in the parentheses builds it.
 
 ```text
-Map<String, String>() -> Insert(Key("a") * Value("1")) -> Remove("a")
+Map<String, String>() -> insert(Key("a") * Value("1")) -> remove("a")
 todos -> Clear
-Node.Rest -> Insert(Insert)
+Node.Rest -> insert(Insert)
 ```
 
-`map -> Insert(…)` applies `Map * Insert => Map` to `map`; the
+`map -> insert(…)` applies `Map * Insert => Map` to `map`; the
 expression's type is the command's return type (`Map`, or
 `Result<Map, E>` for a fallible command, unwrapped by `?` as usual). A
 value that already is the message passes through, which is the shape a
 recursive body takes. Constructing the receiver's type around the
-message (`map -> Map(Insert(…))`) is an error: one spelling.
+message (`map -> Map(insert(…))`) is an error: one spelling.
 
 ### The Binding Rule
 
@@ -153,7 +149,7 @@ Numbers = List<Int>
 Tripled = List<Int>
 
 Numbers => Tripled {
-    Numbers -> List((Int) => Int { Int -> Product(3) })
+    Numbers -> List((Int) => Int { Int -> product(3) })
 }
 ```
 
@@ -179,12 +175,12 @@ Threshold = Int
 
 <T>(Keep<T> * List<T>) => List<T> {
     List
-        -> Folded(
+        -> folded(
             List()
             * (List<T> * T) => List<T> {
                 T -> Keep -> (
                     * False { List }
-                    * True { List -> Append(T) }
+                    * True { List -> append(T) }
                 )
             }
         )
@@ -192,9 +188,9 @@ Threshold = Int
 
 Threshold * Stdout => Shown {
     List(1 * 5 * 3 * 8)
-        -> Keep((Int) => Bool { Int -> Gt(Threshold) })
-        -> Length
-        -> Print(Stdout)
+        -> Keep((Int) => Bool { Int -> gt(Threshold) })
+        -> length
+        -> print(Stdout)
 }
 
 Stdout => Run {
@@ -214,18 +210,13 @@ function value exists at run time.
 
 ## Operations Have No Names
 
-There is no trait system and no shape declaration: a body-less
+There is no trait system and no shape declaration: a **named** body-less
 signature is a function type, whose values are lambdas, and never a
 type family to implement. One name shared across many
 receivers is spelled as a **result newtype plus a family of anonymous
 arrows** — `Length = Int` is declared by `Map`, `Set`, `String`, and
 `List` alike, each contributing its own `… => Length` arrow, and the
 structural merge makes them one type.
-
-The literal boundary needs no exception either: a JSON hole converts
-through the `Encoded = Json` family, an HTML hole through
-`Escaped = Html`, and a format-string hole through `String` itself.
-Interpolation is construction all the way down.
 
 ## The Entry Point
 
@@ -242,8 +233,8 @@ nothing else (`Unit => Run` when it reaches no host interface):
 Environment * Stdout => Run {
     Environment
         -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -278,28 +269,39 @@ Rules the compiler enforces:
   `Response`.
 - Mixed worlds in one module: compile error; a component exports
   exactly one world.
-- Zero matches: the module is a library, usable by reference from
-  other modules, not runnable; built, a component exporting its
-  constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
+- Zero matches: the module is a library; built, a component exporting
+  its constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
 - The entry is lifted **async** at the Component Model boundary and
   blocks where it waits, so suspending calls anywhere beneath it yield
   without trapping ([Effects and the Async Model](./effects-and-async.md)).
 
 ## Equations
 
-An **equation** compares same-typed values (`1 -> Sum(2) = 3`).
-Equations end a file, sorted. [`canon test`](../tour/testing.md) checks
-them and `canon doc` displays them.
+An **equation** compares two values of one type (`1 -> sum(2) = 3`).
+Equations end a file, sorted. One without a type name is a test:
+[`canon test`](../tour/testing.md) runs those of a file that has no
+entry, and `canon doc` displays them.
 
 ## Laws
 
-A constructor without a body is defined by its file's equations, where a
-type name is any value of that type. The compiler checks their types and
-finds the body, or refuses ([Laws](../reference/laws.md)).
+An equation with a type name in it is a **law**: the name stands for any
+value of that type, and `List.1`, `List.2` for two of them. An anonymous
+arrow without a body is a constructor defined by its file's laws:
 
+```canon
+Percent = Int
+
+Int => Option<Percent>
+
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
 ```
-Percent -> Le(100) = True()
-```
+
+The compiler checks the laws' types, then finds a body that obeys them.
+The body is ordinary Canon, checked and compiled like a written one. When
+no body follows, when several results would obey, or when the solver
+cannot read a law, the file is refused. A law may name any type its file
+can. [Laws](../reference/laws.md) lists the kinds the solver reads.
 
 ## Declaration Order
 

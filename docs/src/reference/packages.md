@@ -86,8 +86,8 @@ Stdout => Run {
         -> Base64
         -> Compiled?
         -> Ran(List("rule" * "src/main.py")) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Ran> => Unit { Ran.Output.Stdout -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Ran> => Unit { Ran.Output.Stdout -> print(Stdout) }
     )
     Ok()
 }

@@ -70,14 +70,14 @@ is a `\xNN` escape outside `00`-`7F` (a `String` is always valid UTF-8,
 so a lone non-ASCII byte can't be spelled as a single escape).
 There are no raw string literals.
 
-A `String` is a byte sequence interpreted as UTF-8. Indexing (`ByteAt`) yields
+A `String` is a byte sequence interpreted as UTF-8. Indexing (`byteAt`) yields
 bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
 constructors, not language built-ins.
 
-Strings carry the same comparison surface as `Int` -- `Eq`, `Ne`, `Lt`,
-`Le`, `Gt`, `Ge` -- one spelling for comparison regardless of type.
+Strings carry the same comparison surface as `Int` -- `eq`, `ne`, `lt`,
+`le`, `gt`, `ge` -- one spelling for comparison regardless of type.
 Order is byte-wise lexicographic, shorter-first on a shared prefix
-(`"app" -> Lt("apple")` is `True`): the same order the compiler
+(`"app" -> lt("apple")` is `True`): the same order the compiler
 enforces on declarations, now available to programs.
 
 ## No Comments

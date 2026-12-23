@@ -42,9 +42,9 @@ Three kinds of files live under `docs/src/`:
 3. Add a `{Model.Page -> NavItem(Slug("<your-page>") * Label("…"))}` line
    to `Model => Side` — or, for a spec chapter, to `Page => SpecLinks`
    plus an arm in `Page => SpecGroup` so the group opens on it.
-4. A tour step needs three more: an arm in `Page => Section` marking it
-   `"tour"`, a `RailDot` in `Page => Rail`, and a `Page => Pager` arm
-   with the `Next`/`Prev` of its new neighbours updated. Everything else
+4. A tour step needs two more: an arm in `Page => Section` marking it
+   `"tour"`, and a `Page => Pager` arm with the `Next`/`Prev` of its new
+   neighbours updated. Everything else
    is reference material and has no reading order.
 5. Add it to `results.can` so search can find it.
 
@@ -57,10 +57,9 @@ snippet that stops compiling reports the error in the page.
 ### Adding a Tour Step
 
 A step under `docs/src/tour/` is the same `.md` page with one extra
-rule: it holds **exactly one** Canon code block, and that block is the
-step's program. The view lifts it out of the prose (`Excerpt` of the
-`markdown` package) into the editor on the right, so the reader runs the
-program the page is about. Fence it ` ```canon,run ` for a step the
+rule: its **first** Canon code block is the step's program. The view
+lifts it out of the prose (`Excerpt` of the `markdown` package) into the
+editor on the right, so the reader runs the program the page is about. Fence it ` ```canon,run ` for a step the
 browser can run, or ` ```canon ` for one that needs a real host — that
 variant loses its run button and says so. The step needs an arm in
 `Page => Chapter` naming its file, one in `Page => Section`, and an
@@ -109,6 +108,20 @@ locally:
 ```sh
 just ci          # fmt --check + clippy + test
 ```
+
+### Laws
+
+The standard library has no body to edit: a constructor of
+`packages/canon/src/` is stated by [laws](reference/laws.md), and
+`cargo build` runs the solver (`src/laws.rs`, `src/synthesis/`) over
+them. `cargo run -- doc packages/canon` shows the bodies it found. The
+solver's own tests are `tests/laws.rs`, over the programs in
+`tests/laws/`, and `tests/prelude_equations.rs`, which compares the
+prelude with independent programs.
+
+A Canon block of these pages that quotes `packages/` must quote it word
+for word, and every other one must compile: `tests/docs_snippets.rs`
+checks both.
 
 Examples under `examples/` are documentation, not tests; `just examples`
 is an optional smoke check that the whole pipeline still runs end to end.

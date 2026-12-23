@@ -543,8 +543,9 @@
     <p class="sub">
       Canon is a programming language for the code machines write and people
       review. One spelling, one order, one layout, enforced by the compiler,
-      so a diff only ever shows meaning. No comments: types and tests say
-      what the code does, and the documentation is generated from them.
+      so a diff only ever shows meaning. No comments: types, laws and tests
+      say what the code does, and the compiler finds the algorithms the
+      laws leave out.
     </p>
 
     <div class="cta-row">
@@ -618,7 +619,7 @@ Stdout =&gt; Run {
       <div class="cell">
         <span class="glyph">=</span>
         <h3>Tests are the documentation</h3>
-        <p>A test is an equation, <code>Uppercased("Hello, World") = "HELLO, WORLD"</code>. <code>canon test</code> checks it and <code>canon doc</code> shows it on the page of every type it names. A reviewer reads what the code does, proven.</p>
+        <p>A test is an equation about one value, <code>Uppercased("Hello, World") = "HELLO, WORLD"</code>. <code>canon test</code> checks it and <code>canon doc</code> shows it on the page of every type it names. A reviewer reads what the code does, checked.</p>
       </div>
       <div class="cell">
         <span class="glyph">&#10003;</span>
@@ -634,6 +635,63 @@ Stdout =&gt; Run {
         <span class="glyph">a&rarr;z</span>
         <h3>Alphabetical, enforced</h3>
         <p>Fields, variants, declarations, dispatch arms and imports sort. Where an order would be a matter of taste, the compiler picks it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="laws">
+  <div class="wrap section-inner">
+    <span class="kicker">Laws</span>
+    <h2>Say what, not how.</h2>
+    <p class="lede">
+      A constructor may leave its body out and state its laws: equations
+      where a type name stands for any value of that type. The compiler
+      finds a body that obeys them, or refuses the file.
+    </p>
+
+    <div class="split">
+      <div class="copytext">
+        <h3>A parser nobody wrote</h3>
+        <p>
+          One law says how a <code>Size</code> is written. The other says that
+          reading it back gives the same size. The parser follows, and
+          <code>0800x600</code> is not a size, because no size is written
+          that way.
+        </p>
+        <p>
+          No constructor of the standard library has a body: its sorting,
+          its balanced maps and its JSON reader are stated the same way.
+          <a href="doc/#laws">What the compiler finds, and what it takes your word for&thinsp;&rarr;</a>
+        </p>
+        <div class="term"><span class="p">$</span> canon run size.can<br><span class="out">800</span></div>
+      </div>
+
+      <div class="window">
+        <div class="window-bar">
+          <span class="b"></span><span class="b"></span><span class="b"></span>
+          <span class="name">size.can</span>
+        </div>
+        <pre><code>Height = Int
+
+Size = Height * Width
+
+Width = Int
+
+String =&gt; Option&lt;Size&gt;
+
+Size =&gt; String
+
+Stdout =&gt; Run {
+    Size("800x600") -&gt; (
+        * None =&gt; Unit { "not a size" -&gt; Print(Stdout) }
+        * Some&lt;Size&gt; =&gt; Unit { Size.Width -&gt; Print(Stdout) }
+    )
+    Ok()
+}
+
+Size -&gt; String -&gt; Size = Size -&gt; Some
+Size -&gt; String = `{Size.Width}x{Size.Height}`</code></pre>
       </div>
     </div>
   </div>

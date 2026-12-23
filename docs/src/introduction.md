@@ -5,7 +5,9 @@ to **WebAssembly**. It has no `if`, no loops, no local variables, no
 hand-written imports, and no comments — and it is not missing any of them. What is
 left is a language where **types do everything**: they name your values,
 route your logic, guard your effects, and even decide what kind of
-program you are writing.
+program you are writing. And where the types leave a question open,
+**laws** answer it: you say what a result must be, and the compiler finds
+the algorithm or refuses the file.
 
 A complete HTTP service:
 
@@ -34,23 +36,48 @@ a **run** button. Press it.
 ```canon,run
 Stdout => Run {
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     True() -> (
-        * False => Unit { "no" -> Print(Stdout) }
-        * True => Unit { "yes" -> Print(Stdout) }
+        * False => Unit { "no" -> print(Stdout) }
+        * True => Unit { "yes" -> print(Stdout) }
     )
     Ok()
 }
 ```
 
-Four commitments explain nearly every design decision — one way to do
-everything, types as the only names, having a value is having the
-capability, and the artifact is a standard. [The
+This one mirrors a list. Its constructor has no body: the last three
+lines say what a mirrored list is, for every list, and the compiler finds
+the rest.
+
+```canon,run
+Mirrored<T> = List<T>
+
+<T>(List<T>) => Mirrored<T>
+
+Stdout => Run {
+    List(1 * 2 * 3)
+        -> Mirrored
+        -> Json
+        -> print(Stdout)
+    Ok()
+}
+
+List() -> Mirrored = List()
+List(T) -> Mirrored = List(T)
+List.1 -> joined(List.2) -> Mirrored = List.2 -> Mirrored -> joined(List.1 -> Mirrored)
+```
+
+The whole standard library is written this way. [Laws](./reference/laws.md)
+says what the compiler can find, and what it only takes your word for.
+
+Five commitments explain nearly every design decision — one way to do
+everything, types as the only names, say what and not how, having a value
+is having the capability, and the artifact is a standard. [The
 Philosophy](./philosophy.md) takes each in turn.
 
-Sixteen steps of the [Tour](./tour/hello.md) teach the rest, each one
+Seventeen steps of the [Tour](./tour/hello.md) teach the rest, each one
 running in this tab.
 
 ## Status

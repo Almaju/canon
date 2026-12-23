@@ -72,7 +72,7 @@ type. A constructor is named after the type it constructs and its
 inputs after their types. Where that name is taken, by a type of the
 interface or by another member of a constructor family, the constructor
 is named after its inputs too. One that may block (it reaches a
-binding, `Print`, `Parallel` or `Race`) is an `async func`:
+binding, `print`, `parallel` or `race`) is an `async func`:
 
 ```text
 Styled = String

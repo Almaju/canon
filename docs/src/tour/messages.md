@@ -24,24 +24,24 @@ receiver's type, so chaining is free:
 ```canon,run
 Stdout => Run {
     Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
-        -> Remove("b")
+        -> insert(Key("b") * Value("2"))
+        -> insert(Key("a") * Value("1"))
+        -> remove("b")
         -> Keys
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
 
-The message names what the command does, and it is data: a `Remove` can
+The message names what the command does, and it is data: a `remove` can
 be built, stored in a list, and applied later, which is what makes a web
 app's update a fold over its messages
 ([Worlds](./worlds.md)). A message with no payload is a `Unit` newtype
 (`Clear = Unit`, applied as `-> Clear`), and a message is never a *part*
 of the value it applies to — `Key` is a part of `Map`, so `Map * Key =>
 Map` is rejected: the name must be the operation's own. The message's
-type arguments come from what rides in the parentheses (`Remove("b")`
+type arguments come from what rides in the parentheses (`remove("b")`
 is a `Remove<String>`), never from the value it is applied to.
 
 Operations that produce something *new* keep naming it by its type, as

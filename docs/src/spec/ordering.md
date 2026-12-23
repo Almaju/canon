@@ -20,8 +20,8 @@ writing the same program produce the same bytes.
 
 One deliberate non-rule: **call operands are never reordered**. The
 piped value is the first operand and literal arguments keep their
-written order — operand position is meaning (`0 -> Difference(5)` is
-not `5 -> Difference(0)`, and repeated components `T^N` bind
+written order — operand position is meaning (`0 -> difference(5)` is
+not `5 -> difference(0)`, and repeated components `T^N` bind
 positionally), and where position carries meaning, order is not
 discretionary, so the alphabetical rule does not apply. Where position
 would otherwise *silently* carry meaning — untagged values competing
@@ -53,11 +53,6 @@ message (``` `x` should come before `y` ```) will tell you.
   must follow the scrutinee union's variant order. Since variant order
   is alphabetical, these coincide; the arm rule is still "match the
   union", not "sort your arms".
-- **Project configuration** has no ordering rules because there is
-  none to order: the manifest left the language ([Modules and
-  Packages](./modules.md#no-manifest)), and the trees that replaced it
-  (`wit/`, `bindgen/`, `src/`) are directories — the filesystem keeps
-  them sorted.
 
 ## Auto-Fixing
 

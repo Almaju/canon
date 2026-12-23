@@ -79,7 +79,7 @@ declaration site is a parse error:
 
 ```
 (From * String * To) => String { ... }         # declare
-string -> Substring(From(1) * To(4))           # execute
+string -> substring(From(1) * To(4))           # execute
 ```
 
 ## What Replaces Each Kind of Function
@@ -95,15 +95,15 @@ string -> Substring(From(1) * To(4))           # execute
   declared, non-primitive type that is not a part of the value it
   applies to. A command is reached only by piping the value into its
   message, so chaining is free --
-  `Map<String, String>() -> Insert(Key("a") * Value("1")) -> Remove("a")` -- and the
+  `Map<String, String>() -> insert(Key("a") * Value("1")) -> remove("a")` -- and the
   message is data that can be stored and applied later.
 - **Effects produce evidence**: a write returns `Written = Path`; a
   function accepting `(Written)` requires proof the write happened
   ([Effects](./effects-and-async.md)).
 - **Shared vocabulary** is a merged result newtype with a family:
   every container declares `Length = Int` and contributes its arrow.
-  Arithmetic and comparison are the pipe vocabulary (`Sum`, `Product`,
-  `Eq`, `Lt`, ...).
+  Arithmetic and comparison are the pipe vocabulary (`sum`, `product`,
+  `eq`, `lt`, ...).
 - **Entry points** are world shapes selected by signature
   ([Functions § The Entry Point](./functions.md#the-entry-point)); a
   literal `main` name is an error.
@@ -115,7 +115,7 @@ string -> Substring(From(1) * To(4))           # execute
 
 ## Name Resolution
 
-Type names recur across files (`Value`, `Key`, `Length`), so:
+Type names recur across files (`Value`, `Key`, `length`), so:
 
 1. **Structurally identical declarations are one type** -- `Length =
    Int` in both `map.can` and `set.can` merges; the co-declared arrows

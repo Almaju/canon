@@ -25,14 +25,14 @@ Whisper = String
 
 Whisper => Loud {
     Whisper
-        -> Uppercased
+        -> uppercased
         -> Loud
 }
 
 Stdout => Run {
     Whisper("keep it down")
         -> Loud
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

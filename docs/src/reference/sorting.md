@@ -22,8 +22,8 @@ Stdout => Run {
         * Id("C") -> Ticket(Priority(2))
     )
         -> sort
-        -> Folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
-        -> Print(Stdout)
+        -> folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -56,16 +56,15 @@ on maps and sets.
 For floats the numeric values come first, with the two signed zeros tied.
 All NaNs form a single group after positive infinity. Sorting preserves
 their relative order. Map lookup and set insertion treat NaNs as one key. Set
-membership and removal still use IEEE `Eq`, so a NaN fails those checks
+membership and removal still use IEEE `eq`, so a NaN fails those checks
 even when a NaN is present.
 
 ## The laws
 
-`sort.can` gives [laws](./laws.md) and no body:
+`sort.can` gives `sort<T: ord> = List<T> => List<T>` two [laws](./laws.md) and
+no body:
 
-```
-sort<T: ord> = List<T> => List<T>
-
+```canon
 List -> sort -> Ascending = True()
 List -> sort -> Ties(T) = List -> Ties(T)
 ```

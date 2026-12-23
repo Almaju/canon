@@ -14,14 +14,14 @@ and nothing to configure, because the executor is the host's async ABI,
 not a library.
 
 Concurrency is two combinators on the values themselves:
-`first -> Parallel(second)` awaits both, `first -> Race(second)` takes
+`first -> parallel(second)` awaits both, `first -> race(second)` takes
 the winner and cancels the loser. Cancellation needs no primitive.
 
 ```canon
 Client * Stdout => Run {
     Url("https://example.com")?
         -> Fetched(Client)?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

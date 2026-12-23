@@ -56,7 +56,7 @@ names** — and removes every other kind:
 - **No function names.** Every callable is a constructor, named after
   the type it produces. An operation that gives a value back changed —
   a command — is named by the **message** it takes: inserting into a
-  `Map` is `map -> Insert(Key("k") * Value("v"))`, with `Insert = Key *
+  `Map` is `map -> insert(Key("k") * Value("v"))`, with `Insert = Key *
   Value` a type of its own. The naming treadmill — `fromX`, `toX`,
   `parseX`, `tryX` — disappears because there is nothing left to name,
   and a message is data: it can be logged, stored, and replayed.
@@ -69,6 +69,44 @@ Turning a value into a `T` is spelled by constructing a `T` —
 declares its own validating constructor, invalid values of it cannot
 exist: callers are forced through the validation by the type system,
 which is Canon's entire encapsulation story.
+
+## Say What, Not How
+
+An algorithm is a choice too. Ask ten programmers to sort a list and you
+get ten loops, each one to be read, trusted and maintained. What they
+agree on is what a sorted list *is*. So a Canon constructor may leave its
+body out and state its **laws**:
+
+```canon
+Percent = Int
+
+Int => Option<Percent>
+
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
+```
+
+A type name in an equation stands for any value of that type. The
+compiler finds a body that obeys the equations, or refuses the file. The
+reviewer reads two lines that say what a percentage is, and there is no
+test of the bounds to get wrong.
+
+- **A law is Canon.** It uses the types, the pipes and the equations the
+  rest of the language does. There is no proof language beside it.
+- **A test is the same equation about one value.** The laws say what
+  holds for all, and a few examples check that the laws mean what you
+  think.
+- **The standard library is the proof of use.** None of its constructors
+  has a body: `sort` says that the result ascends and that ties keep
+  their order, `Map` says what each operation does to its list of
+  entries, and neither mentions a midpoint or a rotation.
+
+This has limits, and they are part of the design. About half of the
+standard library's laws leave the compiler something to find. The others
+are definitions, which say the answer outright because no shorter law is
+known. A law the compiler cannot solve is an error, never a guess. And a
+body found is only as right as its law: [Laws](./reference/laws.md) says
+what is proved, what is tested and what is trusted.
 
 ## Branching Is Dispatch
 
@@ -121,7 +159,7 @@ interface is asynchronous returns a `Future<T>`, and wherever a
 await and propagates suspension up the call graph. You write
 straight-line pipes; there is no function coloring, no executor to
 pick, and no keyword to forget. Concurrency is two combinators over the
-futures you already have — `Parallel` fans out, `Race` returns the
+futures you already have — `parallel` fans out, `race` returns the
 winner and cancels the loser.
 
 ## The Structure Is the Declaration
@@ -150,9 +188,9 @@ Canon has none:
 
 A few choices look wrong until the principle behind them is visible:
 
-- **Indexing is 1-based**, everywhere: `At(1)` is the first element,
-  `ByteAt(1)` the first byte, `.1` the first positional field — one
-  origin for every kind of access, and `Substring(a * b)` is inclusive
+- **Indexing is 1-based**, everywhere: `at(1)` is the first element,
+  `byteAt(1)` the first byte, `.1` the first positional field — one
+  origin for every kind of access, and `substring(a * b)` is inclusive
   on both ends. There is no second convention to reconcile.
 - **"Alphabetical" is byte-wise**, case-sensitively — the one ordering
   that needs no locale, no configuration, and no judgment.
@@ -168,6 +206,7 @@ A few choices look wrong until the principle behind them is visible:
 | `let`, local variables | the `->` pipe and newtypes |
 | parameter names | input products of distinct types |
 | function names | constructors and messages |
+| algorithms, where a law settles the answer | laws |
 | comments | types and names the compiler checks |
 | `import` / `use` | references resolved by file naming |
 | package manifest, lockfile | directory structure (`src/`, `wit/`, `<name>@<version>`) |

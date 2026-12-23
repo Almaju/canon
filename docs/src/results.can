@@ -1,7 +1,7 @@
 BuildingAndRunning * Installation <- getting-started
 Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Ordering * Overview * Types * TypesOnly <- spec
-Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
+Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
 
 Hit = Html
 
@@ -108,6 +108,26 @@ Query => Hits {
     }{
         Query
             -> Hit(
+                Slug("testing")
+                * Label("Tour: Tests Are Equations")
+                * Testing()
+                    -> String
+                    -> Text
+            )
+            -> String
+    }{
+        Query
+            -> Hit(
+                Slug("stating-laws")
+                * Label("Tour: Laws Instead of Bodies")
+                * StatingLaws()
+                    -> String
+                    -> Text
+            )
+            -> String
+    }{
+        Query
+            -> Hit(
                 Slug("dispatch")
                 * Label("Tour: Branching Is Dispatch")
                 * Dispatch()
@@ -175,16 +195,6 @@ Query => Hits {
                 Slug("async")
                 * Label("Tour: Async Without a Keyword")
                 * Async()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("testing")
-                * Label("Tour: Tests Are Equations")
-                * Testing()
                     -> String
                     -> Text
             )

@@ -65,6 +65,10 @@ it rewrites sources into canonical form (spacing, call shape, every
 sort-order rule) and reports whatever it couldn't fix. There is no
 separate formatter command.
 
+A constructor without a body is checked too: `canon check` finds the body
+its [laws](../reference/laws.md) ask for, or reports the law that is
+missing or that it cannot use.
+
 A package's `*_test.can` files are checked too, though no reference
 reaches them from the entry: `canon test` holds them to canonical form,
 so `--fix` is what produces it. A test file is a valid target on its own
@@ -96,7 +100,7 @@ constructors whose first input is a `Map`, and that is a question only
 the compiler can answer completely:
 
 ```text
-Map -> Insert(Key * Value)
+Map -> insert(Key * Value)
 Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
@@ -112,7 +116,7 @@ package's tests are its examples: every test in a `*_test.can` under
 name (`SegmentsKeepOrder` reads as "Segments keep order"), so a test
 suite written as sentences is a worked reference for free. A test
 reads as an equation: its `-> TestResult` is dropped and an
-`-> Eq(expected)` shows as `= expected`. The index lists each type
+`-> eq(expected)` shows as `= expected`. The index lists each type
 with its definition and the sentences its own tests assert, and a
 type's constructors and a module's declarations show their bodies,
 since the code is the only explanation there is. The
