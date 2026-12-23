@@ -2182,6 +2182,12 @@ impl<'m> WasmGen<'m> {
                     return Ty::F64;
                 }
                 ("Bool", Ty::I32) => return Ty::I32,
+                ("List", Ty::List) => return Ty::List,
+                ("Option" | "Result", Ty::NamedPtr(name) | Ty::NamedPtrOf(name, ..))
+                    if self.collect_alias_chain(name).iter().any(|n| n == method) =>
+                {
+                    return recv_ty
+                }
                 _ => {}
             }
         }

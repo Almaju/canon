@@ -5270,22 +5270,29 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 if fields.iter().any(|f| f == &field.name) {
                     return; // valid product field
                 }
-                // Fall through to method checks before erroring — a name
-                // like `print` on a newtype value isn't a field but is a
-                // valid method-as-value reference via the alias chain.
             }
-            // Case 2: first-class method reference (extern or Canon-defined)
-            if symbols
-                .methods
-                .contains_key(&(recv_ty_for_lookup.clone(), field.name.clone()))
-            {
-                return; // valid method reference used as a value
+            // Case 2: a newtype unwraps to any type on its alias chain
+            // (`Cleared.String` with `Cleared = Todos = String`).
+            let mut held = symbols.aliases.get(&recv_ty_for_lookup);
+            for _ in 0..20 {
+                match held {
+                    Some(name) if *name == field.name => return,
+                    Some(name) => held = symbols.aliases.get(name),
+                    None => break,
+                }
             }
-            // Case 3: zero-arg built-in method used without parens (e.g. "hello".print)
+            // `Query.Shown` with a constructor `Query => Shown` is a call.
             if method_known_via_aliases(&recv_ty_for_lookup, &field.name, 0, symbols) {
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "type `{recv_ty_for_lookup}` has no field `{0}`: `-> {0}` constructs one",
+                        field.name
+                    ),
+                    span: *span,
+                });
                 return;
             }
-            // Neither a known field nor a known method. If the receiver is
+            // No known field. If the receiver is
             // a product (or newtype), be specific about it being a missing
             // field; otherwise use the generic message.
             if is_product {
@@ -5299,8 +5306,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             } else {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "field access `.{}` on `{}`: not a product field and no method `{}` found",
-                        field.name, recv_ty_for_lookup, field.name
+                        "field access `.{}` on `{}`: not a product field",
+                        field.name, recv_ty_for_lookup
                     ),
                     span: *span,
                 });

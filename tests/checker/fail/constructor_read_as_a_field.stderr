@@ -1,0 +1,1 @@
+error[tests/checker/fail/constructor_read_as_a_field.can:14:5]: type `Query` has no field `Shown`: `-> Shown` constructs one

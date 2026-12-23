@@ -1,0 +1,16 @@
+Limit = Int
+
+Query = Limit * Sql
+
+Shown = String
+
+Query => Shown {
+    Shown(`{Query.Sql}{Query.Limit}`)
+}
+
+Sql = String
+
+Stdout => Run {
+    Sql("a") -> Query(Limit(1)).Shown -> print(Stdout)
+    Ok()
+}

@@ -1,0 +1,9 @@
+Held = Option<Int>
+
+Stdout => Run {
+    Some(1) -> Held -> Option -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
+    )
+    Ok()
+}

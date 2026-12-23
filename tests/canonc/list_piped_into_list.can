@@ -1,0 +1,20 @@
+Bag = List<Int>
+
+Stdout => Run {
+    List(1 * 2)
+        -> List
+        -> length
+        -> print(Stdout)
+    List(1 * 2)
+        -> Bag
+        -> List
+        -> length
+        -> print(Stdout)
+    List(1 * 2)
+        -> Bag
+        -> List
+        -> append(3)
+        -> length
+        -> print(Stdout)
+    Ok()
+}
