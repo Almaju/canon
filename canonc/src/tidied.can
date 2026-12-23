@@ -174,7 +174,12 @@ Item => Heft {
             )
         }
         * Import { `{Import.Path}` }
-        * Signature { `{Signature.Named -> Stem}` }
+        * Signature {
+            Signature.Operation -> (
+                * False { `{Signature.Named -> Stem}` }
+                * True { `{Signature.Named -> Capital}` }
+            )
+        }
         * Typedef { `{Typedef.Type.Named -> Stem}` }
     )
 }
@@ -213,7 +218,12 @@ Item => Kind {
             )
         }
         * Import { 0 }
-        * Signature { 1 }
+        * Signature {
+            Signature.Operation -> (
+                * False { 1 }
+                * True { 3 }
+            )
+        }
         * Typedef { 1 }
     )
 }
@@ -482,14 +492,23 @@ Items => Tidied {
             (Item) => Item {
                 Item -> (
                     * Arrow {
-                        Arrow.Body
-                            -> Swept(Arrow.Type -> Some -> Returned)
-                            -> Body
-                            -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                        Arrow
+                            -> Arrow(Arrow.Body -> Swept(Arrow.Type -> Some -> Returned) -> Body)
                             -> Item
                     }
                     * Import { Import -> Item }
-                    * Signature { Signature -> Item }
+                    * Signature {
+                        Signature.Arrow.Body
+                            -> Swept(Signature.Arrow.Type -> Some -> Returned)
+                            -> Body
+                            -> Arrow(
+                                Signature.Arrow.Inputs
+                                * Signature.Arrow.Parameters
+                                * Signature.Arrow.Type
+                            )
+                            -> Signature(Signature.Operation * Signature.Named)
+                            -> Item
+                    }
                     * Typedef { Typedef.Shape -> Aligned -> Shape -> Typedef(Typedef.Type) -> Item }
                 )
             }

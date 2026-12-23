@@ -42,6 +42,8 @@ Fresh = List<String>
 
 Heads = Labels
 
+Labels = List<String>
+
 Labels => Adjacent {
     Labels -> first -> (
         * None { List() -> Pairs }
@@ -96,8 +98,8 @@ Items * Moniker => Census {
 
 Arrow => Claims {
     Arrow.Type -> Heft -> String -> (
+        * "=" + "Run" + "Unit" { List() -> Spellings }
         * "Response" { List(Spelling("duplicate function `Response`")) }
-        * "Run" + "Unit" { List() -> Spellings }
         * String {
             List(Spelling(`duplicate constructor: \`{String}\` already has {Arrow -> Opener}`))
         }
@@ -383,33 +385,6 @@ Moniker * Typedefs => Fielded {
 Items => Findings {
     `{Items -> Declarations -> Redefined}{Items -> Misreads}{Items -> Realms}{
         Items
-            -> Declarations
-            -> List((Typedef) => String { `{Typedef.Type.Named -> Stem}` })
-            -> Labels
-            -> Adjacent
-            -> Misplaced(Series("type definition"))
-    }{
-        Items
-            -> folded(
-                List() -> Labels
-                * (Item * Labels) => Labels {
-                    Item -> (
-                        * Arrow {
-                            Arrow.Type -> Heft -> String -> (
-                                * "=" + "Response" + "Run" { Labels }
-                                * String { Labels -> append(String) }
-                            )
-                        }
-                        * Import { Labels }
-                        * Signature { Labels }
-                        * Typedef { Labels }
-                    )
-                }
-            )
-            -> Adjacent
-            -> Misplaced(Series("function declaration"))
-    }{
-        Items
             -> filter(
                 (Item) => Bool {
                     Item -> (
@@ -463,8 +438,6 @@ Items => Findings {
     }`
 }
 
-Labels = List<String>
-
 Latter = String
 
 Leader = String
@@ -488,6 +461,8 @@ Misreads = String
 Moniker = String
 
 Namesakes = List<String>
+
+Noticed = List<String>
 
 Typedef => Flaws {
     `{Typedef -> Camel}{
@@ -804,9 +779,9 @@ Couple * Items => Misread {
     )
 }
 
-Noticed = List<String>
-
 Opener = String
+
+Openings = Labels
 
 Items => Misreads {
     Items
@@ -840,8 +815,6 @@ Arrow => Moniker {
     )
 }
 
-Openings = Labels
-
 Others = Inputs
 
 Owners = List<Spelling>
@@ -873,6 +846,8 @@ Strays = String
 Surplus = String
 
 Tethers = Links
+
+Typedefs = List<Typedef>
 
 Moniker * Typedefs => Namesakes {
     Typedefs
@@ -1103,7 +1078,7 @@ Expr => Strays {
     }`
 }
 
-Typedefs = List<Typedef>
+Unsorted = String
 
 Operand => Strays {
     Operand -> (
@@ -1209,6 +1184,37 @@ Typedef => Tethers {
     )
 }
 
+Items => Unsorted {
+    `{
+        Items
+            -> Declarations
+            -> List((Typedef) => String { `{Typedef.Type.Named -> Stem}` })
+            -> Labels
+            -> Adjacent
+            -> Misplaced(Series("type definition"))
+    }{
+        Items
+            -> folded(
+                List() -> Labels
+                * (Item * Labels) => Labels {
+                    Item -> (
+                        * Arrow {
+                            Arrow.Type -> Heft -> String -> (
+                                * "=" + "Response" + "Run" { Labels }
+                                * String { Labels -> append(String) }
+                            )
+                        }
+                        * Import { Labels }
+                        * Signature { Labels }
+                        * Typedef { Labels }
+                    )
+                }
+            )
+            -> Adjacent
+            -> Misplaced(Series("function declaration"))
+    }`
+}
+
 Items => Verdict {
     Items
         -> Declarations
@@ -1218,7 +1224,7 @@ Items => Verdict {
         * False {
             "the name `Self` is reserved for the compiler's constructor normalization — pick another type name"
         }
-        * True { Items -> Findings }
+        * True { `{Items -> Typed -> Items -> Findings}{Items -> Unsorted}` }
     )
 }
 

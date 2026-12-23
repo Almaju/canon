@@ -1,5 +1,7 @@
 Actuals = List<Named>
 
+Capital = Named
+
 Commas = String
 
 Erased = Named
@@ -87,6 +89,22 @@ Cursor * Depth * Named * Start => Actuals {
                     )
                 }
                 * Int { Cursor -> sum(1) -> Cursor -> Actuals(Depth * Named * Start) }
+            )
+        }
+    )
+}
+
+Named => Capital {
+    Named -> byteAt(1) -> (
+        * None { "" }
+        * Some<Byte> {
+            Byte -> gt(96) -> (
+                * False { Named }
+                * True {
+                    `{Byte -> Int -> difference(32) -> Byte -> String}{
+                        Named -> substring(From(2) * Named -> length -> To)
+                    }`
+                }
             )
         }
     )
@@ -182,7 +200,7 @@ Actuals * Formals * Named => Instantiated {
                             -> String
                     }>`
                 }
-                * True { Named }
+                * True { Named -> Capital -> Named }
             )
         }
     )

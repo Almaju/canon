@@ -1,0 +1,17 @@
+Answer = Int
+
+Unit => Answer {
+    List(5 * 3 * 9)
+        -> kept
+        -> length
+        -> double
+        -> Answer
+}
+
+double = Int => Int {
+    Int -> sum(Int)
+}
+
+kept<T> = List<T> => List<T> {
+    List -> take(2)
+}

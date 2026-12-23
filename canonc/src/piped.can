@@ -30,6 +30,8 @@ Loose = Expr
 
 Machine = Bool
 
+Machinery = List<Named>
+
 Molded = Expr
 
 Numeric = Bool
@@ -215,7 +217,7 @@ Expr => Joint {
                         * Call {
                             Call.Type.Named
                                 -> Stem
-                                -> eq("Joined")
+                                -> eq("joined")
                                 -> and(Call.Arguments -> length -> eq(1))
                                 -> and(Call.Type.Types -> length -> eq(0))
                         }
@@ -305,13 +307,42 @@ Arguments * Type => Loose {
 }
 
 Named => Machine {
-    Named -> Stem -> String -> (
-        * "Append" + "At" + "BitAnd" + "BitOr" + "BitXor" + "ByteAt" { True() }
-        * "Difference" + "Eprint" + "Eq" + "First" + "Folded" + "Joined" { True() }
-        * "Length" + "Lt" + "Mapped" + "Parallel" + "Print" + "Product" { True() }
-        * "Quotient" + "Race" + "Remainder" + "ShiftedLeft" + "ShiftedRight" + "Skip" { True() }
-        * "Substring" + "Sum" + "Take" + "Unfolded" { True() }
-        * String { False() }
+    Machinery()
+        -> Formals
+        -> Position(Named -> Stem -> Expected * Gathered(1))
+        -> gt(0)
+}
+
+Unit => Machinery {
+    List(
+        "append"
+        * "at"
+        * "bitAnd"
+        * "bitOr"
+        * "bitXor"
+        * "byteAt"
+        * "difference"
+        * "eprint"
+        * "eq"
+        * "first"
+        * "folded"
+        * "joined"
+        * "length"
+        * "lt"
+        * "mapped"
+        * "parallel"
+        * "print"
+        * "product"
+        * "quotient"
+        * "race"
+        * "remainder"
+        * "shiftedLeft"
+        * "shiftedRight"
+        * "skip"
+        * "substring"
+        * "sum"
+        * "take"
+        * "unfolded"
     )
 }
 
@@ -418,15 +449,20 @@ Items => Piped {
         -> List(
             (Item) => Item {
                 Item -> (
-                    * Arrow {
-                        Arrow.Body
+                    * Arrow { Arrow -> Arrow(Arrow.Body -> Lathed -> Body) -> Item }
+                    * Import { Import -> Item }
+                    * Signature {
+                        Signature.Arrow.Body
                             -> Lathed
                             -> Body
-                            -> Arrow(Arrow.Inputs * Arrow.Parameters * Arrow.Type)
+                            -> Arrow(
+                                Signature.Arrow.Inputs
+                                * Signature.Arrow.Parameters
+                                * Signature.Arrow.Type
+                            )
+                            -> Signature(Signature.Operation * Signature.Named)
                             -> Item
                     }
-                    * Import { Import -> Item }
-                    * Signature { Signature -> Item }
                     * Typedef { Typedef -> Item }
                 )
             }

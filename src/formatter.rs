@@ -547,7 +547,7 @@ fn canon_expr(e: &Expr) -> Expr {
             }
             if inputs.len() == 1
                 && is_scalar_literal(&inputs[0])
-                && !crate::ast::is_builtin_pipe_vocabulary(&name.name)
+                && !is_builtin(&name.name)
             {
                 // Single literal input: the literal is born in the
                 // parens, so the call stays prefix (`Greeting("hi")`).
@@ -620,7 +620,7 @@ fn canon_expr(e: &Expr) -> Expr {
             }
             if is_scalar_literal(&subject)
                 && rest.is_empty()
-                && !crate::ast::is_builtin_pipe_vocabulary(&method.name)
+                && !is_builtin(&method.name)
             {
                 // A lone literal never pipes into a construction —
                 // collapse to the prefix call: `"hi" -> Greeting`
@@ -906,6 +906,11 @@ fn emit_function(func: &FunctionDef) -> String {
     }
 
     out
+}
+
+/// Whether `name` is written as a builtin: `First` is a type's name.
+fn is_builtin(name: &str) -> bool {
+    name.starts_with(char::is_lowercase) && crate::ast::is_builtin_pipe_vocabulary(name)
 }
 
 /// Whether `func` is declared as a function, `take<T> = Int * List<T> =>

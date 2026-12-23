@@ -6,6 +6,8 @@ Atomic = Bool
 
 Blocked = String
 
+Braced = String
+
 Broken = String
 
 Column = Int
@@ -118,6 +120,13 @@ Steps => Atomic {
 
 Arms * Margin => Blocked {
     `(\n{Arms -> Rowed(Margin)}{Margin -> Pad(Shift(0))})`
+}
+
+Body => Braced {
+    Body -> length -> eq(0) -> (
+        * False { ` {{\n{Body -> Lined(Margin(1))}}}` }
+        * True { "" }
+    )
 }
 
 Expr * Margin => Broken {
@@ -503,22 +512,26 @@ Arrow => Headed {
                 * Some<Type> => Bool { Type.Types -> length -> gt(0) }
             )
         ) -> (
-        * False {
-            Arrow.Inputs -> length -> eq(0) -> (
-                * False {
-                    `{Arrow.Inputs -> Names -> Linear(Separator(" * "))} => {Arrow.Type -> Linear}`
-                }
-                * True { `Unit => {Arrow.Type -> Linear}` }
-            )
-        }
+        * False { `{Arrow.Inputs -> Headed} => {Arrow.Type -> Linear}` }
         * True {
-            `{
-                Arrow.Parameters -> length -> eq(0) -> (
-                    * False => Headed { `<{Arrow.Parameters -> Linear}>` }
-                    * True => Headed { "" }
-                )
-            }({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear}`
+            `{Arrow.Parameters -> Headed}({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {
+                Arrow.Type -> Linear
+            }`
         }
+    )
+}
+
+Inputs => Headed {
+    Inputs -> length -> eq(0) -> (
+        * False { Inputs -> Names -> Linear(Separator(" * ")) -> Headed }
+        * True { "Unit" }
+    )
+}
+
+Parameters => Headed {
+    Parameters -> length -> eq(0) -> (
+        * False { `<{Parameters -> Linear}>` }
+        * True { "" }
     )
 }
 
@@ -1038,17 +1051,23 @@ Steps * Margin => Stacked {
 
 Item => Stated {
     Item -> (
-        * Arrow {
-            Arrow.Body -> length -> eq(0) -> (
-                * False { `{Arrow -> Headed} {{\n{Arrow.Body -> Lined(Margin(1))}}}` }
-                * True { `{Arrow -> Headed}` }
-            )
-        }
+        * Arrow { `{Arrow -> Headed}{Arrow.Body -> Braced}` }
         * Import { `{Import.Names -> Names -> Linear(Separator(" * "))} <- {Import.Path}` }
         * Signature {
-            `{Signature.Named -> Titled} = ({Signature.Inputs -> Names -> Linear(Separator(" * "))}) => {
-                Signature.Type -> Linear
-            }`
+            Signature.Operation -> (
+                * False {
+                    `{Signature.Named -> Titled} = ({
+                        Signature.Arrow.Inputs
+                            -> Names
+                            -> Linear(Separator(" * "))
+                    }) => {Signature.Arrow.Type -> Linear}`
+                }
+                * True {
+                    `{Signature.Named}{Signature.Arrow.Parameters -> Headed} = {
+                        Signature.Arrow.Inputs -> Headed
+                    } => {Signature.Arrow.Type -> Linear}{Signature.Arrow.Body -> Braced}`
+                }
+            )
         }
         * Typedef {
             Typedef.Shape -> (

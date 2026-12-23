@@ -5,7 +5,7 @@
 //! `Answer = Int` or `Answer = String`. Each is compiled twice: `canonc`
 //! emits a core module whose `answer` export evaluates the declaration,
 //! and the reference compiler runs the same source with a `Unit =>
-//! Run { Answer() -> Print(Stdout) }` entry appended. The two answers must
+//! Run { Answer() -> print(Stdout) }` entry appended. The two answers must
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
@@ -201,7 +201,7 @@ fn reference_answer(name: &str, source: &str, is_program: bool) -> Result<String
     path.push(name);
     let source = match is_program {
         false => {
-            format!("{source}\nStdout => Run {{\n    Answer() -> Print(Stdout)\n    Ok()\n}}\n")
+            format!("{source}\nStdout => Run {{\n    Answer() -> print(Stdout)\n    Ok()\n}}\n")
         }
         true => source.to_string(),
     };
@@ -720,12 +720,12 @@ fn canonc_reads_environment_variables() {
         &dir,
         "Environment * Stdout => Run {
     Environment -> EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
-        * None => Unit { \"unset\" -> Print(Stdout) }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print(Stdout) }
+        * None => Unit { \"unset\" -> print(Stdout) }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> print(Stdout) }
     )
     Environment -> EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
-        * None => Unit { \"unset\" -> Print(Stdout) }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> Print(Stdout) }
+        * None => Unit { \"unset\" -> print(Stdout) }
+        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> print(Stdout) }
     )
     Ok()
 }

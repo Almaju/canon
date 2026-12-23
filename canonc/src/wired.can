@@ -202,17 +202,17 @@ Items => Wired {
                         Signature.Named -> String -> (
                             * "Headers" {
                                 Native("Unit => Unit { Unit -> Fielded }")
-                                    -> Rewired(Signature.Type)
+                                    -> Rewired(Signature.Arrow.Type)
                             }
                             * "Response" {
-                                Signature.Inputs -> first -> (
+                                Signature.Arrow.Inputs -> first -> (
                                     * None => Bool { False() }
                                     * Some<Type> => Bool { Type.Named -> eq("Body") }
                                 ) -> (
                                     * False { Signature -> Item }
                                     * True {
                                         Native("(Body * Headers * Status) => Unit { Body -> Responded(Headers * Status) }")
-                                            -> Rewired(Signature.Type)
+                                            -> Rewired(Signature.Arrow.Type)
                                     }
                                 )
                             }

@@ -11,7 +11,16 @@ Source => Output {
             Items -> Harness -> eq("") -> (
                 * False { Source -> joined(Items -> Harness) -> Source -> Output }
                 * True {
-                    Items -> Spread -> Items -> Hoisted -> Items -> Wired -> Items -> Emitted -> (
+                    Items
+                        -> Typed
+                        -> Items
+                        -> Spread
+                        -> Items
+                        -> Hoisted
+                        -> Items
+                        -> Wired
+                        -> Items
+                        -> Emitted -> (
                         * Failure { Failure -> Output }
                         * Wasm { Wasm -> Code -> Hexed -> Output }
                     )

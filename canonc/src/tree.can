@@ -167,7 +167,20 @@ Cursor * Source => ItemParsed {
         }
         * String {
             Cursor -> Opens(Source) -> (
-                * False { Cursor -> Head -> ItemParsed(Source) }
+                * False {
+                    Cursor -> Lowly(Source) -> (
+                        * False { Cursor -> Head -> ItemParsed(Source) }
+                        * True {
+                            Cursor -> Next(Source) -> After -> ParametersParsed(Source) -> (
+                                * Failure { Failure -> ItemParsed }
+                                * ParametersAt {
+                                    ParametersAt
+                                        -> ItemParsed(Cursor -> Spelled(Source) -> Named * Source)
+                                }
+                            )
+                        }
+                    )
+                }
                 * True { Cursor -> ExprParsed(Source)? -> ItemParsed(Source) }
             )
         }
@@ -298,24 +311,32 @@ Source * TypeAt => ItemParsed {
             TypeAt.Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
                 * Failure { Failure -> ItemParsed }
                 * NamesAt {
-                    NamesAt.Separator -> (
-                        * "+" {
-                            NamesAt.Names
-                                -> Variants
-                                -> Shape
-                                -> Typedef(TypeAt.Type)
-                                -> Item
-                                -> ItemAt(NamesAt.Cursor)
+                    NamesAt.Cursor -> Spelled(Source) -> (
+                        * "=>" {
+                            Failure(`\`{TypeAt.Type.Named -> Stem}\` is declared by an arrow: a function is written in lowercase`)
                                 -> ItemParsed
                         }
                         * String {
-                            NamesAt.Names
-                                -> Factors
-                                -> Shape
-                                -> Typedef(TypeAt.Type)
-                                -> Item
-                                -> ItemAt(NamesAt.Cursor)
-                                -> ItemParsed
+                            NamesAt.Separator -> (
+                                * "+" {
+                                    NamesAt.Names
+                                        -> Variants
+                                        -> Shape
+                                        -> Typedef(TypeAt.Type)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                                * String {
+                                    NamesAt.Names
+                                        -> Factors
+                                        -> Shape
+                                        -> Typedef(TypeAt.Type)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                            )
                         }
                     )
                 }
@@ -344,10 +365,38 @@ Inputs * Named * Source * Start => ItemParsed {
                             )
                         }
                         * String {
-                            TypeAt.Type
-                                -> Signature(Inputs * Named)
+                            List()
+                                -> Body
+                                -> Arrow(Inputs * List() -> Parameters * TypeAt.Type)
+                                -> Signature(False() -> Operation * Named)
                                 -> Item
                                 -> ItemAt(TypeAt.Cursor)
+                                -> ItemParsed
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Named * ParametersAt * Source => ItemParsed {
+    ParametersAt.Cursor -> Consumed(Source * Wanted("=")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past {
+            Past -> Cursor -> ArrowParsed(ParametersAt.Parameters * Source) -> (
+                * ArrowAt {
+                    ArrowAt.Arrow
+                        -> Signature(True() -> Operation * Named)
+                        -> Item
+                        -> ItemAt(ArrowAt.Cursor)
+                        -> ItemParsed
+                }
+                * Failure {
+                    Failure -> substring(From(1) * To(11)) -> eq("expected =>") -> (
+                        * False { Failure -> ItemParsed }
+                        * True {
+                            Failure("a lowercase name is a function, declared by an arrow (`take<T> = Int * List<T> => List<T>`): a type is capitalised")
                                 -> ItemParsed
                         }
                     )
@@ -361,6 +410,30 @@ ParametersAt * Source => ItemParsed {
     ParametersAt.Cursor
         -> ArrowParsed(ParametersAt.Parameters * Source)?
         -> ItemParsed
+}
+
+Cursor * Source => Lowly {
+    Cursor
+        -> Spelled(Source)
+        -> Named
+        -> Lowly
+        -> and(
+            Cursor
+                -> Next(Source)
+                -> Cursor
+                -> Spelled(Source)
+                -> eq("=")
+                -> and(
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Spelled(Source)
+                        -> eq("(")
+                )
+                -> not
+        )
 }
 
 Named => Lowly {
@@ -459,6 +532,13 @@ Cursor * Source => Opens {
                 }
             )
         }
+    )
+}
+
+After * Source => ParametersParsed {
+    After -> Cursor -> Glued(Source) -> (
+        * "<" { After -> Cursor -> Next(Source) -> Cursor -> ParametersParsed(Source) }
+        * String { List() -> Parameters -> ParametersAt(After -> Cursor) -> ParametersParsed }
     )
 }
 

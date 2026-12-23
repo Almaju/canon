@@ -652,6 +652,13 @@ fn check_ordering(
     // entry point, a distinguished role rather than a regular free
     // function, and forcing it into alphabetical position with peers (or
     // with synthesised mains produced by `canon test`) is arbitrary.
+    let functions: HashSet<&str> = entry_items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if td.function => Some(td.name.name.as_str()),
+            _ => None,
+        })
+        .collect();
     let funcs: Vec<(&str, crate::error::Span)> = entry_items
         .iter()
         .filter_map(|item| {
@@ -662,7 +669,10 @@ fn check_ordering(
                 {
                     return None;
                 }
-                let surface = if func.name.name == "Self" {
+                let message = crate::ast::message_shape(func).map(|(_, message)| message);
+                let surface = if let Some(function) = message.and_then(|m| functions.get(&*m)) {
+                    function
+                } else if func.name.name == "Self" {
                     func.receiver
                         .as_ref()
                         .map(|r| r.name.as_str())
@@ -689,7 +699,7 @@ fn check_ordering(
         .iter()
         .filter_map(|item| {
             if let Item::TypeDef(td) = item {
-                if crate::monomorph::instantiation_head(&td.name.name).is_some() {
+                if td.function || crate::monomorph::instantiation_head(&td.name.name).is_some() {
                     return None;
                 }
                 Some((td.name.name.as_str(), td.name.span))
@@ -1499,13 +1509,14 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
     out
 }
 
-/// A declaration that names functions in lowercase, as `canonc` reads it:
-/// each a type, and a constructor of it where it is declared.
+/// A function's declaration as `canonc` reads it: its type, or the
+/// constructor of it.
 fn capitalised(text: &str, of_type: bool) -> Option<String> {
     let tokens = crate::lexer::Scanner::new(text).scan_tokens().ok()?;
     let mut parser = crate::parser::Parser::new(tokens);
     let module = parser.parse().ok()?;
-    if parser.functions().0.is_empty() {
+    let function = |item: &Item| matches!(item, Item::TypeDef(t) if t.function);
+    if !module.items.iter().any(function) {
         return None;
     }
     let mut items = module.items.iter();
@@ -1522,19 +1533,23 @@ pub fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
     let mut out = String::new();
     let mut at = 0;
     for token in tokens {
-        let Some(spelling) = spellings.get(&token.lexeme) else {
+        let Some(spelling) = spellings.get(&crate::ast::capitalised(&token.lexeme)) else {
             continue;
         };
         if token.kind != crate::lexer::TokenKind::Ident {
             continue;
         }
         out.push_str(&text[at..token.span.start]);
-        out.extend(
-            spelling
-                .split(['.', '-', '@', '/', ':'])
-                .filter(|part| !part.is_empty())
-                .map(|part| part[..1].to_uppercase() + &part[1..]),
-        );
+        let word: String = spelling
+            .split(['.', '-', '@', '/', ':'])
+            .filter(|part| !part.is_empty())
+            .map(crate::ast::capitalised)
+            .collect();
+        if token.lexeme.starts_with(char::is_lowercase) {
+            out.push_str(&crate::ast::lowercased(&word));
+        } else {
+            out.push_str(&word);
+        }
         at = token.span.end;
     }
     out.push_str(&text[at..]);
@@ -1930,7 +1945,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     // members, each with a distinct first input component (selection is
     // by argument type, so colliding first components would make the
     // call site ambiguous).
-    let mut seen_defs: HashSet<(Option<String>, String, Option<String>)> = HashSet::new();
+    let mut seen_defs = HashSet::new();
     for item in &module.items {
         if let Item::Function(func) = item {
             if (func.name.name == "main" || func.sides().is_some()) && func.receiver.is_none() {
@@ -1983,7 +1998,10 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 func.name.name.clone(),
                 first_component,
             );
-            if !seen_defs.insert(key.clone()) {
+            // A command over `List<Int>` and one over `List<String>`.
+            let over = crate::ast::message_shape(func)
+                .map(|_| crate::ast::type_expr_canonical(&func.return_ty));
+            if !seen_defs.insert((key.clone(), over)) {
                 let (recv, fname, comp) = key;
                 let message = if fname == "Self" {
                     let ty = recv.unwrap_or_default();
@@ -3607,12 +3625,14 @@ fn check_block(
         Some(built) if last_ty.contains('<') => built.clone(),
         _ => last_ty,
     };
+    // A function gives the values of the type after its arrow.
+    let given = |name: &str| match symbols.aliases.get(name) {
+        Some(built) if symbols.given.contains(name) => built.clone(),
+        _ => name.to_string(),
+    };
+    let last_ty = given(&last_ty);
     let return_ty_name = match return_ty {
-        // A function gives the values of the type after its arrow.
-        TypeExpr::Named { name, .. } if symbols.given.contains(name) => {
-            symbols.aliases.get(name).unwrap_or(name).clone()
-        }
-        TypeExpr::Named { name, .. } => name.clone(),
+        TypeExpr::Named { name, .. } => given(name),
         _ => "<complex>".to_string(),
     };
     // Newtype substitutability: the produced value satisfies the declared

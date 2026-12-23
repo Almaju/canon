@@ -532,7 +532,7 @@ Items * Named => Shaped {
                     * Signature {
                         Signature.Named -> Stem -> eq(Named) -> (
                             * False { Stemmed }
-                            * True { Signature.Inputs -> Types -> Stemmed }
+                            * True { Signature.Arrow.Inputs -> Types -> Stemmed }
                         )
                     }
                     * Typedef { Stemmed }

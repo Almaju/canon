@@ -20,6 +20,10 @@ Recast = Expr
 
 Recovered = Actuals
 
+Recut = Datum
+
+Repieced = Pieces
+
 Restepped = Step
 
 Instance * Items * Named => Admitted {
@@ -188,6 +192,42 @@ Arrow * Named => Recovered {
         -> Recovered
 }
 
+Actuals * Datum * Formals * Items => Recut {
+    Datum -> (
+        * Array {
+            Array
+                -> List((Datum) => Datum { Datum -> Recut(Actuals * Formals * Items) -> Datum })
+                -> Array
+                -> Datum
+        }
+        * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Datum }
+        * Keyword { Keyword -> Datum }
+        * Negative { Negative -> Recast(Actuals * Formals * Items) -> Negative -> Datum }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member {
+                        Member -> Member(Member.Datum -> Recut(Actuals * Formals * Items) -> Datum)
+                    }
+                )
+                -> Object
+                -> Datum
+        }
+    )
+}
+
+Actuals * Formals * Items * Pieces => Repieced {
+    Pieces
+        -> List(
+            (Piece) => Piece {
+                Piece -> (
+                    * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Piece }
+                    * Text { Text -> Piece }
+                )
+            }
+        )
+}
+
 Actuals * Formals * Items * Step => Restepped {
     Step -> (
         * Call {
@@ -216,7 +256,12 @@ Actuals * Formals * Items * Step => Restepped {
 
 Actuals * Formals * Items * Operand => Reworded {
     Operand -> (
-        * Array { Array -> Operand }
+        * Array {
+            Array
+                -> List((Datum) => Datum { Datum -> Recut(Actuals * Formals * Items) -> Datum })
+                -> Array
+                -> Operand
+        }
         * Arrow {
             Arrow -> Instance(Actuals * Formals * Items) -> (
                 * None { Word("") -> Operand }
@@ -230,20 +275,23 @@ Actuals * Formals * Items * Operand => Reworded {
             )
         }
         * Decimal { Decimal -> Operand }
-        * Markup { Markup -> Operand }
+        * Markup { Markup -> Pieces -> Repieced(Actuals * Formals * Items) -> Markup -> Operand }
         * Number { Number -> Operand }
-        * Object { Object -> Operand }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member {
+                        Member -> Member(Member.Datum -> Recut(Actuals * Formals * Items) -> Datum)
+                    }
+                )
+                -> Object
+                -> Operand
+        }
         * Quoted { Quoted -> Operand }
         * Template {
             Template
-                -> List(
-                    (Piece) => Piece {
-                        Piece -> (
-                            * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Piece }
-                            * Text { Text -> Piece }
-                        )
-                    }
-                )
+                -> Pieces
+                -> Repieced(Actuals * Formals * Items)
                 -> Template
                 -> Operand
         }
