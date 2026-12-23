@@ -1,0 +1,11 @@
+Kind = String
+
+Stdout => Run {
+    `{Kind("a") -> shift}` -> print(Stdout)
+    `{shift(5)}` -> print(Stdout)
+    Ok()
+}
+
+shift = Kind => Int {
+    Kind -> length
+}

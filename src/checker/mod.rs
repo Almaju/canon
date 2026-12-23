@@ -243,16 +243,19 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 
 /// A function written as a type (`-> Sort`), or a type as a function
 /// (`-> percent`).
-fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) -> Vec<CanonError> {
-    let types: HashSet<&str> = loaded
-        .module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) if !td.function => Some(td.name.name.as_str()),
-            _ => None,
-        })
-        .collect();
+fn case_errors(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
+    let mut functions: HashSet<&str> = crate::ast::builtin_pipe_vocabulary().collect();
+    let mut types: HashSet<&str> = HashSet::new();
+    for item in &loaded.module.items {
+        if let Item::TypeDef(td) = item {
+            let name = td.name.name.as_str();
+            if td.function {
+                functions.insert(name.split('<').next().unwrap_or(name));
+            } else {
+                types.insert(name);
+            }
+        }
+    }
     let mut errors = Vec::new();
     for src in &loaded.local_sources {
         // A dependency is published as it stands.
@@ -268,14 +271,20 @@ fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) ->
         if parser.parse().is_err() {
             continue;
         }
+        // What the file means by a name several modules declare.
+        let spellings = loaded.spellings.get(&file);
+        let is = |kind: &HashSet<&str>, name: &str| {
+            let spelled = spellings.and_then(|names| names.get(name));
+            kind.contains(spelled.map_or(name, String::as_str))
+        };
         let wrong = tokens
             .iter()
-            .filter(|t| functions.contains(t.lexeme.as_str()) && !types.contains(t.lexeme.as_str()))
+            .filter(|t| is(&functions, &t.lexeme) && !is(&types, &t.lexeme))
             .filter(|t| t.kind == crate::lexer::TokenKind::Ident)
             .map(|t| (t.lexeme.as_str(), "a function", t.span));
         let wrong = wrong.chain(parser.functions().0.iter().filter_map(|f| {
             let name = f.name.as_str();
-            (types.contains(name) && !functions.contains(name)).then_some((name, "a type", f.span))
+            (is(&types, name) && !is(&functions, name)).then_some((name, "a type", f.span))
         }));
         errors.extend(wrong.map(|(name, what, span)| {
             let lower = crate::ast::lowercased(name);
@@ -342,7 +351,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
         .into_iter()
         .map(|e| e.reworded(|message| crate::ast::in_lowercase(message, &functions)))
         .collect();
-    errors.extend(case_errors(loaded, &functions));
+    errors.extend(case_errors(loaded));
     errors
 }
 
@@ -4209,6 +4218,10 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     span: name.span,
                 });
             }
+            if let [arg] = args.as_slice() {
+                let given = expr_type_name_in_scope(arg, symbols);
+                errors.extend(not_an_input(&given, name, symbols));
+            }
             // A lone scalar handed to a union with no member taking it
             // has no variant to become (the piped spelling is checked
             // with the rest of piped construction).
@@ -4647,6 +4660,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 );
             }
             if is_piped_construction && !has_alias_method {
+                if args.is_empty() {
+                    errors.extend(not_an_input(&recv_ty, method, symbols));
+                }
                 // A field written as a construction (`state -> Nums`): no
                 // constructor builds the field's type from the product, so
                 // codegen would relabel the product's pointer as the
@@ -5861,6 +5877,29 @@ fn check_repeated_inputs(
             span,
         });
     }
+}
+
+/// A function handed a `ty` none of its declarations takes: a type would
+/// relabel it.
+fn not_an_input(ty: &str, function: &Ident, symbols: &SymbolTable) -> Option<CanonError> {
+    let name = &function.name;
+    let head = |name: &str| name.split('<').next().map(str::to_string);
+    let is_message = |name: &str| {
+        let mut messages = symbols.messages.keys();
+        messages.any(|(_, message)| head(message) == head(name))
+    };
+    if ty == "<unknown>"
+        || is_message(name)
+        || is_message(ty)
+        || !symbols.given.contains(name)
+        || member_takes(ty, name, symbols)
+    {
+        return None;
+    }
+    Some(CanonError::CheckError {
+        message: format!("`{name}` takes no `{ty}`"),
+        span: function.span,
+    })
 }
 
 /// Whether a member of `name`'s family takes a `ty` — as its own type or

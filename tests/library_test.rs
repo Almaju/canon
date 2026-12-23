@@ -87,6 +87,14 @@ fn an_enum_passes_both_ways() {
 }
 
 #[test]
+fn a_function_is_exported_under_its_name() {
+    assert_eq!(
+        call("titled", &[string("Zed"), string("Dr")]),
+        string("Dr Zed")
+    );
+}
+
+#[test]
 fn an_err_comes_back_as_the_results_err() {
     assert_eq!(
         call("shade-from-name", &[string("teal")]),

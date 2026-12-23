@@ -497,8 +497,8 @@ struct LoadCtx {
     files: Vec<u32>,
     /// Per file: the homes each imported name resolved to.
     file_imports: HashMap<u32, HashMap<String, Vec<Home>>>,
-    /// Per file: the import lines it needs (see `LoadedSource::imports`).
-    required: HashMap<u32, BTreeSet<String>>,
+    /// Per file: the name and path of each import it needs (see `LoadedSource::imports`).
+    required: HashMap<u32, BTreeSet<(String, String)>>,
     /// Every top-level name (type or function) defined by an item loaded
     /// so far — plus the names of the file currently being processed,
     /// which are registered *before* its references are resolved so that
@@ -704,7 +704,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     derive_from_shapes(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, &mut ctx);
-    ctx.finish_imports();
+    ctx.finish_imports(&items, &spellings);
     let mut module = Module {
         imports: Vec::new(),
         items,
@@ -835,7 +835,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     derive_from_shapes(&mut ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, &mut ctx);
-    ctx.finish_imports();
+    ctx.finish_imports(&items, &spellings);
     let mut module = Module {
         imports: Vec::new(),
         items,
@@ -1697,11 +1697,13 @@ fn discover_references(
     Ok(())
 }
 
-/// A file's imports by name; a name imported twice is an error.
-fn written_imports(imports: &[Import]) -> Result<HashMap<&str, &Import>> {
-    let mut written: HashMap<&str, &Import> = HashMap::new();
+/// A file's imports by the name its tree gives them; a name imported
+/// twice is an error.
+fn written_imports(imports: &[Import]) -> Result<HashMap<String, &Import>> {
+    let mut written: HashMap<String, &Import> = HashMap::new();
     for import in imports {
-        if written.insert(&import.name.name, import).is_some() {
+        let name = crate::ast::capitalised(&import.name.name);
+        if written.insert(name, import).is_some() {
             return Err(CanonError::CheckError {
                 message: format!(
                     "`{}` is imported twice: a file names one declaration per name",
@@ -1722,8 +1724,8 @@ fn resolve_import(
     file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<Vec<Found>> {
-    let name = &import.name.name;
-    let targets = ctx.module_declarers(name, &import.path, home)?;
+    let name = crate::ast::capitalised(&import.name.name);
+    let targets = ctx.module_declarers(&name, &import.path, home)?;
     if targets.is_empty() {
         return Err(CanonError::CheckError {
             message: format!(
@@ -1738,7 +1740,7 @@ fn resolve_import(
     ctx.file_imports
         .entry(file)
         .or_default()
-        .insert(name.clone(), homes);
+        .insert(name, homes);
     for f in &targets {
         load_found(f, ctx)?;
     }
@@ -3147,14 +3149,32 @@ impl LoadCtx {
         }
     }
 
-    /// Hand each local file the import lines it needs.
-    fn finish_imports(&mut self) {
+    /// Hand each local file the import lines it needs, a function's name
+    /// in lowercase.
+    fn finish_imports(
+        &mut self,
+        items: &[Item],
+        spellings: &HashMap<u32, HashMap<String, String>>,
+    ) {
+        let functions: HashSet<&str> = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::TypeDef(td) if td.function => Some(td.name.name.as_str()),
+                _ => None,
+            })
+            .collect();
         for src in &mut self.local_sources {
-            src.imports = self
-                .required
-                .remove(&file_id_of(&src.path))
-                .map(|lines| lines.into_iter().collect())
-                .unwrap_or_default();
+            let file = file_id_of(&src.path);
+            let required = self.required.remove(&file).unwrap_or_default();
+            let line = |(name, path): (String, String)| {
+                let spelled = spellings.get(&file).and_then(|names| names.get(&name));
+                if functions.contains(spelled.unwrap_or(&name).as_str()) {
+                    format!("{} <- {path}", crate::ast::lowercased(&name))
+                } else {
+                    format!("{name} <- {path}")
+                }
+            };
+            src.imports = required.into_iter().map(line).collect();
         }
     }
 
@@ -3163,7 +3183,7 @@ impl LoadCtx {
         self.required
             .entry(file)
             .or_default()
-            .insert(format!("{name} <- {path}"));
+            .insert((name.to_string(), path.to_string()));
     }
 
     /// Whether a candidate is already loaded.

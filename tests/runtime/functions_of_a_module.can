@@ -1,0 +1,8 @@
+Shown * twice <- marks
+
+Quoted = Int
+
+Stdout => Run {
+    `{Quoted(4) -> twice} {Shown("a")}` -> print(Stdout)
+    Ok()
+}

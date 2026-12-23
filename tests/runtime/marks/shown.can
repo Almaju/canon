@@ -1,0 +1,8 @@
+Shown = String
+
+quoted = String => String
+
+String => Shown
+
+String -> Shown = String -> quoted
+String -> quoted = `<{String}>`
