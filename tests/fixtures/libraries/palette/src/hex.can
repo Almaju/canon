@@ -1,0 +1,19 @@
+Hex = String
+
+HexDigit = Byte
+
+HexDigits = String
+
+NotHex = String
+
+String => Result<Hex, NotHex>
+
+Int => Option<HexDigit>
+
+String => Option<HexDigits>
+
+Hex(`#{HexDigits}`) = HexDigits -> Ok
+HexDigit -> Ge(48) = True()
+HexDigit -> Le(57) = True()
+HexDigits(`{HexDigit}`) = Some(`{HexDigit}`)
+HexDigits(`{HexDigit}{HexDigits}`) = Some(`{HexDigit}{HexDigits}`)

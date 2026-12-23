@@ -35,14 +35,34 @@ use canon::checker;
 use canon::error::CanonError;
 use canon::loader;
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, Command, Stdio};
 
-/// An address nobody listens on. A port written down could be taken: the
-/// system hands them to outgoing connections too.
-pub fn free_address() -> String {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a free port");
-    listener.local_addr().expect("its address").to_string()
+/// Where a server started by a test listens: the system picks the port.
+pub const ANY_ADDRESS: &str = "127.0.0.1:0";
+
+/// Start a server on `ANY_ADDRESS`, and give the address it says it
+/// listens on. A port picked beforehand could go to another program first.
+pub fn serve(command: &mut Command) -> (Child, String) {
+    let mut child = command
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start the server");
+    let mut lines = BufReader::new(child.stderr.take().expect("its stderr")).lines();
+    let mut said = String::new();
+    for line in lines.by_ref().map_while(Result::ok) {
+        if let Some((_, address)) = line.split_once("listening on http://") {
+            let address = address.to_string();
+            std::thread::spawn(move || lines.for_each(drop));
+            return (child, address);
+        }
+        said += &line;
+        said.push('\n');
+    }
+    let _ = child.wait();
+    panic!("the server never listened:\n{said}");
 }
 
 /// Path to the `canon` binary built for this test run. Cargo populates

@@ -15,8 +15,8 @@ mod common;
 use std::io::Write;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{Child, Command};
+use std::time::Duration;
 
 fn canon() -> Command {
     Command::new(env!("CARGO_BIN_EXE_canon"))
@@ -40,28 +40,12 @@ fn assert_canonc_compiles(path: &Path) {
     );
 }
 
-/// Serve `source` at `addr`; returns once it accepts connections.
-fn serve(path: &Path, source: &str, addr: &str) -> Child {
+/// Serve `source`; gives the address it listens on.
+fn serve(path: &Path, source: &str) -> (Child, String) {
     std::fs::write(path, source).expect("write server");
-    let mut child = canon()
-        .args(["run", path.to_str().expect("utf-8 path"), "--addr", addr])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn `canon run --addr`");
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(addr).is_ok() {
-            return child;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let _ = child.kill();
-    let out = child.wait_with_output().expect("server output");
-    panic!(
-        "server never bound {addr}:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let mut command = canon();
+    command.arg("run").arg(path);
+    common::serve(command.args(["--addr", common::ANY_ADDRESS]))
 }
 
 const SERVER: &str = r#"Request => Response {
@@ -90,8 +74,7 @@ const SERVER: &str = r#"Request => Response {
 #[test]
 fn fetched_talks_to_a_wasi_http_service() {
     let dir = workdir();
-    let address = common::free_address();
-    let mut server = serve(&dir.join("server.can"), SERVER, &address);
+    let (mut server, address) = serve(&dir.join("server.can"), SERVER);
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
@@ -151,8 +134,7 @@ fn fetched_talks_to_a_wasi_http_service() {
 fn a_handler_fetches_while_it_answers() {
     let dir = workdir().join("relay");
     std::fs::create_dir_all(&dir).expect("create relay dir");
-    let (upstream, relayed) = (common::free_address(), common::free_address());
-    let mut server = serve(&dir.join("server.can"), SERVER, &upstream);
+    let (mut server, upstream) = serve(&dir.join("server.can"), SERVER);
     let relay = format!(
         "Client * Request => Response {{
     Url(\"http://{upstream}/in\") -> (
@@ -185,7 +167,7 @@ fn a_handler_fetches_while_it_answers() {
     );
     assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
-    let mut relay = serve(&main, &source, &relayed);
+    let (mut relay, relayed) = serve(&main, &source);
     let answer = (|| -> std::io::Result<String> {
         use std::io::Read;
         let mut stream = TcpStream::connect(&relayed)?;

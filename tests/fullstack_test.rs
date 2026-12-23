@@ -15,8 +15,8 @@ mod common;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 #[test]
 fn fullstack_serves_bundle_and_backend_on_one_address() {
@@ -61,42 +61,12 @@ Model * Msg => Model {
     .unwrap();
 
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
-    let addr = common::free_address();
-    let mut child = Command::new(&canon_bin)
-        .arg("run")
-        .arg(&workdir)
-        .arg("--addr")
-        .arg(&addr)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn `canon run --addr` on a fullstack package");
-
-    // Poll the port until it accepts connections. Cap at ~10s (the
-    // first request also pays component compilation inside wasmtime).
-    let start = Instant::now();
-    let mut bound = false;
-    while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
-            bound = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if !bound {
-        let _ = child.kill();
-        let out = child.wait_with_output().ok();
-        let diag = out
-            .map(|o| {
-                format!(
-                    "stdout:\n{}\nstderr:\n{}",
-                    String::from_utf8_lossy(&o.stdout),
-                    String::from_utf8_lossy(&o.stderr)
-                )
-            })
-            .unwrap_or_default();
-        panic!("server never bound {addr}\n{diag}");
-    }
+    let (mut child, addr) = common::serve(
+        Command::new(&canon_bin)
+            .arg("run")
+            .arg(&workdir)
+            .args(["--addr", common::ANY_ADDRESS]),
+    );
 
     // The bundle's four paths come from memory: the shell, the host JS,
     // and the compiled web app (a core module, magic `\0asm`). The
