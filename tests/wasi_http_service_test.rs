@@ -21,20 +21,6 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// Distinct from the ports in `http_handler_test.rs` so the test
-/// binaries can run in parallel.
-const TEST_PORT: u16 = 38431;
-/// Separate ports per test — the tests in this binary may run
-/// concurrently.
-const HEADERS_TEST_PORT: u16 = 38432;
-const METHOD_TEST_PORT: u16 = 38433;
-const ROUTER_TEST_PORT: u16 = 38434;
-const BODY_TEST_PORT: u16 = 38435;
-const REQUEST_HEADER_TEST_PORT: u16 = 38436;
-const STREAMED_BODY_TEST_PORT: u16 = 38437;
-const NOTES_API_TEST_PORT: u16 = 38438;
-const IMPORTS_TEST_PORT: u16 = 38439;
-
 #[test]
 fn wasi_http_service_smoke() {
     let workdir = std::env::temp_dir().join(format!("canon_wasi_http_{}", std::process::id()));
@@ -49,7 +35,7 @@ fn wasi_http_service_smoke() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     // Two sequential requests on separate connections: the second one
@@ -97,7 +83,7 @@ fn wasi_http_service_response_headers() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{HEADERS_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     let response = send_request(&addr).unwrap_or_else(|e| {
@@ -149,7 +135,7 @@ fn wasi_http_service_method_dispatch() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{METHOD_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     for (verb, expected_status, expected_body) in [
@@ -206,7 +192,7 @@ Request => Response {
     .unwrap();
     common::vendor_from("examples/notes-api", &workdir);
 
-    let addr = format!("127.0.0.1:{ROUTER_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     let found = send_path(&addr, "/notes/42?x=1").unwrap_or_else(|e| {
@@ -255,7 +241,7 @@ fn wasi_http_service_request_body() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{BODY_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     let long = "x".repeat(200_000);
@@ -306,7 +292,7 @@ fn wasi_http_service_request_header() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{REQUEST_HEADER_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     let carried = send_header(&addr, "Authorization: Bearer abc");
@@ -344,7 +330,7 @@ fn wasi_http_service_streamed_body() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{STREAMED_BODY_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&src_path, &addr);
 
     let sent = "abc".repeat(100_000);
@@ -373,7 +359,7 @@ fn wasi_http_service_streamed_body() {
 #[test]
 fn wasi_http_service_notes_api_example() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/notes-api");
-    let addr = format!("127.0.0.1:{NOTES_API_TEST_PORT}");
+    let addr = common::free_address();
     let mut child = serve(&package, &addr);
     let [root, notes, one, missing] =
         ["/", "/notes", "/notes/1", "/notes/9"].map(|path| send_path(&addr, path));
@@ -425,7 +411,7 @@ fn wasi_http_service_imports() {
     )
     .unwrap();
 
-    let addr = format!("127.0.0.1:{IMPORTS_TEST_PORT}");
+    let addr = common::free_address();
     for reference in [false, true] {
         let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
         if reference {
