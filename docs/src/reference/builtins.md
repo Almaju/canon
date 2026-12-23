@@ -176,10 +176,12 @@ Stdout => Run {
 
 | Builtin | Receiver | Argument | Result |
 |---|---|---|---|
-| `parallel` | `Future<A>` | `Future<B>` | both results, as a list |
+| `parallel` | `Future<A>` | `Future<A>` | both results, as a list |
 | `race` | `Future<A>` | `Future<A>` | whichever finishes first |
 
 Futures come from async bindings and never need naming — see
 [Effects and Async](../spec/effects-and-async.md). Both combinators are
 methods on the first future, `a -> parallel(b)`; there is no bare call
-form.
+form. Each side is the call of a binding that gives a `Future`, as
+`MonotonicClock -> Slept(1)` does: a value, a list, a function of your own
+and `Fetched`, which waits for its answer, are refused.

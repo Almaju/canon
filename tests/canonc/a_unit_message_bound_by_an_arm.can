@@ -1,0 +1,40 @@
+Move = Int
+
+Msg = Move
+  + ZoomIn
+  + ZoomOut
+
+Zoom = Int
+
+ZoomIn = Unit
+
+ZoomOut = Unit
+
+moved = Msg * Zoom => Zoom {
+    Msg -> (
+        * Move { Zoom -> sum(Move) -> Zoom }
+        * ZoomIn { Zoom -> ZoomIn(ZoomIn) }
+        * ZoomOut { Zoom }
+    )
+}
+
+Zoom * ZoomIn => Zoom {
+    Zoom
+        -> product(2)
+        -> Zoom
+}
+
+Stdout => Run {
+    ZoomIn()
+        -> Msg
+        -> moved(Zoom(4))
+        -> print(Stdout)
+    Move(3)
+        -> Msg
+        -> moved(Zoom(4))
+        -> print(Stdout)
+    Zoom(5)
+        -> ZoomIn
+        -> print(Stdout)
+    Ok()
+}

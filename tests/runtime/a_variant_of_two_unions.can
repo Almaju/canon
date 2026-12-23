@@ -1,0 +1,38 @@
+Mark = Blank
+  + O
+  + X
+
+Name = String
+
+Winner = O + X
+
+Mark => Name {
+    Mark -> (
+        * Blank { "blank" }
+        * O { "o" }
+        * X { "x" }
+    )
+}
+
+Winner => Name {
+    Winner -> (
+        * O { "o" }
+        * X { "x" }
+    )
+}
+
+Stdout => Run {
+    O()
+        -> Mark
+        -> Name
+        -> print(Stdout)
+    O()
+        -> Winner
+        -> Name
+        -> print(Stdout)
+    X()
+        -> Winner
+        -> Name
+        -> print(Stdout)
+    Ok()
+}

@@ -92,6 +92,10 @@ pub struct SymbolTable {
     /// uniformly produces as `Expr::Constructor`. The checker consults this
     /// map to accept those calls even when the name isn't a type.
     pub free_funcs: HashMap<String, MethodSig>,
+    /// The bindings that give a `Future`, by what they construct, to how
+    /// many inputs they take: `Duration * MonotonicClock => Future<Slept>`
+    /// records `Slept -> 2`. Their calls are what `parallel` and `race` run.
+    pub futures: HashMap<String, usize>,
     /// One-level type aliases: each entry `A -> B` records that the user
     /// wrote `A = B`. The checker walks this chain (via `resolve_alias`)
     /// when looking up methods on a value so that methods declared on the
@@ -205,6 +209,15 @@ impl SymbolTable {
             }
         }
         current
+    }
+
+    /// The type `name` stands for, if it is what a function gives:
+    /// `List` for `sort`.
+    pub fn given_by<'a>(&'a self, name: &'a str) -> &'a str {
+        match self.aliases.get(name) {
+            Some(built) if self.given.contains(name) => built,
+            _ => name,
+        }
     }
 
     pub fn knows_type(&self, name: &str) -> bool {
@@ -2131,8 +2144,20 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     // syntax (`Foo()`, `bar(x)`); the checker accepts them in that role and
     // the codegen routes the call through `func_table` lookups.
     let mut free_funcs: HashMap<String, MethodSig> = HashMap::new();
+    let mut futures: HashMap<String, usize> = HashMap::new();
     for item in &module.items {
         if let Item::Function(func) = item {
+            if func.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
+                match &func.receiver {
+                    Some(made) if func.name.name == "Self" => {
+                        futures.insert(made.name.clone(), func.params.len())
+                    }
+                    receiver => futures.insert(
+                        func.name.name.clone(),
+                        func.params.len() + usize::from(receiver.is_some()),
+                    ),
+                };
+            }
             if func.receiver.is_some() {
                 continue;
             }
@@ -2164,6 +2189,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         standalone_types,
         capabilities,
         free_funcs,
+        futures,
         aliases,
         given: module
             .items
@@ -2302,7 +2328,7 @@ fn check_endomorphism_input(
     }
 }
 
-fn is_primitive_type_name(name: &str) -> bool {
+pub(crate) fn is_primitive_type_name(name: &str) -> bool {
     matches!(
         name,
         "Bool" | "Float" | "Int" | "String" | "Unit" | "Never" | "List" | "Option" | "Result"
@@ -3632,10 +3658,7 @@ fn check_block(
         _ => last_ty,
     };
     // A function gives the values of the type after its arrow.
-    let given = |name: &str| match symbols.aliases.get(name) {
-        Some(built) if symbols.given.contains(name) => built.clone(),
-        _ => name.to_string(),
-    };
+    let given = |name: &str| symbols.given_by(name).to_string();
     let last_ty = given(&last_ty);
     let return_ty_name = match return_ty {
         TypeExpr::Named { name, .. } => given(name),
@@ -3721,10 +3744,7 @@ fn check_held(
         return;
     };
     // `found = Unit => Result<Cat, E>` holds a `Cat`.
-    let expected = match symbols.aliases.get(expected) {
-        Some(built) if symbols.given.contains(expected) => built,
-        _ => expected,
-    };
+    let expected = symbols.given_by(expected);
     // `text -> Twist` with a `Twist` that can fail is a `Result`, also in
     // the constructor of `Twist` that takes a text.
     if let Some((of, call)) = wrapped_member(held, symbols) {
@@ -3743,7 +3763,7 @@ fn check_held(
         Expr::Constructor { name, .. } => Some(&name.name),
         _ => None,
     };
-    if built == Some(expected) {
+    if built.is_some_and(|built| built == expected) {
         return;
     }
     let found = expr_type_name_in_scope(held, symbols);
@@ -4561,6 +4581,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // async call, which ordinary method lookup can't see.
             let is_concurrent_combinator =
                 CONCURRENT_COMBINATORS.contains(&method.name.as_str()) && effective_arity == 1;
+            if is_concurrent_combinator {
+                check_combined(&method.name, [receiver, &args[0]], symbols, errors);
+            }
             // Piped construction: `A -> B(rest)` is the same call as
             // `B(A * rest)`, so a method whose name is a type constructor
             // (a typedef, a union variant, or a primitive) is really
@@ -4603,6 +4626,16 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 || (is_piped_construction && construction_takes_args)
                 || has_alias_method;
             check_repeated_inputs(&recv_ty, &method.name, args, symbols, *span, errors);
+            if let Some((case, union)) = case_of(receiver, &method.name, symbols) {
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "`{case}()` is a `{union}`, and `{0}` takes the `{case}` an arm \
+                         binds: dispatch on the `{union}`, and write `{case} -> {0}` in the arm",
+                        method.name
+                    ),
+                    span: *span,
+                });
+            }
             if !(known || (recv_ty == "<unknown>" && receiver_reported)) {
                 errors.push(CanonError::CheckError {
                     message: if recv_ty == "<unknown>" {
@@ -4802,6 +4835,19 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             });
                         }
                     }
+                } else if args.is_empty()
+                    && !member_takes(&recv_ty, &method.name, symbols)
+                    && other_union(receiver, &method.name, symbols)
+                {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "a `{}` can't become a `{}`, another union: dispatch on it, and \
+                             build each case",
+                            symbols.given_by(&recv_ty),
+                            symbols.given_by(&method.name)
+                        ),
+                        span: *span,
+                    });
                 } else if let Some(recv_scalar) = scalar_primitive_root(symbols, &recv_ty)
                     .or_else(|| (symbols.resolve_alias(&recv_ty) == "Unit").then_some("Unit"))
                     .or_else(|| {
@@ -5201,6 +5247,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             if recv_ty == "<unknown>" {
                 return;
             }
+            if field.name == recv_ty_for_lookup {
+                errors.push(CanonError::CheckError {
+                    message: format!("the value already is a `{0}`: drop `.{0}`", field.name),
+                    span: *span,
+                });
+                return;
+            }
             // Case 1: product field access. A typedef registers fields via
             // two shapes:
             //   * `T = A * B * ...`  — each named component is a field.
@@ -5289,6 +5342,97 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
     }
 }
 
+/// `parallel` and `race` start both sides before they wait, so each is the
+/// call of a binding that gives a `Future`, and what the two give is read
+/// back as one type.
+fn check_combined(
+    name: &str,
+    sides: [&Expr; 2],
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let name = name.to_lowercase();
+    let given = sides.map(|side| {
+        let (called, taken) = match side {
+            Expr::MethodCall { method, args, .. } => (method, 1 + effective_call_arity(args)),
+            Expr::Constructor { name, args, .. } => (name, effective_call_arity(args)),
+            _ => return None,
+        };
+        (symbols.futures.get(&called.name) == Some(&taken))
+            .then(|| (&called.name, symbols.resolve_alias(&called.name)))
+    });
+    for (side, given) in sides.iter().zip(given) {
+        let message = match given {
+            None => format!(
+                "`{name}` runs two calls of bindings that give a `Future`, as `MonotonicClock -> \
+                 Slept(1)` does: this is not one"
+            ),
+            Some((_, "String" | "Unit")) => continue,
+            Some((_, "Float" | "Int")) if name == "parallel" => continue,
+            Some((called, _)) => format!("`{name}` can't give back a `{called}` yet"),
+        };
+        errors.push(CanonError::CheckError {
+            message,
+            span: side.span(),
+        });
+    }
+    if let [Some((first, a)), Some((second, b))] = given {
+        if a != b {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "`{name}` runs a `{first}` beside a `{second}`: they must be of one type"
+                ),
+                span: sides[1].span(),
+            });
+        }
+    }
+}
+
+/// A bare case and its union (`O()`, with `O = Unit`), when the constructor
+/// `name` takes the case alone.
+fn case_of<'a>(
+    value: &'a Expr,
+    name: &str,
+    symbols: &'a SymbolTable,
+) -> Option<(&'a String, &'a String)> {
+    let Expr::Constructor {
+        name: case, args, ..
+    } = value
+    else {
+        return None;
+    };
+    let member = |of: &str| {
+        symbols
+            .member_arities
+            .contains_key(&(of.into(), name.into()))
+    };
+    if !args.is_empty() || symbols.resolve_alias(&case.name) != "Unit" || !member(&case.name) {
+        return None;
+    }
+    let union = symbols.variant_of.get(&case.name)?;
+    (!member(union)).then_some((&case.name, union))
+}
+
+/// Whether `value` is a union's, and `name` another union that can't
+/// take it: one that neither holds it nor takes the variant it builds
+/// (`O() -> Winner`, with `O` in `Mark` too, or `None() -> Winner` with a
+/// constructor `None => Winner`).
+fn other_union(value: &Expr, name: &str, symbols: &SymbolTable) -> bool {
+    let found = expr_type_name_in_scope(value, symbols);
+    let (from, to) = (symbols.resolve_alias(&found), symbols.resolve_alias(name));
+    let built = match value {
+        Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => &name.name,
+        _ => "",
+    };
+    let union = |name: &str| symbols.union_members.contains_key(name);
+    from != to
+        && union(from)
+        && union(to)
+        && !injects_into(&found, to, symbols)
+        && !injects_into(built, to, symbols)
+        && !(is_primitive_type_name(from) && member_takes(built, name, symbols))
+}
+
 /// A dispatch arm's or a lambda's value takes its declared
 /// representation: a `String` where an `Int` is declared is no newtype of
 /// it, and the wrong values would be left on the stack.
@@ -5330,6 +5474,31 @@ fn check_branch_value(
             message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
             span: last.span(),
         });
+    }
+    // `O()` is a value of the first union that has an `O`.
+    let (name, found) = (symbols.given_by(name), symbols.given_by(&found).to_string());
+    let written = match last {
+        Expr::Constructor { name, args, .. } if args.is_empty() => Some(&name.name),
+        _ => None,
+    };
+    let declared = symbols.resolve_alias(name);
+    match written {
+        Some(case) if is_member(symbols, case, declared) && given != declared => {
+            if symbols.union_members.contains_key(given) {
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "this {what} is a `{name}`, but its value is a `{found}`: write \
+                         `{case}() -> {name}`"
+                    ),
+                    span: last.span(),
+                });
+            }
+        }
+        _ if other_union(last, name, symbols) => errors.push(CanonError::CheckError {
+            message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
+            span: last.span(),
+        }),
+        _ => {}
     }
     if let (Some(declared), Some(given)) = (
         scalar_primitive_root(symbols, name),

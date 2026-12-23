@@ -984,7 +984,28 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        let inner_ty = self.compile_expr(inner, scope, f);
+        let mut inner_ty = self.compile_expr(inner, scope, f);
+        // `Pending = Option<Lead>` is read as what it names.
+        while let Ty::NamedPtr(name) = &inner_ty {
+            match self.type_defs.get(name) {
+                Some(TypeExpr::Named { name, generics, .. }) => {
+                    let held: Vec<String> = generics
+                        .iter()
+                        .map(crate::ast::type_expr_canonical)
+                        .collect();
+                    inner_ty = match (name.as_str(), held.as_slice()) {
+                        ("Option", [some]) => {
+                            Ty::NamedPtrOf(name.clone(), some.clone(), some.clone())
+                        }
+                        ("Result", [ok, err]) => {
+                            Ty::NamedPtrOf(name.clone(), ok.clone(), err.clone())
+                        }
+                        _ => self.resolve_repr(name),
+                    };
+                }
+                _ => break,
+            }
+        }
         let Some(union) = inner_ty.canon_name().map(str::to_string) else {
             return inner_ty;
         };
@@ -1744,6 +1765,40 @@ impl<'m> WasmGen<'m> {
                     let variant = variant.to_string();
                     return self.inject_union_variant(&union, &variant, receiver, scope, f);
                 }
+            }
+        }
+        // `O() -> Winner`, with `O` in `Mark` too: tagged as `Winner` says.
+        if let Expr::Constructor {
+            name, args: held, ..
+        } = receiver
+        {
+            let union = resolve_alias_terminal_name(method, &self.type_defs);
+            let tag = self
+                .union_variants
+                .get(&union)
+                .and_then(|vs| vs.iter().position(|v| *v == name.name));
+            let owned = self
+                .dispatch_candidates(&name.name)
+                .into_iter()
+                .any(|c| self.func_table.contains_key(&(Some(c), method.to_string())));
+            if let (true, false, Some(tag)) = (
+                args.is_empty()
+                    && held.is_empty()
+                    && self.is_bare_variant(&name.name)
+                    && self.variant_parent.get(&name.name) != Some(&union),
+                owned,
+                tag,
+            ) {
+                let total = self.union_total_size(&union);
+                return self.build_union_value(
+                    &union,
+                    &name.name,
+                    tag as u32,
+                    total,
+                    &[],
+                    scope,
+                    f,
+                );
             }
         }
 

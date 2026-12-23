@@ -1,0 +1,1 @@
+error[tests/checker/fail/union_into_another_union.can:29:5]: a `Mark` can't become a `Winner`, another union: dispatch on it, and build each case

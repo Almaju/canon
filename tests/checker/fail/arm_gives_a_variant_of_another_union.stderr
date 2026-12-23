@@ -1,0 +1,3 @@
+error[tests/checker/fail/arm_gives_a_variant_of_another_union.can:26:19]: this arm is a `Winner`, but its value is a `Mark`: write `X() -> Winner`
+error[tests/checker/fail/arm_gives_a_variant_of_another_union.can:27:15]: this arm is a `Winner`, but its value is a `Mark`: write `O() -> Winner`
+error[tests/checker/fail/arm_gives_a_variant_of_another_union.can:28:15]: this arm is a `Winner`, but its value is a `Mark`: write `X() -> Winner`

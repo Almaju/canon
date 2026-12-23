@@ -1,0 +1,2 @@
+error[tests/checker/fail/race_of_two_fetches.can:2:5]: `race` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one
+error[tests/checker/fail/race_of_two_fetches.can:4:17]: `race` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one
