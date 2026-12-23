@@ -30,16 +30,6 @@ fn workdir() -> PathBuf {
     dir
 }
 
-/// `canon` generates the program with `canonc`, not the reference.
-fn assert_canonc_compiles(path: &Path) {
-    let loaded = canon::loader::load_module(path).expect("load");
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "canonc refused {}",
-        path.display()
-    );
-}
-
 /// Serve `source`; gives the address it listens on.
 fn serve(path: &Path, source: &str) -> (Child, String) {
     std::fs::write(path, source).expect("write server");
@@ -111,7 +101,7 @@ fn fetched_talks_to_a_wasi_http_service() {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    assert_canonc_compiles(&main);
+    common::assert_canonc_compiles(&main);
     let out = canon()
         .args(["run", main.to_str().expect("utf-8 path")])
         .output()
@@ -165,7 +155,7 @@ fn a_handler_fetches_while_it_answers() {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    assert_canonc_compiles(&main);
+    common::assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
     let (mut relay, relayed) = serve(&main, &source);
     let answer = (|| -> std::io::Result<String> {

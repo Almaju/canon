@@ -65,6 +65,16 @@ pub fn serve(command: &mut Command) -> (Child, String) {
     panic!("the server never listened:\n{said}");
 }
 
+/// `canon` generates the program with `canonc`, not the reference.
+pub fn assert_canonc_compiles(path: &Path) {
+    let loaded = loader::load_module(path).expect("load");
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "canonc refused {}",
+        path.display()
+    );
+}
+
 /// Path to the `canon` binary built for this test run. Cargo populates
 /// `CARGO_BIN_EXE_<name>` when compiling integration tests so the harness
 /// always invokes the exact build artefact the test belongs to (no PATH

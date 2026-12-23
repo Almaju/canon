@@ -105,11 +105,13 @@ const PINNED: &[&str] = &[
     "canonc/src/relocated.can: Leb * Traced => Extended",
     "canonc/src/relocated.can: Code * Externs => Rebased",
     "canonc/src/relocated.can: Code * Externs => Rehomed",
-    // A program that reads or writes files, serves HTTP or sends a
-    // request gets those helpers' real bodies in place of their stubs,
-    // and their externs imported.
+    // A program that reads or writes files, serves HTTP, sends a request
+    // or opens a socket gets those helpers' real bodies in place of their
+    // stubs, and their externs imported.
     "canonc/src/relocated.can: Bodies => Connected",
+    "canonc/src/relocated.can: Bodies => Dialed",
     "canonc/src/relocated.can: Bodies => Equipped",
+    "canonc/src/relocated.can: Heard => Dialing",
     "canonc/src/relocated.can: Heard => Filing",
     "canonc/src/relocated.can: Bodies => Outfitted",
     "canonc/src/relocated.can: Heard => Hosted",

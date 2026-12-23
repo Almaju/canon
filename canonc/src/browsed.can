@@ -221,7 +221,7 @@ Catalog * Items => Roomed {
 }
 
 Asked * Catalog * Items => Slot {
-    Items -> Faced(Asked * Gathered(1) * Index(51) * Items -> Modeled(Catalog)) -> (
+    Items -> Faced(Asked * Gathered(1) * Index(54) * Items -> Modeled(Catalog)) -> (
         * None { 0 }
         * Some<Int> { Int }
     )

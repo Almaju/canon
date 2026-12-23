@@ -17,48 +17,16 @@ impl<'m> WasmGen<'m> {
     /// binding declarations from `canon/http` are consumed by the
     /// mode's own constructor special-cases, not the generic extern
     /// machinery, so they're filtered out here. Every other extern
-    /// imports after the fixed block, as in CLI mode — `Fetched`'s fused
-    /// send included — except the other fused sequences and
-    /// stream-carrying shapes, which lean on CLI-mode
-    /// imports this block doesn't have. The checker mirrors that
-    /// rejection (`GAP_HTTP_WORLD_IMPORTS`), so a checked program never
-    /// reaches the exit; it backstops unchecked callers.
+    /// imports after the fixed block, as in CLI mode.
     pub(super) fn new_http(ast: &'m OModule) -> Self {
         let mut gen = Self::new(ast);
         gen.http_mode = true;
-        gen.extern_imports.retain(|ext| {
-            !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
-                .iter()
-                .any(|p| ext.component_namespace.starts_with(p))
-        });
-        let unlowered: Vec<&str> = gen
-            .extern_imports
-            .iter()
-            .filter(|e| {
-                !matches!(
-                    e.indirect_return,
-                    None | Some(
-                        IndirectReturnShape::Decoded { .. } | IndirectReturnShape::HttpSend { .. }
-                    )
-                )
-            })
-            .map(|e| e.full_path.as_str())
-            .collect();
-        if !unlowered.is_empty() {
-            eprintln!(
-                "error: HTTP handler programs can't import {}: a fused or stream-carrying \
-                 binding has no lowering in the `wasi:http/service` world yet",
-                unlowered.join(", ")
-            );
-            std::process::exit(1);
-        }
-        let shift = HTTP_FIRST_EXTERN_IMPORT_FN - FIRST_EXTERN_IMPORT_FN;
-        for ext in &mut gen.extern_imports {
-            ext.func_idx += shift;
-        }
+        gen.extern_imports
+            .retain(|ext| ext.component_namespace != component::WASI_HTTP_TYPES_MODULE);
+        number_externs(&mut gen.extern_imports, HTTP_FIRST_EXTERN_IMPORT_FN);
         // The externs, then the six waitable intrinsics `import_externs`
-        // adds (`handle`'s task-return is in the fixed block), then the
-        // defined functions.
+        // adds (`handle`'s task-return is in the fixed block), then
+        // stdout's `future-read`, then the defined functions.
         let n_externs: u32 = gen
             .extern_imports
             .iter()
@@ -72,7 +40,8 @@ impl<'m> WasmGen<'m> {
         gen.fn_subtask_drop = base_waitable + 4;
         gen.fn_subtask_cancel = base_waitable + 5;
         gen.fn_task_return = u32::MAX;
-        let base_defined = base_waitable + 6;
+        gen.fn_stdout_future_read = base_waitable + 6;
+        let base_defined = base_waitable + 7;
         gen.fn_print_str = base_defined;
         gen.fn_eprint_str = base_defined;
         gen.fn_alloc = base_defined + 1;
@@ -735,6 +704,11 @@ impl<'m> WasmGen<'m> {
             EntityType::Function(TY_PRINT_BOOL),
         );
         self.import_externs(&mut imports);
+        imports.import(
+            STDOUT_MODULE,
+            "[future-read-1]write-via-stream",
+            EntityType::Function(ty_i32x2_to_i32),
+        );
         m.section(&imports);
 
         // ── Function section ─────────────────────────────────────────

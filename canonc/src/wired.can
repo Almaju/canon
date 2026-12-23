@@ -66,6 +66,9 @@ Native * Unfutured => Rewired {
                                             * "[method]descriptor.read-directory"
                                             * "[method]descriptor.read-via-stream"
                                             * "[method]descriptor.write-via-stream"
+                                            * "[method]tcp-socket.connect"
+                                            * "[method]tcp-socket.receive"
+                                            * "[method]tcp-socket.send"
                                             * "get-arguments"
                                             * "get-environment"
                                             * "get-initial-cwd"
@@ -86,6 +89,9 @@ Native * Unfutured => Rewired {
                                                     * "Listing"
                                                     * "Slurped"
                                                     * "Filed"
+                                                    * "Dialed"
+                                                    * "Drained"
+                                                    * "Conveyed"
                                                     * "Gotten"
                                                     * "Environed"
                                                     * "Homed"
@@ -145,6 +151,18 @@ Items => Wired {
                             }
                             * "[method]descriptor.write-via-stream" {
                                 Native("(Contents * Path) => Unit { Contents -> Filed(Path) }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "[method]tcp-socket.connect" {
+                                Native("(Host * Port) => Unit { Host -> Dialed(Port * \"access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other\" * \"access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other\") }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "[method]tcp-socket.receive" {
+                                Native("(Socket) => Unit { \"closed\" -> Drained(Socket) }")
+                                    -> Rewired(Arrow -> Unfutured)
+                            }
+                            * "[method]tcp-socket.send" {
+                                Native("(Bytes * Socket) => Unit { Bytes -> Conveyed(\"closed\" * Socket) }")
                                     -> Rewired(Arrow -> Unfutured)
                             }
                             * "get-arguments" {

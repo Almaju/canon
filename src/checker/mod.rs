@@ -591,11 +591,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
 
     // Features the code generator doesn't implement yet are errors too, so
     // the accepted language and the implemented language stay the same set.
-    let http_entry = match http_entries.as_slice() {
-        [entry] if !main_found && web_entry.is_none() => Some(*entry),
-        _ => None,
-    };
-    errors.extend(codegen_gap_errors(module, entry_items_start, http_entry));
+    errors.extend(codegen_gap_errors(module, entry_items_start));
     errors.extend(unknown_extern_errors(module, entry_items_start));
 
     errors
@@ -1108,14 +1104,6 @@ pub const GAP_BINDING_SHAPE: CodegenGap = CodegenGap {
     title: "binding parameters and results beyond the lowered shapes",
 };
 
-/// Bindings the `wasi:http/service` world can't lower: the fused
-/// sequences but fetch (file read and write, stdout's stream) and any binding
-/// whose WIT carries a `stream` or `future`, which lean on imports only the
-/// CLI world has.
-pub const GAP_HTTP_WORLD_IMPORTS: CodegenGap = CodegenGap {
-    title: "fused and stream-carrying bindings in the `wasi:http/service` world",
-};
-
 /// `Stream<T>` beyond `Stream<String>`.
 /// The runtime carries one element type — a string chunk — so a stream
 /// of anything else has no lowering.
@@ -1125,7 +1113,7 @@ pub const GAP_STREAM: CodegenGap = CodegenGap {
 
 /// Every codegen gap the checker rejects, in the same order as the doc page.
 /// Single source of truth for the list.
-pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_BINDING_SHAPE, GAP_HTTP_WORLD_IMPORTS, GAP_STREAM];
+pub const CODEGEN_GAPS: &[CodegenGap] = &[GAP_BINDING_SHAPE, GAP_STREAM];
 
 fn gap_error(gap: &CodegenGap, detail: &str, span: crate::error::Span) -> CanonError {
     CanonError::CheckError {
@@ -1144,11 +1132,7 @@ fn gap_error(gap: &CodegenGap, detail: &str, span: crate::error::Span) -> CanonE
 /// file-granular, so unreachable sibling bindings would be noise, and
 /// `prune_to_reachable` drops them before codegen sees the module. What the
 /// checker judges and what the build compiles are the same set.
-pub fn codegen_gap_errors(
-    module: &Module,
-    entry_items_start: usize,
-    http_entry: Option<&FunctionDef>,
-) -> Vec<CanonError> {
+pub fn codegen_gap_errors(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
     let reachable = reachable_decl_names(module, entry_items_start);
 
     // Alias map so payload checks can chase user newtypes (`Duration =
@@ -1235,46 +1219,6 @@ pub fn codegen_gap_errors(
         }
     }
 
-    // `wasi:http/service` world: mirror `WasmGen::new_http`, which imports
-    // every extern after its fixed block but a fused or stream-carrying
-    // one. Codegen is handed the pruned module (`prune_to_reachable`), so
-    // an unreached sibling binding is not in that block and must not be
-    // reported here.
-    if let Some(entry) = http_entry {
-        let unlowered = |path: &str| {
-            !crate::ast::HTTP_WORLD_IMPORT_PREFIXES
-                .iter()
-                .any(|p| path.starts_with(p))
-                && path != crate::codegen::WASI_HTTP_CLIENT_SEND
-                && (crate::codegen::extern_is_fused(path)
-                    || crate::codegen::extern_uses_async_value(wit(module), path))
-        };
-        let mut offending: Vec<&str> = module
-            .items
-            .iter()
-            .filter_map(|item| match item {
-                Item::Function(f) if reachable.contains(&decl_key(f)) => f
-                    .extern_wasm
-                    .as_ref()
-                    .map(|e| e.path.as_str())
-                    .filter(|p| unlowered(p)),
-                _ => None,
-            })
-            .collect();
-        offending.sort_unstable();
-        offending.dedup();
-        if !offending.is_empty() {
-            errors.push(gap_error(
-                &GAP_HTTP_WORLD_IMPORTS,
-                &format!(
-                    "an HTTP handler can't call a fused or stream-carrying binding, \
-                     and this program reaches {}",
-                    offending.join(", ")
-                ),
-                entry.name.span,
-            ));
-        }
-    }
     errors
 }
 

@@ -565,7 +565,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
         f.instruction(&Instruction::LocalGet(future));
         f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-        f.instruction(&Instruction::Call(FN_STDOUT_FUTURE_READ));
+        f.instruction(&Instruction::Call(self.fn_stdout_future_read));
         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
         f.instruction(&Instruction::LocalGet(future));
         f.instruction(&Instruction::Call(FN_STDOUT_FUTURE_DROP_READABLE));

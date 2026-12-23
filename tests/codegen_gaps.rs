@@ -41,24 +41,7 @@ fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
 }
 
 fn gap_errors(module: &Module, entry_items_start: usize) -> Vec<String> {
-    checker::codegen_gap_errors(module, entry_items_start, None)
-        .iter()
-        .map(|e| e.message().to_string())
-        .collect()
-}
-
-/// The dispatch-ready HTTP entry of a parsed fixture, plus the gap errors
-/// computed with it — the http-world variant of `gap_errors`.
-fn http_gap_errors(module: &Module) -> Vec<String> {
-    let entry = module
-        .items
-        .iter()
-        .find_map(|item| match item {
-            Item::Function(f) if f.name.name == "handler" => Some(f.clone()),
-            _ => None,
-        })
-        .expect("handler should parse");
-    checker::codegen_gap_errors(module, 0, Some(&entry))
+    checker::codegen_gap_errors(module, entry_items_start)
         .iter()
         .map(|e| e.message().to_string())
         .collect()
@@ -196,90 +179,6 @@ main = () => Unit {
         errors[0].contains("Stream<T>"),
         "error should name the Stream gap: {}",
         errors[0]
-    );
-}
-
-#[test]
-fn http_world_rejects_reached_fused_externs() {
-    // A fused sequence leans on imports only the CLI world has, so
-    // `WasmGen::new_http` exits on one; the checker names it first.
-    let source = r#"
-read = (String) => String {
-    ""
-}
-
-handler = (Request) => Response {
-    read("x")
-    Response()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(
-        &mut module,
-        "read",
-        "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream",
-    );
-
-    let errors = http_gap_errors(&module);
-    assert_eq!(
-        errors.len(),
-        1,
-        "expected one http-world import error, got: {:?}",
-        errors
-    );
-    assert!(
-        errors[0].contains("descriptor.read-via-stream"),
-        "error should name the offending import: {}",
-        errors[0]
-    );
-}
-
-#[test]
-fn http_world_allows_plain_externs() {
-    let source = r#"
-now = () => Int {
-    0
-}
-
-handler = (Request) => Response {
-    now()
-    Response()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(&mut module, "now", "wasi:clocks/monotonic-clock@0.3.3#now");
-
-    let errors = http_gap_errors(&module);
-    assert!(
-        errors.is_empty(),
-        "a plain import links in the http world, got: {:?}",
-        errors
-    );
-}
-
-#[test]
-fn http_world_allows_http_types() {
-    let source = r#"
-path = () => String {
-    ""
-}
-
-handler = (Request) => Response {
-    Response()
-}
-"#;
-    let mut module = parse(source);
-    mark_extern(
-        &mut module,
-        "path",
-        "wasi:http/types@0.3.0#[method]request.get-path-with-query",
-    );
-
-    let errors = http_gap_errors(&module);
-    assert!(
-        errors.is_empty(),
-        "http-world-satisfiable imports must not error, got: {:?}",
-        errors
     );
 }
 

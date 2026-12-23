@@ -57,7 +57,8 @@ mod web;
 
 use extern_imports::{
     collect_extern_imports, func_input_types, fused_imports, in_wit_order, is_self_ctor,
-    ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape, ParamLowering,
+    number_externs, ExternImport, FileImport, FileWriteImport, HttpSendImport, IndirectReturnShape,
+    ParamLowering,
 };
 use http::generate_http_core_module;
 use strings::{extra_locals_decl, max_arm_depth, FuncInfo, LocalScope, StringTable};
@@ -111,7 +112,7 @@ const FN_STDOUT_STREAM_NEW: u32 = 1; // () -> i64
 const FN_STDOUT_STREAM_WRITE: u32 = 2; // (i32, i32, i32) -> i32
 const FN_STDOUT_STREAM_DROP_WRITABLE: u32 = 3; // (i32) -> ()
 const FN_STDOUT_FUTURE_DROP_READABLE: u32 = 4; // (i32) -> ()
-const FN_STDOUT_FUTURE_READ: u32 = 5; // (i32, i32) -> i32  (CLI mode only)
+const FN_STDOUT_FUTURE_READ: u32 = 5; // (i32, i32) -> i32  (CLI mode; HTTP imports it last)
 /// The core import module of `wasi:cli/stderr`, which `Eprint` writes
 /// to. Its stream and future are the same component types as stdout's,
 /// so stdout's builtins serve them.
@@ -296,13 +297,14 @@ struct WasmGen<'m> {
     // `task.return` is grouped here too — it's needed by `run`'s async
     // stackful lift to deliver the `result<_, _>` value (since async
     // lift bodies don't return values directly).
-    fn_waitable_set_new: u32,  // `()         -> i32`
-    fn_waitable_join: u32,     // `(i32, i32) -> ()`   (waitable, set)
-    fn_waitable_set_wait: u32, // `(i32, i32) -> i32`  (set, payload-area) -> event-code
-    fn_waitable_set_drop: u32, // `(i32)      -> ()`   (set)
-    fn_subtask_drop: u32,      // `(i32)      -> ()`   (subtask)
-    fn_task_return: u32,       // `(i32)      -> ()`   (discriminant for result<_,_>)
-    fn_subtask_cancel: u32,    // `(i32)      -> i32`  (subtask) -> new state
+    fn_waitable_set_new: u32,   // `()         -> i32`
+    fn_waitable_join: u32,      // `(i32, i32) -> ()`   (waitable, set)
+    fn_waitable_set_wait: u32,  // `(i32, i32) -> i32`  (set, payload-area) -> event-code
+    fn_waitable_set_drop: u32,  // `(i32)      -> ()`   (set)
+    fn_subtask_drop: u32,       // `(i32)      -> ()`   (subtask)
+    fn_task_return: u32,        // `(i32)      -> ()`   (discriminant for result<_,_>)
+    fn_stdout_future_read: u32, // `(i32, i32) -> i32`  (future, ptr) -> state
+    fn_subtask_cancel: u32,     // `(i32)      -> i32`  (subtask) -> new state
     //                                                  Used by `compile_race` to
     //                                                  abandon the loser. The
     //                                                  i32 result is the new
@@ -420,6 +422,7 @@ impl<'m> WasmGen<'m> {
             fn_waitable_set_wait: base_waitable + 2,
             fn_waitable_set_drop: base_waitable + 3,
             fn_subtask_drop: base_waitable + 4,
+            fn_stdout_future_read: FN_STDOUT_FUTURE_READ,
             fn_subtask_cancel: base_waitable + 5,
             fn_task_return: base_waitable + 6,
             fn_print_str: base_defined,
