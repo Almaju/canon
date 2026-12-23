@@ -4852,12 +4852,10 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     .or_else(|| (symbols.resolve_alias(&recv_ty) == "Unit").then_some("Unit"))
                     .or_else(|| {
                         let root = repr_root(&recv_ty, symbols);
-                        ["List", "Stream"].into_iter().find(|c| {
-                            *c == root
-                                && symbols
-                                    .union_members
-                                    .contains_key(symbols.resolve_alias(&method.name))
-                        })
+                        let target = symbols.resolve_alias(&method.name);
+                        ["List", "Option", "Result", "Stream"]
+                            .into_iter()
+                            .find(|c| *c == root && *c != target)
                     })
                 {
                     // The other direction: a scalar or a bare container
@@ -4867,13 +4865,21 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     let target = symbols.resolve_alias(&method.name);
                     if let Some(kind) = non_scalar_kind(symbols, &method.name) {
                         if args.is_empty()
+                            && !receiver_reported
                             && !member_takes(&recv_ty, &method.name, symbols)
                             && !injects_into(&recv_ty, target, symbols)
+                            && !case_taken(receiver, recv_scalar, &method.name, symbols)
                         {
+                            let found = match &**receiver {
+                                Expr::Ident(value) if value.name != recv_scalar => {
+                                    format!("`{}`, a `{recv_scalar}`,", value.name)
+                                }
+                                _ => format!("a `{recv_scalar}`"),
+                            };
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` is {kind}: a `{}` can't become one",
-                                    method.name, recv_scalar
+                                    "`{}` is {kind}: {found} can't become one",
+                                    method.name
                                 ),
                                 span: *span,
                             });
@@ -5420,17 +5426,27 @@ fn case_of<'a>(
 fn other_union(value: &Expr, name: &str, symbols: &SymbolTable) -> bool {
     let found = expr_type_name_in_scope(value, symbols);
     let (from, to) = (symbols.resolve_alias(&found), symbols.resolve_alias(name));
-    let built = match value {
-        Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => &name.name,
-        _ => "",
-    };
     let union = |name: &str| symbols.union_members.contains_key(name);
     from != to
         && union(from)
         && union(to)
         && !injects_into(&found, to, symbols)
-        && !injects_into(built, to, symbols)
-        && !(is_primitive_type_name(from) && member_takes(built, name, symbols))
+        && !injects_into(built_by(value), to, symbols)
+        && !case_taken(value, from, name, symbols)
+}
+
+/// The type a construction names, or nothing.
+fn built_by(value: &Expr) -> &str {
+    match value {
+        Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => &name.name,
+        _ => "",
+    }
+}
+
+/// Whether `value`, a case of a prelude type, is taken by a constructor
+/// of `name`: `None() -> Winner` with `None => Winner`.
+fn case_taken(value: &Expr, from: &str, name: &str, symbols: &SymbolTable) -> bool {
+    is_primitive_type_name(from) && member_takes(built_by(value), name, symbols)
 }
 
 /// A dispatch arm's or a lambda's value takes its declared
@@ -5974,8 +5990,10 @@ fn non_scalar_kind(symbols: &SymbolTable, name: &str) -> Option<&'static str> {
     let root = symbols.resolve_alias(name);
     if symbols.union_members.contains_key(root) {
         Some("a union")
-    } else if matches!(root, "List" | "Option" | "Result" | "Stream") {
-        Some("a container")
+    } else if root == "List" {
+        Some("a `List`")
+    } else if root == "Stream" {
+        Some("a `Stream`")
     } else if symbols.variant_of.contains_key(root) && !symbols.standalone_types.contains(root) {
         Some("a payload-less variant")
     } else {
