@@ -1454,7 +1454,7 @@ impl Expander {
         let TypeExpr::Named { name, generics, .. } = built else {
             return None;
         };
-        if !generics.is_empty() || self.is_generic_decl(name) || schema.name.name != "Self" {
+        if schema.name.name != "Self" {
             return None;
         }
         let container = |ty: &TypeExpr| {
@@ -1471,7 +1471,18 @@ impl Expander {
             ty => vec![ty],
         });
         let inputs: Vec<&TypeExpr> = inputs.collect();
-        if !inputs.iter().any(|ty| container(ty)) {
+        // `<T, E>(Bool * Try<T, E>) => Result<Again<T>, E>`: instances that
+        // differ by `E` alone build one type from one first input.
+        let mut told = HashSet::new();
+        for ty in inputs.first().into_iter().chain([&built]) {
+            mentioned_names(ty, &mut told);
+        }
+        let alike = schema
+            .generic_params
+            .iter()
+            .any(|p| !told.contains(&p.name.name));
+        let plain = generics.is_empty() && !self.is_generic_decl(name);
+        if !alike && !(plain && inputs.iter().any(|ty| container(ty))) {
             return None;
         }
         // Named by its inputs: two members of one family instantiated at

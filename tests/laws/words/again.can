@@ -1,0 +1,9 @@
+Again<T> = T
+
+<T, E>(Bool * Try<T, E>) => Result<Again<T>, E>
+
+Try -> Again(Bool)
+    = Unit -> Try -> (
+        * Err<E> => Result<Again<T>, E> { E -> Err }
+        * Ok<T> => Result<Again<T>, E> { T -> Again -> Ok }
+    )
