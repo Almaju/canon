@@ -122,20 +122,20 @@ A union is written by cases, and read back in the same way. A text may
 give the length of what follows, then hold any bytes, or that many
 values one after the other. This is how a Redis server answers:
 
-```text
+```
 Blob -> Frame = `${Blob -> Length}\r\n{Blob}\r\n`
 Status -> Frame = `+{Status}\r\n`
 Answers -> Frame = `*{Answers -> Length}\r\n{Answers -> Frames}`
 List(Answer) -> Frames = Answer -> Frame
 List.1 -> Joined(List.2) -> Frames = List.1 -> Frames -> Joined(List.2 -> Frames)
-Answer -> Frame -> Answer = Answer -> Ok
-Frame -> Answer = Broken() -> Err
+Answer -> Frame -> Answer = Ok(Answer)
+Frame -> Answer = Err(Broken())
 ```
 
 What comes from the network may stop too early, which is no mistake. One
 more law tells the beginning of a `Frame` from a wrong one:
 
-```text
+```
 Answer -> Frame -> Substring(From(1) * Int -> To) -> Frame -> Answer
     = Int -> Lt(Answer -> Frame -> Length) -> (
         * False => Result<Answer, Unread> { Answer -> Ok }
