@@ -292,7 +292,7 @@ fn laws_of_every_kind_meet_in_a_program() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\nwanted bob\nnot 3\n", "")
+            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\nwanted bob\nnot 3\n300\n", "")
         );
     }
 }

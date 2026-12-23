@@ -78,5 +78,10 @@ Stdout => Run {
         -> Again((Unit) => Result<Word, Offset> { Offset(3) -> Err })
         -> Shown
         -> Print(Stdout)
+    WireNumber(300)
+        -> WireBlock(WireWidth(4))
+        -> WireNumber
+        -> String
+        -> Print(Stdout)
     Ok()
 }

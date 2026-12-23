@@ -1680,108 +1680,6 @@ Arms * Code * Named * Scope => Compiled {
                 }
             )
         }
-        * "Int" {
-            Arms
-                -> Branched(
-                    Gathered(1)
-                    * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
-                        -> Locals
-                        -> Scope(
-                            Scope.Bindings
-                            * Scope.Items
-                            * Scope.Params
-                            * Scope.Catalog
-                            * Scope.Shelf
-                            * Scope.Yields
-                        )
-                    * Scope.Params
-                        -> Sum(Scope.Locals -> Length)
-                        -> Local
-                        -> Binding(Named)
-                ) -> (
-                * Failure { Failure -> Compiled }
-                * Lowerings {
-                    Code
-                        -> Joined(
-                            Scope.Items
-                                -> Kept(
-                                    Scope.Catalog
-                                    * Scope.Params
-                                        -> Sum(Scope.Locals -> Length)
-                                        -> Local
-                                    * Named
-                                )
-                        )
-                        -> Joined(
-                            Lowerings
-                                -> Chained(
-                                    Scope.Catalog
-                                    * Arms
-                                    * Gathered(1)
-                                    * Scope.Items
-                                    * Scope.Params
-                                        -> Sum(Scope.Locals -> Length)
-                                        -> Local
-                                    * Scope.Shelf
-                                )
-                        )
-                        -> Scrutinized
-                        -> Compiled(Lowerings)
-                }
-            )
-        }
-        * "String" {
-            Arms
-                -> Branched(
-                    Gathered(1)
-                    * Scope.Locals
-                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
-                        -> Locals
-                        -> Scope(
-                            Scope.Bindings
-                            * Scope.Items
-                            * Scope.Params
-                            * Scope.Catalog
-                            * Scope.Shelf
-                            * Scope.Yields
-                        )
-                    * Scope.Params
-                        -> Sum(Scope.Locals -> Length)
-                        -> Local
-                        -> Binding(Named)
-                ) -> (
-                * Failure { Failure -> Compiled }
-                * Lowerings {
-                    Code
-                        -> Joined(
-                            Scope.Items
-                                -> Kept(
-                                    Scope.Catalog
-                                    * Scope.Params
-                                        -> Sum(Scope.Locals -> Length)
-                                        -> Local
-                                    * Named
-                                )
-                        )
-                        -> Joined(
-                            Lowerings
-                                -> Chained(
-                                    Scope.Catalog
-                                    * Arms
-                                    * Gathered(1)
-                                    * Scope.Items
-                                    * Scope.Params
-                                        -> Sum(Scope.Locals -> Length)
-                                        -> Local
-                                    * Scope.Shelf
-                                )
-                        )
-                        -> Scrutinized
-                        -> Compiled(Lowerings)
-                }
-            )
-        }
         * "Union" {
             Scope.Items -> Choices(Scope.Catalog * Named) -> (
                 * None { Failure(`no union {Named}`) -> Compiled }
@@ -1841,7 +1739,58 @@ Arms * Code * Named * Scope => Compiled {
                 }
             )
         }
-        * String { Failure(`a dispatch on {Named}`) -> Compiled }
+        * "Unknown" { Failure(`a dispatch on {Named}`) -> Compiled }
+        * String {
+            Arms
+                -> Branched(
+                    Gathered(1)
+                    * Scope.Locals
+                        -> Joined(Scope.Items -> Valtypes(Scope.Catalog * Named))
+                        -> Locals
+                        -> Scope(
+                            Scope.Bindings
+                            * Scope.Items
+                            * Scope.Params
+                            * Scope.Catalog
+                            * Scope.Shelf
+                            * Scope.Yields
+                        )
+                    * Scope.Params
+                        -> Sum(Scope.Locals -> Length)
+                        -> Local
+                        -> Binding(Named)
+                ) -> (
+                * Failure { Failure -> Compiled }
+                * Lowerings {
+                    Code
+                        -> Joined(
+                            Scope.Items
+                                -> Kept(
+                                    Scope.Catalog
+                                    * Scope.Params
+                                        -> Sum(Scope.Locals -> Length)
+                                        -> Local
+                                    * Named
+                                )
+                        )
+                        -> Joined(
+                            Lowerings
+                                -> Chained(
+                                    Scope.Catalog
+                                    * Arms
+                                    * Gathered(1)
+                                    * Scope.Items
+                                    * Scope.Params
+                                        -> Sum(Scope.Locals -> Length)
+                                        -> Local
+                                    * Scope.Shelf
+                                )
+                        )
+                        -> Scrutinized
+                        -> Compiled(Lowerings)
+                }
+            )
+        }
     )
 }
 
