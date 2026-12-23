@@ -308,6 +308,12 @@ fn a_list_told_piece_by_piece_is_gathered_in_place() {
     beside("runs", "100000\n[3,2,1]\n3\n[1]\n");
 }
 
+// 4^5, 4^-3 and 3^39 from what a power of a sum is.
+#[test]
+fn a_power_follows_from_the_power_of_a_sum() {
+    beside("powers", "1024\n0.015625\n1\n1\n4052555153018976267\n");
+}
+
 // The program `tests/laws/<name>/`, by both generators.
 fn beside(name: &str, said: &str) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -373,6 +379,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let root = include_str!("laws/package/root.can");
     let shade = include_str!("laws/package/shade.can");
     let version = include_str!("laws/package/version.can");
+    let growth = include_str!("laws/powers/growth.can");
     // The law that starts so, replaced. A long one is broken over lines.
     let with = |text: &str, start: &str, new: &str| {
         let (declared, laws) = text.trim().rsplit_once("\n\n").unwrap();
@@ -427,6 +434,10 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("which root", root.replace("Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()\n", ""), "no law says which"),
         ("no end", root.replace("Root -> Le(Area) = True()\n", ""), "have to bound it"),
         ("another root", root.replace("Root -> Product(Root) -> Le(Area) -> Not", "Root -> Product(3) -> Le(Area) -> Not"), "is not what Root obeys"),
+        // A power of a sum that the power of 0 or of -1 contradicts.
+        ("zero", growth.replace("Growth = 1.0", "Growth = 2.0"), "no solver reads"),
+        ("back", growth.replace("Growth = 0.25", "Growth = 0.5"), "no solver reads"),
+        ("below zero", growth.replace("Steps -> Ge(0) = True()\n", ""), "what a negative Steps gives"),
         // A number that cannot be written as it is read.
         ("another base", octal.replace("Product(8)", "Product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
         ("no negative", octal.replace("Shift -> Ge(0) = True()\n", ""), "no text is read as a negative Shift"),

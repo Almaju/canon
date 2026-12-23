@@ -778,6 +778,14 @@ impl Laws {
                 out.push(found);
             }
         }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                if let Some(found) = self.powered(op, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
+            }
+        }
         let mut blocks: Vec<Blocks> = Vec::new();
         for (i, op) in self.ops.iter().enumerate() {
             if let Some(found) = self.blocks(op, &mut used)? {
@@ -2653,8 +2661,9 @@ String => {name}Start {{ {begin} }}
             used[i] = true;
         }
         // What only rises crosses its limit once: halve the range.
-        let limit = if greatest { "Le" } else { "Ge" };
-        let halves = call(&test, limit).is_some_and(|(of, args)| {
+        let limits = if greatest { ["Le", "Lt"] } else { ["Ge", "Gt"] };
+        let limit = limits.iter().find_map(|limit| call(&test, limit));
+        let halves = limit.is_some_and(|(of, args)| {
             let still = |e: &Expr| Term::new(e).is_ok_and(|t| !t.mentions(name));
             let rises = Term::new(&of).ok().and_then(|t| self.rise(&t, name));
             args.iter().all(still) && rises.is_some_and(|r| r.0 >= 0)
@@ -2735,6 +2744,97 @@ String => {name}Start {{ {begin} }}
         )))
     }
 
+    // What `P(1)` and `P(-1)` are, when laws say that `P(a + b)` is
+    // `P(a) * P(b)` and `P(0)` is 1, and the laws that say so.
+    #[allow(clippy::type_complexity)]
+    fn power(&self, op: &Operation) -> Option<(String, Option<String>, Vec<usize>)> {
+        let [of] = &op.inputs[..] else { return None };
+        if self.root(of) != "Int" || op.output != op.name {
+            return None;
+        }
+        let call = |name: &str, args: Vec<Term>| Call(name.into(), args);
+        let power = |t: Term| call(&op.name, vec![t]);
+        let part = |i: &str| Field(Box::new(Name(of.clone())), i.into());
+        let sum = call(of, vec![call("Sum", vec![part("1"), part("2")])]);
+        let both = call("Product", vec![power(part("1")), power(part("2"))]);
+        let bare = |t: &Term| match t {
+            Call(n, args) if *n == op.name && args.len() == 1 => args[0].clone(),
+            t => t.clone(),
+        };
+        let find = |of: Term| self.laws.iter().position(|(l, _)| *l == power(of.clone()));
+        let at = find(sum).filter(|&i| {
+            let r = &self.laws[i].1;
+            *r == both || *r == power(both.clone())
+        })?;
+        let value = |t: Term| {
+            let i = find(call(of, vec![t]))?;
+            match bare(&self.laws[i].1) {
+                Number(n) => Some((n.to_string(), i)),
+                Literal(text) => Some((text, i)),
+                _ => None,
+            }
+        };
+        let number = |s: &str| s.parse::<f64>().ok();
+        let (none, zero) = value(Number(0))?;
+        let (one, first) = value(Number(1))?;
+        let back = value(call("Difference", vec![Number(0), Number(1)]));
+        let mut used = vec![at, zero, first];
+        if number(&none)? != 1.0 {
+            return None;
+        }
+        let back = match back {
+            Some((back, i)) if number(&back)? * number(&one)? == 1.0 => {
+                used.push(i);
+                Some(back)
+            }
+            Some(_) => return None,
+            None => None,
+        };
+        Some((one, back, used))
+    }
+
+    // Half of the way twice, and one more if the way is odd.
+    fn powered(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let Some((one, back, laws)) = self.power(op) else {
+            return Ok(None);
+        };
+        let (head, name, of) = (&op.head, &op.name, &op.inputs[0]);
+        let least = |l: &Term| match l {
+            Call(test, args) => {
+                test == "Ge" && matches!(&args[..], [Name(n), Number(0..)] if n == of)
+            }
+            _ => false,
+        };
+        match (&back, self.laws.iter().position(|(l, _)| least(l))) {
+            (Some(_), _) => {}
+            (None, Some(i)) => used[i] = true,
+            (None, None) => return Err(format!("{head}: no law says what a negative {of} gives")),
+        }
+        laws.iter().for_each(|&i| used[i] = true);
+        let twice = format!("{name}Half -> Product({name}Half)");
+        let arm = |by: &str| format!("{{ {twice} -> Product({by}) -> {name}Whole }}");
+        let odd = match &back {
+            Some(back) => format!("* 1 {}\n* Int {}", arm(&one), arm(back)),
+            None => format!("* Int {}", arm(&one)),
+        };
+        let start = if one.contains('.') { "1.0" } else { "1" };
+        Ok(Some(format!(
+            r#"{name}Half = {name}
+
+{name}Whole = {name}
+
+{head} {{ {of} -> (
+* 0 {{ {start} -> {name} }}
+* Int {{ {of} -> Quotient(2) -> {of} -> {name} -> {name}Half -> {name}Whole({of}) -> {name} }}
+) }}
+
+{of} * {name}Half => {name}Whole {{ {of} -> Remainder(2) -> (
+* 0 {{ {twice} -> {name}Whole }}
+{odd}
+) }}"#
+        )))
+    }
+
     // When a law compares what lists are worth, the values may not fit an
     // Int: the operations on lists have to tell. Says that it does not hold.
     fn compared(&self, test: &Expr) -> Option<String> {
@@ -2776,6 +2876,26 @@ String => {name}Start {{ {begin} }}
             }
             ("Product", [Number(k)]) if (0..1 << 20).contains(k) => {
                 Some((a.checked_mul(*k)?, b.checked_mul(*k)?))
+            }
+            // The same number under the name of its type.
+            (_, [])
+                if self.types.contains_key(op) && self.root(op) == "Int" && {
+                    let takes = |o: &&Operation| o.name == *op && self.root(&o.inputs[0]) == "Int";
+                    !self
+                        .ops
+                        .iter()
+                        .filter(|o| !o.inputs.is_empty())
+                        .any(|o| takes(&o))
+                } =>
+            {
+                Some((a, b))
+            }
+            // A power of 1 or more; past the largest Float it stays there.
+            (_, []) if self.root(op) == "Float" && a >= 0 => {
+                let power = self.ops.iter().find(|o| o.name == *op)?;
+                let (one, _, _) = self.power(power)?;
+                let one: f64 = one.parse().ok()?;
+                (one >= 1.0).then_some((0, i64::MAX))
             }
             // No list is worth less than 0.
             ("Product", [Call(value, of)]) if a >= 0 && !args[1].mentions(name) => {
