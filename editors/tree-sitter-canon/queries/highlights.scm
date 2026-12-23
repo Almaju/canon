@@ -61,9 +61,14 @@
 ; ─── Definitions ──────────────────────────────────────────────────────────────
 
 ; Type definition name: Bool = False + True
-(type_def name: (identifier) @type)
+((type_def name: (identifier) @type)
+  (#match? @type "^[A-Z]"))
 
-; Named declarations: camelCase names are FFI binding aliases (functions),
+; Function name: size<T> = T => Int
+((type_def name: (identifier) @function)
+  (#match? @function "^[a-z_]"))
+
+; Named declarations: lowercase names are functions,
 ; PascalCase names construct the type they are named after.
 ((named_def name: (identifier) @function)
   (#match? @function "^[a-z_]"))
@@ -88,21 +93,21 @@
 ; Field access: user.Birthday, node.Rest
 (field_access field: (identifier) @property)
 
-; Constructor calls: PascalCase constructors are styled as @type because in
-; Canon the constructor name IS the type name (Greeting("hi") creates a
-; Greeting). camelCase calls are FFI functions.
+; A call is coloured by the case of its name: a constructor's name IS the
+; type name (Greeting("hi") creates a Greeting), a lowercase one is a function.
 ((call name: (identifier) @function.call)
   (#match? @function.call "^[a-z_]"))
 
 ((call name: (identifier) @type)
   (#match? @type "^[A-Z]"))
 
-; Plain identifier in expression position — PascalCase vs camelCase
+; Plain identifier in expression position: a value or a construction when
+; capitalised, a function piped into when lowercase
 ((identifier_expr (identifier) @type)
   (#match? @type "^[A-Z]"))
 
-((identifier_expr (identifier) @variable)
-  (#match? @variable "^[a-z_]"))
+((identifier_expr (identifier) @function.call)
+  (#match? @function.call "^[a-z_]"))
 
 ; ─── Special Names ────────────────────────────────────────────────────────────
 
