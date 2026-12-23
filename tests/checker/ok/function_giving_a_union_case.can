@@ -1,0 +1,14 @@
+Cat = String
+
+Dog = Int
+
+Pet = Cat + Dog
+
+found = Unit => Result<Cat, String> {
+    Cat("tom") -> Ok
+}
+
+Stdout => Run {
+    found()? -> print(Stdout)
+    Ok()
+}
