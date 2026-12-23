@@ -37,6 +37,7 @@ const PINNED: &[&str] = &[
     "canonc/src/pruned.can: Bodies * Gathered * Live => Stubbed",
     "canonc/src/spliced.can: Expr => Encoding",
     "canonc/src/marked.can: Expr => Escaping",
+    "canonc/src/printing.can: Expr => Printing",
     "canonc/src/pool.can: Address * Literal * Shelf => Placed",
     "canonc/src/tailed.can: Body => Tailed",
     "canonc/src/tailed.can: Expr => Ending",

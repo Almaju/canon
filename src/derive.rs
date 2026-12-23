@@ -18,7 +18,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    substitute_type_params, Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, TypeDef, TypeExpr,
+    substitute_type_params, type_expr_canonical, Expr, FormatLitPart, FunctionDef, HtmlLitPart,
+    Item, JsonLitPart, TypeDef, TypeExpr,
 };
 
 /// One derived reader or writer: the index of the type's declaration
@@ -56,11 +57,16 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             Item::Function(_) => None,
         })
         .collect();
-    let mut readers_declared = BTreeSet::new();
+    let mut readers_declared = HashMap::new();
+    let mut checks = HashMap::new();
     let mut writers_declared = BTreeSet::new();
     let mut keys = HashMap::new();
     for item in items {
         let Item::Function(f) = item else { continue };
+        let left = leaving(f);
+        if let (Some(r), Some(_), [input]) = (&f.receiver, &left, f.params.as_slice()) {
+            checks.insert((r.name.as_str(), type_expr_canonical(&input.ty)), f);
+        }
         // A constructor taking one input carries it as its receiver; an
         // anonymous one returning a `Result` is named `Self` on its type.
         let (built, input) = match (&f.receiver, f.params.first().map(|p| &p.ty)) {
@@ -82,7 +88,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             // A reader of its own may take a newtype of `Json` (`Trial
             // => Result<Votes, MalformedJson>`, `Trial = Json`).
             _ if json_rooted(input, &defs) => {
-                readers_declared.insert(built);
+                readers_declared.insert(built, left.unwrap_or_default());
             }
             _ => {}
         }
@@ -92,6 +98,8 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         keys: &keys,
         wrappers: &wrappers,
         writers_declared: &writers_declared,
+        readers_declared: &readers_declared,
+        checks: &checks,
     };
     let mut targets = Targets::default();
     for (i, item) in items.iter().enumerate() {
@@ -120,10 +128,10 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         .collect();
     while let Some((name, writes)) = queue.pop() {
         let declared = match writes {
-            true => &writers_declared,
-            false => &readers_declared,
+            true => writers_declared.contains(name),
+            false => readers_declared.contains_key(name),
         };
-        if declared.contains(name) || derived.contains_key(&(name, writes)) {
+        if declared || derived.contains_key(&(name, writes)) {
             continue;
         }
         let (source, reached) = match writes {
@@ -140,6 +148,24 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             source,
         })
         .collect()
+}
+
+/// How the value of a constructor that may refuse its input is taken out
+/// of its result, the refusal leaving: `?`, after `None` is given a
+/// reason. `None` for one that always builds its type.
+fn leaving(f: &FunctionDef) -> Option<String> {
+    match &f.return_ty {
+        TypeExpr::Named { name, generics, .. } if name == "Result" && generics.len() == 2 => {
+            Some("?".to_string())
+        }
+        TypeExpr::Named { name, generics, .. } if name == "Option" && generics.len() == 1 => {
+            Some(format!(
+                " -> Required(\"not a {}\")?",
+                crate::ast::plain_name(&type_expr_canonical(&generics[0]))
+            ))
+        }
+        _ => None,
+    }
 }
 
 /// Whether `name` is `Json` or a newtype of it.
@@ -169,6 +195,12 @@ struct Shapes<'a> {
     /// The types with a `T => Encoded` of their own: a part a writer
     /// pipes into it, whatever its shape.
     writers_declared: &'a BTreeSet<&'a str>,
+    /// The types with a `Json => T` of their own, and how its value is
+    /// taken out of its result ([`leaving`]).
+    readers_declared: &'a HashMap<&'a str, String>,
+    /// The one-input constructors that may refuse, by the type they build
+    /// and their input: a value read for the type goes through them.
+    checks: &'a HashMap<(&'a str, String), &'a FunctionDef>,
 }
 
 /// How a part of a shape reads from the JSON value in hand.
@@ -201,7 +233,11 @@ impl<'a> Shapes<'a> {
     }
 
     fn reads_within(&self, name: &str, writing: bool, seen: &mut Vec<String>) -> bool {
-        if seen.iter().any(|s| s == name) || writing && self.writers_declared.contains(name) {
+        let declared = match writing {
+            true => self.writers_declared.contains(name),
+            false => self.readers_declared.contains_key(name),
+        };
+        if declared || seen.iter().any(|s| s == name) {
             return true;
         }
         seen.push(name.to_string());
@@ -240,6 +276,9 @@ impl<'a> Shapes<'a> {
     }
 
     fn part_reads(&self, ty: &TypeExpr, writing: bool, seen: &mut Vec<String>) -> bool {
+        if !writing && self.checked(ty).is_some() {
+            return true;
+        }
         match self.part(ty) {
             Some(Part::Shape(name) | Part::Optional(name)) => {
                 self.reads_within(name, writing, seen)
@@ -302,10 +341,96 @@ impl<'a> Shapes<'a> {
         }
     }
 
+    /// The end of a reader of `name`, a list or an option, once the value
+    /// it is a newtype of is built: `-> Ok`, or what a constructor from
+    /// that value that may refuse answers.
+    fn end(&self, name: &str) -> String {
+        let Some(TypeExpr::Named { generics, .. }) = self
+            .checks
+            .get(&(name, type_expr_canonical(self.defs[name].1)))
+            .map(|f| &f.return_ty)
+        else {
+            return " -> Ok".to_string();
+        };
+        let (left, why, held) = match generics.get(1).map(type_expr_canonical) {
+            None => {
+                let why = format!("MalformedJson(\"not a {}\")", crate::ast::plain_name(name));
+                ("None".to_string(), why, "Some")
+            }
+            Some(error) => {
+                let why = format!("MalformedJson(`{{{error}}}`)");
+                (format!("Err<{error}>"), why, "Ok")
+            }
+        };
+        format!(
+            " -> (\n* {left} {{ {why} -> Err }}\n\
+             * {held}<{name}> {{ {name} -> Ok }}\n)"
+        )
+    }
+
+    /// The steps from a JSON value to a newtype of a primitive when one of
+    /// them is a constructor the program declares and that may refuse: a
+    /// `Json => T`, or one from a type it is a newtype of.
+    fn checked(&self, ty: &TypeExpr) -> Option<String> {
+        let TypeExpr::Named { name, generics, .. } = ty else {
+            return None;
+        };
+        if let [given] = generics.as_slice() {
+            let given = self.checked(given)?;
+            return self
+                .wrappers
+                .contains(name.as_str())
+                .then(|| format!("{given} -> {name}"));
+        }
+        if matches!(name.as_str(), "Bool" | "Int" | "Json" | "String") {
+            return None;
+        }
+        if let Some(mark) = self.readers_declared.get(name.as_str()) {
+            return Some(format!(" -> {name}{mark}"));
+        }
+        let mut below = Vec::new();
+        let mut current = ty;
+        while let TypeExpr::Named { name: at, .. } = current {
+            if matches!(at.as_str(), "Bool" | "Int" | "Json" | "String") {
+                break;
+            }
+            let Some((_, next @ TypeExpr::Named { generics, .. })) = self.defs.get(at.as_str())
+            else {
+                break;
+            };
+            if !generics.is_empty() || below.len() == 32 {
+                return None;
+            }
+            below.push(*next);
+            current = next;
+        }
+        let steps = |to: &TypeExpr| -> Option<String> {
+            self.checked(to).or_else(|| {
+                Some(match self.part(to)? {
+                    Part::Raw => String::new(),
+                    Part::Text => " -> Decoded?".to_string(),
+                    Part::Number => " -> Number?".to_string(),
+                    Part::Truth => " -> Bool?".to_string(),
+                    Part::Shape(_) | Part::Optional(_) => return None,
+                })
+            })
+        };
+        for from in &below {
+            let key = (name.as_str(), type_expr_canonical(from));
+            if let Some(mark) = self.checks.get(&key).and_then(|f| leaving(f)) {
+                return Some(format!("{} -> {name}{mark}", steps(from)?));
+            }
+        }
+        Some(format!("{} -> {name}", self.checked(below.first()?)?))
+    }
+
     /// The Canon source of `name`'s reader, and the shapes it reaches.
     fn reader(&self, name: &'a str) -> (String, Vec<&'a str>) {
         let mut reached = Vec::new();
         let mut read = |ty: &'a TypeExpr, from: String| -> String {
+            if let Some(steps) = self.checked(ty) {
+                return format!("{from}{steps}");
+            }
             let part = self.part(ty).expect("a reading shape's parts read");
             let TypeExpr::Named { name: ty_name, .. } = ty else {
                 unreachable!("parts are named")
@@ -350,26 +475,44 @@ impl<'a> Shapes<'a> {
                 ..
             } if option == "Option" => {
                 let value = read(&generics[0], "Field".to_string());
+                let end = match self.end(name) {
+                    end if end == " -> Ok" => end,
+                    end => format!(" -> {name}{end}"),
+                };
                 format!(
                     "Json => Result<{name}, MalformedJson> {{\n    \
                      Json -> Field(\"{}\") -> (\n        \
-                     * Err<MalformedJson> {{ None() -> Ok }}\n        \
+                     * Err<MalformedJson> {{ None(){end} }}\n        \
                      * Ok<Field> {{\n            Field -> Eq(\"null\") -> (\n                \
-                     * False {{ {value} -> Some -> Ok }}\n                \
-                     * True {{ None() -> Ok }}\n            )\n        }}\n    )\n}}\n",
+                     * False {{ {value} -> Some{end} }}\n                \
+                     * True {{ None(){end} }}\n            )\n        }}\n    )\n}}\n",
                     escaped(&self.key(name))
                 )
             }
             TypeExpr::Named { generics, .. } => {
                 let element = read(&generics[0], "Json".to_string());
+                // A constructor that may refuse the list is given the whole
+                // of it, gathered as a list of a name of its own.
+                let end = self.end(name);
+                let mut each = name.to_string();
+                let (mut gathered, mut whole) = (String::new(), String::new());
+                if end != " -> Ok" {
+                    each = format!("{}Elements", crate::ast::plain_name(name));
+                    while self.defs.contains_key(each.as_str()) {
+                        each.push('s');
+                    }
+                    let list = type_expr_canonical(self.defs[name].1);
+                    gathered = format!("{each} = {list}\n\n");
+                    whole = format!("? -> {name}{end}");
+                }
                 format!(
-                    "Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Elements? -> Reverse -> Elements -> {name}\n}}\n\n\
-                     Elements => Result<{name}, MalformedJson> {{\n    \
+                    "{gathered}Json => Result<{name}, MalformedJson> {{\n    \
+                     Json -> Elements? -> Reverse -> Elements -> {each}{whole}\n}}\n\n\
+                     Elements => Result<{each}, MalformedJson> {{\n    \
                      Elements -> First -> (\n        \
-                     * None {{ List() -> {name} -> Ok }}\n        \
-                     * Some<Json> {{ Elements -> Skip(1) -> Elements -> {name}? \
-                     -> Append({element}) -> {name} -> Ok }}\n    )\n}}\n"
+                     * None {{ List() -> {each} -> Ok }}\n        \
+                     * Some<Json> {{ Elements -> Skip(1) -> Elements -> {each}? \
+                     -> Append({element}) -> {each} -> Ok }}\n    )\n}}\n"
                 )
             }
             TypeExpr::Union { variants, .. } => {
@@ -858,6 +1001,8 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         keys: &keys,
         wrappers: &wrappers,
         writers_declared: &writers,
+        readers_declared: &HashMap::new(),
+        checks: &HashMap::new(),
     };
     let mut targets = Targets::default();
     for (i, item) in items.iter().enumerate() {
