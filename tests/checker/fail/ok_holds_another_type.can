@@ -1,0 +1,17 @@
+Fault = String
+
+Text = String
+
+Twist = Int
+
+Text => Result<Twist, Fault> {
+    Text -> Ok
+}
+
+Stdout => Run {
+    Text("x") -> Twist -> (
+        * Err<Fault> => Unit { Fault -> print(Stdout) }
+        * Ok<Twist> => Unit { Twist -> String -> print(Stdout) }
+    )
+    Ok()
+}

@@ -79,6 +79,21 @@ Each choice has to follow from the next byte. Without the law on byte 44,
 a comma could belong to a column or end it, and the file is refused.
 `json.can`, `int.can` and `http/url.can` are read this way.
 
+A `String` has no law, and two shapes cover it: it is empty, or a text and
+a byte. A number follows from any text:
+
+```canon
+Seed = Int
+
+String => Seed
+
+Seed("") = 0
+Seed(`{String}{Byte}`) = String
+    -> Seed
+    -> product(31)
+    -> sum(Byte)
+```
+
 ## The inverse of writing
 
 One law makes a reader out of a writer:

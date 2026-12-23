@@ -3670,7 +3670,122 @@ fn check_block(
             ),
             span: last.span(),
         });
+        return;
     }
+    check_held(last, return_ty, symbols, errors);
+}
+
+/// What `Ok`, `Err` or `Some` holds at the end of a body is what the
+/// declared type says: `text -> Ok` is no `Result<Int, E>`.
+fn check_held(
+    last: &Expr,
+    return_ty: &TypeExpr,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let (variant, held) = match last {
+        Expr::Match { arms, .. } => {
+            for arm in arms {
+                if let Some(last) = arm.body.exprs.last() {
+                    check_held(last, &arm.return_ty, symbols, errors);
+                }
+            }
+            return;
+        }
+        Expr::Constructor { name, args, .. } if args.len() == 1 => (&name.name, &args[0]),
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if args.is_empty() => (&method.name, &**receiver),
+        _ => return,
+    };
+    let at = match variant.as_str() {
+        "Ok" | "Some" => 0,
+        "Err" => 1,
+        _ => return,
+    };
+    let TypeExpr::Named { generics, .. } = return_ty else {
+        return;
+    };
+    let Some(TypeExpr::Named { name: expected, .. }) = generics.get(at) else {
+        return;
+    };
+    // `text -> Twist` with a `Twist` that can fail is a `Result`, also in
+    // the constructor of `Twist` that takes a text.
+    if let Some((of, call)) = wrapped_member(held, symbols) {
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "`{variant}` holds a `{expected}` here, and `{of} -> {call}` calls the constructor \
+                 that may fail: give the value itself to `{variant}`, or take the call's with `?`"
+            ),
+            span: held.span(),
+        });
+        return;
+    }
+    // A variant is typed as its union: `Rename(…)` is still a `Rename`.
+    let built = match held {
+        Expr::MethodCall { method, .. } => Some(&method.name),
+        Expr::Constructor { name, .. } => Some(&name.name),
+        _ => None,
+    };
+    if built == Some(expected) {
+        return;
+    }
+    let found = expr_type_name_in_scope(held, symbols);
+    let reaches = |from: &str, to: &str| {
+        let mut current = Some(from);
+        std::iter::from_fn(|| {
+            let name = current?;
+            current = symbols.aliases.get(name).map(String::as_str);
+            Some(name)
+        })
+        .take(20)
+        .any(|name| name == to)
+    };
+    let known = |name: &str| {
+        let head = name.split('<').next().unwrap_or(name);
+        symbols.types.contains(head)
+    };
+    let one = |a: &str, b: &str| reaches(a, b) || reaches(b, a);
+    let widens = symbols
+        .variant_of
+        .get(&found)
+        .is_some_and(|of| one(of, expected));
+    let units = reaches(&found, "Unit") && reaches(expected, "Unit");
+    if known(&found) && known(expected) && !one(&found, expected) && !widens && !units {
+        errors.push(CanonError::CheckError {
+            message: format!("`{variant}` holds a `{expected}` here, and this is a `{found}`"),
+            span: held.span(),
+        });
+    }
+}
+
+/// The member that a pipe of one value into a type selects, if it gives an
+/// `Option` or a `Result`: the type it takes and the one it constructs.
+fn wrapped_member(call: &Expr, symbols: &SymbolTable) -> Option<(String, String)> {
+    let (value, name) = match call {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if args.is_empty() => (&**receiver, &method.name),
+        Expr::Constructor { name, args, .. } if args.len() == 1 => (&args[0], &name.name),
+        _ => return None,
+    };
+    let mut current = expr_type_name_in_scope(value, symbols);
+    for _ in 0..20 {
+        let member = symbols.methods.get(&(current.clone(), name.clone()));
+        if let Some(member) = member.filter(|m| m.arity == 0) {
+            let wraps = matches!(&member.returns, TypeExpr::Named { name, .. }
+                if name == "Option" || name == "Result");
+            return wraps.then(|| (current, name.clone()));
+        }
+        current = symbols.aliases.get(&current)?.clone();
+    }
+    None
 }
 
 /// Validate a literal-pattern dispatch: `scrutinee.( * ("a") -> R {…}
