@@ -1,8 +1,12 @@
-DecimalDenominator = Limbs
+DecimalDenominator = LimbsDivisor
 
 DecimalDigits = Int
 
+DecimalDivided = DecimalLeft * DecimalNear
+
 DecimalHigh = Int
+
+DecimalLeft = Limbs
 
 DecimalLow = Int
 
@@ -10,7 +14,7 @@ DecimalMultiple = Int
 
 DecimalNear = Int
 
-DecimalNearest = LimbsOver
+DecimalNearest = DecimalDivided
 
 DecimalNumerator = Limbs
 
@@ -23,6 +27,10 @@ DecimalQuarters = Int
 DecimalRange = DecimalHigh * DecimalLow * DecimalNear
 
 DecimalReach = Limbs
+
+DecimalStep = DecimalDivided
+
+DecimalTaken = DecimalDivided
 
 DecimalText = String
 
@@ -58,9 +66,13 @@ DecimalText * DecimalUnit => DecimalPlaced
 
 DecimalRange => DecimalPower
 
-DecimalDenominator * FloatParts * LimbsDivided => DecimalRange
+DecimalDenominator * DecimalDivided * FloatParts => DecimalRange
 
 DecimalQuarters * FloatParts => DecimalReach
+
+DecimalDivided * LimbsDivisor => DecimalStep
+
+DecimalDivided * LimbsDivisor * LimbsFloor => DecimalTaken
 
 FloatParts => DecimalUnit
 
@@ -87,28 +99,30 @@ DecimalDenominator -> DecimalNearest(FloatParts)
         -> Product(4)
         -> DecimalQuarters
         -> DecimalNumerator(FloatParts)
-        -> LimbsOver(DecimalDenominator)
-DecimalDenominator -> DecimalRange(FloatParts * LimbsDivided)
+        -> DecimalLeft
+        -> DecimalDivided(DecimalNear(0))
+        -> DecimalStep(DecimalDenominator -> LimbsShift(30) -> LimbsDivisor)
+        -> DecimalStep(DecimalDenominator)
+        -> DecimalNearest
+DecimalDenominator -> DecimalRange(DecimalDivided * FloatParts)
     = DecimalQuarters(2)
         -> DecimalReach(FloatParts)
-        -> LimbsPlus(LimbsDivided.LimbsLeftover)
-        -> LimbsOver(DecimalDenominator)
-        -> LimbsFloor
-        -> Sum(LimbsDivided.LimbsQuotient)
+        -> LimbsPlus(DecimalDivided.DecimalLeft)
+        -> LimbsFloor(DecimalDenominator)
+        -> Sum(DecimalDivided.DecimalNear)
         -> DecimalHigh
         -> DecimalRange(
-            LimbsDivided.LimbsQuotient
+            DecimalDivided.DecimalNear
                 -> Difference(
                     2
                         -> Difference(FloatParts -> FloatUnequal)
                         -> DecimalQuarters
                         -> DecimalReach(FloatParts)
-                        -> LimbsMinus(LimbsDivided.LimbsLeftover)
-                        -> LimbsOver(DecimalDenominator)
-                        -> LimbsFloor
+                        -> LimbsMinus(DecimalDivided.DecimalLeft)
+                        -> LimbsFloor(DecimalDenominator)
                 )
                 -> DecimalLow
-            * LimbsDivided.LimbsQuotient -> DecimalNear
+            * DecimalDivided.DecimalNear
         )
 DecimalDigits -> Magnitude(DecimalUnit)
     = DecimalUnit -> Lt(0) -> (
@@ -121,6 +135,21 @@ DecimalDigits -> Magnitude(DecimalUnit)
                 -> Magnitude
         }
     )
+DecimalDivided -> DecimalStep(LimbsDivisor)
+    = DecimalDivided
+        -> DecimalTaken(LimbsDivisor * DecimalDivided.DecimalLeft -> LimbsFloor(LimbsDivisor))
+        -> DecimalStep
+DecimalDivided -> DecimalTaken(LimbsDivisor * LimbsFloor)
+    = DecimalDivided.DecimalLeft
+        -> LimbsMinus(LimbsDivisor -> LimbsTimes(LimbsFloor))
+        -> DecimalLeft
+        -> DecimalDivided(
+            DecimalDivided.DecimalNear
+                -> Product(1073741824)
+                -> Sum(LimbsFloor)
+                -> DecimalNear
+        )
+        -> DecimalTaken
 DecimalHigh -> DecimalMultiple(PowerOfTen)
     = DecimalHigh -> Quotient(PowerOfTen) -> Product(PowerOfTen) -> DecimalMultiple
 DecimalPower -> DecimalDigits(DecimalRange)

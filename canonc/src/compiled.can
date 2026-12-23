@@ -18,6 +18,8 @@ Bared = String
 
 Base = Option<Binding>
 
+Bearer = String
+
 Before = Code
 
 Binding = Local * Named
@@ -97,6 +99,8 @@ Fetched = Code
 Filled = Code
 
 Fits = Bool
+
+Fitting = Bindings
 
 Formed = Compiled
 
@@ -448,6 +452,18 @@ Bindings * Named => Base {
                 )
             }
         )
+}
+
+Catalog * Items * Named * Sought => Bearer {
+    Items -> Bared(Catalog * Named) -> (
+        * "" { "" }
+        * String {
+            Items -> Commanded(Catalog * Gathered(1) * Index(51) * String -> Named * Sought) -> (
+                * None { Items -> Bearer(Catalog * String -> Named * Sought) }
+                * Some<Found> { String -> Bearer }
+            )
+        }
+    )
 }
 
 Binding * Patterns => Bindings {
@@ -1918,7 +1934,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         ) -> (
                                                         * None {
                                                             Scope.Items
-                                                                -> Bared(Scope.Catalog * Named)
+                                                                -> Bearer(
+                                                                    Scope.Catalog
+                                                                    * Named
+                                                                    * Type.Named -> Sought
+                                                                )
                                                                 -> Eq("")
                                                                 -> Or(
                                                                     Arguments
@@ -1940,9 +1960,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                             * Gathered(1)
                                                                             * Index(51)
                                                                             * Scope.Items
-                                                                                -> Bared(
+                                                                                -> Bearer(
                                                                                     Scope.Catalog
                                                                                     * Named
+                                                                                    * Type.Named
+                                                                                        -> Sought
                                                                                 )
                                                                                 -> Named
                                                                             * Type.Named -> Sought
@@ -1977,9 +1999,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                                     Code
                                                                                     * Found
                                                                                     * Scope.Items
-                                                                                        -> Bared(
+                                                                                        -> Bearer(
                                                                                             Scope.Catalog
                                                                                             * Named
+                                                                                            * Type.Named
+                                                                                                -> Sought
                                                                                         )
                                                                                         -> Named
                                                                                     * Scope
@@ -2998,6 +3022,39 @@ Bindings * Catalog * Gathered * Inputs * Items => Fits {
     )
 }
 
+Bindings * Catalog * Items * Named * Types => Fitting {
+    Bindings
+        -> Filter(
+            (Binding) => Bool {
+                Items
+                    -> Reaches(Catalog * Binding.Named * Named -> Sought)
+                    -> And(
+                        Types
+                            -> Filter(
+                                (Type) => Bool {
+                                    Type.Named
+                                        -> Ne(Named)
+                                        -> And(
+                                            Items
+                                                -> Reaches(
+                                                    Catalog
+                                                    * Binding.Named
+                                                    * Type.Named -> Sought
+                                                )
+                                        )
+                                        -> And(
+                                            Items -> Reaches(Catalog * Type.Named * Named -> Sought)
+                                        )
+                                }
+                            )
+                            -> Length
+                            -> Eq(0)
+                    )
+            }
+        )
+        -> Fitting
+}
+
 Arguments * Code * Named * Scope * Type => Formed {
     Scope.Items
         -> Declared(
@@ -3715,6 +3772,16 @@ Scope * Typedef => Owned {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Catalog * Items * Named * Seating => Owner {
     Seating -> First -> (
         * None {
@@ -3764,16 +3831,6 @@ Catalog * Items * Named * Seating => Owner {
     )
 }
 
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
-
 Scope * Type => Payload {
     Type.Named -> (
         * "Err" { Scope -> Erring -> String -> Payload }
@@ -3784,9 +3841,17 @@ Scope * Type => Payload {
 Bindings * Catalog * Items * Named * Types => Picked {
     Bindings -> Looked(Gathered(1) * Named) -> (
         * None {
-            Bindings
-                -> Matched(Catalog * Gathered(1) * Items * Items -> Origin(Catalog * Named) * Types) -> (
-                * None { None() }
+            Bindings -> Fitting(Catalog * Items * Named * Types) -> First -> (
+                * None {
+                    Bindings
+                        -> Matched(
+                            Catalog
+                            * Gathered(1)
+                            * Items
+                            * Items -> Origin(Catalog * Named)
+                            * Types
+                        )
+                }
                 * Some<Binding> { Binding -> Some }
             )
         }

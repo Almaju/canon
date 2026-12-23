@@ -1,0 +1,58 @@
+Big = List<Int>
+
+BigBelow = Bool
+
+BigDivisor = Big
+
+BigFactor = Big
+
+BigFloor = Int
+
+BigPlus = Big
+
+BigPower = Int
+
+BigTimes = Int
+
+BigValue = Int
+
+Int => Big
+
+Big * BigFactor => Big
+
+Big * BigPlus => Big
+
+Big * BigPower => Big
+
+Big * BigTimes => Big
+
+Big^2 => BigBelow
+
+Big * BigDivisor => BigFloor
+
+Big => BigValue
+
+Big -> BigFactor(BigFactor) -> BigValue = Big -> BigValue -> Product(BigFactor -> BigValue)
+Big -> BigFloor(BigDivisor) -> Product(BigDivisor -> BigValue) -> Le(Big -> BigValue) = True()
+Big -> BigFloor(BigDivisor) = 0
+Big -> BigPlus(BigPlus) -> BigValue = Big -> BigValue -> Sum(BigPlus -> BigValue)
+Big -> BigPower(BigPower -> Sum(1) -> BigPower) -> BigValue
+    = Big -> BigPower(BigPower) -> BigValue -> Product(10)
+Big -> BigPower(BigPower(0)) -> BigValue = Big -> BigValue
+Big -> BigTimes(BigTimes) -> BigValue = Big -> BigValue -> Product(BigTimes)
+Big.1 -> BigBelow(Big.2) = Big.1 -> BigValue -> Lt(Big.2 -> BigValue)
+BigFloor -> Ge(0) = True()
+BigFloor -> Le(4294967295) = True()
+BigFloor -> Product(BigDivisor -> BigValue) -> Le(Big -> BigValue) -> Not -> Or(Big -> BigFloor(BigDivisor) -> Ge(BigFloor))
+    = True()
+BigPower -> Ge(0) = True()
+BigTimes -> Ge(0) = True()
+BigTimes -> Le(4294967295) = True()
+Int -> Big -> BigValue = Int -> Maximum(0)
+List()
+    -> Big
+    -> BigValue = 0
+List(Int)
+    -> Joined(Big)
+    -> Big
+    -> BigValue = Int -> Sum(Big -> BigValue -> Product(1073741824))
