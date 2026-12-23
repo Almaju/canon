@@ -1971,28 +1971,33 @@ impl<'m> WasmGen<'m> {
                 // only when it takes as many inputs as are given.
                 let candidates = self.dispatch_candidates(&recv_name);
                 let fits = |info: &&FuncInfo| info.input_types.len() == 1 + args.len();
-                let hit = candidates
-                    .iter()
-                    .find_map(|c| {
-                        self.func_table
-                            .get(&(Some(c.clone()), method.to_string()))
-                            .filter(fits)
-                    })
-                    .or_else(|| {
-                        self.func_table
-                            .iter()
-                            .filter(|((_, m), info)| m == method && fits(info))
-                            .map(|(_, info)| info)
-                            .find(|info| candidates.iter().any(|c| info.input_types.contains(c)))
-                    })
-                    .cloned();
-                if let Some(info) = hit {
-                    let mut inputs = vec![receiver.clone()];
-                    inputs.extend(args.iter().cloned());
-                    if let Some(ordered) = self.commutative_order(&info.input_types, &inputs) {
-                        let _ = self.compile_expr(&ordered[0], scope, f);
-                        return self.emit_func_table_call(&info, &ordered[1..], scope, f);
-                    }
+                let mut inputs = vec![receiver.clone()];
+                inputs.extend(args.iter().cloned());
+                let ordered = |info: &FuncInfo| {
+                    self.commutative_order(&info.input_types, &inputs)
+                        .map(|ordered| (info.clone(), ordered))
+                };
+                let keyed = candidates.iter().find_map(|c| {
+                    self.func_table
+                        .get(&(Some(c.clone()), method.to_string()))
+                        .filter(fits)
+                });
+                // Under no key of the receiver's, several members may hold
+                // its type (`From * String => Figure` beside `Legend *
+                // String => Figure`): the call's is the one every input fits.
+                let hit = match keyed {
+                    Some(info) => ordered(info),
+                    None => self
+                        .func_table
+                        .iter()
+                        .filter(|((_, m), info)| m == method && fits(info))
+                        .filter(|(_, info)| candidates.iter().any(|c| info.input_types.contains(c)))
+                        .filter_map(|(_, info)| ordered(info))
+                        .min_by(|(a, _), (b, _)| a.input_types.cmp(&b.input_types)),
+                };
+                if let Some((info, ordered)) = hit {
+                    let _ = self.compile_expr(&ordered[0], scope, f);
+                    return self.emit_func_table_call(&info, &ordered[1..], scope, f);
                 }
             }
         }
