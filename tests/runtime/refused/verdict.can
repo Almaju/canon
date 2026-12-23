@@ -1,0 +1,18 @@
+Code = Int
+
+Detail = String
+
+Fault = Code * Detail
+
+Verdict = String
+
+Fault => Verdict {
+    `{Fault.Code}: {Fault.Detail}`
+}
+
+Json => Result<Verdict, MalformedJson> {
+    Json
+        -> Fault?
+        -> Verdict
+        -> Ok
+}

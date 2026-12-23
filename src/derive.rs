@@ -428,7 +428,7 @@ impl<'a> Shapes<'a> {
 /// `stop_reason`).
 pub(crate) fn snake_case(name: &str) -> String {
     let mut out = String::new();
-    for (i, c) in name.chars().enumerate() {
+    for (i, c) in crate::ast::plain_name(name).chars().enumerate() {
         if c.is_ascii_uppercase() {
             if i > 0 {
                 out.push('_');

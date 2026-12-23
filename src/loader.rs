@@ -959,9 +959,42 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     }
     let homes = &ctx.homes;
     let written = |i: usize| !matches!(homes[i].origin, Origin::Bundled(_));
-    let derived = crate::derive::json_codecs(&ctx.items, written);
-    let shown = crate::derive::shown(&ctx.items, written);
-    let equalities = crate::derive::equalities(&ctx.items, written);
+    // Two packages' types of one name (`mcp`'s `Fault` and `acp`'s) are
+    // two shapes: told apart by their spellings, which the sources leave
+    // out, a type's file resolving the names written beside it. The
+    // prelude's names are the ones `derive` goes by.
+    let mut spelled = ctx.items.clone();
+    let mut spellings: BTreeSet<String> = BTreeSet::new();
+    let of_prelude: HashSet<&str> = (ctx.items.iter().zip(&ctx.homes))
+        .filter_map(|(item, home)| match item {
+            Item::TypeDef(td) if home.origin == Origin::Bundled(PRELUDE) => {
+                Some(td.name.name.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    let mut maps = contested_names(&ctx.items, ctx);
+    for names in maps.values_mut() {
+        names.retain(|name, _| !of_prelude.contains(name.as_str()));
+        spellings.extend(names.values().filter(|s| s.contains('.')).cloned());
+    }
+    for (item, file) in spelled.iter_mut().zip(&ctx.files) {
+        if let Some(names) = maps.get(file) {
+            crate::ast::rename_item(item, names);
+        }
+    }
+    let plain = |mut derived: Vec<crate::derive::Derived>| {
+        for d in &mut derived {
+            for spelling in spellings.iter().rev() {
+                let name = crate::ast::plain_name(spelling);
+                d.source = d.source.replace(spelling.as_str(), name);
+            }
+        }
+        derived
+    };
+    let derived = plain(crate::derive::json_codecs(&spelled, written));
+    let shown = plain(crate::derive::shown(&spelled, written));
+    let equalities = plain(crate::derive::equalities(&spelled, written));
     let json = ctx.items.len() != before || !derived.is_empty();
     let displays = !shown.is_empty();
     let compares = !equalities.is_empty();
@@ -3208,6 +3241,12 @@ pub const FOUND: &str = "found-";
 /// that writes it.
 fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
     let mut maps = contested_names(items, ctx);
+    ctx.homes.clear();
+    for (item, file) in items.iter_mut().zip(std::mem::take(&mut ctx.files)) {
+        if let Some(names) = maps.get(&file) {
+            crate::ast::rename_item(item, names);
+        }
+    }
     for (text, (file, names)) in &ctx.found {
         let mut all = maps.get(file).cloned().unwrap_or_default();
         all.extend(names.clone());
@@ -3216,22 +3255,20 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     maps
 }
 
-/// Give every declaration under a contested name — one that more than
-/// one loaded declaration holds — its internal spelling, its package
-/// and module ahead of the name (`canon.wasi.clocks.monotonic-clock.Now`),
-/// and every reference the spelling of the declaration it resolves to:
-/// the file's import for the name, else its own folder's, else the
-/// prelude's.
-fn contested_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<String, String>> {
-    let homes = std::mem::take(&mut ctx.homes);
-    let files = std::mem::take(&mut ctx.files);
+/// By file, the internal spelling of every contested name — one that
+/// more than one loaded declaration holds: its package and module ahead
+/// of the name (`canon.wasi.clocks.monotonic-clock.Now`), those of the
+/// declaration a reference there resolves to: the file's import for the
+/// name, else its own folder's, else the prelude's.
+fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String, String>> {
+    let (homes, files) = (&ctx.homes, &ctx.files);
     // Each name's loaded declarations, one per package and body — the
     // same body in two modules of a package is one type — with every
     // module that declares it.
     let mut declared: HashMap<String, Vec<(Vec<Home>, String)>> = HashMap::new();
     let defined: HashSet<(&Origin, &str)> = items
         .iter()
-        .zip(&homes)
+        .zip(homes)
         .filter_map(|(item, home)| match item {
             Item::TypeDef(td) => Some((&home.origin, td.name.name.as_str())),
             Item::Function(_) => None,
@@ -3247,7 +3284,7 @@ fn contested_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMa
             || defined.contains(&(&Origin::Bundled(PRELUDE), name))
             || (*origin == Origin::Local && defined.iter().any(|(_, n)| *n == name))
     };
-    for (item, home) in items.iter().zip(&homes) {
+    for (item, home) in items.iter().zip(homes) {
         if let Item::TypeDef(td) = item {
             if let TypeExpr::Union { variants, .. } = &td.body {
                 for v in variants {
@@ -3332,7 +3369,7 @@ fn contested_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMa
     let mut names: Vec<&String> = spelled.keys().collect();
     names.sort();
     let mut maps: HashMap<u32, HashMap<String, String>> = HashMap::new();
-    for (home, &file) in homes.iter().zip(&files) {
+    for (home, &file) in homes.iter().zip(files) {
         maps.entry(file).or_insert_with(|| {
             names
                 .iter()
@@ -3341,9 +3378,6 @@ fn contested_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMa
                 })
                 .collect()
         });
-    }
-    for (item, file) in items.iter_mut().zip(&files) {
-        crate::ast::rename_item(item, &maps[file]);
     }
     maps
 }
