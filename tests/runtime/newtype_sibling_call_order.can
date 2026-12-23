@@ -9,7 +9,7 @@ Shown = String
 Tag = Int
 
 Base => Scratch {
-    Base -> Sum(100)
+    Base -> sum(100)
 }
 
 Depth * Scratch * Tag => Shown {
@@ -19,6 +19,6 @@ Depth * Scratch * Tag => Shown {
 Stdout => Run {
     Tag(1)
         -> Shown(Depth(0) * Base(9) -> Scratch)
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

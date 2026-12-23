@@ -8,8 +8,8 @@ Usage = CompletionTokens * PromptTokens * TotalTokens
 
 Stdout => Run {
     CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).CompletionTokens
-        -> Print(Stdout)
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).PromptTokens -> Print(Stdout)
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).TotalTokens -> Print(Stdout)
+        -> print(Stdout)
+    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).PromptTokens -> print(Stdout)
+    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).TotalTokens -> print(Stdout)
     Ok()
 }

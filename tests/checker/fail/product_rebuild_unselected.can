@@ -12,6 +12,6 @@ Stdout => Run {
         -> Scan("z")
         -> Scan(Hits(3) * Hits(4))
         -> Hits
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

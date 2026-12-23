@@ -1,23 +1,23 @@
 Stdout => Run {
     From(100000)
         -> Countdown
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     From(3)
         -> Countdown
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     From(7)
         -> Countdown
         -> Runs(Span(3))
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     From(7)
         -> Countdown
         -> Runs(Span(3))
-        -> At(3)
+        -> at(3)
         -> Required("no run")?
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

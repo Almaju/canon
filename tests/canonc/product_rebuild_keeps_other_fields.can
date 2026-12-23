@@ -17,7 +17,7 @@ Unit => Answer {
 
 Triple => Answer {
     Triple.Count
-        -> Product(100)
-        -> Sum(Triple.Label -> Product(10))
-        -> Sum(Triple.Rank)
+        -> product(100)
+        -> sum(Triple.Label -> product(10))
+        -> sum(Triple.Rank)
 }

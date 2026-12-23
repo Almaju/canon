@@ -9,10 +9,10 @@ String => Option<Alpha>
 Int => Option<AlphaByte>
 
 Int => AlphaRead {
-    Int -> Sum(1)
+    Int -> sum(1)
 }
 
 Alpha("") = Some("")
 Alpha(`{AlphaByte}{Alpha}`) = Some(`{AlphaByte}{Alpha}`)
-AlphaByte -> Ge(97) = True()
-AlphaByte -> Le(122) = True()
+AlphaByte -> ge(97) = True()
+AlphaByte -> le(122) = True()

@@ -12,7 +12,7 @@ Unit => Answer {
 
 Bonus => Answer {
     3
-        -> Scaled((Int) => Int { Int -> Product(2) -> Sum(Bonus) })
+        -> Scaled((Int) => Int { Int -> product(2) -> sum(Bonus) })
         -> Answer
 }
 

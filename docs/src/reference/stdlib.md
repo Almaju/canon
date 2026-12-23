@@ -28,14 +28,14 @@ it. This page is the prose the generator has no way to write.
 MonotonicClock * Random * Stdout * SystemClock => Run {
     MonotonicClock
         -> Mark
-        -> Print(Stdout)
+        -> print(Stdout)
     Random
         -> GetRandomU64
-        -> Print(Stdout)
+        -> print(Stdout)
     SystemClock
         -> Unix
         -> Now
-        -> Print(Stdout)
+        -> print(Stdout)
     MonotonicClock -> Slept(1000000)
     Ok()
 }
@@ -47,8 +47,8 @@ interface's own `mark` type). `Random -> GetRandomU64` draws from the WASI CSPRN
 `SystemClock -> Unix -> Now` is the RFC 3339 wall-clock time, formatted by a calendar
 conversion written in pure Canon — the host provides only the `SystemClock -> Unix`
 clock reading. `MonotonicClock -> Slept(nanoseconds)` waits on the monotonic clock; it is
-asynchronous at the boundary, so `MonotonicClock -> Slept(1) -> Parallel(MonotonicClock -> Slept(2))` and
-`-> Race(…)` compose it like any other future.
+asynchronous at the boundary, so `MonotonicClock -> Slept(1) -> parallel(MonotonicClock -> Slept(2))` and
+`-> race(…)` compose it like any other future.
 
 ## Dates: `Date`, `Weekday`, `Hour`, `Minute`, `Second`
 
@@ -64,15 +64,15 @@ Stdout * SystemClock => Run {
         -> Unix
         -> Date
         -> Ymd
-        -> Print(Stdout)
+        -> print(Stdout)
     SystemClock
         -> Unix
         -> Weekday
-        -> Print(Stdout)
+        -> print(Stdout)
     SystemClock
         -> Unix
         -> Hour
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -91,7 +91,7 @@ Environment * Stdout => Run {
     Environment
         -> EnvironmentVariable("HOME")
         -> Required("HOME is not set")?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -107,8 +107,8 @@ Stdin * Stdout => Run {
         -> Read?
         -> String
         -> Lines
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -116,8 +116,8 @@ Stdin * Stdout => Run {
 `Stdin -> Read` is standard input as a `Stream<String>` (`Stdin =
 Stream<String>`), the `wasi:cli/stdin` stream pulled a chunk at a
 time. `-> String` drains it to its end, so a filter is `Stdin -> Read? ->
-String -> Lines -> …`; `-> First`, `-> Folded`, `-> Mapped` and
-`-> Take` work on the chunks as they arrive, and `-> Printed(Stdout)?` writes
+String -> Lines -> …`; `-> first`, `-> folded`, `-> mapped` and
+`-> take` work on the chunks as they arrive, and `-> Printed(Stdout)?` writes
 them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
 `write-via-stream`) — see
 [Streams](../spec/effects-and-async.md#streams).
@@ -132,7 +132,7 @@ Stdout => Run {
         -> File
         -> Read?
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -174,40 +174,39 @@ Sorted, immutable collections in **pure Canon** — recursive unions,
 each operation stated by what it does to the list of entries
 ([a view of a type](./laws.md#a-view-of-a-type)), generic over their keys
 and values
-(`Map<K, V>`, `Set<T>`; inserting takes an `Ord` key). A `Map` is a
+(`Map<K, V>`, `Set<T>`; inserting takes an `ord` key). A `Map` is a
 balanced tree, so finding, inserting or removing a key walks one path
-from the root, not every key; its queries take an `Ord` key too. Every query is a constructor named after what it
-produces and every command a message (`Insert`, `Remove`, `Add`);
+from the root, not every key; its queries take an `ord` key too. Looking up gives a new type (`Value`, `Keys`),
+changing is a function (`insert`, `remove`, `add`);
 iteration order is alphabetical by key, whatever the insertion order
 (of course it is).
 
 ```canon
 Stdout => Run {
     Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
+        -> insert(Key("a") * Value("1"))
         -> Keys
         -> Json
-        -> Print(Stdout)
-    Map<String, String>() -> Insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "absent" -> Print(Stdout) }
-        * Some<Value> => Unit { Value -> Print(Stdout) }
+        -> print(Stdout)
+    Map<String, String>() -> insert(Key("k") * Value("v")) -> Value("k") -> (
+        * None => Unit { "absent" -> print(Stdout) }
+        * Some<Value> => Unit { Value -> print(Stdout) }
     )
     Set<String>()
-        -> Add("b")
-        -> Add("a")
-        -> Add("b")
-        -> Length
-        -> Print(Stdout)
+        -> add("b")
+        -> add("a")
+        -> add("b")
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```
 
-Map: messages `Insert` (`= Key<K> * Value<V>`) and `Remove` (`= K`);
-queries `Value` (lookup, `Option`), `Contains`, `Keys`, `Values`,
-`Length`. Set: messages `Add` and `Remove` (both `= T`, `Remove`
-shared with `Map`); queries `Contains`, `Length`, `Items` (members,
-in order). The empty collection is the one place the type arguments
+Map: `insert` (a `Key<K>` and a `Value<V>`), `remove` (a `K`),
+`contains`, `length`, and the types `Value` (lookup, `Option`), `Keys`,
+`Values`. Set: `add`, `remove`, `contains`, `length`, and `Items`
+(members, in order). The empty collection is the one place the type arguments
 are written (`Map<String, Int>()`); every call after takes them from
 the value it is handed. Both double as reference
 code for [recursive types](../spec/types.md#recursive-types).
@@ -217,7 +216,7 @@ code for [recursive types](../spec/types.md#recursive-types).
 The infallible directions are pure Canon — `String(42)` is `"42"`, the
 text that `Int` reads back as `42`, `String(2.5)` is the shortest decimal
 that reads back as the same `Float` (`float/`, over integers of 30-bit
-limbs; never exponent notation, `NaN`, `Inf`, `-Inf` spelled so), and `String(True())` renders the same way (`Print` goes
+limbs; never exponent notation, `NaN`, `Inf`, `-Inf` spelled so), and `String(True())` renders the same way (`print` goes
 through the same constructors); the fallible direction is a validated
 constructor in pure Canon:
 
@@ -227,7 +226,7 @@ Int = (String) => Result<Int, MalformedInt>
 
 `Byte = Int` picks the character reading of `String(...)`:
 `String(42)` is `"42"`, `String(Byte(42))` is `"*"` — wrapping to mean
-the other thing is what newtypes are for. `Uppercased` / `Lowercased`
+the other thing is what newtypes are for. `uppercased` / `lowercased`
 map ASCII case.
 
 ## Slicing: `From`, `To`
@@ -235,16 +234,16 @@ map ASCII case.
 ```canon
 Stdout => Run {
     "canonical"
-        -> Substring(From(1) * To(5))
-        -> Print(Stdout)
+        -> substring(From(1) * To(5))
+        -> print(Stdout)
     Ok()
 }
 ```
 
-`Substring`'s bounds are the `From` / `To` newtypes (both `= Int` —
+`substring`'s bounds are the `From` / `To` newtypes (both `= Int` —
 same underlying type, so the values must be tagged), 1-based and
 inclusive at both ends: this prints `canon`. A bound past either end keeps
-what lies inside the string, so `Substring` never reads beyond it.
+what lies inside the string, so `substring` never reads beyond it.
 
 ## Splitting: `Split`, `Lines`
 
@@ -252,11 +251,11 @@ what lies inside the string, so `Substring` never reads beyond it.
 Stdout => Run {
     "a,b,c"
         -> Split(Separator(","))
-        -> Length
-        -> Print(Stdout)
-    Lines("first\nsecond") -> Reverse -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    Lines("first\nsecond") -> reverse -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }
@@ -266,33 +265,33 @@ Stdout => Run {
 `List<String>` (both `= String`, so the separator is tagged); adjacent
 separators leave an empty element, and a string with no separator is a
 one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`ByteAt` and `Substring`, and linear: a `Substring` is a view of the
+`byteAt` and `substring`, and linear: a `substring` is a view of the
 bytes it slices, and a list appended to where it ends grows in place,
 so a split allocates each piece once and copies no text.
 
-## Searching: `StartsWith`, `EndsWith`, `Contains`, `Trimmed`
+## Searching: `startsWith`, `endsWith`, `contains`, `trimmed`
 
 ```canon
 Stdout => Run {
-    Trimmed("  # title  ") -> (
-        * Trimmed => Unit {
-            Trimmed
-                -> StartsWith("#")
-                -> And(Trimmed -> EndsWith("title"))
-                -> And(Trimmed -> Contains(" "))
+    trimmed("  # title  ") -> (
+        * String => Unit {
+            String
+                -> startsWith("#")
+                -> and(String -> endsWith("title"))
+                -> and(String -> contains(" "))
                 -> String
-                -> Print(Stdout)
+                -> print(Stdout)
         }
     )
     Ok()
 }
 ```
 
-`text -> StartsWith(prefix)`, `EndsWith(suffix)` and `Contains(part)`
+`text -> startsWith(prefix)`, `endsWith(suffix)` and `contains(part)`
 compare bytes in place, allocating nothing; a pattern longer than the
-text is `False`. `Trimmed` drops the spaces, tabs, carriage returns and
-newlines at both ends with one `Substring`. All four are pure Canon over
-`ByteAt`, and `Split` finds its separators the same way.
+text is `False`. `trimmed` drops the spaces, tabs, carriage returns and
+newlines at both ends with one `substring`. All four are pure Canon over
+`byteAt`, and `Split` finds its separators the same way.
 
 ## HTTP Client: `Url`, `Fetched`
 
@@ -300,7 +299,7 @@ newlines at both ends with one `Substring`. All four are pure Canon over
 Client * Stdout => Run {
     Url("https://example.com")?
         -> Fetched(Client)?
-        -> Print(Stdout)
+        -> print(Stdout)
     Body("{\"q\":1}")
         -> Fetched(
             Client
@@ -308,7 +307,7 @@ Client * Stdout => Run {
             * RequestHeaders("content-type: application/json")
             * Url("https://example.com/search")?
         )?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -333,7 +332,7 @@ Stdout => Run {
         -> Socket(Port(6379))?
         -> Bytes("PING\r\n")?
         -> Received?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -342,7 +341,7 @@ Stdout => Run {
 address — and connects to its first IPv4 address. `socket ->
 Bytes(…)?` writes every byte and gives the socket back, so a chain
 goes on; `socket -> Received?` is the bytes that have arrived,
-up to 64 KiB, as a `String` (read with `ByteAt`, build with `Byte(n) ->
+up to 64 KiB, as a `String` (read with `byteAt`, build with `Byte(n) ->
 String`). A protocol's framing is ordinary Canon: read again until a
 message is whole. Every failure is the `SocketError`, named as
 `wasi:sockets` names it (`connection-refused`, `name-unresolvable`),
@@ -376,7 +375,7 @@ chunk by chunk as the handler produces it:
 Request => Response {
     Request
         .body()
-        -> Mapped((String) => String { String -> Uppercased })
+        -> mapped((String) => String { String -> uppercased })
         -> Chunks
         -> Response(Headers() * Status(200))
 }
@@ -393,16 +392,16 @@ Doc = String
 Labeled = Json
 
 Int => Labeled {
-    {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
+    {"answer":Int,"doubled":Int -> product(2),"ok":True()}
 }
 
 Stdout => Run {
     Doc("[1, 2, 3]")
         -> Json?
-        -> Print(Stdout)
-    Encoded(42) -> Print(Stdout)
-    {"a":1,"b":[true,false,null]} -> Print(Stdout)
-    Labeled(42) -> Print(Stdout)
+        -> print(Stdout)
+    Encoded(42) -> print(Stdout)
+    {"a":1,"b":[true,false,null]} -> print(Stdout)
+    Labeled(42) -> print(Stdout)
     Ok()
 }
 ```

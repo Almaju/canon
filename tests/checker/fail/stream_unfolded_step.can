@@ -2,8 +2,8 @@ Counter = Int
 
 Stdout => Run {
     Counter(1)
-        -> Unfolded((Counter) => Option<Counter> { Counter -> Sum(1) -> Counter -> Some })
+        -> unfolded((Counter) => Option<Counter> { Counter -> sum(1) -> Counter -> Some })
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

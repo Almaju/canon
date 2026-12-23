@@ -4,7 +4,7 @@ Stdout => Run {
     "cart.items"
         -> Attribute("3")
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

@@ -7,7 +7,7 @@ Opcode = Code
 Tailed = Body
 
 Expr => Ending {
-    Expr.Steps -> Reverse -> Steps -> First -> (
+    Expr.Steps -> reverse -> Steps -> first -> (
         * None {
             Expr.Operand -> (
                 * Array { Expr }
@@ -29,8 +29,8 @@ Expr => Ending {
         }
         * Some<Step> {
             Expr.Steps
-                -> Take(Expr.Steps -> Length -> Difference(1))
-                -> Joined(List(Step -> Final))
+                -> take(Expr.Steps -> length -> difference(1))
+                -> joined(List(Step -> Final))
                 -> Steps
                 -> Expr(Expr.Operand)
         }
@@ -55,19 +55,19 @@ Step => Final {
 }
 
 Found * Scope * Type => Opcode {
-    Type.Exponent -> Eq(0) -> And(Found.Arrow.Type.Named -> Eq(Scope.Yields)) -> (
+    Type.Exponent -> eq(0) -> and(Found.Arrow.Type.Named -> eq(Scope.Yields)) -> (
         * False { List(16) }
         * True { List(18) }
     )
 }
 
 Body => Tailed {
-    Body -> Reverse -> Body -> First -> (
+    Body -> reverse -> Body -> first -> (
         * None { Body }
         * Some<Expr> {
             Body
-                -> Take(Body -> Length -> Difference(1))
-                -> Joined(List(Expr -> Ending))
+                -> take(Body -> length -> difference(1))
+                -> joined(List(Expr -> Ending))
                 -> Body
         }
     )

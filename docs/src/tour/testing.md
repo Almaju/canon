@@ -15,7 +15,7 @@ so before anything runs. `canon doc` shows each equation on the page of
 every type it names, so the examples a reader sees are the ones the
 suite checks.
 
-What an equation asks is whether `Eq` answers `True`. The program below
+What an equation asks is whether `eq` answers `True`. The program below
 asks it by hand. Break one and run it again.
 
 ```canon,run
@@ -27,12 +27,12 @@ String => Shout {
 
 Stdout => Run {
     Shout("hi")
-        -> Eq("hi!")
-        -> Print(Stdout)
+        -> eq("hi!")
+        -> print(Stdout)
     21
-        -> Product(2)
-        -> Eq(42)
-        -> Print(Stdout)
+        -> product(2)
+        -> eq(42)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -52,8 +52,8 @@ DoublingWorks = TestResult
 
 Unit => DoublingWorks {
     21
-        -> Product(2)
-        -> Eq(42)
+        -> product(2)
+        -> eq(42)
         -> TestResult
 }
 ```

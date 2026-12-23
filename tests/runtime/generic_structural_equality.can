@@ -20,26 +20,26 @@ SomeAgainst<T> = Actual<T> * Expected<Option<T>>
 }
 
 (Equation<Int>) => Holds {
-    Equation.Actual -> Eq(Equation.Expected)
+    Equation.Actual -> eq(Equation.Expected)
 }
 
 <T>(Equation<List<T>>) => Holds {
-    Equation.Actual -> Length -> Eq(Equation.Expected -> Length) -> (
+    Equation.Actual -> length -> eq(Equation.Expected -> length) -> (
         * False { False() }
         * True {
-            Equation.Actual -> Length -> Eq(0) -> (
+            Equation.Actual -> length -> eq(0) -> (
                 * False {
                     Equation.Actual
-                        -> First
+                        -> first
                         -> Actual
-                        -> Equation(Equation.Expected -> First -> Expected)
+                        -> Equation(Equation.Expected -> first -> Expected)
                         -> Holds -> (
                         * False { False() }
                         * True {
                             Equation.Actual
-                                -> Skip(1)
+                                -> skip(1)
                                 -> Actual
-                                -> Equation(Equation.Expected -> Skip(1) -> Expected)
+                                -> Equation(Equation.Expected -> skip(1) -> Expected)
                                 -> Holds
                         }
                     )
@@ -70,11 +70,11 @@ SomeAgainst<T> = Actual<T> * Expected<Option<T>>
 }
 
 (Equation<MalformedInt>) => Holds {
-    Equation.Actual -> Eq(Equation.Expected)
+    Equation.Actual -> eq(Equation.Expected)
 }
 
 (Equation<String>) => Holds {
-    Equation.Actual -> Eq(Equation.Expected)
+    Equation.Actual -> eq(Equation.Expected)
 }
 
 <T, E>(OkAgainst<T, E>) => Holds {
@@ -97,54 +97,54 @@ Stdout => Run {
         -> Equation(Ok(12) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Int("12")
         -> Actual
         -> Equation(Ok(13) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Some(1)
         -> Actual
         -> Equation(Some(1) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Some(1)
         -> Actual
         -> Equation(Some(2) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2)
         -> Actual
         -> Equation(List(1 * 2) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2)
         -> Actual
         -> Equation(List(1 * 3) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Int("x")
         -> Actual
         -> Equation(MalformedInt("expected `-` or `0` to `9` at 1") -> Err -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Int("x")
         -> Actual
         -> Equation(Ok(1) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List(Some(1) * None())
         -> Actual
         -> Equation(List(Some(1) * None()) -> Expected)
         -> Holds
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

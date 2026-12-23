@@ -6,7 +6,7 @@ Stdout => Run {
     List(1 -> Pair(2))
         -> Pairs
         -> Wrapped
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

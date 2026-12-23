@@ -10,8 +10,8 @@ E = Unit
 
 A * Stdout => Reported {
     A.C -> (
-        * D { "got D" -> Print(Stdout) }
-        * E { "got E" -> Print(Stdout) }
+        * D { "got D" -> print(Stdout) }
+        * E { "got E" -> print(Stdout) }
     )
 }
 

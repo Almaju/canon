@@ -1,13 +1,13 @@
 Doubled = Int
 
 Int^2 => Doubled {
-    Int -> Sum(1)
+    Int -> sum(1)
 }
 
 Stdout => Run {
     3
         -> Doubled(5)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

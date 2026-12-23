@@ -1,25 +1,25 @@
 Stdout => Run {
     List(1 * 2 * 3 * 4 * 5)
-        -> Filter((Int) => Bool { Int -> Le(2) })
-        -> Length
-        -> Print(Stdout)
-    List(1 * 2 * 3 * 4 * 5) -> Filter((Int) => Bool { Int -> Le(2) }) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> filter((Int) => Bool { Int -> le(2) })
+        -> length
+        -> print(Stdout)
+    List(1 * 2 * 3 * 4 * 5) -> filter((Int) => Bool { Int -> le(2) }) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     List(1 * 2 * 3 * 4 * 5)
-        -> Filter((Int) => Bool { Int -> Le(0) })
-        -> Length
-        -> Print(Stdout)
+        -> filter((Int) => Bool { Int -> le(0) })
+        -> length
+        -> print(Stdout)
     List("a" * "bb" * "c" * "dd")
-        -> Filter((String) => Bool { String -> Length -> Le(1) })
-        -> Length
-        -> Print(Stdout)
+        -> filter((String) => Bool { String -> length -> le(1) })
+        -> length
+        -> print(Stdout)
     List("a" * "bb" * "c" * "dd")
-        -> Filter((String) => Bool { String -> Length -> Le(1) })
-        -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> filter((String) => Bool { String -> length -> le(1) })
+        -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

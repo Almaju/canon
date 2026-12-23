@@ -7,6 +7,6 @@ String => Escaped {
 }
 
 Stdout => Run {
-    Escaped("a") -> Print(Stdout)
+    Escaped("a") -> print(Stdout)
     Ok()
 }

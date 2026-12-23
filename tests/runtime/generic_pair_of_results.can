@@ -23,10 +23,10 @@ Stdout => Run {
     Int("12")
         -> Matches(Int("x") -> Expected)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Int("x")
         -> Matches(Int("y") -> Expected)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -10,7 +10,7 @@ Stdout => Run {
     Name("alex")
         -> Shape
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

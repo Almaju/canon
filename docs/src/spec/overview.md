@@ -9,7 +9,7 @@ defines.
 The chapters (in the sidebar, in reading order) are self-contained and
 cross-referenced: lexical structure, the type algebra, expressions and
 dispatch, functions, ordering, modules, effects and async, compilation
-and the ABI, and the Types-Only naming model.
+and the ABI, and the names of types and functions.
 
 ## Status and Authority
 

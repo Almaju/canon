@@ -13,6 +13,6 @@ Raw => Result<Url, InvalidUrl> {
 
 Stdout => Run {
     Raw("https://example.com") -> Url
-    "validated ctor declared" -> Print(Stdout)
+    "validated ctor declared" -> print(Stdout)
     Ok()
 }

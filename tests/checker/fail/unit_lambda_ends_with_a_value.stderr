@@ -1,0 +1,1 @@
+error[tests/checker/fail/unit_lambda_ends_with_a_value.can:3:36]: this lambda is a `Unit`, but its value is a `Bool`

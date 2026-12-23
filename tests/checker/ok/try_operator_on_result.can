@@ -1,4 +1,4 @@
 Stdout => Run {
-    Int("42")? -> Print(Stdout)
+    Int("42")? -> print(Stdout)
     Ok()
 }

@@ -1,15 +1,15 @@
 Spaced = String
 
 Named => Spaced {
-    Named -> Actuals -> Length -> Eq(0) -> (
+    Named -> Actuals -> length -> eq(0) -> (
         * False {
             Spaced(`{Named -> Stem -> String} < {
                 Named
                     -> Actuals
-                    -> Folded(
+                    -> folded(
                         Commas("")
                         * (Commas * Named) => Commas {
-                            Commas -> Length -> Eq(0) -> (
+                            Commas -> length -> eq(0) -> (
                                 * False { Commas(`{Commas} , {Named}`) }
                                 * True { Named -> Commas }
                             )

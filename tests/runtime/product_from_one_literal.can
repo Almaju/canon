@@ -9,11 +9,11 @@ String => Span {
 }
 
 Stdout => Run {
-    Span("checkout").Name -> Print(Stdout)
-    Span("checkout").K -> Print(Stdout)
+    Span("checkout").Name -> print(Stdout)
+    Span("checkout").K -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Contains("a")
-        -> Print(Stdout)
+        -> insert(Key("a") * Value("1"))
+        -> contains("a")
+        -> print(Stdout)
     Ok()
 }

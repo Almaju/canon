@@ -1,5 +1,5 @@
 Answer = String
 
 Unit => Answer {
-    `{"canonical" -> Substring(1 * 5)}!`
+    `{"canonical" -> substring(1 * 5)}!`
 }

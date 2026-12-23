@@ -1,15 +1,15 @@
 Steps = Int
 
 Int => Steps {
-    Int -> Difference(1) -> (
+    Int -> difference(1) -> (
         * 0 { 1 }
-        * Int { Int -> Steps -> Sum(1) }
+        * Int { Int -> Steps -> sum(1) }
     )
 }
 
 Stdout => Run {
     Steps(5)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

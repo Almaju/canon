@@ -6,8 +6,8 @@ Full = Int
 
 Stdout => Run {
     Empty() -> Cells -> (
-        * Empty => Int { List(1 * 2) -> Length }
+        * Empty => Int { List(1 * 2) -> length }
         * Full => Int { 0 }
-    ) -> Print(Stdout)
+    ) -> print(Stdout)
     Ok()
 }

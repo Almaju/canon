@@ -1,4 +1,4 @@
 Stdout => Run {
-    "helloworld" -> Print(Stdout)
+    "helloworld" -> print(Stdout)
     Ok()
 }

@@ -4,8 +4,8 @@ One<T> = T
 
 Shown<T> = String
 
-<T: Ord>(Bag<T>) => Shown<T> {
-    "a" -> Ord("b") -> (
+<T: ord>(Bag<T>) => Shown<T> {
+    "a" -> ord("b") -> (
         * Equal { "eq" }
         * Greater { "gt" }
         * Less { "lt" }
@@ -16,6 +16,6 @@ Stdout => Run {
     One(1)
         -> Bag
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -2,7 +2,7 @@ Shouted <- acme.greet
 Echoed <- echo
 
 Stdout => Run {
-    Shouted("hello") -> Print(Stdout)
-    Echoed() -> Print(Stdout)
+    Shouted("hello") -> print(Stdout)
+    Echoed() -> print(Stdout)
     Ok()
 }

@@ -1,39 +1,33 @@
 Checked = Int
 
-Contains = Bool
-
-EndsWith = Bool
-
 Matches = Bool
 
 Pattern = String
 
 PatternByte = Byte
 
-StartsWith = Bool
+contains = String^2 => Bool
 
-String^2 => Contains
-
-String^2 => EndsWith
+endsWith = String^2 => Bool
 
 Checked * Pattern * Position * String => Matches
 
-String^2 => StartsWith
+startsWith = String^2 => Bool
 
 Checked -> Matches(Pattern * Position * String)
-    = Pattern -> ByteAt(Checked -> Sum(1)) -> (
+    = Pattern -> byteAt(Checked -> sum(1)) -> (
         * None => Matches { True() }
         * Some<Byte> => Matches {
             Byte -> PatternByte -> (
                 * PatternByte {
-                    String -> ByteAt(Position -> Sum(Checked)) -> (
+                    String -> byteAt(Position -> sum(Checked)) -> (
                         * None { False() }
                         * Some<Byte> {
-                            Byte -> Eq(PatternByte) -> (
+                            Byte -> eq(PatternByte) -> (
                                 * False { False() }
                                 * True {
                                     Checked
-                                        -> Sum(1)
+                                        -> sum(1)
                                         -> Checked
                                         -> Matches(Pattern * Position * String)
                                 }
@@ -44,6 +38,6 @@ Checked -> Matches(Pattern * Position * String)
             )
         }
     )
-String.1 -> Joined(String.2) -> EndsWith(String.2) = True()
-String.1 -> Joined(String.2) -> Joined(String.3) -> Contains(String.2) = True()
-String.1 -> Joined(String.2) -> StartsWith(String.1) = True()
+String.1 -> joined(String.2) -> endsWith(String.2) = True()
+String.1 -> joined(String.2) -> joined(String.3) -> contains(String.2) = True()
+String.1 -> joined(String.2) -> startsWith(String.1) = True()

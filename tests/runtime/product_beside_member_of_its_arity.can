@@ -23,10 +23,10 @@ Stdout => Run {
         -> Issue(Link("l"))
         -> Comment(Description("d"))
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Description("x")
         -> Comment(Link("y"))
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

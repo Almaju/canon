@@ -19,6 +19,8 @@ Items = List<Item>
 
 Named = String
 
+Operation = Bool
+
 Parameter = Bound * Named
 
 Parameters = List<Parameter>
@@ -27,7 +29,7 @@ Path = String
 
 Shape = Factors + Variants
 
-Signature = Inputs * Named * Type
+Signature = Arrow * Named * Operation
 
 Type = Exponent * Named * Types
 

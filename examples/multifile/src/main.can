@@ -1,6 +1,6 @@
 Stdout => Run {
     Greeter("hi")
         -> Shout
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

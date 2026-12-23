@@ -1,4 +1,4 @@
 Stdout => Run {
-    5.twice() -> Print(Stdout)
+    5.twice() -> print(Stdout)
     Ok()
 }

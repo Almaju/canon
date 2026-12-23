@@ -27,17 +27,17 @@ Name = String
 
 Greeting * Name => Line {
     Greeting
-        -> Joined(Name)
+        -> joined(Name)
         -> Line
 }
 
 Stdout => Run {
     Greeting("hi ")
         -> Line(Name("ada"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Name("grace")
         -> Line(Greeting("hello "))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

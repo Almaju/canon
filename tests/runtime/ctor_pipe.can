@@ -13,18 +13,18 @@ Greeting => Loud {
 Stdout => Run {
     Greeting(7)
         -> Loud
-        -> Print(Stdout)
+        -> print(Stdout)
     Int("41")?
-        -> Sum(1)
-        -> Print(Stdout)
+        -> sum(1)
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
+        -> insert(Key("a") * Value("1"))
         -> Keys
         -> Json
-        -> Print(Stdout)
-    Map<String, String>() -> Insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> print(Stdout)
+    Map<String, String>() -> insert(Key("k") * Value("v")) -> Value("k") -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

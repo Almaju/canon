@@ -1,63 +1,63 @@
 Stdout => Run {
     Map<String, String>()
-        -> Insert(Key("b") * Value("banana"))
-        -> Insert(Key("a") * Value("apple"))
+        -> insert(Key("b") * Value("banana"))
+        -> insert(Key("a") * Value("apple"))
         -> Value("a") -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Map<String, String>()
-        -> Insert(Key("k") * Value("v1"))
-        -> Insert(Key("k") * Value("v2"))
+        -> insert(Key("k") * Value("v1"))
+        -> insert(Key("k") * Value("v2"))
         -> Value("k") -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
-    Map<String, String>() -> Insert(Key("a") * Value("1")) -> Value("missing") -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    Map<String, String>() -> insert(Key("a") * Value("1")) -> Value("missing") -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Length
-        -> Print(Stdout)
+        -> insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
+        -> length
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
-        -> Remove("a")
-        -> Length
-        -> Print(Stdout)
+        -> insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
+        -> remove("a")
+        -> length
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
+        -> insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
         -> Keys
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Insert(Key("b") * Value("2"))
+        -> insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
         -> Values
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Remove("missing")
-        -> Length
-        -> Print(Stdout)
+        -> insert(Key("a") * Value("1"))
+        -> remove("missing")
+        -> length
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("c") * Value("3"))
-        -> Insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
+        -> insert(Key("c") * Value("3"))
+        -> insert(Key("a") * Value("1"))
         -> Keys
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("c") * Value("3"))
-        -> Insert(Key("a") * Value("1"))
+        -> insert(Key("b") * Value("2"))
+        -> insert(Key("c") * Value("3"))
+        -> insert(Key("a") * Value("1"))
         -> Values
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

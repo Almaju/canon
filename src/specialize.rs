@@ -22,8 +22,8 @@
 //! codegen compiles those inline.
 
 use crate::ast::{
-    type_expr_canonical, Block, Expr, FormatLitPart, FunctionDef, HtmlLitPart, Ident, Item,
-    JsonLitPart, Module, Param, TypeDef, TypeExpr,
+    arm_bindings, names, replace_in, type_expr_canonical, type_name, Block, Expr, FormatLitPart,
+    FunctionDef, HtmlLitPart, Ident, Item, JsonLitPart, Module, Param, TypeDef, TypeExpr,
 };
 use crate::error::Span;
 use std::collections::{HashMap, HashSet};
@@ -133,22 +133,6 @@ fn constructed_slot<'a>(ty: &'a mut TypeExpr, r: &str) -> Option<&'a mut TypeExp
         }
         _ => None,
     }
-}
-
-fn type_name(ty: &TypeExpr) -> Option<String> {
-    match ty {
-        TypeExpr::Named { .. } => Some(type_expr_canonical(ty)),
-        _ => None,
-    }
-}
-
-/// What a body calls an input: a `List<Int>` is also a `List`.
-fn names(ty: &TypeExpr) -> Vec<String> {
-    let head = match ty {
-        TypeExpr::Named { name, .. } => Some(name.clone()),
-        _ => None,
-    };
-    type_name(ty).into_iter().chain(head).collect()
 }
 
 /// A declaration's inputs, its extracted receiver first.
@@ -505,6 +489,7 @@ impl Specializer {
             },
             generic_params: Vec::new(),
             body: return_ty.clone(),
+            function: false,
             span,
         }));
         self.lifted.push(Lifted {
@@ -526,6 +511,7 @@ impl Specializer {
             },
             generic_params: Vec::new(),
             body: held,
+            function: false,
             span,
         }));
         // The captured names read back from the value.
@@ -621,6 +607,7 @@ impl Specializer {
                         },
                         generic_params: Vec::new(),
                         body: std::mem::replace(constructed, named(&built, f.span)),
+                        function: false,
                         span: f.span,
                     }));
                     built
@@ -731,22 +718,6 @@ fn free_in(e: &Expr, bound: &mut HashSet<String>, out: &mut Vec<String>) {
     }
 }
 
-/// The names a dispatch arm binds: its variant and the variant's payload
-/// (`Some<Player>` binds `Player`).
-fn arm_bindings(ty: &TypeExpr, bound: &mut HashSet<String>) {
-    if let TypeExpr::Named { generics, .. } = ty {
-        bound.insert(type_expr_canonical(ty));
-        if let TypeExpr::Named { name, .. } = ty {
-            bound.insert(name.clone());
-        }
-        for g in generics {
-            if let Some(n) = type_name(g) {
-                bound.insert(n);
-            }
-        }
-    }
-}
-
 /// Replaces each free read of a name in `reads` with its expression.
 fn replace_names(block: &mut Block, reads: &HashMap<String, Expr>) {
     if reads.is_empty() {
@@ -754,76 +725,5 @@ fn replace_names(block: &mut Block, reads: &HashMap<String, Expr>) {
     }
     for e in &mut block.exprs {
         replace_in(e, reads, &HashSet::new());
-    }
-}
-
-fn replace_in(e: &mut Expr, reads: &HashMap<String, Expr>, shadowed: &HashSet<String>) {
-    match e {
-        Expr::Ident(id) => {
-            if !shadowed.contains(&id.name) {
-                if let Some(read) = reads.get(&id.name) {
-                    *e = read.clone();
-                }
-            }
-        }
-        Expr::MethodCall { receiver, args, .. } => {
-            replace_in(receiver, reads, shadowed);
-            for a in args {
-                replace_in(a, reads, shadowed);
-            }
-        }
-        Expr::Constructor { args, .. } => {
-            for a in args {
-                replace_in(a, reads, shadowed);
-            }
-        }
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            replace_in(scrutinee, reads, shadowed);
-            for arm in arms {
-                let mut inner = shadowed.clone();
-                arm_bindings(&arm.param_ty, &mut inner);
-                for x in &mut arm.body.exprs {
-                    replace_in(x, reads, &inner);
-                }
-            }
-        }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => replace_in(inner, reads, shadowed),
-        Expr::Lambda { params, body, .. } => {
-            let mut inner = shadowed.clone();
-            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
-            for x in &mut body.exprs {
-                replace_in(x, reads, &inner);
-            }
-        }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                replace_in(f, reads, shadowed);
-            }
-        }
-        Expr::FieldAccess { receiver, .. } => replace_in(receiver, reads, shadowed),
-        Expr::JsonLit { parts, .. } => {
-            for p in parts {
-                if let JsonLitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
     }
 }

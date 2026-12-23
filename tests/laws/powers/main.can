@@ -2,24 +2,24 @@ Stdout => Run {
     Turns(5)
         -> Growth
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     0
-        -> Difference(3)
+        -> difference(3)
         -> Turns
         -> Growth
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Turns(0)
         -> Growth
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Steps(0)
         -> Tripled
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Steps(39)
         -> Tripled
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

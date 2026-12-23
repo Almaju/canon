@@ -3,9 +3,9 @@ Answer = Int
 Twice = Int
 
 Unit => Answer {
-    Twice(21) -> Sum(Twice(0))
+    Twice(21) -> sum(Twice(0))
 }
 
 Int => Twice {
-    Int -> Product(2)
+    Int -> product(2)
 }

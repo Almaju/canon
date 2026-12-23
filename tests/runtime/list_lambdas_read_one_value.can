@@ -7,12 +7,12 @@ Shown = Unit
 Folder * Stdout => Shown {
     List("x" * "y")
         -> List((String) => File { `{Folder}/{String}` })
-        -> Folded("" * (File * String) => String { String -> Joined(File) })
-        -> Print(Stdout)
+        -> folded("" * (File * String) => String { String -> joined(File) })
+        -> print(Stdout)
     List("x" * "y")
         -> List((String) => Folder { `{Folder}/{String}` })
-        -> Folded("" * (Folder * String) => String { String -> Joined(Folder) })
-        -> Print(Stdout)
+        -> folded("" * (Folder * String) => String { String -> joined(Folder) })
+        -> print(Stdout)
 }
 
 Stdout => Run {

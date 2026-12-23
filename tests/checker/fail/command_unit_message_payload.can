@@ -10,6 +10,6 @@ Stdout => Run {
     Box(1)
         -> Reset(2)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

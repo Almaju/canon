@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_in_lowercase.can:4:20]: `age` is a type: write `Age`

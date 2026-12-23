@@ -73,18 +73,18 @@ Sites = List<Site>
 Arrow => Binders {
     Arrow
         -> Flattened
-        -> Folded(
+        -> folded(
             Arrow.Inputs
                 -> Types
                 -> Stemmed
-            * (Expr * Stemmed) => Stemmed { Stemmed -> Joined(Expr -> Patterned) }
+            * (Expr * Stemmed) => Stemmed { Stemmed -> joined(Expr -> Patterned) }
         )
 }
 
 Arrow => Captures {
     Arrow
         -> Flattened
-        -> Folded(
+        -> folded(
             List() -> Captures
             * (Captures * Expr) => Captures {
                 Expr.Operand -> (
@@ -99,21 +99,21 @@ Arrow => Captures {
                     * Template { Captures }
                     * Word {
                         Word
-                            -> Eq("Unit")
-                            -> Or(
+                            -> eq("Unit")
+                            -> or(
                                 Arrow
                                     -> Binders
                                     -> Formals
                                     -> Position(Word -> Expected * Gathered(1))
-                                    -> Gt(0)
+                                    -> gt(0)
                             )
-                            -> Or(
+                            -> or(
                                 Captures
                                     -> Formals
                                     -> Position(Word -> Expected * Gathered(1))
-                                    -> Gt(0)
+                                    -> gt(0)
                             ) -> (
-                            * False { Captures -> Joined(List(Word -> Named)) }
+                            * False { Captures -> joined(List(Word -> Named)) }
                             * True { Captures }
                         )
                     }
@@ -144,11 +144,11 @@ Arrow * Carrier * Items * Site => Copied {
             Arrow
                 -> Specific(
                     List(Carrier -> Named)
-                        -> Joined(Site.Arrow.Inputs -> Types -> Stemmed)
+                        -> joined(Site.Arrow.Inputs -> Types -> Stemmed)
                         -> Actuals
                     * Carrier
                     * List(Type.Named -> Stem -> Named)
-                        -> Joined(Items -> Shaped(Type.Named -> Stem -> Named))
+                        -> joined(Items -> Shaped(Type.Named -> Stem -> Named))
                         -> Formals
                     * Items
                     * Type.Named
@@ -161,7 +161,7 @@ Arrow * Carrier * Items * Site => Copied {
 }
 
 Arrow * Items => Facet {
-    Arrow.Inputs -> Filter((Type) => Bool { Type -> Functional(Items) }) -> First -> (
+    Arrow.Inputs -> filter((Type) => Bool { Type -> Functional(Items) }) -> first -> (
         * None { None() }
         * Some<Type> { Type -> Some }
     )
@@ -171,9 +171,9 @@ Spawned = Items
 
 Arm => Flattened {
     Arm.Body
-        -> Folded(
+        -> folded(
             List() -> Flattened
-            * (Expr * Flattened) => Flattened { Flattened -> Joined(Expr -> Flattened) }
+            * (Expr * Flattened) => Flattened { Flattened -> joined(Expr -> Flattened) }
         )
 }
 
@@ -181,23 +181,23 @@ Specific = Item
 
 Arrow => Flattened {
     Arrow.Body
-        -> Folded(
+        -> folded(
             List() -> Flattened
-            * (Expr * Flattened) => Flattened { Flattened -> Joined(Expr -> Flattened) }
+            * (Expr * Flattened) => Flattened { Flattened -> joined(Expr -> Flattened) }
         )
 }
 
 Call => Flattened {
     Call.Arguments
-        -> Folded(
+        -> folded(
             List() -> Flattened
-            * (Expr * Flattened) => Flattened { Flattened -> Joined(Expr -> Flattened) }
+            * (Expr * Flattened) => Flattened { Flattened -> joined(Expr -> Flattened) }
         )
 }
 
 Expr => Flattened {
     List(Expr)
-        -> Joined(
+        -> joined(
             Expr.Operand -> (
                 * Array => Flattened { List() }
                 * Arrow => Flattened { Arrow -> Flattened }
@@ -211,11 +211,11 @@ Expr => Flattened {
                 * Word => Flattened { List() }
             )
         )
-        -> Joined(
+        -> joined(
             Expr.Steps
-                -> Folded(
+                -> folded(
                     List() -> Flattened
-                    * (Flattened * Step) => Flattened { Flattened -> Joined(Step -> Flattened) }
+                    * (Flattened * Step) => Flattened { Flattened -> joined(Step -> Flattened) }
                 )
         )
 }
@@ -237,16 +237,16 @@ Step => Flattened {
         * Field { List() }
         * Match {
             Match
-                -> Folded(
+                -> folded(
                     List() -> Flattened
-                    * (Arm * Flattened) => Flattened { Flattened -> Joined(Arm -> Flattened) }
+                    * (Arm * Flattened) => Flattened { Flattened -> joined(Arm -> Flattened) }
                 )
         }
         * Method {
             Method.Arguments
-                -> Folded(
+                -> folded(
                     List() -> Flattened
-                    * (Expr * Flattened) => Flattened { Flattened -> Joined(Expr -> Flattened) }
+                    * (Expr * Flattened) => Flattened { Flattened -> joined(Expr -> Flattened) }
                 )
         }
         * Try { List() }
@@ -254,9 +254,9 @@ Step => Flattened {
 }
 
 Named * Types => Fronted {
-    Types -> First -> (
+    Types -> first -> (
         * None => Bool { False() }
-        * Some<Type> => Bool { Type.Named -> Stem -> Eq(Named) }
+        * Some<Type> => Bool { Type.Named -> Stem -> eq(Named) }
     ) -> Fronted
 }
 
@@ -267,14 +267,14 @@ Items * Type => Functional {
 }
 
 Items => Hoisted {
-    Items -> Signatures -> Eq(0) -> (
+    Items -> Signatures -> eq(0) -> (
         * False { Items -> Planted(Items -> Sighted -> Sites) -> Items }
         * True { Items }
     )
 }
 
 Captures * Carrier => Housed {
-    Captures -> First -> (
+    Captures -> first -> (
         * None {
             List(Exponent(1) -> Type(Named("Unit") * List() -> Types))
                 -> Factors
@@ -308,7 +308,7 @@ Expr => Invocations {
         * Quoted => Invocations { List() }
         * Template => Invocations { List() }
         * Word => Invocations { List() }
-    ) -> Joined(Expr.Steps -> Folded(List() -> Invocations * (Invocations * Step) => Invocations { Invocations -> Joined(Step -> Invocations) }))
+    ) -> joined(Expr.Steps -> folded(List() -> Invocations * (Invocations * Step) => Invocations { Invocations -> joined(Step -> Invocations) }))
 }
 
 Step => Invocations {
@@ -327,15 +327,15 @@ Site => Keyed {
 
 Call => Lambdas {
     Call.Arguments
-        -> Folded(
+        -> folded(
             List() -> Lambdas
             * (Expr * Lambdas) => Lambdas {
-                Expr.Steps -> Length -> Eq(0) -> (
+                Expr.Steps -> length -> eq(0) -> (
                     * False { Lambdas }
                     * True {
                         Expr.Operand -> (
                             * Array { Lambdas }
-                            * Arrow { Lambdas -> Joined(List(Arrow)) }
+                            * Arrow { Lambdas -> joined(List(Arrow)) }
                             * Call { Lambdas }
                             * Decimal { Lambdas }
                             * Markup { Lambdas }
@@ -356,13 +356,13 @@ Site * Sites => Lettered {
 }
 
 Gathered * Items * Sites => Lifts {
-    Sites -> At(Gathered) -> (
+    Sites -> at(Gathered) -> (
         * None { List() }
         * Some<Site> {
             Site.Arrow
                 -> Captures
                 -> Spawned(Site -> Lettered(Sites) * Site * Items)
-                -> Joined(Sites -> Lifts(Gathered -> Sum(1) -> Gathered * Items))
+                -> joined(Sites -> Lifts(Gathered -> sum(1) -> Gathered * Items))
         }
     )
 }
@@ -399,13 +399,13 @@ Site * Sites => Numbered {
 
 Arm => Patterned {
     Arm.Patterns
-        -> Folded(
+        -> folded(
             List() -> Patterned
             * (Pattern * Patterned) => Patterned {
                 Pattern -> (
                     * Number { Patterned }
                     * Quoted { Patterned }
-                    * Variant { Patterned -> Joined(Variant -> Patterned) }
+                    * Variant { Patterned -> joined(Variant -> Patterned) }
                 )
             }
         )
@@ -423,7 +423,7 @@ Expr => Patterned {
         * Quoted => Patterned { List() }
         * Template => Patterned { List() }
         * Word => Patterned { List() }
-    ) -> Joined(Expr.Steps -> Folded(List() -> Patterned * (Patterned * Step) => Patterned { Patterned -> Joined(Step -> Patterned) }))
+    ) -> joined(Expr.Steps -> folded(List() -> Patterned * (Patterned * Step) => Patterned { Patterned -> joined(Step -> Patterned) }))
 }
 
 Step => Patterned {
@@ -432,9 +432,9 @@ Step => Patterned {
         * Field { List() }
         * Match {
             Match
-                -> Folded(
+                -> folded(
                     List() -> Patterned
-                    * (Arm * Patterned) => Patterned { Patterned -> Joined(Arm -> Patterned) }
+                    * (Arm * Patterned) => Patterned { Patterned -> joined(Arm -> Patterned) }
                 )
         }
         * Method { List() }
@@ -443,16 +443,16 @@ Step => Patterned {
 }
 
 Type => Patterned {
-    List(Type.Named -> Stem -> Named) -> Joined(Type.Types -> Stemmed)
+    List(Type.Named -> Stem -> Named) -> joined(Type.Types -> Stemmed)
 }
 
 Items * Sites => Planted {
-    Sites -> Length -> Eq(0) -> (
+    Sites -> length -> eq(0) -> (
         * False {
             Items
-                -> Filter((Item) => Bool { Item -> Retained(Items) })
+                -> filter((Item) => Bool { Item -> Retained(Items) })
                 -> List((Item) => Item { Item -> Rewritten(Sites -> Hoisting(Items)) })
-                -> Joined(Sites -> Lifts(Gathered(1) * Items))
+                -> joined(Sites -> Lifts(Gathered(1) * Items))
         }
         * True { Items }
     )
@@ -473,7 +473,7 @@ Body * Rewrite => Rebodied {
 
 Item * Items => Retained {
     Item -> (
-        * Arrow { Arrow -> Facet(Items) -> Taking -> Not }
+        * Arrow { Arrow -> Facet(Items) -> Taking -> not }
         * Import { True() }
         * Signature { True() }
         * Typedef { True() }
@@ -523,16 +523,16 @@ Item * Rewrite => Rewritten {
 
 Items * Named => Shaped {
     Items
-        -> Folded(
+        -> folded(
             List() -> Stemmed
             * (Item * Stemmed) => Stemmed {
                 Item -> (
                     * Arrow { Stemmed }
                     * Import { Stemmed }
                     * Signature {
-                        Signature.Named -> Stem -> Eq(Named) -> (
+                        Signature.Named -> Stem -> eq(Named) -> (
                             * False { Stemmed }
-                            * True { Signature.Inputs -> Types -> Stemmed }
+                            * True { Signature.Arrow.Inputs -> Types -> Stemmed }
                         )
                     }
                     * Typedef { Stemmed }
@@ -543,23 +543,23 @@ Items * Named => Shaped {
 
 Items => Sighted {
     Items
-        -> Folded(
+        -> folded(
             List() -> Flattened
-            * (Flattened * Item) => Flattened { Flattened -> Joined(Item -> Flattened) }
+            * (Flattened * Item) => Flattened { Flattened -> joined(Item -> Flattened) }
         )
-        -> Folded(
+        -> folded(
             List() -> Invocations
-            * (Expr * Invocations) => Invocations { Invocations -> Joined(Expr -> Invocations) }
+            * (Expr * Invocations) => Invocations { Invocations -> joined(Expr -> Invocations) }
         )
-        -> Folded(
+        -> folded(
             List() -> Sites
             * (Call * Sites) => Sites {
                 Call -> Sited(Items) -> (
                     * None { Sites }
                     * Some<Site> {
-                        Site -> Numbered(Sites) -> Eq(0) -> (
+                        Site -> Numbered(Sites) -> eq(0) -> (
                             * False { Sites }
-                            * True { Sites -> Joined(List(Site)) }
+                            * True { Sites -> joined(List(Site)) }
                         )
                     }
                 )
@@ -569,7 +569,7 @@ Items => Sighted {
 
 Items => Signatures {
     Items
-        -> Filter(
+        -> filter(
             (Item) => Bool {
                 Item -> (
                     * Arrow { False() }
@@ -579,7 +579,7 @@ Items => Signatures {
                 )
             }
         )
-        -> Length
+        -> length
         -> Signatures
 }
 
@@ -587,20 +587,20 @@ Takers = List<Arrow>
 
 Items * Named => Signing {
     Items
-        -> Folded(
+        -> folded(
             List() -> Signed
             * (Item * Signed) => Signed {
                 Item -> (
                     * Arrow { Signed }
                     * Import { Signed }
-                    * Signature { Signed -> Joined(List(Signature.Named -> Stem -> Named)) }
+                    * Signature { Signed -> joined(List(Signature.Named -> Stem -> Named)) }
                     * Typedef { Signed }
                 )
             }
         )
         -> Formals
         -> Position(Named -> Expected * Gathered(1))
-        -> Gt(0)
+        -> gt(0)
         -> Signing
 }
 
@@ -611,14 +611,14 @@ Call * Items => Sited {
         * "List" { None() }
         * "Unfolded" { None() }
         * String {
-            Call -> Lambdas -> First -> (
+            Call -> Lambdas -> first -> (
                 * None { None() }
                 * Some<Arrow> {
                     Arrow
                         -> Captures
-                        -> Length
-                        -> Lt(2)
-                        -> And(Items -> Takers(Call.Type.Named -> Stem -> Named) -> Length -> Gt(0)) -> (
+                        -> length
+                        -> lt(2)
+                        -> and(Items -> Takers(Call.Type.Named -> Stem -> Named) -> length -> gt(0)) -> (
                         * False { None() }
                         * True { Arrow -> Site(Call.Type.Named -> Stem -> Named) -> Some }
                     )
@@ -640,14 +640,14 @@ Captures * Carrier * Items * Site => Spawned {
             -> Body
             -> Arrow(
                 List(Exponent(1) -> Type(Carrier -> Named * List() -> Types))
-                    -> Joined(Site.Arrow.Inputs)
+                    -> joined(Site.Arrow.Inputs)
                     -> Inputs
                 * List() -> Parameters
                 * Site.Arrow.Type
             )
             -> Item
     )
-        -> Joined(
+        -> joined(
             Items
                 -> Takers(Site.Named)
                 -> List((Arrow) => Item { Arrow -> Copied(Carrier * Items * Site) })
@@ -672,11 +672,11 @@ Actuals * Arrow * Carrier * Formals * Items * Named * Site => Specific {
                 -> Substituted(Actuals * Formals)
                 -> Inputs
             * Arrow.Parameters
-                -> Filter(
+                -> filter(
                     (Parameter) => Bool {
                         Formals
                             -> Position(Parameter.Named -> Expected * Gathered(1))
-                            -> Eq(0)
+                            -> eq(0)
                     }
                 )
                 -> Parameters
@@ -687,11 +687,11 @@ Actuals * Arrow * Carrier * Formals * Items * Named * Site => Specific {
 
 Pieces => Spilled {
     Pieces
-        -> Folded(
+        -> folded(
             List() -> Flattened
             * (Flattened * Piece) => Flattened {
                 Piece -> (
-                    * Hole { Flattened -> Joined(Hole -> Flattened) }
+                    * Hole { Flattened -> joined(Hole -> Flattened) }
                     * Text { Flattened }
                 )
             }
@@ -705,7 +705,7 @@ Types => Stemmed {
 Call * Rewrite => Swapped {
     Rewrite -> (
         * Applying {
-            Call.Type.Named -> Stem -> Eq(Applying.Named) -> (
+            Call.Type.Named -> Stem -> eq(Applying.Named) -> (
                 * False {
                     Call.Arguments
                         -> Body
@@ -716,7 +716,7 @@ Call * Rewrite => Swapped {
                 }
                 * True {
                     List(Applying.Carrier -> Word -> Operand -> Expr(List() -> Steps))
-                        -> Joined(Call.Arguments -> Body -> Rebodied(Rewrite))
+                        -> joined(Call.Arguments -> Body -> Rebodied(Rewrite))
                         -> Arguments
                         -> Call(Applying.Type)
                         -> Some
@@ -739,7 +739,7 @@ Call * Rewrite => Swapped {
                             Call.Arguments
                                 -> List(
                                     (Expr) => Expr {
-                                        Expr.Steps -> Length -> Eq(0) -> (
+                                        Expr.Steps -> length -> eq(0) -> (
                                             * False { Expr }
                                             * True {
                                                 Expr.Operand -> (
@@ -795,7 +795,7 @@ Carrier * Inputs * Items => Swapping {
 
 Items * Named => Takers {
     Items
-        -> Folded(
+        -> folded(
             List() -> Takers
             * (Item * Takers) => Takers {
                 Item -> (
@@ -803,9 +803,9 @@ Items * Named => Takers {
                         Arrow
                             -> Facet(Items)
                             -> Taking
-                            -> And(Items -> Signing(Named) -> Or(Arrow.Type -> Yielding(Named))) -> (
+                            -> and(Items -> Signing(Named) -> or(Arrow.Type -> Yielding(Named))) -> (
                             * False { Takers }
-                            * True { Takers -> Joined(List(Arrow)) }
+                            * True { Takers -> joined(List(Arrow)) }
                         )
                     }
                     * Import { Takers }
@@ -828,8 +828,8 @@ Taking = Bool
 Named * Type => Yielding {
     Type.Named
         -> Stem
-        -> Eq(Named)
-        -> Or(Type.Types -> Fronted(Named))
+        -> eq(Named)
+        -> or(Type.Types -> Fronted(Named))
         -> Yielding
 }
 

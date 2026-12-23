@@ -24,7 +24,7 @@ fn canon_test_exit_codes() {
         r#"BrokenMath = TestResult
 
 Unit => BrokenMath {
-    1 -> Sum(2) -> Eq(7) -> (
+    1 -> sum(2) -> eq(7) -> (
         * False { Err("math is broken") }
         * True { Ok() }
     )
@@ -32,8 +32,8 @@ Unit => BrokenMath {
 
 Unit => WorkingMath {
     1
-        -> Sum(2)
-        -> Eq(3)
+        -> sum(2)
+        -> eq(3)
         -> TestResult
 }
 
@@ -59,8 +59,8 @@ WorkingMath = TestResult
         &passing,
         r#"Unit => WorkingMath {
     1
-        -> Sum(2)
-        -> Eq(3)
+        -> sum(2)
+        -> eq(3)
         -> TestResult
 }
 
@@ -77,15 +77,15 @@ WorkingMath = TestResult
 
     // An equation that does not hold fails the suite and names itself.
     let equations = workdir.join("equations_test.can");
-    std::fs::write(&equations, "1 -> Sum(2) = 3\n1 -> Sum(2) = 4\n").unwrap();
+    std::fs::write(&equations, "1 -> sum(2) = 3\n1 -> sum(2) = 4\n").unwrap();
     let out = Command::new(&canon_bin)
         .arg("test")
         .arg(&equations)
         .output()
         .expect("canon test spawns");
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("[ ok ] 1 -> Sum(2) = 3"), "got:\n{stdout}");
-    assert!(stdout.contains("[FAIL] 1 -> Sum(2) = 4"), "got:\n{stdout}");
+    assert!(stdout.contains("[ ok ] 1 -> sum(2) = 3"), "got:\n{stdout}");
+    assert!(stdout.contains("[FAIL] 1 -> sum(2) = 4"), "got:\n{stdout}");
     assert_eq!(out.status.code(), Some(1), "a false equation exits 1");
 
     let _ = std::fs::remove_dir_all(&workdir);
@@ -99,7 +99,7 @@ fn exit_code_propagates() {
     std::fs::write(
         &src_path,
         r#"Exit * Stdout => Run {
-    "terminating with 3" -> Print(Stdout)
+    "terminating with 3" -> print(Stdout)
     Exit -> Exited(3)
     Ok()
 }
@@ -142,8 +142,8 @@ fn args_reach_argv() {
         r#"Environment * Stdout => Run {
     Environment
         -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 "#,
@@ -195,7 +195,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        "Stdout => Run {\n    Int(\"nope\")? -> Print(Stdout)\n    Ok()\n}\n",
+        "Stdout => Run {\n    Int(\"nope\")? -> print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
     let out = Command::new(&canon_bin)
@@ -213,7 +213,7 @@ fn a_result_entry_fails_on_err() {
     let final_err = workdir.join("final_err.can");
     std::fs::write(
         &final_err,
-        "Stdout => Run {\n    \"start\" -> Print(Stdout)\n    Err(\"ended badly\")\n}\n",
+        "Stdout => Run {\n    \"start\" -> print(Stdout)\n    Err(\"ended badly\")\n}\n",
     )
     .unwrap();
     // Both generators: canonc, and the Rust reference.
@@ -244,7 +244,7 @@ Report = String
 Seconds = Int
 
 Int => Result<Report, Failure> {
-    Int -> Gt(5) -> (
+    Int -> gt(5) -> (
         * False { Report(`waited {Int}s`) -> Ok }
         * True { Int -> Seconds -> Err }
     )
@@ -258,8 +258,8 @@ Failure => String {
 }
 
 Stdout => Run {
-    Report(2)? -> Print(Stdout)
-    Report(9)? -> Print(Stdout)
+    Report(2)? -> print(Stdout)
+    Report(9)? -> print(Stdout)
     Ok()
 }
 "#,
@@ -283,9 +283,9 @@ fn eprint_writes_to_stderr() {
     std::fs::write(
         &program,
         r#"Stderr * Stdout => Run {
-    "out" -> Print(Stdout)
-    "err" -> Eprint(Stderr)
-    7 -> Eprint(Stderr)
+    "out" -> print(Stdout)
+    "err" -> eprint(Stderr)
+    7 -> eprint(Stderr)
     Ok()
 }
 "#,
@@ -309,7 +309,7 @@ fn an_error_chosen_by_the_entry_exits_1() {
     std::fs::write(
         &src_path,
         r#"Unit => Run {
-    1 -> Eq(1) -> (
+    1 -> eq(1) -> (
         * False { Ok() }
         * True { Err("no") }
     )

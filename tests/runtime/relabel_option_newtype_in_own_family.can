@@ -11,11 +11,11 @@ Asking => Result<Reply, String> {
 
 Stdout => Run {
     Asking("x") -> Reply -> (
-        * Err<String> => Unit { "err" -> Print(Stdout) }
+        * Err<String> => Unit { "err" -> print(Stdout) }
         * Ok<Reply> => Unit {
             Reply -> (
-                * None { "none" -> Print(Stdout) }
-                * Some<String> { `some {String}` -> Print(Stdout) }
+                * None { "none" -> print(Stdout) }
+                * Some<String> { `some {String}` -> print(Stdout) }
             )
         }
     )

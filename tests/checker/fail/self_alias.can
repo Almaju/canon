@@ -3,6 +3,6 @@ Bag<T> = Bag<T>
 Stdout => Run {
     Bag(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

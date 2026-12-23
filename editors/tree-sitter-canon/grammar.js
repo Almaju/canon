@@ -1,6 +1,6 @@
 /// <reference types="tree-sitter-cli/dsl" />
 
-// Tree-sitter grammar for Canon (types-only Canon).
+// Tree-sitter grammar for Canon.
 //
 // This is a pragmatic highlighting grammar, not a full reimplementation of
 // the compiler's parser. It is deliberately permissive: it accepts a
@@ -310,7 +310,7 @@ module.exports = grammar({
     // String literals support backslash escape sequences
     string_literal: ($) => /"([^"\\\n]|\\.)*"/,
 
-    // Identifier — PascalCase (types, the only names) and camelCase (FFI)
+    // Identifier — PascalCase (types) and lowercase (functions, FFI)
     // share this lexeme. Highlight queries use #match? to distinguish.
     identifier: ($) => /[a-zA-Z_][a-zA-Z0-9_]*/,
   },

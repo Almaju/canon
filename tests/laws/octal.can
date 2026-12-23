@@ -26,12 +26,12 @@ String => Shown {
 Octal(`{OctalDigits}`) = OctalDigits
     -> OctalWorth
     -> Some
-OctalDigit -> Ge(48) = True()
-OctalDigit -> Le(55) = True()
+OctalDigit -> ge(48) = True()
+OctalDigit -> le(55) = True()
 OctalDigits(`{OctalDigits}{OctalDigit}`) = Some(`{OctalDigits}{OctalDigit}`)
 OctalDigits(`{OctalDigit}`) = Some(`{OctalDigit}`)
 OctalWorth(`{OctalDigits}{OctalDigit}`) = OctalDigits
     -> OctalWorth
-    -> Product(8)
-    -> Sum(OctalDigit -> Difference(48))
-OctalWorth(`{OctalDigit}`) = OctalDigit -> Difference(48)
+    -> product(8)
+    -> sum(OctalDigit -> difference(48))
+OctalWorth(`{OctalDigit}`) = OctalDigit -> difference(48)

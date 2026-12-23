@@ -1,1 +1,1 @@
-error[tests/checker/fail/camelcase_function.can:1:1]: camelCase names are not allowed: the only names are type names — replace `double` with a PascalCase constructor (`Input => Type { … }`)
+error[tests/checker/fail/camelcase_function.can:1:1]: `double = (…) => …` binds a host function: write the input of a function without parentheses (`double = Input => Output`)

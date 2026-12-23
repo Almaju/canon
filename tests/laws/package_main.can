@@ -35,7 +35,7 @@ Pairs => PairsShown {
 (Result<Cells, Malformed>) => Shown {
     Result -> (
         * Err<Malformed> { Malformed.String }
-        * Ok<Cells> { Cells -> Length -> String }
+        * Ok<Cells> { Cells -> length -> String }
     )
 }
 
@@ -49,155 +49,155 @@ Shown = String
 }
 
 Stdout => Run {
-    Slug("hello big world") -> Print(Stdout)
+    Slug("hello big world") -> print(Stdout)
     Percent(3)
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Percent(101)
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Version("1.20.3")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Version("1.-2.0")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Version("01.2.3")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Version("1.2.3.4")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Version("1.2.99999999999999999999")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Heading("north")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Heading("up")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Tags<Int>()
         -> Insertion(4)
         -> Insertion(3)
-        -> Contains(3)
+        -> contains(3)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Tags<Int>()
         -> Insertion(4)
         -> Insertion(4)
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Line("ab,,c")
         -> Required("no line")?
         -> Columns
-        -> Length
-        -> Print(Stdout)
-    Greeted("hello Ada,Lovelace") -> Print(Stdout)
-    Greeted("Ada") -> Print(Stdout)
+        -> length
+        -> print(Stdout)
+    Greeted("hello Ada,Lovelace") -> print(Stdout)
+    Greeted("Ada") -> print(Stdout)
     Area(0)
         -> Root
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Area(1)
         -> Root
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Area(99)
         -> Root
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Area(100)
         -> Root
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Metres(0)
         -> Floor
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Metres(5)
         -> Floor
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Metres(6)
         -> Floor
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Metres(900)
         -> Floor
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Metres(906)
         -> Floor
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Extent("12x345")
         -> Measured
-        -> Print(Stdout)
+        -> print(Stdout)
     Extent("12x")
         -> Measured
-        -> Print(Stdout)
+        -> print(Stdout)
     Extent("12y3")
         -> Measured
-        -> Print(Stdout)
+        -> print(Stdout)
     Cells("[1;2]")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Cells("[1;2")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Cells("[1,2]")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Cells("(")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Offset(8)
         -> Octal
-        -> Print(Stdout)
+        -> print(Stdout)
     Offset(0)
         -> Octal
-        -> Print(Stdout)
+        -> print(Stdout)
     0
-        -> Difference(9223372036854775807)
-        -> Difference(1)
+        -> difference(9223372036854775807)
+        -> difference(1)
         -> Offset
         -> Octal
-        -> Print(Stdout)
-    `[{Shift(0) -> Bits}]` -> Print(Stdout)
+        -> print(Stdout)
+    `[{Shift(0) -> Bits}]` -> print(Stdout)
     Shift(10)
         -> Bits
-        -> Print(Stdout)
+        -> print(Stdout)
     Shift(10)
         -> Octet(Size(8))
-        -> Print(Stdout)
+        -> print(Stdout)
     Shade(0)
         -> ShadeCode
-        -> Print(Stdout)
+        -> print(Stdout)
     Shade(15)
         -> ShadeCode
-        -> Print(Stdout)
+        -> print(Stdout)
     Shade(16)
         -> ShadeCode
-        -> Print(Stdout)
+        -> print(Stdout)
     Shade(271)
         -> ShadeCode
-        -> Print(Stdout)
-    PairsWritten("abc") -> Print(Stdout)
+        -> print(Stdout)
+    PairsWritten("abc") -> print(Stdout)
     Pairs("6162.")
         -> PairsShown
-        -> Print(Stdout)
+        -> print(Stdout)
     Pairs("616263.")
         -> PairsShown
-        -> Print(Stdout)
+        -> print(Stdout)
     Pairs("6A.")
         -> PairsShown
-        -> Print(Stdout)
+        -> print(Stdout)
     Pairs("6A6.")
         -> PairsShown
-        -> Print(Stdout)
+        -> print(Stdout)
     Pairs("6A6g")
         -> PairsShown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

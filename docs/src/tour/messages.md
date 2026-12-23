@@ -1,52 +1,50 @@
-# Commands Are Messages
+# Functions and Messages
 
 What do you call an operation that takes a `Map` and returns a `Map`?
-In Canon, nothing — functions have no names, and the types of such an
-operation cannot name it either: insert, remove, and update all share
-`Map<K, V> * K => Map<K, V>`. So a **command** — an arrow that returns one of
-its own inputs — takes exactly one other input, its **message**: a type
-declared for the operation, holding whatever it needs.
+Its types cannot name it: inserting and removing both give a `Map` back.
+So it gets a name of its own, in lowercase, declared by an arrow:
 
 ```text
-Insert<K, V> = Key<K> * Value<V>
+insert<K: ord, V> = Key<K> * Map<K, V> * Value<V> => Map<K, V>
 
-Remove<K> = K
-
-<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> { ... }
-
-<K, V>(Map<K, V> * Remove<K>) => Map<K, V> { ... }
+remove<K: ord, V> = K * Map<K, V> => Map<K, V>
 ```
 
-A command is applied by piping the value into its message. The message
-is built from what rides in the parentheses, and the result is the
-receiver's type, so chaining is free:
+A capital is a type, a lowercase name a function, and the compiler
+refuses the wrong one. A function is applied by the pipe, and what comes
+back is a `Map`, so chaining is free:
 
 ```canon,run
 Stdout => Run {
     Map<String, String>()
-        -> Insert(Key("b") * Value("2"))
-        -> Insert(Key("a") * Value("1"))
-        -> Remove("b")
+        -> insert(Key("b") * Value("2"))
+        -> insert(Key("a") * Value("1"))
+        -> remove("b")
         -> Keys
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
 
-The message names what the command does, and it is data: a `Remove` can
-be built, stored in a list, and applied later, which is what makes a web
-app's update a fold over its messages
-([Worlds](./worlds.md)). A message with no payload is a `Unit` newtype
-(`Clear = Unit`, applied as `-> Clear`), and a message is never a *part*
-of the value it applies to — `Key` is a part of `Map`, so `Map * Key =>
-Map` is rejected: the name must be the operation's own. The message's
-type arguments come from what rides in the parentheses (`Remove("b")`
-is a `Remove<String>`), never from the value it is applied to.
+Several types can provide one function. `Map`, `Set`, `String` and
+`List` each define their `length`, and a type that defines `ord` can be
+sorted: `<T: ord>` asks for it. Nothing else is needed for what other
+languages call a trait
+([Types and Functions](../spec/types-and-functions.md#traits)).
 
-Operations that produce something *new* keep naming it by its type, as
-every other constructor does: `Map => Length`, `Map * Key =>
-Option<Value>`. Shared vocabulary needs no coordination either way —
-`Map`, `Set`, `String`, and `List` each declare the same `Length = Int`
-and contribute their own arrow to it, and `Map` and `Set` share the one
-`Remove<T> = T` message.
+Sometimes the argument deserves to be a value: a click in a web app is
+stored, logged and replayed. Then the operation takes a **message**, a
+type of its own, and its arrow has no name:
+
+```text
+Clear = Unit
+
+Clear * Todos => Todos { ... }
+
+todos -> Clear
+```
+
+That is what makes a web app's update a fold over its messages
+([Worlds](./worlds.md)). A message is never a *part* of the value it
+applies to.

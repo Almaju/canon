@@ -11,14 +11,14 @@ Passed = Outcome
 Index * Outcome => Passed {
     Outcome -> (
         * Broken { Broken -> Outcome }
-        * Made { Made -> Sum(Index) -> Made -> Outcome }
+        * Made { Made -> sum(Index) -> Made -> Outcome }
     )
 }
 
 Stdout => Run {
     Broken("nope") -> Outcome -> Passed(Index(1)) -> (
-        * Broken => Unit { Broken -> Print(Stdout) }
-        * Made => Unit { Made -> String -> Print(Stdout) }
+        * Broken => Unit { Broken -> print(Stdout) }
+        * Made => Unit { Made -> String -> print(Stdout) }
     )
     Ok()
 }

@@ -12,8 +12,8 @@ Percent = Int
 
 Int => Option<Percent>
 
-Percent -> Ge(0) = True()
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
 ```
 
 `Percent(101)` is `None()`. Nobody wrote the test. A constructor that
@@ -53,10 +53,10 @@ String => Option<Line>
 
 Column("") = Some("")
 Column(`{ColumnByte}{Column}`) = Some(`{ColumnByte}{Column}`)
-ColumnByte -> Eq(44) = False()
-ColumnByte -> Ge(32) = True()
-ColumnByte -> Le(255) = True()
-Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)
+ColumnByte -> eq(44) = False()
+ColumnByte -> ge(32) = True()
+ColumnByte -> le(255) = True()
+Columns(`{Column},{Line}`) = List(Column) -> joined(Line -> Columns)
 Columns(`{Column}`) = List(Column)
 Line(`{Column},{Line}`) = Some(`{Column},{Line}`)
 Line(`{Column}`) = Some(`{Column}`)
@@ -90,8 +90,8 @@ String => Seed
 Seed("") = 0
 Seed(`{String}{Byte}`) = String
     -> Seed
-    -> Product(31)
-    -> Sum(Byte)
+    -> product(31)
+    -> sum(Byte)
 ```
 
 ## The inverse of writing
@@ -123,11 +123,11 @@ give the length of what follows, then hold any bytes, or that many
 values one after the other. This is how a Redis server answers:
 
 ```
-Blob -> Frame = `${Blob -> Length}\r\n{Blob}\r\n`
+Blob -> Frame = `${Blob -> length}\r\n{Blob}\r\n`
 Status -> Frame = `+{Status}\r\n`
-Answers -> Frame = `*{Answers -> Length}\r\n{Answers -> Frames}`
+Answers -> Frame = `*{Answers -> length}\r\n{Answers -> Frames}`
 List(Answer) -> Frames = Answer -> Frame
-List.1 -> Joined(List.2) -> Frames = List.1 -> Frames -> Joined(List.2 -> Frames)
+List.1 -> joined(List.2) -> Frames = List.1 -> Frames -> joined(List.2 -> Frames)
 Answer -> Frame -> Answer = Ok(Answer)
 Frame -> Answer = Err(Broken())
 ```
@@ -136,8 +136,8 @@ What comes from the network may stop too early, which is no mistake. One
 more law tells the beginning of a `Frame` from a wrong one:
 
 ```
-Answer -> Frame -> Substring(From(1) * Int -> To) -> Frame -> Answer
-    = Int -> Lt(Answer -> Frame -> Length) -> (
+Answer -> Frame -> substring(From(1) * Int -> To) -> Frame -> Answer
+    = Int -> lt(Answer -> Frame -> length) -> (
         * False => Result<Answer, Unread> { Answer -> Ok }
         * True => Result<Answer, Unread> { Unfinished() -> Err }
     )
@@ -152,14 +152,14 @@ digit. This is `int.can`:
 ```canon
 Digits(`{IntDigits}{IntDigit}`) = IntDigits
     -> Digits
-    -> Product(10)
-    -> Sum(IntDigit -> Difference(48))
-Digits(`{IntDigit}`) = IntDigit -> Difference(48)
+    -> product(10)
+    -> sum(IntDigit -> difference(48))
+Digits(`{IntDigit}`) = IntDigit -> difference(48)
 Int -> Padded(Width) -> Int = Int -> Ok
-Int -> Padded(Width) -> Length -> Ge(Width) = True()
+Int -> Padded(Width) -> length -> ge(Width) = True()
 Int -> String -> Int = Int -> Ok
 Int(`-{IntDigits}`) = 0
-    -> Difference(IntDigits -> Digits)
+    -> difference(IntDigits -> Digits)
     -> Ok
 Int(`{IntDigits}`) = IntDigits
     -> Digits
@@ -177,16 +177,18 @@ own bytes. In `utf8.can` they are the three lengths of a character:
 
 ```canon
 CodePoint -> Utf8 -> CodePoint = CodePoint -> Some
+CodePoint -> ge(0) = True()
+CodePoint -> le(65535) = True()
 CodePoint(`{Utf8LeadOfThree}{Utf8Next.1}{Utf8Next.2}`) = Utf8LeadOfThree
-    -> Difference(224)
-    -> Product(4096)
-    -> Sum(Utf8Next.1 -> Difference(128) -> Product(64))
-    -> Sum(Utf8Next.2 -> Difference(128))
+    -> difference(224)
+    -> product(4096)
+    -> sum(Utf8Next.1 -> difference(128) -> product(64))
+    -> sum(Utf8Next.2 -> difference(128))
     -> Some
 CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Utf8LeadOfTwo
-    -> Difference(192)
-    -> Product(64)
-    -> Sum(Utf8Next -> Difference(128))
+    -> difference(192)
+    -> product(64)
+    -> sum(Utf8Next -> difference(128))
     -> Some
 CodePoint(`{Utf8Single}`) = Utf8Single -> Some
 ```
@@ -203,20 +205,20 @@ writes a number as above:
 Base64Encoded("") = ""
 Base64Encoded(`{Byte.1}{Byte.2}`) = `{
     Byte.1
-        -> Product(1024)
-        -> Sum(Byte.2 -> Product(4))
+        -> product(1024)
+        -> sum(Byte.2 -> product(4))
         -> Base64Number
         -> Base64Block(Base64Width(3))
 }=`
 Base64Encoded(`{Byte.1}{Byte.2}{Byte.3}{String}`) = `{
     Byte.1
-        -> Product(65536)
-        -> Sum(Byte.2 -> Product(256))
-        -> Sum(Byte.3)
+        -> product(65536)
+        -> sum(Byte.2 -> product(256))
+        -> sum(Byte.3)
         -> Base64Number
         -> Base64Block(Base64Width(4))
 }{String -> Base64Encoded}`
-Base64Encoded(`{Byte}`) = `{Byte -> Product(16) -> Base64Number -> Base64Block(Base64Width(2))}==`
+Base64Encoded(`{Byte}`) = `{Byte -> product(16) -> Base64Number -> Base64Block(Base64Width(2))}==`
 String -> Base64Encoded -> Base64Decoded = String -> Ok
 ```
 
@@ -230,30 +232,30 @@ A function over a text or a list may be known by what it gives for one
 entry and for two parts put together.
 
 ```canon
-Byte -> String -> Lowercased = Byte -> LowercasedByte
-Byte -> String -> Uppercased = Byte -> UppercasedByte
-String.1 -> Joined(String.2) -> Lowercased
-    = String.1 -> Lowercased -> Joined(String.2 -> Lowercased)
-String.1 -> Joined(String.2) -> Uppercased
-    = String.1 -> Uppercased -> Joined(String.2 -> Uppercased)
+Byte -> String -> lowercased = Byte -> LowercasedByte
+Byte -> String -> uppercased = Byte -> UppercasedByte
+String.1 -> joined(String.2) -> lowercased
+    = String.1 -> lowercased -> joined(String.2 -> lowercased)
+String.1 -> joined(String.2) -> uppercased
+    = String.1 -> uppercased -> joined(String.2 -> uppercased)
 ```
 
 The body halves the text. The same kind of law with the parts exchanged
-gives `Reverse`:
+gives `reverse`:
 
 ```canon
-List() -> Reverse = List()
-List(T) -> Reverse = List(T)
-List.1 -> Joined(List.2) -> Reverse = List.2 -> Reverse -> Joined(List.1 -> Reverse)
+List() -> reverse = List()
+List(T) -> reverse = List(T)
+List.1 -> joined(List.2) -> reverse = List.2 -> reverse -> joined(List.1 -> reverse)
 ```
 
 A law may also describe where a value is found, and a text of which
 nothing says so gives `False()`:
 
 ```canon
-String.1 -> Joined(String.2) -> EndsWith(String.2) = True()
-String.1 -> Joined(String.2) -> Joined(String.3) -> Contains(String.2) = True()
-String.1 -> Joined(String.2) -> StartsWith(String.1) = True()
+String.1 -> joined(String.2) -> endsWith(String.2) = True()
+String.1 -> joined(String.2) -> joined(String.3) -> contains(String.2) = True()
+String.1 -> joined(String.2) -> startsWith(String.1) = True()
 ```
 
 ## The greatest value that obeys
@@ -268,11 +270,11 @@ Root = Int
 
 Area => Root
 
-Area -> Root -> Product(Area -> Root) -> Le(Area) = True()
+Area -> Root -> product(Area -> Root) -> le(Area) = True()
 Area -> Root = 0
-Root -> Ge(1) = True()
-Root -> Le(Area) = True()
-Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()
+Root -> ge(1) = True()
+Root -> le(Area) = True()
+Root -> product(Root) -> le(Area) -> not -> or(Area -> Root -> ge(Root)) = True()
 ```
 
 The first law says what the answer obeys, and the last that every
@@ -293,8 +295,7 @@ two heights differ by at most one, and define each operation on that
 list:
 
 ```canon
-Map -> Remove(Remove) -> Entries
-    = Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Ne(Remove) })
+Map -> remove(K) -> Entries = Map -> Entries -> filter((Entry) => Bool { Entry.Key -> ne(K) })
 ```
 
 No law mentions a rotation. The compiler searches for a body, invents
@@ -307,7 +308,7 @@ worths. In these laws an `Int` has no bound. Carries follow, and so does
 the quotient, the greatest number that goes into another:
 
 ```canon
-Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue)
+Limbs -> LimbsFloor(LimbsDivisor) -> product(LimbsDivisor -> LimbsValue) -> le(Limbs -> LimbsValue)
     = True()
 Limbs -> LimbsFloor(LimbsDivisor) = 0
 ```
@@ -317,8 +318,8 @@ A power is known by the power of a sum:
 ```canon
 FloatExponent(0) -> FloatPower = 1.0
 FloatExponent(1) -> FloatPower = 2.0
-FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
-    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower) -> FloatPower
+FloatExponent.1 -> sum(FloatExponent.2) -> FloatExponent -> FloatPower
+    = FloatExponent.1 -> FloatPower -> product(FloatExponent.2 -> FloatPower) -> FloatPower
 ```
 
 The compiler halves the exponent, and knows that such a power only
@@ -340,7 +341,7 @@ Next = Chain
 
 Chain => Len
 
-Link -> Len = Link.Next -> Len -> Sum(1)
+Link -> Len = Link.Next -> Len -> sum(1)
 Stop() -> Len = 0
 ```
 
@@ -354,12 +355,12 @@ one splits a text at each separator:
 Separator -> Scanned(Position * String)
     = Separator -> Cut(Position * String) -> (
         * 0 => Scanned {
-            List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned
+            List(String -> substring(Position -> From * String -> length -> To)) -> Scanned
         }
         * Int => Scanned {
-            List(String -> Substring(Position -> From * Int -> Difference(1) -> To))
-                -> Joined(
-                    Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String)
+            List(String -> substring(Position -> From * Int -> difference(1) -> To))
+                -> joined(
+                    Separator -> Scanned(Int -> sum(Separator -> length) -> Position * String)
                 )
                 -> Scanned
         }
@@ -392,8 +393,8 @@ Write the constructor as a definition, or give it a body.
 
 The prelude has 207 constructors of its own and none has a body. The
 bodies of 100 are found from laws of the kinds above. The other 107 are
-definitions. Some have nothing to find, such as `Ne` as the opposite of
-`Eq` or a call to the host. Others are as short as any law we know for
+definitions. Some have nothing to find, such as `ne` as the opposite of
+`eq` or a call to the host. Others are as short as any law we know for
 them: the point of a `Float` goes between its first digits and the rest,
 and saying so by reading the text back takes more words.
 

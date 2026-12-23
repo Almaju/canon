@@ -1,11 +1,11 @@
 Labeled = Json
 
 Int => Labeled {
-    {"answer":Int,"doubled":Int -> Product(2)}
+    {"answer":Int,"doubled":Int -> product(2)}
 }
 
 Stdout => Run {
-    Labeled(42) -> Print(Stdout)
-    {"ok":True()} -> Print(Stdout)
+    Labeled(42) -> print(Stdout)
+    {"ok":True()} -> print(Stdout)
     Ok()
 }

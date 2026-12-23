@@ -1,7 +1,7 @@
 Stdout => Run {
-    1 -> Lt(4) -> (
-        * False => Unit { "no" -> Print(Stdout) }
-        * True => Unit { True -> String -> Print(Stdout) }
+    1 -> lt(4) -> (
+        * False => Unit { "no" -> print(Stdout) }
+        * True => Unit { True -> String -> print(Stdout) }
     )
     Ok()
 }

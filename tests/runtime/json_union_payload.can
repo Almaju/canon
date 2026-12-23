@@ -8,26 +8,26 @@ Stdout => Run {
     Delete(3)
         -> Message
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     Clear()
         -> Message
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     {"add":"milk \"2%\""}
         -> Message?
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     Json("\"clear\"")?
         -> Message?
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     {"rename":{"name":"bread","place":2}}
         -> Message?
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     {"remove":1} -> Message -> (
-        * Err<MalformedJson> => Unit { MalformedJson -> Print(Stdout) }
-        * Ok<Message> => Unit { "read" -> Print(Stdout) }
+        * Err<MalformedJson> => Unit { MalformedJson -> print(Stdout) }
+        * Ok<Message> => Unit { "read" -> print(Stdout) }
     )
     Ok()
 }

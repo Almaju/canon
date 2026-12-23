@@ -20,13 +20,13 @@ Environment * Stdout => Run {
         -> List(
             (String) => Shown {
                 String
-                    -> Substring(From(2) * String -> Length -> To)
+                    -> substring(From(2) * String -> length -> To)
                     -> Frame
                     -> Answer
                     -> Shown
             }
         )
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

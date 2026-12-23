@@ -5,6 +5,6 @@ Pair = Key * Value
 Value = String
 
 Stdout => Run {
-    Key("a") -> Pair("b").Value -> Print(Stdout)
+    Key("a") -> Pair("b").Value -> print(Stdout)
     Ok()
 }

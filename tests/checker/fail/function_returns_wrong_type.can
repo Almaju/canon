@@ -6,6 +6,6 @@ Unit => Message {
 
 Stdout => Run {
     Message()
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

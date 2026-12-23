@@ -73,7 +73,7 @@ fn a_socket_writes_then_reads_the_reply() {
     let out = run(
         "round-trip",
         &format!(
-            "    Host(\"localhost\") -> Socket(Port({port}))? -> Bytes(\"hello\")? -> Received? -> Print(Stdout)"
+            "    Host(\"localhost\") -> Socket(Port({port}))? -> Bytes(\"hello\")? -> Received? -> print(Stdout)"
         ),
     );
     assert_eq!(&peer.join().expect("peer"), b"hello");
@@ -92,7 +92,7 @@ fn reading_past_the_peer_closing_is_an_error() {
     let peer = std::thread::spawn(move || drop(listener.accept().expect("accept")));
     let out = run(
         "closed",
-        &format!("    Host(\"127.0.0.1\") -> Socket(Port({port}))? -> Received? -> Print(Stdout)"),
+        &format!("    Host(\"127.0.0.1\") -> Socket(Port({port}))? -> Received? -> print(Stdout)"),
     );
     peer.join().expect("peer");
     assert!(!out.status.success());
@@ -108,12 +108,12 @@ fn connecting_names_what_went_wrong() {
         .port();
     let out = run(
         "refused",
-        &format!("    Host(\"127.0.0.1\") -> Socket(Port({port}))? -> Received? -> Print(Stdout)"),
+        &format!("    Host(\"127.0.0.1\") -> Socket(Port({port}))? -> Received? -> print(Stdout)"),
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "connection-refused\n");
     let out = run(
         "unresolvable",
-        "    Host(\"no-such-host.invalid\") -> Socket(Port(5432))? -> Received? -> Print(Stdout)",
+        "    Host(\"no-such-host.invalid\") -> Socket(Port(5432))? -> Received? -> print(Stdout)",
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "name-unresolvable\n");
 }

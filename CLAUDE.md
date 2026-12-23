@@ -123,7 +123,7 @@ same PR; never open standalone docs-sync PRs.
 | `packages/canon/sandbox/` | The one other bundled package: the `canon:sandbox` WIT that `canon run` serves (`src/runtime/sandbox.rs`), vendored by `canon add canon/sandbox`. Every optional package (API clients, databases, formats, `ui`, `router`, …) lives in [canon-packages](https://github.com/Almaju/canon-packages), one folder each tagged `<name>@vX.Y.Z`, added with `canon add https://github.com/Almaju/canon-packages//<name>@v…`; `src/canon_packages.txt` (`just package-index`) lists each one's version and root names, so `canon add canon/<name>` answers with that command and the checker names the package that declares an unknown name. The prelude holds the language's types and one wrapper per WASI interface, nothing else. In-repo consumers (the docs app, examples) pin them (`src/<name>@<version>`, fetched from GitHub); `tests/runtime/` holds a directory copy; compiler tests that need a package use `tests/fixtures/packages/` (`router` for `canon doc`, `sqlite` for component linking) or an example's dependencies (`common::vendor_from`). |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
-| `canonc/` | The self-hosted compiler, written in Canon over the prelude (`List`, `Option`, `?`, lambdas). `src/main.can` is the only host boundary: it reads the file named on the command line and prints `Source => Output` (`shown.can`) — the module as hex (Canon emits bytes through strings), or a diagnostic; `format` as a second argument prints the source back in canonical form instead (`piped.can` rewrites calls into their canonical pipe or prefix form and folds `Joined` chains into format strings, `tidied.can` puts declarations, arms and imports in order and drops the arm types the context gives, `typeset.can` lays the tree out as `src/formatter.rs` does). `check` prints the diagnostics of the rules ported so far from `src/checker/` (`verdict.can`), one per line, worded as the reference words them. Phases: `lexed.can` (tokens on demand), `tree.can` and the `*-parsed.can` files (the tree in `item.can`/`expr.can`), `compiled.can` (bodies to wasm code; `looped.can` inlines list lambdas as loops; `declared.can`/`rooted.can` resolve types, `catalog.can` files every declaration under its name once so a call finds its constructor without walking the program, `pool.can` interns string literals), `emitted.can` (sections, plus hand-encoded runtime helpers as hex: alloc, string and list primitives, `Print`). Every module imports the `wasi:cli/stdout` and async builtins it may need (calls into them trap outside a component); an entry returning `Run` adds the `wasi:cli/run` export and the world's `component-type` section, so `wit-component` makes it a component. Int is `i64`; a union is a 16-byte cell (tag, payload at 8); a list is a length and a pointer to its slots (a fresh list points at itself, slots at 8; `Append` grows a shared backing with a capacity, so building a list costs amortized O(1) per element). **It self-hosts** (`tests/canonc_self_hosts.rs`): the module it emits for its own source, handed that source, emits the same bytes. That fixpoint, committed as `src/codegen/canonc.wasm` (refreshed by `just update-fixtures`), is what `canon build`/`run`/`test` generate code with (`src/codegen/canonc.rs`); the Rust generator stays the reference, compiling what `canonc` refuses, and everything when `CANON_REFERENCE` is set (the differential tests set it). `tests/canonc_differential.rs` checks it against the reference on `tests/canonc/`, and against the golden output of every `tests/runtime/` program it accepts, `tests/canonc_formats.rs` that it formats every program in the repo, and the non-canonical ones of `tests/canonc/format/`, as the reference does. `tests/canonc_checks.rs` that its `check` reports nothing the reference does not, and nothing on the programs the reference accepts. |
+| `canonc/` | The self-hosted compiler, written in Canon over the prelude (`List`, `Option`, `?`, lambdas). `src/main.can` is the only host boundary: it reads the file named on the command line and prints `Source => Output` (`shown.can`) — the module as hex (Canon emits bytes through strings), or a diagnostic; `format` as a second argument prints the source back in canonical form instead (`piped.can` rewrites calls into their canonical pipe or prefix form and folds `joined` chains into format strings, `tidied.can` puts declarations, arms and imports in order and drops the arm types the context gives, `typeset.can` lays the tree out as `src/formatter.rs` does). `check` prints the diagnostics of the rules ported so far from `src/checker/` (`verdict.can`), one per line, worded as the reference words them. Phases: `lexed.can` (tokens on demand), `tree.can` and the `*-parsed.can` files (the tree in `item.can`/`expr.can`), `compiled.can` (bodies to wasm code; `looped.can` inlines list lambdas as loops; `declared.can`/`rooted.can` resolve types, `catalog.can` files every declaration under its name once so a call finds its constructor without walking the program, `pool.can` interns string literals), `emitted.can` (sections, plus hand-encoded runtime helpers as hex: alloc, string and list primitives, `print`). Every module imports the `wasi:cli/stdout` and async builtins it may need (calls into them trap outside a component); an entry returning `Run` adds the `wasi:cli/run` export and the world's `component-type` section, so `wit-component` makes it a component. Int is `i64`; a union is a 16-byte cell (tag, payload at 8); a list is a length and a pointer to its slots (a fresh list points at itself, slots at 8; `append` grows a shared backing with a capacity, so building a list costs amortized O(1) per element). **It self-hosts** (`tests/canonc_self_hosts.rs`): the module it emits for its own source, handed that source, emits the same bytes. That fixpoint, committed as `src/codegen/canonc.wasm` (refreshed by `just update-fixtures`), is what `canon build`/`run`/`test` generate code with (`src/codegen/canonc.rs`); the Rust generator stays the reference, compiling what `canonc` refuses, and everything when `CANON_REFERENCE` is set (the differential tests set it). `tests/canonc_differential.rs` checks it against the reference on `tests/canonc/`, and against the golden output of every `tests/runtime/` program it accepts, `tests/canonc_formats.rs` that it formats every program in the repo, and the non-canonical ones of `tests/canonc/format/`, as the reference does. `tests/canonc_checks.rs` that its `check` reports nothing the reference does not, and nothing on the programs the reference accepts. |
 | `examples/` | Example `.can` programs |
 | `githooks/` | Git hooks (`pre-commit`) |
 | `tests/` | Rust integration tests (incl. `tests/fixtures/`, `tests/canon/`) |
@@ -215,7 +215,7 @@ Pick the layer by **what the test observes**:
 **Adding a test:** drop the `.can` file in the right dir — the harness discovers
 it. For `fail/` and `runtime/`, run `just update-fixtures` to generate the
 sibling golden, then review and commit both. For a canon test, add an
-equation (`1 -> Sum(2) = 3`) to a `*_test.can` file (`tests/canon/` for the
+equation (`1 -> sum(2) = 3`) to a `*_test.can` file (`tests/canon/` for the
 language, the package's `src/` for its own surface); a test that needs `?`,
 its own failure message or a capability stays a `TestResult` pair.
 
@@ -223,16 +223,16 @@ its own failure message or a capability stays a `TestResult` pair.
 rewrites every `.stderr`/`.stdout`; the `git diff` is your review surface.
 
 **Equations** are the test form going forward: a top-level line starting
-with a value (`Shout("hi") = "hi!"`, `1 -> Sum(2) = 3`) is parsed as the
-function `=` whose body is `expr -> Eq(expected)` (`ast::equation`), so every
+with a value (`Shout("hi") = "hi!"`, `1 -> sum(2) = 3`) is parsed as the
+function `=` whose body is `expr -> eq(expected)` (`ast::equation`), so every
 pass sees an ordinary body; the checker exempts it from naming, ordering and
 dead-code rules and requires both sides to be the same type. The formatter
 puts a file's equations last, one per line, sorted. `canon test` numbers them
-(`=1`, `=2`) and calls each from its harness (`[ ok ] 1 -> Sum(2) = 3`);
+(`=1`, `=2`) and calls each from its harness (`[ ok ] 1 -> sum(2) = 3`);
 `canonc`'s harness (`harness.can`) inlines them. `canon doc` shows them on the
 pages of the types they name.
 
-**Laws** are the equations with a type name in them (`List -> Reverse ->
+**Laws** are the equations with a type name in them (`List -> reverse ->
 Reverse = List`): they define the constructors the file declares without a
 body. State a pure constructor by laws first, and write a body when no law
 says it better. A value equation beside an entry is refused, because
@@ -244,7 +244,7 @@ nothing would run it: an example goes in a `*_test.can`.
 SumAddsOperands = TestResult
 
 Unit => SumAddsOperands {
-    1 -> Sum(2) -> Eq(3) -> TestResult
+    1 -> sum(2) -> eq(3) -> TestResult
 }
 ```
 
@@ -286,12 +286,12 @@ here.
 ## Language invariants
 
 These are the non-obvious rules the code won't spell out. Together with
-**Types-Only Canon** below, they're the backstop behind `canon check --fix`.
+**Types and functions** below, they're the backstop behind `canon check --fix`.
 
 - **Scalar newtypes erase to their underlying primitive.** A wrapper/binding
   declares the primitive receiver, not the newtype (the `exitWithCode` receiver
   is bare `Int`).
-- **`Parallel` / `Race` are methods** (`a -> Parallel(b)`), never bare calls —
+- **`parallel` / `race` are methods** (`a -> parallel(b)`), never bare calls —
   Canon has no bare free-function call form.
 - **`Json` / `Html` are prelude types** (`= String`). A literal with an
   interpolation hole auto-loads the stdlib module; a hole lowers to a piped
@@ -311,12 +311,12 @@ These are the non-obvious rules the code won't spell out. Together with
   them — **but only when every input carries its type syntactically**.
   Consequences: same-underlying-type parts (a `Map<String, String>`'s `Key`/`Value`;
   `Padded`'s `Int`/`Width`, both `Int`) must be distinct newtypes *and* tagged at
-  the call site — `Padded(Width(4))`, `Insert(Key("a") * Value("1"))`. The
+  the call site — `Padded(Width(4))`, `insert(Key("a") * Value("1"))`. The
   checker rejects a construction where written order would decide an untagged
   value's slot (`check_product_construction_types` runs the assignment forward
   and reversed; divergence is the error), and this covers both a product type's
   fields and a constructor's declared input components. Where order *is* the
-  meaning, the input is a repetition (`Int^2 => Gt`, reached as `Int.1`/`Int.2`),
+  meaning, the input is a repetition (`gt = Int^2 => Bool`, reached as `Int.1`/`Int.2`),
   which binds positionally and is exempt. The formatter never reorders `List(…)`
   or method/pipe args.
   A piped construction stands in for a call only when it takes the arguments
@@ -331,8 +331,8 @@ These are the non-obvious rules the code won't spell out. Together with
   a same-kind primitive wrap unwraps (`Int(3)` → `3`); builtins
   (`is_builtin_pipe_vocabulary` in `src/ast.rs`) have no prefix form so literals
   keep piping; multi-input calls keep the pipe; zero-arg and `List(…)` stay
-  prefix. A `Joined` chain containing literal text folds into a backtick format
-  string (`fold_joined_chain`) — all-computed chains stay pipes (`Joined` is
+  prefix. A `joined` chain containing literal text folds into a backtick format
+  string (`fold_joined_chain`) — all-computed chains stay pipes (`joined` is
   also list concat; only literal text proves strings). An interpolation hole
   that overflows its line breaks onto indented lines (`emit_base_at` /
   `LitWriter` in `src/formatter.rs`); static literal text is content and never
@@ -346,13 +346,21 @@ These are the non-obvious rules the code won't spell out. Together with
   sections derive from the single `compiled_user_funcs` list so lengths can't
   desync.
 
-### Types-Only Canon
+### Types and functions
 
-"The only names are type names": camelCase bodied definitions and camelCase type
-aliases are checker errors outside binding files (the FFI boundary) — no test
-exception (tests are `TestResult` newtypes with anonymous constructors). Full
-treatment in `docs/src/spec/types-only.md`.
+The right side of `=` decides: an arrow makes a function, lowercase
+(`take<T> = Int * List<T> => List<T>`), anything else a type, capitalised; the
+wrong case is a checker error, outside dependencies. An arrow that makes a new
+type is an anonymous constructor. Full treatment in
+`docs/src/spec/types-and-functions.md`.
 
+- **A function is a type inside the Rust compiler.** `Parser::new` splits
+  `take<T> = …` into a typedef marked `function` and an anonymous arrow, under a
+  capitalised name; `Parser::surface` keeps the names as written, for the
+  formatter. `canonc` keeps them in its tree and lowers them in `typed.can`.
+- **A trait is a function declared over a bare type parameter** (`ord<T> = T^2 =>
+  Order`), provided by declaring it again on a type (`ord = Ticket^2 => Order`) and
+  asked for by a bound (`<T: ord>`).
 - **Constructor families.** A type may declare several self-named constructors,
   selected by the first argument's type (`Unit => Greeting`, `Bool => Greeting`,
   `Int => Greeting` coexist). Duplicate `(receiver, name, first-input)` bodies are
@@ -372,7 +380,7 @@ treatment in `docs/src/spec/types-only.md`.
   (`SystemClock`, `Stdout`, `Environment`; `SymbolTable::capabilities`) is
   a value only where a parameter binds it, and only the entry receives one
   (spec § Capabilities). Every interface binding takes its capability
-  first (`SystemClock => Now`); `Print`/`Eprint` take `Stdout`/`Stderr`.
+  first (`SystemClock => Now`); `print`/`eprint` take `Stdout`/`Stderr`.
 - **Anonymous arrows are the one constructor form.** `(A) => B { … }` declares the
   `B` constructor (return type with `Result`/`Option`/`Future` peeled). The named
   spelling `B = (A) => …` still parses but `--fix` rewrites it when the name is
@@ -381,11 +389,10 @@ treatment in `docs/src/spec/types-only.md`.
   a receiver-carrying one must be a declared shape or a newtype of its return; an
   arrow whose constructed type appears in its own input is a **command** and must
   take exactly one other input, its **message** — a declared non-primitive type
-  that is not a part of the receiver (`Insert<K, V> = Key<K> * Value<V>`,
-  `Insert<K, V> * Map<K, V> => Map<K, V>`), applied by piping the value into it (`map -> Insert(…)`; `Clear = Unit`
-  for a payload-less message, applied as `-> Clear`). Commands live in their own
+  that is not a part of the receiver (`Clear = Unit`, `Clear * Todos => Todos`),
+  applied by piping the value into it (`todos -> Clear`). Commands live in their own
   tables (`SymbolTable::messages`, codegen `commands`), never in the constructor
-  family, and `map -> Map(Insert(…))` is an error. **Shapes are rejected outright** —
+  family, and `todos -> Todos(Clear())` is an error. **Shapes are rejected outright** —
   no exceptions; the interpolation hooks are ordinary result-newtype families. A single
   named input drops its parens (`A => B { … }` == `(A) => B { … }`); products and
   generic inputs keep them.
@@ -407,12 +414,11 @@ treatment in `docs/src/spec/types-only.md`.
   leaving variants `checker::try_plan` reads off the return type (recorded on
   `Expr::Try::exits`, so checker and codegen share one answer).
 - **Structural type merge.** Two files declaring the same name with the same
-  canonical body (`ast::type_expr_canonical`) are one type (`Length = Int` in both
-  map.can and set.can); differing bodies hard-error.
+  canonical body (`ast::type_expr_canonical`) are one type; differing bodies hard-error.
 - **Minimal primitives doctrine.** A builtin is justified only by wasm numerics,
   linear-memory layout, canonical-ABI machinery, or a host boundary. Everything
-  else is stdlib Canon — `Bool`'s `And`/`Or`/`Not` are pure dispatch in
-  `bool.can`. camelCase survives only in binding files.
+  else is stdlib Canon — `Bool`'s `and`/`or`/`not` are pure dispatch in
+  `bool.can`.
 - **Newtype substitutability in returns.** A body producing `Html` satisfies
   `-> Button` where `Button = Html` (return check walks both alias chains).
 
@@ -440,7 +446,7 @@ treatment in `docs/src/spec/types-only.md`.
   (`canon.time.Now`, `qualify_names`), each reference the one its file
   imports, so the checker never sees two types under one name. Machinery:
   `src/loader.rs`.
-- **Indexing is 1-based** everywhere (`ByteAt(1)`, `-> At(1)`, `.1`);
+- **Indexing is 1-based** everywhere (`byteAt(1)`, `-> at(1)`, `.1`);
   `substring(a, b)` is inclusive both ends. Deliberate — don't "fix" to 0-based.
 - **Pipeline:** source → lexer → parser → checker (format phase + semantics) →
   codegen (wasm core → Component Model wrapper). Formatting is a compiler phase:
@@ -477,7 +483,7 @@ treatment in `docs/src/spec/types-only.md`.
   (`in_wit_order`) and reads any result back through a generated decoder
   (`codegen/wasm/decode.rs`). The camelCase alias form survives only in the
   hand-written `wasi/http` `types/main.can`, whose calls the HTTP world emits
-  inline. Any other camelCase alias is a checker error. Scalar-newtype receivers
+  inline. Scalar-newtype receivers
   are declared as bare `Int`.
 - **No package manifest, no reserved filenames** — file structure is the whole
   declaration. A **package** is a dir with `.can` files under `src/` (name = dir
@@ -516,7 +522,7 @@ Bool = False + True                            # union
 User = Birthday * Username                     # product
 
 Greeting => Loud {                             # constructor (paren-free single input)
-    Greeting -> Joined("!")
+    Greeting -> joined("!")
 }
 
 Unit => Loud {                                 # nullary constructor (Unit = "no input")
@@ -524,13 +530,13 @@ Unit => Loud {                                 # nullary constructor (Unit = "no
 }
 
 Stdout => Run {                                # CLI entry (anonymous, returns the Run world;
-    "hello" -> Print(Stdout)                   # its inputs are the capabilities it receives)
+    "hello" -> print(Stdout)                   # its inputs are the capabilities it receives)
     Ok()
 }
 
 True() -> (                                    # dispatch (branch on union); scrutinee pipes in with `->`
-    * False { "no" -> Print(Stdout) }          # arms elide their type in return position (it is the
-    * True  { "yes" -> Print(Stdout) }         # enclosing return type); elsewhere: `* False => Unit { … }`
+    * False { "no" -> print(Stdout) }          # arms elide their type in return position (it is the
+    * True  { "yes" -> print(Stdout) }         # enclosing return type); elsewhere: `* False => Unit { … }`
 )
 
 path -> (                                      # literal dispatch (String/Int scrutinee);
@@ -538,13 +544,13 @@ path -> (                                      # literal dispatch (String/Int sc
     * String { NotFound() }
 )
 
-List(1 * 2 * 3) -> List((Int) => Int { Int -> Product(2) })  # lambda (keeps parens)
+List(1 * 2 * 3) -> List((Int) => Int { Int -> product(2) })  # lambda (keeps parens)
 
 Model => Html {                                # HTML literal ({…} interpolates;
     <div><span>{Model -> String}</span></div>  # String/Int escape, Html passes through)
 }
 
-`count is {Int}, doubled {Int -> Product(2)}`  # format string (backtick + {expr} holes;
+`count is {Int}, doubled {Int -> product(2)}`  # format string (backtick + {expr} holes;
                                                # holes convert via `-> String`, {{ }} escape
                                                # braces; plain "..." stays inert)
 
@@ -552,8 +558,12 @@ Percent = Int                                  # laws: no body, the equations de
 
 Int => Option<Percent>
 
-Percent -> Ge(0) = True()                      # a type name is any value of the type
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()                      # a type name is any value of the type
+Percent -> le(100) = True()
+
+double = Int => Int                            # function: lowercase, declared by an arrow
+
+Int -> double = Int -> sum(Int)
 ```
 
 - No local variables, no `let`, no `if`/`else`, no comments in the language.

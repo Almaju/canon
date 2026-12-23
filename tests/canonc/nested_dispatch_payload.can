@@ -25,7 +25,7 @@ Shape => Scored {
     Shape -> (
         * Circle {
             Left(2) -> Inner -> (
-                * Left { Left -> Product(100) -> Sum(Circle) }
+                * Left { Left -> product(100) -> sum(Circle) }
                 * Right { Right }
             )
         }

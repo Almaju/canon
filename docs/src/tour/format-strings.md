@@ -14,8 +14,8 @@ construction all the way down.
 
 ```canon,run
 Stdout => Run {
-    `two plus three is {2 -> Sum(3)}` -> Print(Stdout)
-    `{Uppercased("ada")} says {{hello}}` -> Print(Stdout)
+    `two plus three is {2 -> sum(3)}` -> print(Stdout)
+    `{uppercased("ada")} says {{hello}}` -> print(Stdout)
     Ok()
 }
 ```

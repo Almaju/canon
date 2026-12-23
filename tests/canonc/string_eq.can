@@ -1,10 +1,10 @@
 Answer = Int
 
 Unit => Answer {
-    "abc" -> Eq("abc") -> (
+    "abc" -> eq("abc") -> (
         * False { 0 }
         * True {
-            "abc" -> Eq("abd") -> (
+            "abc" -> eq("abd") -> (
                 * False { 42 }
                 * True { 1 }
             )

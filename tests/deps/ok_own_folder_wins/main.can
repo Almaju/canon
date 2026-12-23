@@ -4,10 +4,10 @@ Lexeme * Opening * Tagged <- rust
 Stdout => Run {
     Remark("hi")
         -> Annotated
-        -> Print(Stdout)
+        -> print(Stdout)
     Opening()
         -> Lexeme
         -> Tagged
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

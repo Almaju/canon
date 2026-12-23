@@ -6,7 +6,7 @@ Shown = String
 
 Dedent => Shown {
     Dedent.Indent
-        -> Sum(1)
+        -> sum(1)
         -> String
 }
 
@@ -14,7 +14,7 @@ Stdout => Run {
     Indent(4)
         -> Dedent
         -> Shown
-        -> Print(Stdout)
-    "after" -> Print(Stdout)
+        -> print(Stdout)
+    "after" -> print(Stdout)
     Ok()
 }

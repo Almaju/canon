@@ -17,8 +17,8 @@ Name => Opcode {
 
 Stdout => Run {
     Text("Sum") -> Name -> Token -> (
-        * Name => Unit { Name -> Opcode -> Print(Stdout) }
-        * Number => Unit { Number -> Print(Stdout) }
+        * Name => Unit { Name -> Opcode -> print(Stdout) }
+        * Number => Unit { Number -> print(Stdout) }
     )
     Ok()
 }

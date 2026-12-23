@@ -14,9 +14,9 @@ None => Even {
 }
 
 Int => Option<Halved> {
-    Int -> Remainder(2) -> Eq(0) -> (
+    Int -> remainder(2) -> eq(0) -> (
         * False { None() }
-        * True { Int -> Quotient(2) -> Some }
+        * True { Int -> quotient(2) -> Some }
     )
 }
 
@@ -27,11 +27,11 @@ None => Name {
 String => Name {
     String
         -> Split(Separator(" "))
-        -> At(2)?
+        -> at(2)?
         -> Split(Separator("<"))
-        -> First?
+        -> first?
 }
 
-Even(3) -> Not = True()
+Even(3) -> not = True()
 Even(4) = True()
 Name("struct Pair<T> {") = "Pair"

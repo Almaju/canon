@@ -1,26 +1,26 @@
 Stdout => Run {
-    True() -> Print(Stdout)
-    False() -> Print(Stdout)
+    True() -> print(Stdout)
+    False() -> print(Stdout)
     True()
-        -> And(False())
-        -> Print(Stdout)
+        -> and(False())
+        -> print(Stdout)
     True()
-        -> And(True())
-        -> Print(Stdout)
+        -> and(True())
+        -> print(Stdout)
     False()
-        -> Or(True())
-        -> Print(Stdout)
+        -> or(True())
+        -> print(Stdout)
     True()
-        -> Not
-        -> Print(Stdout)
+        -> not
+        -> print(Stdout)
     1
-        -> Eq(1)
-        -> And(2 -> Eq(2))
-        -> Print(Stdout)
+        -> eq(1)
+        -> and(2 -> eq(2))
+        -> print(Stdout)
     1
-        -> Eq(2)
-        -> Or(1 -> Eq(1))
-        -> Not
-        -> Print(Stdout)
+        -> eq(2)
+        -> or(1 -> eq(1))
+        -> not
+        -> print(Stdout)
     Ok()
 }

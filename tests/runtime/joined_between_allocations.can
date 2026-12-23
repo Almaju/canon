@@ -11,8 +11,8 @@ Text => Forked {
 }
 
 Step => Text {
-    Step.Count -> Gt(1000000) -> (
-        * False { Step.Count -> Sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
+    Step.Count -> gt(1000000) -> (
+        * False { Step.Count -> sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
         * True { Step.Text }
     )
 }
@@ -21,25 +21,25 @@ Stdout => Run {
     Count(1)
         -> Step(Text(""))
         -> Text
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
-        -> Substring(6888890 * 6888905)
-        -> Print(Stdout)
+        -> substring(6888890 * 6888905)
+        -> print(Stdout)
     Count(1)
         -> Step(Text(""))
         -> Text
         -> Forked
-        -> Substring(13777786 * 13777794)
-        -> Print(Stdout)
+        -> substring(13777786 * 13777794)
+        -> print(Stdout)
     Ok()
 }

@@ -44,8 +44,8 @@ Fib = Int
 N = Int
 
 N => Fib {
-    N -> Lt(2) -> (
-        * False { N -> Difference(1) -> Fib -> Sum(N -> Difference(2) -> Fib) }
+    N -> lt(2) -> (
+        * False { N -> difference(1) -> Fib -> sum(N -> difference(2) -> Fib) }
         * True { N }
     )
 }
@@ -53,7 +53,7 @@ N => Fib {
 Stdout => Run {
     N(40)
         -> Fib
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -89,8 +89,8 @@ Step = Count * Filled
 Total = Int
 
 Step => Filled {
-    Step.Count -> Gt(10000000) -> (
-        * False { Step.Count -> Sum(1) -> Step(Step.Filled -> Append(Step.Count)) -> Filled }
+    Step.Count -> gt(10000000) -> (
+        * False { Step.Count -> sum(1) -> Step(Step.Filled -> append(Step.Count)) -> Filled }
         * True { Step.Filled }
     )
 }
@@ -99,10 +99,10 @@ Stdout => Run {
     Count(1)
         -> Step(List() -> Filled)
         -> Filled
-        -> List((Int) => Int { Int -> Product(3) })
-        -> Filter((Int) => Bool { Int -> Remainder(2) -> Eq(0) })
-        -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(3) })
+        -> filter((Int) => Bool { Int -> remainder(2) -> eq(0) })
+        -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -135,8 +135,8 @@ Step = Count * Text
 Text = String
 
 Step => Text {
-    Step.Count -> Gt(1000000) -> (
-        * False { Step.Count -> Sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
+    Step.Count -> gt(1000000) -> (
+        * False { Step.Count -> sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
         * True { Step.Text }
     )
 }
@@ -145,8 +145,8 @@ Stdout => Run {
     Count(1)
         -> Step(Text(""))
         -> Text
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```

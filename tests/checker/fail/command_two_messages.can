@@ -11,6 +11,6 @@ Box * Lid * Wall => Box {
 Stdout => Run {
     Box(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

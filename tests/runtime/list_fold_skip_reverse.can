@@ -4,31 +4,31 @@ Total = Int
 
 Stdout => Run {
     List(1 * 2 * 3 * 4)
-        -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
-        -> Print(Stdout)
+        -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
+        -> print(Stdout)
     List("a" * "b" * "c")
-        -> Folded(Acc("") * (Acc * String) => Acc { Acc -> Joined(String) })
-        -> Print(Stdout)
+        -> folded(Acc("") * (Acc * String) => Acc { Acc -> joined(String) })
+        -> print(Stdout)
     List(1 * 2 * 3)
-        -> Skip(1)
-        -> Length
-        -> Print(Stdout)
-    List(1 * 2 * 3) -> Skip(1) -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> skip(1)
+        -> length
+        -> print(Stdout)
+    List(1 * 2 * 3) -> skip(1) -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     List(7)
-        -> Skip(1)
-        -> Skip(1)
-        -> Length
-        -> Print(Stdout)
-    List(1 * 2 * 3) -> Reverse -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> skip(1)
+        -> skip(1)
+        -> length
+        -> print(Stdout)
+    List(1 * 2 * 3) -> reverse -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
-    List("x" * "y") -> Reverse -> At(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    List("x" * "y") -> reverse -> at(1) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

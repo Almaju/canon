@@ -3,19 +3,19 @@ Sextet = Int
 (Option<Byte>) => Result<Sextet, String> {
     Option
         -> Required("missing")?
-        -> Difference(65)
+        -> difference(65)
         -> Sextet
         -> Ok
 }
 
 Stdout => Run {
-    "AB" -> ByteAt(2) -> Sextet -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> Print(Stdout) }
+    "AB" -> byteAt(2) -> Sextet -> (
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Sextet> => Unit { Sextet -> print(Stdout) }
     )
-    "AB" -> ByteAt(5) -> Sextet -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> Print(Stdout) }
+    "AB" -> byteAt(5) -> Sextet -> (
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Sextet> => Unit { Sextet -> print(Stdout) }
     )
     Ok()
 }

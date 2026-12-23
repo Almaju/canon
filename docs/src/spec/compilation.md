@@ -121,9 +121,7 @@ input is a resource declared in the same file
 (`method = (Request) => String`) survives in the hand-written
 `wasi:http/types` binding file, whose calls the HTTP world emits
 inline. The loader rewrites those to
-`<urn>#[method]<resource>.<kebab-case-name>`. Any other camelCase
-declaration -- in a binding file or anywhere else -- is a checker
-error. Bound functions are first-class values like any other function.
+`<urn>#[method]<resource>.<kebab-case-name>`. Bound functions are first-class values like any other function.
 
 Bindings are produced mechanically:
 

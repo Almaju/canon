@@ -10,9 +10,9 @@ X = Int
 
 Y = Int
 
-"abc" -> Length = 3
-1 -> Sum(2) = 3
-List(1 * 2) -> Length = 2
+"abc" -> length = 3
+1 -> sum(2) = 3
+List(1 * 2) -> length = 2
 List(1 * 2) = List(1 * 2)
 Shout("hi") = "hi!"
 Some("a") = Some("a")

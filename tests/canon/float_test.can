@@ -1,28 +1,28 @@
 Halved = Float
 
 Int * Float => Halved {
-    Int -> Eq(0) -> (
-        * False { Int -> Difference(1) -> Halved(Float -> Quotient(2.0)) }
+    Int -> eq(0) -> (
+        * False { Int -> difference(1) -> Halved(Float -> quotient(2.0)) }
         * True { Float -> Halved }
     )
 }
 
 0.0
-    -> Difference(0.0)
+    -> difference(0.0)
     -> String = "0"
 0.0
-    -> Difference(19.99)
+    -> difference(19.99)
     -> String = "-19.99"
 0.1
-    -> Sum(0.2)
+    -> sum(0.2)
     -> String = "0.30000000000000004"
 1.0
-    -> Quotient(3.0)
+    -> quotient(3.0)
     -> String = "0.3333333333333333"
 1074
     -> Halved(1.0)
     -> String
-    -> Length = 326
+    -> length = 326
 String(0.000123) = "0.000123"
 String(0.1) = "0.1"
 String(123456789012345680000.0) = "123456789012345680000"

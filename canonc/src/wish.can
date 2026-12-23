@@ -1,10 +1,10 @@
 Wish = String
 
 Found => Wish {
-    `~{0 -> Difference(Found.Index)}<{
+    `~{0 -> difference(Found.Index)}<{
         Found.Arrow.Inputs
             -> List((Type) => Named { Type.Named })
-            -> Joined(List(Found.Arrow.Type.Named))
+            -> joined(List(Found.Arrow.Type.Named))
             -> Actuals
             -> Commas
     }>`

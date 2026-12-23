@@ -1,7 +1,7 @@
 Floored = Int
 
 Int => Floored {
-    Int -> Lt(0) -> (
+    Int -> lt(0) -> (
         * False { Int -> Floored }
         * True { 0 }
     )
@@ -10,6 +10,6 @@ Int => Floored {
 Stdout => Run {
     Floored(5)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

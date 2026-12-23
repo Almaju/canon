@@ -1,15 +1,15 @@
 Environment * Stdout => Run {
     Environment
         -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Environment
         -> Args
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Environment -> Cwd -> (
-        * None => Unit { "no cwd" -> Print(Stdout) }
-        * Some<String> => Unit { `cwd: {String}` -> Print(Stdout) }
+        * None => Unit { "no cwd" -> print(Stdout) }
+        * Some<String> => Unit { `cwd: {String}` -> print(Stdout) }
     )
     Ok()
 }

@@ -5,6 +5,6 @@ Left = Int
 Stdout => Run {
     Acc("")
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

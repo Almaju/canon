@@ -1,4 +1,4 @@
 Stdout => Run {
-    "\xFF" -> Print(Stdout)
+    "\xFF" -> print(Stdout)
     Ok()
 }

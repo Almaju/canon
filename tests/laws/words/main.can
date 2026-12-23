@@ -40,48 +40,52 @@ PairOfBytes => Shown {
 Stdout => Run {
     Greeted("Hi bob!")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Greeted("Hi Bob!")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Word("abc")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     "a"
         -> Attribute("b")
         -> Named
-        -> Print(Stdout)
+        -> print(Stdout)
     Offset(1)
         -> PairOfBytes("AB")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Offset(2)
         -> PairOfBytes("AB")
         -> Shown
-        -> Print(Stdout)
-    Query("a?b?c") -> Print(Stdout)
-    `[{Query("a")}]` -> Print(Stdout)
+        -> print(Stdout)
+    Query("a?b?c") -> print(Stdout)
+    `[{Query("a")}]` -> print(Stdout)
     Seed("")
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Seed("ab")
         -> String
-        -> Print(Stdout)
-    Verdict("grade a") -> Print(Stdout)
-    Verdict("grade b") -> Print(Stdout)
-    Verdict("grade") -> Print(Stdout)
+        -> print(Stdout)
+    Verdict("grade a") -> print(Stdout)
+    Verdict("grade b") -> print(Stdout)
+    Verdict("grade") -> print(Stdout)
+    Word("abc") -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Word> => Unit { Word -> Sized -> print(Stdout) }
+    )
     True()
         -> Again((Unit) => Result<Word, Wanted> { Wanted("bob") -> Err })
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     True()
         -> Again((Unit) => Result<Word, Offset> { Offset(3) -> Err })
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     WireNumber(300)
         -> WireBlock(WireWidth(4))
         -> WireNumber
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

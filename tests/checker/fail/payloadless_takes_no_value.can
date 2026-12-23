@@ -6,8 +6,8 @@ Unit => Shown {
 
 Stdout => Run {
     Shown() -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Option<Int>> => Unit { "some" -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Option<Int>> => Unit { "some" -> print(Stdout) }
     )
     Ok()
 }

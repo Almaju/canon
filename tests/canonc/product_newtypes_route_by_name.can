@@ -19,22 +19,22 @@ Unit => Answer {
         -> Rect(Width(4))
         -> Outer
         -> Combined(Height(3) -> Rect(Width(4)) -> Shifted)
-        -> Sum(0)
+        -> sum(0)
 }
 
 Rect => Area {
     Rect.Height
-        -> Product(10)
-        -> Sum(Rect.Width)
+        -> product(10)
+        -> sum(Rect.Width)
 }
 
 Outer * Rect => Combined {
     Outer
         -> Area
-        -> Product(100)
-        -> Sum(Rect -> Area)
+        -> product(100)
+        -> sum(Rect -> Area)
 }
 
 Rect => Shifted {
-    Rect.Width -> Rect(Rect.Height -> Sum(1) -> Height)
+    Rect.Width -> Rect(Rect.Height -> sum(1) -> Height)
 }

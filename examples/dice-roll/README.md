@@ -9,20 +9,20 @@ ordinary arithmetic methods directly.
 ```canon
 Random * Stdout => Run {
     Random -> GetRandomU64
-        -> Remainder(6)
-        -> Sum(6)
-        -> Remainder(6)
-        -> Sum(1)
-        -> Print(Stdout)
+        -> remainder(6)
+        -> sum(6)
+        -> remainder(6)
+        -> sum(1)
+        -> print(Stdout)
     Ok()
 }
 ```
 
 `Random -> GetRandomU64` draws a fresh signed 64-bit value, positive or negative, so
-a single `Remainder(6)` alone would print a number in `-5..5`. Adding
+a single `remainder(6)` alone would print a number in `-5..5`. Adding
 `6` before remaindering again folds that into `0..5` regardless of
 sign (the same shift-then-remainder idiom `time/now.can` uses to turn
-a signed remainder into a wall-clock field), and the trailing `Sum(1)`
+a signed remainder into a wall-clock field), and the trailing `sum(1)`
 turns it into an ordinary six-sided die roll, `1..6`.
 
 Run it:

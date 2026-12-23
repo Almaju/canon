@@ -3,7 +3,7 @@ Box<T> = T
 Stdout => Run {
     Box(42)
         -> String
-        -> Print(Stdout)
-    Box("generic") -> Print(Stdout)
+        -> print(Stdout)
+    Box("generic") -> print(Stdout)
     Ok()
 }

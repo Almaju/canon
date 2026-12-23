@@ -1,4 +1,4 @@
 Stdout => Run {
-    "before" -> Print(Stdout)
+    "before" -> print(Stdout)
     Err("boom")
 }

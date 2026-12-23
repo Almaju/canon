@@ -3,7 +3,7 @@ Button * Class <- ui
 Cell = Html
 
 Cursor * Board => Cell {
-    Board -> At(Cursor) -> (
+    Board -> at(Cursor) -> (
         * None { <button class="cell taken" disabled></button> }
         * Some<Mark> {
             Mark -> (

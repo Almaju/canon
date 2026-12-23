@@ -11,9 +11,9 @@ Testing = String
 Items => Harness {
     Items -> Entry(Gathered(1) * Index(0)) -> (
         * None {
-            Items -> Probes -> Eq("") -> (
+            Items -> Probes -> eq("") -> (
                 * False {
-                    ` Unit => Run {{ 0{Items -> Probes} -> Eq(0) -> ( * False {{ Err("") }} * True {{ Ok() }} ) }}`
+                    ` Unit => Run {{ 0{Items -> Probes} -> eq(0) -> ( * False {{ Err("") }} * True {{ Ok() }} ) }}`
                 }
                 * True { "" }
             )
@@ -23,7 +23,7 @@ Items => Harness {
 }
 
 Seat * String => Label {
-    String -> ByteAt(Seat) -> (
+    String -> byteAt(Seat) -> (
         * None { "" }
         * Some<Byte> {
             `{
@@ -33,29 +33,29 @@ Seat * String => Label {
                     * 92 => String { "\\\\" }
                     * Int => String { Byte -> String }
                 )
-            }{Seat -> Sum(1) -> Seat -> Label(String)}`
+            }{Seat -> sum(1) -> Seat -> Label(String)}`
         }
     )
 }
 
 Items => Probes {
     Items
-        -> Folded(
+        -> folded(
             ""
             * (Item * String) => String {
                 Item -> (
                     * Arrow {
-                        Arrow.Type.Named -> Eq("=") -> (
+                        Arrow.Type.Named -> eq("=") -> (
                             * False { String }
                             * True {
-                                Arrow.Body -> First -> (
+                                Arrow.Body -> first -> (
                                     * None { String }
                                     * Some<Expr> {
-                                        `{String} -> Sum({Expr -> Linear} -> ( * False => Int {{ "[FAIL] {
+                                        `{String} -> sum({Expr -> Linear} -> ( * False => Int {{ "[FAIL] {
                                             Seat(1) -> Label(Arrow.Body -> Equated)
-                                        }" -> Print 1 }} * True => Int {{ "[ ok ] {
+                                        }" -> print 1 }} * True => Int {{ "[ ok ] {
                                             Seat(1) -> Label(Arrow.Body -> Equated)
-                                        }" -> Print 0 }} ))`
+                                        }" -> print 0 }} ))`
                                     }
                                 )
                             }
@@ -64,13 +64,13 @@ Items => Probes {
                     * Import { String }
                     * Signature { String }
                     * Typedef {
-                        Typedef -> Testing -> Eq("") -> (
+                        Typedef -> Testing -> eq("") -> (
                             * False {
-                                `{String} -> Sum({Typedef -> Testing}() -> ( * Err<String> => Int {{ "[FAIL] {
+                                `{String} -> sum({Typedef -> Testing}() -> ( * Err<String> => Int {{ "[FAIL] {
                                     Typedef -> Testing
-                                }: " -> Joined(String) -> Print 1 }} * Ok<Unit> => Int {{ "[ ok ] {
+                                }: " -> joined(String) -> print 1 }} * Ok<Unit> => Int {{ "[ ok ] {
                                     Typedef -> Testing
-                                }" -> Print 0 }} ))`
+                                }" -> print 0 }} ))`
                             }
                             * True { String }
                         )
@@ -84,10 +84,10 @@ Items => Probes {
 Typedef => Testing {
     Typedef.Shape -> (
         * Factors {
-            Factors -> First -> (
+            Factors -> first -> (
                 * None { "" }
                 * Some<Type> {
-                    Type.Named -> Eq("TestResult") -> And(Factors -> Length -> Eq(1)) -> (
+                    Type.Named -> eq("TestResult") -> and(Factors -> length -> eq(1)) -> (
                         * False { "" }
                         * True { Typedef.Type.Named }
                     )

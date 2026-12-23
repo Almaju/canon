@@ -12,4 +12,4 @@ Offset * String => PairOfBytes
 
 None() -> PairOfBytes = Missing()
 Offset -> PairOfBytes(String)
-    = String -> ByteAt(Offset)? -> Product(256) -> Sum(String -> ByteAt(Offset -> Sum(1))?) -> Worth
+    = String -> byteAt(Offset)? -> product(256) -> sum(String -> byteAt(Offset -> sum(1))?) -> Worth

@@ -3,7 +3,7 @@ IntParseParsesNegative = TestResult
 Unit => IntParseParsesNegative {
     Int("-7") -> (
         * Err<MalformedInt> { Err("\"-7\" should parse") }
-        * Ok<Int> { Int -> Eq(0 -> Difference(7)) -> TestResult }
+        * Ok<Int> { Int -> eq(0 -> difference(7)) -> TestResult }
     )
 }
 
@@ -12,7 +12,7 @@ IntParseParsesPositive = TestResult
 Unit => IntParseParsesPositive {
     Int("42") -> (
         * Err<MalformedInt> { Err("\"42\" should parse") }
-        * Ok<Int> { Int -> Eq(42) -> TestResult }
+        * Ok<Int> { Int -> eq(42) -> TestResult }
     )
 }
 
@@ -75,7 +75,7 @@ IntParsesTheLargest = TestResult
 Unit => IntParsesTheLargest {
     Int("9223372036854775807") -> (
         * Err<MalformedInt> { Err("\"9223372036854775807\" should parse") }
-        * Ok<Int> { Int -> Eq(9223372036854775807) -> TestResult }
+        * Ok<Int> { Int -> eq(9223372036854775807) -> TestResult }
     )
 }
 
@@ -84,6 +84,6 @@ IntParsesTheSmallest = TestResult
 Unit => IntParsesTheSmallest {
     Int("-9223372036854775808") -> (
         * Err<MalformedInt> { Err("\"-9223372036854775808\" should parse") }
-        * Ok<Int> { Int -> Sum(9223372036854775807) -> Eq(0 -> Difference(1)) -> TestResult }
+        * Ok<Int> { Int -> sum(9223372036854775807) -> eq(0 -> difference(1)) -> TestResult }
     )
 }

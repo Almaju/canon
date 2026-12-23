@@ -1,6 +1,6 @@
 Stdout => Run {
-    "a" -> Eq("b") -> (
-        * False { "no" -> Print(Stdout) }
+    "a" -> eq("b") -> (
+        * False { "no" -> print(Stdout) }
         * True { Ok() }
     )
 }

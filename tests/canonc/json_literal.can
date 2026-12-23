@@ -7,7 +7,7 @@ Count => Json {
 Stdout => Run {
     Count(7)
         -> Json
-        -> Print(Stdout)
-    {"nested":{"deep":[1,[2]]}} -> Print(Stdout)
+        -> print(Stdout)
+    {"nested":{"deep":[1,[2]]}} -> print(Stdout)
     Ok()
 }

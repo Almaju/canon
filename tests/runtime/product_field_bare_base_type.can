@@ -5,8 +5,8 @@ Node = Key * String * Value
 Value = String
 
 Stdout => Run {
-    Value("v") -> Node("bare" * Key("k")).Key -> Print(Stdout)
-    Value("v") -> Node("bare" * Key("k")).String -> Print(Stdout)
-    Value("v") -> Node("bare" * Key("k")).Value -> Print(Stdout)
+    Value("v") -> Node("bare" * Key("k")).Key -> print(Stdout)
+    Value("v") -> Node("bare" * Key("k")).String -> print(Stdout)
+    Value("v") -> Node("bare" * Key("k")).Value -> print(Stdout)
     Ok()
 }

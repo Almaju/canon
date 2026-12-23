@@ -9,6 +9,6 @@ GaugeSlot = Option<Gauge>
 Stdout => Run {
     None() -> CounterSlot
     None() -> GaugeSlot
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

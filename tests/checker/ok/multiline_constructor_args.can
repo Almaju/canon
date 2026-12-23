@@ -5,6 +5,6 @@ Pair = Head * Second
 Second = String
 
 Stdout => Run {
-    Head("hello") -> Pair(Second("world")).Head -> Print(Stdout)
+    Head("hello") -> Pair(Second("world")).Head -> print(Stdout)
     Ok()
 }

@@ -16,10 +16,10 @@ character. Parsing the other way can fail, so `Int("42")` returns a
 
 ```canon,run
 Stdout => Run {
-    String(42) -> Print(Stdout)
+    String(42) -> print(Stdout)
     Byte(65)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

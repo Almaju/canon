@@ -1,8 +1,8 @@
 Stdout => Run {
-    Int("42")? -> Print(Stdout)
+    Int("42")? -> print(Stdout)
     Some(7) -> (
-        * None => Unit { "absent" -> Print(Stdout) }
-        * Some<Int> => Unit { "present" -> Print(Stdout) }
+        * None => Unit { "absent" -> print(Stdout) }
+        * Some<Int> => Unit { "present" -> print(Stdout) }
     )
     Ok()
 }

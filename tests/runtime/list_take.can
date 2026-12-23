@@ -1,19 +1,19 @@
 Stdout => Run {
     List(1 * 2 * 3)
-        -> Take(2)
-        -> Length
-        -> Print(Stdout)
+        -> take(2)
+        -> length
+        -> print(Stdout)
     List(1 * 2 * 3)
-        -> Take(9)
-        -> Length
-        -> Print(Stdout)
+        -> take(9)
+        -> length
+        -> print(Stdout)
     List(1 * 2 * 3)
-        -> Take(0)
-        -> Length
-        -> Print(Stdout)
-    List(1 * 2 * 3) -> Take(2) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> take(0)
+        -> length
+        -> print(Stdout)
+    List(1 * 2 * 3) -> take(2) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }

@@ -2,7 +2,11 @@
 #[path = "../src/synthesis/mod.rs"]
 mod synthesis;
 use canon::formatter;
-use synthesis::derive;
+
+// As the prelude writes the bodies found.
+fn derive(spec: &str) -> Result<String, String> {
+    canon::laws::canonical(&[synthesis::derive(spec)?])
+}
 
 const SORT: &str = include_str!("synthesis/sort.eq");
 const ORD: &str = include_str!("synthesis/ord.eq");
@@ -21,13 +25,14 @@ fn no_constructor_of_the_prelude_has_a_body() {
         let text = std::fs::read_to_string(&path).unwrap();
         let heads = text
             .lines()
-            .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '));
+            .filter(|l| l.contains(" => ") && !l.starts_with(' '))
+            .filter(|l| !l.contains(" = ") || l.starts_with(char::is_lowercase));
         for head in heads {
             assert!(!head.ends_with('{'), "{}: {head}", file.path);
             stated += 1;
         }
     }
-    assert_eq!(stated, 207);
+    assert_eq!(stated, 208);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -61,8 +66,11 @@ fn canon_laws_say_what_the_internal_notation_says() {
             blocks.collect::<std::collections::BTreeSet<_>>()
         };
         let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
-        let same = formatter::format(&derive(spec).unwrap()).unwrap();
-        assert_eq!(blocks(&found), blocks(&same));
+        let same = derive(spec).unwrap();
+        // `Test` is what the file calls its lambda: no body needs the name.
+        let mut found = blocks(&found);
+        found.remove("Test<T> = (T) => Bool");
+        assert_eq!(found, blocks(&same));
     }
 }
 
@@ -551,9 +559,9 @@ Float => FloatCode {
     )
 }
 
-Pair^2 => Ord {
-    Pair.1.Rank -> Ord(Pair.2.Rank) -> (
-        * Equal { Pair.1.Id -> Ord(Pair.2.Id) }
+ord = Pair^2 => Order {
+    Pair.1.Rank -> ord(Pair.2.Rank) -> (
+        * Equal { Pair.1.Id -> ord(Pair.2.Id) }
         * Greater { Greater() }
         * Less { Less() }
     )
@@ -561,11 +569,11 @@ Pair^2 => Ord {
 
 Stdout => Run {
     List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
-        -> Sort
+        -> sort
         -> Folded("" * (Float * String) => String { `{String}{Float -> FloatCode}` })
         -> Print(Stdout)
     List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
-        -> Sort
+        -> sort
         -> Folded("" * (Pair * String) => String { `{String}{Pair.Id}` })
         -> Print(Stdout)
     Ok()
@@ -602,11 +610,11 @@ Stdout => Run {{
 fn every_small_priority_list_is_stable() {
     let tickets = include_str!("runtime/stable_tickets.can");
     let (defs, run) = tickets.split_once("Stdout => Run {").unwrap();
-    let (_, fold) = run.split_once("-> Sort").unwrap();
+    let (_, fold) = run.split_once("-> sort").unwrap();
     let (fold, _) = fold.split_once("Ok()").unwrap();
     let mut program = format!("{defs}Stdout => Run {{\n");
     program.push_str(&format!(
-        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> Sort{fold}"#
+        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> sort{fold}"#
     ));
     let mut expected = String::from("\n");
     for len in 1..=4 {
@@ -619,7 +627,7 @@ fn every_small_priority_list_is_stable() {
                 items.push(format!(r#"Id("{id}") -> Ticket(Priority({key}))"#));
                 ids.push((key, id));
             }
-            program.push_str(&format!("List({}) -> Sort{}\n", items.join(" * "), fold));
+            program.push_str(&format!("List({}) -> sort{}\n", items.join(" * "), fold));
             ids.sort_by_key(|&(key, _)| key);
             expected.extend(ids.iter().map(|&(_, id)| id));
             expected.push('\n');
@@ -776,7 +784,7 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
         assert!(derive(&bad).is_err(), "{bad}");
     }
     let generated = derive(set).unwrap();
-    assert_eq!(generated.matches("Present.Item -> Eq(").count(), 2);
+    assert_eq!(generated.matches("Present.Item -> eq(").count(), 2);
     assert_eq!(generated.matches("-> Ord(").count(), 1);
     let map = map_with(&["Height", "Option"], "");
     assert!(derive(&map).is_ok());
@@ -1005,7 +1013,7 @@ fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
         spec = spec.replace(old, new);
     }
     let source = derive(&spec).unwrap();
-    assert!(source.contains("Sum(2)"));
+    assert!(source.contains("sum(2)"));
     let mut program = source
         + r#"
 Dump = String
@@ -1418,9 +1426,28 @@ fn run_both(name: &str, program: &str, expected: &str) {
 fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
+    // The internal notation capitalises a function.
+    let mut program = program.replace(": Ord", ": ord");
+    let prelude = [
+        "Add", "Contains", "Filter", "Ge", "Gt", "Insert", "Le", "Maximum", "Minimum", "Ne", "Not",
+        "Ord", "Remove",
+    ];
+    for name in canon::ast::builtin_pipe_vocabulary().chain(prelude) {
+        let declared = |line: &str| {
+            line.strip_prefix(name)
+                .is_some_and(|rest| rest.starts_with([' ', '<']) && rest.contains(" = "))
+        };
+        if !program.lines().any(declared) {
+            let written = canon::ast::lowercased(name);
+            for end in ["(", ")", " ", "\n", "}"] {
+                program =
+                    program.replace(&format!("-> {name}{end}"), &format!("-> {written}{end}"));
+            }
+        }
+    }
     std::fs::write(
         dir.join("main.can"),
-        canon::formatter::format(program).unwrap(),
+        canon::formatter::format(&program).unwrap(),
     )
     .unwrap();
     if std::env::var_os("CANON_REFERENCE").is_none() {

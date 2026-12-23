@@ -8,9 +8,9 @@ Nothing here is called `main`. The compiler reads the signature —
 command world. `Stdout` is what it receives: the capability to write to
 standard output, which no other declaration can make up — a function
 that prints takes it as an input. `"hello, world"` is sugar for
-`String("hello, world")`, and `->` pipes it into `Print(Stdout)`.
+`String("hello, world")`, and `->` pipes it into `print(Stdout)`.
 
-There is no import line either: `Print` and `Run` belong to the
+There is no import line either: `print` and `Run` belong to the
 standard library, whose names are in scope everywhere.
 
 Press **run**. The Canon compiler is a WebAssembly module inside this
@@ -19,7 +19,7 @@ nothing is sent to a server. Then change the message and run it again.
 
 ```canon,run
 Stdout => Run {
-    "hello, world" -> Print(Stdout)
+    "hello, world" -> print(Stdout)
     Ok()
 }
 ```

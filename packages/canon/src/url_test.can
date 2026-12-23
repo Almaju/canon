@@ -3,7 +3,7 @@ UrlAcceptsHttp = TestResult
 Unit => UrlAcceptsHttp {
     Url("http://example.com") -> (
         * Err<InvalidUrl> { Err("http URL should validate") }
-        * Ok<Url> { Url -> Eq("http://example.com") -> TestResult }
+        * Ok<Url> { Url -> eq("http://example.com") -> TestResult }
     )
 }
 
@@ -12,7 +12,7 @@ UrlAcceptsHttps = TestResult
 Unit => UrlAcceptsHttps {
     Url("https://a.test/x") -> (
         * Err<InvalidUrl> { Err("https URL should validate") }
-        * Ok<Url> { Url -> Eq("https://a.test/x") -> TestResult }
+        * Ok<Url> { Url -> eq("https://a.test/x") -> TestResult }
     )
 }
 

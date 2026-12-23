@@ -2,8 +2,8 @@ Reported = Unit
 
 Stdout * String => Reported {
     String -> Url -> (
-        * Err<InvalidUrl> { InvalidUrl -> Print(Stdout) }
-        * Ok<Url> { Url -> Print(Stdout) }
+        * Err<InvalidUrl> { InvalidUrl -> print(Stdout) }
+        * Ok<Url> { Url -> print(Stdout) }
     )
 }
 

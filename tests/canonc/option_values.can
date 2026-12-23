@@ -9,7 +9,7 @@ Unit => Answer {
 }
 
 Text => Found {
-    Text -> Length -> Gt(2) -> (
+    Text -> length -> gt(2) -> (
         * False { None() }
         * True { Text -> Some }
     )

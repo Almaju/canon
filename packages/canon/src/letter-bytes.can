@@ -7,21 +7,21 @@ Int => LowercasedByte
 Int => UppercasedByte
 
 Int -> LowercasedByte
-    = Int -> Lt(65) -> (
+    = Int -> lt(65) -> (
         * False => LowercasedByte {
-            Int -> Lt(91) -> (
+            Int -> lt(91) -> (
                 * False { Int -> Byte -> String }
-                * True { Int -> Sum(32) -> Byte -> String }
+                * True { Int -> sum(32) -> Byte -> String }
             )
         }
         * True => LowercasedByte { Int -> Byte -> String }
     )
 Int -> UppercasedByte
-    = Int -> Lt(97) -> (
+    = Int -> lt(97) -> (
         * False => UppercasedByte {
-            Int -> Lt(123) -> (
+            Int -> lt(123) -> (
                 * False { Int -> Byte -> String }
-                * True { Int -> Difference(32) -> Byte -> String }
+                * True { Int -> difference(32) -> Byte -> String }
             )
         }
         * True => UppercasedByte { Int -> Byte -> String }

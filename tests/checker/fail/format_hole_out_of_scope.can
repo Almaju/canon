@@ -1,6 +1,6 @@
 Total = Int
 
 Stdout => Run {
-    `{Total}!` -> Print(Stdout)
+    `{Total}!` -> print(Stdout)
     Ok()
 }

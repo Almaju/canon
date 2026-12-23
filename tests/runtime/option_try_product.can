@@ -9,8 +9,8 @@ User = Age * Name
 Users = List<User>
 
 Stdout => Option<Shown> {
-    Users() -> At(1)?.Name -> Print(Stdout)
-    Users() -> First?.Age -> Print(Stdout)
+    Users() -> at(1)?.Name -> print(Stdout)
+    Users() -> first?.Age -> print(Stdout)
     Some("done")
 }
 
@@ -20,8 +20,8 @@ Unit => Users {
 
 Stdout => Run {
     Stdout -> Shown -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

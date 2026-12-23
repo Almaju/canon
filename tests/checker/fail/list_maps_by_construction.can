@@ -1,7 +1,7 @@
 Stdout => Run {
     List(1 * 2)
-        -> Mapped((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> mapped((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     Ok()
 }

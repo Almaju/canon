@@ -113,7 +113,7 @@ fn a_type_page_carries_its_definition_constructors_and_pipe_menu() {
     // The payload: what a `Map` pipes into, in call form. No
     // hand-written page can keep this list honest.
     assert!(map.contains("Pipes into"), "Map has no pipe menu");
-    for piped in ["Insert", "Keys", "Length", "Remove", "Values"] {
+    for piped in ["insert", "Keys", "length", "remove", "Values"] {
         assert!(
             map.contains(&format!(">{}</a>(", piped)) || map.contains(&format!(">{}</a>", piped)),
             "`Map -> {}` missing from Map's pipe menu",
@@ -240,7 +240,7 @@ fn tests_render_as_examples_on_the_types_they_name() {
     );
     assert!(
         segments.contains(
-            "<a href=\"../type/Segments.html\">Segments</a>(&quot;/notes/12&quot;) -&gt; At(2)"
+            "<a href=\"../type/Segments.html\">Segments</a>(&quot;/notes/12&quot;) -&gt; at(2)"
         ),
         "the test body is not shown, linkified"
     );
@@ -284,8 +284,8 @@ fn a_module_page_lists_its_declarations() {
     let map = fs::read_to_string(out.join("module/map.html")).expect("map module page");
     assert!(map.contains("Declarations"), "no declaration list");
     assert!(
-        map.contains("<a href=\"../type/Insert.html\">Insert</a>&lt;K, V&gt; * <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; =&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt;"),
-        "`Insert<K, V> * Map<K, V> => Map<K, V>` is missing from map's declarations"
+        map.contains("<a href=\"../type/Insert.html\">insert</a>&lt;K: ord, V&gt; = <a href=\"../type/Key.html\">Key</a>&lt;K&gt; * <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; * <a href=\"../type/Value.html\">Value</a>&lt;V&gt; =&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt;"),
+        "`insert<K: ord, V> = …` is missing from map's declarations"
     );
 }
 
@@ -403,7 +403,7 @@ fn a_page_shows_the_laws_as_written() {
             "Required",
             "None() -&gt; Required(String) = String -&gt; Err",
         ),
-        ("Sort", "List -&gt; Sort -&gt; Ties(T) = List -&gt; Ties(T)"),
+        ("Sort", "List -&gt; sort -&gt; Ties(T) = List -&gt; Ties(T)"),
     ] {
         for page in [
             format!("type/{name}"),
@@ -424,15 +424,15 @@ fn a_page_shows_the_laws_as_written() {
             "Map() -&gt; Entries = List()",
             "Set() -&gt; Items = List()",
         ),
-        ("Lowercased", "Lowercased = Byte", "Uppercased = Byte"),
+        ("Lowercased", "lowercased = Byte", "uppercased = Byte"),
         (
             "Contains",
-            "Contains(String.2) = True()",
-            "StartsWith(String.1) = True()",
+            "contains(String.2) = True()",
+            "startsWith(String.1) = True()",
         ),
         (
             "Filter",
-            "List() -&gt; Filter(Filter) = List()",
+            "List() -&gt; filter(Test) = List()",
             "List() -&gt; List(Each) = List()",
         ),
     ] {

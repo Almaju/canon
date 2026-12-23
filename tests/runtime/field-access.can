@@ -5,7 +5,7 @@ User = Birthday * Username
 Username = String
 
 Stdout => Run {
-    Birthday("1990") -> User(Username("alice")).Username -> Print(Stdout)
-    Birthday("1990") -> User(Username("alice")).Birthday -> Print(Stdout)
+    Birthday("1990") -> User(Username("alice")).Username -> print(Stdout)
+    Birthday("1990") -> User(Username("alice")).Birthday -> print(Stdout)
     Ok()
 }

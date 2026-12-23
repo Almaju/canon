@@ -1,6 +1,6 @@
 Shouted <- greet
 
 Stdout => Run {
-    Shouted("hello") -> Print(Stdout)
+    Shouted("hello") -> print(Stdout)
     Ok()
 }

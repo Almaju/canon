@@ -26,9 +26,7 @@ mean anything. Canon deletes the noise at the root:
 - **Every call has one spelling.** `B(a)`, `a.B()`, and `a -> B` would
   be three ways to write one call, so the formatter rewrites them all to
   the canonical form: values flow through pipes, literals are born in
-  the parens — except an FFI binding call (`request.path()`), whose
-  camelCase name has no PascalCase constructor to pipe through, so the
-  dot survives as the one spelling for *that* call. See
+  the parens. See
   [Expressions and Dispatch](./spec/expressions.md).
 - **One construct per job.** There is no `if`/`else` *and* `match` —
   there is dispatch. No `while` *and* `for` *and* recursion — there are
@@ -39,12 +37,11 @@ the **same bytes**. A diff shows exactly the lines whose meaning
 changed. "Moved a declaration" disappears as a category of change, and
 so does every argument it used to start.
 
-## Types Are the Only Names
+## Names the Compiler Checks
 
-A variable named `userList` that holds a map, a function named
-`validate` that also saves, a parameter named `data`: names lie; types
-don't. So Canon keeps only the names the compiler can check — **type
-names** — and removes every other kind:
+A variable named `userList` that holds a map, a parameter named `data`:
+names lie; types don't. So Canon keeps two kinds of names, **types** and
+**functions**, and removes every other:
 
 - **No local variables.** Values thread through the `->` pipe. To name
   an intermediate value, give it a *type* — the name is then checked,
@@ -53,13 +50,14 @@ names** — and removes every other kind:
   the body refers to each value by its type. Two inputs of the same
   type must be told apart by a newtype (`OtherUser = User`) — and that
   newtype documents *why* there are two.
-- **No function names.** Every callable is a constructor, named after
-  the type it produces. An operation that gives a value back changed —
-  a command — is named by the **message** it takes: inserting into a
-  `Map` is `map -> Insert(Key("k") * Value("v"))`, with `Insert = Key *
-  Value` a type of its own. The naming treadmill — `fromX`, `toX`,
-  `parseX`, `tryX` — disappears because there is nothing left to name,
-  and a message is data: it can be logged, stored, and replayed.
+- **One look tells which.** A type has a capital (`Percent = Int`), a
+  function an arrow and a lowercase name (`take<T> = Int * List<T> =>
+  List<T>`), and the compiler refuses the wrong case. No keyword is
+  needed.
+- **A function is named only when its types cannot name it.** What makes
+  a new thing is a constructor, known by the type it produces, so the
+  naming treadmill — `fromX`, `toX`, `parseX`, `tryX` — disappears.
+  `sort` and `reverse` both turn a list into a list: those need names.
 - **No comments.** If code needs explaining, the fix is a better type,
   not prose the compiler can't check and the next edit won't update.
 
@@ -82,8 +80,8 @@ Percent = Int
 
 Int => Option<Percent>
 
-Percent -> Ge(0) = True()
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
 ```
 
 A type name in an equation stands for any value of that type. The
@@ -97,7 +95,7 @@ test of the bounds to get wrong.
   holds for all, and a few examples check that the laws mean what you
   think.
 - **The standard library is the proof of use.** None of its constructors
-  has a body: `Sort` says that the result ascends and that ties keep
+  has a body: `sort` says that the result ascends and that ties keep
   their order, `Map` says what each operation does to its list of
   entries, and neither mentions a midpoint or a rotation.
 
@@ -159,7 +157,7 @@ interface is asynchronous returns a `Future<T>`, and wherever a
 await and propagates suspension up the call graph. You write
 straight-line pipes; there is no function coloring, no executor to
 pick, and no keyword to forget. Concurrency is two combinators over the
-futures you already have — `Parallel` fans out, `Race` returns the
+futures you already have — `parallel` fans out, `race` returns the
 winner and cancels the loser.
 
 ## The Structure Is the Declaration
@@ -188,9 +186,9 @@ Canon has none:
 
 A few choices look wrong until the principle behind them is visible:
 
-- **Indexing is 1-based**, everywhere: `At(1)` is the first element,
-  `ByteAt(1)` the first byte, `.1` the first positional field — one
-  origin for every kind of access, and `Substring(a * b)` is inclusive
+- **Indexing is 1-based**, everywhere: `at(1)` is the first element,
+  `byteAt(1)` the first byte, `.1` the first positional field — one
+  origin for every kind of access, and `substring(a * b)` is inclusive
   on both ends. There is no second convention to reconcile.
 - **"Alphabetical" is byte-wise**, case-sensitively — the one ordering
   that needs no locale, no configuration, and no judgment.
@@ -205,7 +203,7 @@ A few choices look wrong until the principle behind them is visible:
 | `while`, `for` | collection operations and recursion |
 | `let`, local variables | the `->` pipe and newtypes |
 | parameter names | input products of distinct types |
-| function names | constructors and messages |
+| `trait`, `impl` | a function several types provide |
 | algorithms, where a law settles the answer | laws |
 | comments | types and names the compiler checks |
 | `import` / `use` | references resolved by file naming |

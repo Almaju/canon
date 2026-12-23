@@ -1,51 +1,51 @@
 Stdout => Run {
     1
-        -> Gt(3)
+        -> gt(3)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     3
-        -> Gt(1)
+        -> gt(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     1
-        -> Ge(1)
+        -> ge(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     3
-        -> Le(1)
+        -> le(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     1
-        -> Ne(3)
+        -> ne(3)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     3
-        -> Maximum(7)
+        -> maximum(7)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     3
-        -> Minimum(7)
+        -> minimum(7)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     "a"
-        -> Gt("b")
+        -> gt("b")
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     "b"
-        -> Gt("a")
+        -> gt("a")
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     1.5
-        -> Gt(0.5)
+        -> gt(0.5)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     True()
-        -> And(False())
+        -> and(False())
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     False()
-        -> Or(True())
+        -> or(True())
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -1,27 +1,27 @@
 Stdout => Run {
     Int("42") -> (
-        * Err<MalformedInt> => Unit { "err" -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Int("-7") -> (
-        * Err<MalformedInt> => Unit { "err" -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Int("123") -> (
-        * Err<MalformedInt> => Unit { "err" -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Int("abc") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Int("") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Int("-") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }

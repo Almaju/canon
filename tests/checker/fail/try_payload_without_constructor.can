@@ -5,13 +5,13 @@ Report = String
 Seconds = List<Int>
 
 Int => Result<Report, Failure> {
-    Int -> Gt(5) -> (
+    Int -> gt(5) -> (
         * False { Report(`waited {Int}s`) -> Ok }
         * True { List(Int) -> Seconds -> Err }
     )
 }
 
 Stdout => Run {
-    Report(2)? -> Print(Stdout)
+    Report(2)? -> print(Stdout)
     Ok()
 }

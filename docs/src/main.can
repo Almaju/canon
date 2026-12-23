@@ -4,7 +4,7 @@ Highlighted * Palette * Syntax <- highlight
 Address * AppBar * Brand * Canvas * CurrentTab * Ghost * Layout * Main * NavCurrent * NavItem * Prose * Sidebar * Spacer * Tab * Tabs * Theme <- kit
 Excerpt * Language * Markdown <- markdown
 Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
-Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesOnly <- spec
+Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesAndFunctions <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
 
 Bar = Html
@@ -77,9 +77,9 @@ Page => Bar {
 }
 
 Model => Body {
-    Model.Query -> Eq("") -> (
+    Model.Query -> eq("") -> (
         * False { Model.Query -> Results }
-        * True { Model -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+        * True { Model -> Content -> String -> joined(Model.Page -> Pager -> String) -> Html }
     )
 }
 
@@ -131,7 +131,7 @@ Page => Content {
         * "stability" { Stability() -> Html }
         * "stdlib" { Stdlib() -> Html }
         * "types" { Types() -> Html }
-        * "types-only" { TypesOnly() -> Html }
+        * "types-and-functions" { TypesAndFunctions() -> Html }
         * "wasi" { Wasi() -> Html }
         * "web-target" { WebTarget() -> Html }
         * String { Introduction() -> Html }
@@ -151,11 +151,11 @@ Model => Content {
 }
 
 Unit => Draft {
-    "Stdout => Run {\n    \"hello, world\" -> Print(Stdout)\n    Ok()\n}\n"
+    "Stdout => Run {\n    \"hello, world\" -> print(Stdout)\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {
-    Page.String -> Eq(Slug.String) -> (
+    Page.String -> eq(Slug.String) -> (
         * False { Slug -> Visit -> NavItem(Label.String) }
         * True { Label.String -> NavCurrent }
     )
@@ -187,10 +187,10 @@ Model * Message => Model {
         * Find { Find -> Query -> Model(Model.Draft * Model.Page * Model.Source) }
         * Nav { Model.Draft -> Model(Nav -> Page * Nav -> Page -> Seed -> Source * Query("")) }
         * Opened {
-            Opened -> Split(Separator("code=")) -> At(2) -> (
+            Opened -> Split(Separator("code=")) -> at(2) -> (
                 * None { Model }
                 * Some<String> {
-                    String -> Split(Separator("&")) -> At(1) -> (
+                    String -> Split(Separator("&")) -> at(1) -> (
                         * None { Model }
                         * Some<String> {
                             String -> Base64 -> Base64Decoded -> (
@@ -254,7 +254,7 @@ Page => Pager {
         * "errors" {
             Html(`<nav class="pager">{
                 Slug("messages")
-                    -> Prev(Label("Commands Are Messages"))
+                    -> Prev(Label("Functions and Messages"))
                     -> String
             }{Slug("validated-constructors") -> Next(Label("Constructors That Check")) -> String}</nav>`)
         }
@@ -301,7 +301,7 @@ Page => Pager {
                 Slug("literal-dispatch")
                     -> Prev(Label("Dispatch on Literals"))
                     -> String
-            }{Slug("messages") -> Next(Label("Commands Are Messages")) -> String}</nav>`)
+            }{Slug("messages") -> Next(Label("Functions and Messages")) -> String}</nav>`)
         }
         * "stating-laws" {
             Html(`<nav class="pager">{
@@ -366,13 +366,13 @@ Excerpt * Source => Pane {
                 -> Escaped
                 -> Reset
             * Excerpt.Info
-                -> Contains("run")
+                -> contains("run")
                 -> Runnable
         )
 }
 
 Section * Slug * Label * Owner => Pick {
-    Section.String -> Eq(Owner.String) -> (
+    Section.String -> eq(Owner.String) -> (
         * False { Slug -> Visit -> Tab(Label.String) }
         * True { Label.String -> CurrentTab }
     )
@@ -448,7 +448,7 @@ Page => Section {
         * "stating-laws" { Section("tour") }
         * "testing" { Section("tour") }
         * "types" { Section("spec") }
-        * "types-only" { Section("spec") }
+        * "types-and-functions" { Section("spec") }
         * "validated-constructors" { Section("tour") }
         * "worlds" { Section("tour") }
         * String { Section("docs") }
@@ -486,7 +486,7 @@ Page => Side {
                 {Page -> Entry(Slug("modules") * Label("Modules & Packages"))}
                 {Page -> Entry(Slug("effects-and-async") * Label("Effects & Async"))}
                 {Page -> Entry(Slug("compilation") * Label("Compilation & ABI"))}
-                {Page -> Entry(Slug("types-only") * Label("Types-Only Canon"))}
+                {Page -> Entry(Slug("types-and-functions") * Label("Types and Functions"))}
             </div>
         }
         * "tour" {
@@ -502,7 +502,7 @@ Page => Side {
                 {Page -> Entry(Slug("dispatch") * Label("9. Branching Is Dispatch"))}
                 {Page -> Entry(Slug("literal-dispatch") * Label("10. Dispatch on Literals"))}
                 {Page -> Entry(Slug("recursion") * Label("11. Loops Without Loops"))}
-                {Page -> Entry(Slug("messages") * Label("12. Commands Are Messages"))}
+                {Page -> Entry(Slug("messages") * Label("12. Functions and Messages"))}
                 {Page -> Entry(Slug("errors") * Label("13. Failure Is a Value"))}
                 {
                     Page

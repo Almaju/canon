@@ -16,7 +16,7 @@ Walked = Named
 
 Actuals * Arrow * Named => Completed {
     Arrow.Inputs
-        -> Folded(
+        -> folded(
             Actuals
             * (Actuals * Type) => Actuals {
                 Actuals
@@ -33,7 +33,7 @@ Actuals * Arrow * Named => Completed {
 
 Arrow * Catalog * Items * Named * Sought => Fitted {
     Arrow.Inputs
-        -> Folded(
+        -> folded(
             Arrow.Parameters
                 -> List((Parameter) => Named { "" })
                 -> Actuals
@@ -48,7 +48,7 @@ Arrow * Catalog * Items * Named * Sought => Fitted {
                         -> Given
                 )
             * (Actuals * Type) => Actuals {
-                Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1)) -> Eq(0) -> (
+                Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1)) -> eq(0) -> (
                     * False { Actuals }
                     * True {
                         Actuals
@@ -72,19 +72,19 @@ Arrow => Formals {
 }
 
 Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
-    Seating -> First -> (
+    Seating -> first -> (
         * None { None() }
         * Some<Gathered> {
-            Items -> At(Gathered) -> (
+            Items -> at(Gathered) -> (
                 * None { None() }
                 * Some<Item> {
                     Item -> (
                         * Arrow {
                             Arrow.Parameters
-                                -> Length
-                                -> Eq(0)
-                                -> Or(Arrow -> Peeled -> Stem -> Eq(Sought -> Named -> Stem) -> Not)
-                                -> Or(Arrow.Inputs -> Length -> Eq(Arity) -> Not) -> (
+                                -> length
+                                -> eq(0)
+                                -> or(Arrow -> Peeled -> Stem -> eq(Sought -> Named -> Stem) -> not)
+                                -> or(Arrow.Inputs -> length -> eq(Arity) -> not) -> (
                                 * False {
                                     Arrow
                                         -> Fitted(Catalog * Items * Named * Sought)
@@ -96,7 +96,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
                                                     * Arity
                                                     * Named
                                                     * Seating
-                                                        -> Skip(1)
+                                                        -> skip(1)
                                                         -> Seating
                                                     * Sought
                                                 )
@@ -111,7 +111,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
                                             * Arity
                                             * Named
                                             * Seating
-                                                -> Skip(1)
+                                                -> skip(1)
                                                 -> Seating
                                             * Sought
                                         )
@@ -125,7 +125,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
                                     * Arity
                                     * Named
                                     * Seating
-                                        -> Skip(1)
+                                        -> skip(1)
                                         -> Seating
                                     * Sought
                                 )
@@ -137,7 +137,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
                                     * Arity
                                     * Named
                                     * Seating
-                                        -> Skip(1)
+                                        -> skip(1)
                                         -> Seating
                                     * Sought
                                 )
@@ -149,7 +149,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
                                     * Arity
                                     * Named
                                     * Seating
-                                        -> Skip(1)
+                                        -> skip(1)
                                         -> Seating
                                     * Sought
                                 )
@@ -162,7 +162,7 @@ Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
 }
 
 Arrow * Fitted * Gathered * Items => Offer {
-    Fitted -> Actuals -> Formals -> Position(Expected("") * Gathered(1)) -> Eq(0) -> (
+    Fitted -> Actuals -> Formals -> Position(Expected("") * Gathered(1)) -> eq(0) -> (
         * False { None() }
         * True {
             Arrow
@@ -177,7 +177,7 @@ Gathered * Instance * Items => Offered {
         * None { None() }
         * Some<Arrow> {
             Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
-                * False { Arrow -> Found(0 -> Difference(Gathered) -> Index) -> Some }
+                * False { Arrow -> Found(0 -> difference(Gathered) -> Index) -> Some }
                 * True { None() }
             )
         }
@@ -193,24 +193,24 @@ Arrow => Peeled {
 }
 
 Actuals * Position => Vacant {
-    Actuals -> At(Position) -> (
+    Actuals -> at(Position) -> (
         * None { False() }
-        * Some<Named> { Named -> Eq("") }
+        * Some<Named> { Named -> eq("") }
     )
 }
 
 Catalog * Items * Named * Stem => Walked {
-    Named -> Stem -> Eq(Stem) -> (
+    Named -> Stem -> eq(Stem) -> (
         * False {
             Items -> Declared(Catalog * Named) -> (
                 * None { "" }
                 * Some<Typedef> {
                     Typedef.Shape -> (
                         * Factors {
-                            Factors -> Length -> Eq(1) -> (
+                            Factors -> length -> eq(1) -> (
                                 * False { "" }
                                 * True {
-                                    Factors -> First -> (
+                                    Factors -> first -> (
                                         * None { "" }
                                         * Some<Type> {
                                             Items -> Walked(Catalog * Type.Named * Stem)

@@ -3,9 +3,9 @@ Halved = Int
 Shown = String
 
 Int => Option<Halved> {
-    Int -> Remainder(2) -> Eq(0) -> (
+    Int -> remainder(2) -> eq(0) -> (
         * False { None() }
-        * True { Int -> Quotient(2) -> Some }
+        * True { Int -> quotient(2) -> Some }
     )
 }
 
@@ -19,6 +19,6 @@ Int => Option<Halved> {
 Stdout => Run {
     Halved(10)
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

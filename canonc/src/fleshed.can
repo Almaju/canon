@@ -3,11 +3,11 @@ Actual = Type
 Fleshed = Variant
 
 Actuals * Gathered * Type => Actual {
-    Actuals -> At(Gathered) -> (
+    Actuals -> at(Gathered) -> (
         * None { Type -> Actual }
         * Some<Named> {
-            Named -> Stem -> Eq(Type.Named) -> (
-                * False { Actuals -> Actual(Gathered -> Sum(1) -> Gathered * Type) }
+            Named -> Stem -> eq(Type.Named) -> (
+                * False { Actuals -> Actual(Gathered -> sum(1) -> Gathered * Type) }
                 * True { Exponent(1) -> Type(Named * List() -> Types) -> Actual }
             )
         }
@@ -15,7 +15,7 @@ Actuals * Gathered * Type => Actual {
 }
 
 Actuals * Variant => Fleshed {
-    Variant.Type.Types -> First -> (
+    Variant.Type.Types -> first -> (
         * None { Variant -> Fleshed }
         * Some<Type> {
             Variant.Type.Exponent

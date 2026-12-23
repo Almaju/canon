@@ -4,12 +4,12 @@ Board * Piece => Won {
     List(1 * 2 * 3)
         -> Line
         -> Filled(Board * Piece)
-        -> Or(List(4 * 5 * 6) -> Line -> Filled(Board * Piece))
-        -> Or(List(7 * 8 * 9) -> Line -> Filled(Board * Piece))
-        -> Or(List(1 * 4 * 7) -> Line -> Filled(Board * Piece))
-        -> Or(List(2 * 5 * 8) -> Line -> Filled(Board * Piece))
-        -> Or(List(3 * 6 * 9) -> Line -> Filled(Board * Piece))
-        -> Or(List(1 * 5 * 9) -> Line -> Filled(Board * Piece))
-        -> Or(List(3 * 5 * 7) -> Line -> Filled(Board * Piece))
+        -> or(List(4 * 5 * 6) -> Line -> Filled(Board * Piece))
+        -> or(List(7 * 8 * 9) -> Line -> Filled(Board * Piece))
+        -> or(List(1 * 4 * 7) -> Line -> Filled(Board * Piece))
+        -> or(List(2 * 5 * 8) -> Line -> Filled(Board * Piece))
+        -> or(List(3 * 6 * 9) -> Line -> Filled(Board * Piece))
+        -> or(List(1 * 5 * 9) -> Line -> Filled(Board * Piece))
+        -> or(List(3 * 5 * 7) -> Line -> Filled(Board * Piece))
         -> Won
 }

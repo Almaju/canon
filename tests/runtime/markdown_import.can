@@ -1,6 +1,6 @@
 Stdout => Run {
     SampleDoc()
         -> Html
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -11,17 +11,17 @@ Parsed = Failure + Number
 Word = String
 
 Stdout => Run {
-    "parse" -> Length -> String -> Failure -> Parsed -> (
-        * Failure => Unit { Failure -> Print(Stdout) }
-        * Number => Unit { Number -> Print(Stdout) }
+    "parse" -> length -> String -> Failure -> Parsed -> (
+        * Failure => Unit { Failure -> print(Stdout) }
+        * Number => Unit { Number -> print(Stdout) }
     )
-    "word" -> Substring(From(1) * To(2)) -> Word -> Lexed -> (
-        * Failure => Unit { Failure -> Print(Stdout) }
-        * Word => Unit { Word -> Print(Stdout) }
+    "word" -> substring(From(1) * To(2)) -> Word -> Lexed -> (
+        * Failure => Unit { Failure -> print(Stdout) }
+        * Word => Unit { Word -> print(Stdout) }
     )
-    "word" -> Length -> Number -> Operand -> (
-        * Number => Unit { Number -> Print(Stdout) }
-        * Word => Unit { Word -> Print(Stdout) }
+    "word" -> length -> Number -> Operand -> (
+        * Number => Unit { Number -> print(Stdout) }
+        * Word => Unit { Word -> print(Stdout) }
     )
     Ok()
 }

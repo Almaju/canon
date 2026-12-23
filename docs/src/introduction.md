@@ -36,12 +36,12 @@ a **run** button. Press it.
 ```canon,run
 Stdout => Run {
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     True() -> (
-        * False => Unit { "no" -> Print(Stdout) }
-        * True => Unit { "yes" -> Print(Stdout) }
+        * False => Unit { "no" -> print(Stdout) }
+        * True => Unit { "yes" -> print(Stdout) }
     )
     Ok()
 }
@@ -60,20 +60,20 @@ Stdout => Run {
     List(1 * 2 * 3)
         -> Mirrored
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 
 List() -> Mirrored = List()
 List(T) -> Mirrored = List(T)
-List.1 -> Joined(List.2) -> Mirrored = List.2 -> Mirrored -> Joined(List.1 -> Mirrored)
+List.1 -> joined(List.2) -> Mirrored = List.2 -> Mirrored -> joined(List.1 -> Mirrored)
 ```
 
 The whole standard library is written this way. [Laws](./reference/laws.md)
 says what the compiler can find, and what it only takes your word for.
 
 Five commitments explain nearly every design decision — one way to do
-everything, types as the only names, say what and not how, having a value
+everything, types and functions told apart by their names, say what and not how, having a value
 is having the capability, and the artifact is a standard. [The
 Philosophy](./philosophy.md) takes each in turn.
 
@@ -90,7 +90,7 @@ the same repository as this book.
 ## On Authorship and AI
 
 The language is human work. Its philosophy, type algebra, ordering
-discipline, types-only doctrine, and capabilities-as-values model are the
+discipline, types-first naming, and capabilities-as-values model are the
 author's own ideas — not AI-generated. AI was used, under supervision, as
 an implementation aid for the *compiler*: a tool for turning
 already-decided designs into Rust. Every design decision was made,

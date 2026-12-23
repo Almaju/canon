@@ -3,6 +3,6 @@ Keep = (Int) => Bool
 Keeps = List<Keep>
 
 Stdout => Run {
-    "x" -> Print(Stdout)
+    "x" -> print(Stdout)
     Ok()
 }

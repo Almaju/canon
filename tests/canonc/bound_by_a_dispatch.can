@@ -13,7 +13,7 @@ Wrapped = String
 (List<Leaf>) => Answer {
     List -> List((Leaf) => Wrapped { `{Leaf}!` }) -> (
         * List<Wrapped> {
-            List -> Folded("" * (Answer * Wrapped) => Answer { `{Answer}{Wrapped}` })
+            List -> folded("" * (Answer * Wrapped) => Answer { `{Answer}{Wrapped}` })
         }
     )
 }
@@ -21,9 +21,9 @@ Wrapped = String
 Pair => Answer {
     Pair -> (
         * Pair {
-            Pair.Right -> Product(2.0) -> (
+            Pair.Right -> product(2.0) -> (
                 * Float {
-                    Float -> Eq(3.0) -> (
+                    Float -> eq(3.0) -> (
                         * False { "no" }
                         * True { `{Pair.Left}` }
                     )

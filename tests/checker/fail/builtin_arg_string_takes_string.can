@@ -1,6 +1,6 @@
 Stdout => Run {
     "hi"
-        -> Joined(3)
-        -> Print(Stdout)
+        -> joined(3)
+        -> print(Stdout)
     Ok()
 }

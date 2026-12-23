@@ -16,11 +16,11 @@ Int => Greeting {
 }
 
 Stdout => Run {
-    Greeting() -> Print(Stdout)
-    Greeting(7) -> Print(Stdout)
+    Greeting() -> print(Stdout)
+    Greeting(7) -> print(Stdout)
     True()
         -> Greeting
-        -> Print(Stdout)
-    Greeting(7) -> Print(Stdout)
+        -> print(Stdout)
+    Greeting(7) -> print(Stdout)
     Ok()
 }

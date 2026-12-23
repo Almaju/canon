@@ -22,12 +22,12 @@ Unit => Answer {
         -> Link(Head("de"))
         -> Chain
         -> Total
-        -> Sum(0)
+        -> sum(0)
 }
 
 Chain => Total {
     Chain -> (
-        * Link { Link.Head -> Length -> Sum(Link.Tail -> Total) }
+        * Link { Link.Head -> length -> sum(Link.Tail -> Total) }
         * Stop { 0 }
     )
 }

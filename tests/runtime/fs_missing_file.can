@@ -1,7 +1,7 @@
 Stdout => Run {
     Path("/tmp/canon-fs-never-written.txt") -> File -> Read -> (
-        * Err<IoError> => Unit { IoError -> Print(Stdout) }
-        * Ok<Read> => Unit { Read -> String -> Print(Stdout) }
+        * Err<IoError> => Unit { IoError -> print(Stdout) }
+        * Ok<Read> => Unit { Read -> String -> print(Stdout) }
     )
     Ok()
 }

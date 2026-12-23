@@ -9,29 +9,29 @@ Pair = List<Int>
 Second = Option<Int>
 
 Int => Counted {
-    List(Int) -> At(1) -> (
+    List(Int) -> at(1) -> (
         * None { List() }
-        * Some<Int> { List(0) -> Joined(List(Int)) }
+        * Some<Int> { List(0) -> joined(List(Int)) }
     )
 }
 
 Float => Halved {
-    List(Float) -> At(1) -> (
+    List(Float) -> at(1) -> (
         * None { 0.0 }
         * Some<Float> {
-            List(0) -> Joined(List(1)) -> Pair -> Second -> (
+            List(0) -> joined(List(1)) -> Pair -> Second -> (
                 * None { 0.0 }
-                * Some<Int> { Float -> Quotient(2.0) }
+                * Some<Int> { Float -> quotient(2.0) }
             )
         }
     )
 }
 
 Bool => Kept {
-    List(Bool) -> At(1) -> (
+    List(Bool) -> at(1) -> (
         * None { False() }
         * Some<Bool> {
-            List(0) -> Joined(List(1)) -> Pair -> Second -> (
+            List(0) -> joined(List(1)) -> Pair -> Second -> (
                 * None { False() }
                 * Some<Int> { Bool }
             )
@@ -40,18 +40,18 @@ Bool => Kept {
 }
 
 Pair => Second {
-    Pair -> At(2)
+    Pair -> at(2)
 }
 
 Stdout => Run {
     Counted(5) -> Pair -> Second -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
-    Halved(5.0) -> Print(Stdout)
+    Halved(5.0) -> print(Stdout)
     True()
         -> Kept
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

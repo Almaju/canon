@@ -56,7 +56,7 @@ Unit => Future<FutureString> {
 }
 
 Unit => Unit {
-    FutureString() -> Length
+    FutureString() -> length
     Unit
 }
 "#;
@@ -82,7 +82,7 @@ Ticked = String
 }
 
 Unit => Unit {
-    Ticked("done") -> Length
+    Ticked("done") -> length
     Unit
 }
 "#;

@@ -10,8 +10,8 @@ Square = Int
 
 Shape => Area {
     Shape -> (
-        * Circle { Circle -> Product(3) }
-        * Square { Square -> Product(Square) }
+        * Circle { Circle -> product(3) }
+        * Square { Square -> product(Square) }
     )
 }
 
@@ -20,13 +20,13 @@ Unit => Shapes {
 }
 
 Stdout => Run {
-    Shapes() -> List((Shape) => Area { Shape -> Area }) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Area> => Unit { Area -> Print(Stdout) }
+    Shapes() -> List((Shape) => Area { Shape -> Area }) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Area> => Unit { Area -> print(Stdout) }
     )
-    Shapes() -> At(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Shape> => Unit { Shape -> Area -> Print(Stdout) }
+    Shapes() -> at(1) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Shape> => Unit { Shape -> Area -> print(Stdout) }
     )
     Ok()
 }

@@ -82,7 +82,7 @@ the field-access rule applies uniformly:
 Greeting = String
 
 Stdout => Run {
-    Greeting("hi").String -> Print(Stdout)
+    Greeting("hi").String -> print(Stdout)
     Ok()
 }
 ```
@@ -90,9 +90,9 @@ Stdout => Run {
 Rules:
 
 - **Operation inheritance.** Functions whose input product mentions `B`
-  accept an `A` through the alias chain (`Greeting("hi") -> Print(Stdout)`).
+  accept an `A` through the alias chain (`Greeting("hi") -> print(Stdout)`).
   A family member declared on `A` shadows the inherited one. An
-  inherited operation is `B`'s, result included: `Unix -> Remainder(60)`
+  inherited operation is `B`'s, result included: `Unix -> remainder(60)`
   is an `Int`, and a relabel (`-> Second`) names it again.
 - **Substitutability.** A value of `A` may be passed where `B` is
   expected, without unwrapping. The reverse also holds at construction:
@@ -129,21 +129,21 @@ inside a product or a union a repetition has no name to construct or
 read through, so `Pixel = Channel^3 * Alpha` is an error: give the
 repetition its own name and use that.
 
-The same shape is a **constructor input**: `Int^2 => Ord` binds two
+The same shape is a **constructor input**: `ord = Int^2 => Order` binds two
 positional `Int` components, reached as `Int.1` / `Int.2` in the body
 (a bare `Int` reference is an error), and bound positionally at call
-sites (`3 -> Ord(5)`: the receiver is `.1`). See [Functions § The
-Binding Rule](./functions.md#the-binding-rule) and the stdlib's `Ord`
+sites (`3 -> ord(5)`: the receiver is `.1`). See [Functions § The
+Binding Rule](./functions.md#the-binding-rule) and the stdlib's `ord`
 for the reference use. A count below 2 is an error either way: `T^1`
 is a plain `T`.
 
 `List<T>` is itself compiler-supplied, not derived from `T^*` --
 `List(...)` is its value-level constructor, and `T` is any type: a
 scalar, a string, a product, a union, another list. Its vocabulary
-(`Folded`, `First`, `At`, `Joined`, `Length`, the commands `Take`,
-`Skip`, `Reverse`, `Sort`, `Append` and `Filter`, and `List((T) => U { … })`) is listed on the
+(`folded`, `first`, `at`, `joined`, `length`, `take`,
+`skip`, `reverse`, `sort`, `append` and `filter`, and `List((T) => U { … })`) is listed on the
 [Builtins](../reference/builtins.md) page. Indexing is **1-based** everywhere
-(`list -> At(1)` is the first element, `string -> ByteAt(1)` the first
+(`list -> at(1)` is the first element, `string -> byteAt(1)` the first
 byte): one origin, matching positional product access `.1`.
 
 ## Generics
@@ -172,8 +172,8 @@ Same<T> = T
 Stdout => Run {
     Box(42)
         -> String
-        -> Print(Stdout)
-    Same("echo") -> Print(Stdout)
+        -> print(Stdout)
+    Same("echo") -> print(Stdout)
     Ok()
 }
 ```
@@ -186,7 +186,7 @@ Stdout => Run {
   piped in and the arguments — by matching them against the callee's
   inputs through their aliases: `Box(42)` is a `Box<Int>`,
   `store -> Inserted("a" * 1)` binds `K` and `V` from `store`'s type,
-  and `map -> Length` reaches `<K, V>(Map<K, V>) => Length`, whose
+  and `map -> length` reaches `<K, V>(Map<K, V>) => Length`, whose
   result type carries no parameter at all. What the values cannot
   give is written, and written in full: a root with nothing handed
   (`Store<String, Int>()`) and every signature. Writing arguments the
@@ -210,7 +210,7 @@ Stdout => Run {
   `Store<Int, String>` coexist with separate variants and layouts.
 
 A bound requires a family member taking the argument at instantiation.
-The prelude’s `<K: Ord>` also requires a [total preorder](../reference/sorting.md).
+The prelude’s `<K: ord>` also requires a [total preorder](../reference/sorting.md).
 Without a bound, each instantiation checks the operations used.
 
 ## Recursive Types
@@ -248,7 +248,7 @@ type:
 Url = String
 
 String => Result<Url, InvalidUrl> {
-    String -> Length -> Gt(0) -> (
+    String -> length -> gt(0) -> (
         * False { String -> InvalidUrl -> Err }
         * True { String -> Ok }
     )
@@ -278,15 +278,15 @@ constructing a `T`, because it is one:
 
 ```canon
 Stdout => Run {
-    String(42) -> Print(Stdout)
-    Int("42")? -> Print(Stdout)
-    Int(2.9) -> Print(Stdout)
+    String(42) -> print(Stdout)
+    Int("42")? -> print(Stdout)
+    Int(2.9) -> print(Stdout)
     Byte(65)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2)
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -342,7 +342,7 @@ Stdout => Run {
     {"age":36,"role":"owner","user":"Ada"}
         -> Person?
         -> Greeting
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 
@@ -416,8 +416,8 @@ arguments (`String()`, `User()`) is a compile error: absence belongs in
 Two escape hatches exist, both deliberate:
 
 - `List()` is the **empty list** -- the type's zero value, and the base
-  case that recursive builders grow from via `-> Joined(...)` /
-  `-> Append(...)`.
+  case that recursive builders grow from via `-> joined(...)` /
+  `-> append(...)`.
 - A type may declare its own nullary [validated
   constructor](#validated-constructors): `<K, V>(Unit) => Map<K, V> {
   Empty() }` in `canon/Map` makes `Map<String, Int>()` the empty map.

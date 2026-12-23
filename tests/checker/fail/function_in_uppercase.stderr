@@ -1,0 +1,1 @@
+error[tests/checker/fail/function_in_uppercase.can:3:12]: `Sort` is a function: write `sort`

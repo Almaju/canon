@@ -19,7 +19,7 @@ Arrow * Catalog * Gathered * Items * Shelf => Attempted {
                 )
         ) -> (
         * Failure {
-            Failure -> Substring(From(1) * To(1)) -> Eq("~") -> (
+            Failure -> substring(From(1) * To(1)) -> eq("~") -> (
                 * False {
                     List(0)
                         -> Code
@@ -34,7 +34,7 @@ Arrow * Catalog * Gathered * Items * Shelf => Attempted {
                 -> Valtypes(Catalog * Lowered.Named)
                 -> Code
                 -> Hexed
-                -> Eq(Items -> Valtypes(Catalog * Arrow.Type.Named) -> Code -> Hexed) -> (
+                -> eq(Items -> Valtypes(Catalog * Arrow.Type.Named) -> Code -> Hexed) -> (
                 * False {
                     List(0)
                         -> Code

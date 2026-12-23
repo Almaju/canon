@@ -7,11 +7,11 @@ String => Greeting {
 }
 
 Int => Line {
-    `n={Int} n+1={Int -> Sum(1)} {{braces}} tick=\` end`
+    `n={Int} n+1={Int -> sum(1)} {{braces}} tick=\` end`
 }
 
 Stdout => Run {
-    Greeting("world") -> Print(Stdout)
-    Line(41) -> Print(Stdout)
+    Greeting("world") -> print(Stdout)
+    Line(41) -> print(Stdout)
     Ok()
 }

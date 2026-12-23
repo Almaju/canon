@@ -1,14 +1,10 @@
-Lowercased = String
+lowercased = String => String
 
-Uppercased = String
+uppercased = String => String
 
-String => Lowercased
-
-String => Uppercased
-
-Byte -> String -> Lowercased = Byte -> LowercasedByte
-Byte -> String -> Uppercased = Byte -> UppercasedByte
-String.1 -> Joined(String.2) -> Lowercased
-    = String.1 -> Lowercased -> Joined(String.2 -> Lowercased)
-String.1 -> Joined(String.2) -> Uppercased
-    = String.1 -> Uppercased -> Joined(String.2 -> Uppercased)
+Byte -> String -> lowercased = Byte -> LowercasedByte
+Byte -> String -> uppercased = Byte -> UppercasedByte
+String.1 -> joined(String.2) -> lowercased
+    = String.1 -> lowercased -> joined(String.2 -> lowercased)
+String.1 -> joined(String.2) -> uppercased
+    = String.1 -> uppercased -> joined(String.2 -> uppercased)

@@ -4,7 +4,7 @@ Reply = Json
 
 Body * Endpoint => Result<Reply, String> {
     Body
-        -> Joined(Endpoint)
+        -> joined(Endpoint)
         -> Fetched
         -> Reply
 }
@@ -12,6 +12,6 @@ Body * Endpoint => Result<Reply, String> {
 Stdout => Run {
     Body("{")
         -> Reply(Endpoint("}"))?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

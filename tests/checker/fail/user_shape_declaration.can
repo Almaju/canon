@@ -9,6 +9,6 @@ Show = (Greeting) => String {
 Stdout => Run {
     Greeting("hi")
         -> Show
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -13,8 +13,8 @@ So `A + B * C^3` parses as `A + (B * (C^3))`.
 
 Expression-level, tightest first:
 
-1. `.`: field access (and FFI binding calls — the one place `.`
-   still executes, because camelCase means *foreign*)
+1. `.`: field access (and `wasi:http` binding calls — the one place `.`
+   still executes)
 2. `()`: application
 3. `?`: postfix propagation
 4. `*`: value-level product (only inside a constructor argument)
@@ -57,7 +57,7 @@ instead of pretending to flow:
 Greeting("hi")                    # not  "hi" -> Greeting
 Name("toto") -> Display          # the construction flows into the next step
 value -> Person(30)              # a computed value pipes; the literal rides
-list -> Take(n)                  # computed values always pipe
+list -> take(n)                  # computed values always pipe
 ```
 
 The full rule, case by case:
@@ -76,12 +76,10 @@ The full rule, case by case:
   the same way a hole-less backtick string collapses to a plain one.
   Cross-kind construction (`String(42)` decimal rendering, `Int("42")`
   parsing) is a real conversion and stays.
-- **Builtins keep the pipe** -- `Sum`, `Print`, `Joined`, and the rest of
+- **Builtins keep the pipe** -- `sum`, `print`, `joined`, and the rest of
   the compiler's builtin vocabulary are receiver-oriented machine
   operations, not constructions; they have no prefix call form, so
-  `1 -> Sum(2)` and `"hello" -> Print(Stdout)` stay pipes. The set shrinks as
-  builtins migrate to stdlib newtypes (`Maximum(3 * 5)` already
-  constructs).
+  `1 -> sum(2)` and `"hello" -> print(Stdout)` stay pipes.
 - **Zero-input calls stay prefix** -- `SystemClock -> Unix -> Now`, `Map<String, Int>()`, `None()`.
 - **Lines hold 100 columns.** Past that, a chain breaks before each
   `->`, a call's arguments open onto their own lines, a lambda's body
@@ -112,7 +110,7 @@ The full rule, case by case:
 - **`List(...)` keeps its elements** -- a list is an ordered sequence, not
   a subject-bearing call, so `List(1 * 2 * 3)` is left as written.
 - **Operand order is positional and never reordered.** The pipe receiver
-  is always the first operand (`0 -> Difference(5)` is -5), and literal
+  is always the first operand (`0 -> difference(5)` is -5), and literal
   operands keep their written order. Where written order would decide a
   binding -- two untagged values competing for slots that share an
   underlying type -- the construction is a compile error requiring the
@@ -169,9 +167,9 @@ does. Effects that must happen in a specific order belong in a
 pipeline or on separate lines, never side by side in one argument
 list.
 
-`And` and `Or` on a `Bool` evaluate their argument only when the
-receiver leaves the answer open: `False() -> And(x)` and `True() ->
-Or(x)` never evaluate `x`. A chain of conditions costs only the
+`and` and `or` on a `Bool` evaluate their argument only when the
+receiver leaves the answer open: `False() -> and(x)` and `True() ->
+or(x)` never evaluate `x`. A chain of conditions costs only the
 conditions it reaches.
 
 ## Dispatch
@@ -329,15 +327,15 @@ every dispatch arm binds one, and the name is its type:
 
 ```canon
 Stdout => Run {
-    3 -> Sum(4) -> (
+    3 -> sum(4) -> (
         * Int => Unit {
             Int
                 -> String
-                -> Print(Stdout)
+                -> print(Stdout)
             Int
-                -> Product(Int)
+                -> product(Int)
                 -> String
-                -> Print(Stdout)
+                -> print(Stdout)
         }
     )
     Ok()
@@ -383,7 +381,7 @@ return value. Which is which is read off the types, never off names —
   whatever `Execute => Notes` there is. Under the same condition, a
   payload also leaves relabelled as a newtype of itself (`Err<String>`
   into `Err<MalformedJson>`, with `MalformedJson = String`, so
-  `-> ByteAt(1) -> Required("empty")?` reports a missing byte as the
+  `-> byteAt(1) -> Required("empty")?` reports a missing byte as the
   declaration's own error), or as the whole return value through a
   constructor that builds exactly the return type from it: with
   `MalformedJson => Todos { List() -> Todos }`, `Load -> Json? ->
@@ -402,7 +400,7 @@ Stdout => Run {
         -> File
         -> Read?
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -464,16 +462,16 @@ String => Greeting {
 }
 
 Int => Report {
-    `count is {Int}, doubled {Int -> Product(2)}`
+    `count is {Int}, doubled {Int -> product(2)}`
 }
 ```
 
 A hole converts through `String` construction -- an `Int` renders as
 decimal digits, a `String` passes through. This replaces hand-written
-`Joined` chains, and the replacement is enforced: `canon check --fix`
-folds a `Joined` chain containing literal text into a format string
-(`"<" -> Joined(x) -> Joined(">")` becomes `` `<{x}>` ``). An
-all-computed chain keeps the pipe -- `Joined` is also list
+`joined` chains, and the replacement is enforced: `canon check --fix`
+folds a `joined` chain containing literal text into a format string
+(`"<" -> joined(x) -> joined(">")` becomes `` `<{x}>` ``). An
+all-computed chain keeps the pipe -- `joined` is also list
 concatenation, and only literal text proves the chain builds a string.
 A backtick string with no holes is rewritten to the plain-quoted form.
 ``\` `` escapes a backtick; `\n` / `\t` / `\\` / `\u….` work as in a
@@ -494,7 +492,7 @@ constructor, or the `Encoded` family).
 Label = Json
 
 Int => Label {
-    {"answer":Int,"doubled":Int -> Product(2),"ok":True()}
+    {"answer":Int,"doubled":Int -> product(2),"ok":True()}
 }
 ```
 

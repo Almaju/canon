@@ -11,7 +11,7 @@ Stdout => Run {
 
 Word * Stdout => Shown {
     List(8 * 0)
-        -> List((Shift) => Int { Word -> ShiftedRight(Shift) -> BitAnd(255) })
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Print(Stdout)
+        -> List((Shift) => Int { Word -> shiftedRight(Shift) -> bitAnd(255) })
+        -> folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> print(Stdout)
 }

@@ -1,8 +1,8 @@
 Stdout => Run {
     List(3 * 1 * 2)
-        -> Filter((Int) => Bool { Int -> Print(Stdout) Int -> Gt(1) })
-        -> Reverse
+        -> filter((Int) => Bool { Int -> print(Stdout) Int -> gt(1) })
+        -> reverse
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

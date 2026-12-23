@@ -1,7 +1,7 @@
 # Loops Without Loops
 
 Canon has no loop keyword. Iteration is either an operation on a
-collection — `List(…)`, `Filter` and `Folded` take a lambda, which is
+collection — `List(…)`, `filter` and `folded` take a lambda, which is
 the same arrow written inline with its full signature (the whole list
 vocabulary is on the [Builtins](../reference/builtins.md) page) — or
 plain **recursion**.
@@ -34,20 +34,20 @@ Chain => Len
 
 Stdout => Run {
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     Stop()
         -> Next
         -> Link
         -> Next
         -> Link
         -> Len
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 
-Link -> Len = Link.Next -> Len -> Sum(1)
+Link -> Len = Link.Next -> Len -> sum(1)
 Stop() -> Len = 0
 ```
 
@@ -62,11 +62,11 @@ Count = Int
 Counted = Unit
 
 Count * Stdout => Counted {
-    Count -> Gt(5) -> (
+    Count -> gt(5) -> (
         * False {
-            Count -> Print(Stdout)
+            Count -> print(Stdout)
             Count
-                -> Sum(1)
+                -> sum(1)
                 -> Count
                 -> Counted(Stdout)
         }

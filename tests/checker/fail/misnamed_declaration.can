@@ -1,14 +1,14 @@
 SumIsThree = () => TestResult {
     1
-        -> Sum(2)
-        -> Eq(3)
+        -> sum(2)
+        -> eq(3)
         -> TestResult
 }
 
 Stdout => Run {
     SumIsThree() -> (
-        * Err<String> => Unit { "fail" -> Print(Stdout) }
-        * Ok<Unit> => Unit { "pass" -> Print(Stdout) }
+        * Err<String> => Unit { "fail" -> print(Stdout) }
+        * Ok<Unit> => Unit { "pass" -> print(Stdout) }
     )
     Ok()
 }

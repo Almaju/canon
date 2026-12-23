@@ -1,0 +1,5 @@
+Sized = String
+
+Word => Sized
+
+Word -> Sized = `{`n={Word}` -> length -> String} letters`

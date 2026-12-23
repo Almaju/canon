@@ -1,14 +1,14 @@
 Shown = String
 
 String => Shown {
-    String -> Substring(From(1) * To(1)) -> (
+    String -> substring(From(1) * To(1)) -> (
         * "a" { `outer {String}` }
         * String { `inner {String}` }
     )
 }
 
 Stdout => Run {
-    Shown("abc") -> Print(Stdout)
-    Shown("xyz") -> Print(Stdout)
+    Shown("abc") -> print(Stdout)
+    Shown("xyz") -> print(Stdout)
     Ok()
 }

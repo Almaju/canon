@@ -13,7 +13,7 @@ Int => Option<HexDigit>
 String => Option<HexDigits>
 
 Hex(`#{HexDigits}`) = HexDigits -> Ok
-HexDigit -> Ge(48) = True()
-HexDigit -> Le(57) = True()
+HexDigit -> ge(48) = True()
+HexDigit -> le(57) = True()
 HexDigits(`{HexDigit}`) = Some(`{HexDigit}`)
 HexDigits(`{HexDigit}{HexDigits}`) = Some(`{HexDigit}{HexDigits}`)

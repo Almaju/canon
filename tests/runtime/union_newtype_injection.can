@@ -17,12 +17,12 @@ Verdict => Shown {
 
 Stdout => Run {
     Fail("broken") -> Verdict -> (
-        * Fail => Unit { Fail -> Reported -> Shown -> Print(Stdout) }
-        * Pass => Unit { "unreachable" -> Print(Stdout) }
+        * Fail => Unit { Fail -> Reported -> Shown -> print(Stdout) }
+        * Pass => Unit { "unreachable" -> print(Stdout) }
     )
     Map<String, String>()
-        -> Length
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> length
+        -> print(Stdout)
     Ok()
 }

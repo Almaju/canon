@@ -15,7 +15,7 @@ Sack = Hollow + Knot
 Sack => List<Bead> {
     Sack -> (
         * Hollow { List() }
-        * Knot { List(Knot.Bead) -> Joined(Knot.More -> List) }
+        * Knot { List(Knot.Bead) -> joined(Knot.More -> List) }
     )
 }
 
@@ -27,7 +27,7 @@ Sack * Drop => Sack {
     Sack -> (
         * Hollow { Hollow() }
         * Knot {
-            Knot.Bead -> Eq(Drop) -> (
+            Knot.Bead -> eq(Drop) -> (
                 * False { Knot.Bead -> Knot(Knot.More -> Drop(Drop)) }
                 * True { Knot.More }
             )
@@ -53,12 +53,12 @@ Stdout => Run {
         -> Drop("a")
         -> List
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Sack()
         -> Put("a")
         -> Clear
         -> List
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -30,6 +30,10 @@ pub struct TypeDef {
     pub name: Ident,
     pub generic_params: Vec<GenericParam>,
     pub body: TypeExpr,
+    /// What a function gives, under the name of the function
+    /// (`take<T> = Int * List<T> => List<T>`): no source writes this
+    /// type, and its values are those of `body`.
+    pub function: bool,
     pub span: Span,
 }
 
@@ -50,7 +54,7 @@ pub struct FunctionDef {
     pub body: Block,
     pub extern_wasm: Option<ExternWasm>,
     /// Declared in the anonymous-arrow form `(A) => B { … }`
-    /// (the language spec, § Types-Only Canon): the constructor of its output type, with
+    /// (the language spec, § Types and Functions): the constructor of its output type, with
     /// `name` synthesized from the constructed type. The flag exists so
     /// the formatter round-trips the arrow form instead of inventing a
     /// `B = ` prefix.
@@ -752,7 +756,7 @@ pub fn extract_receiver_from_params(params: Vec<Param>) -> (Option<Ident>, Vec<P
 /// same type iff their canonical spellings match. Used to merge
 /// structurally identical duplicate type definitions across files
 /// (`Length = Int` declared by both map.can and set.can is one type,
-/// not a clash — the language spec, § Types-Only Canon).
+/// not a clash — the language spec, § Types and Functions).
 pub fn type_expr_canonical(ty: &TypeExpr) -> String {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
@@ -912,12 +916,12 @@ pub fn type_def_canonical(td: &TypeDef) -> String {
 
 /// The PascalCase pipe/vocabulary spelling of a compiler builtin
 /// method → its canonical (camelCase) implementation name. This is the
-/// types-only surface for operations the compiler owns: `x -> Print`,
-/// `1 -> Sum(2)`, `"a" -> Joined("b")`, `list -> Take(3)`. The alias
+/// tree's surface for operations the compiler owns: `x -> print`,
+/// `1 -> sum(2)`, `"a" -> joined("b")`, `list -> take(3)`. The alias
 /// only resolves at the *builtin* layer — a user/stdlib function of the
 /// same name is found first (func_table lookup precedes the builtin
-/// fallback in both checker and codegen), so `map -> Length` still hits
-/// the stdlib `Length` on `Map` while `"hi" -> Length` falls through to
+/// fallback in both checker and codegen), so `map -> length` still hits
+/// the stdlib `length` on `Map` while `"hi" -> length` falls through to
 /// the `String` builtin. camelCase spellings keep working during
 /// migration; they simply don't pass through here.
 /// A pipe into a function-typed input named `name` applies it — the
@@ -1012,6 +1016,36 @@ pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] 
     BUILTIN_ALIASES
 }
 
+/// The name the tree gives the function written `take`.
+pub fn capitalised(name: &str) -> String {
+    let mut chars = name.chars();
+    let first = chars.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(chars).collect()
+}
+
+/// The spelling of the function the tree names `Take`.
+pub fn lowercased(name: &str) -> String {
+    let mut chars = name.chars();
+    let first = chars.next().into_iter().flat_map(char::to_lowercase);
+    first.chain(chars).collect()
+}
+
+/// `message` naming each function as the source writes it: `sort`, not
+/// the type `Sort` its declaration stands for.
+pub fn in_lowercase(message: &str, functions: &HashSet<&str>) -> String {
+    let mut out = String::new();
+    for part in message.split_inclusive(|c: char| !c.is_alphanumeric()) {
+        let name = part.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let applied = out.ends_with("-> ") || (out.ends_with('`') && part.ends_with('`'));
+        if applied && functions.contains(name) {
+            out.push_str(&lowercased(part));
+        } else {
+            out.push_str(part);
+        }
+    }
+    out
+}
+
 /// Whether `name` is the PascalCase pipe spelling of a compiler builtin
 /// (`Sum`, `Print`, `Joined`, …). Builtins are receiver-oriented machine
 /// operations, not constructions — they have no prefix call form, so
@@ -1019,6 +1053,7 @@ pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] 
 /// must not touch them. The list shrinks as builtins migrate to stdlib
 /// result newtypes (the minimal-primitives doctrine).
 pub fn is_builtin_pipe_vocabulary(name: &str) -> bool {
+    let name = capitalised(name);
     BUILTIN_ALIASES.iter().any(|(pascal, _)| *pascal == name)
 }
 
@@ -1596,5 +1631,114 @@ fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>, pass: ArmTyPass) {
             }
         }
         Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
+    }
+}
+
+pub(crate) fn type_name(ty: &TypeExpr) -> Option<String> {
+    match ty {
+        TypeExpr::Named { .. } => Some(type_expr_canonical(ty)),
+        _ => None,
+    }
+}
+
+/// What a body calls an input: a `List<Int>` is also a `List`.
+pub(crate) fn names(ty: &TypeExpr) -> Vec<String> {
+    let head = match ty {
+        TypeExpr::Named { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    type_name(ty).into_iter().chain(head).collect()
+}
+
+/// The names a dispatch arm binds: its variant and the variant's payload
+/// (`Some<Player>` binds `Player`).
+pub(crate) fn arm_bindings(ty: &TypeExpr, bound: &mut std::collections::HashSet<String>) {
+    if let TypeExpr::Named { generics, .. } = ty {
+        bound.insert(type_expr_canonical(ty));
+        if let TypeExpr::Named { name, .. } = ty {
+            bound.insert(name.clone());
+        }
+        for g in generics {
+            if let Some(n) = type_name(g) {
+                bound.insert(n);
+            }
+        }
+    }
+}
+
+/// Replaces each free read in `e` of a name in `reads` with its
+/// expression.
+pub(crate) fn replace_in(
+    e: &mut Expr,
+    reads: &std::collections::HashMap<String, Expr>,
+    shadowed: &std::collections::HashSet<String>,
+) {
+    match e {
+        Expr::Ident(id) => {
+            if !shadowed.contains(&id.name) {
+                if let Some(read) = reads.get(&id.name) {
+                    *e = read.clone();
+                }
+            }
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            replace_in(receiver, reads, shadowed);
+            for a in args {
+                replace_in(a, reads, shadowed);
+            }
+        }
+        Expr::Constructor { args, .. } => {
+            for a in args {
+                replace_in(a, reads, shadowed);
+            }
+        }
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            replace_in(scrutinee, reads, shadowed);
+            for arm in arms {
+                let mut inner = shadowed.clone();
+                arm_bindings(&arm.param_ty, &mut inner);
+                for x in &mut arm.body.exprs {
+                    replace_in(x, reads, &inner);
+                }
+            }
+        }
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => replace_in(inner, reads, shadowed),
+        Expr::Lambda { params, body, .. } => {
+            let mut inner = shadowed.clone();
+            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
+            for x in &mut body.exprs {
+                replace_in(x, reads, &inner);
+            }
+        }
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                replace_in(f, reads, shadowed);
+            }
+        }
+        Expr::FieldAccess { receiver, .. } => replace_in(receiver, reads, shadowed),
+        Expr::JsonLit { parts, .. } => {
+            for p in parts {
+                if let JsonLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::HtmlLit { parts, .. } => {
+            for p in parts {
+                if let HtmlLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::FormatLit { parts, .. } => {
+            for p in parts {
+                if let FormatLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
     }
 }

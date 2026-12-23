@@ -14,8 +14,8 @@ Unit => Found {
 
 Stdout => Run {
     Found() -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<User> => Unit { User.Name -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<User> => Unit { User.Name -> print(Stdout) }
     )
     Ok()
 }

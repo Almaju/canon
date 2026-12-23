@@ -14,122 +14,122 @@ Widening = Code
 
 Assembly * Catalog * Data * Items => Browsed {
     List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
-        -> Joined(
+        -> joined(
             Section(1)
                 -> Framed(
                     Assembly.Count
-                        -> Sum(13)
+                        -> sum(13)
                         -> Leb
-                        -> Joined(Assembly.Functypes)
-                        -> Joined(Nibbles("6000017e60037e7f7f017e60017e027f7f") -> Unhexed)
-                        -> Joined(
+                        -> joined(Assembly.Functypes)
+                        -> joined(Nibbles("6000017e60037e7f7f017e60017e027f7f") -> Unhexed)
+                        -> joined(
                             Nibbles("60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00")
                                 -> Unhexed
                         )
                         -> Code
                 )
         )
-        -> Joined(
+        -> joined(
             Section(2)
                 -> Framed(
                     List(5)
-                        -> Joined(
+                        -> joined(
                             Nibbles("15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(3) -> Leb)
-                        -> Joined(
+                        -> joined(Assembly.Count -> sum(3) -> Leb)
+                        -> joined(
                             Nibbles("15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(4) -> Leb)
-                        -> Joined(
+                        -> joined(Assembly.Count -> sum(4) -> Leb)
+                        -> joined(
                             Nibbles("15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(5) -> Leb)
-                        -> Joined(
+                        -> joined(Assembly.Count -> sum(5) -> Leb)
+                        -> joined(
                             Nibbles("15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(6) -> Leb)
-                        -> Joined(
+                        -> joined(Assembly.Count -> sum(6) -> Leb)
+                        -> joined(
                             Nibbles("15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00")
                                 -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(7) -> Leb)
+                        -> joined(Assembly.Count -> sum(7) -> Leb)
                         -> Code
                 )
         )
-        -> Joined(
+        -> joined(
             Section(3)
                 -> Framed(
                     Assembly.Count
-                        -> Sum(8)
+                        -> sum(8)
                         -> Leb
-                        -> Joined(
+                        -> joined(
                             Assembly.Count
-                                -> Sum(13)
+                                -> sum(13)
                                 -> Count
-                                -> Indices(Assembly.Count -> Sum(8) -> Index)
+                                -> Indices(Assembly.Count -> sum(8) -> Index)
                         )
-                        -> Joined(Assembly.Count -> Indices(Index(0)))
-                        -> Joined(
+                        -> joined(Assembly.Count -> Indices(Index(0)))
+                        -> joined(
                             Assembly.Count
-                                -> Sum(3)
+                                -> sum(3)
                                 -> Count
                                 -> Indices(Assembly.Count -> Index)
                         )
                         -> Code
                 )
         )
-        -> Joined(
+        -> joined(
             List(List(3 * 0 * 0 * 11) -> Code)
-                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> Joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> Joined(Assembly.Bodies)
-                -> Joined(
+                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
+                -> joined(Assembly.Bodies)
+                -> joined(
                     List(
                         Items
                             -> Roomed(Catalog)
-                            -> Joined(List(16))
-                            -> Joined(Items -> Slot(Catalog * Asked(1)) -> Leb)
-                            -> Joined(Items -> Widening(Catalog * Local(0)))
-                            -> Joined(List(11))
+                            -> joined(List(16))
+                            -> joined(Items -> Slot(Catalog * Asked(1)) -> Leb)
+                            -> joined(Items -> Widening(Catalog * Local(0)))
+                            -> joined(List(11))
                             -> Code
                             -> Counted
                             -> Code
                     )
                 )
-                -> Joined(
+                -> joined(
                     List(
                         Items
                             -> Roomed(Catalog)
-                            -> Joined(List(32 * 0))
-                            -> Joined(Items -> Narrowing(Catalog))
-                            -> Joined(List(32 * 1 * 32 * 2 * 16))
-                            -> Joined(
+                            -> joined(List(32 * 0))
+                            -> joined(Items -> Narrowing(Catalog))
+                            -> joined(List(32 * 1 * 32 * 2 * 16))
+                            -> joined(
                                 Items
                                     -> Slot(Catalog * Asked(2))
-                                    -> Sum(Items -> Slot(Catalog * Asked(4)))
+                                    -> sum(Items -> Slot(Catalog * Asked(4)))
                                     -> Leb
                             )
-                            -> Joined(Items -> Widening(Catalog * Local(3)))
-                            -> Joined(List(11))
+                            -> joined(Items -> Widening(Catalog * Local(3)))
+                            -> joined(List(11))
                             -> Code
                             -> Counted
                             -> Code
                     )
                 )
-                -> Joined(
+                -> joined(
                     List(
                         List(0 * 32 * 0)
-                            -> Joined(Items -> Narrowing(Catalog))
-                            -> Joined(List(16))
-                            -> Joined(Items -> Slot(Catalog * Asked(3)) -> Leb)
-                            -> Joined(List(11))
+                            -> joined(Items -> Narrowing(Catalog))
+                            -> joined(List(16))
+                            -> joined(Items -> Slot(Catalog * Asked(3)) -> Leb)
+                            -> joined(List(11))
                             -> Code
                             -> Counted
                             -> Code
@@ -138,22 +138,22 @@ Assembly * Catalog * Data * Items => Browsed {
                 -> Bodies
                 -> Tail(
                     Assembly.Count
-                        -> Sum(8)
+                        -> sum(8)
                         -> Count
                     * Data
                     * Exported(5)
                     * Nibbles("066d656d6f7279020005616c6c6f63000a04696e697400")
                         -> Unhexed
-                        -> Joined(Assembly.Count -> Sum(10) -> Leb)
-                        -> Joined(
-                            Items -> Slot(Catalog * Asked(4)) -> Eq(0) -> (
+                        -> joined(Assembly.Count -> sum(10) -> Leb)
+                        -> joined(
+                            Items -> Slot(Catalog * Asked(4)) -> eq(0) -> (
                                 * False => Nibbles { Nibbles("0b7570646174652d6a736f6e00") }
                                 * True => Nibbles { Nibbles("0675706461746500") }
                             ) -> Unhexed
                         )
-                        -> Joined(Assembly.Count -> Sum(11) -> Leb)
-                        -> Joined(Nibbles("047669657700") -> Unhexed)
-                        -> Joined(Assembly.Count -> Sum(12) -> Leb)
+                        -> joined(Assembly.Count -> sum(11) -> Leb)
+                        -> joined(Nibbles("047669657700") -> Unhexed)
+                        -> joined(Assembly.Count -> sum(12) -> Leb)
                         -> Exports
                 )
         )
@@ -161,26 +161,26 @@ Assembly * Catalog * Data * Items => Browsed {
 }
 
 Asked * Gathered * Index * Items * Modeled => Faced {
-    Items -> At(Gathered) -> (
+    Items -> at(Gathered) -> (
         * None { None() }
         * Some<Item> {
             Item -> (
                 * Arrow {
-                    Arrow.Parameters -> Length -> Eq(0) -> (
+                    Arrow.Parameters -> length -> eq(0) -> (
                         * False {
-                            Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                            Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
                         }
                         * True {
-                            Arrow -> Role(Modeled) -> Eq(Asked) -> (
+                            Arrow -> Role(Modeled) -> eq(Asked) -> (
                                 * False {
                                     Items
                                         -> Faced(
                                             Asked
                                             * Gathered
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Gathered
                                             * Index
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Index
                                             * Modeled
                                         )
@@ -191,13 +191,13 @@ Asked * Gathered * Index * Items * Modeled => Faced {
                     )
                 }
                 * Import {
-                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
                 }
                 * Signature {
-                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
                 }
                 * Typedef {
-                    Items -> Faced(Asked * Gathered -> Sum(1) -> Gathered * Index * Modeled)
+                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
                 }
             )
         }
@@ -232,11 +232,11 @@ Catalog * Items * Local => Widening {
         * "Float" { List(189) }
         * "Int" { List() }
         * "String" {
-            List(33 * Local -> Sum(1) * 33 * Local * 65 * 8 * 16 * 10 * 34 * Local -> Sum(2))
-                -> Joined(
-                    List(32 * Local * 54 * 2 * 0 * 32 * Local -> Sum(2) * 32 * Local -> Sum(1))
+            List(33 * Local -> sum(1) * 33 * Local * 65 * 8 * 16 * 10 * 34 * Local -> sum(2))
+                -> joined(
+                    List(32 * Local * 54 * 2 * 0 * 32 * Local -> sum(2) * 32 * Local -> sum(1))
                 )
-                -> Joined(List(54 * 2 * 4 * 32 * Local -> Sum(2) * 173))
+                -> joined(List(54 * 2 * 4 * 32 * Local -> sum(2) * 173))
         }
         * String { List(173) }
     )

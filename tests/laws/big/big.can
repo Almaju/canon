@@ -32,27 +32,27 @@ Big * BigDivisor => BigFloor
 
 Big => BigValue
 
-Big -> BigFactor(BigFactor) -> BigValue = Big -> BigValue -> Product(BigFactor -> BigValue)
-Big -> BigFloor(BigDivisor) -> Product(BigDivisor -> BigValue) -> Le(Big -> BigValue) = True()
+Big -> BigFactor(BigFactor) -> BigValue = Big -> BigValue -> product(BigFactor -> BigValue)
+Big -> BigFloor(BigDivisor) -> product(BigDivisor -> BigValue) -> le(Big -> BigValue) = True()
 Big -> BigFloor(BigDivisor) = 0
-Big -> BigPlus(BigPlus) -> BigValue = Big -> BigValue -> Sum(BigPlus -> BigValue)
-Big -> BigPower(BigPower -> Sum(1) -> BigPower) -> BigValue
-    = Big -> BigPower(BigPower) -> BigValue -> Product(10)
+Big -> BigPlus(BigPlus) -> BigValue = Big -> BigValue -> sum(BigPlus -> BigValue)
+Big -> BigPower(BigPower -> sum(1) -> BigPower) -> BigValue
+    = Big -> BigPower(BigPower) -> BigValue -> product(10)
 Big -> BigPower(BigPower(0)) -> BigValue = Big -> BigValue
-Big -> BigTimes(BigTimes) -> BigValue = Big -> BigValue -> Product(BigTimes)
-Big.1 -> BigBelow(Big.2) = Big.1 -> BigValue -> Lt(Big.2 -> BigValue)
-BigFloor -> Ge(0) = True()
-BigFloor -> Le(4294967295) = True()
-BigFloor -> Product(BigDivisor -> BigValue) -> Le(Big -> BigValue) -> Not -> Or(Big -> BigFloor(BigDivisor) -> Ge(BigFloor))
+Big -> BigTimes(BigTimes) -> BigValue = Big -> BigValue -> product(BigTimes)
+Big.1 -> BigBelow(Big.2) = Big.1 -> BigValue -> lt(Big.2 -> BigValue)
+BigFloor -> ge(0) = True()
+BigFloor -> le(4294967295) = True()
+BigFloor -> product(BigDivisor -> BigValue) -> le(Big -> BigValue) -> not -> or(Big -> BigFloor(BigDivisor) -> ge(BigFloor))
     = True()
-BigPower -> Ge(0) = True()
-BigTimes -> Ge(0) = True()
-BigTimes -> Le(4294967295) = True()
-Int -> Big -> BigValue = Int -> Maximum(0)
+BigPower -> ge(0) = True()
+BigTimes -> ge(0) = True()
+BigTimes -> le(4294967295) = True()
+Int -> Big -> BigValue = Int -> maximum(0)
 List()
     -> Big
     -> BigValue = 0
 List(Int)
-    -> Joined(Big)
+    -> joined(Big)
     -> Big
-    -> BigValue = Int -> Sum(Big -> BigValue -> Product(1073741824))
+    -> BigValue = Int -> sum(Big -> BigValue -> product(1073741824))

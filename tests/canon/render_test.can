@@ -1,25 +1,25 @@
 0
-    -> Difference(123)
+    -> difference(123)
     -> String = "-123"
 0
-    -> Difference(9223372036854775807)
-    -> Difference(1)
+    -> difference(9223372036854775807)
+    -> difference(1)
     -> String = "-9223372036854775808"
 0.0
-    -> Difference(1.0)
-    -> Quotient(0.0)
+    -> difference(1.0)
+    -> quotient(0.0)
     -> String = "-Inf"
 0.0
-    -> Difference(100000000000000000000.0)
+    -> difference(100000000000000000000.0)
     -> String = "-100000000000000000000"
 0.0
-    -> Difference(2.5)
+    -> difference(2.5)
     -> String = "-2.5"
 0.0
-    -> Quotient(0.0)
+    -> quotient(0.0)
     -> String = "NaN"
 1.0
-    -> Quotient(0.0)
+    -> quotient(0.0)
     -> String = "Inf"
 False() -> String = "False"
 String(0) = "0"

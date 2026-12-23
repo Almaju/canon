@@ -100,7 +100,7 @@ constructors whose first input is a `Map`, and that is a question only
 the compiler can answer completely:
 
 ```text
-Map -> Insert(Key * Value)
+Map -> insert(Key * Value)
 Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
@@ -116,7 +116,7 @@ package's tests are its examples: every test in a `*_test.can` under
 name (`SegmentsKeepOrder` reads as "Segments keep order"), so a test
 suite written as sentences is a worked reference for free. A test
 reads as an equation: its `-> TestResult` is dropped and an
-`-> Eq(expected)` shows as `= expected`. The index lists each type
+`-> eq(expected)` shows as `= expected`. The index lists each type
 with its definition and the sentences its own tests assert, and a
 type's constructors and a module's declarations show their bodies,
 since the code is the only explanation there is. The

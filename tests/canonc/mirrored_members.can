@@ -9,14 +9,14 @@ Size = Int
 Told = String
 
 Left * Right * Size => Told {
-    Size -> Gt(0) -> (
-        * False { `left {Left -> Length} right {Right -> Length}` }
-        * True { Right -> Told(Left * Size -> Difference(1) -> Size) }
+    Size -> gt(0) -> (
+        * False { `left {Left -> length} right {Right -> length}` }
+        * True { Right -> Told(Left * Size -> difference(1) -> Size) }
     )
 }
 
 Right * Left * Size => Told {
-    `mirrored: left {Left -> Length} right {Right -> Length}`
+    `mirrored: left {Left -> length} right {Right -> length}`
 }
 
 Stdout => Run {
@@ -24,6 +24,6 @@ Stdout => Run {
         -> Pile
         -> Left
         -> Told(List(3) -> Pile -> Right * Size(1))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

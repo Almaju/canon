@@ -2,6 +2,6 @@ Stdout => Run {
     List(1 * 2)
         -> Stream
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

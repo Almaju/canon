@@ -2,8 +2,8 @@ Stdout => Run {
     Sql("a")
         -> Query(List("3") -> Parameters)
         -> Shown
-        -> Print(Stdout)
-    Other() -> Print(Stdout)
+        -> print(Stdout)
+    Other() -> print(Stdout)
     Ok()
 }
 
@@ -28,7 +28,7 @@ Sql => Query {
 }
 
 Query => Shown {
-    `{Query.Sql}{Query.Parameters -> Length -> String}`
+    `{Query.Sql}{Query.Parameters -> length -> String}`
 }
 
 Sql = String

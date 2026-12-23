@@ -26,7 +26,7 @@ SystemClock => Stamped {
 Stdout * SystemClock => Run {
     SystemClock
         -> Stamped
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -34,8 +34,8 @@ Stdout * SystemClock => Run {
 A capability's name is a value only where a parameter binds it, so a
 declaration that reaches the host says so in its signature. The entry's
 inputs are the program's authority: its world imports those interfaces
-and no others. `Print` and `Eprint` write through theirs (`-> Print(Stdout)`,
-`-> Eprint(Stderr)`); a test receives those it names (`Unit => X`: pure).
+and no others. `print` and `eprint` write through theirs (`-> print(Stdout)`,
+`-> eprint(Stderr)`); a test receives those it names (`Unit => X`: pure).
 Files remain a gap: a `Path` still comes from a `String`, not a host
 preopen.
 
@@ -92,7 +92,7 @@ declared parameter type is `T`), the checker inserts the await:
 Client * Stdout => Run {
     Url("https://example.com")?
         -> Fetched(Client)?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -121,7 +121,7 @@ multi-byte character — and a list yields its elements.
 Stdin * Stdout => Run {
     Stdin
         -> Read?
-        -> Mapped((String) => Uppercased { String -> Uppercased })
+        -> mapped((String) => String { String -> uppercased })
         -> Printed(Stdout)?
     Ok()
 }
@@ -129,7 +129,7 @@ Stdin * Stdout => Run {
 
 Producers: `Stdin -> Read` and `file -> Read` (both `Result`s whose `Ok` is
 the stream), `Request.body()` in an HTTP handler, `list -> Stream` over
-a `List<String>`, and `seed -> Unfolded(lambda)`, which steps any value:
+a `List<String>`, and `seed -> unfolded(lambda)`, which steps any value:
 the lambda takes the seed and answers `Option<Step>`, `Step` a product
 of the chunk and the next seed (told apart by their newtypes), and
 `None` ends the stream —
@@ -143,30 +143,30 @@ Step = Counter * Line
 
 Stdout => Run {
     Counter(1)
-        -> Unfolded(
+        -> unfolded(
             (Counter) => Option<Step> {
                 Line(`{Counter}`)
-                    -> Step(Counter -> Sum(1) -> Counter)
+                    -> Step(Counter -> sum(1) -> Counter)
                     -> Some
             }
         )
-        -> Take(3)
+        -> take(3)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
 
 Consumers:
-`-> First` pulls one chunk as an `Option<String>`; `-> Folded(init *
-lambda)` pulls every chunk into an accumulator, as a list's `Folded`
+`-> first` pulls one chunk as an `Option<String>`; `-> folded(init *
+lambda)` pulls every chunk into an accumulator, as a list's `folded`
 does; `-> String` drains the rest into one string; `-> Printed(Stdout)?` writes
 each chunk to standard output as it is pulled, so the filter above
 never holds more than one chunk; and an HTTP handler's
 `Response(Chunks * Headers * Status)`, `Chunks = Stream<String>`,
 sends each chunk as the response body as it is pulled. Transforms:
-`-> Mapped(lambda)` applies the lambda to each chunk as it is pulled
-and `-> Take(n)` stops after `n` chunks. Nothing is read until a
+`-> mapped(lambda)` applies the lambda to each chunk as it is pulled
+and `-> take(n)` stops after `n` chunks. Nothing is read until a
 consumer pulls, and a stream nothing pulls from is never read; the
 host's handles are dropped when the stream ends. `Stream<T>` for any
 other `T` is a checker error — see the [codegen
@@ -182,17 +182,17 @@ Parallel = <T>(Future<T> * Future<T>) => Future<List<T>>
 Race     = <T>(Future<T> * Future<T>) => Future<T>
 ```
 
-`a -> Parallel(b)` awaits both and returns results in receiver-then-argument
-order; `a -> Race(b)` returns the first and cancels the loser. There is no
-bare call form: `Parallel(a * b)` is a compile error. The auto-await
+`a -> parallel(b)` awaits both and returns results in receiver-then-argument
+order; `a -> race(b)` returns the first and cancels the loser. There is no
+bare call form: `parallel(a * b)` is a compile error. The auto-await
 rule fires when the composed future is consumed, still with no keyword.
 
 (The runtime fixtures exercise these through `Slept`, the binding to
-`wasi:clocks`' asynchronous `wait-for`; `Parallel`/`Race` themselves
+`wasi:clocks`' asynchronous `wait-for`; `parallel`/`race` themselves
 are the language surface.)
 
 **Cancellation** has no primitive. It is a consequence of composition:
-`Race` cancels its losing branch; a stream nothing pulls from is never
+`race` cancels its losing branch; a stream nothing pulls from is never
 read. To abandon a future, stop using it.
 
 ## Where Async Is Visible

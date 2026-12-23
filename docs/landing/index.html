@@ -579,7 +579,7 @@ Weather =&gt; Advice {
 Stdout =&gt; Run {
     Rain()
         -&gt; Advice
-        -&gt; Print(Stdout)
+        -&gt; print(Stdout)
     Ok()
 }</code></pre>
     </div>
@@ -614,7 +614,7 @@ Stdout =&gt; Run {
       <div class="cell">
         <span class="glyph">//</span>
         <h3>No comments</h3>
-        <p>There is nothing beside the code to go stale. The only names are type names, so a signature reads as a sentence: <code>Weather =&gt; Advice</code>.</p>
+        <p>There is nothing beside the code to go stale. A capital names a type and a lowercase name a function, so a signature reads as a sentence: <code>Weather =&gt; Advice</code>.</p>
       </div>
       <div class="cell">
         <span class="glyph">=</span>
@@ -684,8 +684,8 @@ Size =&gt; String
 
 Stdout =&gt; Run {
     Size("800x600") -&gt; (
-        * None =&gt; Unit { "not a size" -&gt; Print(Stdout) }
-        * Some&lt;Size&gt; =&gt; Unit { Size.Width -&gt; Print(Stdout) }
+        * None =&gt; Unit { "not a size" -&gt; print(Stdout) }
+        * Some&lt;Size&gt; =&gt; Unit { Size.Width -&gt; print(Stdout) }
     )
     Ok()
 }

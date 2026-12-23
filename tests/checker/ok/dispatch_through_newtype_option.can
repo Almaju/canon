@@ -15,6 +15,6 @@ Stdout => Run {
     Some("hi")
         -> MessageContent
         -> Described
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

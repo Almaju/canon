@@ -23,8 +23,8 @@ DecodeUnescapesAllControlEscapes = TestResult
 Unit => DecodeUnescapesALongStringInLinearMemory {
     Json(`"{Escapes(16)}"`)?
         -> Decoded?
-        -> Length
-        -> Eq(262144)
+        -> length
+        -> eq(262144)
         -> TestResult
 }
 
@@ -33,7 +33,7 @@ DecodeUnescapesQuote = TestResult
 Unit => DecodeUnescapesAllControlEscapes {
     Json("\"\\\\ \\/ \\b \\f \\n \\r \\t\"")?
         -> Decoded?
-        -> Eq("\\ / \u0008 \u000C \n \r \t")
+        -> eq("\\ / \u0008 \u000C \n \r \t")
         -> TestResult
 }
 
@@ -42,7 +42,7 @@ DecodeUnescapesUnicodeEscape = TestResult
 Unit => DecodeUnescapesQuote {
     Json("\"esc \\\" quote\"")?
         -> Decoded?
-        -> Eq("esc \" quote")
+        -> eq("esc \" quote")
         -> TestResult
 }
 
@@ -51,7 +51,7 @@ DecodeUnescapesUppercaseHexUnicode = TestResult
 Unit => DecodeUnescapesUnicodeEscape {
     Json("\"\\u0041\\u00e9\\u20ac\"")?
         -> Decoded?
-        -> Eq("Aé€")
+        -> eq("Aé€")
         -> TestResult
 }
 
@@ -60,7 +60,7 @@ DecodeUnwrapsString = TestResult
 Unit => DecodeUnescapesUppercaseHexUnicode {
     Json("\"\\u00FF\"")?
         -> Decoded?
-        -> Eq("ÿ")
+        -> eq("ÿ")
         -> TestResult
 }
 
@@ -69,7 +69,7 @@ Doc = String
 Unit => DecodeUnwrapsString {
     Json("\"gpt-4\"")?
         -> Decoded?
-        -> Eq("gpt-4")
+        -> eq("gpt-4")
         -> TestResult
 }
 
@@ -80,15 +80,15 @@ ElementsKeepEachValueWhole = TestResult
 Unit => ElementsCountsTheValues {
     [1,"a",{"b":[2,3]},[]]
         -> Elements?
-        -> Length
-        -> Eq(4)
+        -> length
+        -> eq(4)
         -> TestResult
 }
 
 Unit => ElementsKeepEachValueWhole {
-    [1,"a",{"b":[2,3]},[]] -> Elements? -> At(3) -> (
+    [1,"a",{"b":[2,3]},[]] -> Elements? -> at(3) -> (
         * None { Err("no third element") }
-        * Some<Json> { Json -> Field("b")? -> Eq("[2,3]") -> TestResult }
+        * Some<Json> { Json -> Field("b")? -> eq("[2,3]") -> TestResult }
     )
 }
 
@@ -97,8 +97,8 @@ ElementsOfAnEmptyArray = TestResult
 Unit => ElementsOfAnEmptyArray {
     []
         -> Elements?
-        -> Length
-        -> Eq(0)
+        -> length
+        -> eq(0)
         -> TestResult
 }
 
@@ -114,8 +114,8 @@ Unit => ElementsRejectAnObject {
 Escapes = String
 
 Int => Escapes {
-    Int -> Eq(0) -> (
-        * False { Int -> Difference(1) -> Escapes -> Joined(Int -> Difference(1) -> Escapes) }
+    Int -> eq(0) -> (
+        * False { Int -> difference(1) -> Escapes -> joined(Int -> difference(1) -> Escapes) }
         * True { "a\\u00e9\\n" }
     )
 }
@@ -127,7 +127,7 @@ Unit => FieldExtractsMember {
         -> Json?
         -> Field("model")?
         -> Decoded?
-        -> Eq("gpt-4")
+        -> eq("gpt-4")
         -> TestResult
 }
 
@@ -195,7 +195,7 @@ Unit => JsonRejectsMalformedNumber {
 }
 
 1.0
-    -> Quotient(0.0)
+    -> quotient(0.0)
     -> Encoded = "null"
 Encoded("a\"b\\c") = "\"a\\\"b\\\\c\""
 Encoded("hi") = "\"hi\""

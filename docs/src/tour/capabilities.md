@@ -25,7 +25,7 @@ Stdout => Run {
         -> File
         -> Read?
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

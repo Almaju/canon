@@ -12,6 +12,6 @@ Label => Shown {
 Stdout => Run {
     Label("x")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

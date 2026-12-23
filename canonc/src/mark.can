@@ -5,11 +5,11 @@ Raw = String
 Sign = Int
 
 Cursor * Raw * Sign => Mark {
-    Raw -> ByteAt(Cursor) -> (
+    Raw -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Eq(Sign) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Mark(Raw * Sign) }
+            Byte -> eq(Sign) -> (
+                * False { Cursor -> sum(1) -> Cursor -> Mark(Raw * Sign) }
                 * True { Cursor }
             )
         }

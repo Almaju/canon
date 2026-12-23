@@ -16,6 +16,6 @@ Stdout => Run {
     Birthday("1990")
         -> User(Username("alice"))
         -> Equality(Birthday("1991") -> User(Username("bob")) -> OtherUser)
-    "compared" -> Print(Stdout)
+    "compared" -> print(Stdout)
     Ok()
 }

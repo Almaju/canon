@@ -10,9 +10,9 @@ Bool => Halved {
 Stdout => Run {
     True()
         -> Halved
-        -> Print(Stdout)
+        -> print(Stdout)
     False()
         -> Halved
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

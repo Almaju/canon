@@ -79,7 +79,7 @@ fn fetched_talks_to_a_wasi_http_service() {
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
         "Client * Stdout => Run {{
-    Url(\"http://{address}/hello?x=1\")? -> Fetched(Client)? -> Print(Stdout)
+    Url(\"http://{address}/hello?x=1\")? -> Fetched(Client)? -> print(Stdout)
     Body(\"data\")
         -> Fetched(
             Client
@@ -87,13 +87,13 @@ fn fetched_talks_to_a_wasi_http_service() {
             * RequestHeaders(\"content-type: text/plain\")
             * Url(\"http://{address}/in\")?
         )?
-        -> Print(Stdout)
+        -> print(Stdout)
     Url(\"http://{address}/url-first\")?
         -> Fetched(Body(\"\") * Client * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
-        -> Print(Stdout)
+        -> print(Stdout)
     Url(\"http://{address}/missing\")? -> Fetched(Client) -> (
-        * Err<HttpError> => Unit {{ HttpError -> Print(Stdout) }}
-        * Ok<Fetched> => Unit {{ Fetched -> Print(Stdout) }}
+        * Err<HttpError> => Unit {{ HttpError -> print(Stdout) }}
+        * Ok<Fetched> => Unit {{ Fetched -> print(Stdout) }}
     )
     Ok()
 }}

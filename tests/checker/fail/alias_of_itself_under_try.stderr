@@ -4,9 +4,9 @@ error[tests/checker/fail/alias_of_itself_under_try.can:15:5]: `?` dispatches on 
 error[tests/checker/fail/alias_of_itself_under_try.can:1:1]: duplicate type definition `Int`
 error[tests/checker/fail/alias_of_itself_under_try.can:7:21]: unknown type `Box`
 error[tests/checker/fail/alias_of_itself_under_try.can:7:1]: unknown receiver type `Box`
-error[tests/checker/fail/alias_of_itself_under_try.can:8:5]: no method `Sum` on type `Box` with 1 argument(s)
+error[tests/checker/fail/alias_of_itself_under_try.can:8:5]: no method `sum` on type `Box` with 1 argument(s)
 error[tests/checker/fail/alias_of_itself_under_try.can:7:21]: unknown type `Box`
-error[tests/checker/fail/alias_of_itself_under_try.can:9:19]: no method `Sum` on type `Box` with 1 argument(s)
+error[tests/checker/fail/alias_of_itself_under_try.can:9:19]: no method `sum` on type `Box` with 1 argument(s)
 error[tests/checker/fail/alias_of_itself_under_try.can:7:21]: unknown type `Box`
 error[tests/checker/fail/alias_of_itself_under_try.can:15:5]: unknown type `Box` in constructor
 error[tests/checker/fail/alias_of_itself_under_try.can:20:5]: unknown type `Box` in constructor

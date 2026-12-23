@@ -2,15 +2,15 @@
 
 ## Declaration
 
-Every callable is a **constructor**, named after the type it produces.
-The declaration arrow is `=>`; writing `->` at a declaration site is a
-parse error (`->` is the value-level pipe -- see
-[Expressions](./expressions.md)). The return type *is* the name:
+A **constructor** is an arrow without a name: it is known by the type
+it produces. A **function** is an arrow with a lowercase name
+([Types and Functions](./types-and-functions.md)). The declaration
+arrow is `=>`; writing `->` at a declaration site is a parse error
+(`->` is the value-level pipe -- see [Expressions](./expressions.md)):
 
 ```text
-Components => ReturnType {
-    body
-}
+Components => ReturnType { body }
+name = Components => ReturnType { body }
 ```
 
 The input is a **product** type, written with the same `*` used
@@ -24,37 +24,13 @@ Line = String
 Name = String
 
 Greeting * Name => Line {
-    Greeting -> Joined(Name)
+    Greeting -> joined(Name)
 }
 ```
 
 The body may be left to the compiler ([Laws](#laws)).
-
-The anonymous arrow is the **only** bodied declaration form in
-canonical Canon. `canon check --fix` rewrites a named declaration whose
-name is just the constructed type (`Url = (String) => Result<Url,
-InvalidUrl>`). The checker holds two rules:
-
-- A bodied declaration's name must be the **type it constructs**
-  (modulo `Result`/`Option`/`Future` peeling and newtype chains).
-  Anything else -- an arbitrary verb wearing PascalCase, like
-  `Frobnicated = (Int) => Int` with no `Frobnicated` newtype anywhere
-  -- is a checker error: *a name carries no information the types
-  don't*.
-- An arrow that constructs one of its own inputs is a **command**, and
-  the types of a command cannot identify it -- insert, remove, and update
-  all share `Map * String => Map` -- so a command takes exactly one other
-  input, its **message**: a type declared for the operation, holding its
-  arguments. `Insert = Key * Value` plus `Map * Insert => Map { ... }`. A
-  message is a declared, non-primitive type that is not a part of the
-  value it applies to (`Key` is a part of `Map`, so `Map * Key => Map` is
-  an error); a message with no payload is a `Unit` newtype (`Clear =
-  Unit`). Exact-name comparison only: a newtype input flowing into its
-  base type's constructor (`Rest = Map` into a `Map` constructor) is a
-  different type and an ordinary constructor.
-
-The name must be PascalCase: a camelCase declaration is a checker error
-everywhere except [binding files](./compilation.md).
+`canon check --fix` drops a name that is just the constructed type
+(`Url = (String) => Result<Url, InvalidUrl>`).
 
 - Components follow the [alphabetical rule](./ordering.md):
   `Greeting * Name => Line` is legal, `Name * Greeting => Line` is a
@@ -66,6 +42,45 @@ everywhere except [binding files](./compilation.md).
 - `Unit` is the name of "no input": a nullary constructor is
   `Unit => X`, and call sites write `X()` -- the `Unit` is
   auto-supplied.
+
+## Named Functions
+
+```canon
+shout = String => String {
+    `{String -> uppercased}!`
+}
+
+twice<T> = List<T> => List<T>
+
+List -> twice = List -> joined(List)
+```
+
+A name is lowercase, and so is every use of it. Declaring it again with
+another input extends its family (`length` of a `Map`, of a `Set`), and
+a bare type parameter makes it a [trait](./types-and-functions.md#traits).
+The inputs bind and commute as a constructor's do.
+
+### Messages
+
+A web app's update gives its model back, but its other input is a
+value of its own: stored, logged, replayed. Such a **command** is an
+arrow without a name that constructs one of its own inputs. It takes
+exactly one other input, its **message**: a declared, non-primitive
+type that is not a part of the value it applies to.
+
+```text
+Clear = Unit
+
+Clear * Todos => Todos { ... }
+
+todos -> Clear
+```
+
+The value pipes into the message, and what rides in the parentheses
+builds it. The result is the command's return type. A value that
+already is the message passes through. Constructing the receiver's type
+around the message (`todos -> Todos(Clear())`) is an error: one
+spelling.
 
 ## Commutative Calling
 
@@ -83,31 +98,13 @@ more inputs, group the remaining components as a product.
 ```canon,run
 Stdout => Run {
     "canon"
-        -> Substring(From(2) * To(4))
-        -> Print(Stdout)
+        -> substring(From(2) * To(4))
+        -> print(Stdout)
     Ok()
 }
 ```
 
 The result is `ano`.
-
-### Applying a Message
-
-A command is reached only through its message: the value pipes into the
-message, and what rides in the parentheses builds it.
-
-```text
-Map<String, String>() -> Insert(Key("a") * Value("1")) -> Remove("a")
-todos -> Clear
-Node.Rest -> Insert(Insert)
-```
-
-`map -> Insert(…)` applies `Map * Insert => Map` to `map`; the
-expression's type is the command's return type (`Map`, or
-`Result<Map, E>` for a fallible command, unwrapped by `?` as usual). A
-value that already is the message passes through, which is the shape a
-recursive body takes. Constructing the receiver's type around the
-message (`map -> Map(Insert(…))`) is an error: one spelling.
 
 ### The Binding Rule
 
@@ -125,9 +122,9 @@ ambiguity. Arguments (including the receiver) bind to components by:
 3. **Anything else is a compile error.** If two same-typed bare values
    could each fill two alias-related slots, the call is ambiguous and
    the caller must wrap one explicitly. For
-   `Ord = (OtherUser * User) => Ord`, `alice -> Ord(bob)` is rejected:
+   `Ord = (OtherUser * User) => Ord`, `alice -> ord(bob)` is rejected:
    which value is the `OtherUser` decides `Less` versus `Greater`.
-   Write `alice -> Ord(OtherUser(bob))`.
+   Write `alice -> ord(OtherUser(bob))`.
 
 **Repeated components bind positionally.** A constructor over a fixed
 repetition, such as `User^2 => Merged`, has positional components
@@ -149,19 +146,20 @@ Numbers = List<Int>
 Tripled = List<Int>
 
 Numbers => Tripled {
-    Numbers -> List((Int) => Int { Int -> Product(3) })
+    Numbers -> List((Int) => Int { Int -> product(3) })
 }
 ```
 
 Lambda syntax is declaration syntax with the parentheses kept and no
-top-level name: the same `=>` arrow that declares every constructor.
+top-level name: the same `=>` arrow that declares every function.
 A lambda's body reads the values around it as any body does, by their
 type names.
 
 ### Function Types
 
 A declaration takes a lambda through an input whose type is a
-**function type**, named like any type: `Keep<T> = (T) => Bool`. A
+**function type**: a capital, and its input in parentheses,
+`Keep<T> = (T) => Bool`. A
 lambda fills it by its signature, and piping a value into the input
 applies it -- the value piped in is the function's first input, the
 arguments its others:
@@ -175,12 +173,12 @@ Threshold = Int
 
 <T>(Keep<T> * List<T>) => List<T> {
     List
-        -> Folded(
+        -> folded(
             List()
             * (List<T> * T) => List<T> {
                 T -> Keep -> (
                     * False { List }
-                    * True { List -> Append(T) }
+                    * True { List -> append(T) }
                 )
             }
         )
@@ -188,9 +186,9 @@ Threshold = Int
 
 Threshold * Stdout => Shown {
     List(1 * 5 * 3 * 8)
-        -> Keep((Int) => Bool { Int -> Gt(Threshold) })
-        -> Length
-        -> Print(Stdout)
+        -> Keep((Int) => Bool { Int -> gt(Threshold) })
+        -> length
+        -> print(Stdout)
 }
 
 Stdout => Run {
@@ -208,16 +206,6 @@ a checker error, and so is a lambda nothing receives. The compiler
 specializes each declaration for each lambda it is handed, so no
 function value exists at run time.
 
-## Operations Have No Names
-
-There is no trait system and no shape declaration: a **named** body-less
-signature is a function type, whose values are lambdas, and never a
-type family to implement. One name shared across many
-receivers is spelled as a **result newtype plus a family of anonymous
-arrows** — `Length = Int` is declared by `Map`, `Set`, `String`, and
-`List` alike, each contributing its own `… => Length` arrow, and the
-structural merge makes them one type.
-
 ## The Entry Point
 
 A module becomes a runnable program when **exactly one** anonymous
@@ -233,8 +221,8 @@ nothing else (`Unit => Run` when it reaches no host interface):
 Environment * Stdout => Run {
     Environment
         -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -277,7 +265,7 @@ Rules the compiler enforces:
 
 ## Equations
 
-An **equation** compares two values of one type (`1 -> Sum(2) = 3`).
+An **equation** compares two values of one type (`1 -> sum(2) = 3`).
 Equations end a file, sorted. One without a type name is a test:
 [`canon test`](../tour/testing.md) runs it and `canon doc` displays it.
 Beside an entry nothing would run it, so it is an error.
@@ -293,8 +281,8 @@ Percent = Int
 
 Int => Option<Percent>
 
-Percent -> Ge(0) = True()
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
 ```
 
 The compiler checks the laws' types, then finds a body that obeys them.

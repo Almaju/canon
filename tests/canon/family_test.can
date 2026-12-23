@@ -4,12 +4,12 @@ Matched = Bool
 
 Marks * String => Matched {
     Marks
-        -> Length
-        -> Eq(1)
+        -> length
+        -> eq(1)
 }
 
 String^2 => Matched {
-    String.1 -> Eq(String.2)
+    String.1 -> eq(String.2)
 }
 
 "a" -> Matched("a") = True()

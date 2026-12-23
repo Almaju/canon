@@ -2,18 +2,18 @@ LeapDayDate = Bool
 
 Civil => LeapDayDate {
     Civil.Day
-        -> Eq(29)
-        -> And(Civil.Month -> Eq(2))
-        -> And(Civil.Year -> Eq(2000))
+        -> eq(29)
+        -> and(Civil.Month -> eq(2))
+        -> and(Civil.Year -> eq(2000))
         -> LeapDayDate
 }
 
 NowSeparatesDateAndTime = TestResult
 
 Unit => NowSeparatesDateAndTime {
-    Unix(1700000000) -> Now -> ByteAt(11) -> (
+    Unix(1700000000) -> Now -> byteAt(11) -> (
         * None { Err("no 11th byte") }
-        * Some<Byte> { Byte -> Eq(84) -> TestResult }
+        * Some<Byte> { Byte -> eq(84) -> TestResult }
     )
 }
 
@@ -22,9 +22,9 @@ TimeOfDayParts = Bool
 Unix => TimeOfDayParts {
     Unix
         -> Hour
-        -> Eq(12)
-        -> And(Unix -> Minute -> Eq(34))
-        -> And(Unix -> Second -> Eq(56))
+        -> eq(12)
+        -> and(Unix -> Minute -> eq(34))
+        -> and(Unix -> Second -> eq(56))
         -> TimeOfDayParts
 }
 
@@ -34,7 +34,7 @@ Unix(0) -> Now = "1970-01-01T00:00:00Z"
 Unix(0) -> Weekday = 4
 Unix(1700000000)
     -> Now
-    -> Length = 20
+    -> length = 20
 Unix(1704070861) -> Now = "2024-01-01T01:01:01Z"
 Unix(1720096496) -> Now = "2024-07-04T12:34:56Z"
 Unix(1720096496) -> TimeOfDayParts = True()

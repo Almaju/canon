@@ -2,6 +2,6 @@ Free = List<Square>
 
 Board => Free {
     Squares()
-        -> Filter((Square) => Bool { Square -> Piece(Board) -> Eq(".") })
+        -> filter((Square) => Bool { Square -> Piece(Board) -> eq(".") })
         -> Free
 }

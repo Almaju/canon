@@ -1,44 +1,36 @@
-Ge = Bool
+ge = Float^2 => Bool
 
-Gt = Bool
+ge = Int^2 => Bool
 
-Le = Bool
+ge = String^2 => Bool
 
-Ne = Bool
+gt = Float^2 => Bool
 
-Float^2 => Ge
+gt = Int^2 => Bool
 
-Int^2 => Ge
+gt = String^2 => Bool
 
-String^2 => Ge
+le = Float^2 => Bool
 
-Float^2 => Gt
+le = Int^2 => Bool
 
-Int^2 => Gt
+le = String^2 => Bool
 
-String^2 => Gt
+ne = Float^2 => Bool
 
-Float^2 => Le
+ne = Int^2 => Bool
 
-Int^2 => Le
+ne = String^2 => Bool
 
-String^2 => Le
-
-Float^2 => Ne
-
-Int^2 => Ne
-
-String^2 => Ne
-
-Float.1 -> Ge(Float.2) = Float.2 -> Lt(Float.1) -> Or(Float.1 -> Eq(Float.2)) -> Ge
-Float.1 -> Gt(Float.2) = Float.2 -> Lt(Float.1)
-Float.1 -> Le(Float.2) = Float.1 -> Lt(Float.2) -> Or(Float.1 -> Eq(Float.2)) -> Le
-Float.1 -> Ne(Float.2) = Float.1 -> Eq(Float.2) -> Not -> Ne
-Int.1 -> Ge(Int.2) = Int.1 -> Lt(Int.2) -> Not -> Ge
-Int.1 -> Gt(Int.2) = Int.2 -> Lt(Int.1)
-Int.1 -> Le(Int.2) = Int.2 -> Lt(Int.1) -> Not -> Le
-Int.1 -> Ne(Int.2) = Int.1 -> Eq(Int.2) -> Not -> Ne
-String.1 -> Ge(String.2) = String.1 -> Lt(String.2) -> Not -> Ge
-String.1 -> Gt(String.2) = String.2 -> Lt(String.1)
-String.1 -> Le(String.2) = String.2 -> Lt(String.1) -> Not -> Le
-String.1 -> Ne(String.2) = String.1 -> Eq(String.2) -> Not -> Ne
+Float.1 -> ge(Float.2) = Float.2 -> lt(Float.1) -> or(Float.1 -> eq(Float.2))
+Float.1 -> gt(Float.2) = Float.2 -> lt(Float.1)
+Float.1 -> le(Float.2) = Float.1 -> lt(Float.2) -> or(Float.1 -> eq(Float.2))
+Float.1 -> ne(Float.2) = Float.1 -> eq(Float.2) -> not
+Int.1 -> ge(Int.2) = Int.1 -> lt(Int.2) -> not
+Int.1 -> gt(Int.2) = Int.2 -> lt(Int.1)
+Int.1 -> le(Int.2) = Int.2 -> lt(Int.1) -> not
+Int.1 -> ne(Int.2) = Int.1 -> eq(Int.2) -> not
+String.1 -> ge(String.2) = String.1 -> lt(String.2) -> not
+String.1 -> gt(String.2) = String.2 -> lt(String.1)
+String.1 -> le(String.2) = String.2 -> lt(String.1) -> not
+String.1 -> ne(String.2) = String.1 -> eq(String.2) -> not

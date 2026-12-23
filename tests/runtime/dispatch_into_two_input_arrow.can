@@ -5,9 +5,9 @@ Glued = String
 Pieces = List<String>
 
 Pieces * Glue => Glued {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { Glued("") }
-        * Some<String> { String -> Joined(Glue) -> Glued }
+        * Some<String> { String -> joined(Glue) -> Glued }
     )
 }
 
@@ -15,6 +15,6 @@ Stdout => Run {
     Some("q") -> (
         * None => Pieces { List() -> Pieces }
         * Some<String> => Pieces { List(String * "b") -> Pieces }
-    ) -> Glued(Glue(",")) -> String -> Print(Stdout)
+    ) -> Glued(Glue(",")) -> String -> print(Stdout)
     Ok()
 }
