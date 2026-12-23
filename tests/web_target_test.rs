@@ -288,6 +288,60 @@ Model * Frame => Model {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// An app whose update takes a typed message is read its JSON through
+/// `Model * Json => Model`; a list still writes itself with `Json`, under
+/// the reference generator as under `canonc`.
+#[test]
+fn web_typed_message_app_writes_a_list_as_json() {
+    let dir = std::env::temp_dir().join(format!("canon_web_list_json_{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src").join("main.can"),
+        r#"Badge = Int * String
+
+Badges = List<Badge>
+
+Go = Int * String
+
+Init = Model
+
+Model = Int
+
+Model => Html {
+    <p>{List(1 -> Badge("a")) -> Badges -> Encoded -> length}</p>
+}
+
+Unit => Init {
+    0
+}
+
+Model * Go => Model {
+    Go.Int -> Model
+}
+"#,
+    )
+    .unwrap();
+    for reference in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+        command.arg("build").arg(&dir);
+        if reference {
+            command.env("CANON_REFERENCE", "1");
+        }
+        let out = command.output().expect("canon build must spawn");
+        assert!(
+            out.status.success(),
+            "canon build failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stem = dir.file_name().unwrap().to_str().unwrap();
+        let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+        let mut app = WebApp::load(&wasm);
+        let model = app.init();
+        assert_eq!(app.render(model), "<p>24</p>");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn count(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }

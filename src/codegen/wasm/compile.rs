@@ -1426,8 +1426,11 @@ impl<'m> WasmGen<'m> {
                 }
                 // Product field access: the receiver is a heap pointer
                 // to a struct laid out by `build_product_value`. Read
-                // back from the matching byte offset.
-                if let Ty::NamedPtr(product_name) = &recv_ty {
+                // back from the matching byte offset. A newtype of a product
+                // (`Lambda#0 = Mood`, what a lambda captured) is read as it.
+                if let Ty::NamedPtr(name) = &recv_ty {
+                    let chain = self.collect_alias_chain(name);
+                    let product_name = &chain[chain.len() - 1];
                     if self.type_defs.get(product_name).is_some_and(|t| {
                         matches!(t, TypeExpr::Product { .. } | TypeExpr::Repeat { .. })
                     }) {
