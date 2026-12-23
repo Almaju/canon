@@ -1,0 +1,10 @@
+Code = Int
+
+Stdout => Run {
+    List("a" * "b")
+        -> List((String) => Result<Code, String> { String -> Ok })
+        -> Length
+        -> String
+        -> Print(Stdout)
+    Ok()
+}

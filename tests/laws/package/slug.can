@@ -13,5 +13,4 @@ Int => SlugByte {
 
 Byte -> String -> Slug = Byte -> SlugByte
 Slug("") = ""
-Slug("a b") = "a-b"
 String.1 -> Joined(String.2) -> Slug = String.1 -> Slug -> Joined(String.2 -> Slug)

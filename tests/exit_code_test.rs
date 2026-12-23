@@ -300,3 +300,31 @@ fn eprint_writes_to_stderr() {
     assert_eq!(String::from_utf8_lossy(&out.stderr), "err\n7\n");
     assert_eq!(out.status.code(), Some(0));
 }
+
+#[test]
+fn an_error_chosen_by_the_entry_exits_1() {
+    let workdir = std::env::temp_dir().join(format!("canon_err_exit_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("chosen.can");
+    std::fs::write(
+        &src_path,
+        r#"Unit => Run {
+    1 -> Eq(1) -> (
+        * False { Ok() }
+        * True { Err("no") }
+    )
+}
+"#,
+    )
+    .unwrap();
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.arg("run").arg(&src_path).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stderr), "no\n");
+        assert_eq!(out.status.code(), Some(1), "reference: {reference}");
+    }
+    let _ = std::fs::remove_dir_all(&workdir);
+}

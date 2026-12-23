@@ -95,6 +95,11 @@ jobs:
       - name: examples
         run: just examples
 
+      # The docs site is a program too: a stricter check must not land on
+      # main and break its deploy.
+      - name: docs
+        run: cargo run --locked -- check docs
+
   # The required check. Always runs so the status is never left pending on
   # a skipped `build`, and fails if `build` ran and failed.
   ci:
