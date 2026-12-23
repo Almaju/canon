@@ -540,9 +540,16 @@ pub fn expand_in(
 ) -> crate::error::Result<Option<String>> {
     expand(source, outside).map_err(|message| {
         let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
-        let _ = parser.parse();
+        let (module, _) = parser.parse_recover();
+        // The declaration a law failed, as the source writes it.
+        let written = module.items.iter().find_map(|item| {
+            let Item::Function(f) = item else { return None };
+            let said = message.strip_prefix(&Operation::new(f).head)?;
+            let line = source.lines().nth(f.span.line as usize - 1)?;
+            said.starts_with(": ").then(|| format!("{line}{said}"))
+        });
         let functions = parser.functions().0.iter().map(|f| &f.name[..]).collect();
-        let message = crate::ast::in_lowercase(&message, &functions);
+        let message = crate::ast::in_lowercase(&written.unwrap_or(message), &functions);
         let subject = message.split(": ").next().unwrap_or_default();
         let subject = subject
             .strip_prefix("no constructor follows from ")
