@@ -269,6 +269,33 @@ fn a_package_is_written_in_laws() {
     }
 }
 
+// Each file of `laws/words` has one kind of law: a text of another file, a
+// type that repeats, a `?` that leaves by a constructor of its own, a hole
+// given as it is, any text folded byte by byte, arms that say their type.
+#[test]
+fn laws_of_every_kind_meet_in_a_program() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_words/src");
+    let _ = std::fs::remove_dir_all(&src);
+    std::fs::create_dir_all(&src).unwrap();
+    let laws = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/laws/words");
+    for file in std::fs::read_dir(laws).unwrap().flatten() {
+        std::fs::copy(file.path(), src.join(file.file_name())).unwrap();
+    }
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        run.arg("run").arg(src.parent().unwrap());
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            (&*String::from_utf8_lossy(&out.stdout), &*err),
+            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n", "")
+        );
+    }
+}
+
 // A hole names a type of another package, which says its bytes there.
 #[test]
 fn a_law_speaks_of_an_imported_type() {
@@ -656,6 +683,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
         ("half a byte", pairs.replace("Product(256)", "Product(128)"), "cannot read"),
         ("no word for the others", "NotSmall = String\n\nSmall = Int\n\nInt => Result<Small, NotSmall>\n\nSmall -> Ge(3) = True()".into(), "no law speaks of any other Int"),
+        ("no first value", "Seed = Int\n\nString => Seed\n\nSeed(`{String}{Byte}`) = String -> Seed -> Sum(Byte)".into(), "no law speaks of"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),

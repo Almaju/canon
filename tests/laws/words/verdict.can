@@ -1,0 +1,9 @@
+Verdict = String
+
+String => Verdict
+
+String -> Verdict = "none"
+Verdict(`grade {Word}`) = Word -> Eq("a") -> (
+    * False => Verdict { `not {Word}` }
+    * True => Verdict { "best" }
+)

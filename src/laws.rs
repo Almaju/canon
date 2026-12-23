@@ -170,6 +170,7 @@ struct Laws {
     raw: Vec<(Expr, Expr)>,
     // What other files say of the numbers of their types.
     bounds: BTreeMap<String, Vec<Bound>>,
+    texts: BTreeMap<String, Vec<Vec<Shape>>>,
     // The words of the file, and those that a type found would take.
     named: BTreeSet<String>,
     taken: RefCell<BTreeSet<String>>,
@@ -232,11 +233,16 @@ pub fn names_found(source: &str, found: &str) -> Vec<String> {
 // `Digit -> Ge(48) = True()`.
 type Bound = (String, i64, bool);
 
-/// A type of another file, and the laws that bound its numbers.
+/// A type of another file, the laws that bound its numbers and the shapes
+/// of its texts.
 #[derive(Clone)]
 pub struct Known {
     body: String,
     bounds: Vec<Bound>,
+    shapes: Vec<Vec<Shape>>,
+    // What its shapes hold of its own file, under a name that starts with
+    // its own: this file may have another type of that name.
+    holds: Vec<(String, Known)>,
 }
 
 fn bound(l: &Term, r: &Term, name: &str) -> Option<Bound> {
@@ -311,13 +317,7 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
             _ => "",
         };
         let mut given = written.items.iter().filter_map(|item| match item {
-            Item::Function(f) => {
-                let op = Operation::new(f);
-                let wrapped = ["Option<", "Result<"]
-                    .iter()
-                    .any(|w| op.output.starts_with(w));
-                (op.name == given && wrapped).then_some(&f.return_ty)
-            }
+            Item::Function(f) => (Operation::new(f).name == given).then_some(&f.return_ty),
             _ => None,
         });
         let return_ty = given.next().filter(|_| emit(right).contains('?'));
@@ -329,18 +329,20 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         }
         if let Some((text, input)) = read(left) {
             put(&mut sides[0], &text, &input);
-            free.entry(input).or_insert(0);
+            free.entry(input).or_insert((true, 0));
         }
         // Without a variable, it may be a test: those stay.
         let text = emit_item(item);
         if free.is_empty() && module.items.iter().any(|i| emit_item(i) == text) {
             continue;
         }
-        let params = free.iter().map(|(name, repeated)| {
+        let params = free.iter().map(|(name, (whole, repeated))| {
             let input = inputs.iter().find(|i| stem(&emit_type_expr(i)) == name);
             let ty = Box::new(input.cloned().unwrap_or(named(name, law.span)));
             let (count, span) = (*repeated, law.span);
+            // `Attribute` beside `Attribute.1` is one value and its part.
             let ty = match count {
+                _ if *whole => *ty,
                 0 => *ty,
                 _ => TypeExpr::Repeat { ty, count, span },
             };
@@ -394,7 +396,7 @@ fn variables(
     e: &mut Expr,
     fields: &[(String, String)],
     bound: &mut Vec<String>,
-    free: &mut BTreeMap<String, u64>,
+    free: &mut BTreeMap<String, (bool, u64)>,
 ) {
     if let Expr::MethodCall {
         receiver,
@@ -427,13 +429,13 @@ fn variables(
     };
     match e {
         Expr::Ident(id) if id.name != "Unit" && !bound.contains(&id.name) => {
-            free.entry(id.name.clone()).or_insert(0);
+            free.entry(id.name.clone()).or_default().0 = true;
         }
         Expr::FieldAccess {
             receiver, field, ..
         } => match (&**receiver, field.name.parse::<u64>()) {
             (Expr::Ident(id), Ok(n)) if !bound.contains(&id.name) => {
-                let count = free.entry(id.name.clone()).or_insert(0);
+                let (_, count) = free.entry(id.name.clone()).or_default();
                 *count = n.max(*count);
             }
             _ => variables(receiver, fields, bound, free),
@@ -621,6 +623,7 @@ fn bodies(
         laws: vec![],
         raw: vec![],
         bounds: BTreeMap::new(),
+        texts: BTreeMap::new(),
         named: named.clone(),
         taken: RefCell::default(),
         asked: RefCell::default(),
@@ -667,30 +670,31 @@ fn bodies(
             _ => continue,
         };
         if let Expr::FormatLit { .. } = text {
-            let holes = pieces(text, "").unwrap_or_default();
-            named.extend(holes.into_iter().filter_map(|p| match p {
-                Shape::Hole(name, _) => Some(name),
-                _ => None,
-            }));
+            named.extend(holes_of(&pieces(text, "").unwrap_or_default()));
         }
     }
     let mut elsewhere = Vec::new();
     while let Some(name) = named.pop() {
         if !all.types.keys().any(|t| stem(t) == stem(&name)) {
-            if let Some(Known { body, bounds }) = outside(&name) {
-                all.bounds.insert(name.clone(), bounds);
-                elsewhere.push(format!("{name} = {body}"));
-                named.push(body.clone());
-                all.types.insert(name, body);
+            if let Some(mut known) = outside(&name) {
+                let mut holds = std::mem::take(&mut known.holds);
+                if let Some((taken, _)) = holds.iter().find(|(n, _)| all.named.contains(n)) {
+                    return Err(format!("{name}: its texts need the name {taken}"));
+                }
+                holds.push((name, known));
+                for (name, known) in holds {
+                    elsewhere.push(format!("{name} = {}", known.body));
+                    named.push(known.body.clone());
+                    named.extend(known.shapes.iter().flat_map(|shape| holes_of(shape)));
+                    all.bounds.insert(name.clone(), known.bounds);
+                    all.texts.insert(name.clone(), known.shapes);
+                    all.types.insert(name, known.body);
+                }
             }
         }
     }
     let solved = all.solve();
-    let mut taken = all.taken.take();
-    let found = solved.as_ref().map_or(&[][..], |(found, _)| found);
-    let blocks = found.iter().flat_map(|text| text.split("\n\n"));
-    let found = blocks.filter_map(declared).map(str::to_string);
-    taken.extend(found.filter(|name| named.contains(name)));
+    let taken = all.taken.take();
     if !taken.is_empty() {
         return Ok(Err(taken));
     }
@@ -1256,6 +1260,21 @@ impl Laws {
                 shapes.bytes.insert(ty.clone(), set);
             }
         }
+        // The texts of other files that those of this one hold.
+        let mut asked: Vec<String> = Vec::new();
+        for op in &self.ops {
+            for text in self.raw.iter().filter_map(|(l, _)| shape(l, &op.name)) {
+                asked.extend(op.inputs.iter().cloned());
+                asked.extend(holes_of(&pieces(text, &op.head)?));
+            }
+        }
+        while let Some(name) = asked.pop() {
+            let known = self.texts.get(&name).filter(|all| !all.is_empty());
+            if let (Some(all), false) = (known, shapes.texts.contains_key(&name)) {
+                asked.extend(all.iter().flat_map(|shape| holes_of(shape)));
+                shapes.texts.insert(name, all.clone());
+            }
+        }
         let mut found = Vec::new();
         for (at, op) in self.ops.iter().enumerate() {
             let [input] = &op.inputs[..] else { continue };
@@ -1349,7 +1368,10 @@ impl Laws {
                     }
                 }
             }
-            let known = shapes.texts.get(input);
+            // Any text is empty, or a text and a byte.
+            let any_text = vec![vec![], pieces_of(&["String", "Byte"])];
+            let by_byte = input == "String" && rows.iter().any(|r| r.0 == any_text[1]);
+            let known = by_byte.then_some(&any_text).or(shapes.texts.get(input));
             let holes =
                 |r: &(Vec<Shape>, Expr, String)| (r.0.iter()).any(|s| matches!(s, Shape::Hole(..)));
             if known.is_none() {
@@ -1557,6 +1579,7 @@ impl Laws {
         for (at, (shape, value)) in open.iter().enumerate().rev() {
             let case = format!("{name}Shape{}", at + 1);
             let (value_said, mut value) = (*value, (*value).clone());
+            elide(&mut value, &op.output);
             let (mut text, mut given, mut taken) = (Vec::new(), Vec::new(), Vec::new());
             for piece in *shape {
                 let Shape::Hole(ty, number) = piece else {
@@ -1596,7 +1619,11 @@ impl Laws {
                 shapes.sequence(&text)?.join(" ")
             ));
             // What another constructor gives is a plain number or text here.
-            let other = matches!(&value, Expr::MethodCall { method, .. } if self.types.contains_key(&method.name));
+            let other = match &value {
+                Expr::Ident(_) => true,
+                Expr::MethodCall { method, .. } => self.types.contains_key(&method.name),
+                _ => false,
+            };
             let said = match (&self.root(&op.output)[..], emit(&value)) {
                 ("Int", said) if other => format!("{said} -> Sum(0)"),
                 ("String", said) if other => format!("`{{{said}}}`"),
@@ -2672,7 +2699,8 @@ String => {name}Start {{ {begin} }}
     // The name of what reads a text of a type, which is of this file even
     // if the type is not.
     fn read(&self, ty: &str) -> String {
-        match self.bounds.contains_key(ty) {
+        let bytes = self.texts.get(ty).is_some_and(Vec::is_empty);
+        match bytes {
             true => format!("{}{ty}Read", self.ops[0].name),
             false => format!("{ty}Read"),
         }
@@ -4054,9 +4082,19 @@ pub fn types_of(source: &str) -> Vec<(String, Known)> {
         _ => None,
     });
     let laws = laws.collect::<Vec<_>>();
+    let raw = items.iter().filter_map(|item| match item {
+        Item::Function(f) => f.sides(),
+        _ => None,
+    });
+    let raw = raw.collect::<Vec<_>>();
     let known = |name: &str, body: &TypeExpr| Known {
         body: emit_type_expr(body),
         bounds: laws.iter().filter_map(|(l, r)| bound(l, r, name)).collect(),
+        shapes: raw
+            .iter()
+            .filter_map(|(l, r)| shape_of(l, r, name))
+            .collect(),
+        holds: vec![],
     };
     let types = items.iter().filter_map(|item| match item {
         Item::TypeDef(def) if def.generic_params.is_empty() => {
@@ -4064,7 +4102,32 @@ pub fn types_of(source: &str) -> Vec<(String, Known)> {
         }
         _ => None,
     });
-    types.collect()
+    let types = types.collect::<Vec<_>>();
+    let within = |name: &str| {
+        let own = |hole: &String| hole != name && types.iter().any(|(n, _)| n == hole);
+        let named = |hole: &String| format!("{name}{hole}");
+        let mut known = types.iter().find(|(n, _)| n == name).unwrap().1.clone();
+        let mut asked = vec![known.shapes.clone()];
+        while let Some(shapes) = asked.pop() {
+            for hole in shapes.iter().flat_map(|shape| holes_of(shape)).filter(own) {
+                if !known.holds.iter().any(|(n, _)| *n == named(&hole)) {
+                    let (_, held) = types.iter().find(|(n, _)| *n == hole).unwrap();
+                    asked.push(held.shapes.clone());
+                    known.holds.push((named(&hole), held.clone()));
+                }
+            }
+        }
+        let held = known.holds.iter_mut().map(|(_, held)| &mut held.shapes);
+        for piece in held.chain([&mut known.shapes]).flatten().flatten() {
+            if let Shape::Hole(hole, _) = piece {
+                if own(hole) {
+                    *hole = named(hole);
+                }
+            }
+        }
+        known
+    };
+    types.iter().map(|(n, _)| (n.clone(), within(n))).collect()
 }
 
 fn emit(e: &Expr) -> String {
@@ -4143,6 +4206,10 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
             }
             // `None()`, and `Some(T)` which is written `T -> Some`.
             Expr::Constructor { name, args, .. } if args.is_empty() => {
+                // `None => Decoded`, one variant by its name.
+                if name.name != "List" && take(&|s| s.0 == name.name).is_some() {
+                    continue;
+                }
                 row[take(&variant(&name.name))?] = Some(name.name.clone());
             }
             Expr::MethodCall {
@@ -4324,6 +4391,34 @@ fn put(e: &mut Expr, from: &str, to: &str) {
     }
 }
 
+// The types that the holes of a text stand for.
+fn holes_of(text: &[Shape]) -> impl Iterator<Item = String> + '_ {
+    text.iter().filter_map(|piece| match piece {
+        Shape::Hole(name, _) => Some(name.clone()),
+        _ => None,
+    })
+}
+
+fn pieces_of(holes: &[&str]) -> Vec<Shape> {
+    let hole = |ty: &&str| Shape::Hole(ty.to_string(), None);
+    holes.iter().map(hole).collect()
+}
+
+// An arm that ends a body has the type the body gives.
+fn elide(e: &mut Expr, ty: &str) {
+    let Expr::Match { arms, .. } = e else { return };
+    for arm in arms {
+        if emit_type_expr(&arm.return_ty) == ty {
+            arm.return_ty = crate::ast::elided_return_ty(arm.return_ty.span());
+        }
+        arm.body
+            .exprs
+            .last_mut()
+            .into_iter()
+            .for_each(|e| elide(e, ty));
+    }
+}
+
 // One dispatch after the other, on the inputs the laws tell apart.
 fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
     let Some(at) = (0..subjects.len()).find(|&i| rows.iter().any(|r| r.0[i].is_some())) else {
@@ -4493,6 +4588,14 @@ fn argument<'a>(e: &'a Expr, op: &str) -> Option<&'a Expr> {
         }
         _ => None,
     }
+}
+
+// The shape that a law gives to the texts of a type: `` Line(`…`) =
+// Some(`…`) ``.
+fn shape_of(l: &Expr, r: &Expr, ty: &str) -> Option<Vec<Shape>> {
+    let text = shape(l, ty)?;
+    let said = argument(r, "Some").or(argument(r, "Ok"))?;
+    (emit(said) == emit(text)).then(|| pieces(text, "").ok())?
 }
 
 fn pieces(text: &Expr, head: &str) -> Result<Vec<Shape>, String> {
