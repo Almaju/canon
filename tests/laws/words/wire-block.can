@@ -20,9 +20,9 @@ WireByte -> ge(0) = True()
 WireByte -> le(255) = True()
 WireDigits(`{WireByte}`) = Some(`{WireByte}`)
 WireDigits(`{WireDigits}{WireByte}`) = Some(`{WireDigits}{WireByte}`)
-WireNumber -> ge(0) = True()
-WireNumber -> WireBlock(WireWidth) -> length -> ge(WireWidth) = True()
 WireNumber -> WireBlock(WireWidth) -> WireNumber = WireNumber
+WireNumber -> WireBlock(WireWidth) -> length -> ge(WireWidth) = True()
+WireNumber -> ge(0) = True()
 WireNumber(`{WireByte}`) = WireByte
 WireNumber(`{WireDigits}{WireByte}`) = WireDigits
     -> WireNumber
