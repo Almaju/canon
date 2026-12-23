@@ -65,10 +65,7 @@ Arguments => Vouched {
                             * Array { "" }
                             * Arrow { "" }
                             * Call {
-                                Call.Arguments
-                                    -> length
-                                    -> eq(0)
-                                    -> and(Call.Type -> Container -> eq("")) -> (
+                                Call.Type -> Container -> eq("") -> (
                                     * False { Call.Type -> Container }
                                     * True { Call.Type.Named }
                                 )

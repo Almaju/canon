@@ -48,13 +48,19 @@ Rearm = Arm
 
 Rebodied = Body
 
+Redrawn = Datum
+
+Respooled = Pieces
+
 Retained = Bool
 
-Rewrite = Applying + Hoisting
+Rewrite = Applying
+  + Hoisting
+  + Unveiling
 
 Rewritten = Expr
 
-Shaped = Stemmed
+Shaped = Contour
 
 Sighted = Sites
 
@@ -69,6 +75,8 @@ Site = Arrow * Named
 Sited = Option<Site>
 
 Sites = List<Site>
+
+Spawned = Items
 
 Arrow => Binders {
     Arrow
@@ -141,21 +149,20 @@ Arrow * Carrier * Items * Site => Copied {
     Arrow -> Facet(Items) -> (
         * None { Arrow -> Item }
         * Some<Type> {
-            Arrow
-                -> Specific(
-                    List(Carrier -> Named)
-                        -> joined(Site.Arrow.Inputs -> Types -> Stemmed)
-                        -> Actuals
-                    * Carrier
-                    * List(Type.Named -> Stem -> Named)
-                        -> joined(Items -> Shaped(Type.Named -> Stem -> Named))
-                        -> Formals
-                    * Items
-                    * Type.Named
-                        -> Stem
-                        -> Named
-                    * Site
+            Arrow.Parameters
+                -> List((Parameter) => Named { Parameter.Named })
+                -> Actuals
+                -> Unified(
+                    Items
+                        -> Shaped(Type.Named)
+                        -> Expecting
+                    * Arrow -> Formals
+                    * Gathered(1)
+                    * Site.Arrow
+                        -> Contour
+                        -> Giving
                 )
+                -> Specific(Arrow * Carrier * Items * Type.Named -> Stem -> Named * Site)
         }
     )
 }
@@ -167,7 +174,7 @@ Arrow * Items => Facet {
     )
 }
 
-Spawned = Items
+Specific = Item
 
 Arm => Flattened {
     Arm.Body
@@ -177,7 +184,7 @@ Arm => Flattened {
         )
 }
 
-Specific = Item
+Spilled = Flattened
 
 Arrow => Flattened {
     Arrow.Body
@@ -195,17 +202,41 @@ Call => Flattened {
         )
 }
 
+Datum => Flattened {
+    Datum -> (
+        * Array {
+            Array
+                -> folded(
+                    List() -> Flattened
+                    * (Datum * Flattened) => Flattened { Flattened -> joined(Datum -> Flattened) }
+                )
+        }
+        * Hole { Hole -> Flattened }
+        * Keyword { List() }
+        * Negative { Negative -> Flattened }
+        * Object {
+            Object
+                -> folded(
+                    List() -> Flattened
+                    * (Flattened * Member) => Flattened {
+                        Flattened -> joined(Member.Datum -> Flattened)
+                    }
+                )
+        }
+    )
+}
+
 Expr => Flattened {
     List(Expr)
         -> joined(
             Expr.Operand -> (
-                * Array => Flattened { List() }
+                * Array => Flattened { Array -> Datum -> Flattened }
                 * Arrow => Flattened { Arrow -> Flattened }
                 * Call => Flattened { Call -> Flattened }
                 * Decimal => Flattened { List() }
                 * Markup => Flattened { Markup -> Pieces -> Spilled }
                 * Number => Flattened { List() }
-                * Object => Flattened { List() }
+                * Object => Flattened { Object -> Datum -> Flattened }
                 * Quoted => Flattened { List() }
                 * Template => Flattened { Template -> Pieces -> Spilled }
                 * Word => Flattened { List() }
@@ -228,8 +259,6 @@ Item => Flattened {
         * Typedef { List() }
     )
 }
-
-Spilled = Flattened
 
 Step => Flattened {
     Step -> (
@@ -274,22 +303,12 @@ Items => Hoisted {
 }
 
 Captures * Carrier => Housed {
-    Captures -> first -> (
-        * None {
-            List(Exponent(1) -> Type(Named("Unit") * List() -> Types))
-                -> Factors
-                -> Shape
-                -> Typedef(Exponent(1) -> Type(Carrier -> Named * List() -> Types))
-                -> Item
+    Captures -> length -> eq(0) -> (
+        * False => Types {
+            Captures -> List((Named) => Type { Exponent(1) -> Type(Named * List() -> Types) })
         }
-        * Some<Named> {
-            List(Exponent(1) -> Type(Named * List() -> Types))
-                -> Factors
-                -> Shape
-                -> Typedef(Exponent(1) -> Type(Carrier -> Named * List() -> Types))
-                -> Item
-        }
-    )
+        * True => Types { List(Exponent(1) -> Type(Named("Unit") * List() -> Types)) }
+    ) -> Factors -> Shape -> Typedef(Exponent(1) -> Type(Carrier -> Named * List() -> Types)) -> Item
 }
 
 Stemmed = List<Named>
@@ -471,6 +490,42 @@ Body * Rewrite => Rebodied {
     Body -> List((Expr) => Expr { Expr -> Rewritten(Rewrite) })
 }
 
+Datum * Rewrite => Redrawn {
+    Datum -> (
+        * Array {
+            Array
+                -> List((Datum) => Datum { Datum -> Redrawn(Rewrite) -> Datum })
+                -> Array
+                -> Datum
+        }
+        * Hole { Hole -> Rewritten(Rewrite) -> Hole -> Datum }
+        * Keyword { Keyword -> Datum }
+        * Negative { Negative -> Rewritten(Rewrite) -> Negative -> Datum }
+        * Object {
+            Object
+                -> List(
+                    (Member) => Member {
+                        Member -> Member(Member.Datum -> Redrawn(Rewrite) -> Datum)
+                    }
+                )
+                -> Object
+                -> Datum
+        }
+    )
+}
+
+Pieces * Rewrite => Respooled {
+    Pieces
+        -> List(
+            (Piece) => Piece {
+                Piece -> (
+                    * Hole { Hole -> Rewritten(Rewrite) -> Hole -> Piece }
+                    * Text { Text -> Piece }
+                )
+            }
+        )
+}
+
 Item * Items => Retained {
     Item -> (
         * Arrow { Arrow -> Facet(Items) -> Taking -> not }
@@ -482,7 +537,12 @@ Item * Items => Retained {
 
 Expr * Rewrite => Rewritten {
     Expr.Operand -> (
-        * Array => Operand { Array -> Operand }
+        * Array => Operand {
+            Array
+                -> List((Datum) => Datum { Datum -> Redrawn(Rewrite) -> Datum })
+                -> Array
+                -> Operand
+        }
         * Arrow => Operand {
             Arrow.Body
                 -> Rebodied(Rewrite)
@@ -497,13 +557,22 @@ Expr * Rewrite => Rewritten {
             )
         }
         * Decimal => Operand { Decimal -> Operand }
-        * Markup => Operand { Markup -> Operand }
+        * Markup => Operand { Markup -> Pieces -> Respooled(Rewrite) -> Markup -> Operand }
         * Number => Operand { Number -> Operand }
-        * Object => Operand { Object -> Operand }
+        * Object => Operand {
+            Object
+                -> List(
+                    (Member) => Member {
+                        Member -> Member(Member.Datum -> Redrawn(Rewrite) -> Datum)
+                    }
+                )
+                -> Object
+                -> Operand
+        }
         * Quoted => Operand { Quoted -> Operand }
-        * Template => Operand { Template -> Operand }
+        * Template => Operand { Template -> Pieces -> Respooled(Rewrite) -> Template -> Operand }
         * Word => Operand { Word -> Operand }
-    ) -> Expr(Expr.Steps -> List((Step) => Step { Step -> Moved(Rewrite) -> Step }) -> Steps)
+    ) -> Expr(Expr.Steps -> List((Step) => Step { Step -> Moved(Rewrite) -> Step }) -> Steps) -> Unveiled(Rewrite) -> Rewritten
 }
 
 Item * Rewrite => Rewritten {
@@ -524,22 +593,24 @@ Item * Rewrite => Rewritten {
 Items * Named => Shaped {
     Items
         -> folded(
-            List() -> Stemmed
-            * (Item * Stemmed) => Stemmed {
+            List() -> Shaped
+            * (Item * Shaped) => Shaped {
                 Item -> (
-                    * Arrow { Stemmed }
-                    * Import { Stemmed }
+                    * Arrow { Shaped }
+                    * Import { Shaped }
                     * Signature {
-                        Signature.Named -> Stem -> eq(Named) -> (
-                            * False { Stemmed }
-                            * True { Signature.Arrow.Inputs -> Types -> Stemmed }
+                        Signature.Named -> Stem -> eq(Named -> Stem) -> (
+                            * False { Shaped }
+                            * True { Signature.Arrow -> Contour -> Shaped }
                         )
                     }
-                    * Typedef { Stemmed }
+                    * Typedef { Shaped }
                 )
             }
         )
 }
+
+Takers = List<Arrow>
 
 Items => Sighted {
     Items
@@ -583,8 +654,6 @@ Items => Signatures {
         -> Signatures
 }
 
-Takers = List<Arrow>
-
 Items * Named => Signing {
     Items
         -> folded(
@@ -614,11 +683,7 @@ Call * Items => Sited {
             Call -> Lambdas -> first -> (
                 * None { None() }
                 * Some<Arrow> {
-                    Arrow
-                        -> Captures
-                        -> length
-                        -> lt(2)
-                        -> and(Items -> Takers(Call.Type.Named -> Stem -> Named) -> length -> gt(0)) -> (
+                    Items -> Takers(Call.Type.Named -> Stem -> Named) -> length -> gt(0) -> (
                         * False { None() }
                         * True { Arrow -> Site(Call.Type.Named -> Stem -> Named) -> Some }
                     )
@@ -632,11 +697,7 @@ Captures * Carrier * Items * Site => Spawned {
     List(
         Captures -> Housed(Carrier)
         * Site.Arrow.Body
-            -> List(
-                (Expr) => Expr {
-                    Expr -> Recast(List(Carrier -> Named) -> Actuals * Captures -> Formals * Items)
-                }
-            )
+            -> List((Expr) => Expr { Expr -> Rewritten(Captures -> Unveiling(Carrier)) })
             -> Body
             -> Arrow(
                 List(Exponent(1) -> Type(Carrier -> Named * List() -> Types))
@@ -655,13 +716,21 @@ Captures * Carrier * Items * Site => Spawned {
         -> Spawned
 }
 
-Actuals * Arrow * Carrier * Formals * Items * Named * Site => Specific {
+Actuals * Arrow * Carrier * Items * Named * Site => Specific {
     Arrow.Body
         -> List(
             (Expr) => Expr {
                 Expr
                     -> Rewritten(Carrier -> Applying(Named * Site.Arrow.Type))
-                    -> Recast(Actuals * Formals * Items)
+                    -> Recast(
+                        List(Carrier -> Named)
+                            -> joined(Actuals)
+                            -> Actuals
+                        * List(Named)
+                            -> joined(Arrow -> Formals)
+                            -> Formals
+                        * Items
+                    )
             }
         )
         -> Body
@@ -669,18 +738,18 @@ Actuals * Arrow * Carrier * Formals * Items * Named * Site => Specific {
             Arrow.Inputs
                 -> Swapping(Carrier * Items)
                 -> Types
-                -> Substituted(Actuals * Formals)
+                -> Substituted(Actuals * Arrow -> Formals)
                 -> Inputs
             * Arrow.Parameters
                 -> filter(
                     (Parameter) => Bool {
-                        Formals
-                            -> Position(Parameter.Named -> Expected * Gathered(1))
-                            -> eq(0)
+                        Actuals
+                            -> Instantiated(Arrow -> Formals * Parameter.Named)
+                            -> eq(Parameter.Named)
                     }
                 )
                 -> Parameters
-            * Arrow.Type -> Retyped(Actuals * Formals)
+            * Arrow.Type -> Retyped(Actuals * Arrow -> Formals)
         )
         -> Item
 }
@@ -777,6 +846,14 @@ Call * Rewrite => Swapped {
                 }
             )
         }
+        * Unveiling {
+            Call.Arguments
+                -> Body
+                -> Rebodied(Rewrite)
+                -> Arguments
+                -> Call(Call.Type)
+                -> Some
+        }
     )
 }
 
@@ -792,6 +869,8 @@ Carrier * Inputs * Items => Swapping {
         )
         -> Swapping
 }
+
+Taking = Bool
 
 Items * Named => Takers {
     Items
@@ -816,6 +895,10 @@ Items * Named => Takers {
         )
 }
 
+Unveiled = Expr
+
+Unveiling = Captures * Carrier
+
 Facet => Taking {
     Facet -> (
         * None { False() }
@@ -823,7 +906,41 @@ Facet => Taking {
     )
 }
 
-Taking = Bool
+Yielding = Bool
+
+Expr * Rewrite => Unveiled {
+    Expr.Operand -> (
+        * Array { Expr }
+        * Arrow { Expr }
+        * Call { Expr }
+        * Decimal { Expr }
+        * Markup { Expr }
+        * Number { Expr }
+        * Object { Expr }
+        * Quoted { Expr }
+        * Template { Expr }
+        * Word {
+            Rewrite -> (
+                * Applying { Expr }
+                * Hoisting { Expr }
+                * Unveiling {
+                    Unveiling.Captures
+                        -> Formals
+                        -> Position(Word -> Expected * Gathered(1))
+                        -> eq(0) -> (
+                        * False {
+                            Unveiling.Carrier
+                                -> Word
+                                -> Operand
+                                -> Expr(List(Word -> Field -> Step) -> joined(Expr.Steps) -> Steps)
+                        }
+                        * True { Expr }
+                    )
+                }
+            )
+        }
+    )
+}
 
 Named * Type => Yielding {
     Type.Named
@@ -832,5 +949,3 @@ Named * Type => Yielding {
         -> or(Type.Types -> Fronted(Named))
         -> Yielding
 }
-
-Yielding = Bool

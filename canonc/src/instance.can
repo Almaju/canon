@@ -179,9 +179,8 @@ Arrow * Named => Recovered {
         -> List((Parameter) => Named { "" })
         -> Actuals
         -> Unified(
-            Arrow.Inputs
-                -> List((Type) => Named { Type.Named })
-                -> joined(List(Arrow.Type.Named))
+            Arrow
+                -> Contour
                 -> Expecting
             * Arrow -> Formals
             * Gathered(1)
