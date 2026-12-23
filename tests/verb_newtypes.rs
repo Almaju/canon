@@ -44,6 +44,9 @@ const PINNED: &[&str] = &[
     // canonc hands each input the argument that fits it: the bindings come
     // back in the order in which the inputs take them.
     "canonc/src/compiled.can: Bindings * Catalog * Items * Named * Types => Fitting",
+    // What a command's call hands over is its message: the arguments build
+    // it, or the `Unit` one the arm bound stands for itself.
+    "canonc/src/compiled.can: Arguments * Scope * Type => Sent",
     // A Float's digits: a division gives the next digit of its quotient and
     // what is left to divide.
     "packages/canon/src/float/magnitude.can: DecimalDivided * LimbsDivisor * LimbsFloor => DecimalTaken",
