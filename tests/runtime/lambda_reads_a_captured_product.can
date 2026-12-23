@@ -1,0 +1,32 @@
+Key = String
+
+Mood = Key * Phase
+
+Phase = String
+
+Room = Key * Phase
+
+Rooms = List<Room>
+
+Shown = String
+
+Mood * Rooms => Shown {
+    Rooms
+        -> List(
+            (Room) => Room {
+                Room.Key -> eq(Mood.Key) -> (
+                    * False { Room }
+                    * True { Mood.Phase -> Room(Room.Key) }
+                )
+            }
+        )
+        -> folded(Shown("") * (Room * Shown) => Shown { `{Shown} {Room.Key}={Room.Phase}` })
+}
+
+Stdout => Run {
+    Key("b")
+        -> Mood(Phase("new"))
+        -> Shown(List(Key("a") -> Room(Phase("old")) * Key("b") -> Room(Phase("old"))) -> Rooms)
+        -> print(Stdout)
+    Ok()
+}

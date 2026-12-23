@@ -409,7 +409,14 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         aliases,
         applications: HashMap::new(),
         locals: HashMap::new(),
-        messages: module.items.iter().filter_map(message_of).collect(),
+        // The one a web app reads its typed messages from (`Model * Json =>
+        // Model`) is the host's to send: in the program, `Json` constructs.
+        messages: module
+            .items
+            .iter()
+            .filter_map(message_of)
+            .filter(|message| message != "Json")
+            .collect(),
         call_results: HashMap::new(),
         done: HashSet::new(),
         queue: VecDeque::new(),
