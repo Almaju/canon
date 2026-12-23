@@ -1996,7 +1996,8 @@ impl<'m> WasmGen<'m> {
                         .min_by(|(a, _), (b, _)| a.input_types.cmp(&b.input_types)),
                 };
                 if let Some((info, ordered)) = hit {
-                    let _ = self.compile_expr(&ordered[0], scope, f);
+                    let ty = self.compile_expr(&ordered[0], scope, f);
+                    self.unwrap_case(&ty, info.input_types.first(), scope, f);
                     return self.emit_func_table_call(&info, &ordered[1..], scope, f);
                 }
             }
@@ -2127,6 +2128,7 @@ impl<'m> WasmGen<'m> {
         for alias in candidate_types {
             let key = (Some(alias), method.to_string());
             if let Some(info) = self.func_table.get(&key).filter(|i| fits(i)).cloned() {
+                self.unwrap_case(&recv_ty, info.input_types.first(), scope, f);
                 return self.emit_func_table_call(&info, args, scope, f);
             }
         }
@@ -2262,6 +2264,28 @@ impl<'m> WasmGen<'m> {
         compatible.then_some(wrapped)
     }
 
+    /// A case just built (`Note("slow")`, `Fault = Lost + Note`) is its
+    /// union's struct, while a function taking a `Note` takes what the case
+    /// holds: read it out of the struct on the stack.
+    pub(super) fn unwrap_case(
+        &self,
+        ty: &Ty,
+        input: Option<&String>,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) {
+        let (Ty::NamedPtr(union), Some(input)) = (ty, input) else {
+            return;
+        };
+        if union != input
+            && self.type_defs.contains_key(input)
+            && self.variant_parent.get(input) == Some(union)
+        {
+            f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+            self.load_payload_at(scope.tmp_i32(), 4, &self.resolve_repr(input), f);
+        }
+    }
+
     /// Emits a call to a function registered in `func_table`. Handles the
     /// indirect-return convention for `extern Wasm` functions whose result
     /// doesn't fit in a flat WASM value (`string`, `result<string, string>`).
@@ -2299,7 +2323,8 @@ impl<'m> WasmGen<'m> {
             lower(0, f);
         }
         for (i, a) in args.iter().enumerate() {
-            let _ = self.compile_expr(a, scope, f);
+            let ty = self.compile_expr(a, scope, f);
+            self.unwrap_case(&ty, info.input_types.get(recv_count + i), scope, f);
             lower(recv_count + i, f);
         }
         match &info.indirect_return {

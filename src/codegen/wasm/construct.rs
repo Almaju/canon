@@ -274,7 +274,8 @@ impl<'m> WasmGen<'m> {
                         }) {
                             // Compile the first arg (this becomes the
                             // receiver) and dispatch with the rest.
-                            let _ = self.compile_expr(&flat[0], scope, f);
+                            let ty = self.compile_expr(&flat[0], scope, f);
+                            self.unwrap_case(&ty, info.input_types.first(), scope, f);
                             return self.emit_func_table_call(&info, &flat[1..], scope, f);
                         }
                     }
