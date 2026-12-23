@@ -1,0 +1,8 @@
+Printing = Expr
+
+Expr => Printing {
+    Named("String") -> Encoder -> (
+        * None => Steps { Expr.Steps }
+        * Some<Call> => Steps { Expr.Steps -> joined(List(Call -> Step)) }
+    ) -> Expr(Expr.Operand)
+}

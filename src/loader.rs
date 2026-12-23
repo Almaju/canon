@@ -1017,6 +1017,9 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
             &display.source,
         )?;
     }
+    if derived.iter().any(|d| d.source.contains("Required(")) {
+        load_bundled_once(ctx, "canon/Required")?;
+    }
     for (k, reader) in derived.into_iter().enumerate() {
         derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
     }

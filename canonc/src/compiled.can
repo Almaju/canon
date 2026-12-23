@@ -1919,8 +1919,19 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                         -> Owner(
                                                             Scope.Catalog
                                                             * Named
-                                                            * Scope.Catalog.Roster
-                                                                -> Seating(Named -> Stem -> Key)
+                                                            * Scope.Items
+                                                                -> Rooted(Scope.Catalog * Named)
+                                                                -> eq(Type.Named) -> (
+                                                                * False => Seating {
+                                                                    Scope.Catalog.Roster
+                                                                        -> Seating(
+                                                                            Named
+                                                                                -> Stem
+                                                                                -> Key
+                                                                        )
+                                                                }
+                                                                * True => Seating { List() }
+                                                            )
                                                         ) -> (
                                                         * None {
                                                             Scope.Items
@@ -2397,7 +2408,7 @@ Pieces * Prefix * Scope => Compiled {
         * None { Prefix -> Code -> Lowered(Scope.Locals * Named("String")) -> Compiled }
         * Some<Piece> {
             Piece -> (
-                * Hole => Compiled { Hole -> Compiled(Scope) }
+                * Hole => Compiled { Hole -> Printing -> Compiled(Scope) }
                 * Text => Compiled {
                     List(65)
                         -> joined(
@@ -2435,14 +2446,6 @@ Pieces * Prefix * Scope => Compiled {
                         -> Compiled(
                             Prefix
                                 -> joined(Lowered.Code)
-                                -> joined(
-                                    Scope.Items -> Rooted(Scope.Catalog * Lowered.Named) -> (
-                                        * "Bool" => Code { List(16 * 28) }
-                                        * "Byte" => Code { List(16 * 17) }
-                                        * "Int" => Code { List(16 * 13) }
-                                        * String => Code { List() }
-                                    )
-                                )
                                 -> joined(List(16 * 12))
                                 -> Prefix
                             * Lowered.Locals
@@ -4551,12 +4554,7 @@ Local * Patterns * Shelf => Tested {
                         -> joined(Number -> Int -> Sleb)
                         -> joined(List(81))
                         -> joined(
-                            Patterns
-                                -> skip(1)
-                                -> Patterns
-                                -> Tested(Local * Shelf)
-                                -> length
-                                -> eq(0) -> (
+                            Patterns -> length -> eq(1) -> (
                                 * False => Code {
                                     Patterns
                                         -> skip(1)
@@ -4579,12 +4577,7 @@ Local * Patterns * Shelf => Tested {
                         -> joined(Quoted -> Unescaped -> String -> length -> Sleb)
                         -> joined(List(16 * 11))
                         -> joined(
-                            Patterns
-                                -> skip(1)
-                                -> Patterns
-                                -> Tested(Local * Shelf)
-                                -> length
-                                -> eq(0) -> (
+                            Patterns -> length -> eq(1) -> (
                                 * False => Code {
                                     Patterns
                                         -> skip(1)

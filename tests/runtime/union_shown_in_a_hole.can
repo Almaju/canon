@@ -1,0 +1,54 @@
+Fault = Half
+  + Lost
+  + Note
+  + Seconds
+
+Half = Float
+
+Lost = Unit
+
+Fault * Stdout => Shown {
+    `<{Fault}>` -> print(Stdout)
+}
+
+Note = String
+
+Seconds = Int
+
+Fault => String {
+    Fault -> (
+        * Half { `Half({Half})` }
+        * Lost { "lost" }
+        * Note { `Note("{Note}")` }
+        * Seconds { `Seconds({Seconds})` }
+    )
+}
+
+Shown = Unit
+
+Note => Told {
+    Note
+        -> String
+        -> Told
+}
+
+Told = String
+
+Stdout => Run {
+    Note("slow")
+        -> Told
+        -> print(Stdout)
+    Half(1.5)
+        -> Fault
+        -> Shown(Stdout)
+    Lost()
+        -> Fault
+        -> Shown(Stdout)
+    Note("slow")
+        -> Fault
+        -> Shown(Stdout)
+    Seconds(3)
+        -> Fault
+        -> Shown(Stdout)
+    Ok()
+}

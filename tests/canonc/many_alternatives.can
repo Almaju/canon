@@ -1,0 +1,19 @@
+Answer = Int
+
+Spelled = Int
+
+Unit => Answer {
+    Spelled("alfa")
+        -> sum(Spelled("zulu"))
+        -> sum(Spelled("zero"))
+        -> sum(Spelled("other"))
+}
+
+String => Spelled {
+    String -> (
+        * "alfa" + "bravo" + "charlie" + "delta" + "echo" + "eight" + "five" + "four" + "foxtrot" + "golf" + "hotel" + "india" + "juliett" + "kilo" + "lima" + "mike" + "nine" + "november" + "one" + "oscar" + "papa" + "quebec" + "romeo" + "seven" + "sierra" + "six" + "tango" + "three" + "two" + "uniform" + "victor" + "whiskey" + "xray" + "yankee" + "zero" + "zulu" {
+            1
+        }
+        * String { 0 }
+    )
+}

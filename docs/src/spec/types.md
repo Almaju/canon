@@ -371,7 +371,10 @@ the wire shape into a domain type is a conversion like any other,
 `PersonDto => Result<Person, String>`. The loader writes each reader and
 writer in Canon over the prelude's `Field`, `Elements`, `Decoded`,
 `Number`, `Bool` and `Encoded`, so declaring `Json => T` or
-`T => Encoded` yourself replaces it, wherever `T` is a part. A part
+`T => Encoded` yourself replaces it, wherever `T` is a part. A value read
+for a type with a [validated constructor](#validated-constructors)
+(`String => Result<Title, E>`, `Int => Option<Percent>`) goes through it,
+and its refusal is the reader's `MalformedJson`. A part
 `Key<String>`, a newtype of its one type parameter, is the type it is
 given. A hole whose value has no writer, declared or derived, is a
 checker error.

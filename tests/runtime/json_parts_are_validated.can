@@ -1,0 +1,76 @@
+Bad = Long + Short
+
+Json => Result<Label, MalformedJson> {
+    Json -> Decoded? -> (
+        * "" { MalformedJson("no label") -> Err }
+        * String { Label(`<{String}>`) -> Ok }
+    )
+}
+
+Done = Bool
+
+Heading = Title
+
+Bad => MalformedJson {
+    MalformedJson(`bad title: {Bad}`)
+}
+
+Int => Option<Percent> {
+    Int -> gt(100) -> (
+        * False { Int -> Some }
+        * True { None() }
+    )
+}
+
+Label = String
+
+Long = Unit
+
+Percent = Int
+
+Percents = List<Percent>
+
+(List<Percent>) => Result<Percents, String> {
+    List -> length -> gt(1) -> (
+        * False { Err("too few percents") }
+        * True { List -> Ok }
+    )
+}
+
+Stdout => Run {
+    {"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,2]} -> Tried(Stdout)
+    {"done":true,"heading":"p","key":"abc","label":"l","percents":[1,2]} -> Tried(Stdout)
+    {"done":true,"heading":"pain","key":"much too long","label":"l","percents":[1,2]}
+        -> Tried(Stdout)
+    {"done":true,"heading":"pain","key":"abc","label":"","percents":[1,2]} -> Tried(Stdout)
+    {"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,200]} -> Tried(Stdout)
+    {"done":true,"heading":"pain","key":"abc","label":"l","percents":[1]} -> Tried(Stdout)
+    Ok()
+}
+
+Row = Done * Heading * Key<Title> * Label * Percents
+
+Short = Unit
+
+String => Result<Title, Bad> {
+    String -> length -> gt(2) -> (
+        * False { Short() -> Bad -> Err }
+        * True {
+            String -> length -> gt(8) -> (
+                * False { String -> Ok }
+                * True { Long() -> Bad -> Err }
+            )
+        }
+    )
+}
+
+Json * Stdout => Tried {
+    Json -> Row -> (
+        * Err<MalformedJson> { MalformedJson -> print(Stdout) }
+        * Ok<Row> { `{Row.Heading} {Row.Percents -> length} {Row.Label}` -> print(Stdout) }
+    )
+}
+
+Title = String
+
+Tried = Unit
