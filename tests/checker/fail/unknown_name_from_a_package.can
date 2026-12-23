@@ -1,4 +1,4 @@
 Stdout => Run {
-    Styled("Hi") -> print(Stdout)
+    Seed("Hi") -> print(Stdout)
     Ok()
 }

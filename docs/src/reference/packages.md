@@ -28,7 +28,7 @@ looked up among those packages, and the checker answers with the
 command that adds the one declaring it:
 
 ```text
-error: unknown type `Styled` in constructor — the package `ansi` declares it: `canon add https://github.com/Almaju/canon-packages//ansi@v0.1.0`
+error: unknown type `Seed` in constructor — the package `prng` declares it: `canon add https://github.com/Almaju/canon-packages//prng@v0.2.0`
 ```
 
 Each one is a component too, for a program not written in Canon: its
