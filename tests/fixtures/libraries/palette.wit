@@ -51,5 +51,7 @@ package canon:palette {
     shade-from-name: func(name: string) -> result<shade, string>;
 
     swatch-from-name: func(name: string) -> swatch;
+
+    titled: func(name: string, %string: string) -> string;
   }
 }

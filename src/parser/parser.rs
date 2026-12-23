@@ -1882,11 +1882,42 @@ fn calls(expr: &Expr) -> Vec<String> {
     }
 }
 
+/// Whether `left` applies `name` to names alone, `Int -> rest(String)`: its
+/// equation gives the body.
+fn is_definition(left: &Expr, name: &str) -> bool {
+    let Expr::MethodCall {
+        receiver,
+        method,
+        args,
+        ..
+    } = left
+    else {
+        return false;
+    };
+    let is_name = |e: &Expr| matches!(e, Expr::Ident(_));
+    method.name == name
+        && is_name(receiver)
+        && args.iter().all(|arg| match arg {
+            Expr::ProductValue { fields, .. } => fields.iter().all(is_name),
+            arg => is_name(arg),
+        })
+}
+
 /// `items` with `insert = Key * Map * Value => Map` told as the message
 /// `Insert = Key * Value` and the command `Insert * Map => Map`, each
-/// input read from the message. `None` when the function gives back none
-/// of its inputs.
+/// input read from the message: what the solver reads a law on a view as.
+/// `None` when the function gives back none of its inputs, or when it has
+/// a body or an equation that is one.
 fn as_message(func: &FunctionDef, items: &[Item]) -> Option<Vec<Item>> {
+    let written = |item: &Item| match item {
+        Item::Function(f) => f
+            .sides()
+            .is_some_and(|(left, _)| is_definition(left, &func.name.name)),
+        Item::TypeDef(_) => false,
+    };
+    if !func.body.exprs.is_empty() || items.iter().any(written) {
+        return None;
+    }
     let [Param {
         ty: TypeExpr::Product { fields, span },
         ..

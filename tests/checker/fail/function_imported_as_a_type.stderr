@@ -1,0 +1,1 @@
+error[tests/checker/fail/function_imported_as_a_type.can:1:1]: `Twice` is a function: write `twice`

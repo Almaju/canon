@@ -1,0 +1,3 @@
+titled = Name * String => String
+
+Name -> titled(String) = `{String} {Name}`

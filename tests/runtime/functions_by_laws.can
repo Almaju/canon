@@ -1,0 +1,44 @@
+Keyed = String
+
+Mark = String
+
+Quote = Int
+
+Snippet = String
+
+Mark => Keyed
+
+Stdout => Run {
+    Mark(":")
+        -> tail("a:bc")
+        -> print(Stdout)
+    3
+        -> rest("abcdef")
+        -> print(Stdout)
+    `{7 -> lineStop(Quote(1) * Snippet("ab"))}` -> print(Stdout)
+    Mark("k")
+        -> Keyed
+        -> print(Stdout)
+    Ok()
+}
+
+lineStop = Int * Quote * Snippet => Int
+
+rest = Int * String => String
+
+tail = Mark * String => String
+
+Int -> lineStop(Quote * Snippet) = Int -> sum(Quote) -> sum(Snippet -> length)
+Int -> rest(String) = String -> substring(Int -> From * String -> length -> To)
+Mark -> Keyed = `{Mark}{Mark}`
+Mark -> tail(String)
+    = String
+        -> substring(
+            String
+                -> SplitAt(Mark -> Separator)
+                -> sum(1)
+                -> From
+            * String
+                -> length
+                -> To
+        )
