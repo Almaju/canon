@@ -1,0 +1,38 @@
+Answer = String
+
+Leaf = String
+
+Left = Int
+
+Pair = Left * Right
+
+Right = Float
+
+Wrapped = String
+
+(List<Leaf>) => Answer {
+    List -> List((Leaf) => Wrapped { `{Leaf}!` }) -> (
+        * List<Wrapped> {
+            List -> folded("" * (Answer * Wrapped) => Answer { `{Answer}{Wrapped}` })
+        }
+    )
+}
+
+Pair => Answer {
+    Pair -> (
+        * Pair {
+            Pair.Right -> product(2.0) -> (
+                * Float {
+                    Float -> eq(3.0) -> (
+                        * False { "no" }
+                        * True { `{Pair.Left}` }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Unit => Answer {
+    `{List(Leaf("a") * Leaf("b")) -> Answer}, {Left(1) -> Pair(Right(1.5)) -> Answer}`
+}

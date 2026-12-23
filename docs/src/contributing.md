@@ -114,7 +114,7 @@ just ci          # fmt --check + clippy + test
 The standard library has no body to edit: a constructor of
 `packages/canon/src/` is stated by [laws](reference/laws.md), and
 `cargo build` runs the solver (`src/laws.rs`, `src/synthesis/`) over
-them. `cargo run -- doc packages/canon` shows the bodies it found. The
+them. `cargo run -- doc packages/canon` shows the laws of each type. The
 solver's own tests are `tests/laws.rs`, over the programs in
 `tests/laws/`, and `tests/prelude_equations.rs`, which compares the
 prelude with independent programs.

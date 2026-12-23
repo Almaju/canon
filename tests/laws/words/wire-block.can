@@ -1,0 +1,30 @@
+WireBlock = WireDigits
+
+WireByte = Byte
+
+WireDigits = String
+
+WireNumber = Int
+
+WireWidth = Int
+
+WireNumber * WireWidth => WireBlock
+
+Int => Option<WireByte>
+
+String => Option<WireDigits>
+
+WireDigits => WireNumber
+
+WireByte -> ge(0) = True()
+WireByte -> le(255) = True()
+WireDigits(`{WireByte}`) = Some(`{WireByte}`)
+WireDigits(`{WireDigits}{WireByte}`) = Some(`{WireDigits}{WireByte}`)
+WireNumber -> ge(0) = True()
+WireNumber -> WireBlock(WireWidth) -> length -> ge(WireWidth) = True()
+WireNumber -> WireBlock(WireWidth) -> WireNumber = WireNumber
+WireNumber(`{WireByte}`) = WireByte
+WireNumber(`{WireDigits}{WireByte}`) = WireDigits
+    -> WireNumber
+    -> product(256)
+    -> sum(WireByte)

@@ -30,4 +30,4 @@ answers with O at once, **Play again** resets.
   game trivially testable.
 - **Rules as constructors.** `Won`, `Over`, `Free`, `Filled` are
   result newtypes over the board; `Free` is the list of open squares,
-  and the eight winning lines are lists of three squares read with `At`.
+  and the eight winning lines are lists of three squares read with `at`.

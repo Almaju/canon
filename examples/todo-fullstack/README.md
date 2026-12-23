@@ -32,7 +32,7 @@ both artifacts into `build/`, with the desktop app that runs them.
 
 | File | Role |
 |---|---|
-| `src/todos.can` | **Shared.** The `Todos` state, its commands (`Add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
+| `src/todos.can` | **Shared.** The `Todos` state, its commands (`add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
 | `src/message.can` | **Shared.** `Message`, the union of those commands and the `Path` the filters route on, which the host delivers as JSON. |
 | `src/rendered-item.can` | **Shared.** One todo's `<li>`, with its `Toggle`/`Delete` buttons. |
 | `src/load.can` | **Frontend.** The fetched list, read back from JSON into `Todos`. |

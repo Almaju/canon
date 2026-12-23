@@ -105,8 +105,8 @@ Map -> Keys
 Map -> Value(String) → Option<Value>
 ```
 
-The [laws](../reference/laws.md) of a file appear above the bodies found
-for them on type and module pages.
+The [laws](../reference/laws.md) of a constructor without a body appear
+as written, on type and module pages.
 
 There is nothing to configure and no prose to write. Canon has no
 comments, so the declaration surface *is* the documentation — which

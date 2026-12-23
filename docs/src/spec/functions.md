@@ -267,8 +267,8 @@ Rules the compiler enforces:
 
 An **equation** compares two values of one type (`1 -> sum(2) = 3`).
 Equations end a file, sorted. One without a type name is a test:
-[`canon test`](../tour/testing.md) runs those of a file that has no
-entry, and `canon doc` displays them.
+[`canon test`](../tour/testing.md) runs it and `canon doc` displays it.
+Beside an entry nothing would run it, so it is an error.
 
 ## Laws
 
