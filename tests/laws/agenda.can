@@ -37,18 +37,18 @@ Task<T> = T
 <S: ord, T>(Agenda<S, T> * Slot<S>) => Option<Task<T>>
 
 Agenda -> Cancel(Cancel) -> Plan
-    = Agenda -> Plan -> Filter((Planned) => Bool { Planned.Slot -> Ne(Cancel) })
+    = Agenda -> Plan -> filter((Planned) => Bool { Planned.Slot -> ne(Cancel) })
 Agenda -> Reserve(Reserve) -> Plan
-    = Agenda -> Slots -> Contains(Reserve.Slot) -> (
+    = Agenda -> Slots -> contains(Reserve.Slot) -> (
         * False => Plan {
             Agenda
                 -> Plan
-                -> Filter((Planned) => Bool { Planned.Slot -> Lt(Reserve.Slot) })
-                -> Append(Reserve.Slot -> Planned(Reserve.Task))
-                -> Joined(
+                -> filter((Planned) => Bool { Planned.Slot -> lt(Reserve.Slot) })
+                -> append(Reserve.Slot -> Planned(Reserve.Task))
+                -> joined(
                     Agenda
                         -> Plan
-                        -> Filter((Planned) => Bool { Planned.Slot -> Gt(Reserve.Slot) })
+                        -> filter((Planned) => Bool { Planned.Slot -> gt(Reserve.Slot) })
                 )
         }
         * True => Plan { Agenda -> Plan }
@@ -59,14 +59,14 @@ Agenda -> Slots = Agenda -> Plan -> List((Planned) => Slot { Planned.Slot })
 Agenda -> Task(Slot)
     = Agenda
         -> Plan
-        -> Filter((Planned) => Bool { Planned.Slot -> Eq(Slot) })
+        -> filter((Planned) => Bool { Planned.Slot -> eq(Slot) })
         -> List((Planned) => Task { Planned.Task })
-        -> At(1)
+        -> at(1)
 Agenda() -> Plan = List()
-Day -> Depth = Day.Earlier -> Depth -> Maximum(Day.Later -> Depth) -> Sum(1)
+Day -> Depth = Day.Earlier -> Depth -> maximum(Day.Later -> Depth) -> sum(1)
 Day -> Plan
-    = Day.Earlier -> Plan -> Append(Day.Slot -> Planned(Day.Task)) -> Joined(Day.Later -> Plan)
-Day.Earlier -> Depth -> Le(Day.Later -> Depth -> Sum(2)) = True()
-Day.Later -> Depth -> Le(Day.Earlier -> Depth -> Sum(2)) = True()
+    = Day.Earlier -> Plan -> append(Day.Slot -> Planned(Day.Task)) -> joined(Day.Later -> Plan)
+Day.Earlier -> Depth -> le(Day.Later -> Depth -> sum(2)) = True()
+Day.Later -> Depth -> le(Day.Earlier -> Depth -> sum(2)) = True()
 Free() -> Depth = 0
 Free() -> Plan = List()

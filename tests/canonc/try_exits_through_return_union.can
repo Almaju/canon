@@ -14,7 +14,7 @@ Value = Int
 
 Parsed => Answer {
     Parsed -> (
-        * Failure { Failure -> Length }
+        * Failure { Failure -> length }
         * Total { Total }
     )
 }
@@ -23,11 +23,11 @@ Unit => Answer {
     Value(4)
         -> Parsed
         -> Answer
-        -> Sum(Value(12) -> Parsed -> Answer -> Product(100))
+        -> sum(Value(12) -> Parsed -> Answer -> product(100))
 }
 
 Value => Checked {
-    Value -> Gt(9) -> (
+    Value -> gt(9) -> (
         * False { Value -> Small -> Checked }
         * True { Failure("too big") -> Checked }
     )
@@ -36,7 +36,7 @@ Value => Checked {
 Value => Parsed {
     Value
         -> Checked?
-        -> Product(2)
+        -> product(2)
         -> Total
         -> Parsed
 }

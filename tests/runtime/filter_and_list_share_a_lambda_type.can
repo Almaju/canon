@@ -1,13 +1,13 @@
 Stdout => Run {
     List("a" * "bb" * "c")
-        -> Filter((String) => Bool { String -> Length -> Eq(1) })
-        -> Length
+        -> filter((String) => Bool { String -> length -> eq(1) })
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List("a" * "bb" * "c")
         -> List((String) => Bool { False() })
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

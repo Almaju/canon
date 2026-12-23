@@ -5,17 +5,17 @@ Bbb = Int
 Diff = Int
 
 Aaa * Bbb => Diff {
-    Aaa -> Difference(Bbb)
+    Aaa -> difference(Bbb)
 }
 
 Stdout => Run {
     Aaa(10)
         -> Diff(Bbb(3))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Bbb(3)
         -> Diff(Aaa(10))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

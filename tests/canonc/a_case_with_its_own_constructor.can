@@ -15,7 +15,7 @@ Shown = String
 Words = List<String>
 
 String => Result<Line, Fault> {
-    String -> Length -> Eq(0) -> (
+    String -> length -> eq(0) -> (
         * False { String -> Ok }
         * True { Fault("empty") -> Err }
     )
@@ -44,7 +44,7 @@ Reply => Shown {
 }
 
 Marks => Result<Words, Fault> {
-    Marks -> Length -> Eq(0) -> (
+    Marks -> length -> eq(0) -> (
         * False { List("some") -> Words -> Ok }
         * True { Fault("none") -> Err }
     )
@@ -55,16 +55,16 @@ Stdout => Run {
         -> Marks
         -> Reply?
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Bulk("s")
         -> Reply
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Line("")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Line("ab")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

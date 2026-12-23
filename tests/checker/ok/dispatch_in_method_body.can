@@ -16,6 +16,6 @@ Mode => Described {
 Stdout => Run {
     Closed()
         -> Described
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -31,7 +31,7 @@ Items => Catalog {
 }
 
 Gathered * Index * Items * Roster * Numbering => Cataloged {
-    Items -> At(Gathered) -> (
+    Items -> at(Gathered) -> (
         * None { Roster -> Catalog(Numbering) -> Cataloged }
         * Some<Item> {
             Item -> (
@@ -39,11 +39,11 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                     Items
                         -> Cataloged(
                             Gathered
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Gathered
-                            * Arrow.Parameters -> Length -> Eq(0) -> (
+                            * Arrow.Parameters -> length -> eq(0) -> (
                                 * False => Index { Index }
-                                * True => Index { Index -> Sum(1) }
+                                * True => Index { Index -> sum(1) }
                             )
                             * Arrow.Type.Named -> Stem -> (
                                 * "Option" => Roster {
@@ -59,7 +59,7 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                                 * String => Roster { Roster }
                             ) -> Roster -> Filed(Gathered * Arrow.Type.Named -> Stem -> Key) -> Roster
                             * Numbering
-                                -> Append(Index)
+                                -> append(Index)
                                 -> Numbering
                         )
                 }
@@ -67,12 +67,12 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                     Items
                         -> Cataloged(
                             Gathered
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Gathered
                             * Index
                             * Roster
                             * Numbering
-                                -> Append(Index)
+                                -> append(Index)
                                 -> Numbering
                         )
                 }
@@ -80,12 +80,12 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                     Items
                         -> Cataloged(
                             Gathered
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Gathered
                             * Index
                             * Roster
                             * Numbering
-                                -> Append(Index)
+                                -> append(Index)
                                 -> Numbering
                         )
                 }
@@ -93,7 +93,7 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                     Items
                         -> Cataloged(
                             Gathered
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Gathered
                             * Index
                             * Typedef.Shape -> (
@@ -111,7 +111,7 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
                                 }
                             )
                             * Numbering
-                                -> Append(Index)
+                                -> append(Index)
                                 -> Numbering
                         )
                 }
@@ -121,13 +121,13 @@ Gathered * Index * Items * Roster * Numbering => Cataloged {
 }
 
 Gathered * Rank * Roster * Variants => Enrolled {
-    Variants -> At(Rank) -> (
+    Variants -> at(Rank) -> (
         * None { Roster }
         * Some<Type> {
             Roster
                 -> Filed(Gathered * Type.Named -> Stem -> Key)
                 -> Roster
-                -> Enrolled(Gathered * Rank -> Sum(1) -> Rank * Variants)
+                -> Enrolled(Gathered * Rank -> sum(1) -> Rank * Variants)
         }
     )
 }
@@ -179,7 +179,7 @@ Gathered * Key * Roster => Filed {
                             Folio.Left
                             * Folio.Right
                             * Folio.Seats
-                                -> Append(Gathered)
+                                -> append(Gathered)
                                 -> Seats
                         )
                         -> Roster
@@ -190,7 +190,7 @@ Gathered * Key * Roster => Filed {
 }
 
 Type => Key {
-    Type.Named -> Actuals -> First -> (
+    Type.Named -> Actuals -> first -> (
         * None { "" }
         * Some<Named> { Named -> Stem }
     )

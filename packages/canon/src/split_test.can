@@ -3,19 +3,19 @@ Block = String
 LongSplitKeepsOrder = TestResult
 
 Int => Block {
-    Int -> Eq(0) -> (
-        * False { Int -> Difference(1) -> Block -> Joined(Int -> Difference(1) -> Block) }
+    Int -> eq(0) -> (
+        * False { Int -> difference(1) -> Block -> joined(Int -> difference(1) -> Block) }
         * True { "alpha\nbeta, gamma\n\ndelta\n" }
     )
 }
 
 Unit => LongSplitKeepsOrder {
-    Block(9) -> Lines -> At(2046) -> (
+    Block(9) -> Lines -> at(2046) -> (
         * None { Err("line 2046 is missing") }
-        * Some<String> { String -> Eq("beta, gamma") -> TestResult }
+        * Some<String> { String -> eq("beta, gamma") -> TestResult }
     )
 }
 
 Block(9)
     -> Lines
-    -> Length = 2049
+    -> length = 2049

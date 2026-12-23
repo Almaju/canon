@@ -2,25 +2,25 @@ Listed = String
 
 Stdout => Option<Listed> {
     List("aa" * "bb")
-        -> At(2)?
-        -> Print(Stdout)
+        -> at(2)?
+        -> print(Stdout)
     List("aa" * "bb")
-        -> First?
-        -> Print(Stdout)
+        -> first?
+        -> print(Stdout)
     List("aa" * "bb")
-        -> At(1)?
-        -> Length
-        -> Print(Stdout)
+        -> at(1)?
+        -> length
+        -> print(Stdout)
     List(11 * 22)
-        -> At(2)?
-        -> Print(Stdout)
+        -> at(2)?
+        -> print(Stdout)
     Some("done")
 }
 
 Stdout => Run {
     Stdout -> Listed -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

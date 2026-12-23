@@ -1,27 +1,27 @@
 Stdout => Run {
     "apple"
-        -> Lt("banana")
-        -> Print(Stdout)
+        -> lt("banana")
+        -> print(Stdout)
     "banana"
-        -> Lt("apple")
-        -> Print(Stdout)
+        -> lt("apple")
+        -> print(Stdout)
     "app"
-        -> Lt("apple")
-        -> Print(Stdout)
+        -> lt("apple")
+        -> print(Stdout)
     "apple"
-        -> Le("apple")
-        -> Print(Stdout)
+        -> le("apple")
+        -> print(Stdout)
     "apple"
-        -> Ge("banana")
-        -> Print(Stdout)
+        -> ge("banana")
+        -> print(Stdout)
     "banana"
-        -> Gt("apple")
-        -> Print(Stdout)
+        -> gt("apple")
+        -> print(Stdout)
     "apple"
-        -> Ne("banana")
-        -> Print(Stdout)
+        -> ne("banana")
+        -> print(Stdout)
     "apple"
-        -> Ne("apple")
-        -> Print(Stdout)
+        -> ne("apple")
+        -> print(Stdout)
     Ok()
 }

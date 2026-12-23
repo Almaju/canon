@@ -1,6 +1,6 @@
 Width = Int
 
 Stdout => Run {
-    Width(3)? -> Print(Stdout)
+    Width(3)? -> print(Stdout)
     Ok()
 }

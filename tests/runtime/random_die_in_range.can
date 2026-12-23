@@ -1,11 +1,11 @@
 Random * Stdout => Run {
     Random
         -> GetRandomU64
-        -> Remainder(6)
-        -> Sum(6)
-        -> Remainder(6)
-        -> Sum(1)
-        -> Ge(1)
-        -> Print(Stdout)
+        -> remainder(6)
+        -> sum(6)
+        -> remainder(6)
+        -> sum(1)
+        -> ge(1)
+        -> print(Stdout)
     Ok()
 }

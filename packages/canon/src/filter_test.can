@@ -8,12 +8,12 @@ Unit => FilterReadsTheValuesAroundIt {
 
 Limit => FilterReadsTheValuesAroundIt {
     List(1 * 5 * 3 * 8)
-        -> Filter((Int) => Bool { Int -> Lt(Limit) })
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Eq("1 3 ")
+        -> filter((Int) => Bool { Int -> lt(Limit) })
+        -> folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> eq("1 3 ")
         -> TestResult
 }
 
 List(1 * 5 * 3 * 8)
-    -> Filter((Int) => Bool { Int -> Gt(2) })
-    -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "5 3 8 "
+    -> filter((Int) => Bool { Int -> gt(2) })
+    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "5 3 8 "

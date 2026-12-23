@@ -9,6 +9,6 @@ Nick * Label => Badge {
 Stdout => Run {
     Nick("ada")
         -> Badge(Label("by"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

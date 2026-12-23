@@ -1,49 +1,41 @@
-Add<T> = T
-
-Contains = Bool
-
 Item<T> = T
 
 Items<T> = List<Item<T>>
-
-Length = Int
 
 Present<T> = Item<T> * Remaining<T>
 
 Remaining<T> = Set<T>
 
-Remove<T> = T
-
 Set<T> = Absent + Present<T>
 
-<T>(Set<T> * T) => Contains
+add<T: ord> = Set<T> * T => Set<T>
+
+contains<T> = Set<T> * T => Bool
 
 <T>(Set<T>) => Items<T>
 
-<T>(Set<T>) => Length
+length<T> = Set<T> => Int
 
-<T>(Remove<T> * Set<T>) => Set<T>
+remove<T> = Set<T> * T => Set<T>
 
 <T>(Unit) => Set<T>
 
-<T: ord>(Add<T> * Set<T>) => Set<T>
-
 Absent() -> Items = List()
-Present -> Items = List(Present.Item) -> Joined(Present.Remaining -> Items)
-Set -> Add(Add) -> Items
-    = Set -> Contains(Add) -> (
+Present -> Items = List(Present.Item) -> joined(Present.Remaining -> Items)
+Set -> Items -> Ascending = True()
+Set -> Items -> Distinct = True()
+Set -> add(T) -> Items
+    = Set -> contains(T) -> (
         * False => Items {
             Set
                 -> Items
-                -> Filter((Item) => Bool { Item -> Lt(Add) })
-                -> Append(Add)
-                -> Joined(Set -> Items -> Filter((Item) => Bool { Item -> Gt(Add) }))
+                -> filter((Item) => Bool { Item -> lt(T) })
+                -> append(T)
+                -> joined(Set -> Items -> filter((Item) => Bool { Item -> gt(T) }))
         }
         * True => Items { Set -> Items }
     )
-Set -> Contains(T) = Set -> Items -> Contains(T)
-Set -> Items -> Ascending = True()
-Set -> Items -> Distinct = True()
-Set -> Length = Set -> Items -> Length
-Set -> Remove(Remove) -> Items = Set -> Items -> Filter((Item) => Bool { Item -> Ne(Remove) })
+Set -> contains(T) = Set -> Items -> contains(T)
+Set -> length = Set -> Items -> length
+Set -> remove(T) -> Items = Set -> Items -> filter((Item) => Bool { Item -> ne(T) })
 Set() -> Items = List()

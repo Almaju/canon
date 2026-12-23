@@ -1,4 +1,4 @@
 Stdout => Run {
-    Json("{\"a\":1}")? -> Print(Stdout)
+    Json("{\"a\":1}")? -> print(Stdout)
     Ok()
 }

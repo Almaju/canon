@@ -7,7 +7,7 @@ Person = Age * Name
 Stdout => Run {
     List(Name("bob") -> Person(Age(50)) * Name("ada") -> Person(Age(36)))
         -> sort
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

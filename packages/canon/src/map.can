@@ -1,12 +1,8 @@
-Contains = Bool
-
 Entries<K, V> = List<Entry<K, V>>
 
 Entry<K, V> = Key<K> * Value<V>
 
 Height = Int
-
-Insert<K, V> = Key<K> * Value<V>
 
 Key<K> = K
 
@@ -14,13 +10,9 @@ Keys<K> = List<Key<K>>
 
 Left<K, V> = Map<K, V>
 
-Length = Int
-
 Map<K, V> = Empty + Node<K, V>
 
 Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
-
-Remove<K> = K
 
 Right<K, V> = Map<K, V>
 
@@ -28,21 +20,21 @@ Value<V> = V
 
 Values<V> = List<Value<V>>
 
-<K: ord, V>(Map<K, V> * Key<K>) => Contains
+contains<K: ord, V> = Map<K, V> * Key<K> => Bool
 
 <K, V>(Map<K, V>) => Entries<K, V>
 
 <K, V>(Map<K, V>) => Height
 
+insert<K: ord, V> = Key<K> * Map<K, V> * Value<V> => Map<K, V>
+
 <K, V>(Map<K, V>) => Keys<K>
 
-<K, V>(Map<K, V>) => Length
+length<K, V> = Map<K, V> => Int
 
 <K, V>(Unit) => Map<K, V>
 
-<K: ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V>
-
-<K: ord, V>(Map<K, V> * Remove<K>) => Map<K, V>
+remove<K: ord, V> = K * Map<K, V> => Map<K, V>
 
 <K: ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
 
@@ -50,29 +42,28 @@ Values<V> = List<Value<V>>
 
 Empty() -> Entries = List()
 Empty() -> Height = 0
-Map -> Contains(Key) = Map -> Keys -> Contains(Key)
-Map -> Insert(Insert) -> Entries
-    = Map
-        -> Entries
-        -> Filter((Entry) => Bool { Entry.Key -> Lt(Insert.Key) })
-        -> Append(Insert.Key -> Entry(Insert.Value))
-        -> Joined(Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Gt(Insert.Key) }))
 Map -> Keys -> Ascending = True()
 Map -> Keys -> Distinct = True()
 Map -> Keys = Map -> Entries -> List((Entry) => Key { Entry.Key })
-Map -> Length = Map -> Entries -> Length
-Map -> Remove(Remove) -> Entries
-    = Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Ne(Remove) })
 Map -> Value(Key)
     = Map
         -> Entries
-        -> Filter((Entry) => Bool { Entry.Key -> Eq(Key) })
+        -> filter((Entry) => Bool { Entry.Key -> eq(Key) })
         -> List((Entry) => Value { Entry.Value })
-        -> At(1)
+        -> at(1)
 Map -> Values = Map -> Entries -> List((Entry) => Value { Entry.Value })
+Map -> contains(Key) = Map -> Keys -> contains(Key)
+Map -> insert(Key * Value) -> Entries
+    = Map
+        -> Entries
+        -> filter((Entry) => Bool { Entry.Key -> lt(Key) })
+        -> append(Key -> Entry(Value))
+        -> joined(Map -> Entries -> filter((Entry) => Bool { Entry.Key -> gt(Key) }))
+Map -> length = Map -> Entries -> length
+Map -> remove(K) -> Entries = Map -> Entries -> filter((Entry) => Bool { Entry.Key -> ne(K) })
 Map() -> Entries = List()
 Node -> Entries
-    = Node.Left -> Entries -> Append(Node.Key -> Entry(Node.Value)) -> Joined(Node.Right -> Entries)
-Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height) -> Sum(1)
-Node.Left -> Height -> Le(Node.Right -> Height -> Sum(1)) = True()
-Node.Right -> Height -> Le(Node.Left -> Height -> Sum(1)) = True()
+    = Node.Left -> Entries -> append(Node.Key -> Entry(Node.Value)) -> joined(Node.Right -> Entries)
+Node -> Height = Node.Left -> Height -> maximum(Node.Right -> Height) -> sum(1)
+Node.Left -> Height -> le(Node.Right -> Height -> sum(1)) = True()
+Node.Right -> Height -> le(Node.Left -> Height -> sum(1)) = True()

@@ -19,12 +19,12 @@ Json => Shown {
 Stdout => Run {
     {"id":1}
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Doc()
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     <b>hi</b>
         -> Framed
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -14,8 +14,8 @@ Stdout => Run {
     {"verdicts":[1,2]}
         -> Trial
         -> Votes?
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -5,7 +5,7 @@ Report = String
 Seconds = Int
 
 Int => Result<Report, Failure> {
-    Int -> Gt(5) -> (
+    Int -> gt(5) -> (
         * False { Report(`waited {Int}s`) -> Ok }
         * True { Int -> Seconds -> Err }
     )
@@ -29,12 +29,12 @@ Shown = String
 
 Stdout => Run {
     Shown(2) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Shown> => Unit { Shown -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Shown> => Unit { Shown -> print(Stdout) }
     )
     Shown(9) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Shown> => Unit { Shown -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Shown> => Unit { Shown -> print(Stdout) }
     )
     Ok()
 }

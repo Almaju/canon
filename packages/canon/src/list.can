@@ -4,4 +4,4 @@ Each<T, U> = (T) => U
 
 List() -> List(Each) = List()
 List(T) -> List(Each) = List(T -> Each)
-List.1 -> Joined(List.2) -> List(Each) = List.1 -> List(Each) -> Joined(List.2 -> List(Each))
+List.1 -> joined(List.2) -> List(Each) = List.1 -> List(Each) -> joined(List.2 -> List(Each))

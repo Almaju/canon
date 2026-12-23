@@ -1,8 +1,8 @@
 double = (Int) => Int {
-    Int -> Product(2)
+    Int -> product(2)
 }
 
 Stdout => Run {
-    2.double() -> String -> Print(Stdout)
+    2.double() -> String -> print(Stdout)
     Ok()
 }

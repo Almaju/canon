@@ -6,11 +6,11 @@ Sought = String
 
 Stdout * String => DecodedShown {
     String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
+        * Err<MalformedJson> { MalformedJson -> print(Stdout) }
         * Ok<Json> {
             Json -> Decoded -> (
-                * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
-                * Ok<Decoded> { Decoded -> Print(Stdout) }
+                * Err<MalformedJson> { MalformedJson -> print(Stdout) }
+                * Ok<Decoded> { Decoded -> print(Stdout) }
             )
         }
     )
@@ -18,11 +18,11 @@ Stdout * String => DecodedShown {
 
 Sought * Stdout * String => FieldShown {
     String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
+        * Err<MalformedJson> { MalformedJson -> print(Stdout) }
         * Ok<Json> {
             Json -> Field(Sought) -> (
-                * Err<MalformedJson> { MalformedJson -> Print(Stdout) }
-                * Ok<Json> { Json -> Print(Stdout) }
+                * Err<MalformedJson> { MalformedJson -> print(Stdout) }
+                * Ok<Json> { Json -> print(Stdout) }
             )
         }
     )

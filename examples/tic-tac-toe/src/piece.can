@@ -9,7 +9,7 @@ Mark => Piece {
 }
 
 Square * Board => Piece {
-    Board -> At(Square) -> (
+    Board -> at(Square) -> (
         * None { "" }
         * Some<Mark> { Mark -> Piece }
     )

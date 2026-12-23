@@ -12,44 +12,44 @@ Step = Counter * Line
 
 Stdout => Run {
     Counter(1)
-        -> Unfolded(
+        -> unfolded(
             (Counter) => Option<Step> {
-                Counter -> Lt(4) -> (
+                Counter -> lt(4) -> (
                     * False { None() }
-                    * True { Line(`{Counter},`) -> Step(Counter -> Sum(1) -> Counter) -> Some }
+                    * True { Line(`{Counter},`) -> Step(Counter -> sum(1) -> Counter) -> Some }
                 )
             }
         )
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Counter(1)
-        -> Unfolded(
+        -> unfolded(
             (Counter) => Option<Step> {
                 Line(`{Counter}`)
-                    -> Step(Counter -> Sum(1) -> Counter)
+                    -> Step(Counter -> sum(1) -> Counter)
                     -> Some
             }
         )
-        -> Take(5)
+        -> take(5)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Rest("abc")
-        -> Unfolded(
+        -> unfolded(
             (Rest) => Option<Split> {
-                Rest -> Length -> Eq(0) -> (
+                Rest -> length -> eq(0) -> (
                     * False {
                         Rest
-                            -> Substring(From(1) * To(1))
+                            -> substring(From(1) * To(1))
                             -> Head
-                            -> Split(Rest -> Substring(From(2) * Rest -> Length -> To) -> Rest)
+                            -> Split(Rest -> substring(From(2) * Rest -> length -> To) -> Rest)
                             -> Some
                     }
                     * True { None() }
                 )
             }
         )
-        -> Mapped((Head) => Line { Line(`[{Head}]`) })
+        -> mapped((Head) => Line { Line(`[{Head}]`) })
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

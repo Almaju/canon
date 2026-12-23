@@ -10,6 +10,6 @@ Stdout => Run {
     "example.com"
         -> Config(3000)
         -> Serial
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -25,7 +25,7 @@ Bool => Apple {
     Bool -> (
         * True => Apple { False() }
         * False => Bool { True() } 
-    ) -> Not
+    ) -> not
 }
 
 Color = Red + Green + Blue

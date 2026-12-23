@@ -1,18 +1,18 @@
 Stdout => Run {
     List("a" * "b \"quoted\"")
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2 * 3)
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1.5 * 2.0)
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     List(True() * False())
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     List({"x":1} * {"y":[2]})
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

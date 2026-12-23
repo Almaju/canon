@@ -1,9 +1,9 @@
 Foo = String
 
 Stdout => Run {
-    Encoded("x") -> Print(Stdout)
+    Encoded("x") -> print(Stdout)
     Foo("x")
         -> Encoded
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -21,6 +21,6 @@ Ord => Described {
 Stdout => Run {
     Equal()
         -> Described
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

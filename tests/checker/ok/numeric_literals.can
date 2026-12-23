@@ -1,5 +1,5 @@
 Stdout => Run {
-    42 -> Print(Stdout)
-    1.0 -> Print(Stdout)
+    42 -> print(Stdout)
+    1.0 -> print(Stdout)
     Ok()
 }

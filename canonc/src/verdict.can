@@ -43,19 +43,19 @@ Fresh = List<String>
 Heads = Labels
 
 Labels => Adjacent {
-    Labels -> First -> (
+    Labels -> first -> (
         * None { List() -> Pairs }
-        * Some<String> { String -> Former -> Coupled(Labels -> Skip(1) -> Labels) }
+        * Some<String> { String -> Former -> Coupled(Labels -> skip(1) -> Labels) }
     )
 }
 
 Typedef => Camel {
-    Typedef.Type.Named -> String -> ByteAt(1) -> (
+    Typedef.Type.Named -> String -> byteAt(1) -> (
         * None { "" }
         * Some<Byte> {
-            Byte -> Lt(97) -> (
+            Byte -> lt(97) -> (
                 * False {
-                    Byte -> Lt(123) -> (
+                    Byte -> lt(123) -> (
                         * False { "" }
                         * True {
                             `camelCase names are not allowed: types are PascalCase — rename \`{
@@ -81,17 +81,17 @@ Typedef => Canonical {
 
 Items * Moniker => Census {
     Items
-        -> Filter(
+        -> filter(
             (Item) => Bool {
                 Item -> (
-                    * Arrow { Arrow.Type -> Heft -> Eq(Moniker) }
+                    * Arrow { Arrow.Type -> Heft -> eq(Moniker) }
                     * Import { False() }
                     * Signature { False() }
                     * Typedef { False() }
                 )
             }
         )
-        -> Length
+        -> length
 }
 
 Arrow => Claims {
@@ -105,10 +105,10 @@ Arrow => Claims {
 }
 
 Typedef * Typedefs => Clashed {
-    Typedefs -> Namesakes(Typedef.Type.Named -> Stem -> String -> Moniker) -> First -> (
+    Typedefs -> Namesakes(Typedef.Type.Named -> Stem -> String -> Moniker) -> first -> (
         * None { "" }
         * Some<String> {
-            String -> Eq(Typedef -> Canonical) -> (
+            String -> eq(Typedef -> Canonical) -> (
                 * False { `duplicate type definition \`{Typedef.Type.Named -> Stem}\`\n` }
                 * True { "" }
             )
@@ -117,23 +117,23 @@ Typedef * Typedefs => Clashed {
 }
 
 Links * Noticed => Closure {
-    Links -> Fresh(Noticed) -> Length -> Eq(0) -> (
-        * False { Links -> Closure(Noticed -> Joined(Links -> Fresh(Noticed))) }
+    Links -> Fresh(Noticed) -> length -> eq(0) -> (
+        * False { Links -> Closure(Noticed -> joined(Links -> Fresh(Noticed))) }
         * True { Noticed }
     )
 }
 
 Former * Labels => Coupled {
-    Labels -> First -> (
+    Labels -> first -> (
         * None { List() -> Pairs }
         * Some<String> {
-            Former -> Eq("") -> (
+            Former -> eq("") -> (
                 * False {
-                    String -> Eq("") -> (
+                    String -> eq("") -> (
                         * False {
                             List(Former -> Couple(String -> Latter))
                                 -> Pairs
-                                -> Joined(Labels -> Adjacent)
+                                -> joined(Labels -> Adjacent)
                         }
                         * True { Labels -> Adjacent }
                     )
@@ -146,16 +146,16 @@ Former * Labels => Coupled {
 
 Arm => Couples {
     Arm.Body
-        -> Folded(List() -> Pairs * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) })
+        -> folded(List() -> Pairs * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) })
 }
 
 Datum => Couples {
     Datum -> (
         * Array {
             Array
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Datum * Pairs) => Pairs { Pairs -> Joined(Datum -> Couples) }
+                    * (Datum * Pairs) => Pairs { Pairs -> joined(Datum -> Couples) }
                 )
         }
         * Hole { Hole.Expr -> Couples }
@@ -163,9 +163,9 @@ Datum => Couples {
         * Negative { Negative.Expr -> Couples }
         * Object {
             Object
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Member * Pairs) => Pairs { Pairs -> Joined(Member.Datum -> Couples) }
+                    * (Member * Pairs) => Pairs { Pairs -> joined(Member.Datum -> Couples) }
                 )
         }
     )
@@ -173,14 +173,14 @@ Datum => Couples {
 
 Expr => Couples {
     Expr.Steps
-        -> Folded(
+        -> folded(
             Expr
                 -> Heads
                 -> Labels
                 -> Adjacent
                 -> Pairs
-                -> Joined(Expr.Operand -> Couples)
-            * (Pairs * Step) => Pairs { Pairs -> Joined(Step -> Couples) }
+                -> joined(Expr.Operand -> Couples)
+            * (Pairs * Step) => Pairs { Pairs -> joined(Step -> Couples) }
         )
 }
 
@@ -188,49 +188,49 @@ Operand => Couples {
     Operand -> (
         * Array {
             Array
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Datum * Pairs) => Pairs { Pairs -> Joined(Datum -> Couples) }
+                    * (Datum * Pairs) => Pairs { Pairs -> joined(Datum -> Couples) }
                 )
         }
         * Arrow {
             Arrow.Body
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) }
+                    * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) }
                 )
         }
         * Call {
             Call.Arguments
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) }
+                    * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) }
                 )
         }
         * Decimal { List() -> Pairs }
         * Markup {
             Markup
                 -> Pieces
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Pairs * Piece) => Pairs { Pairs -> Joined(Piece -> Couples) }
+                    * (Pairs * Piece) => Pairs { Pairs -> joined(Piece -> Couples) }
                 )
         }
         * Number { List() -> Pairs }
         * Object {
             Object
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Member * Pairs) => Pairs { Pairs -> Joined(Member.Datum -> Couples) }
+                    * (Member * Pairs) => Pairs { Pairs -> joined(Member.Datum -> Couples) }
                 )
         }
         * Quoted { List() -> Pairs }
         * Template {
             Template
                 -> Pieces
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Pairs * Piece) => Pairs { Pairs -> Joined(Piece -> Couples) }
+                    * (Pairs * Piece) => Pairs { Pairs -> joined(Piece -> Couples) }
                 )
         }
         * Word { List() -> Pairs }
@@ -248,25 +248,25 @@ Step => Couples {
     Step -> (
         * Call {
             Call.Arguments
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) }
+                    * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) }
                 )
         }
         * Field { List() -> Pairs }
         * Match {
             Match
                 -> Arms
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Arm * Pairs) => Pairs { Pairs -> Joined(Arm -> Couples) }
+                    * (Arm * Pairs) => Pairs { Pairs -> joined(Arm -> Couples) }
                 )
         }
         * Method {
             Method.Arguments
-                -> Folded(
+                -> folded(
                     List() -> Pairs
-                    * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) }
+                    * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) }
                 )
         }
         * Try { List() -> Pairs }
@@ -275,17 +275,17 @@ Step => Couples {
 
 Patterns => Cries {
     Patterns
-        -> Folded(
+        -> folded(
             List() -> Spellings
             * (Pattern * Spellings) => Spellings {
                 Pattern -> (
                     * Number {
                         Spellings
-                            -> Append(Spelling(`duplicate literal arm \`{Number}\` in dispatch`))
+                            -> append(Spelling(`duplicate literal arm \`{Number}\` in dispatch`))
                     }
                     * Quoted {
                         Spellings
-                            -> Append(Spelling(`duplicate literal arm \`"{Quoted}"\` in dispatch`))
+                            -> append(Spelling(`duplicate literal arm \`"{Quoted}"\` in dispatch`))
                     }
                     * Variant { Spellings }
                 )
@@ -294,21 +294,21 @@ Patterns => Cries {
 }
 
 Labels * Latter => Culled {
-    Labels -> Filter((String) => Bool { String -> Eq(Latter) })
+    Labels -> filter((String) => Bool { String -> eq(Latter) })
 }
 
 Noticed * Owners => Dead {
-    Owners -> First -> (
+    Owners -> first -> (
         * None { "" }
         * Some<Spelling> {
-            Noticed -> Spotted(Spelling) -> Length -> Eq(0) -> (
-                * False { Owners -> Skip(1) -> Owners -> Dead(Noticed) }
+            Noticed -> Spotted(Spelling) -> length -> eq(0) -> (
+                * False { Owners -> skip(1) -> Owners -> Dead(Noticed) }
                 * True {
                     `\`{Spelling}\` is never used: dead code is not allowed to accumulate; delete it or wire it into the program\n{
                         Owners
-                            -> Skip(1)
+                            -> skip(1)
                             -> Owners
-                            -> Dead(Noticed -> Append(Spelling -> String))
+                            -> Dead(Noticed -> append(Spelling -> String))
                     }`
                 }
             )
@@ -318,56 +318,56 @@ Noticed * Owners => Dead {
 
 Items => Declarations {
     Items
-        -> Folded(
+        -> folded(
             List() -> Typedefs
             * (Item * Typedefs) => Typedefs {
                 Item -> (
                     * Arrow { Typedefs }
                     * Import { Typedefs }
                     * Signature { Typedefs }
-                    * Typedef { Typedefs -> Append(Typedef) }
+                    * Typedef { Typedefs -> append(Typedef) }
                 )
             }
         )
 }
 
 Former * Inputs => Ends {
-    Inputs -> First -> (
+    Inputs -> first -> (
         * None { List() -> Labels }
         * Some<Type> {
             List(`{Former} {Type.Named -> Stem}` * `{Type.Named -> Stem} {Former}`)
                 -> Labels
-                -> Joined(Former -> Ends(Inputs -> Skip(1) -> Inputs))
+                -> joined(Former -> Ends(Inputs -> skip(1) -> Inputs))
         }
     )
 }
 
 Noticed * Spellings => Faults {
-    Spellings -> First -> (
+    Spellings -> first -> (
         * None { "" }
         * Some<Spelling> {
             `{
-                Noticed -> Spotted(Spelling) -> Length -> Eq(0) -> (
+                Noticed -> Spotted(Spelling) -> length -> eq(0) -> (
                     * False => String { `{Spelling}\n` }
                     * True => String { "" }
                 )
-            }{Spellings -> Skip(1) -> Spellings -> Faults(Noticed -> Append(Spelling -> String))}`
+            }{Spellings -> skip(1) -> Spellings -> Faults(Noticed -> append(Spelling -> String))}`
         }
     )
 }
 
 Moniker * Typedefs => Fielded {
     Typedefs
-        -> Filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> Eq(Moniker) })
-        -> Folded(
+        -> filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> eq(Moniker) })
+        -> folded(
             List() -> Labels
             * (Labels * Typedef) => Labels {
                 Typedef.Shape -> (
                     * Factors {
-                        Factors -> Length -> Lt(2) -> (
+                        Factors -> length -> lt(2) -> (
                             * False {
                                 Labels
-                                    -> Joined(
+                                    -> joined(
                                         Factors -> List((Type) => String { `{Type.Named -> Stem}` })
                                     )
                             }
@@ -390,14 +390,14 @@ Items => Findings {
             -> Misplaced(Series("type definition"))
     }{
         Items
-            -> Folded(
+            -> folded(
                 List() -> Labels
                 * (Item * Labels) => Labels {
                     Item -> (
                         * Arrow {
                             Arrow.Type -> Heft -> String -> (
                                 * "=" + "Response" + "Run" { Labels }
-                                * String { Labels -> Append(String) }
+                                * String { Labels -> append(String) }
                             )
                         }
                         * Import { Labels }
@@ -410,27 +410,27 @@ Items => Findings {
             -> Misplaced(Series("function declaration"))
     }{
         Items
-            -> Filter(
+            -> filter(
                 (Item) => Bool {
                     Item -> (
-                        * Arrow { Arrow.Type -> Heft -> Eq("Run") }
+                        * Arrow { Arrow.Type -> Heft -> eq("Run") }
                         * Import { False() }
                         * Signature { False() }
                         * Typedef { False() }
                     )
                 }
             )
-            -> Skip(1)
+            -> skip(1)
             -> List((Item) => String { "Run" })
             -> Labels
             -> Surplus
     }{
         Items
-            -> Folded(
+            -> folded(
                 List() -> Spellings
                 * (Item * Spellings) => Spellings {
                     Item -> (
-                        * Arrow { Spellings -> Joined(Arrow -> Claims) }
+                        * Arrow { Spellings -> joined(Arrow -> Claims) }
                         * Import { Spellings }
                         * Signature { Spellings }
                         * Typedef { Spellings }
@@ -440,7 +440,7 @@ Items => Findings {
             -> Faults(List() -> Noticed)
     }{
         Items
-            -> Folded(
+            -> folded(
                 ""
                 * (Item * String) => String {
                     Item -> (
@@ -452,7 +452,7 @@ Items => Findings {
                 }
             )
     }{
-        Items -> Owners -> Seeds -> Length -> Eq(0) -> (
+        Items -> Owners -> Seeds -> length -> eq(0) -> (
             * False => String {
                 Items
                     -> Owners
@@ -505,27 +505,27 @@ Typedef => Flaws {
 
 Links * Noticed => Fresh {
     Links
-        -> Filter(
+        -> filter(
             (Link) => Bool {
-                Noticed -> Lit(Link.Sources) -> Length -> Eq(0) -> (
+                Noticed -> Lit(Link.Sources) -> length -> eq(0) -> (
                     * False { True() }
                     * True { False() }
                 )
             }
         )
-        -> Folded(
+        -> folded(
             List() -> Spellings
-            * (Link * Spellings) => Spellings { Spellings -> Joined(Link.Mentions) }
+            * (Link * Spellings) => Spellings { Spellings -> joined(Link.Mentions) }
         )
-        -> Filter((Spelling) => Bool { Noticed -> Spotted(Spelling) -> Length -> Eq(0) })
+        -> filter((Spelling) => Bool { Noticed -> Spotted(Spelling) -> length -> eq(0) })
         -> List((Spelling) => String { Spelling -> String })
 }
 
 Expr => Heads {
     Expr.Steps
-        -> Folded(
+        -> folded(
             List(Expr.Operand -> Leader -> String) -> Labels
-            * (Labels * Step) => Labels { Labels -> Append(Step -> Leader -> String) }
+            * (Labels * Step) => Labels { Labels -> append(Step -> Leader -> String) }
         )
 }
 
@@ -556,17 +556,17 @@ Step => Leader {
 
 Items => Links {
     Items
-        -> Folded(
+        -> folded(
             List() -> Links
             * (Item * Links) => Links {
                 Item -> (
                     * Arrow {
                         Links
-                            -> Append(Arrow -> Wires -> Link(List(`{Arrow -> Moniker}`) -> Sources))
+                            -> append(Arrow -> Wires -> Link(List(`{Arrow -> Moniker}`) -> Sources))
                     }
                     * Import { Links }
                     * Signature { Links }
-                    * Typedef { Links -> Joined(Typedef -> Tethers) }
+                    * Typedef { Links -> joined(Typedef -> Tethers) }
                 )
             }
         )
@@ -574,9 +574,9 @@ Items => Links {
 
 Noticed * Sources => Lit {
     Sources
-        -> Filter(
+        -> filter(
             (String) => Bool {
-                Noticed -> Spotted(String -> Spelling) -> Length -> Eq(0) -> (
+                Noticed -> Spotted(String -> Spelling) -> length -> eq(0) -> (
                     * False { True() }
                     * True { False() }
                 )
@@ -587,7 +587,7 @@ Noticed * Sources => Lit {
 Type => Made {
     Type.Named -> Stem -> String -> (
         * "Future" + "Option" + "Result" {
-            Type.Types -> First -> (
+            Type.Types -> first -> (
                 * None { Type -> Linear }
                 * Some<Type> { Type -> Made }
             )
@@ -598,9 +598,9 @@ Type => Made {
 
 Arm => Mentions {
     Arm.Body
-        -> Folded(
+        -> folded(
             Arm.Patterns
-                -> Folded(
+                -> folded(
                     Arm.Returned -> (
                         * None => Mentions { List() -> Mentions }
                         * Some<Type> => Mentions { Type -> Mentions }
@@ -609,11 +609,11 @@ Arm => Mentions {
                         Pattern -> (
                             * Number { Mentions }
                             * Quoted { Mentions }
-                            * Variant { Mentions -> Joined(Variant.Type -> Mentions) }
+                            * Variant { Mentions -> joined(Variant.Type -> Mentions) }
                         )
                     }
                 )
-            * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+            * (Expr * Mentions) => Mentions { Mentions -> joined(Expr -> Mentions) }
         )
 }
 
@@ -621,19 +621,19 @@ Datum => Mentions {
     Datum -> (
         * Array {
             Array
-                -> Folded(
+                -> folded(
                     List() -> Mentions
-                    * (Datum * Mentions) => Mentions { Mentions -> Joined(Datum -> Mentions) }
+                    * (Datum * Mentions) => Mentions { Mentions -> joined(Datum -> Mentions) }
                 )
         }
-        * Hole { List(Spelling("Encoded")) -> Mentions -> Joined(Hole.Expr -> Mentions) }
+        * Hole { List(Spelling("Encoded")) -> Mentions -> joined(Hole.Expr -> Mentions) }
         * Keyword { List() -> Mentions }
         * Negative { Negative.Expr -> Mentions }
         * Object {
             Object
-                -> Folded(
+                -> folded(
                     List() -> Mentions
-                    * (Member * Mentions) => Mentions { Mentions -> Joined(Member.Datum -> Mentions) }
+                    * (Member * Mentions) => Mentions { Mentions -> joined(Member.Datum -> Mentions) }
                 )
         }
     )
@@ -641,9 +641,9 @@ Datum => Mentions {
 
 Expr => Mentions {
     Expr.Steps
-        -> Folded(
+        -> folded(
             Expr.Operand -> Mentions
-            * (Mentions * Step) => Mentions { Mentions -> Joined(Step -> Mentions) }
+            * (Mentions * Step) => Mentions { Mentions -> joined(Step -> Mentions) }
         )
 }
 
@@ -651,43 +651,43 @@ Operand => Mentions {
     Operand -> (
         * Array {
             Array
-                -> Folded(
+                -> folded(
                     List() -> Mentions
-                    * (Datum * Mentions) => Mentions { Mentions -> Joined(Datum -> Mentions) }
+                    * (Datum * Mentions) => Mentions { Mentions -> joined(Datum -> Mentions) }
                 )
         }
         * Arrow { Arrow -> Wires }
         * Call {
             Call.Arguments
-                -> Folded(
+                -> folded(
                     Call.Type -> Mentions
-                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                    * (Expr * Mentions) => Mentions { Mentions -> joined(Expr -> Mentions) }
                 )
         }
         * Decimal { List() -> Mentions }
         * Markup {
             Markup
                 -> Pieces
-                -> Folded(
+                -> folded(
                     List(Spelling("Escaped")) -> Mentions
-                    * (Mentions * Piece) => Mentions { Mentions -> Joined(Piece -> Mentions) }
+                    * (Mentions * Piece) => Mentions { Mentions -> joined(Piece -> Mentions) }
                 )
         }
         * Number { List() -> Mentions }
         * Object {
             Object
-                -> Folded(
+                -> folded(
                     List() -> Mentions
-                    * (Member * Mentions) => Mentions { Mentions -> Joined(Member.Datum -> Mentions) }
+                    * (Member * Mentions) => Mentions { Mentions -> joined(Member.Datum -> Mentions) }
                 )
         }
         * Quoted { List() -> Mentions }
         * Template {
             Template
                 -> Pieces
-                -> Folded(
+                -> folded(
                     List(Spelling("String")) -> Mentions
-                    * (Mentions * Piece) => Mentions { Mentions -> Joined(Piece -> Mentions) }
+                    * (Mentions * Piece) => Mentions { Mentions -> joined(Piece -> Mentions) }
                 )
         }
         * Word { List(Spelling(`{Word}`)) -> Mentions }
@@ -705,10 +705,10 @@ Step => Mentions {
     Step -> (
         * Call {
             Call.Arguments
-                -> Folded(
+                -> folded(
                     Call.Type
                         -> Mentions
-                        -> Joined(
+                        -> joined(
                             Call.Type.Named -> Stem -> String -> (
                                 * "Eprint" + "Print" => Mentions {
                                     List(Spelling("String")) -> Mentions
@@ -717,23 +717,23 @@ Step => Mentions {
                                 * String => Mentions { List() -> Mentions }
                             )
                         )
-                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                    * (Expr * Mentions) => Mentions { Mentions -> joined(Expr -> Mentions) }
                 )
         }
         * Field { List(Spelling(`{Field}`)) -> Mentions }
         * Match {
             Match
                 -> Arms
-                -> Folded(
+                -> folded(
                     List() -> Mentions
-                    * (Arm * Mentions) => Mentions { Mentions -> Joined(Arm -> Mentions) }
+                    * (Arm * Mentions) => Mentions { Mentions -> joined(Arm -> Mentions) }
                 )
         }
         * Method {
             Method.Arguments
-                -> Folded(
+                -> folded(
                     List(Spelling(`{Method.Named}`)) -> Mentions
-                    * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+                    * (Expr * Mentions) => Mentions { Mentions -> joined(Expr -> Mentions) }
                 )
         }
         * Try { List() -> Mentions }
@@ -742,17 +742,17 @@ Step => Mentions {
 
 Type => Mentions {
     Type.Types
-        -> Folded(
+        -> folded(
             List(Spelling(`{Type.Named -> Stem}`)) -> Mentions
-            * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+            * (Mentions * Type) => Mentions { Mentions -> joined(Type -> Mentions) }
         )
 }
 
 Pairs * Series => Misplaced {
-    Pairs -> First -> (
+    Pairs -> first -> (
         * None { "" }
         * Some<Couple> {
-            `{Couple -> Misplaced(Series)}{Pairs -> Skip(1) -> Pairs -> Misplaced(Series)}`
+            `{Couple -> Misplaced(Series)}{Pairs -> skip(1) -> Pairs -> Misplaced(Series)}`
         }
     )
 }
@@ -764,7 +764,7 @@ Couple * Series => Misplaced {
             `{Series}s must be in alphabetical order: \`{Couple.Latter}\` should come before \`{Couple.Former}\`\n`
         }
         * Same {
-            Series -> Eq("union variant") -> (
+            Series -> eq("union variant") -> (
                 * False { "" }
                 * True { `union variant \`{Couple.Latter}\` is listed twice\n` }
             )
@@ -774,7 +774,7 @@ Couple * Series => Misplaced {
 
 Names * Series => Misplaced {
     Names
-        -> Filter((Type) => Bool { Type.Exponent -> Eq(1) })
+        -> filter((Type) => Bool { Type.Exponent -> eq(1) })
         -> List((Type) => String { `{Type.Named -> Stem}` })
         -> Labels
         -> Adjacent
@@ -786,14 +786,14 @@ Couple * Items => Misread {
         -> Declarations
         -> Fielded(Couple.Former -> String -> Moniker)
         -> Culled(Couple.Latter)
-        -> Length
-        -> Eq(0) -> (
+        -> length
+        -> eq(0) -> (
         * False {
             Items
                 -> Openings
                 -> Culled(Latter(`{Couple.Latter} {Couple.Former}`))
-                -> Length
-                -> Eq(0) -> (
+                -> length
+                -> eq(0) -> (
                 * False { "" }
                 * True {
                     `\`{Couple.Latter}\` is a field of \`{Couple.Former}\` — read it with \`.{Couple.Latter}\`; \`-> {Couple.Latter}\` is construction, and no \`{Couple.Former} => {Couple.Latter}\` constructor exists\n`
@@ -810,17 +810,17 @@ Opener = String
 
 Items => Misreads {
     Items
-        -> Folded(
+        -> folded(
             List() -> Pairs
             * (Item * Pairs) => Pairs {
                 Item -> (
                     * Arrow {
                         Pairs
-                            -> Joined(
+                            -> joined(
                                 Arrow.Body
-                                    -> Folded(
+                                    -> folded(
                                         List() -> Pairs
-                                        * (Expr * Pairs) => Pairs { Pairs -> Joined(Expr -> Couples) }
+                                        * (Expr * Pairs) => Pairs { Pairs -> joined(Expr -> Couples) }
                                     )
                             )
                     }
@@ -830,7 +830,7 @@ Items => Misreads {
                 )
             }
         )
-        -> Folded("" * (Couple * String) => String { `{String}{Couple -> Misread(Items)}` })
+        -> folded("" * (Couple * String) => String { `{String}{Couple -> Misread(Items)}` })
 }
 
 Arrow => Moniker {
@@ -876,26 +876,26 @@ Tethers = Links
 
 Moniker * Typedefs => Namesakes {
     Typedefs
-        -> Filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> Eq(Moniker) })
+        -> filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> eq(Moniker) })
         -> List((Typedef) => String { Typedef -> Canonical })
 }
 
 Arrow => Opener {
-    Arrow.Inputs -> First -> (
+    Arrow.Inputs -> first -> (
         * None { "a zero-argument constructor" }
         * Some<Type> {
-            Arrow.Inputs -> Length -> (
+            Arrow.Inputs -> length -> (
                 * 1 {
-                    Type -> Linear -> Eq("Unit") -> (
+                    Type -> Linear -> eq("Unit") -> (
                         * False { Type -> Opener }
                         * True { "a zero-argument constructor" }
                     )
                 }
                 * 2 {
-                    Arrow.Type -> Made -> Selves(Arrow.Inputs) -> Length -> Eq(1) -> (
+                    Arrow.Type -> Made -> Selves(Arrow.Inputs) -> length -> eq(1) -> (
                         * False { Type -> Opener }
                         * True {
-                            Arrow.Type -> Made -> Others(Arrow.Inputs) -> First -> (
+                            Arrow.Type -> Made -> Others(Arrow.Inputs) -> first -> (
                                 * None { Type -> Opener }
                                 * Some<Type> {
                                     `a constructor whose first input is \`{Type.Named -> Stem}\``
@@ -911,7 +911,7 @@ Arrow => Opener {
 }
 
 Type => Opener {
-    Type.Exponent -> Eq(1) -> (
+    Type.Exponent -> eq(1) -> (
         * False { `a constructor whose first input is \`{Type.Named -> Stem}\`` }
         * True { `a constructor whose first input is \`{Type -> Linear}\`` }
     )
@@ -919,11 +919,11 @@ Type => Opener {
 
 Items => Openings {
     Items
-        -> Folded(
+        -> folded(
             List() -> Labels
             * (Item * Labels) => Labels {
                 Item -> (
-                    * Arrow { Labels -> Joined(Arrow.Type -> Heft -> Former -> Ends(Arrow.Inputs)) }
+                    * Arrow { Labels -> joined(Arrow.Type -> Heft -> Former -> Ends(Arrow.Inputs)) }
                     * Import { Labels }
                     * Signature { Labels }
                     * Typedef { Labels }
@@ -934,9 +934,9 @@ Items => Openings {
 
 Inputs * Made => Others {
     Inputs
-        -> Filter(
+        -> filter(
             (Type) => Bool {
-                Type -> Linear -> Eq(Made) -> (
+                Type -> Linear -> eq(Made) -> (
                     * False { True() }
                     * True { False() }
                 )
@@ -946,28 +946,28 @@ Inputs * Made => Others {
 
 Items => Owners {
     Items
-        -> Folded(
+        -> folded(
             List() -> Owners
             * (Item * Owners) => Owners {
                 Item -> (
-                    * Arrow { Owners -> Append(Arrow -> Moniker -> Spelling) }
+                    * Arrow { Owners -> append(Arrow -> Moniker -> Spelling) }
                     * Import { Owners }
                     * Signature { Owners }
-                    * Typedef { Owners -> Append(Spelling(`{Typedef.Type.Named -> Stem}`)) }
+                    * Typedef { Owners -> append(Spelling(`{Typedef.Type.Named -> Stem}`)) }
                 )
             }
         )
 }
 
 Items => Realms {
-    Items -> Census(Moniker("Run")) -> Eq(0) -> (
+    Items -> Census(Moniker("Run")) -> eq(0) -> (
         * False {
-            Items -> Census(Moniker("Response")) -> Eq(0) -> (
+            Items -> Census(Moniker("Response")) -> eq(0) -> (
                 * False {
                     "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also `Response` returning `Response` (HTTP entry). A component exports exactly one world. Remove one.\n"
                 }
                 * True {
-                    Items -> Census(Moniker("Init")) -> Eq(0) -> (
+                    Items -> Census(Moniker("Init")) -> eq(0) -> (
                         * False {
                             "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
                         }
@@ -977,14 +977,14 @@ Items => Realms {
             )
         }
         * True {
-            Items -> Census(Moniker("Response")) -> Eq(0) -> (
+            Items -> Census(Moniker("Response")) -> eq(0) -> (
                 * False {
-                    Items -> Census(Moniker("Init")) -> Eq(0) -> (
+                    Items -> Census(Moniker("Init")) -> eq(0) -> (
                         * False {
                             "mixed worlds: this module defines `Response` returning `Response` (HTTP entry) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
                         }
                         * True {
-                            Items -> Census(Moniker("Response")) -> Lt(2) -> (
+                            Items -> Census(Moniker("Response")) -> lt(2) -> (
                                 * False {
                                     "ambiguous HTTP entry: `Response` and `Response` both return `Response`. Exactly one free function may be the entry. Refactor helpers to return a non-world type.\n"
                                 }
@@ -996,21 +996,21 @@ Items => Realms {
                 * True {
                     Items
                         -> Census(Moniker("Init"))
-                        -> Sum(Items -> Census(Moniker("=")))
-                        -> Sum(
+                        -> sum(Items -> Census(Moniker("=")))
+                        -> sum(
                             Items
                                 -> Declarations
-                                -> Filter(
-                                    (Typedef) => Bool { Typedef -> Canonical -> Eq("TestResult") }
+                                -> filter(
+                                    (Typedef) => Bool { Typedef -> Canonical -> eq("TestResult") }
                                 )
-                                -> Length
+                                -> length
                         )
-                        -> Eq(0) -> (
+                        -> eq(0) -> (
                         * False { "" }
                         * True {
                             `no entry point defined: expected a CLI entry (\`Stdout => Run\`), an HTTP handler (\`Request => Response\`), or a web-app triple (a \`Model => Html\` view with its \`Unit => Init\` and \`Model * Msg => Model\` constructors).\n{
                                 Items
-                                    -> Folded(
+                                    -> folded(
                                         ""
                                         * (Item * String) => String {
                                             Item -> (
@@ -1020,7 +1020,7 @@ Items => Realms {
                                                             -> Names
                                                             -> Linear(Separator(" * "))
                                                     } => {Arrow.Type -> Heft}`
-                                                        -> Eq("Args => Exit") -> (
+                                                        -> eq("Args => Exit") -> (
                                                         * False { String }
                                                         * True {
                                                             `{String}\`Args => Exit\` is no longer an entry: write \`Environment => Run\` and read the argument vector with \`Environment -> Args\`. An exact exit code is \`Exit -> Exited(n)\`; a failure is the \`Err\` the body returns.\n`
@@ -1044,12 +1044,12 @@ Items => Realms {
 
 Typedefs => Redefined {
     Typedefs
-        -> Folded("" * (String * Typedef) => String { `{String}{Typedef -> Clashed(Typedefs)}` })
+        -> folded("" * (String * Typedef) => String { `{String}{Typedef -> Clashed(Typedefs)}` })
 }
 
 Owners => Seeds {
     Owners
-        -> Filter(
+        -> filter(
             (Spelling) => Bool {
                 Spelling -> String -> (
                     * "Response" + "main" { True() }
@@ -1061,19 +1061,19 @@ Owners => Seeds {
 }
 
 Inputs * Made => Selves {
-    Inputs -> Filter((Type) => Bool { Type -> Linear -> Eq(Made) })
+    Inputs -> filter((Type) => Bool { Type -> Linear -> eq(Made) })
 }
 
 Arms => Shouted {
     Arms
-        -> Folded(
+        -> folded(
             List() -> Spellings
-            * (Arm * Spellings) => Spellings { Spellings -> Joined(Arm.Patterns -> Cries) }
+            * (Arm * Spellings) => Spellings { Spellings -> joined(Arm.Patterns -> Cries) }
         )
 }
 
 Noticed * Spelling => Spotted {
-    Noticed -> Filter((String) => Bool { String -> Eq(Spelling) })
+    Noticed -> filter((String) => Bool { String -> eq(Spelling) })
 }
 
 Arm => Strays {
@@ -1081,25 +1081,25 @@ Arm => Strays {
 }
 
 Body => Strays {
-    Body -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+    Body -> folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
 }
 
 Datum => Strays {
     Datum -> (
-        * Array { Array -> Folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
+        * Array { Array -> folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
         * Hole { Hole.Expr -> Strays }
         * Keyword { "" }
         * Negative { Negative.Expr -> Strays }
         * Object {
             Object
-                -> Folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
+                -> folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
         }
     )
 }
 
 Expr => Strays {
     `{Expr.Operand -> Strays}{
-        Expr.Steps -> Folded("" * (Step * String) => String { `{String}{Step -> Strays}` })
+        Expr.Steps -> folded("" * (Step * String) => String { `{String}{Step -> Strays}` })
     }`
 }
 
@@ -1107,17 +1107,17 @@ Typedefs = List<Typedef>
 
 Operand => Strays {
     Operand -> (
-        * Array { Array -> Folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
+        * Array { Array -> folded("" * (Datum * String) => String { `{String}{Datum -> Strays}` }) }
         * Arrow { Arrow.Body -> Strays }
         * Call {
-            Call.Arguments -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+            Call.Arguments -> folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
         }
         * Decimal { "" }
         * Markup { Markup -> Pieces -> Strays }
         * Number { "" }
         * Object {
             Object
-                -> Folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
+                -> folded("" * (Member * String) => String { `{String}{Member.Datum -> Strays}` })
         }
         * Quoted { "" }
         * Template { Template -> Pieces -> Strays }
@@ -1131,7 +1131,7 @@ Wires = Mentions
 
 Pieces => Strays {
     Pieces
-        -> Folded(
+        -> folded(
             ""
             * (Piece * String) => String {
                 Piece -> (
@@ -1145,31 +1145,31 @@ Pieces => Strays {
 Step => Strays {
     Step -> (
         * Call {
-            Call.Arguments -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+            Call.Arguments -> folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
         }
         * Field { "" }
         * Match {
             `{Match -> Arms -> Shouted -> Spellings -> Faults(List() -> Noticed)}{
                 Match
                     -> Arms
-                    -> Folded("" * (Arm * String) => String { `{String}{Arm -> Strays}` })
+                    -> folded("" * (Arm * String) => String { `{String}{Arm -> Strays}` })
             }`
         }
         * Method {
             Method.Arguments
-                -> Folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
+                -> folded("" * (Expr * String) => String { `{String}{Expr -> Strays}` })
         }
         * Try { "" }
     )
 }
 
 Labels => Surplus {
-    Labels -> First -> (
+    Labels -> first -> (
         * None { "" }
         * Some<String> {
             `duplicate entry point: only one CLI entry (\`Stdout => Run {{ … }}\`) may be defined\n{
                 Labels
-                    -> Skip(1)
+                    -> skip(1)
                     -> Labels
                     -> Surplus
             }`
@@ -1182,9 +1182,9 @@ Typedef => Tethers {
         * Factors {
             List(
                 Factors
-                    -> Folded(
+                    -> folded(
                         List() -> Mentions
-                        * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                        * (Mentions * Type) => Mentions { Mentions -> joined(Type -> Mentions) }
                     )
                     -> Link(List(`{Typedef.Type.Named -> Stem}`) -> Sources)
             )
@@ -1192,9 +1192,9 @@ Typedef => Tethers {
         * Variants {
             List(
                 Variants
-                    -> Folded(
+                    -> folded(
                         List() -> Mentions
-                        * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                        * (Mentions * Type) => Mentions { Mentions -> joined(Type -> Mentions) }
                     )
                     -> Link(List(`{Typedef.Type.Named -> Stem}`) -> Sources)
                 * List(Spelling(`{Typedef.Type.Named -> Stem}`))
@@ -1212,9 +1212,9 @@ Typedef => Tethers {
 Items => Verdict {
     Items
         -> Declarations
-        -> Filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> Eq("Self") })
-        -> Length
-        -> Eq(0) -> (
+        -> filter((Typedef) => Bool { Typedef.Type.Named -> Stem -> eq("Self") })
+        -> length
+        -> eq(0) -> (
         * False {
             "the name `Self` is reserved for the compiler's constructor normalization — pick another type name"
         }
@@ -1224,12 +1224,12 @@ Items => Verdict {
 
 Arrow => Wires {
     Arrow.Body
-        -> Folded(
+        -> folded(
             Arrow.Inputs
-                -> Folded(
+                -> folded(
                     Arrow.Type -> Mentions
-                    * (Mentions * Type) => Mentions { Mentions -> Joined(Type -> Mentions) }
+                    * (Mentions * Type) => Mentions { Mentions -> joined(Type -> Mentions) }
                 )
-            * (Expr * Mentions) => Mentions { Mentions -> Joined(Expr -> Mentions) }
+            * (Expr * Mentions) => Mentions { Mentions -> joined(Expr -> Mentions) }
         )
 }

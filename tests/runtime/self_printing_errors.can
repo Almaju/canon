@@ -18,11 +18,11 @@ Bool => Result<Lookup, Missing> {
 }
 
 HttpError * Stdout => Printed {
-    `http {HttpError.Code -> String}: {HttpError.Reason}` -> Print(Stdout)
+    `http {HttpError.Code -> String}: {HttpError.Reason}` -> print(Stdout)
 }
 
 Missing * Stdout => Printed {
-    `missing key: {Missing}` -> Print(Stdout)
+    `missing key: {Missing}` -> print(Stdout)
 }
 
 Stdout => Run {
@@ -31,11 +31,11 @@ Stdout => Run {
         -> Printed(Stdout)
     True() -> Lookup -> (
         * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> Print(Stdout) }
+        * Ok<Reason> => Unit { Reason -> print(Stdout) }
     )
     False() -> Lookup -> (
         * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> Print(Stdout) }
+        * Ok<Reason> => Unit { Reason -> print(Stdout) }
     )
     Ok()
 }

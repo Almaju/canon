@@ -2,13 +2,13 @@ Count = Int
 
 Stdout => Run {
     Count(6)
-        -> Product(7)
+        -> product(7)
         -> String
-        -> Print(Stdout)
-    `{Count(3) -> Sum(4)} items` -> Print(Stdout)
+        -> print(Stdout)
+    `{Count(3) -> sum(4)} items` -> print(Stdout)
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(10) })
-        -> Folded("" * (Int * String) => String { `{String}{Int},` })
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(10) })
+        -> folded("" * (Int * String) => String { `{String}{Int},` })
+        -> print(Stdout)
     Ok()
 }

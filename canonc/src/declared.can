@@ -11,22 +11,22 @@ Search = Hunting + Typedef
 Seen = Option<Typedef>
 
 Items * Named * Seating => Beheld {
-    Seating -> First -> (
+    Seating -> first -> (
         * None { None() }
         * Some<Gathered> {
-            Items -> At(Gathered) -> (
+            Items -> at(Gathered) -> (
                 * None { None() }
                 * Some<Item> {
                     Item -> (
-                        * Arrow { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
-                        * Import { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
-                        * Signature { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                        * Arrow { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
+                        * Import { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
+                        * Signature { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
                         * Typedef {
-                            Typedef.Type.Types -> Length -> Eq(0) -> (
+                            Typedef.Type.Types -> length -> eq(0) -> (
                                 * False => Named { Typedef.Type.Named -> Stem }
                                 * True => Named { Typedef.Type.Named }
-                            ) -> Eq(Named -> Stem) -> (
-                                * False { Items -> Beheld(Named * Seating -> Skip(1) -> Seating) }
+                            ) -> eq(Named -> Stem) -> (
+                                * False { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
                                 * True { Typedef -> Some }
                             )
                         }
@@ -66,7 +66,7 @@ Named * Source => Prelude {
 
 Items * Named => Seen {
     Items
-        -> Folded(
+        -> folded(
             Named
                 -> Stem
                 -> Hunting
@@ -79,10 +79,10 @@ Items * Named => Seen {
                             * Import { Search }
                             * Signature { Search }
                             * Typedef {
-                                Typedef.Type.Types -> Length -> Eq(0) -> (
+                                Typedef.Type.Types -> length -> eq(0) -> (
                                     * False => Named { Typedef.Type.Named -> Stem }
                                     * True => Named { Typedef.Type.Named }
-                                ) -> Eq(Hunting) -> (
+                                ) -> eq(Hunting) -> (
                                     * False { Search }
                                     * True { Typedef -> Search }
                                 )

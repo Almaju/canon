@@ -23,11 +23,11 @@ Tagged = Int
 Void = Bool
 
 Cursor * Source => Angle {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Eq(62) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Angle(Source) }
+            Byte -> eq(62) -> (
+                * False { Cursor -> sum(1) -> Cursor -> Angle(Source) }
                 * True { Cursor }
             )
         }
@@ -35,7 +35,7 @@ Cursor * Source => Angle {
 }
 
 Cursor * Source => Following {
-    Source -> ByteAt(Cursor -> Sum(1)) -> (
+    Source -> byteAt(Cursor -> sum(1)) -> (
         * None { 0 }
         * Some<Byte> { Byte -> Following }
     )
@@ -46,7 +46,7 @@ Cursor * Depth * Quote * Source * Tagged => MarkupParsed {
         * Closed {
             List(
                 Source
-                    -> Substring(Cursor -> From * Closed -> Difference(1) -> To)
+                    -> substring(Cursor -> From * Closed -> difference(1) -> To)
                     -> Text
                     -> Piece
             )
@@ -55,7 +55,7 @@ Cursor * Depth * Quote * Source * Tagged => MarkupParsed {
                 -> MarkupParsed
         }
         * Opened {
-            Opened.Cursor -> Sum(1) -> Cursor -> ExprParsed(Source) -> (
+            Opened.Cursor -> sum(1) -> Cursor -> ExprParsed(Source) -> (
                 * ExprAt {
                     ExprAt.Cursor -> Consumed(Source * Wanted("}")) -> (
                         * Failure { Failure -> MarkupParsed }
@@ -72,10 +72,10 @@ Cursor * Depth * Quote * Source * Tagged => MarkupParsed {
                                 * MarkupAt {
                                     List(
                                         Source
-                                            -> Substring(
+                                            -> substring(
                                                 Cursor -> From
                                                 * Opened.Cursor
-                                                    -> Difference(1)
+                                                    -> difference(1)
                                                     -> To
                                             )
                                             -> Text
@@ -84,7 +84,7 @@ Cursor * Depth * Quote * Source * Tagged => MarkupParsed {
                                             -> Hole
                                             -> Piece
                                     )
-                                        -> Joined(MarkupAt.Pieces)
+                                        -> joined(MarkupAt.Pieces)
                                         -> Pieces
                                         -> MarkupAt(MarkupAt.Cursor)
                                         -> MarkupParsed
@@ -102,10 +102,10 @@ Cursor * Depth * Quote * Source * Tagged => MarkupParsed {
 Cursor * Source * Tagged => Nested {
     Tagged -> Void(Source) -> (
         * False {
-            Source -> ByteAt(Cursor -> Difference(1)) -> (
+            Source -> byteAt(Cursor -> difference(1)) -> (
                 * None { 1 }
                 * Some<Byte> {
-                    Byte -> Eq(47) -> (
+                    Byte -> eq(47) -> (
                         * False { 1 }
                         * True { 0 }
                     )
@@ -117,52 +117,52 @@ Cursor * Source * Tagged => Nested {
 }
 
 Cursor * Depth * Quote * Source * Tagged => Scanned {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor -> Closed -> Scanned }
         * Some<Byte> {
             Byte -> (
                 * 123 {
-                    Cursor -> Following(Source) -> Eq(123) -> (
+                    Cursor -> Following(Source) -> eq(123) -> (
                         * False { Cursor -> Opened(Depth * Quote * Tagged) -> Scanned }
                         * True {
                             Cursor
-                                -> Sum(2)
+                                -> sum(2)
                                 -> Cursor
                                 -> Scanned(Depth * Quote * Source * Tagged)
                         }
                     )
                 }
                 * 125 {
-                    Cursor -> Following(Source) -> Eq(125) -> (
+                    Cursor -> Following(Source) -> eq(125) -> (
                         * False {
                             Cursor
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Cursor
                                 -> Scanned(Depth * Quote * Source * Tagged)
                         }
                         * True {
                             Cursor
-                                -> Sum(2)
+                                -> sum(2)
                                 -> Cursor
                                 -> Scanned(Depth * Quote * Source * Tagged)
                         }
                     )
                 }
                 * Int {
-                    Tagged -> Eq(0) -> (
+                    Tagged -> eq(0) -> (
                         * False {
-                            Quote -> Eq(0) -> (
+                            Quote -> eq(0) -> (
                                 * False {
-                                    Int -> Eq(Quote) -> (
+                                    Int -> eq(Quote) -> (
                                         * False {
                                             Cursor
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote * Source * Tagged)
                                         }
                                         * True {
                                             Cursor
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote(0) * Source * Tagged)
                                         }
@@ -172,27 +172,27 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                     Int -> (
                                         * 34 {
                                             Cursor
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote(34) * Source * Tagged)
                                         }
                                         * 39 {
                                             Cursor
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote(39) * Source * Tagged)
                                         }
                                         * 62 {
                                             Depth
-                                                -> Sum(Cursor -> Nested(Source * Tagged))
-                                                -> Eq(0) -> (
+                                                -> sum(Cursor -> Nested(Source * Tagged))
+                                                -> eq(0) -> (
                                                 * False {
                                                     Cursor
-                                                        -> Sum(1)
+                                                        -> sum(1)
                                                         -> Cursor
                                                         -> Scanned(
                                                             Depth
-                                                                -> Sum(
+                                                                -> sum(
                                                                     Cursor
                                                                         -> Nested(Source * Tagged)
                                                                 )
@@ -202,12 +202,12 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                                             * Tagged(0)
                                                         )
                                                 }
-                                                * True { Cursor -> Sum(1) -> Closed -> Scanned }
+                                                * True { Cursor -> sum(1) -> Closed -> Scanned }
                                             )
                                         }
                                         * Int {
                                             Cursor
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote * Source * Tagged)
                                         }
@@ -222,20 +222,20 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                         * 33 {
                                             Cursor
                                                 -> Angle(Source)
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Cursor
                                                 -> Scanned(Depth * Quote * Source * Tagged)
                                         }
                                         * 47 {
-                                            Depth -> Eq(1) -> (
+                                            Depth -> eq(1) -> (
                                                 * False {
                                                     Cursor
                                                         -> Angle(Source)
-                                                        -> Sum(1)
+                                                        -> sum(1)
                                                         -> Cursor
                                                         -> Scanned(
                                                             Depth
-                                                                -> Difference(1)
+                                                                -> difference(1)
                                                                 -> Depth
                                                             * Quote
                                                             * Source
@@ -245,7 +245,7 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                                 * True {
                                                     Cursor
                                                         -> Angle(Source)
-                                                        -> Sum(1)
+                                                        -> sum(1)
                                                         -> Closed
                                                         -> Scanned
                                                 }
@@ -255,13 +255,13 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                             Int -> IsWordByte -> (
                                                 * False {
                                                     Cursor
-                                                        -> Sum(1)
+                                                        -> sum(1)
                                                         -> Cursor
                                                         -> Scanned(Depth * Quote * Source * Tagged)
                                                 }
                                                 * True {
                                                     Cursor
-                                                        -> Sum(1)
+                                                        -> sum(1)
                                                         -> Cursor
                                                         -> Scanned(
                                                             Depth
@@ -276,7 +276,7 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
                                 }
                                 * Int {
                                     Cursor
-                                        -> Sum(1)
+                                        -> sum(1)
                                         -> Cursor
                                         -> Scanned(Depth * Quote * Source * Tagged)
                                 }
@@ -291,15 +291,15 @@ Cursor * Depth * Quote * Source * Tagged => Scanned {
 
 Source * Tagged => Void {
     Source
-        -> Substring(
+        -> substring(
             Tagged
-                -> Sum(1)
+                -> sum(1)
                 -> From
             * Tagged
-                -> Sum(1)
+                -> sum(1)
                 -> Cursor
                 -> Stop(Source)
-                -> Difference(1)
+                -> difference(1)
                 -> To
         ) -> (
         * "area" + "base" + "br" + "col" + "embed" + "hr" + "img" + "input" { True() }

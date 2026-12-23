@@ -16,7 +16,7 @@ Unit => Init {
 
 Model * Msg => Model {
     Msg -> (
-        * "Increment" { Model.Clicks -> Sum(1) -> Clicks -> Model(Model.Name) }
+        * "Increment" { Model.Clicks -> sum(1) -> Clicks -> Model(Model.Name) }
         * "Rename" { Model.Clicks -> Model(Name("Grace")) }
         * String { Model }
     )

@@ -36,4 +36,4 @@ Article => Vowel {
 Article("Abstract") -> Vowel = True()
 Article("Bevy")
     -> Vowel
-    -> Not = True()
+    -> not = True()

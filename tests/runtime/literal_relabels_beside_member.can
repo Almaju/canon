@@ -7,24 +7,24 @@ Name = String
 Shift = Int
 
 Name * Stdout => Ext {
-    "constructed" -> Print(Stdout)
+    "constructed" -> print(Stdout)
     Name.String -> Ext
 }
 
 Shift => Floored {
-    Shift -> Lt(4) -> (
+    Shift -> lt(4) -> (
         * False { Shift.Int -> Floored }
         * True { Floored(0) }
     )
 }
 
 Stdout => Run {
-    Ext("x") -> Print(Stdout)
+    Ext("x") -> print(Stdout)
     Shift(3)
         -> Floored
-        -> Print(Stdout)
+        -> print(Stdout)
     Shift(4)
         -> Floored
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

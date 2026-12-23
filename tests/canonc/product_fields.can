@@ -12,9 +12,9 @@ Unit => Answer {
     Height(3)
         -> Rect(Width(4))
         -> Area
-        -> Sum(0)
+        -> sum(0)
 }
 
 Rect => Area {
-    Rect.Height -> Product(Rect.Width)
+    Rect.Height -> product(Rect.Width)
 }

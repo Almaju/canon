@@ -21,7 +21,7 @@ Value<V> = V
 <K, V>(Store<K, V>) => Size<K, V> {
     Store -> (
         * Absent { 0 }
-        * Entry { Entry.Rest -> Size -> Sum(1) }
+        * Entry { Entry.Rest -> Size -> sum(1) }
     )
 }
 
@@ -35,11 +35,11 @@ Stdout => Run {
         -> Inserted("b" * 2)
         -> Size
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Store<Int, String>()
         -> Inserted(1 * "one")
         -> Size
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

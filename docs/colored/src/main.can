@@ -6,33 +6,33 @@ Chunks = List<String>
 Colored = String
 
 Chunks => Colored {
-    Chunks -> First -> (
+    Chunks -> first -> (
         * None { Colored("") }
         * Some<String> {
             Chunks
-                -> Skip(1)
-                -> Folded(
+                -> skip(1)
+                -> folded(
                     String -> Kept
                     * (Kept * String) => Kept {
                         `{Kept}<pre><code>{
                             String
-                                -> Substring(
+                                -> substring(
                                     From(1)
                                     * String
                                         -> SplitAt(Separator("</code></pre>"))
-                                        -> Difference(1)
+                                        -> difference(1)
                                         -> To
                                 )
                                 -> Plain
                                 -> Highlighted(Syntax("canon"))
                         }{
                             String
-                                -> Substring(
+                                -> substring(
                                     String
                                         -> SplitAt(Separator("</code></pre>"))
                                         -> From
                                     * String
-                                        -> Length
+                                        -> length
                                         -> To
                                 )
                         }`
@@ -50,12 +50,12 @@ Kept = String
 Plain = Glued
 
 Chunks * Separator => Glued {
-    Chunks -> First -> (
+    Chunks -> first -> (
         * None { Glued("") }
         * Some<String> {
             Chunks
-                -> Skip(1)
-                -> Folded(String -> Kept * (Kept * String) => Kept { `{Kept}{Separator}{String}` })
+                -> skip(1)
+                -> folded(String -> Kept * (Kept * String) => Kept { `{Kept}{Separator}{String}` })
                 -> Glued
         }
     )
@@ -71,7 +71,7 @@ Stdout => Run {
         -> Split(Separator("<style>"))
         -> Chunks
         -> Glued(Separator(`{Theme()}{Palette()}<style>`))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

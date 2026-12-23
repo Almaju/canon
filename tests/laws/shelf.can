@@ -29,16 +29,16 @@ Wanted = Bool
 <T: ord>(Shelf<T> * T) => Wanted
 
 Bare() -> Titles = List()
-Book -> Titles = Book.Rest -> Titles -> Append(Book.Title)
-Shelf -> Count = Shelf -> Titles -> Length
+Book -> Titles = Book.Rest -> Titles -> append(Book.Title)
+Shelf -> Count = Shelf -> Titles -> length
 Shelf -> Placed(Placed) -> Titles
     = Shelf
         -> Titles
-        -> Filter((Title) => Bool { Title -> Lt(Placed) })
-        -> Append(Placed)
-        -> Joined(Shelf -> Titles -> Filter((Title) => Bool { Title -> Gt(Placed) }))
-Shelf -> Taken(Taken) -> Titles = Shelf -> Titles -> Filter((Title) => Bool { Title -> Ne(Taken) })
+        -> filter((Title) => Bool { Title -> lt(Placed) })
+        -> append(Placed)
+        -> joined(Shelf -> Titles -> filter((Title) => Bool { Title -> gt(Placed) }))
+Shelf -> Taken(Taken) -> Titles = Shelf -> Titles -> filter((Title) => Bool { Title -> ne(Taken) })
 Shelf -> Titles -> Ascending = True()
 Shelf -> Titles -> Distinct = True()
-Shelf -> Wanted(T) = Shelf -> Titles -> Contains(T)
+Shelf -> Wanted(T) = Shelf -> Titles -> contains(T)
 Shelf() -> Titles = List()

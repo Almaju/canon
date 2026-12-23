@@ -9,7 +9,7 @@ Stdout => Run {
         -> Nums
         -> State(True() -> Flag)
         -> Nums
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

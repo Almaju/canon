@@ -114,20 +114,20 @@ Poured * Step => Affixed {
 
 Expr * Step => Appended {
     Expr.Steps
-        -> Joined(List(Step))
+        -> joined(List(Step))
         -> Steps
         -> Expr(Expr.Operand)
 }
 
 Arguments * Bar => Behind {
-    Arguments -> Filter((Expr) => Bool { Expr -> Linear -> Lt(Bar) -> Not })
+    Arguments -> filter((Expr) => Bool { Expr -> Linear -> lt(Bar) -> not })
 }
 
 Call * Poured => Bent {
     Poured
         -> Scalar
-        -> And(Call.Arguments -> Length -> Eq(0))
-        -> And(Call.Type.Named -> Machine -> Not) -> (
+        -> and(Call.Arguments -> length -> eq(0))
+        -> and(Call.Type.Named -> Machine -> not) -> (
         * False {
             Poured
                 -> Appended(
@@ -140,7 +140,7 @@ Call * Poured => Bent {
                 )
         }
         * True {
-            Call.Type.Types -> Length -> Eq(0) -> And(Poured -> Wraps(Call.Type.Named)) -> (
+            Call.Type.Types -> length -> eq(0) -> and(Poured -> Wraps(Call.Type.Named)) -> (
                 * False {
                     List(Poured.Expr)
                         -> Arguments
@@ -155,24 +155,24 @@ Call * Poured => Bent {
 }
 
 Clear * Cursor * Fence => Fenced {
-    Clear -> ByteAt(Cursor) -> (
+    Clear -> byteAt(Cursor) -> (
         * None { "" }
         * Some<Byte> {
-            `{Byte -> Glyphed(Fence)}{Cursor -> Sum(1) -> Cursor -> Fenced(Clear * Fence)}`
+            `{Byte -> Glyphed(Fence)}{Cursor -> sum(1) -> Cursor -> Fenced(Clear * Fence)}`
         }
     )
 }
 
 Arguments * Bar => Forward {
-    Arguments -> Filter((Expr) => Bool { Expr -> Linear -> Lt(Bar) })
+    Arguments -> filter((Expr) => Bool { Expr -> Linear -> lt(Bar) })
 }
 
 Byte * Fence => Glyphed {
-    Byte -> Eq(Fence) -> Or(Byte -> Eq(92)) -> (
+    Byte -> eq(Fence) -> or(Byte -> eq(92)) -> (
         * False {
-            Fence -> Eq(96) -> And(Byte -> Eq(123) -> Or(Byte -> Eq(125))) -> (
+            Fence -> eq(96) -> and(Byte -> eq(123) -> or(Byte -> eq(125))) -> (
                 * False {
-                    Byte -> Lt(32) -> (
+                    Byte -> lt(32) -> (
                         * False { Byte -> String }
                         * True {
                             Byte -> Int -> (
@@ -180,16 +180,16 @@ Byte * Fence => Glyphed {
                                 * 10 { "\\n" }
                                 * 13 { "\\r" }
                                 * Int {
-                                    `\\u00{Int -> Quotient(16)}{
+                                    `\\u00{Int -> quotient(16)}{
                                         "0123456789ABCDEF"
-                                            -> Substring(
+                                            -> substring(
                                                 Int
-                                                    -> Remainder(16)
-                                                    -> Sum(1)
+                                                    -> remainder(16)
+                                                    -> sum(1)
                                                     -> From
                                                 * Int
-                                                    -> Remainder(16)
-                                                    -> Sum(1)
+                                                    -> remainder(16)
+                                                    -> sum(1)
                                                     -> To
                                             )
                                     }`
@@ -206,18 +206,18 @@ Byte * Fence => Glyphed {
 }
 
 Expr => Joint {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False {
-            Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+            Expr.Steps -> skip(Expr.Steps -> length -> difference(1)) -> first -> (
                 * None { False() }
                 * Some<Step> {
                     Step -> (
                         * Call {
                             Call.Type.Named
                                 -> Stem
-                                -> Eq("Joined")
-                                -> And(Call.Arguments -> Length -> Eq(1))
-                                -> And(Call.Type.Types -> Length -> Eq(0))
+                                -> eq("Joined")
+                                -> and(Call.Arguments -> length -> eq(1))
+                                -> and(Call.Type.Types -> length -> eq(0))
                         }
                         * Field { False() }
                         * Match { False() }
@@ -249,19 +249,19 @@ Datum => Kneading {
 }
 
 Pieces => Knotted {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { List() }
         * Some<Piece> {
             Piece -> (
-                * Hole { List(Hole -> Piece) -> Joined(Pieces -> Skip(1) -> Pieces -> Knotted) }
-                * Text { Pieces -> Skip(1) -> Pieces -> Knotted -> Pieces -> Prepended(Text) }
+                * Hole { List(Hole -> Piece) -> joined(Pieces -> skip(1) -> Pieces -> Knotted) }
+                * Text { Pieces -> skip(1) -> Pieces -> Knotted -> Pieces -> Prepended(Text) }
             )
         }
     )
 }
 
 Expr => Lastly {
-    Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+    Expr.Steps -> skip(Expr.Steps -> length -> difference(1)) -> first -> (
         * None { Expr }
         * Some<Step> { Expr -> Shorn -> Poured -> Affixed(Step) }
     )
@@ -272,15 +272,15 @@ Body => Lathed {
 }
 
 Arguments * Type => Loose {
-    Arguments -> Length -> (
+    Arguments -> length -> (
         * 0 { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
         * 1 {
-            Arguments -> First -> (
+            Arguments -> first -> (
                 * None { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
                 * Some<Expr> {
-                    Type.Types -> Length -> Eq(0) -> And(Expr -> Wraps(Type.Named)) -> (
+                    Type.Types -> length -> eq(0) -> and(Expr -> Wraps(Type.Named)) -> (
                         * False {
-                            Expr -> Scalar -> And(Type.Named -> Machine -> Not) -> (
+                            Expr -> Scalar -> and(Type.Named -> Machine -> not) -> (
                                 * False { Arguments -> Threaded(Type) }
                                 * True {
                                     Arguments
@@ -296,7 +296,7 @@ Arguments * Type => Loose {
             )
         }
         * Int {
-            Arguments -> Filter((Expr) => Bool { Expr -> Scalar }) -> Length -> Eq(0) -> (
+            Arguments -> filter((Expr) => Bool { Expr -> Scalar }) -> length -> eq(0) -> (
                 * False { Arguments -> Threaded(Type) }
                 * True { Arguments -> Shuffled -> Arguments -> Threaded(Type) }
             )
@@ -370,7 +370,7 @@ Operand => Molded {
 Expr => Numeric {
     Expr -> Joint -> (
         * False {
-            Expr.Steps -> Length -> Eq(0) -> (
+            Expr.Steps -> length -> eq(0) -> (
                 * False { False() }
                 * True {
                     Expr.Operand -> (
@@ -388,7 +388,7 @@ Expr => Numeric {
                 }
             )
         }
-        * True { Expr -> Shorn -> Numeric -> Or(Expr -> Trailer -> Numeric) }
+        * True { Expr -> Shorn -> Numeric -> or(Expr -> Trailer -> Numeric) }
     )
 }
 
@@ -407,7 +407,7 @@ Piece => Opens {
 }
 
 Pieces => Overture {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { "" }
         * Some<Piece> { Piece -> Uttered }
     )
@@ -434,9 +434,9 @@ Items => Piped {
 }
 
 Expr => Poured {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False {
-            Expr -> Joint -> And(Expr -> Numeric -> Not) -> (
+            Expr -> Joint -> and(Expr -> Numeric -> not) -> (
                 * False { Expr -> Lastly }
                 * True {
                     Expr -> Strands -> Textless -> (
@@ -451,7 +451,7 @@ Expr => Poured {
 }
 
 Call => Prefixed {
-    Call.Type.Named -> Stem -> Eq("List") -> (
+    Call.Type.Named -> Stem -> eq("List") -> (
         * False { Call.Arguments -> Body -> Lathed -> Arguments -> Loose(Call.Type) }
         * True {
             Call.Arguments
@@ -466,13 +466,13 @@ Call => Prefixed {
 }
 
 Pieces * Text => Prepended {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { List(Text -> Piece) }
         * Some<Piece> {
             Piece -> Opens -> (
-                * False { List(Text -> Piece) -> Joined(Pieces) }
+                * False { List(Text -> Piece) -> joined(Pieces) }
                 * True {
-                    List(Text(`{Text}{Piece -> Opening}`) -> Piece) -> Joined(Pieces -> Skip(1))
+                    List(Text(`{Text}{Piece -> Opening}`) -> Piece) -> joined(Pieces -> skip(1))
                 }
             )
         }
@@ -492,7 +492,7 @@ Pieces => Rinsed {
 }
 
 Expr => Scalar {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False { False() }
         * True {
             Expr.Operand -> (
@@ -512,7 +512,7 @@ Expr => Scalar {
 }
 
 Expr => Segment {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False { List(Expr -> Poured -> Hole -> Piece) }
         * True {
             Expr.Operand -> (
@@ -534,7 +534,7 @@ Expr => Segment {
                             -> Piece
                     )
                 }
-                * Template { List(Text("") -> Piece) -> Joined(Template -> Pieces -> Rinsed) }
+                * Template { List(Text("") -> Piece) -> joined(Template -> Pieces -> Rinsed) }
                 * Word { List(Expr -> Poured -> Hole -> Piece) }
             )
         }
@@ -543,54 +543,54 @@ Expr => Segment {
 
 Expr => Shorn {
     Expr.Steps
-        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> take(Expr.Steps -> length -> difference(1))
         -> Steps
         -> Expr(Expr.Operand)
 }
 
 Arguments => Shuffled {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { List() }
-        * Some<Expr> { Arguments -> Skip(1) -> Arguments -> Shuffled -> Arguments -> Wedging(Expr) }
+        * Some<Expr> { Arguments -> skip(1) -> Arguments -> Shuffled -> Arguments -> Wedging(Expr) }
     )
 }
 
 Expr => Strands {
     Expr -> Joint -> (
         * False { Expr -> Segment }
-        * True { Expr -> Shorn -> Strands -> Pieces -> Joined(Expr -> Trailer -> Strands) }
+        * True { Expr -> Shorn -> Strands -> Pieces -> joined(Expr -> Trailer -> Strands) }
     )
 }
 
 Pieces => Textless {
     Pieces
-        -> Filter((Piece) => Bool { Piece -> Opens })
-        -> Length
-        -> Eq(0)
+        -> filter((Piece) => Bool { Piece -> Opens })
+        -> length
+        -> eq(0)
 }
 
 Arguments * Type => Threaded {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { Arguments -> Call(Type) -> Operand -> Expr(List() -> Steps) }
-        * Some<Expr> { Expr -> Appended(Arguments -> Skip(1) -> Arguments -> Call(Type) -> Step) }
+        * Some<Expr> { Expr -> Appended(Arguments -> skip(1) -> Arguments -> Call(Type) -> Step) }
     )
 }
 
 Pieces => Tied {
     Pieces
         -> Knotted
-        -> Filter(
-            (Piece) => Bool { Piece -> Opens -> Not -> Or(Piece -> Opening -> Eq("") -> Not) }
+        -> filter(
+            (Piece) => Bool { Piece -> Opens -> not -> or(Piece -> Opening -> eq("") -> not) }
         )
 }
 
 Expr => Trailer {
-    Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> First -> (
+    Expr.Steps -> skip(Expr.Steps -> length -> difference(1)) -> first -> (
         * None { Expr }
         * Some<Step> {
             Step -> (
                 * Call {
-                    Call.Arguments -> First -> (
+                    Call.Arguments -> first -> (
                         * None { Expr }
                         * Some<Expr> { Expr }
                     )
@@ -605,7 +605,7 @@ Expr => Trailer {
 }
 
 Pieces => Untied {
-    Pieces -> Filter((Piece) => Bool { Piece -> Opens -> Not }) -> Length -> Eq(0) -> (
+    Pieces -> filter((Piece) => Bool { Piece -> Opens -> not }) -> length -> eq(0) -> (
         * False { Pieces -> Template -> Operand -> Expr(List() -> Steps) }
         * True {
             Pieces
@@ -631,23 +631,23 @@ Arguments * Expr => Wedging {
     Arguments
         -> Forward(Expr -> Linear -> Bar)
         -> Arguments
-        -> Joined(List(Expr))
-        -> Joined(Arguments -> Behind(Expr -> Linear -> Bar))
+        -> joined(List(Expr))
+        -> joined(Arguments -> Behind(Expr -> Linear -> Bar))
 }
 
 Expr * Named => Wraps {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False { False() }
         * True {
             Expr.Operand -> (
                 * Array { False() }
                 * Arrow { False() }
                 * Call { False() }
-                * Decimal { Named -> Eq("Float") }
+                * Decimal { Named -> eq("Float") }
                 * Markup { False() }
-                * Number { Named -> Eq("Int") }
+                * Number { Named -> eq("Int") }
                 * Object { False() }
-                * Quoted { Named -> Eq("String") }
+                * Quoted { Named -> eq("String") }
                 * Template { False() }
                 * Word { False() }
             )

@@ -24,20 +24,20 @@ Shade => ShadeCode
 
 Hex(`{HexLetter}`) = Some(`{HexLetter}`)
 Hex(`{HexNumber}`) = Some(`{HexNumber}`)
-HexLetter -> Ge(97) = True()
-HexLetter -> Le(102) = True()
-HexNumber -> Ge(48) = True()
-HexNumber -> Le(57) = True()
-HexWorth(`{HexLetter}`) = HexLetter -> Difference(87)
-HexWorth(`{HexNumber}`) = HexNumber -> Difference(48)
-Shade -> Ge(0) = True()
-Shade -> Le(271) = True()
+HexLetter -> ge(97) = True()
+HexLetter -> le(102) = True()
+HexNumber -> ge(48) = True()
+HexNumber -> le(57) = True()
+HexWorth(`{HexLetter}`) = HexLetter -> difference(87)
+HexWorth(`{HexNumber}`) = HexNumber -> difference(48)
+Shade -> ge(0) = True()
+Shade -> le(271) = True()
 Shade -> ShadeCode -> Shade = Shade -> Some
 Shade(`#{Hex.1}{Hex.2}`) = Hex.1
     -> HexWorth
-    -> Product(16)
-    -> Sum(Hex.2 -> HexWorth)
-    -> Sum(16)
+    -> product(16)
+    -> sum(Hex.2 -> HexWorth)
+    -> sum(16)
     -> Some
 Shade(`#{Hex}`) = Hex
     -> HexWorth

@@ -317,10 +317,10 @@ Query => Hits {
 }
 
 String * Needle * Start => Holds {
-    Start -> Gt(String -> Length) -> (
+    Start -> gt(String -> length) -> (
         * False {
             String -> LineHolds(Needle * Start * String -> Stop(Start)) -> (
-                * False { String -> Holds(Needle * String -> Stop(Start) -> Sum(1) -> Start) }
+                * False { String -> Holds(Needle * String -> Stop(Start) -> sum(1) -> Start) }
                 * True { True() }
             )
         }
@@ -329,10 +329,10 @@ String * Needle * Start => Holds {
 }
 
 String * Needle * Start * Stop => LineHolds {
-    Start -> Sum(Needle -> Length -> Difference(1)) -> Gt(Stop -> Difference(1)) -> (
+    Start -> sum(Needle -> length -> difference(1)) -> gt(Stop -> difference(1)) -> (
         * False {
             String -> PrefixMatch(Needle * Start * Step(1)) -> (
-                * False { String -> LineHolds(Needle * Start -> Sum(1) -> Start * Stop) }
+                * False { String -> LineHolds(Needle * Start -> sum(1) -> Start * Stop) }
                 * True { True() }
             )
         }
@@ -341,30 +341,30 @@ String * Needle * Start * Stop => LineHolds {
 }
 
 Int => Lowered {
-    Int -> Ge(65) -> (
+    Int -> ge(65) -> (
         * False { Int }
         * True {
-            Int -> Le(90) -> (
+            Int -> le(90) -> (
                 * False { Int }
-                * True { Int -> Sum(32) }
+                * True { Int -> sum(32) }
             )
         }
     )
 }
 
 String * Needle * Start * Step => PrefixMatch {
-    Needle -> ByteAt(Step) -> (
+    Needle -> byteAt(Step) -> (
         * None { True() }
         * Some<Byte> {
             Byte -> Lowered -> (
                 * Lowered {
-                    String -> ByteAt(Start -> Sum(Step) -> Difference(1)) -> (
+                    String -> byteAt(Start -> sum(Step) -> difference(1)) -> (
                         * None { False() }
                         * Some<Byte> {
-                            Byte -> Lowered -> Eq(Lowered) -> (
+                            Byte -> Lowered -> eq(Lowered) -> (
                                 * False { False() }
                                 * True {
-                                    String -> PrefixMatch(Needle * Start * Step -> Sum(1) -> Step)
+                                    String -> PrefixMatch(Needle * Start * Step -> sum(1) -> Step)
                                 }
                             )
                         }
@@ -376,7 +376,7 @@ String * Needle * Start * Step => PrefixMatch {
 }
 
 Query => Results {
-    Query -> Hits -> String -> Length -> Eq(0) -> (
+    Query -> Hits -> String -> length -> eq(0) -> (
         * False {
             <div class="results"><div class="results-head">Matches for “{Query -> String}”</div>{
                 Query -> Hits
@@ -389,11 +389,11 @@ Query => Results {
 }
 
 String * Start => Stop {
-    String -> ByteAt(Start) -> (
+    String -> byteAt(Start) -> (
         * None { Start }
         * Some<Byte> {
-            Byte -> Eq(10) -> (
-                * False { String -> Stop(Start -> Sum(1) -> Start) }
+            Byte -> eq(10) -> (
+                * False { String -> Stop(Start -> sum(1) -> Start) }
                 * True { Start }
             )
         }

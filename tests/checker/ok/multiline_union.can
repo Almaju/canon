@@ -4,6 +4,6 @@ Ord = EqualBeyondAnyShadowOfADoubtWhatsoever
 
 Stdout => Run {
     EqualBeyondAnyShadowOfADoubtWhatsoever()
-    "multi-line union defined" -> Print(Stdout)
+    "multi-line union defined" -> print(Stdout)
     Ok()
 }

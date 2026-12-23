@@ -1,33 +1,33 @@
 Stdout => Run {
     "hello"
-        -> Length
-        -> Print(Stdout)
-    "hello" -> ByteAt(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    "hello" -> byteAt(1) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
     )
-    "hello" -> ByteAt(5) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
+    "hello" -> byteAt(5) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
     )
-    "hello" -> ByteAt(6) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> Print(Stdout) }
+    "hello" -> byteAt(6) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
     )
     "hello"
-        -> Substring(From(2) * To(4))
-        -> Print(Stdout)
-    "hello" -> Eq("hello") -> (
-        * False => Unit { "ne" -> Print(Stdout) }
-        * True => Unit { "eq" -> Print(Stdout) }
+        -> substring(From(2) * To(4))
+        -> print(Stdout)
+    "hello" -> eq("hello") -> (
+        * False => Unit { "ne" -> print(Stdout) }
+        * True => Unit { "eq" -> print(Stdout) }
     )
-    "hello" -> Eq("world") -> (
-        * False => Unit { "ne" -> Print(Stdout) }
-        * True => Unit { "eq" -> Print(Stdout) }
+    "hello" -> eq("world") -> (
+        * False => Unit { "ne" -> print(Stdout) }
+        * True => Unit { "eq" -> print(Stdout) }
     )
-    "hello" -> Eq("hell") -> (
-        * False => Unit { "ne" -> Print(Stdout) }
-        * True => Unit { "eq" -> Print(Stdout) }
+    "hello" -> eq("hell") -> (
+        * False => Unit { "ne" -> print(Stdout) }
+        * True => Unit { "eq" -> print(Stdout) }
     )
     Ok()
 }

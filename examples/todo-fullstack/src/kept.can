@@ -2,7 +2,7 @@ Kept = Bool
 
 Shown * Todo => Kept {
     Shown -> (
-        * Active { Todo.Done -> Not -> Kept }
+        * Active { Todo.Done -> not -> Kept }
         * All { True() -> Kept }
         * Completed { Todo.Done -> Kept }
     )

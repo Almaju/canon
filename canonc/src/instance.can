@@ -27,7 +27,7 @@ Instance * Items * Named => Admitted {
         * None { Failure(`{Named}`) -> Grown }
         * Some<Arrow> {
             Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
-                * False { Items -> Joined(List(Arrow -> Item)) -> Items -> Grown }
+                * False { Items -> joined(List(Arrow -> Item)) -> Items -> Grown }
                 * True { Failure(`{Named}: instantiated twice`) -> Grown }
             )
         }
@@ -36,25 +36,25 @@ Instance * Items * Named => Admitted {
 
 Formals * Types => Covers {
     Types
-        -> Filter(
-            (Type) => Bool { Formals -> Position(Type.Named -> Expected * Gathered(1)) -> Eq(0) }
+        -> filter(
+            (Type) => Bool { Formals -> Position(Type.Named -> Expected * Gathered(1)) -> eq(0) }
         )
-        -> Length
-        -> Eq(0)
+        -> length
+        -> eq(0)
         -> Covers
 }
 
 Actuals * Formals * Items * Type => Generalized {
-    Type.Types -> Length -> Eq(0) -> (
+    Type.Types -> length -> eq(0) -> (
         * False { Type -> Retyped(Actuals * Formals) }
         * True {
             Items -> Seen(Type.Named) -> (
                 * None { Type -> Retyped(Actuals * Formals) }
                 * Some<Typedef> {
                     Typedef.Type.Types
-                        -> Length
-                        -> Gt(0)
-                        -> And(Typedef.Type.Types -> Covers(Formals)) -> (
+                        -> length
+                        -> gt(0)
+                        -> and(Typedef.Type.Types -> Covers(Formals)) -> (
                         * False { Type -> Retyped(Actuals * Formals) }
                         * True {
                             Type.Exponent
@@ -85,32 +85,32 @@ Actuals * Arrow * Formals * Items => Instance {
 }
 
 Cursor * Named * Tally => Ordinal {
-    Named -> ByteAt(Cursor) -> (
+    Named -> byteAt(Cursor) -> (
         * None { Tally -> Ordinal }
         * Some<Byte> {
             Cursor
-                -> Sum(1)
+                -> sum(1)
                 -> Cursor
-                -> Ordinal(Named * Tally -> Product(10) -> Sum(Byte -> Difference(48)) -> Tally)
+                -> Ordinal(Named * Tally -> product(10) -> sum(Byte -> difference(48)) -> Tally)
         }
     )
 }
 
 Inputs * Items * Named => Present {
     Items
-        -> Folded(
+        -> folded(
             False()
             * (Bool * Item) => Bool {
                 Item -> (
                     * Arrow => Bool {
                         Arrow.Type.Named
-                            -> Eq(Named)
-                            -> And(Arrow.Inputs -> Spelled -> Eq(Inputs -> Spelled))
+                            -> eq(Named)
+                            -> and(Arrow.Inputs -> Spelled -> eq(Inputs -> Spelled))
                     }
                     * Import => Bool { False() }
                     * Signature => Bool { False() }
                     * Typedef => Bool { False() }
-                ) -> Or(Bool)
+                ) -> or(Bool)
             }
         )
 }
@@ -177,7 +177,7 @@ Arrow * Named => Recovered {
         -> Unified(
             Arrow.Inputs
                 -> List((Type) => Named { Type.Named })
-                -> Joined(List(Arrow.Type.Named))
+                -> joined(List(Arrow.Type.Named))
                 -> Expecting
             * Arrow -> Formals
             * Gathered(1)
@@ -252,11 +252,11 @@ Actuals * Formals * Items * Operand => Reworded {
 }
 
 Inputs => Spelled {
-    Inputs -> Folded("" * (String * Type) => String { `{String},{Type.Named}` })
+    Inputs -> folded("" * (String * Type) => String { `{String},{Type.Named}` })
 }
 
 Items * Named => Widened {
-    Items -> At(Cursor(2) -> Ordinal(Named -> Stem -> Named * Tally(0))) -> (
+    Items -> at(Cursor(2) -> Ordinal(Named -> Stem -> Named * Tally(0))) -> (
         * None { Failure(`{Named}`) -> Grown }
         * Some<Item> {
             Item -> (

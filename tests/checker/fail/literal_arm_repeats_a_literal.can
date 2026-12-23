@@ -14,6 +14,6 @@ Stdout => Run {
     Code(410)
         -> Gone
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

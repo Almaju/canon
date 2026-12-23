@@ -5,13 +5,13 @@ Digits = Int
 Point = Int
 
 Acc * Digits * Int => Point {
-    Digits -> Eq(0) -> (
+    Digits -> eq(0) -> (
         * False {
             Acc
-                -> Product(10)
-                -> Sum(Int)
+                -> product(10)
+                -> sum(Int)
                 -> Acc
-                -> Point(Digits -> Difference(1) -> Digits * Int)
+                -> Point(Digits -> difference(1) -> Digits * Int)
         }
         * True { Acc -> Point }
     )
@@ -20,10 +20,10 @@ Acc * Digits * Int => Point {
 Stdout => Run {
     Point(7)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Digits(3)
         -> Point(4 * Acc(0))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -21,30 +21,30 @@ sort<T: ord> = List<T> => List<T>
 <T: ord>(Tied<T> * List<T>) => Ties<T>
 
 Earlier -> Follows(List)
-    = List -> Filter((T) => Bool { T -> Lt(Earlier) }) -> Length -> (
+    = List -> filter((T) => Bool { T -> lt(Earlier) }) -> length -> (
         * 0 => Follows { True() }
         * Int => Follows { False() }
     )
 List -> Ascending
-    = List -> At(1) -> (
+    = List -> at(1) -> (
         * None => Ascending { True() }
         * Some<T> => Ascending {
-            List -> Skip(1) -> Follows(T -> Earlier) -> (
+            List -> skip(1) -> Follows(T -> Earlier) -> (
                 * False { False() }
-                * True { List -> Skip(1) -> Ascending }
+                * True { List -> skip(1) -> Ascending }
             )
         }
     )
 List -> Distinct
-    = List -> At(1) -> (
+    = List -> at(1) -> (
         * None => Distinct { True() }
         * Some<T> => Distinct {
-            List -> Skip(1) -> Contains(T) -> (
-                * False { List -> Skip(1) -> Distinct }
+            List -> skip(1) -> contains(T) -> (
+                * False { List -> skip(1) -> Distinct }
                 * True { False() }
             )
         }
     )
 List -> sort -> Ascending = True()
 List -> sort -> Ties(T) = List -> Ties(T)
-Tied -> Ties(List) = List -> Filter((T) => Bool { T -> Le(Tied) -> And(T -> Ge(Tied)) })
+Tied -> Ties(List) = List -> filter((T) => Bool { T -> le(Tied) -> and(T -> ge(Tied)) })

@@ -1,6 +1,6 @@
 Pair<T, T> = List<T>
 
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

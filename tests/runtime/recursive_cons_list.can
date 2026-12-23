@@ -18,17 +18,17 @@ Texts = Cons + Nil
 
 Texts => Counted {
     Texts -> (
-        * Cons { Cons.Tail -> Counted -> Sum(1) }
+        * Cons { Cons.Tail -> Counted -> sum(1) }
         * Nil { 0 }
     )
 }
 
 Pos * Source => Texts {
-    Pos -> Gt(Source -> Length) -> (
+    Pos -> gt(Source -> length) -> (
         * False {
             Source
-                -> Texts(Pos -> Sum(1) -> Pos)
-                -> Cons(Source -> Substring(Pos -> From * Pos -> To) -> Text -> Head)
+                -> Texts(Pos -> sum(1) -> Pos)
+                -> Cons(Source -> substring(Pos -> From * Pos -> To) -> Text -> Head)
                 -> Texts
         }
         * True { Nil() -> Texts }
@@ -40,6 +40,6 @@ Stdout => Run {
         -> Texts(Pos(1))
         -> Counted
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

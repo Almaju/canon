@@ -27,7 +27,7 @@ DatumAt * Source => ArrayParsed {
             DatumAt.Cursor -> Next(Source) -> Cursor -> ArrayParsed(Source) -> (
                 * ArrayAt {
                     List(DatumAt.Datum)
-                        -> Joined(ArrayAt.Array)
+                        -> joined(ArrayAt.Array)
                         -> Array
                         -> ArrayAt(ArrayAt.Cursor)
                         -> ArrayParsed
@@ -152,7 +152,7 @@ MemberAt * Source => ObjectParsed {
                 * Failure { Failure -> ObjectParsed }
                 * ObjectAt {
                     List(MemberAt.Member)
-                        -> Joined(ObjectAt.Object)
+                        -> joined(ObjectAt.Object)
                         -> Object
                         -> ObjectAt(ObjectAt.Cursor)
                         -> ObjectParsed

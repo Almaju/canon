@@ -10,25 +10,25 @@ Out = Done + Other
 
 Extra * Items => Out {
     Items
-        -> Length
-        -> Sum(Extra)
+        -> length
+        -> sum(Extra)
         -> Done
 }
 
 Items => Out {
     Items
-        -> Length
+        -> length
         -> Done
 }
 
 Stdout => Run {
     List(1 * 2) -> Items -> Out -> (
-        * Done => Unit { Done -> String -> Print(Stdout) }
-        * Other => Unit { Other -> Print(Stdout) }
+        * Done => Unit { Done -> String -> print(Stdout) }
+        * Other => Unit { Other -> print(Stdout) }
     )
     List(1 * 2) -> Items -> Out(Extra(3)) -> (
-        * Done => Unit { Done -> String -> Print(Stdout) }
-        * Other => Unit { Other -> Print(Stdout) }
+        * Done => Unit { Done -> String -> print(Stdout) }
+        * Other => Unit { Other -> print(Stdout) }
     )
     Ok()
 }

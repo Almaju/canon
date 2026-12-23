@@ -15,21 +15,21 @@ Folder => Result<Listed, IoError>
 Folder -> Files(ReadDirectory)
     = ReadDirectory
         -> Split(Separator("/"))
-        -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("5") })
+        -> filter((String) => Bool { String -> substring(From(1) * To(1)) -> eq("5") })
         -> Lines
         -> sort
         -> List(
-            (String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` }
+            (String) => File { `{Folder}/{String -> substring(From(2) * String -> length -> To)}` }
         )
 Folder -> Folders(ReadDirectory)
     = ReadDirectory
         -> Split(Separator("/"))
-        -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("2") })
+        -> filter((String) => Bool { String -> substring(From(1) * To(1)) -> eq("2") })
         -> Lines
         -> sort
         -> List(
             (String) => Folder {
-                `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}`
+                `{Folder}/{String -> substring(From(2) * String -> length -> To)}`
             }
         )
 Folder -> Listed

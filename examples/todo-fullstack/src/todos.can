@@ -17,26 +17,26 @@ Todos = List<Todo>
 Toggle = Int
 
 Int * Shown * Todos => RenderedItems {
-    Todos -> First -> (
+    Todos -> first -> (
         * None { Html("") }
         * Some<Todo> {
             Todo -> Kept(Shown) -> Bool -> (
                 * False => String { "" }
                 * True => String { Int -> RenderedItem(Todo) -> String }
-            ) -> Joined(Int -> Sum(1) -> RenderedItems(Shown * Todos -> Skip(1) -> Todos) -> String) -> Html
+            ) -> joined(Int -> sum(1) -> RenderedItems(Shown * Todos -> skip(1) -> Todos) -> String) -> Html
         }
     )
 }
 
 Todos * Add => Todos {
     Todos
-        -> Append(False() -> Todo(Add -> Title))
+        -> append(False() -> Todo(Add -> Title))
         -> Todos
 }
 
 Todos * Clear => Todos {
     Todos
-        -> Filter((Todo) => Bool { Todo.Done -> Not })
+        -> filter((Todo) => Bool { Todo.Done -> not })
         -> Todos
 }
 
@@ -47,11 +47,11 @@ Todos * Delete => Todos {
 }
 
 Todos * Toggle => Todos {
-    Todos -> At(Toggle) -> (
+    Todos -> at(Toggle) -> (
         * None { Todos }
         * Some<Todo> {
             Todos
-                -> ReplacedAt(Toggle -> Position * Todo.Done -> Not -> Done -> Todo(Todo.Title))
+                -> ReplacedAt(Toggle -> Position * Todo.Done -> not -> Done -> Todo(Todo.Title))
                 -> Todos
         }
     )

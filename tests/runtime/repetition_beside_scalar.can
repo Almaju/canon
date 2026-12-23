@@ -11,28 +11,28 @@ Steps * Limbs^2 => Halves {
         * False { Steps -> Halves }
         * True {
             Steps
-                -> Sum(1)
+                -> sum(1)
                 -> Steps
-                -> Halves(Limbs.1 -> Take(Limbs.1 -> Length -> Quotient(2)) -> Limbs * Limbs.2)
+                -> Halves(Limbs.1 -> take(Limbs.1 -> length -> quotient(2)) -> Limbs * Limbs.2)
         }
     )
 }
 
 Limbs^2 => Longer {
     Limbs.1
-        -> Length
-        -> Gt(Limbs.2 -> Length)
+        -> length
+        -> gt(Limbs.2 -> length)
         -> Longer
 }
 
 Stdout => Run {
     Steps(0)
         -> Halves(List(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8) * List(1))
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2 * 3)
         -> Limbs
         -> Longer(List(1))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -11,7 +11,7 @@ Wrapped = Key
 Key * Box => Found {
     Box -> (
         * Tag { False() }
-        * Wrapped { Wrapped -> Eq(Key) }
+        * Wrapped { Wrapped -> eq(Key) }
     )
 }
 
@@ -21,6 +21,6 @@ Stdout => Run {
         -> Box
         -> Found("a")
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

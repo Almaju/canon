@@ -6,12 +6,12 @@ Bag<T> = List<T>
 
 Unit => Run {
     List(1 * 2) -> List((Int) => Total {
-        Int -> Eq(1) -> (
+        Int -> eq(1) -> (
             * True => Total { 1 }
-            * False => Total { Int -> Eq(2) -> ( * True => Total { 2 } * False => Int { 3 } ) }
+            * False => Total { Int -> eq(2) -> ( * True => Total { 2 } * False => Int { 3 } ) }
         )
-    }) -> Length -> Eq(2) -> (
-        * True => Bool { `{True() -> ( * True => String { "y" } * False => String { "n" } )}` -> Eq("y") }
+    }) -> length -> eq(2) -> (
+        * True => Bool { `{True() -> ( * True => String { "y" } * False => String { "n" } )}` -> eq("y") }
         * False => Bool { False() }
     ) -> (
         * True => Run { Ok() }

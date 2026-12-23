@@ -6,9 +6,9 @@ Unit => RootedFollowsNewtypes {
         * Items {
             Items
                 -> Rooted(Items -> Catalog * Named("Area"))
-                -> Joined(Items -> Rooted(Items -> Catalog * Named("Rect")))
-                -> Joined(Items -> Rooted(Items -> Catalog * Named("Shape")))
-                -> Eq("IntProductUnion")
+                -> joined(Items -> Rooted(Items -> Catalog * Named("Rect")))
+                -> joined(Items -> Rooted(Items -> Catalog * Named("Shape")))
+                -> eq("IntProductUnion")
                 -> TestResult
         }
     )

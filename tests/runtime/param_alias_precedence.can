@@ -11,6 +11,6 @@ Attr * String * Tag => Wrapped {
 Stdout => Run {
     Attr("class=\"x\"")
         -> Wrapped("inner" * Tag("div"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

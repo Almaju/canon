@@ -12,12 +12,12 @@ Unit => Answer {
     Circle(3)
         -> Shape
         -> Area
-        -> Sum(Square(4) -> Shape -> Area)
+        -> sum(Square(4) -> Shape -> Area)
 }
 
 Shape => Area {
     Shape -> (
-        * Circle { Circle -> Product(3) }
-        * Square { Square -> Product(Square) }
+        * Circle { Circle -> product(3) }
+        * Square { Square -> product(Square) }
     )
 }

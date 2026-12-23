@@ -1,25 +1,17 @@
-And = Bool
+and = Bool^2 => Bool
 
-Eq = Bool
+eq = Bool^2 => Bool
 
-Not = Bool
+not = Bool => Bool
 
-Or = Bool
+or = Bool^2 => Bool
 
-Bool^2 => And
-
-Bool^2 => Eq
-
-Bool => Not
-
-Bool^2 => Or
-
-False() -> And(Bool.2) = False()
-False() -> Eq(False()) = True()
-False() -> Eq(True()) = False()
-False() -> Not = True()
-False() -> Or(Bool.2) = Bool.2
-True() -> And(Bool.2) = Bool.2
-True() -> Eq(Bool.2) = Bool.2
-True() -> Not = False()
-True() -> Or(Bool.2) = True()
+False() -> and(Bool.2) = False()
+False() -> eq(False()) = True()
+False() -> eq(True()) = False()
+False() -> not = True()
+False() -> or(Bool.2) = Bool.2
+True() -> and(Bool.2) = Bool.2
+True() -> eq(Bool.2) = Bool.2
+True() -> not = False()
+True() -> or(Bool.2) = True()

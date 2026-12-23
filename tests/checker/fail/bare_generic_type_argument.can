@@ -1,6 +1,6 @@
 Stdout => Run {
     Map<Key, String>()
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

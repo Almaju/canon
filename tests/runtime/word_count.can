@@ -3,15 +3,15 @@ Counts = Map<String, Int>
 String => Counts {
     String
         -> Split(Separator(" "))
-        -> Folded(
+        -> folded(
             Map<String, Int>() -> Counts
             * (Counts * String) => Counts {
                 Counts
-                    -> Insert(
+                    -> insert(
                         String -> Key
                         * Counts -> Value(String) -> (
                             * None => Int { 1 }
-                            * Some<Int> => Int { Int -> Sum(1) }
+                            * Some<Int> => Int { Int -> sum(1) }
                         ) -> Value
                     )
             }
@@ -21,15 +21,15 @@ String => Counts {
 Stdout => Run {
     Counts("the cat saw the other cat")
         -> Keys
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Counts("the cat saw the other cat") -> Value("cat") -> (
-        * None => Unit { "no cat" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        * None => Unit { "no cat" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     List("b" * "a" * "b")
-        -> Folded(Set<String>() * (Set<String> * String) => Set<String> { Set -> Add(String) })
-        -> Length
-        -> Print(Stdout)
+        -> folded(Set<String>() * (Set<String> * String) => Set<String> { Set -> add(String) })
+        -> length
+        -> print(Stdout)
     Ok()
 }

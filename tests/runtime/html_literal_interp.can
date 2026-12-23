@@ -11,11 +11,11 @@ Msg => Tagged {
 }
 
 Stdout => Run {
-    <ul>{Row("a & b")}{Row("x<y")}</ul> -> Print(Stdout)
-    <span>{1 -> Sum(41)}</span> -> Print(Stdout)
+    <ul>{Row("a & b")}{Row("x<y")}</ul> -> print(Stdout)
+    <span>{1 -> sum(41)}</span> -> print(Stdout)
     Msg("inc")
         -> Tagged
-        -> Print(Stdout)
-    <p>5 &lt; 6 &amp; 7</p> -> Print(Stdout)
+        -> print(Stdout)
+    <p>5 &lt; 6 &amp; 7</p> -> print(Stdout)
     Ok()
 }

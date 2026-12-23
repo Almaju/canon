@@ -56,8 +56,7 @@ pub fn format_with_imports(source: &str, imports: &[String]) -> Result<String> {
 fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     let mut scanner = Scanner::new(source);
     let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::surface(tokens);
-    let mut module = parser.parse()?;
+    let mut module = Parser::surface(tokens).parse()?;
     if let Some(imports) = imports {
         module.imports = imports;
     }
@@ -66,23 +65,7 @@ fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     // ceremony; the elided form is canonical
     // (spec § Dispatch, "Arm Types").
     crate::ast::strip_contextual_arm_types(&mut module);
-    in_lowercase(emit_module(&module), parser.functions().0)
-}
-
-/// `text` with the functions it names in the lowercase they are written
-/// in: the tree gives them the name of a type.
-fn in_lowercase(mut text: String, functions: &[Ident]) -> Result<String> {
-    if functions.is_empty() {
-        return Ok(text);
-    }
-    for token in Scanner::new(&text).scan_tokens()?.iter().rev() {
-        if functions.iter().any(|f| f.name == token.lexeme) {
-            let first = token.span.start..token.span.start + 1;
-            let lower = text[first.clone()].to_lowercase();
-            text.replace_range(first, &lower);
-        }
-    }
-    Ok(text)
+    Ok(emit_module(&module))
 }
 
 /// Formatting is a compiler phase: a divergence from canonical form is
@@ -402,8 +385,9 @@ fn joined_parts(expr: &Expr, parts: &mut Vec<FormatLitPart>, saw_text: &mut bool
             receiver,
             method,
             args,
+            piped,
             ..
-        } if crate::ast::builtin_pipe_name(&method.name) == "Joined" && args.len() == 1 => {
+        } if is_joined(method, *piped) && args.len() == 1 => {
             joined_parts(receiver, parts, saw_text) && joined_parts(&args[0], parts, saw_text)
         }
         Expr::StringLit { value, .. } => {
@@ -605,7 +589,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // direct string-literal segment stays a pipe: `Joined` is also
             // list concatenation, and only literal text proves the chain
             // builds a string.
-            if crate::ast::builtin_pipe_name(&method.name) == "Joined"
+            if is_joined(method, *piped)
                 && args.len() == 1
                 && type_args.is_empty()
             {
@@ -616,7 +600,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // camelCase methods are FFI resource-method calls at the
             // boundary (`.path()`, `.set()`); `->` only pipes into
             // PascalCase constructors, so leave these as dot-calls.
-            if !crate::ast::is_type_name(&method.name) {
+            let Some(name) = pipe_name(method, *piped) else {
                 return Expr::MethodCall {
                     receiver: Box::new(canon_expr(receiver)),
                     method: method.clone(),
@@ -625,7 +609,11 @@ fn canon_expr(e: &Expr) -> Expr {
                     piped: *piped,
                     span: *span,
                 };
-            }
+            };
+            let method = &Ident {
+                name,
+                span: method.span,
+            };
             let (subject, mut rest) = split_receiver(canon_expr(receiver));
             for input in flatten_inputs(args) {
                 rest.push(canon_expr(&input));
@@ -739,7 +727,7 @@ fn flush_sorted_segment<'a>(segment: &mut Vec<&'a Item>, out: &mut Vec<&'a Item>
         .collect();
     funcs.sort_by_key(|i| match i {
         Item::Function(f) => (
-            f.name.name.clone(),
+            crate::ast::capitalised(&f.name.name),
             f.receiver
                 .as_ref()
                 .map(|r| r.name.clone())
@@ -925,9 +913,8 @@ fn emit_function(func: &FunctionDef) -> String {
 fn is_function(func: &FunctionDef) -> bool {
     func.receiver.is_none()
         && func.params.len() == 1
-        && crate::ast::is_type_name(&func.name.name)
-        && crate::ast::constructed_type_name(&func.return_ty).as_deref()
-            != Some(func.name.name.as_str())
+        && func.name.name.starts_with(char::is_lowercase)
+        && func.name.name != "main"
 }
 
 /// The paren-free input rendering of an anonymous constructor, or `None`
@@ -1109,6 +1096,7 @@ fn emit_type_in_postfix(ty: &TypeExpr) -> String {
 enum ChainPart {
     Base(Expr),
     Method {
+        piped: bool,
         method: Ident,
         type_args: Vec<TypeExpr>,
         args: Vec<Expr>,
@@ -1132,10 +1120,12 @@ fn flatten_into(expr: &Expr, parts: &mut Vec<ChainPart>) {
             method,
             type_args,
             args,
+            piped,
             ..
         } => {
             flatten_into(receiver, parts);
             parts.push(ChainPart::Method {
+                piped: *piped,
                 method: method.clone(),
                 type_args: type_args.clone(),
                 args: args.clone(),
@@ -1201,20 +1191,22 @@ fn emit_inline(expr: &Expr) -> String {
     emit_chain_inline(&flatten_chain(expr))
 }
 
-/// The PascalCase name a method pipes to, or `None` when it stays a
-/// dot-call. A method pipes when its name is a PascalCase
-/// user/stdlib constructor or a builtin with a PascalCase vocabulary
-/// spelling (`concat` → `Joined`, `add` → `Sum`, `print` → `Print`). A
-/// *camelCase* method with no builtin mapping is an FFI resource-method
-/// call (`.method()`, `.path()`, `.set(…)`) — camelCase is legal at
-/// the binding boundary, so those keep the dot.
-fn method_pipe_name(name: &str) -> Option<&str> {
-    let piped = builtin_pipe_name(name);
-    if crate::ast::is_type_name(piped) {
-        Some(piped)
-    } else {
-        None
+/// The name a method pipes to, or `None` when it stays a dot-call. A
+/// dot-call pipes when it names a constructor or a builtin (`concat` →
+/// `joined`, `add` → `sum`). Any other camelCase one is an FFI
+/// resource-method call (`.method()`, `.path()`, `.set(…)`) — legal at
+/// the binding boundary, so it keeps the dot.
+fn pipe_name(method: &Ident, piped: bool) -> Option<String> {
+    let name = &method.name;
+    let builtin = builtin_pipe_name(name);
+    if !piped && builtin != name {
+        return Some(crate::ast::lowercased(builtin));
     }
+    (piped || crate::ast::is_type_name(name)).then(|| name.clone())
+}
+
+fn is_joined(method: &Ident, piped: bool) -> bool {
+    pipe_name(method, piped).is_some_and(|name| matches!(&name[..], "Joined" | "joined"))
 }
 
 /// Emit a method as a pipe (`-> Name(args)`) or a dot-call (`.name(args)`).
@@ -1223,16 +1215,17 @@ fn method_pipe_name(name: &str) -> Option<&str> {
 /// reach here — those *read*, they don't apply a function.
 fn emit_method(
     out: &mut String,
+    piped: bool,
     method: &Ident,
     type_args: &[TypeExpr],
     args: &[Expr],
     broken: bool,
     indent: usize,
 ) {
-    match method_pipe_name(&method.name) {
+    match pipe_name(method, piped) {
         Some(pname) => {
             out.push_str(if broken { "-> " } else { " -> " });
-            out.push_str(pname);
+            out.push_str(&pname);
             out.push_str(&emit_expr_type_args(type_args));
             if !args.is_empty() {
                 out.push('(');
@@ -1272,11 +1265,12 @@ fn emit_chain_inline(chain: &[ChainPart]) -> String {
         match part {
             ChainPart::Base(e) => out.push_str(&emit_base_inline(e)),
             ChainPart::Method {
+                piped,
                 method,
                 type_args,
                 args,
             } => {
-                emit_method(&mut out, method, type_args, args, false, indent);
+                emit_method(&mut out, *piped, method, type_args, args, false, indent);
             }
             ChainPart::Dispatch { arms } => {
                 out.push_str(" -> (");
@@ -1332,11 +1326,12 @@ fn emit_chain_multi(chain: &[ChainPart], indent: usize) -> String {
                     out.push(')');
                 }
                 ChainPart::Method {
+                    piped,
                     method,
                     type_args,
                     args,
                 } => {
-                    emit_method(&mut out, method, type_args, args, false, indent);
+                    emit_method(&mut out, *piped, method, type_args, args, false, indent);
                 }
                 ChainPart::Try => out.push('?'),
                 ChainPart::Base(_) => unreachable!("a chain's base comes first"),
@@ -1361,13 +1356,14 @@ fn emit_chain_broken(chain: &[ChainPart], indent: usize) -> String {
                 out.push_str(&emit_base_at(e, indent));
             }
             ChainPart::Method {
+                piped,
                 method,
                 type_args,
                 args,
             } => {
                 out.push('\n');
                 out.push_str(&cont_pad);
-                emit_method(&mut out, method, type_args, args, true, indent + 1);
+                emit_method(&mut out, *piped, method, type_args, args, true, indent + 1);
             }
             ChainPart::Try => out.push('?'),
             ChainPart::Dispatch { arms } => {

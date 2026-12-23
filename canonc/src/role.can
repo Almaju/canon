@@ -11,13 +11,13 @@ Catalog * Items => Modeled {
 }
 
 Inputs => Penned {
-    Inputs -> Arity -> Eq(0) -> (
+    Inputs -> Arity -> eq(0) -> (
         * False {
             Inputs
-                -> Skip(1)
+                -> skip(1)
                 -> Inputs
-                -> Folded(
-                    Inputs -> First -> (
+                -> folded(
+                    Inputs -> first -> (
                         * None => String { "" }
                         * Some<Type> => String { Type.Named }
                     )
@@ -33,11 +33,11 @@ Arrow * Modeled => Role {
     `{Arrow.Inputs -> Penned} => {Arrow.Type.Named}` -> (
         * "Unit => Init" { 1 }
         * String {
-            String -> Eq(`{Modeled} * Msg => {Modeled}`) -> (
+            String -> eq(`{Modeled} * Msg => {Modeled}`) -> (
                 * False {
-                    String -> Eq(`{Modeled} => Html`) -> (
+                    String -> eq(`{Modeled} => Html`) -> (
                         * False {
-                            String -> Eq(`{Modeled} * Json => {Modeled}`) -> (
+                            String -> eq(`{Modeled} * Json => {Modeled}`) -> (
                                 * False { 0 }
                                 * True { 4 }
                             )

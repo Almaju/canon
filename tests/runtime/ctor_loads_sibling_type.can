@@ -1,10 +1,10 @@
 Shout <- imports
 
 Unit => Shout {
-    Uppercased("hello")
+    uppercased("hello")
 }
 
 Stdout => Run {
-    Shout() -> Print(Stdout)
+    Shout() -> print(Stdout)
     Ok()
 }

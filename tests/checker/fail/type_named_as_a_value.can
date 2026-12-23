@@ -3,12 +3,12 @@ Answer = Int
 Count = Int
 
 Unit => Answer {
-    Count -> Sum(1)
+    Count -> sum(1)
 }
 
 Stdout => Run {
     Answer()
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

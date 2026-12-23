@@ -1,6 +1,6 @@
 Greeting = String
 
 Stdout => Run {
-    Greeting("hello") -> Print(Stdout)
+    Greeting("hello") -> print(Stdout)
     Ok()
 }

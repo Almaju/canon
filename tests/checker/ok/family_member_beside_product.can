@@ -2,7 +2,7 @@ Stdout => Run {
     Host("db")
         -> Connection(Port(5))
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

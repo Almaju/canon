@@ -12,8 +12,8 @@ JsonValue = JsonMissing + JsonObject
 
 JsonValue * Stdout => Described {
     JsonValue -> (
-        * JsonMissing { "missing" -> Print(Stdout) }
-        * JsonObject { JsonObject -> Extracted -> Print(Stdout) }
+        * JsonMissing { "missing" -> print(Stdout) }
+        * JsonObject { JsonObject -> Extracted -> print(Stdout) }
     )
 }
 
@@ -25,6 +25,6 @@ Stdout => Run {
     JsonEntry("payload")
         -> JsonObject
         -> Described(Stdout)
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

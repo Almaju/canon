@@ -6,6 +6,6 @@ ByteSlot = Option<Byte>
 
 Stdout => Run {
     None() -> ByteSlot
-    "byte type defined" -> Print(Stdout)
+    "byte type defined" -> print(Stdout)
     Ok()
 }

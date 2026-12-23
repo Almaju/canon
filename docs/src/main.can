@@ -77,9 +77,9 @@ Page => Bar {
 }
 
 Model => Body {
-    Model.Query -> Eq("") -> (
+    Model.Query -> eq("") -> (
         * False { Model.Query -> Results }
-        * True { Model -> Content -> String -> Joined(Model.Page -> Pager -> String) -> Html }
+        * True { Model -> Content -> String -> joined(Model.Page -> Pager -> String) -> Html }
     )
 }
 
@@ -150,11 +150,11 @@ Model => Content {
 }
 
 Unit => Draft {
-    "Stdout => Run {\n    \"hello, world\" -> Print(Stdout)\n    Ok()\n}\n"
+    "Stdout => Run {\n    \"hello, world\" -> print(Stdout)\n    Ok()\n}\n"
 }
 
 Page * Slug * Label => Entry {
-    Page.String -> Eq(Slug.String) -> (
+    Page.String -> eq(Slug.String) -> (
         * False { Slug -> Visit -> NavItem(Label.String) }
         * True { Label.String -> NavCurrent }
     )
@@ -186,10 +186,10 @@ Model * Message => Model {
         * Find { Find -> Query -> Model(Model.Draft * Model.Page * Model.Source) }
         * Nav { Model.Draft -> Model(Nav -> Page * Nav -> Page -> Seed -> Source * Query("")) }
         * Opened {
-            Opened -> Split(Separator("code=")) -> At(2) -> (
+            Opened -> Split(Separator("code=")) -> at(2) -> (
                 * None { Model }
                 * Some<String> {
-                    String -> Split(Separator("&")) -> At(1) -> (
+                    String -> Split(Separator("&")) -> at(1) -> (
                         * None { Model }
                         * Some<String> {
                             String -> Base64 -> Base64Decoded -> (
@@ -358,13 +358,13 @@ Excerpt * Source => Pane {
                 -> Escaped
                 -> Reset
             * Excerpt.Info
-                -> Contains("run")
+                -> contains("run")
                 -> Runnable
         )
 }
 
 Section * Slug * Label * Owner => Pick {
-    Section.String -> Eq(Owner.String) -> (
+    Section.String -> eq(Owner.String) -> (
         * False { Slug -> Visit -> Tab(Label.String) }
         * True { Label.String -> CurrentTab }
     )

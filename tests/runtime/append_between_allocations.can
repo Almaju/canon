@@ -9,15 +9,15 @@ Total = Int
 Grow => Built {
     Grow.Left -> (
         * 0 { Grow.Built }
-        * Int { Grow.Built -> Append(Int) -> Built -> Grow(Int -> Difference(1) -> Left) -> Built }
+        * Int { Grow.Built -> append(Int) -> Built -> Grow(Int -> difference(1) -> Left) -> Built }
     )
 }
 
 Built => Total {
     Built
-        -> Append(7)
-        -> Joined(Built -> Append(8))
-        -> Folded(0 * (Int * Total) => Total { Total -> Sum(Int) })
+        -> append(7)
+        -> joined(Built -> append(8))
+        -> folded(0 * (Int * Total) => Total { Total -> sum(Int) })
 }
 
 Stdout => Run {
@@ -25,15 +25,15 @@ Stdout => Run {
         -> Built
         -> Grow(Left(50000))
         -> Built
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List(1 * 2)
         -> Built
         -> Grow(Left(3))
         -> Built
         -> Total
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

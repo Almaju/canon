@@ -9,39 +9,39 @@ Leb = List<Int>
 Nibble = Int
 
 Int => Digit {
-    "0123456789abcdef" -> Substring(Int -> Sum(1) -> From * Int -> Sum(1) -> To)
+    "0123456789abcdef" -> substring(Int -> sum(1) -> From * Int -> sum(1) -> To)
 }
 
 Code => Hexed {
-    Code -> Length -> (
+    Code -> length -> (
         * 0 { Hexed("") }
         * 1 {
-            Code -> First -> (
+            Code -> first -> (
                 * None { Hexed("") }
-                * Some<Int> { `{Int -> ShiftedRight(4) -> Digit}{Int -> BitAnd(15) -> Digit}` }
+                * Some<Int> { `{Int -> shiftedRight(4) -> Digit}{Int -> bitAnd(15) -> Digit}` }
             )
         }
         * Int {
             Code
-                -> Take(Int -> Quotient(2))
+                -> take(Int -> quotient(2))
                 -> Code
                 -> Hexed
-                -> Joined(Code -> Skip(Int -> Quotient(2)) -> Code -> Hexed)
+                -> joined(Code -> skip(Int -> quotient(2)) -> Code -> Hexed)
         }
     )
 }
 
 Int => Leb {
-    Int -> Lt(128) -> (
-        * False { List(Int -> BitAnd(127) -> Sum(128)) -> Joined(Int -> ShiftedRight(7) -> Leb) }
+    Int -> lt(128) -> (
+        * False { List(Int -> bitAnd(127) -> sum(128)) -> joined(Int -> shiftedRight(7) -> Leb) }
         * True { List(Int) }
     )
 }
 
 Byte => Nibble {
-    Byte -> Int -> Lt(97) -> (
-        * False { Byte -> Int -> Difference(87) }
-        * True { Byte -> Int -> Difference(48) }
+    Byte -> Int -> lt(97) -> (
+        * False { Byte -> Int -> difference(87) }
+        * True { Byte -> Int -> difference(48) }
     )
 }
 
@@ -53,27 +53,27 @@ Unhexed = Code
 
 Int => Sleb {
     Int
-        -> ShiftedRight(7)
-        -> Eq(0)
-        -> And(Int -> BitAnd(64) -> Eq(0))
-        -> Or(Int -> ShiftedRight(7) -> Eq(0 -> Difference(1)) -> And(Int -> BitAnd(64) -> Eq(64))) -> (
-        * False { List(Int -> BitAnd(127) -> Sum(128)) -> Joined(Int -> ShiftedRight(7) -> Sleb) }
-        * True { List(Int -> BitAnd(127)) }
+        -> shiftedRight(7)
+        -> eq(0)
+        -> and(Int -> bitAnd(64) -> eq(0))
+        -> or(Int -> shiftedRight(7) -> eq(0 -> difference(1)) -> and(Int -> bitAnd(64) -> eq(64))) -> (
+        * False { List(Int -> bitAnd(127) -> sum(128)) -> joined(Int -> shiftedRight(7) -> Sleb) }
+        * True { List(Int -> bitAnd(127)) }
     )
 }
 
 Nibbles => Unhexed {
-    Nibbles -> Length -> Gt(3) -> (
+    Nibbles -> length -> gt(3) -> (
         * False {
-            Nibbles -> ByteAt(1) -> (
+            Nibbles -> byteAt(1) -> (
                 * None { List() }
                 * Some<Byte> {
                     List(
                         Byte
                             -> Nibble
-                            -> Product(16)
-                            -> Sum(
-                                Nibbles -> ByteAt(2) -> (
+                            -> product(16)
+                            -> sum(
+                                Nibbles -> byteAt(2) -> (
                                     * None => Int { 0 }
                                     * Some<Byte> => Int { Byte -> Nibble }
                                 )
@@ -84,20 +84,20 @@ Nibbles => Unhexed {
         }
         * True {
             Nibbles
-                -> Substring(From(1) * Nibbles -> Length -> Quotient(4) -> Product(2) -> To)
+                -> substring(From(1) * Nibbles -> length -> quotient(4) -> product(2) -> To)
                 -> Nibbles
                 -> Unhexed
-                -> Joined(
+                -> joined(
                     Nibbles
-                        -> Substring(
+                        -> substring(
                             Nibbles
-                                -> Length
-                                -> Quotient(4)
-                                -> Product(2)
-                                -> Sum(1)
+                                -> length
+                                -> quotient(4)
+                                -> product(2)
+                                -> sum(1)
                                 -> From
                             * Nibbles
-                                -> Length
+                                -> length
                                 -> To
                         )
                         -> Nibbles

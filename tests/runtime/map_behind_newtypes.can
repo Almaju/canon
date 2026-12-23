@@ -9,20 +9,20 @@ Speed = Int
 Entity => Positions {
     Map<Int, Int>()
         -> Positions
-        -> Insert(Entity.Int -> Key * Speed(2) -> Sum(1) -> Value)
+        -> insert(Entity.Int -> Key * Speed(2) -> sum(1) -> Value)
 }
 
 Stdout => Run {
     Entity(4) -> Positions -> Value(4) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> String -> print(Stdout) }
     )
     Map<Entity, String>()
         -> Names
-        -> Insert(Entity(2) -> Key * Value("b"))
-        -> Insert(Entity(1) -> Key * Value("a"))
+        -> insert(Entity(2) -> Key * Value("b"))
+        -> insert(Entity(1) -> Key * Value("a"))
         -> Values
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

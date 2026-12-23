@@ -18,11 +18,11 @@ String => Result<Extent, Malformed>
 
 Cell(`{CellByte}`) = Some(`{CellByte}`)
 Cell(`{CellByte}{Cell}`) = Some(`{CellByte}{Cell}`)
-CellByte -> Ge(48) = True()
-CellByte -> Le(57) = True()
+CellByte -> ge(48) = True()
+CellByte -> le(57) = True()
 Cells("[]") = List() -> Ok
 Cells(`[{Cell.1};{Cell.2}]`) = List(Cell.1 * Cell.2) -> Ok
 Extent(`{Cell.1}x{Cell.2}`) = Cell.1
-    -> Length
-    -> Product(Cell.2 -> Length)
+    -> length
+    -> product(Cell.2 -> length)
     -> Ok

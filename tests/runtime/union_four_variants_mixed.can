@@ -39,10 +39,10 @@ Unit => MadeRatio {
 
 Shape * Stdout => Shown {
     Shape -> (
-        * Count { Count -> Print(Stdout) }
-        * Empty { "empty" -> Print(Stdout) }
-        * Name { Name -> Print(Stdout) }
-        * Ratio { Ratio -> Print(Stdout) }
+        * Count { Count -> print(Stdout) }
+        * Empty { "empty" -> print(Stdout) }
+        * Name { Name -> print(Stdout) }
+        * Ratio { Ratio -> print(Stdout) }
     )
 }
 

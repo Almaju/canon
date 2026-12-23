@@ -12,6 +12,6 @@ Unit => Answer {
 
 Limit => Kept {
     List("a" * "b" * "b")
-        -> Filter((String) => Bool { String -> Eq(Limit) })
-        -> Length
+        -> filter((String) => Bool { String -> eq(Limit) })
+        -> length
 }

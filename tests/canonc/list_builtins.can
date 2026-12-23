@@ -5,18 +5,18 @@ Numbers = List<Int>
 Unit => Answer {
     List(1 * 2 * 3)
         -> Numbers
-        -> Joined(List(10) -> Numbers)
+        -> joined(List(10) -> Numbers)
         -> reverse
         -> Numbers
         -> Total
-        -> Sum(List(4 * 5) -> Length)
+        -> sum(List(4 * 5) -> length)
 }
 
 Total = Int
 
 Numbers => Total {
-    Numbers -> First -> (
+    Numbers -> first -> (
         * None { 0 }
-        * Some<Int> { Int -> Sum(Numbers -> Skip(1) -> Numbers -> Total) }
+        * Some<Int> { Int -> sum(Numbers -> skip(1) -> Numbers -> Total) }
     )
 }

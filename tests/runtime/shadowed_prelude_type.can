@@ -4,8 +4,8 @@ Key = Int
 
 Stdout => Run {
     Key(7)
-        -> Sum(1)
-        -> Print(Stdout)
-    Pairs() -> Print(Stdout)
+        -> sum(1)
+        -> print(Stdout)
+    Pairs() -> print(Stdout)
     Ok()
 }

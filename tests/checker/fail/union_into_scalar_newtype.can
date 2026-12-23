@@ -20,6 +20,6 @@ Stdout => Run {
     Empty()
         -> Sack
         -> Twice
-    "done" -> Print(Stdout)
+    "done" -> print(Stdout)
     Ok()
 }

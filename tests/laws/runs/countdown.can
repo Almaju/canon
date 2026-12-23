@@ -11,20 +11,20 @@ From => Countdown
 <T>(List<T> * Span) => Runs<T>
 
 From -> Countdown
-    = From -> Le(0) -> (
+    = From -> le(0) -> (
         * False => Countdown {
             List(From)
-                -> Joined(From -> Difference(1) -> From -> Countdown)
+                -> joined(From -> difference(1) -> From -> Countdown)
                 -> Countdown
         }
         * True => Countdown { List() -> Countdown }
     )
 List -> Runs(Span)
-    = List -> Length -> Gt(Span) -> (
+    = List -> length -> gt(Span) -> (
         * False => Runs<T> { List(List) -> Runs }
         * True => Runs<T> {
-            List(List -> Take(Span))
-                -> Joined(List -> Skip(Span) -> Runs(Span))
+            List(List -> take(Span))
+                -> joined(List -> skip(Span) -> Runs(Span))
                 -> Runs
         }
     )

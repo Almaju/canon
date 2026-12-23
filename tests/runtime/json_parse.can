@@ -3,6 +3,6 @@ Doc = String
 Stdout => Run {
     Doc("{\"hello\":\"world\",\"answer\":42}")
         -> Json?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

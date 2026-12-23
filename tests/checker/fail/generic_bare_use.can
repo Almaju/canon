@@ -3,6 +3,6 @@ Box<T> = T
 Holder = Box
 
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

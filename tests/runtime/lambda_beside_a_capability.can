@@ -10,14 +10,14 @@ Attempt * Factor * MonotonicClock => Result<Attempted, String> {
     MonotonicClock -> Slept(1)
     Unit -> Attempt -> (
         * Err<String> { String -> Err }
-        * Ok<Int> { Int -> Product(Factor) -> Attempted -> Ok }
+        * Ok<Int> { Int -> product(Factor) -> Attempted -> Ok }
     )
 }
 
 MonotonicClock * Stdout => Run {
     Factor(3) -> Attempted(MonotonicClock * (Unit) => Result<Int, String> { Ok(7) }) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Attempted> => Unit { Attempted -> String -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Attempted> => Unit { Attempted -> String -> print(Stdout) }
     )
     MonotonicClock
         -> Mark
@@ -31,14 +31,14 @@ MonotonicClock * Started * Stdout => Waited {
         -> Attempted(
             MonotonicClock
             * (Unit) => Result<Int, String> {
-                MonotonicClock -> Mark -> Difference(Started) -> Ge(0) -> (
+                MonotonicClock -> Mark -> difference(Started) -> ge(0) -> (
                     * False { Err("before it started") }
                     * True { Ok(5) }
                 )
             }
         ) -> (
-        * Err<String> { String -> Print(Stdout) }
-        * Ok<Attempted> { Attempted -> String -> Print(Stdout) }
+        * Err<String> { String -> print(Stdout) }
+        * Ok<Attempted> { Attempted -> String -> print(Stdout) }
     )
 }
 

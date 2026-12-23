@@ -3,6 +3,6 @@ Doc = String
 Stdout => Run {
     Doc("{\"model\":\"gpt-4\"}")
         -> Field?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

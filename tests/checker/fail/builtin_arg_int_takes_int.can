@@ -1,6 +1,6 @@
 Stdout => Run {
     1
-        -> Sum("x")
-        -> Print(Stdout)
+        -> sum("x")
+        -> print(Stdout)
     Ok()
 }

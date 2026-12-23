@@ -1,6 +1,6 @@
 Wrong = Option<Int, String>
 
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

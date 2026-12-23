@@ -1,11 +1,11 @@
 Environment * Stdout => Run {
     Environment
         -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Environment
         -> Args
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

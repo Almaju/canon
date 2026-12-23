@@ -5,6 +5,6 @@ Stdout => Run {
     List()
         -> Stream
         -> Printed(Stdout)?
-    "after" -> Print(Stdout)
+    "after" -> print(Stdout)
     Ok()
 }

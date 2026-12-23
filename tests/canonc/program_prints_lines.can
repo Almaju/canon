@@ -1,5 +1,5 @@
 Stdout => Run {
-    "hello" -> Print(Stdout)
-    "world" -> Print(Stdout)
+    "hello" -> print(Stdout)
+    "world" -> print(Stdout)
     Ok()
 }

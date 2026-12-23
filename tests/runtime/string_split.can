@@ -1,38 +1,38 @@
 Stdout => Run {
     "a,b,,c"
         -> Split(Separator(","))
-        -> Length
-        -> Print(Stdout)
-    "a,b,,c" -> Split(Separator(",")) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    "a,b,,c" -> Split(Separator(",")) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
-    "a,b,,c" -> Split(Separator(",")) -> At(3) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Length -> Print(Stdout) }
+    "a,b,,c" -> Split(Separator(",")) -> at(3) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> length -> print(Stdout) }
     )
-    "one::two::three" -> Split(Separator("::")) -> reverse -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    "one::two::three" -> Split(Separator("::")) -> reverse -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     "solo"
         -> Split(Separator(","))
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     ""
         -> Split(Separator(","))
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     "x"
         -> Split(Separator(""))
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Lines("first\nsecond\n")
-        -> Length
-        -> Print(Stdout)
-    Lines("first\nsecond\n") -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    Lines("first\nsecond\n") -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

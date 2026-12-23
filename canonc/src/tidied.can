@@ -87,11 +87,11 @@ Wedged = Types
 Worded = String
 
 Bar * Items => Above {
-    Items -> Filter((Item) => Bool { Item -> Heft -> Lt(Bar) -> Not })
+    Items -> filter((Item) => Bool { Item -> Heft -> lt(Bar) -> not })
 }
 
 Bar * Names => Aft {
-    Names -> Filter((Type) => Bool { Bar -> Lt(Type.Named) })
+    Names -> filter((Type) => Bool { Bar -> lt(Type.Named) })
 }
 
 Shape => Aligned {
@@ -102,52 +102,52 @@ Shape => Aligned {
 }
 
 Types => Alphabetized {
-    Types -> Filter((Type) => Bool { Type.Exponent -> Eq(1) -> Not }) -> Length -> Eq(0) -> (
+    Types -> filter((Type) => Bool { Type.Exponent -> eq(1) -> not }) -> length -> eq(0) -> (
         * False { Types }
         * True {
-            Types -> First -> (
+            Types -> first -> (
                 * None { List() }
-                * Some<Type> { Types -> Skip(1) -> Types -> Alphabetized -> Types -> Wedged(Type) }
+                * Some<Type> { Types -> skip(1) -> Types -> Alphabetized -> Types -> Wedged(Type) }
             )
         }
     )
 }
 
 Arms => Arranged {
-    Arms -> First -> (
+    Arms -> first -> (
         * None { List() }
-        * Some<Arm> { Arms -> Skip(1) -> Arms -> Arranged -> Arms -> Sequenced(Arm) }
+        * Some<Arm> { Arms -> skip(1) -> Arms -> Arranged -> Arms -> Sequenced(Arm) }
     )
 }
 
 Bar * Items => Below {
-    Items -> Filter((Item) => Bool { Item -> Heft -> Lt(Bar) })
+    Items -> filter((Item) => Bool { Item -> Heft -> lt(Bar) })
 }
 
 Items => Called {
-    Items -> First -> (
+    Items -> first -> (
         * None { List() }
         * Some<Item> {
             Item -> (
-                * Arrow { Items -> Skip(1) -> Items -> Called }
-                * Import { Import.Names -> Joined(Items -> Skip(1) -> Items -> Called) }
-                * Signature { Items -> Skip(1) -> Items -> Called }
-                * Typedef { Items -> Skip(1) -> Items -> Called }
+                * Arrow { Items -> skip(1) -> Items -> Called }
+                * Import { Import.Names -> joined(Items -> skip(1) -> Items -> Called) }
+                * Signature { Items -> skip(1) -> Items -> Called }
+                * Typedef { Items -> skip(1) -> Items -> Called }
             )
         }
     )
 }
 
 Arms * Bar => Earlier {
-    Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) })
+    Arms -> filter((Arm) => Bool { Arm -> Heft -> lt(Bar) })
 }
 
 Bar * Types => Earliest {
-    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) })
+    Types -> filter((Type) => Bool { Type.Named -> Stem -> lt(Bar) })
 }
 
 Bar * Names => Fore {
-    Names -> Filter((Type) => Bool { Type.Named -> Lt(Bar) })
+    Names -> filter((Type) => Bool { Type.Named -> lt(Bar) })
 }
 
 Arms * Returned => Groomed {
@@ -155,11 +155,11 @@ Arms * Returned => Groomed {
 }
 
 Bar * Patterns => Heavier {
-    Patterns -> Filter((Pattern) => Bool { Bar -> Lt(Pattern -> Heft) })
+    Patterns -> filter((Pattern) => Bool { Bar -> lt(Pattern -> Heft) })
 }
 
 Arm => Heft {
-    Arm.Patterns -> First -> (
+    Arm.Patterns -> first -> (
         * None { "1" }
         * Some<Pattern> { Pattern -> Heft }
     )
@@ -168,7 +168,7 @@ Arm => Heft {
 Item => Heft {
     Item -> (
         * Arrow {
-            Arrow.Type.Named -> Eq("=") -> (
+            Arrow.Type.Named -> eq("=") -> (
                 * False { Arrow.Type -> Heft }
                 * True { `{Arrow.Body -> Equated}` }
             )
@@ -182,8 +182,8 @@ Item => Heft {
 Pattern => Heft {
     Pattern -> (
         * Number {
-            `0{Number -> Sum(4611686018427387904) -> String -> Length -> Sum(10)}{
-                Number -> Sum(4611686018427387904)
+            `0{Number -> sum(4611686018427387904) -> String -> length -> sum(10)}{
+                Number -> sum(4611686018427387904)
             }`
         }
         * Quoted { `0{Quoted}` }
@@ -196,13 +196,13 @@ Body => Hushed {
 }
 
 Items * Path => Kin {
-    Items -> Filter((Item) => Bool { Item -> Heft -> Eq(Path) })
+    Items -> filter((Item) => Bool { Item -> Heft -> eq(Path) })
 }
 
 Item => Kind {
     Item -> (
         * Arrow {
-            Arrow.Type.Named -> Eq("=") -> (
+            Arrow.Type.Named -> eq("=") -> (
                 * False {
                     Arrow.Type -> Pinned -> (
                         * False { 3 }
@@ -236,22 +236,22 @@ Datum => Kneaded {
 }
 
 Arms * Bar => Later {
-    Arms -> Filter((Arm) => Bool { Arm -> Heft -> Lt(Bar) -> Not })
+    Arms -> filter((Arm) => Bool { Arm -> Heft -> lt(Bar) -> not })
 }
 
 Bar * Types => Latest {
-    Types -> Filter((Type) => Bool { Type.Named -> Stem -> Lt(Bar) -> Not })
+    Types -> filter((Type) => Bool { Type.Named -> Stem -> lt(Bar) -> not })
 }
 
 Names => Lettering {
-    Names -> First -> (
+    Names -> first -> (
         * None { List() }
-        * Some<Type> { Names -> Skip(1) -> Names -> Lettering -> Names -> Shelved(Type) }
+        * Some<Type> { Names -> skip(1) -> Names -> Lettering -> Names -> Shelved(Type) }
     )
 }
 
 Bar * Patterns => Lighter {
-    Patterns -> Filter((Pattern) => Bool { Pattern -> Heft -> Lt(Bar) })
+    Patterns -> filter((Pattern) => Bool { Pattern -> Heft -> lt(Bar) })
 }
 
 Pieces => Mended {
@@ -267,7 +267,7 @@ Pieces => Mended {
 }
 
 Items => Merged {
-    Items -> First -> (
+    Items -> first -> (
         * None { List() }
         * Some<Item> {
             Item -> (
@@ -284,9 +284,9 @@ Items => Merged {
                             -> Import(Import.Path)
                             -> Item
                     )
-                        -> Joined(
+                        -> joined(
                             Items
-                                -> Skip(Items -> Kin(Import.Path) -> Length)
+                                -> skip(Items -> Kin(Import.Path) -> length)
                                 -> Items
                                 -> Merged
                         )
@@ -299,9 +299,9 @@ Items => Merged {
 }
 
 Items => Ordered {
-    Items -> First -> (
+    Items -> first -> (
         * None { List() }
-        * Some<Item> { Items -> Skip(1) -> Items -> Ordered -> Items -> Seated(Item) }
+        * Some<Item> { Items -> skip(1) -> Items -> Ordered -> Items -> Seated(Item) }
     )
 }
 
@@ -309,9 +309,9 @@ Type => Pinned {
     Type -> Linear -> String -> (
         * "Response" + "Run" + "Unit" { True() }
         * String {
-            String -> Length -> Gt(15) -> (
+            String -> length -> gt(15) -> (
                 * False { False() }
-                * True { String -> Substring(From(1) * To(16)) -> Eq("Result<Response,") }
+                * True { String -> substring(From(1) * To(16)) -> eq("Result<Response,") }
             )
         }
     )
@@ -362,32 +362,32 @@ Steps => Quieted {
 }
 
 Defs * Funcs * Items => Refilled {
-    Items -> First -> (
+    Items -> first -> (
         * None { List() }
         * Some<Item> {
             Item -> Kind -> Int -> (
-                * 0 + 4 { Items -> Skip(1) -> Items -> Refilled(Defs * Funcs) }
+                * 0 + 4 { Items -> skip(1) -> Items -> Refilled(Defs * Funcs) }
                 * 1 {
                     Defs
-                        -> Take(1)
+                        -> take(1)
                         -> Items
-                        -> Joined(
+                        -> joined(
                             Items
-                                -> Skip(1)
+                                -> skip(1)
                                 -> Items
-                                -> Refilled(Defs -> Skip(1) -> Defs * Funcs)
+                                -> Refilled(Defs -> skip(1) -> Defs * Funcs)
                         )
                 }
-                * 2 { List(Item) -> Joined(Items -> Skip(1) -> Items -> Refilled(Defs * Funcs)) }
+                * 2 { List(Item) -> joined(Items -> skip(1) -> Items -> Refilled(Defs * Funcs)) }
                 * Int {
                     Funcs
-                        -> Take(1)
+                        -> take(1)
                         -> Items
-                        -> Joined(
+                        -> joined(
                             Items
-                                -> Skip(1)
+                                -> skip(1)
                                 -> Items
-                                -> Refilled(Defs * Funcs -> Skip(1) -> Funcs)
+                                -> Refilled(Defs * Funcs -> skip(1) -> Funcs)
                         )
                 }
             )
@@ -399,38 +399,38 @@ Item * Items => Seated {
     Items
         -> Below(Item -> Heft -> Bar)
         -> Items
-        -> Joined(List(Item))
-        -> Joined(Items -> Above(Item -> Heft -> Bar))
+        -> joined(List(Item))
+        -> joined(Items -> Above(Item -> Heft -> Bar))
 }
 
 Arm * Arms => Sequenced {
     Arms
         -> Earlier(Arm -> Heft -> Bar)
         -> Arms
-        -> Joined(List(Arm))
-        -> Joined(Arms -> Later(Arm -> Heft -> Bar))
+        -> joined(List(Arm))
+        -> joined(Arms -> Later(Arm -> Heft -> Bar))
 }
 
 Names * Type => Shelved {
     Names
         -> Fore(Type.Named -> Bar)
         -> Names
-        -> Joined(List(Type))
-        -> Joined(Names -> Aft(Type.Named -> Bar))
+        -> joined(List(Type))
+        -> joined(Names -> Aft(Type.Named -> Bar))
 }
 
 Pattern * Patterns => Sieved {
     Patterns
         -> Lighter(Pattern -> Heft -> Bar)
         -> Patterns
-        -> Joined(List(Pattern))
-        -> Joined(Patterns -> Heavier(Pattern -> Heft -> Bar))
+        -> joined(List(Pattern))
+        -> joined(Patterns -> Heavier(Pattern -> Heft -> Bar))
 }
 
 Patterns => Sifted {
-    Patterns -> First -> (
+    Patterns -> first -> (
         * None { List() }
-        * Some<Pattern> { Patterns -> Skip(1) -> Patterns -> Sifted -> Patterns -> Sieved(Pattern) }
+        * Some<Pattern> { Patterns -> skip(1) -> Patterns -> Sifted -> Patterns -> Sieved(Pattern) }
     )
 }
 
@@ -439,44 +439,44 @@ Returned * Steps => Sounded {
 }
 
 Body * Returned => Swept {
-    Body -> First -> (
+    Body -> first -> (
         * None { List() }
         * Some<Expr> {
             Body
-                -> Take(Body -> Length -> Difference(1))
+                -> take(Body -> length -> difference(1))
                 -> Body
                 -> Hushed
                 -> Body
-                -> Joined(Body -> Skip(Body -> Length -> Difference(1)) -> Body -> Voiced(Returned))
+                -> joined(Body -> skip(Body -> length -> difference(1)) -> Body -> Voiced(Returned))
         }
     )
 }
 
 Items => Tidied {
     Items
-        -> Filter((Item) => Bool { Item -> Kind -> Eq(0) })
+        -> filter((Item) => Bool { Item -> Kind -> eq(0) })
         -> Items
         -> Ordered
         -> Items
         -> Merged
         -> Items
-        -> Joined(
+        -> joined(
             Items
                 -> Refilled(
                     Items
-                        -> Filter((Item) => Bool { Item -> Kind -> Eq(1) })
+                        -> filter((Item) => Bool { Item -> Kind -> eq(1) })
                         -> Items
                         -> Ordered
                         -> Defs
                     * Items
-                        -> Filter((Item) => Bool { Item -> Kind -> Eq(3) })
+                        -> filter((Item) => Bool { Item -> Kind -> eq(3) })
                         -> Items
                         -> Ordered
                         -> Funcs
                 )
         )
         -> Items
-        -> Joined(Items -> Filter((Item) => Bool { Item -> Kind -> Eq(4) }) -> Items -> Ordered)
+        -> joined(Items -> filter((Item) => Bool { Item -> Kind -> eq(4) }) -> Items -> Ordered)
         -> Items
         -> List(
             (Item) => Item {
@@ -497,7 +497,7 @@ Items => Tidied {
 }
 
 Arm * Returned => Trimmed {
-    Arm.Returned -> Worded -> Eq(Returned -> Worded) -> Or(Arm.Returned -> Worded -> Eq("")) -> (
+    Arm.Returned -> Worded -> eq(Returned -> Worded) -> or(Arm.Returned -> Worded -> eq("")) -> (
         * False {
             Arm.Body
                 -> Swept(Arm.Returned)
@@ -514,17 +514,17 @@ Arm * Returned => Trimmed {
 }
 
 Returned * Steps => Trod {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { List() }
         * Some<Step> {
             Steps
-                -> Take(Steps -> Length -> Difference(1))
+                -> take(Steps -> length -> difference(1))
                 -> Steps
                 -> Quieted
                 -> Steps
-                -> Joined(
+                -> joined(
                     Steps
-                        -> Skip(Steps -> Length -> Difference(1))
+                        -> skip(Steps -> length -> difference(1))
                         -> Steps
                         -> Sounded(Returned)
                 )
@@ -557,8 +557,8 @@ Type * Types => Wedged {
     Types
         -> Earliest(Type.Named -> Stem -> Bar)
         -> Types
-        -> Joined(List(Type))
-        -> Joined(Types -> Latest(Type.Named -> Stem -> Bar))
+        -> joined(List(Type))
+        -> joined(Types -> Latest(Type.Named -> Stem -> Bar))
 }
 
 Returned => Worded {

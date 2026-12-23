@@ -2,10 +2,10 @@ Shown = String
 
 List("pear" * "apple" * "fig")
     -> sort
-    -> Folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` }) = "apple fig pear "
+    -> folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` }) = "apple fig pear "
 List(3 * 1 * 2 * 1)
     -> sort
-    -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "1 1 2 3 "
+    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "1 1 2 3 "
 List(5 * 3 * 9 * 1 * 7 * 2 * 8 * 6 * 4)
     -> sort
-    -> Folded("" * (Int * String) => String { `{String}{Int}` }) = "123456789"
+    -> folded("" * (Int * String) => String { `{String}{Int}` }) = "123456789"

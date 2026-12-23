@@ -17,7 +17,7 @@ Arguments => Handed {
     Arguments
         -> List(
             (Expr) => Named {
-                Expr.Steps -> reverse -> First -> (
+                Expr.Steps -> reverse -> first -> (
                     * None {
                         Expr.Operand -> (
                             * Array { "" }
@@ -53,9 +53,9 @@ Arguments => Vouched {
     Arguments
         -> List(
             (Expr) => Named {
-                Expr.Steps -> Length -> Eq(0) -> (
+                Expr.Steps -> length -> eq(0) -> (
                     * False {
-                        List(Expr) -> Arguments -> Handed -> First -> (
+                        List(Expr) -> Arguments -> Handed -> first -> (
                             * None { "" }
                             * Some<Named> { Named }
                         )
@@ -66,9 +66,9 @@ Arguments => Vouched {
                             * Arrow { "" }
                             * Call {
                                 Call.Arguments
-                                    -> Length
-                                    -> Eq(0)
-                                    -> And(Call.Type -> Container -> Eq("")) -> (
+                                    -> length
+                                    -> eq(0)
+                                    -> and(Call.Type -> Container -> eq("")) -> (
                                     * False { Call.Type -> Container }
                                     * True { Call.Type.Named }
                                 )

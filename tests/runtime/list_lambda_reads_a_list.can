@@ -18,13 +18,13 @@ Steps * Stdout => Shown {
                 Arm
                     -> Arm(
                         Arm.Patterns
-                            -> List((Int) => Int { Int -> Sum(Steps -> Length) })
+                            -> List((Int) => Int { Int -> sum(Steps -> length) })
                             -> Patterns
                     )
             }
         )
-        -> Folded("" * (Arm * String) => String { `{String}{Arm.Name}{Arm.Patterns -> Length}` })
-        -> Print(Stdout)
+        -> folded("" * (Arm * String) => String { `{String}{Arm.Name}{Arm.Patterns -> length}` })
+        -> print(Stdout)
 }
 
 Stdout => Run {

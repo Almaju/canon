@@ -4,7 +4,7 @@ Int * Stdout => Shown {
     Int
         -> Unix
         -> Now
-        -> Print(Stdout)
+        -> print(Stdout)
 }
 
 Stdout => Run {

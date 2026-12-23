@@ -19,9 +19,9 @@ Unit => Bottom {
 
 Divisor * Whole => Floor {
     Whole
-        -> Length
-        -> Product(10)
-        -> Sum(Divisor -> Length)
+        -> length
+        -> product(10)
+        -> sum(Divisor -> length)
         -> Floor
 }
 
@@ -33,7 +33,7 @@ Unit => Top {
 
 Pushed * Whole => Whole {
     Whole
-        -> Append(Pushed)
+        -> append(Pushed)
         -> Whole
 }
 
@@ -41,15 +41,15 @@ Stdout => Run {
     Top()
         -> Floor(Bottom())
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Bottom()
         -> Floor(Top())
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Bottom()
         -> Pushed(Pushed(30))
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

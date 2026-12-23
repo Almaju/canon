@@ -6,12 +6,12 @@ Threshold = Int
 
 <T>(Keep<T> * List<T>) => List<T> {
     List
-        -> Folded(
+        -> folded(
             List()
             * (List<T> * T) => List<T> {
                 T -> Keep -> (
                     * False { List }
-                    * True { List -> Append(T) }
+                    * True { List -> append(T) }
                 )
             }
         )
@@ -19,9 +19,9 @@ Threshold = Int
 
 Threshold * Stdout => Shown {
     List(1 * 5 * 3 * 8)
-        -> Keep((Int) => Bool { Int -> Gt(Threshold) })
-        -> Length
-        -> Print(Stdout)
+        -> Keep((Int) => Bool { Int -> gt(Threshold) })
+        -> length
+        -> print(Stdout)
 }
 
 Stdout => Run {

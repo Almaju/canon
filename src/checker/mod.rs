@@ -245,11 +245,8 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// the type `Sort` its declaration stands for.
 fn in_lowercase(message: &str, functions: &HashSet<&str>) -> String {
     functions.iter().fold(message.to_string(), |text, name| {
-        let (first, rest) = name.split_at(1);
-        text.replace(
-            &format!("`{name}`"),
-            &format!("`{}{rest}`", first.to_lowercase()),
-        )
+        let written = crate::ast::lowercased(name);
+        text.replace(&format!("`{name}`"), &format!("`{written}`"))
     })
 }
 
@@ -267,7 +264,9 @@ fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) ->
         .collect();
     let mut errors = Vec::new();
     for src in &loaded.local_sources {
-        if src.path.extension().is_some_and(|e| e == "md") {
+        // A dependency is published as it stands.
+        let dependency = src.path.iter().any(|s| s.to_string_lossy().contains('@'));
+        if dependency || src.path.extension().is_some_and(|e| e == "md") {
             continue;
         }
         let file = crate::loader::file_id_of(&src.path);
@@ -288,8 +287,7 @@ fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) ->
             (types.contains(name) && !functions.contains(name)).then_some((name, "a type", f.span))
         }));
         errors.extend(wrong.map(|(name, what, span)| {
-            let (first, rest) = name.split_at(1);
-            let lower = format!("{}{rest}", first.to_lowercase());
+            let lower = crate::ast::lowercased(name);
             let (written, right) = match what {
                 "a type" => (lower.as_str(), name),
                 _ => (name, lower.as_str()),
@@ -343,16 +341,12 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             errors.push(refusal.clone());
         }
     }
-    let functions: HashSet<&str> = loaded
-        .module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) if td.function => Some(crate::ast::plain_name(&td.name.name)),
-            _ => None,
-        })
-        .map(|name| name.split('<').next().unwrap_or(name))
-        .collect();
+    let declared = loaded.module.items.iter().filter_map(|item| match item {
+        Item::TypeDef(td) if td.function => Some(crate::ast::plain_name(&td.name.name)),
+        _ => None,
+    });
+    let mut functions: HashSet<&str> = crate::ast::builtin_pipe_vocabulary().collect();
+    functions.extend(declared.map(|name| name.split('<').next().unwrap_or(name)));
     let mut errors: Vec<CanonError> = errors
         .into_iter()
         .map(|e| e.reworded(|message| in_lowercase(message, &functions)))

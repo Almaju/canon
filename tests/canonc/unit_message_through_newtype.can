@@ -14,5 +14,5 @@ Unit => Answer {
 }
 
 Count * Bump => Count {
-    Count -> Sum(1)
+    Count -> sum(1)
 }

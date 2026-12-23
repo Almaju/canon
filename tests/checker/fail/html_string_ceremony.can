@@ -5,6 +5,6 @@ Unit => Banner {
 }
 
 Stdout => Run {
-    Banner() -> String -> Print(Stdout)
+    Banner() -> String -> print(Stdout)
     Ok()
 }

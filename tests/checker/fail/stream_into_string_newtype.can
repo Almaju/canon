@@ -8,6 +8,6 @@ Stdout => Run {
     List("a")
         -> Stream
         -> Compiled
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

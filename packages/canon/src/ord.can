@@ -11,17 +11,17 @@ ord = Int^2 => Order
 ord = String^2 => Order
 
 Float.1 -> ord(Float.2)
-    = Float.1 -> Lt(Float.2) -> (
+    = Float.1 -> lt(Float.2) -> (
         * False => Order {
-            Float.2 -> Eq(Float.2) -> (
+            Float.2 -> eq(Float.2) -> (
                 * False {
-                    Float.1 -> Eq(Float.1) -> (
+                    Float.1 -> eq(Float.1) -> (
                         * False { Equal() }
                         * True { Less() }
                     )
                 }
                 * True {
-                    Float.1 -> Eq(Float.2) -> (
+                    Float.1 -> eq(Float.2) -> (
                         * False { Greater() }
                         * True { Equal() }
                     )
@@ -31,9 +31,9 @@ Float.1 -> ord(Float.2)
         * True => Order { Less() }
     )
 Int.1 -> ord(Int.2)
-    = Int.1 -> Lt(Int.2) -> (
+    = Int.1 -> lt(Int.2) -> (
         * False => Order {
-            Int.2 -> Lt(Int.1) -> (
+            Int.2 -> lt(Int.1) -> (
                 * False { Equal() }
                 * True { Greater() }
             )
@@ -41,9 +41,9 @@ Int.1 -> ord(Int.2)
         * True => Order { Less() }
     )
 String.1 -> ord(String.2)
-    = String.1 -> Lt(String.2) -> (
+    = String.1 -> lt(String.2) -> (
         * False => Order {
-            String.2 -> Lt(String.1) -> (
+            String.2 -> lt(String.1) -> (
                 * False { Equal() }
                 * True { Greater() }
             )

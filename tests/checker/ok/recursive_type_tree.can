@@ -22,6 +22,6 @@ Tree => Described {
 Stdout => Run {
     Leaf()
         -> Described
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

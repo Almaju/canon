@@ -3,7 +3,7 @@ IntParseParsesNegative = TestResult
 Unit => IntParseParsesNegative {
     Int("-7") -> (
         * Err<MalformedInt> { Err("\"-7\" should parse") }
-        * Ok<Int> { Int -> Eq(0 -> Difference(7)) -> TestResult }
+        * Ok<Int> { Int -> eq(0 -> difference(7)) -> TestResult }
     )
 }
 
@@ -12,7 +12,7 @@ IntParseParsesPositive = TestResult
 Unit => IntParseParsesPositive {
     Int("42") -> (
         * Err<MalformedInt> { Err("\"42\" should parse") }
-        * Ok<Int> { Int -> Eq(42) -> TestResult }
+        * Ok<Int> { Int -> eq(42) -> TestResult }
     )
 }
 

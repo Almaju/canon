@@ -17,7 +17,7 @@ Stubbed = Bodies
 Toured = Live
 
 Assembly * Gathered * Live => Audited {
-    Assembly.Laments -> At(Gathered) -> (
+    Assembly.Laments -> at(Gathered) -> (
         * None {
             Assembly.Bodies
                 -> Stubbed(Gathered(1) * Live)
@@ -32,8 +32,8 @@ Assembly * Gathered * Live => Audited {
                 -> Assembled
         }
         * Some<String> {
-            Live -> At(Gathered) -> Reached -> And(String -> Length -> Gt(0)) -> (
-                * False { Assembly -> Audited(Gathered -> Sum(1) -> Gathered * Live) }
+            Live -> at(Gathered) -> Reached -> and(String -> length -> gt(0)) -> (
+                * False { Assembly -> Audited(Gathered -> sum(1) -> Gathered * Live) }
                 * True { String -> Failure -> Assembled }
             )
         }
@@ -41,10 +41,10 @@ Assembly * Gathered * Live => Audited {
 }
 
 Calls * Laments * Roots => Covered {
-    Roots -> Length -> Eq(0) -> (
+    Roots -> length -> eq(0) -> (
         * False {
             Roots
-                -> Folded(
+                -> folded(
                     Laments
                         -> List((String) => Bool { False() })
                         -> Toured
@@ -57,17 +57,17 @@ Calls * Laments * Roots => Covered {
 }
 
 Calls * Index * Toured => Live {
-    Index -> Lt(51) -> Or(Toured -> At(Index -> Difference(50)) -> Reached) -> (
+    Index -> lt(51) -> or(Toured -> at(Index -> difference(50)) -> Reached) -> (
         * False {
-            Calls -> At(Index -> Difference(50)) -> (
+            Calls -> at(Index -> difference(50)) -> (
                 * None { Toured -> Live }
                 * Some<Callees> {
                     Callees
-                        -> Folded(
+                        -> folded(
                             Toured
-                                -> Take(Index -> Difference(51))
-                                -> Joined(List(True()))
-                                -> Joined(Toured -> Skip(Index -> Difference(50)))
+                                -> take(Index -> difference(51))
+                                -> joined(List(True()))
+                                -> joined(Toured -> skip(Index -> difference(50)))
                                 -> Toured
                                 -> Live
                             * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
@@ -81,7 +81,7 @@ Calls * Index * Toured => Live {
 
 Assembly * Catalog * Items => Pruned {
     Assembly.Bodies
-        -> Skip(1)
+        -> skip(1)
         -> Bodies
         -> List((Code) => Callees { Code -> Callees })
         -> Calls
@@ -99,41 +99,41 @@ Assembly * Catalog * Items => Pruned {
 }
 
 Catalog * Gathered * Index * Items => Roots {
-    Items -> At(Gathered) -> (
+    Items -> at(Gathered) -> (
         * None { List() }
         * Some<Item> {
             Item -> (
                 * Arrow {
-                    Arrow.Parameters -> Length -> Eq(0) -> (
-                        * False { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
+                    Arrow.Parameters -> length -> eq(0) -> (
+                        * False { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
                         * True {
                             Arrow.Type.Named
-                                -> Eq("Answer")
-                                -> Or(Arrow.Type.Named -> Eq("Run"))
-                                -> Or(Arrow -> Handles)
-                                -> Or(Arrow -> Role(Items -> Modeled(Catalog)) -> Gt(0)) -> (
+                                -> eq("Answer")
+                                -> or(Arrow.Type.Named -> eq("Run"))
+                                -> or(Arrow -> Handles)
+                                -> or(Arrow -> Role(Items -> Modeled(Catalog)) -> gt(0)) -> (
                                 * False => Roots { List() }
                                 * True => Roots { List(Index -> Int) }
-                            ) -> Joined(Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index -> Sum(1) -> Index))
+                            ) -> joined(Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index -> sum(1) -> Index))
                         }
                     )
                 }
-                * Import { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
-                * Signature { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
-                * Typedef { Items -> Roots(Catalog * Gathered -> Sum(1) -> Gathered * Index) }
+                * Import { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
+                * Signature { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
+                * Typedef { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
             )
         }
     )
 }
 
 Bodies * Gathered * Live => Stubbed {
-    Bodies -> At(Gathered) -> (
+    Bodies -> at(Gathered) -> (
         * None { List() }
         * Some<Code> {
-            Gathered -> Eq(1) -> Or(Live -> At(Gathered -> Difference(1)) -> Reached) -> (
+            Gathered -> eq(1) -> or(Live -> at(Gathered -> difference(1)) -> Reached) -> (
                 * False => Bodies { List(List(3 * 0 * 0 * 11) -> Code) }
                 * True => Bodies { List(Code) }
-            ) -> Joined(Bodies -> Stubbed(Gathered -> Sum(1) -> Gathered * Live))
+            ) -> joined(Bodies -> Stubbed(Gathered -> sum(1) -> Gathered * Live))
         }
     )
 }

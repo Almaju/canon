@@ -17,6 +17,6 @@ Stdout => Run {
         -> One
         -> Bag
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

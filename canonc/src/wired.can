@@ -9,13 +9,13 @@ Unfutured = Type
 Wired = Items
 
 Arrow => Fragment {
-    Arrow.Body -> Length -> Eq(1) -> (
+    Arrow.Body -> length -> eq(1) -> (
         * False { "" }
         * True {
-            Arrow.Body -> First -> (
+            Arrow.Body -> first -> (
                 * None { "" }
                 * Some<Expr> {
-                    Expr.Steps -> Length -> Eq(0) -> (
+                    Expr.Steps -> length -> eq(0) -> (
                         * False { "" }
                         * True {
                             Expr.Operand -> (
@@ -47,7 +47,7 @@ Native * Unfutured => Rewired {
                 -> Item
         }
         * Items {
-            Items -> First -> (
+            Items -> first -> (
                 * None {
                     List()
                         -> Body
@@ -117,10 +117,10 @@ Native * Unfutured => Rewired {
 }
 
 Arrow => Unfutured {
-    Arrow.Type.Named -> Stem -> Eq("Future") -> (
+    Arrow.Type.Named -> Stem -> eq("Future") -> (
         * False { Arrow.Type }
         * True {
-            Arrow.Type.Named -> Actuals -> First -> (
+            Arrow.Type.Named -> Actuals -> first -> (
                 * None { Arrow.Type }
                 * Some<Named> { Exponent(1) -> Type(Named * Arrow.Type.Types) }
             )
@@ -168,9 +168,9 @@ Items => Wired {
                                     -> Rewired(Arrow -> Unfutured)
                             }
                             * "now" {
-                                Arrow.Inputs -> First -> (
+                                Arrow.Inputs -> first -> (
                                     * None => Bool { False() }
-                                    * Some<Type> => Bool { Type.Named -> Eq("SystemClock") }
+                                    * Some<Type> => Bool { Type.Named -> eq("SystemClock") }
                                 ) -> (
                                     * False {
                                         Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
@@ -205,9 +205,9 @@ Items => Wired {
                                     -> Rewired(Signature.Type)
                             }
                             * "Response" {
-                                Signature.Inputs -> First -> (
+                                Signature.Inputs -> first -> (
                                     * None => Bool { False() }
-                                    * Some<Type> => Bool { Type.Named -> Eq("Body") }
+                                    * Some<Type> => Bool { Type.Named -> eq("Body") }
                                 ) -> (
                                     * False { Signature -> Item }
                                     * True {

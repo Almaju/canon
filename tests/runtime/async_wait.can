@@ -1,5 +1,5 @@
 MonotonicClock * Stdout => Run {
     MonotonicClock -> Slept(1)
-    "slept" -> Print(Stdout)
+    "slept" -> print(Stdout)
     Ok()
 }

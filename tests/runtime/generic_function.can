@@ -7,7 +7,7 @@ Same<T> = T
 Stdout => Run {
     Same(7)
         -> String
-        -> Print(Stdout)
-    Same("echo") -> Print(Stdout)
+        -> print(Stdout)
+    Same("echo") -> print(Stdout)
     Ok()
 }

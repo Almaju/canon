@@ -997,6 +997,7 @@ impl Expander {
                     },
                     generic_params: Vec::new(),
                     body,
+                    function: false,
                     span,
                 }));
             }

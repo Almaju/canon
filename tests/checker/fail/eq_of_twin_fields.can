@@ -5,7 +5,7 @@ Tag<T> = T
 Stdout => Run {
     Tag(1)
         -> Pair(Tag("a"))
-        -> Eq(Tag(1) -> Pair(Tag("b")))
-        -> Print(Stdout)
+        -> eq(Tag(1) -> Pair(Tag("b")))
+        -> print(Stdout)
     Ok()
 }

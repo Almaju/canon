@@ -7,7 +7,7 @@ Person = Age * Name
 Stdout => Run {
     "bob" -> Person(30).Age
         -> String
-        -> Print(Stdout)
-    "bob" -> Person(30).Name -> Print(Stdout)
+        -> print(Stdout)
+    "bob" -> Person(30).Name -> print(Stdout)
     Ok()
 }

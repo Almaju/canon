@@ -2,10 +2,10 @@ Stdout => Run {
     List("alpha" * "beta")
         -> List((String) => String { `{String}!` })
         -> Json
-        -> Print(Stdout)
-    List("xx" * "yyy" * "z") -> List((String) => Int { String -> Length }) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> print(Stdout)
+    List("xx" * "yyy" * "z") -> List((String) => Int { String -> length }) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }

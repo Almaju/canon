@@ -110,18 +110,18 @@ Inputs * Parameters * Source * Start => ArrowParsed {
 }
 
 Cursor * Source * Wanted => Consumed {
-    Cursor -> Spelled(Source) -> Eq(Wanted) -> (
+    Cursor -> Spelled(Source) -> eq(Wanted) -> (
         * False { Cursor -> Failure(Source * Wanted) -> Consumed }
         * True { Cursor -> Next(Source) -> Past -> Consumed }
     )
 }
 
 Cursor * Source => Ended {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Le(32) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Ended(Source) }
+            Byte -> le(32) -> (
+                * False { Cursor -> sum(1) -> Cursor -> Ended(Source) }
                 * True { Cursor }
             )
         }
@@ -213,7 +213,7 @@ Body * Cursor => ItemParsed {
 Expr * ExprAt => ItemParsed {
     List(
         Expr.Steps
-            -> Append(
+            -> append(
                 List(ExprAt.Expr)
                     -> Arguments
                     -> Call(Exponent(1) -> Type(Named("Eq") * List() -> Types))
@@ -364,9 +364,9 @@ ParametersAt * Source => ItemParsed {
 }
 
 Named => Lowly {
-    Named -> String -> ByteAt(1) -> (
+    Named -> String -> byteAt(1) -> (
         * None { False() }
-        * Some<Byte> { Byte -> Lt(97) -> Not -> And(Byte -> Lt(123)) }
+        * Some<Byte> { Byte -> lt(97) -> not -> and(Byte -> lt(123)) }
     )
 }
 
@@ -381,9 +381,9 @@ Arrow * Named => Misnomer {
         * String {
             Named -> Lowly -> (
                 * False {
-                    String -> Eq(Arrow.Type -> Heft) -> (
+                    String -> eq(Arrow.Type -> Heft) -> (
                         * False {
-                            Arrow.Inputs -> First -> (
+                            Arrow.Inputs -> first -> (
                                 * None {
                                     `a bodied declaration is named after the type it constructs: \`{String}\` returns \`{
                                         Arrow.Type -> Heft
@@ -430,7 +430,7 @@ Separator * Source * TypeAt => NamesParsed {
         * Failure { Failure -> NamesParsed }
         * NamesAt {
             List(TypeAt.Type)
-                -> Joined(NamesAt.Names)
+                -> joined(NamesAt.Names)
                 -> Names
                 -> NamesAt(NamesAt.Cursor * Separator)
                 -> NamesParsed
@@ -504,7 +504,7 @@ ParameterAt * Source => ParametersParsed {
                 * Failure { Failure -> ParametersParsed }
                 * ParametersAt {
                     List(ParameterAt.Parameter)
-                        -> Joined(ParametersAt.Parameters)
+                        -> joined(ParametersAt.Parameters)
                         -> Parameters
                         -> ParametersAt(ParametersAt.Cursor)
                         -> ParametersParsed
@@ -522,7 +522,7 @@ ParameterAt * Source => ParametersParsed {
 }
 
 Source * Start => Path {
-    Source -> Substring(Start -> From * Start -> Cursor -> Ended(Source) -> Difference(1) -> To)
+    Source -> substring(Start -> From * Start -> Cursor -> Ended(Source) -> difference(1) -> To)
 }
 
 Cursor * Source => Spelled {
@@ -551,6 +551,6 @@ Cursor * Source => Tree {
 ItemAt * Source => Tree {
     ItemAt.Cursor -> Tree(Source) -> (
         * Failure { Failure -> Tree }
-        * Items { List(ItemAt.Item) -> Joined(Items) -> Items -> Tree }
+        * Items { List(ItemAt.Item) -> joined(Items) -> Items -> Tree }
     )
 }

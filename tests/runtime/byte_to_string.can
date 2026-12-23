@@ -1,13 +1,13 @@
 Stdout => Run {
     Byte(65)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Byte(97)
         -> String
-        -> Joined(Byte(98) -> String)
-        -> Print(Stdout)
+        -> joined(Byte(98) -> String)
+        -> print(Stdout)
     Byte(33)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -1,13 +1,13 @@
 Stdout => Run {
-    String(42) -> Print(Stdout)
-    String(0) -> Print(Stdout)
+    String(42) -> print(Stdout)
+    String(0) -> print(Stdout)
     0
-        -> Difference(7)
+        -> difference(7)
         -> String
-        -> Print(Stdout)
-    `{String(123)}!` -> Print(Stdout)
+        -> print(Stdout)
+    `{String(123)}!` -> print(Stdout)
     String(9)
-        -> Joined(String(10))
-        -> Print(Stdout)
+        -> joined(String(10))
+        -> print(Stdout)
     Ok()
 }

@@ -25,11 +25,11 @@ Unit => Answer {
 
 Shape => Area {
     Shape -> (
-        * Circle { Height(3) -> Box(Width(2)) -> Volume -> Sum(Circle) }
+        * Circle { Height(3) -> Box(Width(2)) -> Volume -> sum(Circle) }
         * Square { Square }
     )
 }
 
 Box => Volume {
-    Box.Height -> Product(Box.Width)
+    Box.Height -> product(Box.Width)
 }

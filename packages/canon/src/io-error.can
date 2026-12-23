@@ -3,7 +3,7 @@ IoError = String
 FsCode => IoError
 
 FsCode -> IoError
-    = FsCode -> Substring(From(1) * To(2)) -> (
+    = FsCode -> substring(From(1) * To(2)) -> (
         * "00" => IoError { "access" }
         * "01" => IoError { "already" }
         * "02" => IoError { "bad-descriptor" }
@@ -40,6 +40,6 @@ FsCode -> IoError
         * "33" => IoError { "invalid-seek" }
         * "34" => IoError { "text-file-busy" }
         * "35" => IoError { "cross-device" }
-        * "36" => IoError { FsCode -> Substring(From(4) * FsCode -> Length -> To) }
+        * "36" => IoError { FsCode -> substring(From(4) * FsCode -> length -> To) }
         * String => IoError { FsCode }
     )

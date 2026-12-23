@@ -9,12 +9,12 @@ Shape = Circle + Square
 Square = Int
 
 Unit => Answer {
-    Area(5) -> Sum(Circle(2) -> Shape -> Area)
+    Area(5) -> sum(Circle(2) -> Shape -> Area)
 }
 
 Shape => Area {
     Shape -> (
-        * Circle { Circle -> Product(3) }
-        * Square { Square -> Product(Square) }
+        * Circle { Circle -> product(3) }
+        * Square { Square -> product(Square) }
     )
 }

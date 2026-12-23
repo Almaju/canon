@@ -3,18 +3,18 @@ Doubled = Int
 String => Result<Doubled, MalformedInt> {
     String
         -> Int?
-        -> Product(2)
+        -> product(2)
         -> Ok
 }
 
 Stdout => Run {
     Doubled("21") -> (
-        * Err<MalformedInt> => Unit { "err" -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Doubled("x") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }

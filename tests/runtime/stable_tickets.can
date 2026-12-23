@@ -15,7 +15,7 @@ Stdout => Run {
         * Id("C") -> Ticket(Priority(2))
     )
         -> sort
-        -> Folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
-        -> Print(Stdout)
+        -> folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
+        -> print(Stdout)
     Ok()
 }

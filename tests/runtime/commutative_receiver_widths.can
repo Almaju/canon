@@ -6,18 +6,18 @@ Source = String
 
 Pos * Source => Digits {
     Source
-        -> Length
-        -> Sum(Pos)
+        -> length
+        -> sum(Pos)
 }
 
 Stdout => Run {
     Source("abc")
         -> Digits(Pos(1))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Pos(1)
         -> Digits(Source("abc"))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

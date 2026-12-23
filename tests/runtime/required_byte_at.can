@@ -2,7 +2,7 @@ First = Byte
 
 String => Result<First, String> {
     String
-        -> ByteAt(1)
+        -> byteAt(1)
         -> Required("empty")?
         -> First
         -> Ok
@@ -10,12 +10,12 @@ String => Result<First, String> {
 
 Stdout => Run {
     "A" -> First -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<First> => Unit { First -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<First> => Unit { First -> print(Stdout) }
     )
     "" -> First -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<First> => Unit { First -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<First> => Unit { First -> print(Stdout) }
     )
     Ok()
 }

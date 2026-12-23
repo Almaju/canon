@@ -2,4 +2,4 @@ reverse<T> = List<T> => List<T>
 
 List() -> reverse = List()
 List(T) -> reverse = List(T)
-List.1 -> Joined(List.2) -> reverse = List.2 -> reverse -> Joined(List.1 -> reverse)
+List.1 -> joined(List.2) -> reverse = List.2 -> reverse -> joined(List.1 -> reverse)

@@ -6,12 +6,12 @@ Total = Int
 
 Bag * Grow => Bag {
     List(Grow)
-        -> Joined(Bag)
+        -> joined(Bag)
         -> Bag
 }
 
 Bag => Total {
-    Bag -> Folded(Total(0) * (Int * Total) => Total { Total -> Sum(Int) })
+    Bag -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
 }
 
 Stdout => Run {
@@ -20,6 +20,6 @@ Stdout => Run {
         -> Grow(2)
         -> Total
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

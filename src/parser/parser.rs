@@ -2,7 +2,7 @@ use crate::ast::extract_receiver_from_params;
 use crate::ast::*;
 use crate::error::{CanonError, Result, Span};
 use crate::lexer::{Token, TokenKind};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Recursive-descent expressions and types both bottom out through
 /// `parse_expr` / `parse_type_expr`, so a pathologically nested input
@@ -28,8 +28,8 @@ pub struct Parser {
     functions: Vec<Ident>,
     /// Those it declares.
     declared: HashSet<String>,
-    /// Keep a function's declaration in one piece, as the formatter
-    /// writes it.
+    /// Keep the names as written and a function's declaration in one
+    /// piece, for the formatter.
     surface: bool,
 }
 
@@ -46,7 +46,7 @@ impl Parser {
         }
     }
 
-    /// A parser whose tree keeps the declarations as written.
+    /// A parser whose tree keeps the names and declarations as written.
     pub fn surface(tokens: Vec<Token>) -> Self {
         Self {
             surface: true,
@@ -63,18 +63,18 @@ impl Parser {
     /// in lowercase and builds a type of its own that no source can
     /// write, so every later pass sees a constructor.
     fn named(&mut self, token: &Token) -> Ident {
-        let mut chars = token.lexeme.chars();
-        let name = match chars.next() {
-            Some(first) if first.is_lowercase() && token.lexeme != "main" => {
-                let name = first.to_uppercase().chain(chars).collect::<String>();
-                self.functions.push(Ident {
-                    name: name.clone(),
-                    span: token.span,
-                });
-                name
+        let written = token.lexeme.clone();
+        let mut name = written.clone();
+        if written.starts_with(char::is_lowercase) && written != "main" {
+            name = crate::ast::capitalised(&written);
+            self.functions.push(Ident {
+                name: name.clone(),
+                span: token.span,
+            });
+            if self.surface {
+                name = written;
             }
-            _ => token.lexeme.clone(),
-        };
+        }
         Ident {
             name,
             span: token.span,
@@ -189,8 +189,17 @@ impl Parser {
     /// `<T>(Int * List<T>) => Take<T>`. A function of any `T` that no
     /// equation of the file defines, or that the file also declares for
     /// one type, is a trait: the type alone, for each type to give its
-    /// constructor.
-    fn split_functions(&self, items: Vec<Item>) -> Vec<Item> {
+    /// constructor. A function giving back one of its inputs changed is
+    /// the message its other inputs make (`as_message`).
+    fn split_functions(&self, mut items: Vec<Item>) -> Vec<Item> {
+        for item in items.clone() {
+            match item {
+                Item::Function(f) if !f.anonymous && self.declared.contains(&f.name.name) => {
+                    items = as_message(&f, &items).unwrap_or(items);
+                }
+                _ => {}
+            }
+        }
         let defined: HashSet<String> = items
             .iter()
             .filter_map(|item| match item {
@@ -240,28 +249,10 @@ impl Parser {
                 .cloned()
                 .unwrap_or_else(|| func.return_ty.clone());
             let text = type_expr_canonical(&built);
-            let carried: Vec<GenericParam> = func
-                .generic_params
-                .iter()
-                .filter(|g| {
-                    text.split(|c: char| !c.is_alphanumeric())
-                        .any(|word| word == g.name.name)
-                })
-                .map(|g| GenericParam {
-                    bound: None,
-                    ..g.clone()
-                })
-                .collect();
+            let (carried, generics) = carried(&func, &text);
             let own = TypeExpr::Named {
                 name: func.name.name.clone(),
-                generics: carried
-                    .iter()
-                    .map(|g| TypeExpr::Named {
-                        name: g.name.name.clone(),
-                        generics: Vec::new(),
-                        span: g.span,
-                    })
-                    .collect(),
+                generics,
                 span: func.name.span,
             };
             out.push(Item::TypeDef(TypeDef {
@@ -1883,6 +1874,151 @@ fn calls(expr: &Expr) -> Vec<String> {
         Expr::Constructor { name, .. } => vec![name.name.clone()],
         _ => Vec::new(),
     }
+}
+
+/// `items` with `insert = Key * Map * Value => Map` told as the message
+/// `Insert = Key * Value` and the command `Insert * Map => Map`, each
+/// input read from the message. `None` when the function gives back none
+/// of its inputs.
+fn as_message(func: &FunctionDef, items: &[Item]) -> Option<Vec<Item>> {
+    let [Param {
+        ty: TypeExpr::Product { fields, span },
+        ..
+    }] = &func.params[..]
+    else {
+        return None;
+    };
+    let built = type_expr_canonical(&func.return_ty);
+    let (own, rest): (Vec<_>, Vec<_>) = fields
+        .iter()
+        .cloned()
+        .partition(|f| type_expr_canonical(f) == built);
+    let names: Option<Vec<&str>> = rest.iter().map(head).collect();
+    let (names, [own]) = (names?, &own[..]) else {
+        return None;
+    };
+    let returned = head(own)?;
+    if names.contains(&returned) {
+        return None;
+    }
+    let ident = |name: &str| Ident {
+        name: name.to_string(),
+        span: func.name.span,
+    };
+    let message = Expr::Ident(func.name.clone());
+    // `Test<T> = (T) => Bool` alone is the message itself.
+    let applied = items.iter().find_map(|item| match item {
+        Item::TypeDef(td) if names == [td.name.name.as_str()] => {
+            matches!(td.body, TypeExpr::Function { .. }).then(|| td.body.clone())
+        }
+        _ => None,
+    });
+    let is_function = applied.is_some();
+    let body = match (applied, &rest[..]) {
+        (Some(body), _) => body,
+        (None, [one]) => one.clone(),
+        (None, _) => TypeExpr::Product {
+            fields: rest.clone(),
+            span: *span,
+        },
+    };
+    let text = type_expr_canonical(&body);
+    let (carried, generics) = carried(func, &text);
+    let named = TypeExpr::Named {
+        name: func.name.name.clone(),
+        generics,
+        span: func.name.span,
+    };
+    let mut inputs = vec![named, own.clone()];
+    inputs.sort_by_key(|i| head(i).map(str::to_string));
+    let read = |name: &&str| match rest.len() {
+        1 => message.clone(),
+        _ => Expr::FieldAccess {
+            receiver: Box::new(message.clone()),
+            field: ident(name),
+            span: func.name.span,
+        },
+    };
+    let reads: HashMap<String, Expr> = names.iter().map(|n| (n.to_string(), read(n))).collect();
+    let renamed = names.iter().map(|n| (n.to_string(), func.name.name.clone()));
+    let renamed: HashMap<_, _> = renamed.collect();
+    let command = FunctionDef {
+        name: ident(returned),
+        params: vec![Param {
+            ty: TypeExpr::Product {
+                fields: inputs,
+                span: *span,
+            },
+            span: *span,
+        }],
+        anonymous: true,
+        ..func.clone()
+    };
+    let mut out = Vec::new();
+    for mut item in items.iter().cloned() {
+        let own = matches!(&item, Item::Function(f) if f.span == func.span);
+        if own {
+            out.push(Item::TypeDef(TypeDef {
+                name: func.name.clone(),
+                generic_params: carried.clone(),
+                body: body.clone(),
+                function: true,
+                span: func.span,
+            }));
+            item = Item::Function(command.clone());
+        }
+        let says = match &item {
+            Item::Function(f) => f
+                .sides()
+                .is_some_and(|(left, _)| calls(left).contains(&func.name.name)),
+            Item::TypeDef(_) => false,
+        };
+        if own || says {
+            if is_function {
+                crate::ast::rename_item(&mut item, &renamed);
+            } else if let Item::Function(f) = &mut item {
+                for expr in &mut f.body.exprs {
+                    crate::ast::replace_in(expr, &reads, &HashSet::new());
+                }
+            }
+        }
+        out.push(item);
+    }
+    Some(out)
+}
+
+/// The name `ty` is read by: `List` for a `List<T>`.
+fn head(ty: &TypeExpr) -> Option<&str> {
+    match ty {
+        TypeExpr::Named { name, .. } => Some(name),
+        _ => None,
+    }
+}
+
+/// The type parameters of `func` that `text` names, declared and applied.
+fn carried(func: &FunctionDef, text: &str) -> (Vec<GenericParam>, Vec<TypeExpr>) {
+    let named = |g: &&GenericParam| {
+        text.split(|c: char| !c.is_alphanumeric())
+            .any(|word| word == g.name.name)
+    };
+    let carried: Vec<GenericParam> = func
+        .generic_params
+        .iter()
+        .filter(named)
+        .map(|g| GenericParam {
+            bound: None,
+            ..g.clone()
+        })
+        .collect();
+    let applied = carried
+        .iter()
+        .map(|g| TypeExpr::Named {
+            name: g.name.name.clone(),
+            generics: Vec::new(),
+            span: g.span,
+        })
+        .collect();
+    (carried, applied)
 }
 
 /// `ty` with the type it constructs replaced by `own`, its `Result`,

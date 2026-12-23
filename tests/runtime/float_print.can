@@ -1,24 +1,24 @@
 Stdout => Run {
-    0.0 -> Print(Stdout)
-    2.5 -> Print(Stdout)
+    0.0 -> print(Stdout)
+    2.5 -> print(Stdout)
     3.25
-        -> Product(4.0)
-        -> Print(Stdout)
+        -> product(4.0)
+        -> print(Stdout)
     1.5
-        -> Difference(4.0)
-        -> Print(Stdout)
-    100.125 -> Print(Stdout)
-    7.0 -> Print(Stdout)
-    0.000001 -> Print(Stdout)
+        -> difference(4.0)
+        -> print(Stdout)
+    100.125 -> print(Stdout)
+    7.0 -> print(Stdout)
+    0.000001 -> print(Stdout)
     1.0
-        -> Quotient(0.0)
-        -> Print(Stdout)
+        -> quotient(0.0)
+        -> print(Stdout)
     0.0
-        -> Quotient(0.0)
-        -> Print(Stdout)
+        -> quotient(0.0)
+        -> print(Stdout)
     0.0
-        -> Difference(1.0)
-        -> Quotient(0.0)
-        -> Print(Stdout)
+        -> difference(1.0)
+        -> quotient(0.0)
+        -> print(Stdout)
     Ok()
 }

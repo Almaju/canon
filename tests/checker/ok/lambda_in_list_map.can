@@ -1,7 +1,7 @@
 Stdout => Run {
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     Ok()
 }

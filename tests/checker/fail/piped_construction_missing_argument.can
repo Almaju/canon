@@ -13,6 +13,6 @@ Height * Label * Width => Shown {
 Stdout => Run {
     Label("box")
         -> Shown(Height(2))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

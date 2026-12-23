@@ -1016,6 +1016,20 @@ pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] 
     BUILTIN_ALIASES
 }
 
+/// The name the tree gives the function written `take`.
+pub fn capitalised(name: &str) -> String {
+    let mut chars = name.chars();
+    let first = chars.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(chars).collect()
+}
+
+/// The spelling of the function the tree names `Take`.
+pub fn lowercased(name: &str) -> String {
+    let mut chars = name.chars();
+    let first = chars.next().into_iter().flat_map(char::to_lowercase);
+    first.chain(chars).collect()
+}
+
 /// Whether `name` is the PascalCase pipe spelling of a compiler builtin
 /// (`Sum`, `Print`, `Joined`, …). Builtins are receiver-oriented machine
 /// operations, not constructions — they have no prefix call form, so
@@ -1023,6 +1037,7 @@ pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] 
 /// must not touch them. The list shrinks as builtins migrate to stdlib
 /// result newtypes (the minimal-primitives doctrine).
 pub fn is_builtin_pipe_vocabulary(name: &str) -> bool {
+    let name = capitalised(name);
     BUILTIN_ALIASES.iter().any(|(pascal, _)| *pascal == name)
 }
 
@@ -1600,5 +1615,110 @@ fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>, pass: ArmTyPass) {
             }
         }
         Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
+    }
+}
+
+pub(crate) fn type_name(ty: &TypeExpr) -> Option<String> {
+    match ty {
+        TypeExpr::Named { .. } => Some(type_expr_canonical(ty)),
+        _ => None,
+    }
+}
+
+/// What a body calls an input: a `List<Int>` is also a `List`.
+pub(crate) fn names(ty: &TypeExpr) -> Vec<String> {
+    let head = match ty {
+        TypeExpr::Named { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    type_name(ty).into_iter().chain(head).collect()
+}
+
+/// The names a dispatch arm binds: its variant and the variant's payload
+/// (`Some<Player>` binds `Player`).
+pub(crate) fn arm_bindings(ty: &TypeExpr, bound: &mut std::collections::HashSet<String>) {
+    if let TypeExpr::Named { generics, .. } = ty {
+        bound.insert(type_expr_canonical(ty));
+        if let TypeExpr::Named { name, .. } = ty {
+            bound.insert(name.clone());
+        }
+        for g in generics {
+            if let Some(n) = type_name(g) {
+                bound.insert(n);
+            }
+        }
+    }
+}
+
+/// Replaces each free read in `e` of a name in `reads` with its
+/// expression.
+pub(crate) fn replace_in(e: &mut Expr, reads: &std::collections::HashMap<String, Expr>, shadowed: &std::collections::HashSet<String>) {
+    match e {
+        Expr::Ident(id) => {
+            if !shadowed.contains(&id.name) {
+                if let Some(read) = reads.get(&id.name) {
+                    *e = read.clone();
+                }
+            }
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            replace_in(receiver, reads, shadowed);
+            for a in args {
+                replace_in(a, reads, shadowed);
+            }
+        }
+        Expr::Constructor { args, .. } => {
+            for a in args {
+                replace_in(a, reads, shadowed);
+            }
+        }
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            replace_in(scrutinee, reads, shadowed);
+            for arm in arms {
+                let mut inner = shadowed.clone();
+                arm_bindings(&arm.param_ty, &mut inner);
+                for x in &mut arm.body.exprs {
+                    replace_in(x, reads, &inner);
+                }
+            }
+        }
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => replace_in(inner, reads, shadowed),
+        Expr::Lambda { params, body, .. } => {
+            let mut inner = shadowed.clone();
+            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
+            for x in &mut body.exprs {
+                replace_in(x, reads, &inner);
+            }
+        }
+        Expr::ProductValue { fields, .. } => {
+            for f in fields {
+                replace_in(f, reads, shadowed);
+            }
+        }
+        Expr::FieldAccess { receiver, .. } => replace_in(receiver, reads, shadowed),
+        Expr::JsonLit { parts, .. } => {
+            for p in parts {
+                if let JsonLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::HtmlLit { parts, .. } => {
+            for p in parts {
+                if let HtmlLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::FormatLit { parts, .. } => {
+            for p in parts {
+                if let FormatLitPart::Interp(x) = p {
+                    replace_in(x, reads, shadowed);
+                }
+            }
+        }
+        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
     }
 }

@@ -5,6 +5,6 @@ Description = String
 }
 
 Stdout => Run {
-    Description("x") -> Print(Stdout)
+    Description("x") -> print(Stdout)
     Ok()
 }

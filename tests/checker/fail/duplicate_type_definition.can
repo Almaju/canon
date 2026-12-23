@@ -4,6 +4,6 @@ Foo = Int
 
 Stdout => Run {
     "ok" -> Foo
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

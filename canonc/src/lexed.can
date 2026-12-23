@@ -31,31 +31,31 @@ Start = Int
 Stop = Int
 
 Cursor * Source => Closing {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
             Byte -> (
                 * 34 { Cursor }
-                * 92 { Cursor -> Sum(2) -> Cursor -> Closing(Source) }
-                * Int { Cursor -> Sum(1) -> Cursor -> Closing(Source) }
+                * 92 { Cursor -> sum(2) -> Cursor -> Closing(Source) }
+                * Int { Cursor -> sum(1) -> Cursor -> Closing(Source) }
             )
         }
     )
 }
 
 Cursor * Source => Fraction {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Eq(46) -> (
+            Byte -> eq(46) -> (
                 * False { Cursor }
                 * True {
-                    Source -> ByteAt(Cursor -> Sum(1)) -> (
+                    Source -> byteAt(Cursor -> sum(1)) -> (
                         * None { Cursor }
                         * Some<Byte> {
-                            Byte -> Ge(48) -> And(Byte -> Le(57)) -> (
+                            Byte -> ge(48) -> and(Byte -> le(57)) -> (
                                 * False { Cursor }
-                                * True { Cursor -> Sum(1) -> Cursor -> Stop(Source) }
+                                * True { Cursor -> sum(1) -> Cursor -> Stop(Source) }
                             )
                         }
                     )
@@ -67,15 +67,15 @@ Cursor * Source => Fraction {
 
 Int => IsWordByte {
     Int
-        -> Ge(48)
-        -> And(Int -> Le(57))
-        -> Or(Int -> Ge(65) -> And(Int -> Le(90)))
-        -> Or(Int -> Ge(97) -> And(Int -> Le(122)))
+        -> ge(48)
+        -> and(Int -> le(57))
+        -> or(Int -> ge(65) -> and(Int -> le(90)))
+        -> or(Int -> ge(97) -> and(Int -> le(122)))
         -> IsWordByte
 }
 
 Offset * Source => Lexed {
-    Source -> ByteAt(Offset -> Cursor -> Start(Source)) -> (
+    Source -> byteAt(Offset -> Cursor -> Start(Source)) -> (
         * None { End() -> Token -> Lexeme(Offset -> Cursor -> Start(Source) -> Cursor) -> Lexed }
         * Some<Byte> { Byte -> Head -> Lexed(Source * Offset -> Cursor -> Start(Source) -> Start) }
     )
@@ -85,20 +85,20 @@ Head * Source * Start => Lexed {
     Head -> (
         * 34 {
             Source
-                -> Substring(
+                -> substring(
                     Start
-                        -> Sum(1)
+                        -> sum(1)
                         -> From
                     * Start
-                        -> Sum(1)
+                        -> sum(1)
                         -> Cursor
                         -> Closing(Source)
-                        -> Difference(1)
+                        -> difference(1)
                         -> To
                 )
                 -> Quoted
                 -> Token
-                -> Lexeme(Start -> Sum(1) -> Cursor -> Closing(Source) -> Sum(1) -> Cursor)
+                -> Lexeme(Start -> sum(1) -> Cursor -> Closing(Source) -> sum(1) -> Cursor)
                 -> Lexed
         }
         * 45 { Start -> Pair -> Lexed(Source) }
@@ -108,22 +108,22 @@ Head * Source * Start => Lexed {
             Head -> IsWordByte -> (
                 * False {
                     Source
-                        -> Substring(Start -> From * Start -> To)
+                        -> substring(Start -> From * Start -> To)
                         -> Punct
                         -> Token
-                        -> Lexeme(Start -> Sum(1) -> Cursor)
+                        -> Lexeme(Start -> sum(1) -> Cursor)
                         -> Lexed
                 }
                 * True {
-                    Head -> Le(57) -> (
+                    Head -> le(57) -> (
                         * False {
                             Source
-                                -> Substring(
+                                -> substring(
                                     Start -> From
                                     * Start
                                         -> Cursor
                                         -> Stop(Source)
-                                        -> Difference(1)
+                                        -> difference(1)
                                         -> To
                                 )
                                 -> Word
@@ -137,17 +137,17 @@ Head * Source * Start => Lexed {
                                 -> Stop(Source)
                                 -> Cursor
                                 -> Fraction(Source)
-                                -> Eq(Start -> Cursor -> Stop(Source)) -> (
+                                -> eq(Start -> Cursor -> Stop(Source)) -> (
                                 * False {
                                     Source
-                                        -> Substring(
+                                        -> substring(
                                             Start -> From
                                             * Start
                                                 -> Cursor
                                                 -> Stop(Source)
                                                 -> Cursor
                                                 -> Fraction(Source)
-                                                -> Difference(1)
+                                                -> difference(1)
                                                 -> To
                                         )
                                         -> Decimal
@@ -164,12 +164,12 @@ Head * Source * Start => Lexed {
                                 }
                                 * True {
                                     Source
-                                        -> Substring(
+                                        -> substring(
                                             Start -> From
                                             * Start
                                                 -> Cursor
                                                 -> Stop(Source)
-                                                -> Difference(1)
+                                                -> difference(1)
                                                 -> To
                                         )
                                         -> Numeral
@@ -194,31 +194,31 @@ Head * Source * Start => Lexed {
 }
 
 Pair * Source => Lexed {
-    Source -> ByteAt(Pair -> Sum(1)) -> (
+    Source -> byteAt(Pair -> sum(1)) -> (
         * None {
             Source
-                -> Substring(Pair -> From * Pair -> To)
+                -> substring(Pair -> From * Pair -> To)
                 -> Punct
                 -> Token
-                -> Lexeme(Pair -> Sum(1) -> Cursor)
+                -> Lexeme(Pair -> sum(1) -> Cursor)
                 -> Lexed
         }
         * Some<Byte> {
-            Byte -> Eq(45) -> Or(Byte -> Eq(62)) -> (
+            Byte -> eq(45) -> or(Byte -> eq(62)) -> (
                 * False {
                     Source
-                        -> Substring(Pair -> From * Pair -> To)
+                        -> substring(Pair -> From * Pair -> To)
                         -> Punct
                         -> Token
-                        -> Lexeme(Pair -> Sum(1) -> Cursor)
+                        -> Lexeme(Pair -> sum(1) -> Cursor)
                         -> Lexed
                 }
                 * True {
                     Source
-                        -> Substring(Pair -> From * Pair -> Sum(1) -> To)
+                        -> substring(Pair -> From * Pair -> sum(1) -> To)
                         -> Punct
                         -> Token
-                        -> Lexeme(Pair -> Sum(2) -> Cursor)
+                        -> Lexeme(Pair -> sum(2) -> Cursor)
                         -> Lexed
                 }
             )
@@ -229,21 +229,21 @@ Pair * Source => Lexed {
 Unexpected = String
 
 Numeral * Place * Running => Magnitude {
-    Numeral -> ByteAt(Place) -> (
+    Numeral -> byteAt(Place) -> (
         * None { Running -> Some }
         * Some<Byte> {
             Running
-                -> Gt(922337203685477580)
-                -> Or(Running -> Eq(922337203685477580) -> And(Byte -> Gt(55))) -> (
+                -> gt(922337203685477580)
+                -> or(Running -> eq(922337203685477580) -> and(Byte -> gt(55))) -> (
                 * False {
                     Numeral
                         -> Magnitude(
                             Place
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Place
                             * Running
-                                -> Product(10)
-                                -> Sum(Byte -> Difference(48))
+                                -> product(10)
+                                -> sum(Byte -> difference(48))
                                 -> Running
                         )
                 }
@@ -254,24 +254,24 @@ Numeral * Place * Running => Magnitude {
 }
 
 Cursor * Source => Start {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Le(32) -> (
+            Byte -> le(32) -> (
                 * False { Cursor }
-                * True { Cursor -> Sum(1) -> Cursor -> Start(Source) }
+                * True { Cursor -> sum(1) -> Cursor -> Start(Source) }
             )
         }
     )
 }
 
 Cursor * Source => Stop {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
             Byte -> IsWordByte -> (
                 * False { Cursor }
-                * True { Cursor -> Sum(1) -> Cursor -> Stop(Source) }
+                * True { Cursor -> sum(1) -> Cursor -> Stop(Source) }
             )
         }
     )

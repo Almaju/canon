@@ -1,7 +1,7 @@
 Stdout => Run {
     List(2 * 1)
         -> Sort
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

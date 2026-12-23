@@ -18,12 +18,12 @@ Unit => MakePass {
 
 Stdout => Run {
     MakeFail() -> (
-        * Fail => Unit { Fail -> Print(Stdout) }
-        * Pass => Unit { "got pass" -> Print(Stdout) }
+        * Fail => Unit { Fail -> print(Stdout) }
+        * Pass => Unit { "got pass" -> print(Stdout) }
     )
     MakePass() -> (
-        * Fail => Unit { Fail -> Print(Stdout) }
-        * Pass => Unit { "got pass" -> Print(Stdout) }
+        * Fail => Unit { Fail -> print(Stdout) }
+        * Pass => Unit { "got pass" -> print(Stdout) }
     )
     Ok()
 }

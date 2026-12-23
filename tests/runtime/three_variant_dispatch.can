@@ -10,19 +10,19 @@ Ord = Equal
 
 Stdout => Run {
     Equal() -> (
-        * Equal => Unit { "equal" -> Print(Stdout) }
-        * Greater => Unit { "greater" -> Print(Stdout) }
-        * Less => Unit { "less" -> Print(Stdout) }
+        * Equal => Unit { "equal" -> print(Stdout) }
+        * Greater => Unit { "greater" -> print(Stdout) }
+        * Less => Unit { "less" -> print(Stdout) }
     )
     Greater() -> (
-        * Equal => Unit { "equal" -> Print(Stdout) }
-        * Greater => Unit { "greater" -> Print(Stdout) }
-        * Less => Unit { "less" -> Print(Stdout) }
+        * Equal => Unit { "equal" -> print(Stdout) }
+        * Greater => Unit { "greater" -> print(Stdout) }
+        * Less => Unit { "less" -> print(Stdout) }
     )
     Less() -> (
-        * Equal => Unit { "equal" -> Print(Stdout) }
-        * Greater => Unit { "greater" -> Print(Stdout) }
-        * Less => Unit { "less" -> Print(Stdout) }
+        * Equal => Unit { "equal" -> print(Stdout) }
+        * Greater => Unit { "greater" -> print(Stdout) }
+        * Less => Unit { "less" -> print(Stdout) }
     )
     Ok()
 }

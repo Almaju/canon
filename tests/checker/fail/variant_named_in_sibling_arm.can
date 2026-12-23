@@ -17,6 +17,6 @@ Stdout => Run {
     Twig("x")
         -> Tree
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -1,7 +1,7 @@
 List(1 * 2 * 3)
     -> reverse
-    -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "3 2 1 "
+    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "3 2 1 "
 List(1)
-    -> Skip(1)
+    -> skip(1)
     -> reverse
-    -> Length = 0
+    -> length = 0

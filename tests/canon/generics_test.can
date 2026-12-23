@@ -11,15 +11,15 @@ Slot<S> = S
 Task<T> = T
 
 <S: ord, T>(List<Meeting<S, T>> * Slot<S>) => Early<S, T> {
-    List -> Filter((Meeting<S, T>) => Bool { Meeting.Slot -> Lt(Slot) })
+    List -> filter((Meeting<S, T>) => Bool { Meeting.Slot -> lt(Slot) })
 }
 
 <K: ord, V>(Key<K> * Map<K, V>) => Have {
-    Map -> Contains(Key)
+    Map -> contains(Key)
 }
 
 <T>(Held<T> * List<T>) => Have {
-    List -> Filter((T) => Bool { T -> Eq(Held) }) -> Length -> (
+    List -> filter((T) => Bool { T -> eq(Held) }) -> length -> (
         * 0 { False() }
         * Int { True() }
     )
@@ -27,6 +27,6 @@ Task<T> = T
 
 List(Slot(1) -> Meeting(Task("a")) * Slot(3) -> Meeting(Task("b")))
     -> Early(Slot(2))
-    -> Length = 1
+    -> length = 1
 List(Slot(2) * Slot(1)) -> sort = List(Slot(1) * Slot(2))
 List(True() * False()) -> Have(True() -> Held) = True()

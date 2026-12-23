@@ -1,20 +1,20 @@
 0
-    -> Difference(48)
-    -> ShiftedRight(4) = 0 -> Difference(3)
+    -> difference(48)
+    -> shiftedRight(4) = 0 -> difference(3)
 0
-    -> Difference(5)
-    -> Minimum(2) = 0 -> Difference(5)
-1 -> Sum(2) = 3
-10 -> Difference(3) = 7
-12 -> BitAnd(10) = 8
-12 -> BitOr(10) = 14
-12 -> BitXor(10) = 6
-20 -> Quotient(4) = 5
-3 -> Maximum(7) = 7
-3 -> Minimum(7) = 3
-3 -> Product(4) = 12
-3 -> ShiftedLeft(4) = 48
-5 -> Sum(0) = 5
+    -> difference(5)
+    -> minimum(2) = 0 -> difference(5)
+1 -> sum(2) = 3
+10 -> difference(3) = 7
+12 -> bitAnd(10) = 8
+12 -> bitOr(10) = 14
+12 -> bitXor(10) = 6
+20 -> quotient(4) = 5
+3 -> maximum(7) = 7
+3 -> minimum(7) = 3
+3 -> product(4) = 12
+3 -> shiftedLeft(4) = 48
+5 -> sum(0) = 5
 5 = 5
-7 -> Maximum(3) = 7
-7 -> Minimum(3) = 3
+7 -> maximum(3) = 7
+7 -> minimum(3) = 3

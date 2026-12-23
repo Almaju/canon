@@ -8,7 +8,7 @@ Next = Chain
 
 Chain => Len {
     Chain -> (
-        * Link { Link.Next -> Len -> Sum(1) }
+        * Link { Link.Next -> Len -> sum(1) }
         * Stop { 0 }
     )
 }
@@ -20,6 +20,6 @@ Stdout => Run {
         -> Next
         -> Link
         -> Len
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

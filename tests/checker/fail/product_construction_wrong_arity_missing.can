@@ -8,6 +8,6 @@ Stdout => Run {
     1
         -> User
         -> Username
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

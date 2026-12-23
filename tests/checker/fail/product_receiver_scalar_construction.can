@@ -8,6 +8,6 @@ Stdout => Run {
     "a"
         -> Pair("b")
         -> Left
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

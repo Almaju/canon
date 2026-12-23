@@ -3,7 +3,7 @@ Classified = String
 Described = String
 
 Int => Result<Classified, String> {
-    Int -> Eq(0) -> (
+    Int -> eq(0) -> (
         * False { Ok("nonzero") }
         * True { Err("was zero") }
     )
@@ -15,12 +15,12 @@ Int => Result<Described, String> {
 
 Stdout => Run {
     Described(3) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<String> => Unit { String -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<String> => Unit { String -> print(Stdout) }
     )
     Described(0) -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<String> => Unit { String -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

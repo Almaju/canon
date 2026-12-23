@@ -4,19 +4,19 @@ Stdout => Run {
     List(3 * 1 * 2)
         -> sort
         -> List((Int) => String { Int -> String })
-        -> Folded(Acc("") * (Acc * String) => Acc { `{Acc}{String}` })
-        -> Print(Stdout)
-    List("pear" * "apple" * "fig") -> sort -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> folded(Acc("") * (Acc * String) => Acc { `{Acc}{String}` })
+        -> print(Stdout)
+    List("pear" * "apple" * "fig") -> sort -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     List(9)
         -> sort
-        -> Length
-        -> Print(Stdout)
-    List(5 * 4 * 3 * 2 * 1) -> sort -> At(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    List(5 * 4 * 3 * 2 * 1) -> sort -> at(1) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }

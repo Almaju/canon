@@ -1,4 +1,4 @@
 Stdout => Run {
-    Status(200) -> Print(Stdout)
+    Status(200) -> print(Stdout)
     Ok()
 }

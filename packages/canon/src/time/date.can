@@ -53,45 +53,45 @@ Days => Year
 Year => YearStart
 
 DayOfYear -> Civil(Month * Year)
-    = DayOfYear -> Difference(Month -> MonthStart(Year)) -> Sum(1) -> Day -> Civil(Month * Year)
+    = DayOfYear -> difference(Month -> MonthStart(Year)) -> sum(1) -> Day -> Civil(Month * Year)
 DayOfYear -> Date(Year) = DayOfYear -> Civil(DayOfYear -> Month(Year) * Year)
-DayOfYear -> Month(Year) -> MonthStart(Year) -> Le(DayOfYear) = True()
+DayOfYear -> Month(Year) -> MonthStart(Year) -> le(DayOfYear) = True()
 DayOfYear -> Month(Year) = 1
-Days -> Date = Days -> Year -> Date(Days -> Difference(Days -> Year -> YearStart) -> DayOfYear)
-Days -> Year -> YearStart -> Le(Days) = True()
+Days -> Date = Days -> Year -> Date(Days -> difference(Days -> Year -> YearStart) -> DayOfYear)
+Days -> Year -> YearStart -> le(Days) = True()
 Days -> Year = 0
-Month -> Ge(1) = True()
-Month -> Le(12) = True()
+Month -> ge(1) = True()
+Month -> le(12) = True()
 Month -> MonthStart(Year)
     = Month -> (
         * 1 => MonthStart { 0 }
         * 2 => MonthStart { 31 }
-        * 3 => MonthStart { Year -> LeapDays -> Sum(59) }
-        * 4 => MonthStart { Year -> LeapDays -> Sum(90) }
-        * 5 => MonthStart { Year -> LeapDays -> Sum(120) }
-        * 6 => MonthStart { Year -> LeapDays -> Sum(151) }
-        * 7 => MonthStart { Year -> LeapDays -> Sum(181) }
-        * 8 => MonthStart { Year -> LeapDays -> Sum(212) }
-        * 9 => MonthStart { Year -> LeapDays -> Sum(243) }
-        * 10 => MonthStart { Year -> LeapDays -> Sum(273) }
-        * 11 => MonthStart { Year -> LeapDays -> Sum(304) }
-        * Month => MonthStart { Year -> LeapDays -> Sum(334) }
+        * 3 => MonthStart { Year -> LeapDays -> sum(59) }
+        * 4 => MonthStart { Year -> LeapDays -> sum(90) }
+        * 5 => MonthStart { Year -> LeapDays -> sum(120) }
+        * 6 => MonthStart { Year -> LeapDays -> sum(151) }
+        * 7 => MonthStart { Year -> LeapDays -> sum(181) }
+        * 8 => MonthStart { Year -> LeapDays -> sum(212) }
+        * 9 => MonthStart { Year -> LeapDays -> sum(243) }
+        * 10 => MonthStart { Year -> LeapDays -> sum(273) }
+        * 11 => MonthStart { Year -> LeapDays -> sum(304) }
+        * Month => MonthStart { Year -> LeapDays -> sum(334) }
     )
-Month -> MonthStart(Year) -> Le(DayOfYear) -> Not -> Or(DayOfYear -> Month(Year) -> Ge(Month))
+Month -> MonthStart(Year) -> le(DayOfYear) -> not -> or(DayOfYear -> Month(Year) -> ge(Month))
     = True()
-Unix -> Date = Unix -> Quotient(86400) -> Sum(719528) -> Days -> Date
-Unix -> Hour = Unix -> Remainder(86400) -> Quotient(3600) -> Hour
-Unix -> Minute = Unix -> Remainder(3600) -> Quotient(60) -> Minute
-Unix -> Second = Unix -> Remainder(60) -> Second
-Unix -> Weekday = Unix -> Quotient(86400) -> Sum(3) -> Remainder(7) -> Sum(1) -> Weekday
-Year -> Ge(0) = True()
-Year -> Le(Days -> Quotient(365)) = True()
+Unix -> Date = Unix -> quotient(86400) -> sum(719528) -> Days -> Date
+Unix -> Hour = Unix -> remainder(86400) -> quotient(3600) -> Hour
+Unix -> Minute = Unix -> remainder(3600) -> quotient(60) -> Minute
+Unix -> Second = Unix -> remainder(60) -> Second
+Unix -> Weekday = Unix -> quotient(86400) -> sum(3) -> remainder(7) -> sum(1) -> Weekday
+Year -> ge(0) = True()
+Year -> le(Days -> quotient(365)) = True()
 Year -> LeapDays
-    = Year -> Sum(1) -> Year -> YearStart -> Difference(Year -> YearStart) -> Difference(365)
+    = Year -> sum(1) -> Year -> YearStart -> difference(Year -> YearStart) -> difference(365)
 Year -> YearStart
     = Year
-        -> Product(365)
-        -> Sum(Year -> Sum(3) -> Quotient(4))
-        -> Difference(Year -> Sum(99) -> Quotient(100))
-        -> Sum(Year -> Sum(399) -> Quotient(400))
-Year -> YearStart -> Le(Days) -> Not -> Or(Days -> Year -> Ge(Year)) = True()
+        -> product(365)
+        -> sum(Year -> sum(3) -> quotient(4))
+        -> difference(Year -> sum(99) -> quotient(100))
+        -> sum(Year -> sum(399) -> quotient(400))
+Year -> YearStart -> le(Days) -> not -> or(Days -> Year -> ge(Year)) = True()

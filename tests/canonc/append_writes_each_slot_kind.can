@@ -8,13 +8,13 @@ Letters = Int
 
 Unit => Answer {
     Letters()
-        -> Sum(Halves())
-        -> Sum(Flags())
-        -> Sum(List(7) -> Append(8) -> Length)
+        -> sum(Halves())
+        -> sum(Flags())
+        -> sum(List(7) -> append(8) -> length)
 }
 
 Unit => Flags {
-    List(False()) -> Append(True()) -> At(2) -> (
+    List(False()) -> append(True()) -> at(2) -> (
         * None { 0 }
         * Some<Bool> {
             Bool -> (
@@ -26,10 +26,10 @@ Unit => Flags {
 }
 
 Unit => Halves {
-    List(1.5) -> Append(2.5) -> At(2) -> (
+    List(1.5) -> append(2.5) -> at(2) -> (
         * None { 0 }
         * Some<Float> {
-            Float -> Eq(2.5) -> (
+            Float -> eq(2.5) -> (
                 * False { 0 }
                 * True { 10 }
             )
@@ -38,8 +38,8 @@ Unit => Halves {
 }
 
 Unit => Letters {
-    List("a" * "b") -> Append("cde") -> At(3) -> (
+    List("a" * "b") -> append("cde") -> at(3) -> (
         * None { 0 }
-        * Some<String> { String -> Length }
+        * Some<String> { String -> length }
     )
 }

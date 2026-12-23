@@ -1,11 +1,11 @@
 Frobnicated = (Int) => Int {
-    Int -> Sum(1)
+    Int -> sum(1)
 }
 
 Stdout => Run {
     1
         -> Frobnicated
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -6,16 +6,16 @@ Rgb = Channel^3
 
 Rgb => Brightness {
     Rgb.1
-        -> Product(100)
-        -> Sum(Rgb.2 -> Product(10))
-        -> Sum(Rgb.3)
+        -> product(100)
+        -> sum(Rgb.2 -> product(10))
+        -> sum(Rgb.3)
 }
 
 Stdout => Run {
     2
         -> Rgb(5 * 8)
         -> Brightness
-        -> Print(Stdout)
-    1 -> Rgb(2 * 3).3 -> Print(Stdout)
+        -> print(Stdout)
+    1 -> Rgb(2 * 3).3 -> print(Stdout)
     Ok()
 }

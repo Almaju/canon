@@ -3,9 +3,9 @@ Count = Int
 Environment => Count {
     Environment
         -> Args
-        -> Length
+        -> length
 }
 
 Swatches => Count {
-    Swatches -> Length
+    Swatches -> length
 }
