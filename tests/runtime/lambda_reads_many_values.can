@@ -1,0 +1,51 @@
+High = Int
+
+Keep = (Int) => Bool
+
+Kept = List<Int>
+
+Low = Int
+
+Name = String
+
+Named = (Int) => String
+
+Shown = Unit
+
+Spelt = String
+
+Tagging = (Int) => Json
+
+Titled = Json
+
+Keep * List<Int> => Kept {
+    List -> filter((Int) => Bool { Int -> Keep })
+}
+
+High * Low * Name * Stdout => Shown {
+    `kept {
+        List(1 * 5 * 3 * 8)
+            -> Kept((Int) => Bool { Int -> gt(Low) -> and(Int -> lt(High)) })
+            -> length
+    }`
+        -> print(Stdout)
+    3
+        -> Spelt((Int) => String { `{Name} {Int} {Low -> sum(High)}` })
+        -> print(Stdout)
+    3
+        -> Titled((Int) => Json { {"high":High,"low":[Low,Int],"name":Name} })
+        -> print(Stdout)
+}
+
+Int * Named => Spelt {
+    Int -> Named
+}
+
+Int * Tagging => Titled {
+    Int -> Tagging
+}
+
+Stdout => Run {
+    High(7) -> Shown(Low(2) * Name("n") * Stdout)
+    Ok()
+}

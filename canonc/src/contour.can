@@ -1,0 +1,8 @@
+Contour = List<Named>
+
+Arrow => Contour {
+    Arrow.Inputs
+        -> List((Type) => Named { Type.Named })
+        -> joined(List(Arrow.Type.Named))
+        -> Contour
+}

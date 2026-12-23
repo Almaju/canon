@@ -1867,7 +1867,18 @@ Arguments * Code * Named * Scope * Type => Compiled {
                 * False {
                     Arguments -> Lambda -> (
                         * None {
-                            Scope.Items -> Rooted(Scope.Catalog * Named) -> Builtin(Scope * Type) -> (
+                            Arguments
+                                -> length
+                                -> gt(0)
+                                -> and(
+                                    Type.Named
+                                        -> eq("Float")
+                                        -> or(Type.Named -> eq("Int"))
+                                        -> or(Type.Named -> eq("String"))
+                                ) -> (
+                                * False => Rooted { Scope.Items -> Rooted(Scope.Catalog * Named) }
+                                * True => Rooted { "" }
+                            ) -> Builtin(Scope * Type) -> (
                                 * None {
                                     Arguments
                                         -> length
