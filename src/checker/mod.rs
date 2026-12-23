@@ -5462,19 +5462,6 @@ fn check_branch_value(
             span: last.span(),
         });
     }
-    // Nor is a plain value a `Result`: it would leave a string or a list
-    // where a cell is due.
-    if symbols.resolve_alias(name) == "Result"
-        && matches!(
-            symbols.resolve_alias(&found),
-            "Float" | "Int" | "List" | "String"
-        )
-    {
-        errors.push(CanonError::CheckError {
-            message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
-            span: last.span(),
-        });
-    }
     // `O()` is a value of the first union that has an `O`.
     let (name, found) = (symbols.given_by(name), symbols.given_by(&found).to_string());
     let written = match last {
@@ -5500,19 +5487,22 @@ fn check_branch_value(
         }),
         _ => {}
     }
-    if let (Some(declared), Some(given)) = (
-        scalar_primitive_root(symbols, name),
-        scalar_primitive_root(symbols, &found),
-    ) {
-        if declared != given {
-            errors.push(CanonError::CheckError {
-                message: format!(
-                    "this {what} is a `{name}`, a `{declared}`, but its value is a \
-                     `{found}`, a `{given}`"
-                ),
-                span: last.span(),
-            });
-        }
+    // Nor does a value of one representation stand for another: it would
+    // leave a string or a list where a number or a cell is due.
+    let held = |name: &str| is_primitive_type_name(name) && !matches!(name, "Never" | "Unit");
+    let spelt = |name: &str, root: &str| match name == root {
+        true => format!("a `{name}`"),
+        false => format!("a `{name}`, a `{root}`"),
+    };
+    if held(declared) && held(given) && declared != given {
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "this {what} is {}, but its value is {}",
+                spelt(name, declared),
+                spelt(&found, given)
+            ),
+            span: last.span(),
+        });
     }
 }
 
