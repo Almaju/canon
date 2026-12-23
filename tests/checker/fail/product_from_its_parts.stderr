@@ -1,0 +1,2 @@
+error[tests/checker/fail/product_from_its_parts.can:9:1]: `Int^2` already builds a `Pair`, so a constructor taking the same parts can only call itself: take a type of its own (`Draft => Pair`, `Draft = Int^2`), or check a part in the part's own constructor
+error[tests/checker/fail/product_from_its_parts.can:16:1]: `Low * Title` already builds a `Row`, so a constructor taking the same parts can only call itself: take a type of its own (`Draft => Row`, `Draft = Low * Title`), or check a part in the part's own constructor

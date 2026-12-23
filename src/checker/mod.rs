@@ -2696,6 +2696,7 @@ fn check_function(
     if func.extern_wasm.is_some() {
         return;
     }
+    check_product_from_its_parts(func, symbols, errors);
 
     // A generic schema's body is checked through its instantiations —
     // the expansion pass mints a concrete copy per use and each copy
@@ -2719,6 +2720,51 @@ fn check_function(
     check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
     for e in &func.body.exprs {
         check_lambda_position(e, false, errors);
+    }
+}
+
+/// A product's parts already build it: a constructor taking exactly them
+/// (`Low * Title => Result<Row, E>`, `Row = Low * Title`) has no way to
+/// make the `Row` it returns, since `Low -> Row(Title)` in its body is
+/// itself again.
+fn check_product_from_its_parts(
+    func: &FunctionDef,
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let (name, first) = match &func.receiver {
+        Some(built) if func.name.name == "Self" => (built.name.as_str(), None),
+        Some(input) => (func.name.name.as_str(), Some(input.name.as_str())),
+        None => (func.name.name.as_str(), None),
+    };
+    let Some(parts) = symbols.product_fields.get(name).filter(|p| p.len() > 1) else {
+        return;
+    };
+    let mut inputs: Vec<&str> = first.into_iter().collect();
+    for param in &func.params {
+        let (ty, count) = match &param.ty {
+            TypeExpr::Repeat { ty, count, .. } => (ty.as_ref(), *count as usize),
+            ty => (ty, 1),
+        };
+        inputs.extend(ty.simple_name().into_iter().cycle().take(count));
+    }
+    let mut parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    inputs.sort_unstable();
+    parts.sort_unstable();
+    if inputs == parts {
+        let shown = match symbols.repetitions.get(name) {
+            Some((part, count)) => format!("{part}^{count}"),
+            None => parts.join(" * "),
+        };
+        let name = crate::ast::plain_name(name);
+        errors.push(CanonError::CheckError {
+            message: format!(
+                "`{shown}` already builds a `{name}`, so a constructor taking the same parts \
+                 can only call itself: take a type of its own (`Draft => {name}`, \
+                 `Draft = {shown}`), or check a part in the part's own constructor"
+            ),
+            span: func.span,
+        });
     }
 }
 
