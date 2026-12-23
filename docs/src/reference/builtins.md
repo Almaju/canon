@@ -3,7 +3,7 @@
 A handful of operations are compiler vocabulary rather than stdlib
 declarations: the ones that are wasm numerics, linear-memory layout, or
 a host boundary (the [minimal-primitives
-doctrine](../spec/types-only.md)). They have no prefix form — a builtin
+doctrine](../spec/types-and-functions.md)). They have no prefix form — a builtin
 is something a value is piped *into*, `x -> sum(1)`, never `sum(x, 1)` —
 and because they are not declarations, the [generated API
 reference](https://almaju.github.io/canon-packages/canon/api/) cannot list them. This page is that list.
@@ -89,9 +89,9 @@ that type close a builtin chain.
 | `joined` | `List<T>` | the receiver followed by the argument |
 | `folded` | `init * (Acc * T) => Acc { … }` | `Acc` |
 
-Changing a list is a command, piped into it: `list -> take(3)`.
+A changed list is a list again: `list -> take(3)`.
 
-| Command | Message | Result |
+| Builtin | Argument | Result |
 |---|---|---|
 | `skip` | `Int` | everything after the first *n* elements |
 | `take` | `Int` | the first *n* elements |

@@ -28,7 +28,7 @@ fn no_constructor_of_the_prelude_has_a_body() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 207);
+    assert_eq!(stated, 208);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -1420,9 +1420,22 @@ fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
     // The internal notation capitalises a function.
-    let program = program
-        .replace(": Ord", ": ord")
-        .replace("-> Ord(", "-> ord(");
+    let mut program = program.replace(": Ord", ": ord");
+    let prelude = [
+ "Add", "Contains", "Filter", "Ge", "Gt", "Insert", "Le", "Maximum", "Minimum", "Ne", "Not", "Ord", "Remove"];
+    for name in canon::ast::builtin_pipe_vocabulary().chain(prelude) {
+        let declared = |line: &str| {
+            line.strip_prefix(name)
+                .is_some_and(|rest| rest.starts_with([' ', '<']) && rest.contains(" = "))
+        };
+        if !program.lines().any(declared) {
+            let written = canon::ast::lowercased(name);
+            for end in ["(", " ", "\n", "}"] {
+                program =
+                    program.replace(&format!("-> {name}{end}"), &format!("-> {written}{end}"));
+            }
+        }
+    }
     std::fs::write(
         dir.join("main.can"),
         canon::formatter::format(&program).unwrap(),

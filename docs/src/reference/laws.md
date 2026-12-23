@@ -155,6 +155,8 @@ own bytes. In `utf8.can` they are the three lengths of a character:
 
 ```canon
 CodePoint -> Utf8 -> CodePoint = CodePoint -> Some
+CodePoint -> ge(0) = True()
+CodePoint -> le(65535) = True()
 CodePoint(`{Utf8LeadOfThree}{Utf8Next.1}{Utf8Next.2}`) = Utf8LeadOfThree
     -> difference(224)
     -> product(4096)
@@ -271,8 +273,7 @@ two heights differ by at most one, and define each operation on that
 list:
 
 ```canon
-Map -> remove(Remove) -> Entries
-    = Map -> Entries -> filter((Entry) => Bool { Entry.Key -> ne(Remove) })
+Map -> remove(K) -> Entries = Map -> Entries -> filter((Entry) => Bool { Entry.Key -> ne(K) })
 ```
 
 No law mentions a rotation. The compiler searches for a body, invents

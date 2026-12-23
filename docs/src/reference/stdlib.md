@@ -176,8 +176,8 @@ each operation stated by what it does to the list of entries
 and values
 (`Map<K, V>`, `Set<T>`; inserting takes an `ord` key). A `Map` is a
 balanced tree, so finding, inserting or removing a key walks one path
-from the root, not every key; its queries take an `ord` key too. Every query is a constructor named after what it
-produces and every command a message (`insert`, `remove`, `add`);
+from the root, not every key; its queries take an `ord` key too. Looking up gives a new type (`Value`, `Keys`),
+changing is a function (`insert`, `remove`, `add`);
 iteration order is alphabetical by key, whatever the insertion order
 (of course it is).
 
@@ -203,11 +203,10 @@ Stdout => Run {
 }
 ```
 
-Map: messages `insert` (`= Key<K> * Value<V>`) and `remove` (`= K`);
-queries `Value` (lookup, `Option`), `contains`, `Keys`, `Values`,
-`length`. Set: messages `add` and `remove` (both `= T`, `remove`
-shared with `Map`); queries `contains`, `length`, `Items` (members,
-in order). The empty collection is the one place the type arguments
+Map: `insert` (a `Key<K>` and a `Value<V>`), `remove` (a `K`),
+`contains`, `length`, and the types `Value` (lookup, `Option`), `Keys`,
+`Values`. Set: `add`, `remove`, `contains`, `length`, and `Items`
+(members, in order). The empty collection is the one place the type arguments
 are written (`Map<String, Int>()`); every call after takes them from
 the value it is handed. Both double as reference
 code for [recursive types](../spec/types.md#recursive-types).

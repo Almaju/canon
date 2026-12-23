@@ -28,9 +28,9 @@ Model = Int
 
 Model => Html {
     H1("Canon Counter")
-        -> Joined(Msg("Decrement") -> Button("-"))
-        -> Joined(Model -> String -> Span)
-        -> Joined(Msg("Increment") -> Button("+"))
+        -> joined(Msg("Decrement") -> Button("-"))
+        -> joined(Model -> String -> Span)
+        -> joined(Msg("Increment") -> Button("+"))
         -> Div
 }
 
@@ -40,8 +40,8 @@ Unit => Init {
 
 Model * Msg => Model {
     Msg -> (
-        * "Decrement" { Model -> Difference(1) -> Model }
-        * "Increment" { Model -> Sum(1) -> Model }
+        * "Decrement" { Model -> difference(1) -> Model }
+        * "Increment" { Model -> sum(1) -> Model }
         * String { Model }
     )
 }
@@ -260,7 +260,7 @@ Unit => Init {
 
 Model * Frame => Model {
     Frame.Elapsed
-        -> Sum(Model)
+        -> sum(Model)
         -> Model
 }
 "#,
@@ -806,7 +806,7 @@ Unit => Init {
 
 Model * Frame => Model {
     Frame.Held
-        -> Folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
+        -> folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
         -> Model
 }
 "#;

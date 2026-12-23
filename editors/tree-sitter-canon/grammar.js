@@ -1,6 +1,6 @@
 /// <reference types="tree-sitter-cli/dsl" />
 
-// Tree-sitter grammar for Canon (types-only Canon).
+// Tree-sitter grammar for Canon.
 //
 // This is a pragmatic highlighting grammar, not a full reimplementation of
 // the compiler's parser. It is deliberately permissive: it accepts a

@@ -72,8 +72,8 @@ const ECHO: &str = "Shown = String
 Environment * Exit * Stdout => Run {
     Environment
         -> Args
-        -> Folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
-        -> Print(Stdout)
+        -> folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
+        -> print(Stdout)
     Exit -> Exited(3)
     Ok()
 }
@@ -82,8 +82,8 @@ Environment * Exit * Stdout => Run {
 const SPIN: &str = "Spun = Int
 
 Int => Spun {
-    Int -> Eq(0) -> (
-        * False { Int -> Sum(1) -> Spun }
+    Int -> eq(0) -> (
+        * False { Int -> sum(1) -> Spun }
         * True { Int }
     )
 }
@@ -91,7 +91,7 @@ Int => Spun {
 Stdout => Run {
     Spun(1)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ";
@@ -99,16 +99,16 @@ Stdout => Run {
 const HOG: &str = "Block = String
 
 Int => Block {
-    Int -> Eq(0) -> (
-        * False { Int -> Difference(1) -> Block -> Joined(Int -> Difference(1) -> Block) }
+    Int -> eq(0) -> (
+        * False { Int -> difference(1) -> Block -> joined(Int -> difference(1) -> Block) }
         * True { \"0123456789abcdef\" }
     )
 }
 
 Stdout => Run {
     Block(30)
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ";
@@ -127,19 +127,19 @@ Path => Result<Shown, String> {
 Stdout => Run {
     Path(\"echo.b64\")
         -> Shown?
-        -> Print(Stdout)
+        -> print(Stdout)
     Path(\"echo.b64\")
         -> Shown?
-        -> Print(Stdout)
+        -> print(Stdout)
     Path(\"spin.b64\")
         -> Shown?
-        -> Print(Stdout)
+        -> print(Stdout)
     Path(\"hog.b64\")
         -> Shown?
-        -> Print(Stdout)
+        -> print(Stdout)
     Base64(\"aGVsbG8=\") -> Compiled -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Compiled> => Unit { \"compiled\" -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Compiled> => Unit { \"compiled\" -> print(Stdout) }
     )
     Ok()
 }
@@ -219,11 +219,11 @@ Arguments * Function => Result<Shown, String> {
 }
 
 Stdout => Run {
-    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
-    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> Print(Stdout)
-    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> Print(Stdout)
-    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> Print(Stdout)
-    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> Print(Stdout)
+    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> print(Stdout)
+    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> print(Stdout)
+    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> print(Stdout)
+    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> print(Stdout)
+    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> print(Stdout)
     Ok()
 }
 ";

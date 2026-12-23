@@ -59,9 +59,9 @@ OffsetValue(`{OctalDigits}{OctalDigit}`) = OctalDigits
     -> sum(OctalDigit -> difference(48))
 OffsetValue(`{OctalDigit}`) = OctalDigit -> difference(48)
 Shift -> Bits -> Shift = Shift
-Shift -> ge(0) = True()
-Shift -> Octet(Size) -> length -> ge(Size) = True()
 Shift -> Octet(Size) -> Shift = Shift
+Shift -> Octet(Size) -> length -> ge(Size) = True()
+Shift -> ge(0) = True()
 Shift("") = 0
 Shift(`{Bits}{Bit}`) = Bits
     -> Shift

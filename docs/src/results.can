@@ -1,6 +1,6 @@
 BuildingAndRunning * Installation <- getting-started
 Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
-Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Ordering * Overview * Types * TypesOnly <- spec
+Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Ordering * Overview * Types * TypesAndFunctions <- spec
 Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
 
 Hit = Html
@@ -159,7 +159,7 @@ Query => Hits {
         Query
             -> Hit(
                 Slug("messages")
-                * Label("Tour: Commands Are Messages")
+                * Label("Tour: Functions and Messages")
                 * Messages()
                     -> String
                     -> Text
@@ -317,7 +317,13 @@ Query => Hits {
             -> String
     }{
         Query
-            -> Hit(Slug("types-only") * Label("Types-Only Canon") * TypesOnly() -> String -> Text)
+            -> Hit(
+                Slug("types-and-functions")
+                * Label("Types and Functions")
+                * TypesAndFunctions()
+                    -> String
+                    -> Text
+            )
             -> String
     }{
         Query

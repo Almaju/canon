@@ -140,7 +140,7 @@ is a plain `T`.
 `List<T>` is itself compiler-supplied, not derived from `T^*` --
 `List(...)` is its value-level constructor, and `T` is any type: a
 scalar, a string, a product, a union, another list. Its vocabulary
-(`folded`, `first`, `at`, `joined`, `length`, the commands `take`,
+(`folded`, `first`, `at`, `joined`, `length`, `take`,
 `skip`, `reverse`, `sort`, `append` and `filter`, and `List((T) => U { … })`) is listed on the
 [Builtins](../reference/builtins.md) page. Indexing is **1-based** everywhere
 (`list -> at(1)` is the first element, `string -> byteAt(1)` the first

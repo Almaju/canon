@@ -40,9 +40,9 @@ PairDigit(`{IntDigit}`) = Some(`{IntDigit}`)
 PairDigit(`{Letter}`) = Some(`{Letter}`)
 PairDigits(`{PairDigits}{PairDigit}`) = Some(`{PairDigits}{PairDigit}`)
 PairDigits(`{PairDigit}`) = Some(`{PairDigit}`)
-PairNumber -> ge(0) = True()
-PairNumber -> Pair(PairWidth) -> length -> ge(PairWidth) = True()
 PairNumber -> Pair(PairWidth) -> PairNumber = PairNumber
+PairNumber -> Pair(PairWidth) -> length -> ge(PairWidth) = True()
+PairNumber -> ge(0) = True()
 PairNumber(`{PairDigits}{PairDigit}`) = PairDigits
     -> PairNumber
     -> product(16)

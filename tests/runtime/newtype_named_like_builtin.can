@@ -6,8 +6,8 @@ First = Arg
 
 Count => First {
     Count -> eq(0) -> (
-        * False { "again" -> First }
-        * True { "fresh" -> First }
+        * False { First("again") }
+        * True { First("fresh") }
     )
 }
 

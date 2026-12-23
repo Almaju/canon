@@ -45,16 +45,16 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
 }
 
 const LINES: &str = "Stdin * Stdout => Run {
-    Stdin -> Read? -> String -> Lines -> sort -> First -> (
-        * None => Unit { \"empty\" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    Stdin -> Read? -> String -> Lines -> sort -> first -> (
+        * None => Unit { \"empty\" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Stdin
         -> Read?
         -> String
         -> Lines
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ";
@@ -63,8 +63,8 @@ const LENGTH: &str = "Stdin * Stdout => Run {
     Stdin
         -> Read?
         -> String
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ";
@@ -93,17 +93,17 @@ fn empty_stdin_is_the_empty_string() {
 const UPPER: &str = "Stdin * Stdout => Run {
     Stdin
         -> Read?
-        -> Mapped((String) => Uppercased { String -> Uppercased })
+        -> mapped((String) => String { String -> uppercased })
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ";
 
 const FIRST_CHUNK: &str = "Stdin * Stdout => Run {
-    Stdin -> Read? -> Take(1) -> First -> (
-        * None => Unit { \"none\" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    Stdin -> Read? -> take(1) -> first -> (
+        * None => Unit { \"none\" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }
@@ -114,8 +114,8 @@ const TOTAL: &str = "Total = Int
 Stdin * Stdout => Run {
     Stdin
         -> Read?
-        -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
-        -> Print(Stdout)
+        -> folded(Total(0) * (String * Total) => Total { Total -> sum(String -> length) -> Total })
+        -> print(Stdout)
     Ok()
 }
 ";
@@ -153,7 +153,7 @@ const LOUD_PIPE: &str = "Loud = String
 Stdin * Stdout => Run {
     Stdin
         -> Read?
-        -> Mapped((String) => Loud { Loud(`{String}!`) })
+        -> mapped((String) => Loud { Loud(`{String}!`) })
         -> Printed(Stdout)?
     Ok()
 }

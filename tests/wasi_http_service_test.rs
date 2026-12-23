@@ -180,7 +180,7 @@ Request => Response {
     Request.path() -> (
         * None { NotFound() }
         * Some<String> {
-            String -> Segments -> At(2) -> (
+            String -> Segments -> at(2) -> (
                 * None { NotFound() }
                 * Some<String> { Html(`<p>{String}</p>`) -> HtmlResponse }
             )
@@ -322,7 +322,7 @@ fn wasi_http_service_streamed_body() {
         r#"Request => Response {
     Request
         .body()
-        -> Mapped((String) => String { String -> Uppercased })
+        -> mapped((String) => String { String -> uppercased })
         -> Chunks
         -> Response(Headers() * Status(200))
 }

@@ -2588,7 +2588,7 @@ fn check_function(
 
         // Entries are anonymous, selected by their world-shaped return
         // (`Unit => Run`). A literal `main` name is a leftover of
-        // the pre-types-only surface. Anonymous entries reach here
+        // the camelCase surface. Anonymous entries reach here
         // already renamed to the internal `main` by
         // `resolve_new_syntax`, distinguished by the `anonymous` flag.
         if !func.anonymous {
@@ -2619,8 +2619,8 @@ fn check_function(
         && !func.anonymous
         && func.sides().is_none()
     {
-        // The unified declaration rule (the language spec, § Types-Only
-        // Canon): a bodied declaration is named after the type it
+        // The unified declaration rule (the language spec, § Types and
+        // Functions): a bodied declaration is named after the type it
         // constructs — the name is checkable from the signature alone.
         // Constructors normalised to `Self` and anonymous arrows satisfy
         // it by construction; what reaches here is a free named function,

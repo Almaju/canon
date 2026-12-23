@@ -64,6 +64,9 @@ struct DeclDoc {
     inputs: Vec<TypeExpr>,
     return_ty: TypeExpr,
     module: String,
+    /// The line that declares a function, as written, and the type it is
+    /// in the tree.
+    function: Option<(String, String)>,
     /// The body, as written, dedented: in a language without comments,
     /// the few lines that say what the constructor does.
     body: String,
@@ -97,6 +100,8 @@ pub struct Api {
     equations: BTreeMap<String, &'static str>,
     /// The laws each module states in Canon.
     laws: BTreeMap<String, Vec<String>>,
+    /// The lines that declare each function, with their module.
+    functions: BTreeMap<String, Vec<(String, String)>>,
 }
 
 impl Api {
@@ -104,6 +109,15 @@ impl Api {
     /// reserved-name surface.
     pub fn type_names(&self) -> impl Iterator<Item = &String> {
         self.types.keys()
+    }
+
+    /// `name` as a program writes it.
+    fn written(&self, name: &str) -> String {
+        if self.functions.contains_key(name) {
+            crate::ast::lowercased(name)
+        } else {
+            name.to_string()
+        }
     }
 
     /// How many tests the package's reference shows as examples.
@@ -358,10 +372,31 @@ fn examples_of(source: &str, items: &[Item]) -> Vec<ExampleDoc> {
 }
 
 /// PascalCase is the type namespace; camelCase names are binding-file
-/// FFI aliases (the language spec, § Types-Only Canon) and declare no
+/// FFI aliases (the language spec, § Types and Functions) and declare no
 /// type, so they carry no documentation.
 fn is_type_name(name: &str) -> bool {
     crate::ast::is_type_name(name)
+}
+
+/// The functions `source` declares: the type each is in the tree, its
+/// inputs and the line that declares it.
+fn functions_of(source: &str) -> Vec<(String, String, String)> {
+    let tokens = Scanner::new(source).scan_tokens().unwrap_or_default();
+    let items = Parser::surface(tokens).parse().map_or(vec![], |m| m.items);
+    let function = |item: Item| match item {
+        Item::Function(f) if f.name.name.starts_with(char::is_lowercase) && !f.anonymous => {
+            let line = &source[f.span.start..f.span.end];
+            let line = match source[f.body.span.start..].starts_with('{') {
+                true => &source[f.span.start..f.body.span.start],
+                false => line,
+            };
+            let inputs = inputs_form(&decl_inputs(&f.params, None));
+            let name = crate::ast::capitalised(&f.name.name);
+            Some((name, inputs, line.trim().to_string()))
+        }
+        _ => None,
+    };
+    items.into_iter().filter_map(function).collect()
 }
 
 /// A constructor's inputs as the source wrote them. A multi-input
@@ -458,9 +493,15 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
     // variant that *is* declared elsewhere keeps its own module.
     let mut variants: Vec<(String, String)> = Vec::new();
     let mut examples: Vec<ExampleDoc> = Vec::new();
+    let mut functions: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
 
     for path in &paths {
         let module = module_path(root, path);
+        let written = functions_of(&fs::read_to_string(path).unwrap_or_default());
+        for (name, _, line) in &written {
+            let lines = functions.entry(name.clone()).or_default();
+            lines.push((module.clone(), line.clone()));
+        }
         let source = match generated.get(path) {
             Some(source) => Ok(source.to_string()),
             None => fs::read_to_string(path),
@@ -521,13 +562,22 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
                         params: Vec::new(),
                         modules: BTreeSet::new(),
                     });
-                    decls.push(DeclDoc {
+                    let mut decl = DeclDoc {
                         body: body_source(&source, &f),
                         inputs: decl_inputs(&f.params, f.receiver.as_ref().map(|r| &*r.name)),
                         name: f.name.name,
                         return_ty: f.return_ty,
                         module: module.clone(),
-                    });
+                        function: None,
+                    };
+                    let message = command_message(&decl).and_then(head);
+                    let of = |(name, inputs, _): &&(String, String, String)| {
+                        message == Some(name)
+                            || *name == decl.name && *inputs == inputs_form(&decl.inputs)
+                    };
+                    let function = written.iter().find(of);
+                    decl.function = function.map(|(name, _, line)| (name.clone(), line.clone()));
+                    decls.push(decl);
                 }
                 _ => {}
             }
@@ -602,6 +652,7 @@ pub fn build(package: &str, root: &Path) -> Result<Api, (PathBuf, CanonError)> {
         examples,
         equations,
         laws,
+        functions,
     })
 }
 
@@ -634,18 +685,25 @@ fn is_fallible(ty: &TypeExpr) -> bool {
 }
 
 /// The declaration form, as the source writes it: `Map * Key =>
-/// Contains`, or `Unit => Now` for a nullary constructor.
+/// Option<Value>`, or `Unit => Now` for a nullary constructor.
 fn declaration_form(decl: &DeclDoc) -> String {
-    let inputs = if decl.inputs.is_empty() {
-        "Unit".to_string()
-    } else {
-        decl.inputs
-            .iter()
-            .map(emit_type_expr)
+    match &decl.function {
+        Some((_, line)) => line.clone(),
+        None => format!(
+            "{} => {}",
+            inputs_form(&decl.inputs),
+            emit_type_expr(&decl.return_ty)
+        ),
+    }
+}
+
+fn inputs_form(inputs: &[TypeExpr]) -> String {
+    match inputs {
+        [] => "Unit".to_string(),
+        inputs => (inputs.iter().map(emit_type_expr))
             .collect::<Vec<_>>()
-            .join(" * ")
-    };
-    format!("{} => {}", inputs, emit_type_expr(&decl.return_ty))
+            .join(" * "),
+    }
 }
 
 /// A type's name with its parameters (`Map<K, V>`).
@@ -691,7 +749,10 @@ fn call_form(decl: &DeclDoc) -> String {
         ""
     };
     if let Some(message) = command_message(decl) {
-        let message = emit_type_expr(message);
+        let message = match &decl.function {
+            Some((name, _)) => return format!("{} -> {name}{fallible}", decl.name),
+            None => emit_type_expr(message),
+        };
         return format!("{} -> {message}({message}){fallible}", decl.name);
     }
     match decl.inputs.split_first() {
@@ -741,11 +802,17 @@ fn linkify(sig: &str, api: &Api, root: &str) -> String {
         if ident.is_empty() {
             return;
         }
-        if api.types.contains_key(ident.as_str()) {
-            out.push_str(&format!(
-                "<a href=\"{}type/{}.html\">{}</a>",
-                root, ident, ident
-            ));
+        let applied = out.is_empty() || out.ends_with("-&gt; ");
+        let name = if applied {
+            crate::ast::capitalised(ident)
+        } else {
+            ident.clone()
+        };
+        if api.types.contains_key(&name) {
+            let shown = api.written(&name);
+            out.push_str(&format!("<a href=\"{root}type/{name}.html\">{shown}</a>"));
+        } else if applied && crate::ast::is_builtin_pipe_vocabulary(&name) {
+            out.push_str(&crate::ast::lowercased(&name));
         } else {
             out.push_str(&escape(ident));
         }
@@ -837,7 +904,7 @@ fn decl_list(api: &Api, root: &str, heading: &str, decls: &[&DeclDoc], form: For
         let ret = &emit_type_expr(&d.return_ty);
         let sig = if form == Form::Call {
             let mut s = call_form(d);
-            if ret != &d.name {
+            if ret != &d.name && d.function.is_none() {
                 s.push_str(" → ");
                 s.push_str(ret);
             }
@@ -897,8 +964,12 @@ fn is_tag(api: &Api, name: &str) -> bool {
         && !unions_of(api, name).is_empty()
 }
 
-/// `Name = body`, linkified.
+/// `Name = body`, linkified, or the lines that declare a function.
 fn definition(api: &Api, root: &str, name: &str, doc: &TypeDoc) -> Option<String> {
+    if let Some(lines) = api.functions.get(name) {
+        let lines = lines.iter().map(|(_, line)| linkify(line, api, root));
+        return Some(lines.collect::<Vec<_>>().join("\n"));
+    }
     doc.body.as_ref().map(|ty| {
         format!(
             "{} = {}",
@@ -918,9 +989,11 @@ fn render_equations(body: &mut String, spec: &str) {
 fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String {
     let root = "../";
     let site = site.map(|s| format!("{root}{s}"));
+    let function = api.functions.contains_key(name);
     let mut body = format!(
-        "<h1><span class=\"kind\">type</span> {}</h1>\n",
-        escape(name)
+        "<h1><span class=\"kind\">{}</span> {}</h1>\n",
+        if function { "function" } else { "type" },
+        api.written(name)
     );
 
     let modules: Vec<String> = doc
@@ -987,6 +1060,7 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
             definition(api, root, name, doc).unwrap_or_default()
         ));
         let parts = match ty {
+            _ if function => None,
             TypeExpr::Union { variants, .. } => Some(("Variants", variants)),
             TypeExpr::Product { fields, .. } => Some(("Fields", fields)),
             _ => None,
@@ -1009,26 +1083,36 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
     // menu, not the constructor list.
     let pipes_in = |d: &DeclDoc| d.inputs.first().and_then(head) == Some(name);
     let is_command = |d: &DeclDoc| d.name == name && command_message(d).is_some();
+    let is_function = |d: &DeclDoc| d.function.as_ref().is_some_and(|(of, _)| of == name);
     let constructors: Vec<&DeclDoc> = api
         .decls
         .iter()
-        .filter(|d| d.name == name && !is_command(d))
+        .filter(|d| d.name == name && !is_command(d) || is_function(d))
         .collect();
     let piped: Vec<&DeclDoc> = api
         .decls
         .iter()
-        .filter(|d| (d.name != name && pipes_in(d)) || is_command(d))
+        .filter(|d| (d.name != name && pipes_in(d) && !is_function(d)) || is_command(d))
         .collect();
     let used: Vec<&DeclDoc> = api
         .decls
         .iter()
-        .filter(|d| d.name != name && !pipes_in(d) && d.inputs.iter().any(|i| references(i, name)))
+        .filter(|d| {
+            d.name != name
+                && !pipes_in(d)
+                && !is_function(d)
+                && d.inputs.iter().any(|i| references(i, name))
+        })
         .collect();
 
     body.push_str(&decl_list(
         api,
         root,
-        "Constructors",
+        if function {
+            "Definitions"
+        } else {
+            "Constructors"
+        },
         &constructors,
         Form::Definition,
     ));
@@ -1074,7 +1158,7 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
             e.mentions.contains(name)
         }));
     }
-    page(api, root, site.as_deref(), name, &body)
+    page(api, root, site.as_deref(), &api.written(name), &body)
 }
 
 /// Whether `name` appears anywhere inside `ty`, generics included.
@@ -1108,20 +1192,21 @@ fn module_page(api: &Api, site: Option<&str>, module: &ModuleDoc) -> String {
     }
     if module.types.is_empty() {
         body.push_str("<p class=\"meta\">No types.</p>\n");
-    } else {
-        body.push_str("<h2>Types</h2>\n<ul class=\"index\">");
-        for name in module.types.iter().filter(|n| !is_tag(api, n)) {
+    }
+    for (heading, functions) in [("Types", false), ("Functions", true)] {
+        let kind = |n: &&String| api.functions.contains_key(*n) == functions && !is_tag(api, n);
+        let names: Vec<&String> = module.types.iter().filter(kind).collect();
+        if names.is_empty() {
+            continue;
+        }
+        body.push_str(&format!("<h2>{heading}</h2>\n<ul class=\"index\">"));
+        for name in names {
+            let doc = &api.types[name];
+            let body_of = doc.body.as_ref().filter(|_| !functions);
             body.push_str(&format!(
-                "<li><a href=\"{}type/{}.html\">{}</a>{}</li>",
-                root,
-                name,
-                escape(&type_head(
-                    name,
-                    api.types.get(name).map_or(&[][..], |t| &t.params)
-                )),
-                api.types
-                    .get(name)
-                    .and_then(|t| t.body.as_ref())
+                "<li><a href=\"{root}type/{name}.html\">{}</a>{}</li>",
+                escape(&type_head(&api.written(name), &doc.params)),
+                body_of
                     .map(|b| format!(
                         " <code class=\"sig\">= {}</code>",
                         linkify(&emit_type_expr(b), api, &root)
@@ -1199,16 +1284,22 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
         install(&api.package)
     );
 
+    let mut functions = String::new();
     body.push_str("<h2>Types</h2>\n<ul class=\"types\">");
     for (name, doc) in &api.types {
         if is_tag(api, name) {
             continue;
         }
+        let function = api.functions.contains_key(name);
         let link = format!(
             "<a href=\"type/{name}.html\">{}</a>",
             escape(&type_head(name, &doc.params))
         );
         let head = match &doc.body {
+            _ if function => {
+                let lines = definition(api, root, name, doc).unwrap_or_default();
+                format!("<code class=\"sig\">{lines}</code>")
+            }
             Some(ty) => format!(
                 "<code class=\"sig\">{link} = {}</code>",
                 linkify(&emit_type_expr(ty), api, root)
@@ -1229,7 +1320,8 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
                 )
             })
             .collect();
-        body.push_str(&format!(
+        let list = if function { &mut functions } else { &mut body };
+        list.push_str(&format!(
             "<li>{head}{}</li>",
             if says.is_empty() {
                 String::new()
@@ -1239,6 +1331,11 @@ fn index_page(api: &Api, site: Option<&str>) -> String {
         ));
     }
     body.push_str("</ul>\n");
+    if !functions.is_empty() {
+        body.push_str(&format!(
+            "<h2>Functions</h2>\n<ul class=\"types\">{functions}</ul>\n"
+        ));
+    }
     page(api, root, site, &api.package, &body)
 }
 

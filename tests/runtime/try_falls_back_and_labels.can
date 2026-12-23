@@ -29,7 +29,7 @@ Stdout => Run {
     Names("nope")
         -> length
         -> print(Stdout)
-    "" -> First -> (
+    First("") -> (
         * Err<NoName> => Unit { NoName -> print(Stdout) }
         * Ok<First> => Unit { First -> print(Stdout) }
     )

@@ -13,7 +13,7 @@ writing the same program produce the same bytes.
 | Variants of a union type | alphabetical |
 | Function components `(A * B)` | alphabetical |
 | Type definitions within a file | alphabetical |
-| Function declarations within a file | alphabetical by surface name — one sequence of constructors, keyed by the type each constructs |
+| Function declarations within a file | one alphabetical sequence, whatever the case: a constructor by the type it constructs, a function by its name |
 | Error unions in `Result<T, A + B>` | alphabetical |
 | Dispatch arms | the union's variant order (itself alphabetical) |
 | Literal dispatch arms | alphabetical for strings, ascending for ints; catch-all last |

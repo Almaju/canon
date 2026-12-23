@@ -30,9 +30,9 @@ HexNumber -> ge(48) = True()
 HexNumber -> le(57) = True()
 HexWorth(`{HexLetter}`) = HexLetter -> difference(87)
 HexWorth(`{HexNumber}`) = HexNumber -> difference(48)
+Shade -> ShadeCode -> Shade = Shade -> Some
 Shade -> ge(0) = True()
 Shade -> le(271) = True()
-Shade -> ShadeCode -> Shade = Shade -> Some
 Shade(`#{Hex.1}{Hex.2}`) = Hex.1
     -> HexWorth
     -> product(16)

@@ -54,7 +54,7 @@ pub struct FunctionDef {
     pub body: Block,
     pub extern_wasm: Option<ExternWasm>,
     /// Declared in the anonymous-arrow form `(A) => B { … }`
-    /// (the language spec, § Types-Only Canon): the constructor of its output type, with
+    /// (the language spec, § Types and Functions): the constructor of its output type, with
     /// `name` synthesized from the constructed type. The flag exists so
     /// the formatter round-trips the arrow form instead of inventing a
     /// `B = ` prefix.
@@ -756,7 +756,7 @@ pub fn extract_receiver_from_params(params: Vec<Param>) -> (Option<Ident>, Vec<P
 /// same type iff their canonical spellings match. Used to merge
 /// structurally identical duplicate type definitions across files
 /// (`Length = Int` declared by both map.can and set.can is one type,
-/// not a clash — the language spec, § Types-Only Canon).
+/// not a clash — the language spec, § Types and Functions).
 pub fn type_expr_canonical(ty: &TypeExpr) -> String {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
@@ -916,12 +916,12 @@ pub fn type_def_canonical(td: &TypeDef) -> String {
 
 /// The PascalCase pipe/vocabulary spelling of a compiler builtin
 /// method → its canonical (camelCase) implementation name. This is the
-/// types-only surface for operations the compiler owns: `x -> Print`,
-/// `1 -> Sum(2)`, `"a" -> Joined("b")`, `list -> Take(3)`. The alias
+/// tree's surface for operations the compiler owns: `x -> print`,
+/// `1 -> sum(2)`, `"a" -> joined("b")`, `list -> take(3)`. The alias
 /// only resolves at the *builtin* layer — a user/stdlib function of the
 /// same name is found first (func_table lookup precedes the builtin
-/// fallback in both checker and codegen), so `map -> Length` still hits
-/// the stdlib `Length` on `Map` while `"hi" -> Length` falls through to
+/// fallback in both checker and codegen), so `map -> length` still hits
+/// the stdlib `length` on `Map` while `"hi" -> length` falls through to
 /// the `String` builtin. camelCase spellings keep working during
 /// migration; they simply don't pass through here.
 /// A pipe into a function-typed input named `name` applies it — the
@@ -1652,7 +1652,11 @@ pub(crate) fn arm_bindings(ty: &TypeExpr, bound: &mut std::collections::HashSet<
 
 /// Replaces each free read in `e` of a name in `reads` with its
 /// expression.
-pub(crate) fn replace_in(e: &mut Expr, reads: &std::collections::HashMap<String, Expr>, shadowed: &std::collections::HashSet<String>) {
+pub(crate) fn replace_in(
+    e: &mut Expr,
+    reads: &std::collections::HashMap<String, Expr>,
+    shadowed: &std::collections::HashSet<String>,
+) {
     match e {
         Expr::Ident(id) => {
             if !shadowed.contains(&id.name) {

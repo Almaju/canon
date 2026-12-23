@@ -286,7 +286,7 @@ here.
 ## Language invariants
 
 These are the non-obvious rules the code won't spell out. Together with
-**Types-Only Canon** below, they're the backstop behind `canon check --fix`.
+**Types and functions** below, they're the backstop behind `canon check --fix`.
 
 - **Scalar newtypes erase to their underlying primitive.** A wrapper/binding
   declares the primitive receiver, not the newtype (the `exitWithCode` receiver
@@ -316,7 +316,7 @@ These are the non-obvious rules the code won't spell out. Together with
   value's slot (`check_product_construction_types` runs the assignment forward
   and reversed; divergence is the error), and this covers both a product type's
   fields and a constructor's declared input components. Where order *is* the
-  meaning, the input is a repetition (`Int^2 => Gt`, reached as `Int.1`/`Int.2`),
+  meaning, the input is a repetition (`gt = Int^2 => Bool`, reached as `Int.1`/`Int.2`),
   which binds positionally and is exempt. The formatter never reorders `List(…)`
   or method/pipe args.
   A piped construction stands in for a call only when it takes the arguments
@@ -346,13 +346,21 @@ These are the non-obvious rules the code won't spell out. Together with
   sections derive from the single `compiled_user_funcs` list so lengths can't
   desync.
 
-### Types-Only Canon
+### Types and functions
 
-"The only names are type names": camelCase bodied definitions and camelCase type
-aliases are checker errors outside binding files (the FFI boundary) — no test
-exception (tests are `TestResult` newtypes with anonymous constructors). Full
-treatment in `docs/src/spec/types-only.md`.
+The right side of `=` decides: an arrow makes a function, lowercase
+(`take<T> = Int * List<T> => List<T>`), anything else a type, capitalised; the
+wrong case is a checker error, outside dependencies. An arrow that makes a new
+type is an anonymous constructor. Full treatment in
+`docs/src/spec/types-and-functions.md`.
 
+- **A function is a type inside the Rust compiler.** `Parser::new` splits
+  `take<T> = …` into a typedef marked `function` and an anonymous arrow, under a
+  capitalised name; `Parser::surface` keeps the names as written, for the
+  formatter. `canonc` keeps them in its tree and lowers them in `typed.can`.
+- **A trait is a function declared over a bare type parameter** (`ord<T> = T^2 =>
+  Order`), provided by declaring it again on a type (`ord = Ticket^2 => Order`) and
+  asked for by a bound (`<T: ord>`).
 - **Constructor families.** A type may declare several self-named constructors,
   selected by the first argument's type (`Unit => Greeting`, `Bool => Greeting`,
   `Int => Greeting` coexist). Duplicate `(receiver, name, first-input)` bodies are
@@ -381,11 +389,10 @@ treatment in `docs/src/spec/types-only.md`.
   a receiver-carrying one must be a declared shape or a newtype of its return; an
   arrow whose constructed type appears in its own input is a **command** and must
   take exactly one other input, its **message** — a declared non-primitive type
-  that is not a part of the receiver (`Insert<K, V> = Key<K> * Value<V>`,
-  `Insert<K, V> * Map<K, V> => Map<K, V>`), applied by piping the value into it (`map -> insert(…)`; `Clear = Unit`
-  for a payload-less message, applied as `-> Clear`). Commands live in their own
+  that is not a part of the receiver (`Clear = Unit`, `Clear * Todos => Todos`),
+  applied by piping the value into it (`todos -> Clear`). Commands live in their own
   tables (`SymbolTable::messages`, codegen `commands`), never in the constructor
-  family, and `map -> Map(insert(…))` is an error. **Shapes are rejected outright** —
+  family, and `todos -> Todos(Clear())` is an error. **Shapes are rejected outright** —
   no exceptions; the interpolation hooks are ordinary result-newtype families. A single
   named input drops its parens (`A => B { … }` == `(A) => B { … }`); products and
   generic inputs keep them.
@@ -407,12 +414,11 @@ treatment in `docs/src/spec/types-only.md`.
   leaving variants `checker::try_plan` reads off the return type (recorded on
   `Expr::Try::exits`, so checker and codegen share one answer).
 - **Structural type merge.** Two files declaring the same name with the same
-  canonical body (`ast::type_expr_canonical`) are one type (`Length = Int` in both
-  map.can and set.can); differing bodies hard-error.
+  canonical body (`ast::type_expr_canonical`) are one type; differing bodies hard-error.
 - **Minimal primitives doctrine.** A builtin is justified only by wasm numerics,
   linear-memory layout, canonical-ABI machinery, or a host boundary. Everything
   else is stdlib Canon — `Bool`'s `and`/`or`/`not` are pure dispatch in
-  `bool.can`. camelCase survives only in binding files.
+  `bool.can`.
 - **Newtype substitutability in returns.** A body producing `Html` satisfies
   `-> Button` where `Button = Html` (return check walks both alias chains).
 
@@ -477,7 +483,7 @@ treatment in `docs/src/spec/types-only.md`.
   (`in_wit_order`) and reads any result back through a generated decoder
   (`codegen/wasm/decode.rs`). The camelCase alias form survives only in the
   hand-written `wasi/http` `types/main.can`, whose calls the HTTP world emits
-  inline. Any other camelCase alias is a checker error. Scalar-newtype receivers
+  inline. Scalar-newtype receivers
   are declared as bare `Int`.
 - **No package manifest, no reserved filenames** — file structure is the whole
   declaration. A **package** is a dir with `.can` files under `src/` (name = dir
@@ -554,6 +560,10 @@ Int => Option<Percent>
 
 Percent -> ge(0) = True()                      # a type name is any value of the type
 Percent -> le(100) = True()
+
+double = Int => Int                            # function: lowercase, declared by an arrow
+
+Int -> double = Int -> sum(Int)
 ```
 
 - No local variables, no `let`, no `if`/`else`, no comments in the language.

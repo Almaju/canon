@@ -177,10 +177,10 @@ DecimalPower -> DecimalDigits(DecimalRange)
         )
         -> minimum(DecimalRange.DecimalHigh -> quotient(DecimalPower -> PowerOfTen))
         -> DecimalDigits
-DecimalPower -> ge(1) = True()
-DecimalPower -> le(18) = True()
 DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> ge(DecimalRange.DecimalLow) -> not -> or(DecimalRange -> DecimalPower -> ge(DecimalPower))
     = True()
+DecimalPower -> ge(1) = True()
+DecimalPower -> le(18) = True()
 DecimalPower(0) -> PowerOfTen = 1
 DecimalPower(1) -> PowerOfTen = 10
 DecimalPower.1 -> sum(DecimalPower.2) -> DecimalPower -> PowerOfTen

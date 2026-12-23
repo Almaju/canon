@@ -43,9 +43,9 @@ fn recovers_across_top_level_items() {
 fn recovers_across_dispatch_arms() {
     let src = "Stdout => Run {\n    \
                True() -> (\n        \
-               * False => Unit { \"a\" -> Print(Stdout) }\n        \
-               * 1 2 3 => Unit { \"b\" -> Print(Stdout) }\n        \
-               * True => Unit { \"c\" -> Print(Stdout) }\n    )\n}\n";
+               * False => Unit { \"a\" -> print(Stdout) }\n        \
+               * 1 2 3 => Unit { \"b\" -> print(Stdout) }\n        \
+               * True => Unit { \"c\" -> print(Stdout) }\n    )\n}\n";
     let (module, errors) = recover(src);
     assert_eq!(errors.len(), 1, "expected exactly one arm error");
 

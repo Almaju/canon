@@ -13,8 +13,8 @@ So `A + B * C^3` parses as `A + (B * (C^3))`.
 
 Expression-level, tightest first:
 
-1. `.`: field access (and FFI binding calls — the one place `.`
-   still executes, because camelCase means *foreign*)
+1. `.`: field access (and `wasi:http` binding calls — the one place `.`
+   still executes)
 2. `()`: application
 3. `?`: postfix propagation
 4. `*`: value-level product (only inside a constructor argument)
@@ -79,9 +79,7 @@ The full rule, case by case:
 - **Builtins keep the pipe** -- `sum`, `print`, `joined`, and the rest of
   the compiler's builtin vocabulary are receiver-oriented machine
   operations, not constructions; they have no prefix call form, so
-  `1 -> sum(2)` and `"hello" -> print(Stdout)` stay pipes. The set shrinks as
-  builtins migrate to stdlib newtypes (`maximum(3 * 5)` already
-  constructs).
+  `1 -> sum(2)` and `"hello" -> print(Stdout)` stay pipes.
 - **Zero-input calls stay prefix** -- `SystemClock -> Unix -> Now`, `Map<String, Int>()`, `None()`.
 - **Lines hold 100 columns.** Past that, a chain breaks before each
   `->`, a call's arguments open onto their own lines, a lambda's body

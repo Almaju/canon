@@ -26,7 +26,6 @@ Tags<T> = Absent + Present<T>
 
 Absent() -> Items = List()
 Present -> Items = List(Present.Item) -> joined(Present.Remaining -> Items)
-Tags -> contains(T) = Tags -> Items -> contains(T)
 Tags -> Insertion(Insertion) -> Items
     = Tags -> contains(Insertion) -> (
         * False => Items {
@@ -40,6 +39,7 @@ Tags -> Insertion(Insertion) -> Items
     )
 Tags -> Items -> Ascending = True()
 Tags -> Items -> Distinct = True()
-Tags -> length = Tags -> Items -> length
 Tags -> Removal(Removal) -> Items = Tags -> Items -> filter((Item) => Bool { Item -> ne(Removal) })
+Tags -> contains(T) = Tags -> Items -> contains(T)
+Tags -> length = Tags -> Items -> length
 Tags() -> Items = List()

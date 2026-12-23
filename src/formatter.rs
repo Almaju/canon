@@ -545,10 +545,7 @@ fn canon_expr(e: &Expr) -> Expr {
             {
                 return inputs.pop().unwrap();
             }
-            if inputs.len() == 1
-                && is_scalar_literal(&inputs[0])
-                && !is_builtin(&name.name)
-            {
+            if inputs.len() == 1 && is_scalar_literal(&inputs[0]) && !is_builtin(&name.name) {
                 // Single literal input: the literal is born in the
                 // parens, so the call stays prefix (`Greeting("hi")`).
                 // Builtins (`Sum`, `Print`, …) are receiver-oriented
@@ -589,10 +586,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // direct string-literal segment stays a pipe: `Joined` is also
             // list concatenation, and only literal text proves the chain
             // builds a string.
-            if is_joined(method, *piped)
-                && args.len() == 1
-                && type_args.is_empty()
-            {
+            if is_joined(method, *piped) && args.len() == 1 && type_args.is_empty() {
                 if let Some(folded) = fold_joined_chain(e, *span) {
                     return folded;
                 }
@@ -618,10 +612,7 @@ fn canon_expr(e: &Expr) -> Expr {
             for input in flatten_inputs(args) {
                 rest.push(canon_expr(&input));
             }
-            if is_scalar_literal(&subject)
-                && rest.is_empty()
-                && !is_builtin(&method.name)
-            {
+            if is_scalar_literal(&subject) && rest.is_empty() && !is_builtin(&method.name) {
                 // A lone literal never pipes into a construction —
                 // collapse to the prefix call: `"hi" -> Greeting`
                 // becomes `Greeting("hi")`. Builtins (`Sum`, `Print`, …)
@@ -1974,7 +1965,7 @@ mod tests {
     fn test_simple_main() {
         assert_format(
             "main = (Stdout) => Unit {\n    \"hello\".print(Stdout)\n}\n",
-            "main = (Stdout) => Unit {\n    \"hello\" -> Print(Stdout)\n}\n",
+            "main = (Stdout) => Unit {\n    \"hello\" -> print(Stdout)\n}\n",
         );
     }
 
@@ -1982,7 +1973,7 @@ mod tests {
     fn test_normalize_spacing() {
         assert_format(
             "main=(Stdout)=>Unit{\n\"hello\".print(Stdout)\n}\n",
-            "main = (Stdout) => Unit {\n    \"hello\" -> Print(Stdout)\n}\n",
+            "main = (Stdout) => Unit {\n    \"hello\" -> print(Stdout)\n}\n",
         );
     }
 
@@ -2049,7 +2040,7 @@ mod tests {
     fn test_sorts_free_functions() {
         assert_format(
             "beta = () => Unit {\n    \"b\".print()\n}\n\nalpha = () => Unit {\n    \"a\".print()\n}\n",
-            "alpha = () => Unit {\n    \"a\" -> Print\n}\n\nbeta = () => Unit {\n    \"b\" -> Print\n}\n",
+            "alpha = () => Unit {\n    \"a\" -> print\n}\n\nbeta = () => Unit {\n    \"b\" -> print\n}\n",
         );
     }
 
@@ -2057,7 +2048,7 @@ mod tests {
     fn test_sorts_type_definitions() {
         assert_format(
             "Zed = Int\n\nAlpha = Int\n\nmain = () => Unit {\n    \"x\".print()\n}\n",
-            "Alpha = Int\n\nZed = Int\n\nmain = () => Unit {\n    \"x\" -> Print\n}\n",
+            "Alpha = Int\n\nZed = Int\n\nmain = () => Unit {\n    \"x\" -> print\n}\n",
         );
     }
 
@@ -2067,7 +2058,7 @@ mod tests {
         // role, mirroring the checker) — it keeps its position while
         // its peers sort around it.
         assert_idempotent(
-            "main = () => Unit {\n    \"hi\" -> Print\n}\n\nalpha = () => Unit {\n    \"a\" -> Print\n}\n",
+            "main = () => Unit {\n    \"hi\" -> print\n}\n\nalpha = () => Unit {\n    \"a\" -> print\n}\n",
         );
     }
 
@@ -2111,7 +2102,7 @@ mod tests {
         // Union arms sort into variant (alphabetical) order.
         assert_format(
             "main = () => Unit {\n    True() -> (\n        * True => Unit { \"yes\".print() }\n        * False => Unit { \"no\".print() }\n    )\n}\n",
-            "main = () => Unit {\n    True() -> (\n        * False { \"no\" -> Print }\n        * True { \"yes\" -> Print }\n    )\n}\n",
+            "main = () => Unit {\n    True() -> (\n        * False { \"no\" -> print }\n        * True { \"yes\" -> print }\n    )\n}\n",
         );
     }
 
@@ -2119,8 +2110,8 @@ mod tests {
     fn test_literal_dispatch_arms_sorted_catchall_last() {
         // Literal arms sort alphabetically; the catch-all sorts last.
         assert_format(
-            "route = String => String {\n    String -> (\n        * String => String { \"other\" }\n        * \"/b\" => String { \"b\" }\n        * \"/a\" => String { \"a\" }\n    )\n}\n\nmain = () => Unit {\n    \"/a\" -> route -> Print\n}\n",
-            "route = String => String {\n    String -> (\n        * \"/a\" { \"a\" }\n        * \"/b\" { \"b\" }\n        * String { \"other\" }\n    )\n}\n\nmain = () => Unit {\n    route(\"/a\") -> Print\n}\n",
+            "route = String => String {\n    String -> (\n        * String => String { \"other\" }\n        * \"/b\" => String { \"b\" }\n        * \"/a\" => String { \"a\" }\n    )\n}\n\nmain = () => Unit {\n    \"/a\" -> route -> print\n}\n",
+            "route = String => String {\n    String -> (\n        * \"/a\" { \"a\" }\n        * \"/b\" { \"b\" }\n        * String { \"other\" }\n    )\n}\n\nmain = () => Unit {\n    route(\"/a\") -> print\n}\n",
         );
     }
 
@@ -2129,27 +2120,27 @@ mod tests {
         // The canonical dispatch spelling pipes the scrutinee in with
         // `->` (the last `.` that used to execute a flow step).
         assert_idempotent(
-            "main = () => Unit {\n    True() -> (\n        * False => Unit { \"no\" -> Print }\n        * True => Unit { \"yes\" -> Print }\n    )\n}\n",
+            "main = () => Unit {\n    True() -> (\n        * False => Unit { \"no\" -> print }\n        * True => Unit { \"yes\" -> print }\n    )\n}\n",
         );
     }
 
     #[test]
     fn test_literal_dispatch_int_arms_idempotent() {
         assert_idempotent(
-            "describe = Int => Unit {\n    Int -> (\n        * 0 => Unit { \"zero\" -> Print }\n        * 1 => Unit { \"one\" -> Print }\n        * Int => Unit { Int -> Print }\n    )\n}\n\nmain = () => Unit {\n    0 -> describe\n}\n",
+            "describe = Int => Unit {\n    Int -> (\n        * 0 => Unit { \"zero\" -> print }\n        * 1 => Unit { \"one\" -> print }\n        * Int => Unit { Int -> print }\n    )\n}\n\nmain = () => Unit {\n    0 -> describe\n}\n",
         );
     }
 
     #[test]
     fn test_literal_dispatch_string_escapes_round_trip() {
         assert_idempotent(
-            "kind = String => String {\n    String -> (\n        * \"line\\none\" => String { \"escaped\" }\n        * String => String { \"plain\" }\n    )\n}\n\nmain = () => Unit {\n    \"x\"\n        -> kind\n        -> Print\n}\n",
+            "kind = String => String {\n    String -> (\n        * \"line\\none\" => String { \"escaped\" }\n        * String => String { \"plain\" }\n    )\n}\n\nmain = () => Unit {\n    \"x\"\n        -> kind\n        -> print\n}\n",
         );
     }
 
     #[test]
     fn test_dispatch() {
-        let src = "Bool = False + True\n\nmain = (Stdout) => Unit {\n    True -> (\n        * False => Unit { \"no\" -> Print(Stdout) }\n        * True => Unit { \"yes\" -> Print(Stdout) }\n    )\n}\n";
+        let src = "Bool = False + True\n\nmain = (Stdout) => Unit {\n    True -> (\n        * False => Unit { \"no\" -> print(Stdout) }\n        * True => Unit { \"yes\" -> print(Stdout) }\n    )\n}\n";
         assert_idempotent(src);
     }
 
@@ -2188,9 +2179,9 @@ mod tests {
     fn test_expr_type_args_round_trip() {
         // Explicit call-site type arguments survive the canonical
         // rewrite in both the prefix form and the pipe form.
-        assert_idempotent("main = () => Unit {\n    Map<String, Int>() -> Print\n}\n");
+        assert_idempotent("main = () => Unit {\n    Map<String, Int>() -> print\n}\n");
         assert_idempotent(
-            "main = () => Unit {\n    Map<String, Int>()\n        -> Inserted<String, Int>(3)\n        -> Print\n}\n",
+            "main = () => Unit {\n    Map<String, Int>()\n        -> Inserted<String, Int>(3)\n        -> print\n}\n",
         );
     }
 
@@ -2218,7 +2209,7 @@ mod tests {
         // `"c" -> Node("a" * "b")`).
         assert_format(
             "main = () => Unit {\n    Node(\"c\" * \"a\" * \"b\").print()\n}\n",
-            "main = () => Unit {\n    \"c\"\n        -> Node(\"a\" * \"b\")\n        -> Print\n}\n",
+            "main = () => Unit {\n    \"c\"\n        -> Node(\"a\" * \"b\")\n        -> print\n}\n",
         );
     }
 
@@ -2226,7 +2217,7 @@ mod tests {
     fn test_list_elements_not_sorted() {
         // `List` is an ordered sequence, not a product — its `*`-joined
         // elements keep their written order.
-        assert_idempotent("main = () => Unit {\n    List(30 * 10 * 20) -> Print\n}\n");
+        assert_idempotent("main = () => Unit {\n    List(30 * 10 * 20) -> print\n}\n");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! `textDocument/completion` — the discovery providers the `->` / `.`
-//! operator split was designed for (docs/src/spec/types-only.md, § The
+//! operator split was designed for (docs/src/spec/types-and-functions.md, § The
 //! One-Operator Endgame — "typing `.` offers fields and typing `->`
 //! offers functions"):
 //!
@@ -265,8 +265,17 @@ struct Candidate {
 fn collect_candidates(items: &[Item]) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
+    let functions: HashMap<&str, String> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if td.function => {
+                Some((&td.name.name[..], format_type_expr(&td.body)))
+            }
+            _ => None,
+        })
+        .collect();
     for item in items {
-        let (label, detail, kind, inputs) = match item {
+        let (mut label, mut detail, kind, inputs) = match item {
             Item::Function(f) => {
                 let label = if f.name.name == "Self" {
                     match &f.receiver {
@@ -300,6 +309,9 @@ fn collect_candidates(items: &[Item]) -> Vec<Candidate> {
                 // A product constructs from its components, a newtype
                 // wraps its base — both are piped constructions even
                 // without a bodied arrow. Unions and shapes aren't.
+                if td.function {
+                    continue;
+                }
                 let inputs: Vec<String> = match &td.body {
                     TypeExpr::Product { fields, .. } => fields
                         .iter()
@@ -317,6 +329,11 @@ fn collect_candidates(items: &[Item]) -> Vec<Candidate> {
                 )
             }
         };
+        if let Some(gives) = functions.get(&label[..]) {
+            label = crate::ast::lowercased(&label);
+            let inputs = detail.split(" => ").next().unwrap_or_default();
+            detail = format!("{label} = {inputs} => {gives}");
+        }
         match index.get(&label) {
             Some(&i) => {
                 // Constructor families and typedef + constructor pairs

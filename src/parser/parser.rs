@@ -239,12 +239,18 @@ impl Parser {
                 ty.simple_name()
                     .is_some_and(|n| func.generic_params.iter().any(|g| g.name.name == n))
             };
+            let mut inputs = func.params.iter().flat_map(|p| match &p.ty {
+                TypeExpr::Product { fields, .. } => &fields[..],
+                ty => std::slice::from_ref(ty),
+            });
+            // `contains<T> = Set<T> * T => Bool` is about sets.
+            let of_any = |ty: &TypeExpr| {
+                any(ty) || matches!(ty, TypeExpr::Named { generics, .. } if generics.is_empty())
+            };
             let is_trait = func.body.exprs.is_empty()
                 && (given.contains(&func.name.name) || !defined.contains(&func.name.name))
-                && func.params.iter().any(|p| match &p.ty {
-                    TypeExpr::Product { fields, .. } => fields.iter().any(any),
-                    ty => any(ty),
-                });
+                && inputs.clone().any(any)
+                && inputs.all(of_any);
             let built = constructed_type_expr(&func.return_ty)
                 .cloned()
                 .unwrap_or_else(|| func.return_ty.clone());
@@ -298,7 +304,7 @@ impl Parser {
 
         // Anonymous constructor: `(A) => B { … }` declares the `B`
         // constructor — its identity is the typed arrow itself, so there
-        // is no name to write (the language spec, § Types-Only Canon).
+        // is no name to write (the language spec, § Types and Functions).
         // Nothing
         // else at top level starts with `(` or `<`.
         if self.check(TokenKind::LParen) || self.check(TokenKind::Lt) {
@@ -1940,7 +1946,9 @@ fn as_message(func: &FunctionDef, items: &[Item]) -> Option<Vec<Item>> {
         },
     };
     let reads: HashMap<String, Expr> = names.iter().map(|n| (n.to_string(), read(n))).collect();
-    let renamed = names.iter().map(|n| (n.to_string(), func.name.name.clone()));
+    let renamed = names
+        .iter()
+        .map(|n| (n.to_string(), func.name.name.clone()));
     let renamed: HashMap<_, _> = renamed.collect();
     let command = FunctionDef {
         name: ident(returned),

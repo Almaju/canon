@@ -14,7 +14,7 @@ Stdout => Run {
         -> length
         -> print(Stdout)
     List(List(1) * List(2 * 3))
-        -> Reverse
+        -> reverse
         -> at(1)
         -> Required("none")?
         -> Json

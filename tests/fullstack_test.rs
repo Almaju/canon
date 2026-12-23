@@ -171,7 +171,7 @@ fn conflicting_entries_are_an_error() {
     for name in ["first.can", "second.can"] {
         std::fs::write(
             src.join(name),
-            "Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n",
+            "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n",
         )
         .unwrap();
     }

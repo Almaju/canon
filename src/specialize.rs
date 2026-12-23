@@ -22,8 +22,8 @@
 //! codegen compiles those inline.
 
 use crate::ast::{
-    arm_bindings, names, replace_in, type_expr_canonical, type_name, Block, Expr, FormatLitPart, FunctionDef, HtmlLitPart, Ident, Item,
-    JsonLitPart, Module, Param, TypeDef, TypeExpr,
+    arm_bindings, names, replace_in, type_expr_canonical, type_name, Block, Expr, FormatLitPart,
+    FunctionDef, HtmlLitPart, Ident, Item, JsonLitPart, Module, Param, TypeDef, TypeExpr,
 };
 use crate::error::Span;
 use std::collections::{HashMap, HashSet};
@@ -727,4 +727,3 @@ fn replace_names(block: &mut Block, reads: &HashMap<String, Expr>) {
         replace_in(e, reads, &HashSet::new());
     }
 }
-

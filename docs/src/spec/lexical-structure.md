@@ -11,17 +11,12 @@ Two identifier classes, distinguished by their first character:
 
 | Class | Form | Used for |
 |---|---|---|
-| **PascalCase** | `[A-Z][A-Za-z0-9_]*` | types, constructors, variants -- every name in a Canon program |
-| **camelCase** | `[a-z][A-Za-z0-9_]*` | foreign imports in [binding files](./compilation.md) |
+| **PascalCase** | `[A-Z][A-Za-z0-9_]*` | types, constructors, variants |
+| **camelCase** | `[a-z][A-Za-z0-9_]*` | functions |
 
-The case split is load-bearing: in Canon, **the only names are type
-names**, and type names are PascalCase. A camelCase declaration is a
-**checker error** everywhere except one place: binding files (the FFI
-boundary -- camelCase means exactly "this identifier is foreign").
-`canon test` declarations are no exception -- a test is a result
-newtype of `TestResult` named for what it asserts
-(`SumAddsOperands = TestResult` plus its `Unit => SumAddsOperands`
-constructor). There is no third class: no SCREAMING_CASE constants, no
+The case split is load-bearing: a name is a type or a
+[function](./types-and-functions.md), and the wrong case is a **checker
+error**. There is no third class: no SCREAMING_CASE constants, no
 leading underscores with special meaning.
 
 ## Keywords

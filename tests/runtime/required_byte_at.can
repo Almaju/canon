@@ -9,11 +9,11 @@ String => Result<First, String> {
 }
 
 Stdout => Run {
-    "A" -> First -> (
+    First("A") -> (
         * Err<String> => Unit { String -> print(Stdout) }
         * Ok<First> => Unit { First -> print(Stdout) }
     )
-    "" -> First -> (
+    First("") -> (
         * Err<String> => Unit { String -> print(Stdout) }
         * Ok<First> => Unit { First -> print(Stdout) }
     )

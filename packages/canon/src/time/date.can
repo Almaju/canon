@@ -60,8 +60,6 @@ DayOfYear -> Month(Year) = 1
 Days -> Date = Days -> Year -> Date(Days -> difference(Days -> Year -> YearStart) -> DayOfYear)
 Days -> Year -> YearStart -> le(Days) = True()
 Days -> Year = 0
-Month -> ge(1) = True()
-Month -> le(12) = True()
 Month -> MonthStart(Year)
     = Month -> (
         * 1 => MonthStart { 0 }
@@ -79,13 +77,13 @@ Month -> MonthStart(Year)
     )
 Month -> MonthStart(Year) -> le(DayOfYear) -> not -> or(DayOfYear -> Month(Year) -> ge(Month))
     = True()
+Month -> ge(1) = True()
+Month -> le(12) = True()
 Unix -> Date = Unix -> quotient(86400) -> sum(719528) -> Days -> Date
 Unix -> Hour = Unix -> remainder(86400) -> quotient(3600) -> Hour
 Unix -> Minute = Unix -> remainder(3600) -> quotient(60) -> Minute
 Unix -> Second = Unix -> remainder(60) -> Second
 Unix -> Weekday = Unix -> quotient(86400) -> sum(3) -> remainder(7) -> sum(1) -> Weekday
-Year -> ge(0) = True()
-Year -> le(Days -> quotient(365)) = True()
 Year -> LeapDays
     = Year -> sum(1) -> Year -> YearStart -> difference(Year -> YearStart) -> difference(365)
 Year -> YearStart
@@ -95,3 +93,5 @@ Year -> YearStart
         -> difference(Year -> sum(99) -> quotient(100))
         -> sum(Year -> sum(399) -> quotient(400))
 Year -> YearStart -> le(Days) -> not -> or(Days -> Year -> ge(Year)) = True()
+Year -> ge(0) = True()
+Year -> le(Days -> quotient(365)) = True()

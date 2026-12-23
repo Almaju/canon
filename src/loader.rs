@@ -1877,8 +1877,8 @@ fn resolve_reference(
     if found.iter().all(|f| ctx.loaded(f)) {
         return Ok(());
     }
-    // Constructor/shape families (the language spec, § Types-Only
-    // Canon, name-resolution rule 4): several files may declare the
+    // Constructor/shape families (the language spec, § Types and
+    // Functions, name-resolution rule 4): several files may declare the
     // same *function* name — one implementation per receiver type, like
     // `Length` on `Map` in map.can and on `Set` in set.can. A reference
     // to such a name loads every declaring file; call sites select by
