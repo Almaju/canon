@@ -1,6 +1,6 @@
 Again<T> = T
 
-<T, E>(Bool * Try<T, E>) => Result<Again<T>, E>
+<T, E>(Try<T, E> * Bool) => Result<Again<T>, E>
 
 Try -> Again(Bool)
     = Unit -> Try -> (

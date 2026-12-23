@@ -17,7 +17,8 @@
 //! the binding doesn't cover is an error.
 
 use crate::ast::{
-    type_expr_canonical, Block, Expr, FunctionDef, Ident, Item, MatchArm, Module, TypeDef, TypeExpr,
+    type_expr_canonical, Block, Expr, FunctionDef, GenericParam, Ident, Item, MatchArm, Module,
+    TypeDef, TypeExpr,
 };
 use crate::error::{CanonError, Span};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -1472,15 +1473,13 @@ impl Expander {
         });
         let inputs: Vec<&TypeExpr> = inputs.collect();
         // `<T, E>(Bool * Try<T, E>) => Result<Again<T>, E>`: instances that
-        // differ by `E` alone build one type from one first input.
+        // differ by `E` alone build one type, whichever input is piped.
         let mut told = HashSet::new();
-        for ty in inputs.first().into_iter().chain([&built]) {
-            mentioned_names(ty, &mut told);
-        }
-        let alike = schema
-            .generic_params
-            .iter()
-            .any(|p| !told.contains(&p.name.name));
+        mentioned_names(built, &mut told);
+        let open = |p: &GenericParam| !told.contains(&p.name.name);
+        let alike = inputs.len() > 1
+            && self.type_schemas.contains_key(name)
+            && schema.generic_params.iter().any(open);
         let plain = generics.is_empty() && !self.is_generic_decl(name);
         if !alike && !(plain && inputs.iter().any(|ty| container(ty))) {
             return None;
