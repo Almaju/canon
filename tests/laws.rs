@@ -622,12 +622,15 @@ fn laws_that_cannot_be_followed_are_refused() {
         // Contradictory.
         ("no value", int("Small -> ge(9) = True()\nSmall -> le(1) = True()"), "contradict each other"),
         ("empty list", list(&format!("List() -> Twice = List(1)\n{joined}")), "contradicts the law of a concatenation"),
+        ("empty text", "told = List<String> => String\n\nList() -> told = \"x\"\nList(String) -> told = String\nList.1 -> joined(List.2) -> told = List.1 -> told -> joined(List.2 -> told)\n".into(), "told = List<String> => String: List() -> told = \"x\" contradicts the law of a concatenation"),
+        ("no join of any", "mirrored<T> = List<T> => List<T>\n\nList() -> mirrored = List()\nList(T) -> mirrored = List(T)\n".into(), "mirrored<T> = List<T> => List<T>: missing concatenation law"),
         ("two images", list(&format!("{joined}\nList.1 -> joined(List.2) -> Twice = List.2 -> Twice -> joined(List.1 -> Twice)")), "contradicts another law"),
         ("two results", with(set, "Set -> contains(T)", "Set -> contains(T) = Set -> Items -> contains(T)\nSet -> contains(T) = Set -> Items -> contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
         // Incomplete.
         ("nothing", int(""), "no law says what it returns"),
         ("no join", list("List(T) -> Twice = List(T)"), "missing concatenation law"),
         ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
+        ("no order", with(map, "Map -> Keys -> Ascending", ""), "none says they are in order"),
         ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
         // Several results.
         ("any order", with(sort, "List -> sort -> Ascending", ""), "both preserve distinct keys"),
