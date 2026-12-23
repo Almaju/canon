@@ -1,0 +1,12 @@
+Letter = Byte
+
+Word = String
+
+Int => Option<Letter>
+
+String => Option<Word>
+
+Letter -> Ge(97) = True()
+Letter -> Le(122) = True()
+Word(`{Letter}`) = Some(`{Letter}`)
+Word(`{Letter}{Word}`) = Some(`{Letter}{Word}`)

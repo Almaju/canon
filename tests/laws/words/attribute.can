@@ -1,0 +1,7 @@
+Attribute = String^2
+
+Named = Json
+
+Attribute => Named
+
+Attribute -> Named = {"key":Attribute.1,"value":Attribute.2}

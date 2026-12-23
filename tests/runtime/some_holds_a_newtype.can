@@ -1,0 +1,24 @@
+Halved = Int
+
+Shown = String
+
+Int => Option<Halved> {
+    Int -> Remainder(2) -> Eq(0) -> (
+        * False { None() }
+        * True { Int -> Quotient(2) -> Some }
+    )
+}
+
+(Option<Halved>) => Shown {
+    Option -> (
+        * None { "none" }
+        * Some<Halved> { Halved -> String }
+    )
+}
+
+Stdout => Run {
+    Halved(10)
+        -> Shown
+        -> Print(Stdout)
+    Ok()
+}

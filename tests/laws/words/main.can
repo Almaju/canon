@@ -1,0 +1,58 @@
+Shown = String
+
+(Option<Greeted>) => Shown {
+    Option -> (
+        * None { "no greeting" }
+        * Some<Greeted> { Greeted }
+    )
+}
+
+(Option<Word>) => Shown {
+    Option -> (
+        * None { "no word" }
+        * Some<Word> { Word }
+    )
+}
+
+PairOfBytes => Shown {
+    PairOfBytes -> (
+        * Missing { "missing" }
+        * Worth { Worth -> String }
+    )
+}
+
+Stdout => Run {
+    Greeted("Hi bob!")
+        -> Shown
+        -> Print(Stdout)
+    Greeted("Hi Bob!")
+        -> Shown
+        -> Print(Stdout)
+    Word("abc")
+        -> Shown
+        -> Print(Stdout)
+    "a"
+        -> Attribute("b")
+        -> Named
+        -> Print(Stdout)
+    Offset(1)
+        -> PairOfBytes("AB")
+        -> Shown
+        -> Print(Stdout)
+    Offset(2)
+        -> PairOfBytes("AB")
+        -> Shown
+        -> Print(Stdout)
+    Query("a?b?c") -> Print(Stdout)
+    `[{Query("a")}]` -> Print(Stdout)
+    Seed("")
+        -> String
+        -> Print(Stdout)
+    Seed("ab")
+        -> String
+        -> Print(Stdout)
+    Verdict("grade a") -> Print(Stdout)
+    Verdict("grade b") -> Print(Stdout)
+    Verdict("grade") -> Print(Stdout)
+    Ok()
+}

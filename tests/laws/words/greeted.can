@@ -1,0 +1,11 @@
+Capital = Byte
+
+Greeted = String
+
+Int => Option<Capital>
+
+String => Option<Greeted>
+
+Capital -> Ge(65) = True()
+Capital -> Le(90) = True()
+Greeted(`{Capital}i {Word}!`) = Word -> Some

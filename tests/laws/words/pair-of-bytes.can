@@ -1,0 +1,15 @@
+Missing = Unit
+
+Offset = Int
+
+PairOfBytes = Missing + Worth
+
+Worth = Int
+
+None => PairOfBytes
+
+Offset * String => PairOfBytes
+
+None() -> PairOfBytes = Missing()
+Offset -> PairOfBytes(String)
+    = String -> ByteAt(Offset)? -> Product(256) -> Sum(String -> ByteAt(Offset -> Sum(1))?) -> Worth

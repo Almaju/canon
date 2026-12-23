@@ -1,0 +1,19 @@
+Query = String
+
+QueryByte = Byte
+
+QueryPath = String
+
+String => Query
+
+Int => Option<QueryByte>
+
+String => Option<QueryPath>
+
+Query(`{QueryPath}?{String}`) = String
+QueryByte -> Eq(63) = False()
+QueryByte -> Ge(0) = True()
+QueryByte -> Le(255) = True()
+QueryPath("") = Some("")
+QueryPath(`{QueryByte}{QueryPath}`) = Some(`{QueryByte}{QueryPath}`)
+String -> Query = ""
