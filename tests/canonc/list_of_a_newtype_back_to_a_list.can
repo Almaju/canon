@@ -1,0 +1,25 @@
+Bag = List<Int>
+
+Grow = Int
+
+Total = Int
+
+Bag * Grow => Bag {
+    List(Grow)
+        -> joined(Bag)
+        -> List
+}
+
+Bag => Total {
+    Bag -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
+}
+
+Stdout => Run {
+    List(1)
+        -> Bag
+        -> Grow(2)
+        -> Total
+        -> String
+        -> print(Stdout)
+    Ok()
+}
