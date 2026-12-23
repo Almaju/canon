@@ -265,6 +265,9 @@ signature already carries; `canon check --fix` rewrites it to the arrow.)
 - Call sites keep ordinary constructor syntax (`Url("...")`), but the
   expression's type is the constructor's return type, so a fallible
   constructor forces `?` or dispatch at every use.
+- A product's parts always build it, so a constructor cannot take
+  exactly them: a product is checked from another type (`Draft =>
+  Result<Row, E>`, `Draft = Low * Title`), or part by part.
 - External callers cannot bypass it: only functions declared in the same
   file as the type may touch the raw inner representation. This is the
   language's entire encapsulation story; see

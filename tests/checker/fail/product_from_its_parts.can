@@ -1,0 +1,33 @@
+Low = Int
+
+Pair = Int^2
+
+Row = Low * Title
+
+Title = String
+
+Int^2 => Option<Pair> {
+    Int.1 -> gt(Int.2) -> (
+        * False { None() }
+        * True { Int.1 -> Pair(Int.2) -> Some }
+    )
+}
+
+Low * Title => Result<Row, String> {
+    Low -> gt(3) -> (
+        * False { Err("low") }
+        * True { Low -> Row(Title) -> Ok }
+    )
+}
+
+Stdout => Run {
+    Low(9) -> Row(Title("x")) -> (
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Row> => Unit { Row.Title -> print(Stdout) }
+    )
+    9 -> Pair(3) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Pair> => Unit { "pair" -> print(Stdout) }
+    )
+    Ok()
+}

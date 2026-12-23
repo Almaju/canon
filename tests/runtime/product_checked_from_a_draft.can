@@ -1,0 +1,26 @@
+Draft = Low * Title
+
+Draft => Result<Row, String> {
+    Draft.Low -> gt(3) -> (
+        * False { Err("low") }
+        * True { Draft.Low -> Row(Draft.Title) -> Ok }
+    )
+}
+
+Low = Int
+
+Row = Low * Title
+
+Stdout => Run {
+    Low(9) -> Draft(Title("x")) -> Row -> (
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Row> => Unit { `{Row.Low} {Row.Title}` -> print(Stdout) }
+    )
+    Low(1) -> Draft(Title("x")) -> Row -> (
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Row> => Unit { `{Row.Low} {Row.Title}` -> print(Stdout) }
+    )
+    Ok()
+}
+
+Title = String
