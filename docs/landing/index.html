@@ -654,46 +654,44 @@ Stdout =&gt; Run {
       <div class="copytext">
         <h3>A parser nobody wrote</h3>
         <p>
-          One law says how a <code>Version</code> is written. The other says
-          that reading it back gives the same version. The parser follows,
-          and <code>01.2.3</code> is not a version, because no version is
-          written that way.
+          One law says how a <code>Size</code> is written. The other says that
+          reading it back gives the same size. The parser follows, and
+          <code>0800x600</code> is not a size, because no size is written
+          that way.
         </p>
         <p>
           No constructor of the standard library has a body: its sorting,
           its balanced maps and its JSON reader are stated the same way.
           <a href="doc/#laws">What the compiler finds, and what it takes your word for&thinsp;&rarr;</a>
         </p>
-        <div class="term"><span class="p">$</span> canon run version.can<br><span class="out">20</span></div>
+        <div class="term"><span class="p">$</span> canon run size.can<br><span class="out">800</span></div>
       </div>
 
       <div class="window">
         <div class="window-bar">
           <span class="b"></span><span class="b"></span><span class="b"></span>
-          <span class="name">version.can</span>
+          <span class="name">size.can</span>
         </div>
-        <pre><code>Major = Int
+        <pre><code>Height = Int
 
-Minor = Int
+Size = Height * Width
 
-Patch = Int
+Width = Int
 
-Version = Major * Minor * Patch
+String =&gt; Option&lt;Size&gt;
 
-Version =&gt; String
-
-String =&gt; Option&lt;Version&gt;
+Size =&gt; String
 
 Stdout =&gt; Run {
-    Version("1.20.3") -&gt; (
-        * None =&gt; Unit { "not a version" -&gt; Print(Stdout) }
-        * Some&lt;Version&gt; =&gt; Unit { Version.Minor -&gt; Print(Stdout) }
+    Size("800x600") -&gt; (
+        * None =&gt; Unit { "not a size" -&gt; Print(Stdout) }
+        * Some&lt;Size&gt; =&gt; Unit { Size.Width -&gt; Print(Stdout) }
     )
     Ok()
 }
 
-Version -&gt; String -&gt; Version = Version -&gt; Some
-Version -&gt; String = `{Version.Major}.{Version.Minor}.{Version.Patch}`</code></pre>
+Size -&gt; String -&gt; Size = Size -&gt; Some
+Size -&gt; String = `{Size.Width}x{Size.Height}`</code></pre>
       </div>
     </div>
   </div>
