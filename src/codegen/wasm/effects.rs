@@ -1383,10 +1383,8 @@ impl<'m> WasmGen<'m> {
     /// Returns the callee's declared `result_ty` so the caller knows how
     /// to decode the ret-area later.
     ///
-    /// Today this is conservative: if the arg shape doesn't match a known
-    /// async extern, the codegen traps via `unreachable`. The checker
-    /// can't surface a friendlier error yet because the surface is brand
-    /// new; clean up once user pain reports.
+    /// The checker refuses anything else (`check_combined`), so the
+    /// `unreachable`s below are never emitted for an accepted program.
     pub(super) fn emit_arg_as_nonblocking(
         &mut self,
         arg: &Expr,
@@ -1509,8 +1507,6 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         if args.len() != 2 {
-            // Surface error: parallel expects exactly two args. The
-            // checker doesn't yet validate arity for synthetic combinators.
             f.instruction(&Instruction::Unreachable);
             return Ty::List;
         }

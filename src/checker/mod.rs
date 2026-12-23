@@ -92,6 +92,10 @@ pub struct SymbolTable {
     /// uniformly produces as `Expr::Constructor`. The checker consults this
     /// map to accept those calls even when the name isn't a type.
     pub free_funcs: HashMap<String, MethodSig>,
+    /// The bindings that give a `Future`, by what they construct, to how
+    /// many inputs they take: `Duration * MonotonicClock => Future<Slept>`
+    /// records `Slept -> 2`. Their calls are what `parallel` and `race` run.
+    pub futures: HashMap<String, usize>,
     /// One-level type aliases: each entry `A -> B` records that the user
     /// wrote `A = B`. The checker walks this chain (via `resolve_alias`)
     /// when looking up methods on a value so that methods declared on the
@@ -2140,8 +2144,20 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     // syntax (`Foo()`, `bar(x)`); the checker accepts them in that role and
     // the codegen routes the call through `func_table` lookups.
     let mut free_funcs: HashMap<String, MethodSig> = HashMap::new();
+    let mut futures: HashMap<String, usize> = HashMap::new();
     for item in &module.items {
         if let Item::Function(func) = item {
+            if func.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
+                match &func.receiver {
+                    Some(made) if func.name.name == "Self" => {
+                        futures.insert(made.name.clone(), func.params.len())
+                    }
+                    receiver => futures.insert(
+                        func.name.name.clone(),
+                        func.params.len() + usize::from(receiver.is_some()),
+                    ),
+                };
+            }
             if func.receiver.is_some() {
                 continue;
             }
@@ -2173,6 +2189,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         standalone_types,
         capabilities,
         free_funcs,
+        futures,
         aliases,
         given: module
             .items
@@ -4564,6 +4581,9 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // async call, which ordinary method lookup can't see.
             let is_concurrent_combinator =
                 CONCURRENT_COMBINATORS.contains(&method.name.as_str()) && effective_arity == 1;
+            if is_concurrent_combinator {
+                check_combined(&method.name, [receiver, &args[0]], symbols, errors);
+            }
             // Piped construction: `A -> B(rest)` is the same call as
             // `B(A * rest)`, so a method whose name is a type constructor
             // (a typedef, a union variant, or a primitive) is really
@@ -5311,6 +5331,52 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         // never produced by the parser. Nothing to validate structurally.
         Expr::Await { inner, .. } => {
             check_expr(inner, scope, symbols, errors);
+        }
+    }
+}
+
+/// `parallel` and `race` start both sides before they wait, so each is the
+/// call of a binding that gives a `Future`, and what the two give is read
+/// back as one type.
+fn check_combined(
+    name: &str,
+    sides: [&Expr; 2],
+    symbols: &SymbolTable,
+    errors: &mut Vec<CanonError>,
+) {
+    let name = name.to_lowercase();
+    let given = sides.map(|side| {
+        let (called, taken) = match side {
+            Expr::MethodCall { method, args, .. } => (method, 1 + effective_call_arity(args)),
+            Expr::Constructor { name, args, .. } => (name, effective_call_arity(args)),
+            _ => return None,
+        };
+        (symbols.futures.get(&called.name) == Some(&taken))
+            .then(|| (&called.name, symbols.resolve_alias(&called.name)))
+    });
+    for (side, given) in sides.iter().zip(given) {
+        let message = match given {
+            None => format!(
+                "`{name}` runs two calls of bindings that give a `Future`, as `MonotonicClock -> \
+                 Slept(1)` does: this is not one"
+            ),
+            Some((_, "String" | "Unit")) => continue,
+            Some((_, "Float" | "Int")) if name == "parallel" => continue,
+            Some((called, _)) => format!("`{name}` can't give back a `{called}` yet"),
+        };
+        errors.push(CanonError::CheckError {
+            message,
+            span: side.span(),
+        });
+    }
+    if let [Some((first, a)), Some((second, b))] = given {
+        if a != b {
+            errors.push(CanonError::CheckError {
+                message: format!(
+                    "`{name}` runs a `{first}` beside a `{second}`: they must be of one type"
+                ),
+                span: sides[1].span(),
+            });
         }
     }
 }

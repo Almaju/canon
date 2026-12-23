@@ -1,0 +1,18 @@
+fastest = Client * Url => String {
+    Client
+        -> Fetched(Url)
+        -> race(Client -> Fetched(Url))
+    "x"
+}
+
+Client * Stdout => Run {
+    Url("https://example.com") -> (
+        * Err<InvalidUrl> { Err("no") }
+        * Ok<Url> {
+            Client
+                -> fastest(Url)
+                -> print(Stdout)
+            Ok()
+        }
+    )
+}
