@@ -2225,10 +2225,29 @@ impl Expander {
                 }
             }
         }
-        if let Some((resolved, result)) = self.infer_member(name, &given) {
+        // An `Option<Name>` holds what an `Option<String>` does.
+        let member = self.infer_member(name, &given).or_else(|| {
+            let held: Vec<TypeExpr> = given
+                .iter()
+                .map(|g| self.contents(g, &mut Vec::new()))
+                .collect();
+            self.infer_member(name, &held)
+        });
+        if let Some((resolved, result)) = member {
             *name = resolved;
             self.call_results
                 .insert((span.file, span.start, span.end), result);
+            return;
+        }
+        if handed.len() == given.len() && self.clashes(name, &handed) {
+            let handed: Vec<String> = handed.iter().map(type_expr_canonical).collect();
+            self.errors.push(CanonError::CheckError {
+                message: format!(
+                    "no `{name}` takes `{}` together: a type parameter is one type in a call",
+                    handed.join("` and `")
+                ),
+                span,
+            });
             return;
         }
         // A declaration merged across files keeps one file's parameter
@@ -2291,6 +2310,66 @@ impl Expander {
             return;
         }
         self.rewrite_expr_name(name, binding, span);
+    }
+
+    /// A container's type with what it holds spelt without newtypes. A
+    /// type that holds itself (`Tree = List<Tree>`) is spelt out once.
+    fn contents(&self, ty: &TypeExpr, seen: &mut Vec<String>) -> TypeExpr {
+        let mut ty = self.structured(ty);
+        if let TypeExpr::Named { generics, .. } = &mut ty {
+            for held in generics {
+                let outer = seen.len();
+                while let Some(base) = self.unalias(&self.structured(held)) {
+                    let name = type_expr_canonical(held);
+                    if seen.contains(&name) {
+                        break;
+                    }
+                    seen.push(name);
+                    *held = base;
+                }
+                *held = self.contents(held, seen);
+                seen.truncate(outer);
+            }
+        }
+        ty
+    }
+
+    /// Whether a generic member of `name` takes containers like the ones
+    /// handed, and none takes these: an `Option<Int>` beside an
+    /// `Option<String>` for the `<T>(Option<T>^2)` of `eq`.
+    fn clashes(&self, name: &str, handed: &[TypeExpr]) -> bool {
+        if handed.len() < 2 {
+            return false;
+        }
+        let takes = |inputs: &mut dyn Iterator<Item = &TypeExpr>| {
+            let inputs: Vec<&TypeExpr> = inputs
+                .flat_map(|ty| match ty {
+                    TypeExpr::Repeat { ty, count, .. } => vec![&**ty; *count as usize],
+                    ty => vec![ty],
+                })
+                .collect();
+            inputs.len() == handed.len()
+                && inputs.iter().zip(handed).all(|(input, value)| {
+                    let mut value = Some(self.structured(value));
+                    std::iter::from_fn(|| {
+                        let held = value.take()?;
+                        value = self.unalias(&held);
+                        Some(held)
+                    })
+                    .take(20)
+                    .any(|held| head_of(input) == head_of(&held))
+                })
+        };
+        let generic = self.func_schemas.get(name).is_some_and(|members| {
+            members
+                .iter()
+                .any(|m| takes(&mut m.params.iter().map(|p| &p.ty)))
+        });
+        let plain = self
+            .plain_sigs
+            .get(name)
+            .is_some_and(|members| members.iter().any(|(inputs, _)| takes(&mut inputs.iter())));
+        generic && !plain
     }
 
     /// Whether each value handed is, exactly, the type `ty` (an

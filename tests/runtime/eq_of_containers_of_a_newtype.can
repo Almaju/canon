@@ -1,0 +1,14 @@
+Name = String
+
+Stdout => Run {
+    Name("a")
+        -> Some
+        -> eq(Some("a"))
+        -> String
+        -> print(Stdout)
+    List(Name("a"))
+        -> eq(List("b"))
+        -> String
+        -> print(Stdout)
+    Ok()
+}
