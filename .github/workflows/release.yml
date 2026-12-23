@@ -64,7 +64,7 @@ permissions:
 
 jobs:
   build:
-    name: build (${{ matrix.target }})
+    name: build (${{ matrix.targets }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -74,26 +74,24 @@ jobs:
           # `window`: the target ships `canon-window`, the desktop window
           # (it links the OS's web engine, which the cross and musl
           # targets have no copy of).
-          - target: aarch64-apple-darwin
-            os: macos-15
-            window: true
-          # Cross-compiled on the arm64 runner (no Intel macOS runner is served):
+          # Both on one arm64 runner: GitHub often has none to give for 15
+          # minutes and drops the job, and serves no Intel macOS runner.
           # macOS clang links x86_64 natively, given --target.
-          - target: x86_64-apple-darwin
+          - targets: aarch64-apple-darwin x86_64-apple-darwin
             os: macos-15
             window: true
-          - target: x86_64-unknown-linux-gnu
+          - targets: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             apt: libwebkit2gtk-4.1-dev
             window: true
-          - target: aarch64-unknown-linux-gnu
+          - targets: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             linker: aarch64-linux-gnu-gcc
             apt: gcc-aarch64-linux-gnu
-          - target: x86_64-unknown-linux-musl
+          - targets: x86_64-unknown-linux-musl
             os: ubuntu-latest
             apt: musl-tools
-          - target: x86_64-pc-windows-msvc
+          - targets: x86_64-pc-windows-msvc
             os: windows-latest
             exe: .exe
             window: true
@@ -122,47 +120,52 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.targets }}
 
       - name: Build
+        shell: bash
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: ${{ matrix.linker }}
-        run: cargo build --release --target ${{ matrix.target }}
+        run: |
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --target "$target"
+          done
 
       - name: Build window
         if: matrix.window
-        run: cargo build --release --target ${{ matrix.target }} -p canon-window
-
-      - name: Package
-        id: package
         shell: bash
         run: |
-          name="canon-${{ inputs.tag }}-${{ matrix.target }}"
-          mkdir -p "dist/${name}"
-          cp "target/${{ matrix.target }}/release/canon${{ matrix.exe }}" "dist/${name}/"
-          if [ -n "${{ matrix.window }}" ]; then
-            cp "target/${{ matrix.target }}/release/canon-window${{ matrix.exe }}" "dist/${name}/"
-          fi
-          cp README.md LICENSE "dist/${name}/" 2>/dev/null || true
-          tar -czf "dist/${name}.tar.gz" -C dist "${name}"
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "dist/${name}.tar.gz" | awk '{print $1}'
-          else
-            shasum -a 256 "dist/${name}.tar.gz" | awk '{print $1}'
-          fi > "dist/${name}.tar.gz.sha256"
-          echo "archive=dist/${name}.tar.gz" >> "$GITHUB_OUTPUT"
-          echo "sha=dist/${name}.tar.gz.sha256" >> "$GITHUB_OUTPUT"
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --target "$target" -p canon-window
+          done
+
+      - name: Package
+        shell: bash
+        run: |
+          for target in ${{ matrix.targets }}; do
+            name="canon-${{ inputs.tag }}-${target}"
+            mkdir -p "dist/${name}"
+            cp "target/${target}/release/canon${{ matrix.exe }}" "dist/${name}/"
+            if [ -n "${{ matrix.window }}" ]; then
+              cp "target/${target}/release/canon-window${{ matrix.exe }}" "dist/${name}/"
+            fi
+            cp README.md LICENSE "dist/${name}/" 2>/dev/null || true
+            tar -czf "dist/${name}.tar.gz" -C dist "${name}"
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "dist/${name}.tar.gz" | awk '{print $1}'
+            else
+              shasum -a 256 "dist/${name}.tar.gz" | awk '{print $1}'
+            fi > "dist/${name}.tar.gz.sha256"
+          done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: canon-${{ matrix.target }}
-          path: |
-            ${{ steps.package.outputs.archive }}
-            ${{ steps.package.outputs.sha }}
+          name: canon-${{ matrix.targets }}
+          path: dist/*.tar.gz*
 
   vsix:
     name: package vscode extension
