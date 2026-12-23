@@ -450,6 +450,13 @@ impl<'m> WasmGen<'m> {
         }
     }
 
+    /// Whether no type declares the variant `name`: it carries nothing.
+    fn is_bare_variant(&self, name: &str) -> bool {
+        !self.type_defs.contains_key(name)
+            && !crate::checker::is_primitive_type_name(name)
+            && !matches!(name, "Byte" | "Stream")
+    }
+
     fn build_variant_info(&mut self) {
         for (name, body) in &self.type_defs {
             if let TypeExpr::Union { variants, .. } = body {
@@ -475,7 +482,8 @@ impl<'m> WasmGen<'m> {
         // A variant two unions share (`Missing` in `Shape = Area +
         // Missing` and `Report = Missing + Shown`) has no one parent: its
         // value is the variant's own, injected into a union where the
-        // pipe names it (`inject_union_variant`).
+        // pipe names it (`inject_union_variant`). One that no type
+        // declares has no value of its own: bare, it is its first union's.
         let mut parents: HashMap<&String, usize> = HashMap::new();
         for names in self.union_variants.values() {
             for n in names {
@@ -489,6 +497,16 @@ impl<'m> WasmGen<'m> {
             .collect();
         for n in shared {
             self.variant_parent.remove(&n);
+        }
+        for item in self.ast.items.iter().rev() {
+            let Item::TypeDef(td) = item else { continue };
+            let names = self.union_variants.get(&td.name.name);
+            for (tag, n) in names.into_iter().flatten().enumerate() {
+                if self.is_bare_variant(n) {
+                    self.variant_parent.insert(n.clone(), td.name.name.clone());
+                    self.variant_tag.insert(n.clone(), tag as u32);
+                }
+            }
         }
 
         // Built-in: Bool = False + True

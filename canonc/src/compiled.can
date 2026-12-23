@@ -200,7 +200,11 @@ Scope = Bindings * Catalog * Items * Locals * Params * Shelf * Yields
 
 Scrutinized = Code
 
+Sent = Arguments
+
 Settled = Locals
+
+Shared = Option<Lowered>
 
 Short = Option<Expr>
 
@@ -243,6 +247,8 @@ Tag = Int
 Tested = Code
 
 Tried = Compiled
+
+Underlying = String
 
 Uniform = Named
 
@@ -1245,7 +1251,14 @@ Before * Body * Scope => Compiled {
 
 Expr * Scope => Compiled {
     Expr -> Repeated(Scope) -> (
-        * None { Expr -> Operated(Scope) -> Compiled }
+        * None {
+            Expr -> Shared(Scope) -> (
+                * None { Expr -> Operated(Scope) -> Compiled }
+                * Some<Lowered> {
+                    Lowered.Code -> Compiled(Lowered.Named * Scope * Expr.Steps -> skip(1) -> Steps)
+                }
+            )
+        }
         * Some<Binding> {
             Binding
                 -> Fetched(Scope.Catalog * Scope.Items)
@@ -1387,7 +1400,9 @@ Code * Named * Scope * Steps => Compiled {
                         * String { Failure(`a method {Method.Named}`) -> Compiled }
                     )
                 }
-                * Try => Compiled { Code -> Tried(Named * Scope) }
+                * Try => Compiled {
+                    Code -> Tried(Scope.Items -> Underlying(Scope.Catalog * Named) -> Named * Scope)
+                }
             ) -> (
                 * Failure { Failure -> Compiled }
                 * Lowered {
@@ -1928,21 +1943,11 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                                 )
                                                                         }
                                                                         * Some<Found> {
-                                                                            List(
-                                                                                Arguments
-                                                                                    -> Call(
-                                                                                        Exponent(1)
-                                                                                            -> Type(
-                                                                                                Type.Named
-                                                                                                * Type.Types
-                                                                                            )
-                                                                                    )
-                                                                                    -> Operand
-                                                                                    -> Expr(
-                                                                                        List()
-                                                                                            -> Steps
-                                                                                    )
-                                                                            )
+                                                                            Arguments
+                                                                                -> Sent(
+                                                                                    Scope
+                                                                                    * Type
+                                                                                )
                                                                                 -> Arguments
                                                                                 -> Invoked(
                                                                                     Code
@@ -2042,14 +2047,8 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                             )
                                         }
                                         * Some<Found> {
-                                            List(
-                                                Arguments
-                                                    -> Call(
-                                                        Exponent(1) -> Type(Type.Named * Type.Types)
-                                                    )
-                                                    -> Operand
-                                                    -> Expr(List() -> Steps)
-                                            )
+                                            Arguments
+                                                -> Sent(Scope * Type)
                                                 -> Arguments
                                                 -> Invoked(Code * Found * Named * Scope * Type)
                                         }
@@ -2478,8 +2477,6 @@ Variant * Variants => Concrete {
     )
 }
 
-Unwrapped = Bool
-
 Arguments * Code * Named * Scope * Type => Constructed {
     Type.Named
         -> Actuals
@@ -2523,6 +2520,8 @@ Arguments * Code * Named * Scope * Type => Constructed {
         }
     )
 }
+
+Unwrapped = Bool
 
 Arguments * Type => Converter {
     Arguments
@@ -2672,8 +2671,15 @@ Scope => Environed {
 }
 
 Scope => Erring {
-    Scope.Yields -> String -> Named -> Stem -> (
-        * "Result" { Scope.Yields -> String -> Named -> Actuals -> Faulted -> Erring }
+    Scope.Items -> Underlying(Scope.Catalog * Scope.Yields -> Named) -> Named -> Stem -> (
+        * "Result" {
+            Scope.Items
+                -> Underlying(Scope.Catalog * Scope.Yields -> Named)
+                -> Named
+                -> Actuals
+                -> Faulted
+                -> Erring
+        }
         * String { "String" }
     )
 }
@@ -3721,16 +3727,6 @@ Scope * Typedef => Owned {
     )
 }
 
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
-
 Catalog * Items * Named * Seating => Owner {
     Seating -> first -> (
         * None {
@@ -3780,10 +3776,28 @@ Catalog * Items * Named * Seating => Owner {
     )
 }
 
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
+Yields = Named
+
 Scope * Type => Payload {
     Type.Named -> (
         * "Err" { Scope -> Erring -> String -> Payload }
-        * String { Scope.Yields -> String -> Named -> Actuals -> Succeeded -> String -> Payload }
+        * String {
+            Scope.Items
+                -> Underlying(Scope.Catalog * Scope.Yields -> Named)
+                -> Named
+                -> Actuals
+                -> Succeeded
+                -> String
+                -> Payload
+        }
     )
 }
 
@@ -4046,10 +4060,130 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
     )
 }
 
+Arguments * Scope * Type => Sent {
+    Scope.Items -> Rooted(Scope.Catalog * Type.Named) -> eq("Unit") -> (
+        * False {
+            List(
+                Arguments
+                    -> Call(Exponent(1) -> Type(Type.Named * Type.Types))
+                    -> Operand
+                    -> Expr(List() -> Steps)
+            )
+                -> Sent
+        }
+        * True { List(Type.Named -> String -> Word -> Operand -> Expr(List() -> Steps)) -> Sent }
+    )
+}
+
 Lowerings => Settled {
     Lowerings -> reverse -> first -> (
         * None { List() }
         * Some<Lowered> { Lowered.Locals }
+    )
+}
+
+Expr * Scope => Shared {
+    Expr.Operand -> (
+        * Array { None() }
+        * Arrow { None() }
+        * Call {
+            Call.Arguments -> length -> eq(0) -> (
+                * False { None() }
+                * True { Expr.Steps -> Shared(Scope * Call.Type) }
+            )
+        }
+        * Decimal { None() }
+        * Markup { None() }
+        * Number { None() }
+        * Object { None() }
+        * Quoted { None() }
+        * Template { None() }
+        * Word { None() }
+    )
+}
+
+Scope * Steps * Type => Shared {
+    Steps -> first -> (
+        * None { None() }
+        * Some<Step> {
+            Step -> (
+                * Call { Call -> Shared(Scope * Type) }
+                * Field { None() }
+                * Match { None() }
+                * Method { None() }
+                * Try { None() }
+            )
+        }
+    )
+}
+
+Call * Scope * Type => Shared {
+    Scope.Items -> Choices(Scope.Catalog * Call.Type.Named) -> (
+        * None { None() }
+        * Some<Variants> {
+            Variants
+                -> Tag(Gathered(1) * Type.Named)
+                -> lt(0)
+                -> or(Call.Arguments -> length -> gt(0)) -> (
+                * False {
+                    Scope.Items
+                        -> Shared(
+                            Call.Type.Named
+                            * Scope
+                            * Variants -> Tag(Gathered(1) * Type.Named)
+                            * Type
+                        )
+                }
+                * True { None() }
+            )
+        }
+    )
+}
+
+Items * Named * Scope * Tag * Type => Shared {
+    Items
+        -> Owner(
+            Scope.Catalog
+            * Type.Named
+            * Scope.Catalog.Roster -> Seating(Type.Named -> Stem -> Key)
+        ) -> (
+        * None { None() }
+        * Some<Typedef> {
+            Items
+                -> Rooted(Scope.Catalog * Type.Named)
+                -> eq("Unknown")
+                -> and(
+                    Items
+                        -> Origin(Scope.Catalog * Named)
+                        -> String
+                        -> Named
+                        -> Stem
+                        -> ne(Typedef.Type.Named -> Stem)
+                )
+                -> and(
+                    Items
+                        -> Callee(
+                            Arity(1)
+                            * Scope.Catalog
+                            * List() -> Handed
+                            * Typedef.Type.Named
+                            * Named -> Sought
+                            * List() -> Vouched
+                        ) -> (
+                        * None => Bool { True() }
+                        * Some<Found> => Bool { False() }
+                    )
+                ) -> (
+                * False { None() }
+                * True {
+                    Tag
+                        -> Celled(Scope.Params)
+                        -> Code
+                        -> Lowered(Scope.Locals * Named)
+                        -> Some
+                }
+            )
+        }
     )
 }
 
@@ -4492,6 +4626,22 @@ Code * Named * Scope => Tried {
                 * Some<Variants> { Variants -> Members -> Leaving(Code * Named * Scope) }
             )
         }
+    )
+}
+
+Catalog * Items * Named => Underlying {
+    Named
+        -> Stem
+        -> eq("List")
+        -> or(Named -> Stem -> eq("Option"))
+        -> or(Named -> Stem -> eq("Result")) -> (
+        * False {
+            Items -> Bared(Catalog * Named) -> (
+                * "" { Named -> String }
+                * String { Items -> Underlying(Catalog * String -> Named) }
+            )
+        }
+        * True { Named -> String }
     )
 }
 

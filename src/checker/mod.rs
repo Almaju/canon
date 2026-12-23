@@ -207,6 +207,15 @@ impl SymbolTable {
         current
     }
 
+    /// The type `name` stands for, if it is what a function gives:
+    /// `List` for `sort`.
+    pub fn given_by<'a>(&'a self, name: &'a str) -> &'a str {
+        match self.aliases.get(name) {
+            Some(built) if self.given.contains(name) => built,
+            _ => name,
+        }
+    }
+
     pub fn knows_type(&self, name: &str) -> bool {
         self.types.contains(name) || self.generic_types.contains_key(name)
     }
@@ -2302,7 +2311,7 @@ fn check_endomorphism_input(
     }
 }
 
-fn is_primitive_type_name(name: &str) -> bool {
+pub(crate) fn is_primitive_type_name(name: &str) -> bool {
     matches!(
         name,
         "Bool" | "Float" | "Int" | "String" | "Unit" | "Never" | "List" | "Option" | "Result"
@@ -3632,10 +3641,7 @@ fn check_block(
         _ => last_ty,
     };
     // A function gives the values of the type after its arrow.
-    let given = |name: &str| match symbols.aliases.get(name) {
-        Some(built) if symbols.given.contains(name) => built.clone(),
-        _ => name.to_string(),
-    };
+    let given = |name: &str| symbols.given_by(name).to_string();
     let last_ty = given(&last_ty);
     let return_ty_name = match return_ty {
         TypeExpr::Named { name, .. } => given(name),
@@ -3721,10 +3727,7 @@ fn check_held(
         return;
     };
     // `found = Unit => Result<Cat, E>` holds a `Cat`.
-    let expected = match symbols.aliases.get(expected) {
-        Some(built) if symbols.given.contains(expected) => built,
-        _ => expected,
-    };
+    let expected = symbols.given_by(expected);
     // `text -> Twist` with a `Twist` that can fail is a `Result`, also in
     // the constructor of `Twist` that takes a text.
     if let Some((of, call)) = wrapped_member(held, symbols) {
@@ -3743,7 +3746,7 @@ fn check_held(
         Expr::Constructor { name, .. } => Some(&name.name),
         _ => None,
     };
-    if built == Some(expected) {
+    if built.is_some_and(|built| built == expected) {
         return;
     }
     let found = expr_type_name_in_scope(held, symbols);
@@ -4802,6 +4805,19 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             });
                         }
                     }
+                } else if args.is_empty()
+                    && !member_takes(&recv_ty, &method.name, symbols)
+                    && other_union(receiver, &method.name, symbols)
+                {
+                    errors.push(CanonError::CheckError {
+                        message: format!(
+                            "a `{}` can't become a `{}`, another union: dispatch on it, and \
+                             build each case",
+                            symbols.given_by(&recv_ty),
+                            symbols.given_by(&method.name)
+                        ),
+                        span: *span,
+                    });
                 } else if let Some(recv_scalar) = scalar_primitive_root(symbols, &recv_ty)
                     .or_else(|| (symbols.resolve_alias(&recv_ty) == "Unit").then_some("Unit"))
                     .or_else(|| {
@@ -5289,6 +5305,26 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
     }
 }
 
+/// Whether `value` is a union's, and `name` another union that can't
+/// take it: one that neither holds it nor takes the variant it builds
+/// (`O() -> Winner`, with `O` in `Mark` too, or `None() -> Winner` with a
+/// constructor `None => Winner`).
+fn other_union(value: &Expr, name: &str, symbols: &SymbolTable) -> bool {
+    let found = expr_type_name_in_scope(value, symbols);
+    let (from, to) = (symbols.resolve_alias(&found), symbols.resolve_alias(name));
+    let built = match value {
+        Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => &name.name,
+        _ => "",
+    };
+    let union = |name: &str| symbols.union_members.contains_key(name);
+    from != to
+        && union(from)
+        && union(to)
+        && !injects_into(&found, to, symbols)
+        && !injects_into(built, to, symbols)
+        && !(is_primitive_type_name(from) && member_takes(built, name, symbols))
+}
+
 /// A dispatch arm's or a lambda's value takes its declared
 /// representation: a `String` where an `Int` is declared is no newtype of
 /// it, and the wrong values would be left on the stack.
@@ -5330,6 +5366,31 @@ fn check_branch_value(
             message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
             span: last.span(),
         });
+    }
+    // `O()` is a value of the first union that has an `O`.
+    let (name, found) = (symbols.given_by(name), symbols.given_by(&found).to_string());
+    let written = match last {
+        Expr::Constructor { name, args, .. } if args.is_empty() => Some(&name.name),
+        _ => None,
+    };
+    let declared = symbols.resolve_alias(name);
+    match written {
+        Some(case) if is_member(symbols, case, declared) && given != declared => {
+            if symbols.union_members.contains_key(given) {
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "this {what} is a `{name}`, but its value is a `{found}`: write \
+                         `{case}() -> {name}`"
+                    ),
+                    span: last.span(),
+                });
+            }
+        }
+        _ if other_union(last, name, symbols) => errors.push(CanonError::CheckError {
+            message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
+            span: last.span(),
+        }),
+        _ => {}
     }
     if let (Some(declared), Some(given)) = (
         scalar_primitive_root(symbols, name),

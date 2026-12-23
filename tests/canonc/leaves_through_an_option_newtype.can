@@ -1,0 +1,47 @@
+Graph = Pending * Size
+
+Lead = Int
+
+Pending = Option<Lead>
+
+Size = Int
+
+Graph => Option<Lead> {
+    Graph.Pending?
+        -> sum(0)
+        -> Lead
+        -> Some
+}
+
+shown = Graph => String {
+    Graph -> Lead -> (
+        * None { "none" }
+        * Some<Lead> { `lead {Lead}` }
+    )
+}
+
+Pending => Option<Size> {
+    Pending?
+        -> sum(1)
+        -> Size
+        -> Some
+}
+
+Stdout => Run {
+    Lead(3)
+        -> Some
+        -> Pending
+        -> Graph(Size(2))
+        -> shown
+        -> print(Stdout)
+    None()
+        -> Pending
+        -> Graph(Size(2))
+        -> shown
+        -> print(Stdout)
+    Lead(3) -> Some -> Pending -> Size -> (
+        * None => Unit { "no size" -> print(Stdout) }
+        * Some<Size> => Unit { Size -> print(Stdout) }
+    )
+    Ok()
+}
