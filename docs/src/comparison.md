@@ -22,6 +22,7 @@ startup included.
 | Memory | arena, freed when a run or request ends | ownership, no GC | garbage collected | manual | garbage collected | refcount + GC |
 | Missing values | `Option` | `Option` | `nil` | `NULL` | `undefined`, `null` | `None` |
 | Errors | `Result` and `?` | `Result` and `?` | returned `error` | return codes | exceptions | exceptions |
+| Algorithms | written, or found from [laws](./reference/laws.md) | written | written | written | written | written |
 | Formatting | part of the language | `rustfmt`, optional | `gofmt`, optional | none | Prettier, optional | Black, optional |
 | Toolchain | one 41 MB binary, runtime included | rustup, ~700 MB | ~290 MB | system compiler | Node + `tsc` | interpreter |
 

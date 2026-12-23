@@ -12,7 +12,7 @@ is `String("hi")` — and zero-data types take empty parens: `True()`,
 When a conversion is ambiguous, a newtype picks the meaning.
 `String(42)` renders the digits; wrapping in `Byte` first renders the
 character. Parsing the other way can fail, so `Int("42")` returns a
-`Result` — which is step 11.
+`Result` — which is step 13.
 
 ```canon,run
 Stdout => Run {

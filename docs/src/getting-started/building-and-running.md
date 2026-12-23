@@ -65,6 +65,10 @@ it rewrites sources into canonical form (spacing, call shape, every
 sort-order rule) and reports whatever it couldn't fix. There is no
 separate formatter command.
 
+A constructor without a body is checked too: `canon check` finds the body
+its [laws](../reference/laws.md) ask for, or reports the law that is
+missing or that it cannot use.
+
 A package's `*_test.can` files are checked too, though no reference
 reaches them from the entry: `canon test` holds them to canonical form,
 so `--fix` is what produces it. A test file is a valid target on its own

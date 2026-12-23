@@ -53,11 +53,6 @@ message (``` `x` should come before `y` ```) will tell you.
   must follow the scrutinee union's variant order. Since variant order
   is alphabetical, these coincide; the arm rule is still "match the
   union", not "sort your arms".
-- **Project configuration** has no ordering rules because there is
-  none to order: the manifest left the language ([Modules and
-  Packages](./modules.md#no-manifest)), and the trees that replaced it
-  (`wit/`, `bindgen/`, `src/`) are directories — the filesystem keeps
-  them sorted.
 
 ## Auto-Fixing
 

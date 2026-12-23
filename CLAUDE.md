@@ -111,6 +111,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries; the loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
 | `src/compose.rs` | Links every component the project and its deps ship under `components/` into the built program (`wasm-compose`); `canon build`/`run`/`test` go through it, and the `.wit` beside the `.wasm` is read back from the linked bytes. |
 | `src/derive.rs` | The JSON readers and writers derived from a type's shape (spec § Reading and Writing JSON): for each product, list, payload-less union or `Option` newtype a program reads (`json -> T`) or writes (`t -> Encoded`, a `{"t":T}` hole) without a `Json => T` / `T => Encoded` of its own, Canon source over the prelude's `Field`/`Elements`/`Decoded`/`Number`/`Bool`/`Encoded`, keyed by the type's snake-case name or its `T => JsonKey { "…" }`; the loader parses it and loads it beside the type ahead of the entry's items. |
+| `src/laws.rs`, `src/synthesis/` | The law solver: reads the equations of a file whose constructors have no body as statements, finds a body (`laws.rs` picks the kind of law, `synthesis/` holds the engines) and writes it as ordinary Canon, or refuses the file. The loader runs it before the checker, `build.rs` on the prelude. `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
 | `src/doc.rs` | `canon doc` — the generated API reference. Parses a package's `src/` raw (not through `resolve_new_syntax`, which rewrites declarations into their codegen shape) and renders a static site: a page per type with its definition, its constructors, and every constructor accepting it; a page per module with its declarations. A directory of packages renders as one site with an index (`canon doc packages`). |
 | `src/playground.rs` | The compiler's own browser entry (`wasm32-unknown-unknown`, `[profile.playground]`) — `canon_format`/`canon_compile` over a byte buffer, driven by `docs/assets/canon-play.js`. No imports; the stdlib is already in the binary |
 | `src/webhost.rs` | Web target's browser side — generated JS host, `index.html` shell, static server for `canon run --addr` |
@@ -118,7 +119,7 @@ same PR; never open standalone docs-sync PRs.
 | `window/` | `canon-window`, its own crate so `canon` never links the GUI libraries: a `tao` window holding the OS's web engine (`wry`), every `canon://` request sent to `canon` as a frame (`window/src/frame.rs`, shared with `src/window.rs`). On Linux it needs WebKitGTK (`libwebkit2gtk-4.1-dev` to build); the release ships it for macOS, Windows and x86_64 Linux |
 | `src/lib.rs` | Public crate modules |
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/sandbox/` → `canon/sandbox`). |
-| `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. Hand-written wrappers under `src/`, WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
+| `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. `src/` states every constructor by laws, none has a body (`tests/prelude_equations.rs` pins it); WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
 | `packages/canon/sandbox/` | The one other bundled package: the `canon:sandbox` WIT that `canon run` serves (`src/runtime/sandbox.rs`), vendored by `canon add canon/sandbox`. Every optional package (API clients, databases, formats, `ui`, `router`, …) lives in [canon-packages](https://github.com/Almaju/canon-packages), one folder each tagged `<name>@vX.Y.Z`, added with `canon add https://github.com/Almaju/canon-packages//<name>@v…`; `src/canon_packages.txt` (`just package-index`) lists each one's version and root names, so `canon add canon/<name>` answers with that command and the checker names the package that declares an unknown name. The prelude holds the language's types and one wrapper per WASI interface, nothing else. In-repo consumers (the docs app, examples) pin them (`src/<name>@<version>`, fetched from GitHub); `tests/runtime/` holds a directory copy; compiler tests that need a package use `tests/fixtures/packages/` (`router` for `canon doc`, `sqlite` for component linking) or an example's dependencies (`common::vendor_from`). |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
@@ -206,6 +207,7 @@ Pick the layer by **what the test observes**:
 | program runs end-to-end, prints exactly this | `tests/runtime/<name>.can` + `.stdout` |
 | a language feature produces the right value | an equation `expr = expected` in `tests/canon/<file>_test.can` |
 | a prelude constructor produces the right value | `packages/canon/src/<file>_test.can` (its examples in `canon doc`); a canon-packages package tests itself there |
+| the solver finds a body for a kind of law | a program in `tests/laws/` (`tests/laws.rs`) |
 | the self-hosted compiler agrees with the reference | `tests/canonc/<name>.can` (`canonc_differential.rs`) |
 | the parser handles an edge case | `tests/checker/ok/<name>.can` |
 | a compiler API under unusual input | `tests/checker_api.rs` (keep rare) |
@@ -229,6 +231,12 @@ puts a file's equations last, one per line, sorted. `canon test` numbers them
 (`=1`, `=2`) and calls each from its harness (`[ ok ] 1 -> Sum(2) = 3`);
 `canonc`'s harness (`harness.can`) inlines them. `canon doc` shows them on the
 pages of the types they name.
+
+**Laws** are the equations with a type name in them (`List -> Reverse ->
+Reverse = List`): they define the constructors the file declares without a
+body. State a pure constructor by laws first, and write a body when no law
+says it better. A value equation in a file with an entry is type checked
+and never run, so an example goes in a `*_test.can`.
 
 **`TestResult` tests** (where an equation can't say it: `?`, a failure message, a capability):
 
@@ -290,7 +298,7 @@ These are the non-obvious rules the code won't spell out. Together with
   construction through a stdlib family — JSON `-> Encoded` (`Encoded = Json`),
   HTML `-> Escaped` (`Escaped = Html`), format-string `-> String`. `Float ->
   String` is the shortest round-trip decimal, computed in Canon
-  (`packages/canon/src/float/`: Burger–Dybvig over a base-2^30 bignum);
+  (`packages/canon/src/float/`: stated by laws over base-2^30 integers);
   JSON renders `NaN`/`Inf` as `null`. `Json("…")`/`Html("…")`
   fed a static literal the literal form can express is a checker error
   (`check_literal_form_ceremony`): the validating constructor is for runtime-built
@@ -539,6 +547,13 @@ Model => Html {                                # HTML literal ({…} interpolate
 `count is {Int}, doubled {Int -> Product(2)}`  # format string (backtick + {expr} holes;
                                                # holes convert via `-> String`, {{ }} escape
                                                # braces; plain "..." stays inert)
+
+Percent = Int                                  # laws: no body, the equations define it
+
+Int => Option<Percent>
+
+Percent -> Ge(0) = True()                      # a type name is any value of the type
+Percent -> Le(100) = True()
 ```
 
 - No local variables, no `let`, no `if`/`else`, no comments in the language.
@@ -546,5 +561,3 @@ Model => Html {                                # HTML literal ({…} interpolate
   none; any other gets `Foo <- folder.path` at the top, written by
   `canon check --fix`.
 - See the language spec under `docs/src/spec/` for the complete specification.
-</content>
-</invoke>

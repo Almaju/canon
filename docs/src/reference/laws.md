@@ -7,7 +7,7 @@ obeys the equations, or refuses the file. The standard library is
 written this way, and so can any package. A law may name any type
 that its file could, imported ones too.
 
-```
+```canon
 Percent = Int
 
 Int => Option<Percent>
@@ -19,14 +19,16 @@ Percent -> Le(100) = True()
 `Percent(101)` is `None()`. Nobody wrote the test.
 
 A law is type checked like any body. An equation without a type name
-in it is an ordinary [test](../tour/testing.md).
+in it is an ordinary [test](../tour/testing.md). The [tour](../tour/stating-laws.md)
+has a first example to run, and the sections below go through the kinds
+of law the compiler reads.
 
 ## The shape of a text
 
 A text with holes says which texts belong to a type. A hole stands for
 any text of its own type, and two holes of one type are numbered.
 
-```
+```canon
 Column = String
 
 ColumnByte = Byte
@@ -35,23 +37,23 @@ Columns = List<Column>
 
 Line = String
 
-Line => Columns
+String => Option<Column>
 
 Int => Option<ColumnByte>
 
-String => Option<Column>
+Line => Columns
 
 String => Option<Line>
 
-"" -> Column = "" -> Some
-`{ColumnByte}{Column}` -> Column = `{ColumnByte}{Column}` -> Some
-`{Column}` -> Line = `{Column}` -> Some
-`{Column},{Line}` -> Line = `{Column},{Line}` -> Some
-`{Column}` -> Columns = List(Column)
-`{Column},{Line}` -> Columns = List(Column) -> Joined(Line -> Columns)
+Column("") = Some("")
+Column(`{ColumnByte}{Column}`) = Some(`{ColumnByte}{Column}`)
+ColumnByte -> Eq(44) = False()
 ColumnByte -> Ge(32) = True()
 ColumnByte -> Le(255) = True()
-ColumnByte -> Eq(44) = False()
+Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)
+Columns(`{Column}`) = List(Column)
+Line(`{Column},{Line}`) = Some(`{Column},{Line}`)
+Line(`{Column}`) = Some(`{Column}`)
 ```
 
 From these the compiler builds a reader that goes through the text
@@ -59,7 +61,7 @@ once. A text of no shape is `None()`. When the constructor returns a
 `Result`, the reader writes the error: where it stopped, and what it
 would have read there.
 
-```
+```text
 Json("[1 2]")   MalformedJson("expected `,` or `]` at 4")
 Int("12a")      MalformedInt("expected `0` to `9` or the end at 3")
 ```
@@ -67,50 +69,76 @@ Int("12a")      MalformedInt("expected `0` to `9` or the end at 3")
 One more law gives another error, as the last arm of a dispatch would:
 `String -> Rank = Unranked("no such rank") -> Err`.
 
-Each choice has to follow from the next byte. Without the last law a
-comma could belong to a column or end it, and the file is refused.
+Each choice has to follow from the next byte. Without the law on byte 44,
+a comma could belong to a column or end it, and the file is refused.
 `json.can`, `int.can` and `http/url.can` are read this way.
 
 ## The inverse of writing
 
 One law makes a reader out of a writer:
 
-```
+```canon
+Major = Int
+
+Minor = Int
+
+Patch = Int
+
+Version = Major * Minor * Patch
+
+Version => String
+
+String => Option<Version>
+
+Version -> String -> Version = Version -> Some
 Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`
-Version -> String -> Version = Some(Version)
 ```
 
 It accepts what some `Version` writes and nothing else, so `01.2.3` is
 `None()`. A writer that gives two values the same text is refused.
 
 The other way round, a number is written from how it is read, digit by
-digit:
+digit. This is `int.can`:
 
-```
+```canon
+Digits(`{IntDigits}{IntDigit}`) = IntDigits
+    -> Digits
+    -> Product(10)
+    -> Sum(IntDigit -> Difference(48))
 Digits(`{IntDigit}`) = IntDigit -> Difference(48)
-Digits(`{IntDigits}{IntDigit}`) = IntDigits -> Digits -> Product(10) -> Sum(IntDigit -> Difference(48))
-Int(`{IntDigits}`) = Ok(IntDigits -> Digits)
-Int(`-{IntDigits}`) = Ok(0 -> Difference(IntDigits -> Digits))
-Int -> String -> Int = Ok(Int)
-```
-
-The last law is all that `int.can` says of `Int -> String`. The base, the
-digits and the sign come from the others. `7` and `007` are read alike,
-and the shorter is written. One more law asks for a length, and gives
-`007`:
-
-```
-Int -> Padded(Width) -> Int = Ok(Int)
+Int -> Padded(Width) -> Int = Int -> Ok
 Int -> Padded(Width) -> Length -> Ge(Width) = True()
+Int -> String -> Int = Int -> Ok
+Int(`-{IntDigits}`) = 0
+    -> Difference(IntDigits -> Digits)
+    -> Ok
+Int(`{IntDigits}`) = IntDigits
+    -> Digits
+    -> Ok
 ```
+
+`Int -> String -> Int = Int -> Ok` is all it says of `Int -> String`. The
+base, the digits and the sign come from the others. `7` and `007` are
+read alike, and the shorter is written. `Padded` has one more law, which
+asks for a length, and gives `007`.
 
 The text may also have several shapes, each a sum of digits with their
 own bytes. In `utf8.can` they are the three lengths of a character:
 
-```
-CodePoint(`{Utf8Single}`) = Some(Utf8Single)
-CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Some(Utf8LeadOfTwo -> Difference(192) -> Product(64) -> Sum(Utf8Next -> Difference(128)))
-CodePoint -> Utf8 -> CodePoint = Some(CodePoint)
+```canon
+CodePoint -> Utf8 -> CodePoint = CodePoint -> Some
+CodePoint(`{Utf8LeadOfThree}{Utf8Next.1}{Utf8Next.2}`) = Utf8LeadOfThree
+    -> Difference(224)
+    -> Product(4096)
+    -> Sum(Utf8Next.1 -> Difference(128) -> Product(64))
+    -> Sum(Utf8Next.2 -> Difference(128))
+    -> Some
+CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Utf8LeadOfTwo
+    -> Difference(192)
+    -> Product(64)
+    -> Sum(Utf8Next -> Difference(128))
+    -> Some
+CodePoint(`{Utf8Single}`) = Utf8Single -> Some
 ```
 
 Every value has to have a text, and only one of the shortest length.
@@ -118,18 +146,32 @@ Otherwise the file is refused.
 
 A long text is written block by block. The laws say what a few bytes
 give before the rest, and what the last ones give when a block is not
-full. Here `Block` writes a number in base 64, as above:
+full. The `encoding` package says so of base 64, where `Base64Block`
+writes a number as above:
 
-```
-Encoded("") = ""
-Encoded(`{Byte.1}{Byte.2}{Byte.3}{String}`) = `{Byte.1 -> Product(65536) -> Sum(Byte.2 -> Product(256)) -> Sum(Byte.3) -> Number -> Block(Width(4))}{String -> Encoded}`
-Encoded(`{Byte.1}{Byte.2}`) = `{Byte.1 -> Product(1024) -> Sum(Byte.2 -> Product(4)) -> Number -> Block(Width(3))}=`
-Encoded(`{Byte}`) = `{Byte -> Product(16) -> Number -> Block(Width(2))}==`
-String -> Encoded -> Decoded = Ok(String)
+```text
+Base64Encoded("") = ""
+Base64Encoded(`{Byte.1}{Byte.2}`) = `{
+    Byte.1
+        -> Product(1024)
+        -> Sum(Byte.2 -> Product(4))
+        -> Base64Number
+        -> Base64Block(Base64Width(3))
+}=`
+Base64Encoded(`{Byte.1}{Byte.2}{Byte.3}{String}`) = `{
+    Byte.1
+        -> Product(65536)
+        -> Sum(Byte.2 -> Product(256))
+        -> Sum(Byte.3)
+        -> Base64Number
+        -> Base64Block(Base64Width(4))
+}{String -> Base64Encoded}`
+Base64Encoded(`{Byte}`) = `{Byte -> Product(16) -> Base64Number -> Base64Block(Base64Width(2))}==`
+String -> Base64Encoded -> Base64Decoded = String -> Ok
 ```
 
 The last law is all there is to say of the decoder. It accepts what
-`Encoded` writes and nothing else, and says where another text goes
+`Base64Encoded` writes and nothing else, and says where another text goes
 wrong. An end that could be taken for a block is refused.
 
 ## The image of the parts
@@ -137,38 +179,60 @@ wrong. An end that could be taken for a block is refused.
 A function over a text or a list may be known by what it gives for one
 entry and for two parts put together.
 
-```
+```canon
 Byte -> String -> Lowercased = Byte -> LowercasedByte
-String.1 -> Joined(String.2) -> Lowercased = String.1 -> Lowercased -> Joined(String.2 -> Lowercased)
+Byte -> String -> Uppercased = Byte -> UppercasedByte
+String.1 -> Joined(String.2) -> Lowercased
+    = String.1 -> Lowercased -> Joined(String.2 -> Lowercased)
+String.1 -> Joined(String.2) -> Uppercased
+    = String.1 -> Uppercased -> Joined(String.2 -> Uppercased)
 ```
 
-The body halves the text. The same laws with the two sides exchanged
-give `Reverse`. A law may also describe where a value is found, and a
-text of which nothing says so gives `False()`:
+The body halves the text. The same kind of law with the parts exchanged
+gives `Reverse`:
 
+```canon
+List() -> Reverse = List()
+List(T) -> Reverse = List(T)
+List.1 -> Joined(List.2) -> Reverse = List.2 -> Reverse -> Joined(List.1 -> Reverse)
 ```
+
+A law may also describe where a value is found, and a text of which
+nothing says so gives `False()`:
+
+```canon
+String.1 -> Joined(String.2) -> EndsWith(String.2) = True()
+String.1 -> Joined(String.2) -> Joined(String.3) -> Contains(String.2) = True()
 String.1 -> Joined(String.2) -> StartsWith(String.1) = True()
 ```
 
 ## The greatest value that obeys
 
 A constructor may return the greatest `Int` for which something holds,
-or the least. One law says what the answer obeys, one that every greater
-value fails, two bound the search, and the last says what to give when
-no value obeys.
+or the least. Here is the whole square root of an `Area`:
 
-```
-Year -> Ge(0) = True()
-Year -> Le(Days -> Quotient(365)) = True()
-Days -> Year -> YearStart -> Le(Days) = True()
-Year -> YearStart -> Le(Days) -> Not -> Or(Days -> Year -> Ge(Year)) = True()
-Days -> Year = 0
+```canon
+Area = Int
+
+Root = Int
+
+Area => Root
+
+Area -> Root -> Product(Area -> Root) -> Le(Area) = True()
+Area -> Root = 0
+Root -> Ge(1) = True()
+Root -> Le(Area) = True()
+Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()
 ```
 
-The compiler tries the values in order. Here it sees from the law of
-`YearStart` that a later year never starts earlier, and halves the range
-instead. Without the fourth law several years would obey and the file is
-refused. `Month`, the place where `Split` cuts, the quotient of two large
+The first law says what the answer obeys, and the last that every
+greater value fails. Two bound the search, and the second says what to
+give when no value obeys. The compiler tries the values in order, or
+halves the range when it sees from the laws that what holds of a value
+holds of every smaller one.
+
+Without the last law several roots would obey and the file is refused.
+`Year`, `Month`, the place where `Split` cuts, the quotient of two large
 integers and the shortest decimal of a `Float` are found this way.
 
 ## A view of a type
@@ -178,8 +242,9 @@ give the entries of `Empty` and of `Node`, say that they ascend and that
 two heights differ by at most one, and define each operation on that
 list:
 
-```
-Map -> Remove(Remove) -> Entries = Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Ne(Remove) })
+```canon
+Map -> Remove(Remove) -> Entries
+    = Map -> Entries -> Filter((Entry) => Bool { Entry.Key -> Ne(Remove) })
 ```
 
 No law mentions a rotation. The compiler searches for a body, invents
@@ -191,18 +256,19 @@ in base 2^30 is worth, and that the worth of a sum is the sum of the
 worths. In these laws an `Int` has no bound. Carries follow, and so does
 the quotient, the greatest number that goes into another:
 
-```
-Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue) = True()
+```canon
+Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue)
+    = True()
+Limbs -> LimbsFloor(LimbsDivisor) = 0
 ```
 
 A power is known by the power of a sum:
 
-```
+```canon
 FloatExponent(0) -> FloatPower = 1.0
 FloatExponent(1) -> FloatPower = 2.0
-0 -> Difference(1) -> FloatExponent -> FloatPower = 0.5
 FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
-    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower)
+    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower) -> FloatPower
 ```
 
 The compiler halves the exponent, and knows that such a power only
@@ -213,9 +279,19 @@ number under a power, found by halving too.
 
 A law may also give the value outright, by cases if need be:
 
-```
-False() -> And(Bool.2) = False()
-True() -> And(Bool.2) = Bool.2
+```canon
+Chain = Link + Stop
+
+Len = Int
+
+Link = Next
+
+Next = Chain
+
+Chain => Len
+
+Link -> Len = Link.Next -> Len -> Sum(1)
+Stop() -> Len = 0
 ```
 
 Every case has to be covered once, and a law that only repeats itself is
@@ -224,13 +300,17 @@ refused. This is a definition: the compiler has nothing to find.
 A definition may say what comes first and leave the rest to itself. This
 one splits a text at each separator:
 
-```
+```canon
 Separator -> Scanned(Position * String)
     = Separator -> Cut(Position * String) -> (
-        * 0 => Scanned { List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned }
+        * 0 => Scanned {
+            List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned
+        }
         * Int => Scanned {
             List(String -> Substring(Position -> From * Int -> Difference(1) -> To))
-                -> Joined(Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String))
+                -> Joined(
+                    Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String)
+                )
                 -> Scanned
         }
     )
@@ -239,6 +319,24 @@ Separator -> Scanned(Position * String)
 The order in which lists are joined does not matter, so the compiler
 hands the pieces found so far to the next step and adds each one at
 their end. A long list needs neither a deep stack nor a copy per piece.
+
+## When the file is refused
+
+A law that is missing, that contradicts another or that no solver reads
+is an error of `canon check`, at the constructor it leaves undefined.
+There is no default body.
+
+| What the laws say | The error |
+|---|---|
+| a sort that ascends, and nothing of its content | `missing Ties: [] and [a] both satisfy the order for [a]` |
+| a length for `Stop()` and none for `Link` | `no law says what it returns for Link` |
+| a column whose bytes include the comma | `byte 44 may continue ColumnRead or follow it` |
+| `Int -> Quarter = Int -> Quarter` | `Int -> Quarter = Int -> Quarter says nothing` |
+| a square root, without the law on greater values | `several values may obey … no law says which` |
+| a kind of law not on this page | `no solver reads these laws` or `cannot use …` |
+
+The last row is a limit of the compiler, and says nothing of the law.
+Write the constructor as a definition, or give it a body.
 
 ## What is found and what is written
 
@@ -253,8 +351,30 @@ and saying so by reading the text back takes more words.
 
 ## What is trusted
 
-A body found for a view of a type is checked by a proof separate from
-the search. The readers of texts and the balanced recursions are correct
-by the way they are built, and tests compare them with independent
-programs. The compiler still has to translate the body correctly, as for
-any Canon program.
+How sure a body is depends on the kind of law it comes from:
+
+- A body found for a **view** of a type is checked for every size by a
+  proof separate from the search, then run on real collections.
+- The **readers** of texts, the numbers and the balanced recursions are
+  correct by the way they are built. Tests compare them with independent
+  programs, which is not a proof.
+- A **definition** is what you wrote. Nothing checks it against anything
+  else.
+
+The compiler still has to translate the body correctly, as for any Canon
+program, and none of this leaves a certificate that another tool could
+check.
+
+## What is left to test
+
+A law replaces the tests that repeat it. A few are still worth writing:
+
+- **An example per law**, because a law can be wrong or say less than
+  you meant. The compiler proves that the body follows the law, and
+  cannot know what you had in mind.
+- **Definitions**, as any body.
+- **Effects**: the network, a database, a clock.
+
+An example goes in a `*_test.can` file, where `canon test` runs it. An
+equation about one value in the file of a program that has an entry is
+type checked and not run.

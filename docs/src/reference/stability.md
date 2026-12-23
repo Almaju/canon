@@ -30,6 +30,9 @@ by every later 1.x toolchain and behaves the same. That covers:
   the program in a patch release: it never worked, and a diagnostic is
   better than a broken build.
 - **Closing a [codegen gap](./codegen-gaps.md)** only adds programs.
+- **The body found for a [law](./laws.md).** A later toolchain may find
+  another one, faster or shorter, that obeys the same laws. It may also
+  read kinds of law that today's refuses.
 - **Diagnostics** — wording, order, and the suggestions they carry.
 - **Everything outside the language**: the compiler's Rust API,
   `canon inspect` output, the generated API reference's layout, and the
