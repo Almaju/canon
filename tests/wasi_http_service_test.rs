@@ -423,6 +423,77 @@ fn wasi_http_service_imports() {
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
+/// A handler reaches what a CLI program does: it writes a file, reads it
+/// back, streams a line to stdout and asks a peer over a socket.
+#[test]
+fn a_handler_reaches_files_and_sockets() {
+    let workdir =
+        std::env::temp_dir().join(format!("canon_wasi_http_reach_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("address").port();
+    std::thread::spawn(move || {
+        while let Ok((mut conn, _)) = listener.accept() {
+            let mut got = [0u8; 4];
+            conn.read_exact(&mut got).expect("read");
+            conn.write_all(&got.to_ascii_uppercase()).expect("write");
+        }
+    });
+    let src_path = workdir.join("service.can");
+    let note = workdir.join("note.txt");
+    let note = note.display();
+    std::fs::write(
+        &src_path,
+        format!(
+            r#"Answered = String
+
+Stdout => Result<Answered, String> {{
+    Contents("note") -> Written(Path("{note}"))? -> (
+        * Written {{
+            List("asking" * "\n") -> Stream -> Printed(Stdout)?
+            Host("127.0.0.1")
+                -> Socket(Port({port}))?
+                -> Bytes(File("{note}") -> Read? -> String)?
+                -> Received?
+                -> Answered
+                -> Ok
+        }}
+    )
+}}
+
+Request * Stdout => Response {{
+    Stdout -> Answered -> (
+        * Err<String> {{ Body(String) -> Response(Headers() * Status(500)) }}
+        * Ok<Answered> {{ Body(Answered) -> Response(Headers() * Status(200)) }}
+    )
+}}
+"#
+        ),
+    )
+    .unwrap();
+    let fix = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .args(["check", "--fix"])
+        .arg(&src_path)
+        .status();
+    assert!(fix.expect("run canon").success());
+    common::assert_canonc_compiles(&src_path);
+
+    let mut reference = Command::new(env!("CARGO_BIN_EXE_canon"));
+    reference.env("CANON_REFERENCE", "1");
+    for command in [Command::new(env!("CARGO_BIN_EXE_canon")), reference] {
+        let (mut child, addr) = serve_with(command, &src_path);
+        let response = send_request(&addr);
+        let _ = child.kill();
+        let _ = child.wait();
+        let response = response.expect("a response");
+        assert!(
+            response.starts_with("HTTP/1.1 200") && response.ends_with("NOTE"),
+            "got:\n{response}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&workdir);
+}
+
 /// `canon run --addr` on `target` (a file or a package directory), and the
 /// address it listens on.
 fn serve(target: &Path) -> (Child, String) {

@@ -3,6 +3,8 @@
 //! `Received?` reads what has arrived. The peer is a std listener on
 //! this machine; the failures are the `error-code` case names.
 
+mod common;
+
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
@@ -56,6 +58,7 @@ fn run(name: &str, body: &str) -> Output {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
+    common::assert_canonc_compiles(&main);
     canon(&["run"])
 }
 

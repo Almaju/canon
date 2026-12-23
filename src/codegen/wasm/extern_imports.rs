@@ -278,8 +278,14 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             .cmp(&b.component_namespace)
             .then(a.fn_name.cmp(&b.fn_name))
     });
-    let mut next = FIRST_EXTERN_IMPORT_FN;
-    for e in raw.iter_mut() {
+    number_externs(&mut raw, FIRST_EXTERN_IMPORT_FN);
+    (raw, decoders)
+}
+
+/// Gives each extern the function indices its imports take, from `next`
+/// on.
+pub(super) fn number_externs(externs: &mut [ExternImport], mut next: u32) {
+    for e in externs {
         // `write-via-stream` is already imported for `Print`.
         if matches!(
             e.indirect_return,
@@ -300,7 +306,6 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
         }
         next += e.import_slots() - 1;
     }
-    (raw, decoders)
 }
 
 impl ExternImport {

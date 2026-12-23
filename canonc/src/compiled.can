@@ -464,7 +464,7 @@ Catalog * Items * Named * Sought => Bearer {
     Items -> Bared(Catalog * Named) -> (
         * "" { "" }
         * String {
-            Items -> Commanded(Catalog * Gathered(1) * Index(51) * String -> Named * Sought) -> (
+            Items -> Commanded(Catalog * Gathered(1) * Index(54) * String -> Named * Sought) -> (
                 * None { Items -> Bearer(Catalog * String -> Named * Sought) }
                 * Some<Found> { String -> Bearer }
             )
@@ -710,6 +710,21 @@ Rooted * Scope * Type => Builtin {
                 * "[method]descriptor.write-via-stream" {
                     List(16 * 36)
                         -> Op(Named("Result<Stored,FsCode>"))
+                        -> Some
+                }
+                * "[method]tcp-socket.connect" {
+                    List(16 * 51)
+                        -> Op(Named("Result<Socket,SocketError>"))
+                        -> Some
+                }
+                * "[method]tcp-socket.receive" {
+                    List(16 * 53)
+                        -> Op(Named("Result<Received,SocketError>"))
+                        -> Some
+                }
+                * "[method]tcp-socket.send" {
+                    List(16 * 52)
+                        -> Op(Named("Result<Socket,SocketError>"))
                         -> Some
                 }
                 * "[static]response.new" { List(16 * 42) -> Op(Named("Response")) -> Some }
@@ -1869,7 +1884,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                 -> Commanded(
                                                     Scope.Catalog
                                                     * Gathered(1)
-                                                    * Index(51)
+                                                    * Index(54)
                                                     * Named
                                                     * Type.Named -> Sought
                                                 )
@@ -1922,7 +1937,7 @@ Arguments * Code * Named * Scope * Type => Compiled {
                                                                         -> Commanded(
                                                                             Scope.Catalog
                                                                             * Gathered(1)
-                                                                            * Index(51)
+                                                                            * Index(54)
                                                                             * Scope.Items
                                                                                 -> Bearer(
                                                                                     Scope.Catalog

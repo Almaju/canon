@@ -27,7 +27,7 @@ Seating = List<Gathered>
 Seats = List<Gathered>
 
 Items => Catalog {
-    Items -> Cataloged(Gathered(1) * Index(51) * Bare() -> Roster * List() -> Numbering)
+    Items -> Cataloged(Gathered(1) * Index(54) * Bare() -> Roster * List() -> Numbering)
 }
 
 Gathered * Index * Items * Roster * Numbering => Cataloged {

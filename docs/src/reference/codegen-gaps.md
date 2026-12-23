@@ -27,18 +27,6 @@ statement's `list<value>` of a variant, a `list<u8>`). A binding past
 either — a record, option or variant parameter outside a list, a tuple
 of mixed types, flags or `char` anywhere — is rejected.
 
-## fused and stream-carrying bindings in the `wasi:http/service` world
-
-An HTTP handler program (`Request => Response`) imports any binding a CLI
-program can, past the `wasi:http/service` world's own interfaces: the
-component then needs a host that provides them (Spin provides
-`spin:sqlite`, for instance). The exceptions are the sequences codegen
-fuses for the CLI world — a file's `Read` and `Write`, a
-`Socket`, the `Bytes` written to it and what it has `Received`, a `Stream<String>` piped to stdout — and any binding whose WIT carries a
-`stream` or `future`, such as `Stdin -> Read`. The restriction applies to the
-externs a handler can *reach*: codegen compiles the reachable set, so a
-binding's unreached siblings are neither linked nor reported.
-
 ## `Stream<T>` beyond `Stream<String>`
 
 `Stream<String>` is a value: `Stdin -> Read`, `file -> Read` and
