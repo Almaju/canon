@@ -1,0 +1,70 @@
+Bulk = String
+
+Fault = String
+
+Line = String
+
+Marks = List<Int>
+
+Reply = Bulk
+  + Line
+  + Words
+
+Shown = String
+
+Words = List<String>
+
+String => Result<Line, Fault> {
+    String -> Length -> Eq(0) -> (
+        * False { String -> Ok }
+        * True { Fault("empty") -> Err }
+    )
+}
+
+Marks => Result<Reply, Fault> {
+    Marks
+        -> Words?
+        -> Reply
+        -> Ok
+}
+
+Reply => Shown {
+    Reply -> (
+        * Bulk { "b" }
+        * Line { `l{Line}` }
+        * Words { Words -> Json -> String -> Shown }
+    )
+}
+
+(Result<Line, Fault>) => Shown {
+    Result -> (
+        * Err<Fault> { Fault -> String -> Shown }
+        * Ok<Line> { Line -> Reply -> Shown }
+    )
+}
+
+Marks => Result<Words, Fault> {
+    Marks -> Length -> Eq(0) -> (
+        * False { List("some") -> Words -> Ok }
+        * True { Fault("none") -> Err }
+    )
+}
+
+Stdout => Run {
+    List(1 * 2)
+        -> Marks
+        -> Reply?
+        -> Shown
+        -> Print(Stdout)
+    Bulk("s")
+        -> Reply
+        -> Shown
+        -> Print(Stdout)
+    Line("")
+        -> Shown
+        -> Print(Stdout)
+    Line("ab")
+        -> Shown
+        -> Print(Stdout)
+    Ok()
+}

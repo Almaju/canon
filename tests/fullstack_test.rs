@@ -18,10 +18,6 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// Distinct from the ports in the other server-test binaries so the
-/// test binaries can run in parallel.
-const TEST_PORT: u16 = 38434;
-
 #[test]
 fn fullstack_serves_bundle_and_backend_on_one_address() {
     let workdir = std::env::temp_dir().join(format!("canon_fullstack_{}", std::process::id()));
@@ -65,7 +61,7 @@ Model * Msg => Model {
     .unwrap();
 
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
-    let addr = format!("127.0.0.1:{TEST_PORT}");
+    let addr = common::free_address();
     let mut child = Command::new(&canon_bin)
         .arg("run")
         .arg(&workdir)

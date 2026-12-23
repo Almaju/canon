@@ -419,7 +419,7 @@ fn canonc_serves_what_the_reference_serves() {
         .collect();
     handlers.sort();
     let mut disagreements = vec![];
-    for (k, path) in handlers.iter().enumerate() {
+    for path in &handlers {
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
         let loaded = canon::loader::load_module(path).expect("load the handler");
         let whole = scratch(&format!("http-{name}.whole.can"));
@@ -442,9 +442,7 @@ fn canonc_serves_what_the_reference_serves() {
         };
         let wasm = scratch(&format!("http-{name}.wasm"));
         fs::write(&wasm, component).expect("write the component");
-        let port = 38600 + 2 * k as u16;
-        let reference = format!("127.0.0.1:{port}");
-        let ours = format!("127.0.0.1:{}", port + 1);
+        let (reference, ours) = (common::free_address(), common::free_address());
         let mut servers = [
             canon()
                 .arg("run")

@@ -303,7 +303,10 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         let mut given = written.items.iter().filter_map(|item| match item {
             Item::Function(f) => {
                 let op = Operation::new(f);
-                (op.name == given && op.wrapped().is_some()).then_some(&f.return_ty)
+                let wrapped = ["Option<", "Result<"]
+                    .iter()
+                    .any(|w| op.output.starts_with(w));
+                (op.name == given && wrapped).then_some(&f.return_ty)
             }
             _ => None,
         });
@@ -729,13 +732,14 @@ impl Operation {
         }
         inputs.retain(|i| i != "Unit");
         let output = emit_type_expr(&f.return_ty);
-        let message = inputs
-            .iter()
-            .find(|i| inputs.contains(&output) && **i != output);
         let peeled = ["Option<", "Result<"]
             .iter()
             .find_map(|of| output.strip_prefix(of))
             .map_or(&output[..], |of| of.split([',', '>']).next().unwrap());
+        // `Password * Session => Result<Session, Refused>` is a command too.
+        let built = [&output[..], peeled].map(str::to_string);
+        let same = |i: &String| built.contains(i);
+        let message = inputs.iter().find(|i| inputs.iter().any(same) && !same(i));
         let name = stem(message.map_or(peeled, |m| m)).to_string();
         let shown = if inputs.is_empty() {
             "Unit".to_string()
@@ -804,6 +808,14 @@ impl Laws {
                 out.push(found);
             }
         }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                if let Some(found) = self.powered(op, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
+            }
+        }
         let mut blocks: Vec<Blocks> = Vec::new();
         for (i, op) in self.ops.iter().enumerate() {
             if let Some(found) = self.blocks(op, &mut used)? {
@@ -815,6 +827,14 @@ impl Laws {
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
                 if let Some(found) = self.unblocked(op, &blocks, &mut used)? {
+                    out.push(found);
+                    done[i] = true;
+                }
+            }
+        }
+        for (i, op) in self.ops.iter().enumerate() {
+            if !done[i] {
+                if let Some(found) = self.reread(op, &mut used)? {
                     out.push(found);
                     done[i] = true;
                 }
@@ -867,8 +887,8 @@ impl Laws {
         // Laws that spell a value belong to one constructor: they go first.
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
-                if let Some(body) = self.defined(op, &mut used)? {
-                    out.push(format!("{} {{ {body} }}", op.head));
+                if let Some(found) = self.defined(op, &mut used)? {
+                    out.push(found);
                     done[i] = true;
                 }
             }
@@ -912,11 +932,12 @@ impl Laws {
         subjects
     }
 
-    // The body that laws `inputs -> Op = value` spell, one for each way
-    // the inputs can be. None if they say it by other means.
+    // What laws `inputs -> Op = value` spell, one for each way the inputs
+    // can be. None if they say it by other means.
     fn defined(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
         let subjects = self.subjects(op);
         let mut rows = Vec::new();
+        let mut told = Vec::new();
         for (at, (l, r)) in self.raw.iter().enumerate() {
             if used[at] {
                 continue;
@@ -940,12 +961,55 @@ impl Laws {
             }
             used[at] = true;
             rows.push(row);
+            told.push((l, r));
         }
         if rows.is_empty() {
             return Ok(None);
         }
-        let body = dispatched(&subjects, &rows).map_err(|e| format!("{}: {e}", op.head))?;
-        Ok(Some(body))
+        let one = |rows: &[Row]| {
+            let body = dispatched(&subjects, rows);
+            body.map_err(|e| format!("{}: {e}", op.head))
+        };
+        let body = one(&rows)?;
+        let Some(values) = self.gathered(op, told.iter().map(|(_, r)| *r)) else {
+            return Ok(Some(format!("{} {{ {body} }}", op.head)));
+        };
+        let rows = told.iter().zip(&values);
+        let rows = rows.filter_map(|((l, _), r)| row(l, r, &op.name, &subjects));
+        let body = one(&rows.collect::<Vec<_>>())?;
+        let (name, inputs) = (&op.name, op.inputs.join(" * "));
+        let of = op.output.strip_prefix(&name[..]).unwrap_or("");
+        let list = self.root(&op.output);
+        let generic = match op.head.split_once(">(") {
+            Some((params, _)) if op.head.starts_with('<') => format!("{params}>"),
+            _ => String::new(),
+        };
+        let handed: Vec<_> = subjects.iter().map(|(n, _)| &n[..]).collect();
+        Ok(Some(format!(
+            "{name}Before{of} = {list}\n\n{name}After{of} = {list}\n\n{} {{ List() -> {name}Before -> {name}After({}) -> {name} }}\n\n{generic}({inputs} * {name}Before{of}) => {name}After{of} {{ {body} }}",
+            op.head,
+            handed.join(" * ")
+        )))
+    }
+
+    // A list told as its first entries, then what the rest gives:
+    // `List(x) -> Joined(rest -> Op)`. `Joined` may be done in any order,
+    // so what comes before is handed on and no call waits for another.
+    fn gathered<'a>(
+        &self,
+        op: &Operation,
+        values: impl Iterator<Item = &'a Expr>,
+    ) -> Option<Vec<Expr>> {
+        let list = |ty: &str| self.root(ty).starts_with("List<");
+        if !list(&op.output) || (op.arity() == 1 && op.inputs.iter().any(|i| list(i))) {
+            return None;
+        }
+        let mut values: Vec<Expr> = values.cloned().collect();
+        let mut again = false;
+        for value in &mut values {
+            again |= handed_on(value, op)?;
+        }
+        again.then_some(values)
     }
 
     // The arms that tell the values of a type apart, by name.
@@ -1170,11 +1234,8 @@ impl Laws {
         }
     }
 
-    // Texts told by their shapes: `` `{Digit}{Digits}` -> Digits = `…` ->
-    // Some ``. A hole stands for any text of its type, and a text of no
-    // shape is None. What is read from one shape may also be a list, whose
-    // entries are the texts of some of the holes.
-    fn shaped(&self, used: &mut [bool], done: &mut [bool]) -> Result<Option<String>, String> {
+    // The types whose texts are told by their shapes, and what tells them.
+    fn shapes(&self, used: &mut [bool]) -> Result<(Shapes<'_>, Vec<usize>), String> {
         let mut shapes = Shapes {
             laws: self,
             texts: BTreeMap::new(),
@@ -1186,7 +1247,7 @@ impl Laws {
                 shapes.bytes.insert(ty.clone(), set);
             }
         }
-        let (mut found, mut any) = (Vec::new(), false);
+        let mut found = Vec::new();
         for (at, op) in self.ops.iter().enumerate() {
             let [input] = &op.inputs[..] else { continue };
             let some = op.wrapped();
@@ -1213,6 +1274,16 @@ impl Laws {
                 }
             }
         }
+        Ok((shapes, found))
+    }
+
+    // Texts told by their shapes: `` `{Digit}{Digits}` -> Digits = `…` ->
+    // Some ``. A hole stands for any text of its type, and a text of no
+    // shape is None. What is read from one shape may also be a list, whose
+    // entries are the texts of some of the holes.
+    fn shaped(&self, used: &mut [bool], done: &mut [bool]) -> Result<Option<String>, String> {
+        let (mut shapes, mut found) = self.shapes(used)?;
+        let mut any = false;
         for (at, op) in self.ops.iter().enumerate() {
             let [input] = &op.inputs[..] else { continue };
             if self.root(input) != "String" || !self.root(&op.name).starts_with("List<") {
@@ -1351,15 +1422,6 @@ impl Laws {
                 "Int * String => StringRead {\n    Prefix = 0..255*\n    Failure = \"\"\n}".into(),
             );
         }
-        for (name, set) in &shapes.bytes {
-            let name = self.read(name);
-            let set = set.iter().map(u8::to_string).collect::<Vec<_>>();
-            spec.push(format!("{name} = ParseStep"));
-            spec.push(format!(
-                "Int * String => {name} {{\n    Prefix = {}\n    Failure = \"\"\n}}",
-                set.join(" + ")
-            ));
-        }
         for at in &found {
             done[*at] = true;
             let op = &self.ops[*at];
@@ -1434,6 +1496,19 @@ impl Laws {
             ));
             spec.push(format!(
                 "String => {name}Whole {{\n    Whole = {name}Read\n    Failure = \"\"\n}}"
+            ));
+        }
+        for (name, set) in &shapes.bytes {
+            let name = self.read(name);
+            let kept = format!("[{name}]");
+            if !spec.iter().any(|s| s.contains(&kept)) {
+                continue;
+            }
+            let set = set.iter().map(u8::to_string).collect::<Vec<_>>();
+            spec.push(format!("{name} = ParseStep"));
+            spec.push(format!(
+                "Int * String => {name} {{\n    Prefix = {}\n    Failure = \"\"\n}}",
+                set.join(" + ")
             ));
         }
         if heads.is_empty() {
@@ -2635,8 +2710,9 @@ String => {name}Start {{ {begin} }}
             used[i] = true;
         }
         // What only rises crosses its limit once: halve the range.
-        let limit = if greatest { "Le" } else { "Ge" };
-        let halves = call(&test, limit).is_some_and(|(of, args)| {
+        let limits = if greatest { ["Le", "Lt"] } else { ["Ge", "Gt"] };
+        let limit = limits.iter().find_map(|limit| call(&test, limit));
+        let halves = limit.is_some_and(|(of, args)| {
             let still = |e: &Expr| Term::new(e).is_ok_and(|t| !t.mentions(name));
             let rises = Term::new(&of).ok().and_then(|t| self.rise(&t, name));
             args.iter().all(still) && rises.is_some_and(|r| r.0 >= 0)
@@ -2717,6 +2793,97 @@ String => {name}Start {{ {begin} }}
         )))
     }
 
+    // What `P(1)` and `P(-1)` are, when laws say that `P(a + b)` is
+    // `P(a) * P(b)` and `P(0)` is 1, and the laws that say so.
+    #[allow(clippy::type_complexity)]
+    fn power(&self, op: &Operation) -> Option<(String, Option<String>, Vec<usize>)> {
+        let [of] = &op.inputs[..] else { return None };
+        if self.root(of) != "Int" || op.output != op.name {
+            return None;
+        }
+        let call = |name: &str, args: Vec<Term>| Call(name.into(), args);
+        let power = |t: Term| call(&op.name, vec![t]);
+        let part = |i: &str| Field(Box::new(Name(of.clone())), i.into());
+        let sum = call(of, vec![call("Sum", vec![part("1"), part("2")])]);
+        let both = call("Product", vec![power(part("1")), power(part("2"))]);
+        let bare = |t: &Term| match t {
+            Call(n, args) if *n == op.name && args.len() == 1 => args[0].clone(),
+            t => t.clone(),
+        };
+        let find = |of: Term| self.laws.iter().position(|(l, _)| *l == power(of.clone()));
+        let at = find(sum).filter(|&i| {
+            let r = &self.laws[i].1;
+            *r == both || *r == power(both.clone())
+        })?;
+        let value = |t: Term| {
+            let i = find(call(of, vec![t]))?;
+            match bare(&self.laws[i].1) {
+                Number(n) => Some((n.to_string(), i)),
+                Literal(text) => Some((text, i)),
+                _ => None,
+            }
+        };
+        let number = |s: &str| s.parse::<f64>().ok();
+        let (none, zero) = value(Number(0))?;
+        let (one, first) = value(Number(1))?;
+        let back = value(call("Difference", vec![Number(0), Number(1)]));
+        let mut used = vec![at, zero, first];
+        if number(&none)? != 1.0 {
+            return None;
+        }
+        let back = match back {
+            Some((back, i)) if number(&back)? * number(&one)? == 1.0 => {
+                used.push(i);
+                Some(back)
+            }
+            Some(_) => return None,
+            None => None,
+        };
+        Some((one, back, used))
+    }
+
+    // Half of the way twice, and one more if the way is odd.
+    fn powered(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let Some((one, back, laws)) = self.power(op) else {
+            return Ok(None);
+        };
+        let (head, name, of) = (&op.head, &op.name, &op.inputs[0]);
+        let least = |l: &Term| match l {
+            Call(test, args) => {
+                test == "Ge" && matches!(&args[..], [Name(n), Number(0..)] if n == of)
+            }
+            _ => false,
+        };
+        match (&back, self.laws.iter().position(|(l, _)| least(l))) {
+            (Some(_), _) => {}
+            (None, Some(i)) => used[i] = true,
+            (None, None) => return Err(format!("{head}: no law says what a negative {of} gives")),
+        }
+        laws.iter().for_each(|&i| used[i] = true);
+        let twice = format!("{name}Half -> Product({name}Half)");
+        let arm = |by: &str| format!("{{ {twice} -> Product({by}) -> {name}Whole }}");
+        let odd = match &back {
+            Some(back) => format!("* 1 {}\n* Int {}", arm(&one), arm(back)),
+            None => format!("* Int {}", arm(&one)),
+        };
+        let start = if one.contains('.') { "1.0" } else { "1" };
+        Ok(Some(format!(
+            r#"{name}Half = {name}
+
+{name}Whole = {name}
+
+{head} {{ {of} -> (
+* 0 {{ {start} -> {name} }}
+* Int {{ {of} -> Quotient(2) -> {of} -> {name} -> {name}Half -> {name}Whole({of}) -> {name} }}
+) }}
+
+{of} * {name}Half => {name}Whole {{ {of} -> Remainder(2) -> (
+* 0 {{ {twice} -> {name}Whole }}
+{odd}
+) }}"#
+        )))
+    }
+
     // When a law compares what lists are worth, the values may not fit an
     // Int: the operations on lists have to tell. Says that it does not hold.
     fn compared(&self, test: &Expr) -> Option<String> {
@@ -2758,6 +2925,26 @@ String => {name}Start {{ {begin} }}
             }
             ("Product", [Number(k)]) if (0..1 << 20).contains(k) => {
                 Some((a.checked_mul(*k)?, b.checked_mul(*k)?))
+            }
+            // The same number under the name of its type.
+            (_, [])
+                if self.types.contains_key(op) && self.root(op) == "Int" && {
+                    let takes = |o: &&Operation| o.name == *op && self.root(&o.inputs[0]) == "Int";
+                    !self
+                        .ops
+                        .iter()
+                        .filter(|o| !o.inputs.is_empty())
+                        .any(|o| takes(&o))
+                } =>
+            {
+                Some((a, b))
+            }
+            // A power of 1 or more; past the largest Float it stays there.
+            (_, []) if self.root(op) == "Float" && a >= 0 => {
+                let power = self.ops.iter().find(|o| o.name == *op)?;
+                let (one, _, _) = self.power(power)?;
+                let one: f64 = one.parse().ok()?;
+                (one >= 1.0).then_some((0, i64::MAX))
             }
             // No list is worth less than 0.
             ("Product", [Call(value, of)]) if a >= 0 && !args[1].mentions(name) => {
@@ -3173,6 +3360,362 @@ String => {name}Start {{ {begin} }}
         ))
     }
 
+    // `X -> W -> X = Some(X)`, where a text W is written by cases: what
+    // each variant is written as is read back. A hole may be measured by
+    // one before it, `{X -> Length}`, and then holds any text, or that many
+    // values one after the other. Of a text that is only the beginning of
+    // one, `X -> W -> Substring(From(1) * Int -> To) -> W -> X` may say more
+    // than of the others, `W -> X`.
+    fn reread(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
+        let (head, name) = (&op.head, &op.name);
+        let ([writing], Some(some)) = (&op.inputs[..], op.wrapped()) else {
+            return Ok(None);
+        };
+        let variants = self.variants(name);
+        if variants.is_empty() || self.root(writing) != "String" || writing == "String" {
+            return Ok(None);
+        }
+        let back = format!("{name} -> {writing} -> {name}");
+        let whole = format!("{name} -> {some}");
+        let (mut law, mut cut, mut other) = (None, None, None);
+        for (at, (l, r)) in self.raw.iter().enumerate() {
+            let (said, value) = (on_one_line(l), on_one_line(r));
+            if said == back && value == whole {
+                law = Some(at);
+            } else if said
+                == format!(
+                    "{name} -> {writing} -> Substring(From(1) * Int -> To) -> {writing} -> {name}"
+                )
+            {
+                cut = Some((at, r));
+            } else if said == format!("{writing} -> {name}") {
+                other = Some((at, emit(r)));
+            }
+        }
+        let Some(law) = law else { return Ok(None) };
+        used[law] = true;
+        let wrong = |why: String| format!("{head}: {why}");
+        let broken = match (&other, some) {
+            (Some((at, value)), _) => {
+                used[*at] = true;
+                value.clone()
+            }
+            (None, "Some") => "None()".into(),
+            _ => return Err(wrong(format!("no law speaks of any other {writing}"))),
+        };
+        let unfinished = match cut {
+            None => broken.clone(),
+            Some((at, value)) => {
+                used[at] = true;
+                self.beginning(value, name, writing, &whole)
+                    .ok_or(wrong(format!(
+                        "the beginning of a {writing} is told by {name} -> {writing} -> Length"
+                    )))?
+            }
+        };
+        let (shapes, _) = self.shapes(&mut vec![false; used.len()])?;
+        let subject = [(name.clone(), variants.clone())];
+        let output = |to: &str| op.output.replacen(&name[..], to, 1);
+        let (mut spec, mut heads, mut starts) = (Vec::new(), Vec::new(), Vec::new());
+        let step = |to: &str, text: &str| {
+            format!("Int * String => {to} {{\n    Prefix = {text}\n    End = \"unfinished\"\n    Failure = \"\"\n}}")
+        };
+        let bytes = |all: &[u8]| {
+            let all = all.iter().map(u8::to_string);
+            all.collect::<Vec<_>>().join(" ")
+        };
+        let mut rows = Vec::new();
+        for (l, r) in &self.raw {
+            if let Some((mut tags, _)) = row(l, r, writing, &subject) {
+                rows.push((tags.remove(0), r));
+            }
+        }
+        if rows.is_empty() {
+            return Err(wrong(format!("no law says how a {name} is written")));
+        }
+        for (i, (tag, text)) in rows.iter().enumerate() {
+            let tag = tag
+                .as_ref()
+                .ok_or(wrong(format!("{} is of no one variant", emit(text))))?;
+            let row = self.measured_text(tag, text, writing, op, &shapes);
+            let row = row.map_err(wrong)?;
+            let fixed = |all: &[u8]| all.iter().map(|b| Shape::Byte(*b)).collect::<Vec<_>>();
+            let held = row
+                .held
+                .iter()
+                .map(|text| Shape::As(text.clone()))
+                .collect();
+            let start = [fixed(&row.before), held, fixed(&row.after)].concat();
+            if start.is_empty() {
+                return Err(wrong(format!("{tag} is written as nothing")));
+            }
+            let (n, next) = (i + 1, i + 2);
+            spec.push(format!("{name}Start{n} = ParseStep"));
+            let text = shapes.sequence(&start)?.join(" ");
+            spec.push(step(&format!("{name}Start{n}"), &text));
+            starts.push(start);
+            let rest = match i + 1 < rows.len() {
+                true => format!("Int -> {name}Try{next}(String)"),
+                false => format!("Int -> {name}Missed(String)"),
+            };
+            heads.push(format!("{name}Try{n} = {name}Told\n\nInt * String => {} {{ Int -> {name}Start{n}(String) -> (\n* ParseFail {{ {rest} }}\n* ParsePos {{ Int -> {name}From -> {name}Got{n}(ParsePos.Int -> {name}At * String) }}\n) }}", output(&format!("{name}Try{n}"))));
+            let to = |to: &str| output(&format!("{name}{to}{n}"));
+            let done = |value: String, at: &str| {
+                format!("{value} -> {name} -> {name}Told({at}) -> {some}")
+            };
+            let held = format!(
+                "String -> Substring({name}From -> Sum({}) -> From * {name}At -> Difference({}) -> To)",
+                row.before.len(),
+                row.after.len() + 1
+            );
+            let number = |then: String| {
+                format!("{held} -> {name}Number -> (\n* None {{ {broken} }}\n* Some<{name}Number> {{ {name}Number -> Int -> {then} }}\n)")
+            };
+            let here = format!("{name}At");
+            let got = match &row.kind {
+                Kind::Fixed => done(format!("{tag}()"), &here),
+                Kind::Number => number(done(tag.clone(), &here)),
+                Kind::Text(ty) => {
+                    let label = match ty == tag {
+                        true => ty.clone(),
+                        false => format!("{ty} -> {tag}"),
+                    };
+                    let made = self.ops.iter().find(|o| o.name == *ty);
+                    let (no, yes) = match made.and_then(Operation::wrapped) {
+                        Some("Ok") => {
+                            let error = made.unwrap().output.split_once(", ");
+                            let error = error.unwrap().1.trim_end_matches('>');
+                            (format!("Err<{error}>"), format!("Ok<{ty}>"))
+                        }
+                        _ => ("None".into(), format!("Some<{ty}>")),
+                    };
+                    format!(
+                        "{held} -> {ty} -> (\n* {no} {{ {broken} }}\n* {yes} {{ {} }}\n)",
+                        done(label, &here)
+                    )
+                }
+                Kind::Measured(_) => {
+                    number(format!("{name}Size -> {name}Body{n}({name}At * String)"))
+                }
+            };
+            heads.push(format!(
+                "{name}Got{n} = {name}Told\n\n{name}From * {name}At * String => {} {{ {got} }}",
+                to("Got")
+            ));
+            let Kind::Measured(end) = &row.kind else {
+                continue;
+            };
+            // What follows the measured part, then the value.
+            let list = self.root(tag).starts_with("List<");
+            let (given, body, value) = match list {
+                true => (
+                    format!("{name}At * {name}Held * String"),
+                    format!("{name}Held"),
+                    format!("{name}Held -> {tag}"),
+                ),
+                false => (
+                    format!("{name}At * {name}Size * String"),
+                    format!("{name}Size"),
+                    format!("String -> Substring({name}At -> From * {name}At -> Sum({name}Size) -> Difference(1) -> To) -> {tag}"),
+                ),
+            };
+            let at = match list {
+                true => here.clone(),
+                false => format!("{name}At -> Sum({name}Size) -> {name}At"),
+            };
+            let after = match end.is_empty() {
+                true => done(value, &at),
+                false => {
+                    spec.push(format!("{name}End{n} = ParseStep"));
+                    spec.push(step(&format!("{name}End{n}"), &bytes(end)));
+                    let to_int = match list {
+                        true => format!("{name}At -> Sum(0)"),
+                        false => format!("{name}At -> Sum({name}Size)"),
+                    };
+                    format!(
+                        "{to_int} -> {name}End{n}(String) -> (\n* ParseFail {{ ParseFail.String -> {name}Why -> {name}Lost }}\n* ParsePos {{ {} }}\n)",
+                        done(value, &format!("ParsePos.Int -> {name}At"))
+                    )
+                }
+            };
+            heads.push(format!(
+                "{name}Closed{n} = {name}Told\n\n{given} => {} {{ {after} }}",
+                to("Closed")
+            ));
+            let sized = format!("{name}Body{n} = {name}Told\n\n{name}At * {name}Size * String");
+            heads.push(match list {
+                false => format!("{sized} => {} {{ String -> Length -> Difference({name}At) -> Sum(1) -> Lt({name}Size) -> (\n* False {{ {name}At -> {name}Closed{n}({body} * String) }}\n* True {{ {unfinished} }}\n) }}", to("Body")),
+                true => format!("{sized} => {} {{ {name}At -> {name}Each{n}(List() -> {name}Held * {name}Size * String) }}\n\n{name}Each{n} = {name}Told\n\n{name}At * {name}Held * {name}Size * String => {} {{ {name}Size -> Eq(0) -> (\n* False {{ {name}At -> Sum(0) -> {name}Try1(String)? -> {name}Next{n}({name}Held * {name}Size * String) }}\n* True {{ {name}At -> {name}Closed{n}({body} * String) }}\n) }}\n\n{name}Next{n} = {name}Told\n\n{name}Held * {name}Size * {name}Told * String => {} {{ {name}Told.{name}At -> {name}Each{n}({name}Held -> Append({name}Told.{name}) -> {name}Held * {name}Size -> Difference(1) -> {name}Size * String) }}", to("Body"), to("Each"), to("Next")),
+            });
+        }
+        let any = shapes.choice(starts)?.join(" ");
+        spec.push(format!("{name}Begun = ParseStep"));
+        spec.push(step(&format!("{name}Begun"), &any));
+        // Where one ends has to be known without what follows it.
+        let mut check = spec.clone();
+        check.push(format!("{name}Apart = ParseStep"));
+        check.push(format!(
+            "String => {name}Apart {{\n    Whole = {any} 0..255\n    Failure = \"\"\n}}"
+        ));
+        let module = |spec: &[String]| {
+            self.module(spec)
+                .map_err(|e| wrong(format!("two values may be written alike ({e})")))
+        };
+        module(&check)?;
+        let mut types = vec![
+            format!("{name}At = Int"),
+            format!("{name}From = Int"),
+            format!("{name}Told = {name} * {name}At"),
+            format!("{name}Why = String"),
+        ];
+        if heads.iter().any(|h| h.contains(&format!("{name}Number"))) {
+            // One too long for an Int would be written another way.
+            types.push(format!("{name}Number = Int"));
+            heads.push(format!("String => Option<{name}Number> {{ String -> Int -> (\n* Err<MalformedInt> {{ None() }}\n* Ok<Int> {{ Int -> {name}Fits(String) }}\n) }}\n\n{name}Fits = {name}Number\n\nInt * String => Option<{name}Fits> {{ Int -> String -> Eq(String) -> (\n* False {{ None() }}\n* True {{ Int -> {name}Fits -> Some }}\n) }}"));
+        }
+        if heads.iter().any(|h| h.contains(&format!("{name}Size"))) {
+            types.push(format!("{name}Size = Int"));
+        }
+        if heads.iter().any(|h| h.contains(&format!("{name}Held"))) {
+            types.push(format!("{name}Held = List<{name}>"));
+        }
+        heads.push(format!("{name}Lost = {name}Told\n\n{name}Why => {} {{ {name}Why -> String -> (\n* \"unfinished\" {{ {unfinished} }}\n* String {{ {broken} }}\n) }}", output(&format!("{name}Lost"))));
+        heads.push(format!("{name}Missed = {name}Told\n\nInt * String => {} {{ Int -> {name}Begun(String) -> (\n* ParseFail {{ ParseFail.String -> {name}Why -> {name}Lost }}\n* ParsePos {{ {broken} }}\n) }}", output(&format!("{name}Missed"))));
+        heads.push(format!("{head} {{ 1 -> {name}Try1({writing} -> String)? -> {name}Whole({writing} -> Length) }}\n\n{name}Whole = {name}\n\n{name}Told * Int => {} {{ {name}Told.{name}At -> Gt(Int) -> (\n* False {{ {broken} }}\n* True {{ {name}Told.{name} -> {some} }}\n) }}", output(&format!("{name}Whole"))));
+        Ok(Some(format!(
+            "{}\n\n{}\n\n{}",
+            types.join("\n\n"),
+            module(&spec)?,
+            heads.join("\n\n")
+        )))
+    }
+
+    // What `Int -> Lt(X -> W -> Length)` gives when it holds, if the whole
+    // is read when it does not.
+    fn beginning(&self, value: &Expr, name: &str, writing: &str, whole: &str) -> Option<String> {
+        let Expr::Match {
+            scrutinee, arms, ..
+        } = value
+        else {
+            return None;
+        };
+        let asked = format!("Int -> Lt({name} -> {writing} -> Length)");
+        let [no, yes] = &arms[..] else { return None };
+        let ([all], [begun]) = (&no.body.exprs[..], &yes.body.exprs[..]) else {
+            return None;
+        };
+        (on_one_line(scrutinee) == asked && on_one_line(all) == whole).then(|| emit(begun))
+    }
+
+    // How a variant is written: fixed bytes, then at most one part that is
+    // read by itself, and what this one measures.
+    fn measured_text(
+        &self,
+        tag: &str,
+        text: &Expr,
+        writing: &str,
+        op: &Operation,
+        shapes: &Shapes,
+    ) -> Result<Written, String> {
+        let digits = "(48 + 49..57 48..57*)";
+        let mut row = Written {
+            before: vec![],
+            held: None,
+            after: vec![],
+            kind: Kind::Fixed,
+        };
+        let parts = match text {
+            Expr::StringLit { value, .. } => {
+                row.before.extend(value.bytes());
+                return match self.root(tag) == "Unit" {
+                    true => Ok(row),
+                    false => Err(format!("the text does not say what {tag} holds")),
+                };
+            }
+            Expr::FormatLit { parts, .. } => parts,
+            _ => return Err(format!("{} is no text", emit(text))),
+        };
+        let me = Name(tag.to_string());
+        let mut sized = false;
+        for part in parts {
+            let hole = match part {
+                FormatLitPart::Static(fixed) => {
+                    match (&mut row.kind, &row.held) {
+                        (Kind::Measured(end), _) => end.extend(fixed.bytes()),
+                        (_, None) => row.before.extend(fixed.bytes()),
+                        _ => row.after.extend(fixed.bytes()),
+                    }
+                    continue;
+                }
+                FormatLitPart::Interp(hole) => Term::new(hole)?,
+            };
+            let root = self.root(tag);
+            let itself = hole == me || hole == Call("String".into(), vec![me.clone()]);
+            if hole == Call("Length".into(), vec![me.clone()]) && row.held.is_none() {
+                row.held = Some(digits.into());
+                sized = true;
+            } else if sized && matches!(row.kind, Kind::Fixed) {
+                let entries = root == format!("List<{}>", op.name);
+                match &hole {
+                    _ if itself && root == "String" => {
+                        if self
+                            .ops
+                            .iter()
+                            .any(|o| o.name == tag && o.wrapped().is_some())
+                        {
+                            return Err(format!("a {tag} is not any text"));
+                        }
+                    }
+                    Call(each, of) if entries && of[..] == [me.clone()] => {
+                        self.one_by_one(each, &op.name, writing)?;
+                    }
+                    t => return Err(format!("nothing reads {{{t}}} back")),
+                }
+                row.kind = Kind::Measured(vec![]);
+            } else if itself && row.held.is_none() && root == "Int" {
+                row.held = Some("(48 + 45? 49..57 48..57*)".into());
+                row.kind = Kind::Number;
+            } else if itself && row.held.is_none() && root == "String" {
+                let mut ty = tag.to_string();
+                while !shapes.texts.contains_key(&ty) {
+                    ty = match self.types.get(&ty) {
+                        Some(of) if of != "String" => of.clone(),
+                        _ => return Err(format!("nothing says where the text of {tag} ends")),
+                    };
+                }
+                row.held = Some(shapes.inlined(&ty, &mut vec![])?);
+                row.kind = Kind::Text(ty);
+            } else {
+                return Err(format!("nothing reads {{{hole}}} back"));
+            }
+        }
+        match (&row.kind, sized) {
+            (Kind::Fixed, _) => Err(format!("the text does not say what {tag} holds")),
+            _ => Ok(row),
+        }
+    }
+
+    // A list written as its entries, one after the other.
+    fn one_by_one(&self, each: &str, name: &str, writing: &str) -> Result<(), String> {
+        let of = |t: Term| Call(each.into(), vec![t]);
+        let half = |i: &str| Field(Box::new(Name("List".into())), i.into());
+        let one = (
+            of(Call("List".into(), vec![Name(name.into())])),
+            Call(writing.into(), vec![Name(name.into())]),
+        );
+        let joined = |a: Term, b: Term| Call("Joined".into(), vec![a, b]);
+        let both = (
+            of(joined(half("1"), half("2"))),
+            joined(of(half("1")), of(half("2"))),
+        );
+        match self.laws.contains(&one) && self.laws.contains(&both) {
+            true => Ok(()),
+            false => Err(format!(
+                "no law says that {each} is the {writing} of each {name} in turn"
+            )),
+        }
+    }
+
     // The image of one byte and of a concatenation, over the bytes of a
     // text or the entries of a list. At two bytes or more both halves are shorter.
     fn spelled(&self, op: &Operation, laws: &[&(Term, Term)]) -> Result<String, String> {
@@ -3432,6 +3975,11 @@ fn emit(e: &Expr) -> String {
     crate::formatter::emit_expr(e, 0)
 }
 
+// To compare it, wherever its lines were broken.
+fn on_one_line(e: &Expr) -> String {
+    emit(e).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 type Subject = (String, Vec<(String, String)>);
 
 /// For each input the variant a law speaks of, if one, and its value.
@@ -3526,6 +4074,117 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
 // `Bool` is the one input of two that no variant names.
 fn renamed(e: &mut Expr, name: &str, index: &str) {
     put(e, name, &format!("{name}.{index}"));
+}
+
+// The inputs of a call to a constructor.
+fn called(e: &Expr, op: &Operation) -> Option<Vec<Expr>> {
+    let (mut inputs, args) = match e {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == op.name => (vec![(**receiver).clone()], args),
+        Expr::Constructor { name, args, .. } if name.name == op.name => (vec![], args),
+        _ => return None,
+    };
+    for a in args {
+        match a {
+            Expr::ProductValue { fields, .. } => inputs.extend(fields.iter().cloned()),
+            a => inputs.push(a.clone()),
+        }
+    }
+    (inputs.len() == op.arity()).then_some(inputs)
+}
+
+// `first -> Joined(rest -> Op)` as `Before -> Joined(first) -> After(rest)`,
+// wherever the value ends. Whether there was one, or None if the rest is
+// used in another way.
+fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
+    let span = e.span();
+    let ident = |name: String| Ident { name, span };
+    let pipe = |receiver: Expr, method: String, args: Vec<Expr>| Expr::MethodCall {
+        receiver: Box::new(receiver),
+        method: ident(method),
+        type_args: vec![],
+        args,
+        piped: true,
+        span,
+    };
+    if let Expr::Match {
+        scrutinee, arms, ..
+    } = e
+    {
+        if calls(scrutinee, op) {
+            return None;
+        }
+        let mut again = false;
+        for arm in arms {
+            let [value] = &mut arm.body.exprs[..] else {
+                return None;
+            };
+            again |= handed_on(value, op)?;
+            if let TypeExpr::Named { name, .. } = &mut arm.return_ty {
+                *name = format!("{}After", op.name);
+            }
+        }
+        return Some(again);
+    }
+    // The name of the list is only told.
+    if let Expr::MethodCall {
+        receiver,
+        method,
+        args,
+        ..
+    } = e
+    {
+        if method.name == op.name && args.is_empty() {
+            *e = (**receiver).clone();
+        }
+    }
+    let before = Expr::Ident(ident(format!("{}Before", op.name)));
+    let after = format!("{}After", op.name);
+    let (first, rest) = match e {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == "Joined" && args.len() == 1 => match called(&args[0], op) {
+            Some(rest) => ((**receiver).clone(), Some(rest)),
+            None => (e.clone(), None),
+        },
+        _ => (e.clone(), None),
+    };
+    if calls(&first, op) || rest.iter().flatten().any(|r| calls(r, op)) {
+        return None;
+    }
+    let again = rest.is_some();
+    // One more entry needs no copy of the others.
+    let joined = match first {
+        Expr::Constructor { name, args, .. } if name.name == "List" && args.is_empty() => before,
+        Expr::Constructor { name, args, .. }
+            if name.name == "List" && !matches!(args[..], [Expr::ProductValue { .. }]) =>
+        {
+            pipe(before, "Append".into(), args)
+        }
+        first => pipe(before, "Joined".into(), vec![first]),
+    };
+    *e = match rest {
+        Some(fields) => {
+            let label = pipe(joined, format!("{}Before", op.name), vec![]);
+            pipe(label, after, vec![Expr::ProductValue { fields, span }])
+        }
+        None => pipe(joined, after, vec![]),
+    };
+    Some(again)
+}
+
+// Whether a constructor is called anywhere in a value.
+fn calls(e: &Expr, op: &Operation) -> bool {
+    let text = emit(e);
+    let word = |c: char| !(c.is_ascii_alphanumeric() || c == '.');
+    text.split(word).any(|w| w == op.name)
 }
 
 // The name `to` where `from` was written, either may be a field.
@@ -3806,6 +4465,27 @@ impl Shapes<'_> {
         self.joined(name, self.texts[name].clone())
     }
 
+    // The same without speaking of another type.
+    fn inlined(&self, name: &str, within: &mut Vec<String>) -> Result<String, String> {
+        let mut all = self.texts[name].clone();
+        within.push(name.to_string());
+        for piece in all.iter_mut().flatten() {
+            let Shape::Hole(n, _) = piece else { continue };
+            if n != name && self.texts.contains_key(n) {
+                if within.contains(n) {
+                    return Err(format!("{name}: {n} is a part of itself"));
+                }
+                *piece = Shape::As(format!("({})", self.inlined(n, within)?));
+            }
+        }
+        within.pop();
+        let text = self.joined(name, all)?;
+        match text.contains("Read") {
+            true => Err(format!("{name}: a text of it has another inside")),
+            false => Ok(text),
+        }
+    }
+
     // Whether every text starts with one, be it empty.
     fn sure(&self, name: &str) -> bool {
         let mut again = false;
@@ -4002,6 +4682,24 @@ impl Shapes<'_> {
             _ => None,
         }
     }
+}
+
+/// How a variant is written: `before`, a part read by itself, `after`.
+struct Written {
+    before: Vec<u8>,
+    held: Option<String>,
+    after: Vec<u8>,
+    kind: Kind,
+}
+
+/// What the part read by itself is.
+enum Kind {
+    Fixed,
+    Number,
+    // A text of this type.
+    Text(String),
+    // The length of what comes next, and the bytes that end it.
+    Measured(Vec<u8>),
 }
 
 /// A recursive type whose laws are stated on the list of its entries.

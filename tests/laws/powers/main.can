@@ -1,0 +1,25 @@
+Stdout => Run {
+    Turns(5)
+        -> Growth
+        -> String
+        -> Print(Stdout)
+    0
+        -> Difference(3)
+        -> Turns
+        -> Growth
+        -> String
+        -> Print(Stdout)
+    Turns(0)
+        -> Growth
+        -> String
+        -> Print(Stdout)
+    Steps(0)
+        -> Tripled
+        -> String
+        -> Print(Stdout)
+    Steps(39)
+        -> Tripled
+        -> String
+        -> Print(Stdout)
+    Ok()
+}

@@ -142,6 +142,15 @@ fn type_name(ty: &TypeExpr) -> Option<String> {
     }
 }
 
+/// What a body calls an input: a `List<Int>` is also a `List`.
+fn names(ty: &TypeExpr) -> Vec<String> {
+    let head = match ty {
+        TypeExpr::Named { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    type_name(ty).into_iter().chain(head).collect()
+}
+
 /// A declaration's inputs, its extracted receiver first.
 fn input_types(f: &FunctionDef) -> Vec<String> {
     f.receiver
@@ -481,7 +490,7 @@ impl Specializer {
         };
         let n = self.lifted.len();
         let name = marker(n);
-        let mut bound: HashSet<String> = params.iter().filter_map(|p| type_name(&p.ty)).collect();
+        let mut bound: HashSet<String> = params.iter().flat_map(|p| names(&p.ty)).collect();
         bound.insert("Unit".to_string());
         bound.extend(self.capabilities.iter().cloned());
         let mut captured: Vec<String> = Vec::new();
@@ -691,7 +700,7 @@ fn free_in(e: &Expr, bound: &mut HashSet<String>, out: &mut Vec<String>) {
         Expr::Try { inner, .. } | Expr::Await { inner, .. } => free_in(inner, bound, out),
         Expr::Lambda { params, body, .. } => {
             let mut inner = bound.clone();
-            inner.extend(params.iter().filter_map(|p| type_name(&p.ty)));
+            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
             free_names(body, &mut inner, out);
         }
         Expr::ProductValue { fields, .. } => {
@@ -786,7 +795,7 @@ fn replace_in(e: &mut Expr, reads: &HashMap<String, Expr>, shadowed: &HashSet<St
         Expr::Try { inner, .. } | Expr::Await { inner, .. } => replace_in(inner, reads, shadowed),
         Expr::Lambda { params, body, .. } => {
             let mut inner = shadowed.clone();
-            inner.extend(params.iter().filter_map(|p| type_name(&p.ty)));
+            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
             for x in &mut body.exprs {
                 replace_in(x, reads, &inner);
             }

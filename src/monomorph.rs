@@ -963,6 +963,47 @@ impl Expander {
         }
     }
 
+    /// An entry that is a list, beside the list a lambda builds
+    /// (`(List<U> * T)` with `T = List<Int>`): both would be named
+    /// `List`, so the entry is given a newtype of its own.
+    fn tell_apart(&mut self, ty: &mut TypeExpr, binding: &HashMap<String, TypeExpr>) {
+        let TypeExpr::Product { fields, .. } = ty else {
+            return;
+        };
+        let heads: Vec<Option<String>> = fields
+            .iter()
+            .map(|f| head_of(&self.structured(&substitute(f, binding))).map(str::to_string))
+            .collect();
+        for (at, field) in fields.iter_mut().enumerate() {
+            let TypeExpr::Named { name, span, .. } = field else {
+                continue;
+            };
+            let twice = heads.iter().filter(|h| **h == heads[at]).count() > 1;
+            let Some(of) = binding.get(name).filter(|_| twice) else {
+                continue;
+            };
+            let mut body = of.clone();
+            let whole = self.structured(of);
+            let alias = mangle(name, std::slice::from_ref(&whole));
+            let span = *span;
+            self.rewrite_type(&mut body, binding);
+            self.locals.insert(name.clone(), alias.clone());
+            self.named_values.insert(alias.clone(), whole);
+            if self.done.insert(format!("={alias}")) {
+                self.minted.push(Item::TypeDef(TypeDef {
+                    name: Ident {
+                        name: alias.clone(),
+                        span,
+                    },
+                    generic_params: Vec::new(),
+                    body,
+                    span,
+                }));
+            }
+            *field = named(&alias, Vec::new());
+        }
+    }
+
     fn rewrite_block(&mut self, block: &mut Block, binding: &HashMap<String, TypeExpr>) {
         for e in &mut block.exprs {
             self.rewrite_expr(e, binding);
@@ -971,6 +1012,11 @@ impl Expander {
 
     fn rewrite_expr(&mut self, e: &mut Expr, binding: &HashMap<String, TypeExpr>) {
         match e {
+            Expr::Ident(id)
+                if binding.contains_key(&id.name) && self.locals.contains_key(&id.name) =>
+            {
+                id.name = self.locals[&id.name].clone();
+            }
             Expr::Ident(id) => {
                 // A value named by a parameter bound to an application is
                 // named by that application's head (`T` → `Option`).
@@ -1013,6 +1059,7 @@ impl Expander {
                 for a in args.iter_mut() {
                     self.rewrite_expr(a, binding);
                 }
+                self.check_entry(receiver, method, args);
                 let message = self.messages.contains(&method.name);
                 let value = if message {
                     self.static_type(receiver)
@@ -1058,6 +1105,7 @@ impl Expander {
             } => {
                 let saved = (self.locals.clone(), self.named_values.clone());
                 for p in params {
+                    self.tell_apart(&mut p.ty, binding);
                     self.rewrite_type(&mut p.ty, binding);
                     self.bind_local(&p.ty);
                 }
@@ -1115,6 +1163,55 @@ impl Expander {
             Expr::Await { inner, .. } => self.rewrite_expr(inner, binding),
             Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
         }
+    }
+
+    /// What an entry that is itself a container holds is known here only:
+    /// a `List<List<Int>>` hands no `List<String>` to a lambda.
+    fn check_entry(&mut self, receiver: &Expr, method: &Ident, args: &[Expr]) {
+        let ("Filter" | "List", [Expr::Lambda { params, .. }]) = (&method.name[..], args) else {
+            return;
+        };
+        let ([param], Some(list)) = (&params[..], self.static_type(receiver)) else {
+            return;
+        };
+        let held = |ty: &TypeExpr| match self.bare(ty) {
+            TypeExpr::Named { generics, .. } => generics,
+            _ => Vec::new(),
+        };
+        let [entry] = &held(&list)[..] else {
+            return;
+        };
+        let (entry, taken) = (self.bare(entry), self.bare(&param.ty));
+        if head_of(&entry) != head_of(&taken) || held(&entry).is_empty() {
+            return;
+        }
+        let (entry, taken) = (type_expr_canonical(&entry), type_expr_canonical(&taken));
+        if entry != taken && !entry.contains(OPEN) {
+            self.errors.push(CanonError::CheckError {
+                message: format!(
+                    "`{0}` on `List<{entry}>` hands the lambda each element as `{entry}`, not `{taken}`",
+                    method.name
+                ),
+                span: method.span,
+            });
+        }
+    }
+
+    /// A type down to what its newtypes wrap, its arguments too.
+    fn bare(&self, ty: &TypeExpr) -> TypeExpr {
+        let mut ty = self.structured(ty);
+        for _ in 0..20 {
+            match self.unalias(&ty) {
+                Some(next) => ty = next,
+                None => break,
+            }
+        }
+        if let TypeExpr::Named { generics, .. } = &mut ty {
+            for g in generics {
+                *g = self.bare(g);
+            }
+        }
+        ty
     }
 
     fn rewrite_arm(&mut self, arm: &mut MatchArm, binding: &HashMap<String, TypeExpr>) {

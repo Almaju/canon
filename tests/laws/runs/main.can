@@ -1,0 +1,23 @@
+Stdout => Run {
+    From(100000)
+        -> Countdown
+        -> Length
+        -> Print(Stdout)
+    From(3)
+        -> Countdown
+        -> Json
+        -> Print(Stdout)
+    From(7)
+        -> Countdown
+        -> Runs(Span(3))
+        -> Length
+        -> Print(Stdout)
+    From(7)
+        -> Countdown
+        -> Runs(Span(3))
+        -> At(3)
+        -> Required("no run")?
+        -> Json
+        -> Print(Stdout)
+    Ok()
+}

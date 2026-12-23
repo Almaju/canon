@@ -1,0 +1,23 @@
+Growth = Float
+
+Steps = Int
+
+Tripled = Int
+
+Turns = Int
+
+Turns => Growth
+
+Steps => Tripled
+
+0
+    -> Difference(1)
+    -> Turns
+    -> Growth = 0.25
+Steps -> Ge(0) = True()
+Steps(0) -> Tripled = 1
+Steps(1) -> Tripled = 3
+Steps.1 -> Sum(Steps.2) -> Steps -> Tripled = Steps.1 -> Tripled -> Product(Steps.2 -> Tripled)
+Turns(0) -> Growth = 1.0
+Turns(1) -> Growth = 4.0
+Turns.1 -> Sum(Turns.2) -> Turns -> Growth = Turns.1 -> Growth -> Product(Turns.2 -> Growth)

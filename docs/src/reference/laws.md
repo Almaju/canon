@@ -83,6 +83,34 @@ Version -> String -> Version = Some(Version)
 It accepts what some `Version` writes and nothing else, so `01.2.3` is
 `None()`. A writer that gives two values the same text is refused.
 
+A union is written by cases, and read back in the same way. A text may
+give the length of what follows, then hold any bytes, or that many
+values one after the other. This is how a Redis server answers:
+
+```
+Blob -> Frame = `${Blob -> Length}\r\n{Blob}\r\n`
+Status -> Frame = `+{Status}\r\n`
+Answers -> Frame = `*{Answers -> Length}\r\n{Answers -> Frames}`
+List(Answer) -> Frames = Answer -> Frame
+List.1 -> Joined(List.2) -> Frames = List.1 -> Frames -> Joined(List.2 -> Frames)
+Answer -> Frame -> Answer = Ok(Answer)
+Frame -> Answer = Err(Broken())
+```
+
+What comes from the network may stop too early, which is no mistake. One
+more law tells the beginning of a `Frame` from a wrong one:
+
+```
+Answer -> Frame -> Substring(From(1) * Int -> To) -> Frame -> Answer
+    = Int -> Lt(Answer -> Frame -> Length) -> (
+        * False => Result<Answer, Unread> { Answer -> Ok }
+        * True => Result<Answer, Unread> { Unfinished() -> Err }
+    )
+```
+
+Where a text ends has to be known without what follows it: a line needs
+a type without line ends, and a text of any bytes needs its length.
+
 The other way round, a number is written from how it is read, digit by
 digit:
 
@@ -195,6 +223,20 @@ the quotient, the greatest number that goes into another:
 Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue) = True()
 ```
 
+A power is known by the power of a sum:
+
+```
+FloatExponent(0) -> FloatPower = 1.0
+FloatExponent(1) -> FloatPower = 2.0
+0 -> Difference(1) -> FloatExponent -> FloatPower = 0.5
+FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
+    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower)
+```
+
+The compiler halves the exponent, and knows that such a power only
+rises. The exponent of a `Float` is then the least one that keeps the
+number under a power, found by halving too.
+
 ## Definitions
 
 A law may also give the value outright, by cases if need be:
@@ -207,13 +249,33 @@ True() -> And(Bool.2) = Bool.2
 Every case has to be covered once, and a law that only repeats itself is
 refused. This is a definition: the compiler has nothing to find.
 
+A definition may say what comes first and leave the rest to itself. This
+one splits a text at each separator:
+
+```
+Separator -> Scanned(Position * String)
+    = Separator -> Cut(Position * String) -> (
+        * 0 => Scanned { List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned }
+        * Int => Scanned {
+            List(String -> Substring(Position -> From * Int -> Difference(1) -> To))
+                -> Joined(Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String))
+                -> Scanned
+        }
+    )
+```
+
+The order in which lists are joined does not matter, so the compiler
+hands the pieces found so far to the next step and adds each one at
+their end. A long list needs neither a deep stack nor a copy per piece.
+
 ## What is found and what is written
 
-The prelude has 206 constructors of its own and none has a body. The
-bodies of 97 are found from laws of the kinds above. The other 109 are
+The prelude has 207 constructors of its own and none has a body. The
+bodies of 100 are found from laws of the kinds above. The other 107 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
-`Eq` or a call to the host. Others still spell out an algorithm: placing
-the point of a `Float`, gathering the pieces of a split.
+`Eq` or a call to the host. Others are as short as any law we know for
+them: the point of a `Float` goes between its first digits and the rest,
+and saying so by reading the text back takes more words.
 
 `canon doc packages/canon` shows the laws beside the bodies found.
 

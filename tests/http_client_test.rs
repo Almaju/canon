@@ -8,19 +8,15 @@
 //! GET whose body echoes the path, a POST that answers 201 (built from
 //! its body, then from its url: any input may pipe in), and a path
 //! that answers 404 — the status the `HttpError` carries. A handler
-//! served on `RELAY_PORT` fetches from it too (a copy on
-//! `UPSTREAM_PORT`): a webhook that answers with what it forwarded.
+//! served fetches from it too (a second copy): a webhook that answers with what it forwarded.
+
+mod common;
 
 use std::io::Write;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
-
-/// Distinct from every port the other test binaries bind.
-const PORT: u16 = 38441;
-const RELAY_PORT: u16 = 38442;
-const UPSTREAM_PORT: u16 = 38443;
 
 fn canon() -> Command {
     Command::new(env!("CARGO_BIN_EXE_canon"))
@@ -44,19 +40,18 @@ fn assert_canonc_compiles(path: &Path) {
     );
 }
 
-/// Serve `source` on `port`; returns once the port accepts connections.
-fn serve(path: &Path, source: &str, port: u16) -> Child {
+/// Serve `source` at `addr`; returns once it accepts connections.
+fn serve(path: &Path, source: &str, addr: &str) -> Child {
     std::fs::write(path, source).expect("write server");
-    let addr = format!("127.0.0.1:{port}");
     let mut child = canon()
-        .args(["run", path.to_str().expect("utf-8 path"), "--addr", &addr])
+        .args(["run", path.to_str().expect("utf-8 path"), "--addr", addr])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn `canon run --addr`");
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(10) {
-        if TcpStream::connect(&addr).is_ok() {
+        if TcpStream::connect(addr).is_ok() {
             return child;
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -95,24 +90,25 @@ const SERVER: &str = r#"Request => Response {
 #[test]
 fn fetched_talks_to_a_wasi_http_service() {
     let dir = workdir();
-    let mut server = serve(&dir.join("server.can"), SERVER, PORT);
+    let address = common::free_address();
+    let mut server = serve(&dir.join("server.can"), SERVER, &address);
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
         "Client * Stdout => Run {{
-    Url(\"http://127.0.0.1:{PORT}/hello?x=1\")? -> Fetched(Client)? -> Print(Stdout)
+    Url(\"http://{address}/hello?x=1\")? -> Fetched(Client)? -> Print(Stdout)
     Body(\"data\")
         -> Fetched(
             Client
             * Method(\"POST\")
             * RequestHeaders(\"content-type: text/plain\")
-            * Url(\"http://127.0.0.1:{PORT}/in\")?
+            * Url(\"http://{address}/in\")?
         )?
         -> Print(Stdout)
-    Url(\"http://127.0.0.1:{PORT}/url-first\")?
+    Url(\"http://{address}/url-first\")?
         -> Fetched(Body(\"\") * Client * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
         -> Print(Stdout)
-    Url(\"http://127.0.0.1:{PORT}/missing\")? -> Fetched(Client) -> (
+    Url(\"http://{address}/missing\")? -> Fetched(Client) -> (
         * Err<HttpError> => Unit {{ HttpError -> Print(Stdout) }}
         * Ok<Fetched> => Unit {{ Fetched -> Print(Stdout) }}
     )
@@ -155,10 +151,11 @@ fn fetched_talks_to_a_wasi_http_service() {
 fn a_handler_fetches_while_it_answers() {
     let dir = workdir().join("relay");
     std::fs::create_dir_all(&dir).expect("create relay dir");
-    let mut server = serve(&dir.join("server.can"), SERVER, UPSTREAM_PORT);
+    let (upstream, relayed) = (common::free_address(), common::free_address());
+    let mut server = serve(&dir.join("server.can"), SERVER, &upstream);
     let relay = format!(
         "Client * Request => Response {{
-    Url(\"http://127.0.0.1:{UPSTREAM_PORT}/in\") -> (
+    Url(\"http://{upstream}/in\") -> (
         * Err<InvalidUrl> {{ Body(InvalidUrl) -> Response(Headers() * Status(500)) }}
         * Ok<Url> {{
             Request.body()
@@ -188,10 +185,10 @@ fn a_handler_fetches_while_it_answers() {
     );
     assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
-    let mut relay = serve(&main, &source, RELAY_PORT);
+    let mut relay = serve(&main, &source, &relayed);
     let answer = (|| -> std::io::Result<String> {
         use std::io::Read;
-        let mut stream = TcpStream::connect(("127.0.0.1", RELAY_PORT))?;
+        let mut stream = TcpStream::connect(&relayed)?;
         stream.set_read_timeout(Some(Duration::from_secs(10)))?;
         stream.write_all(
             b"POST /hook HTTP/1.1\r\nhost: localhost\r\ncontent-length: 5\r\nconnection: close\r\n\r\nissue",
