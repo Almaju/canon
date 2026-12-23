@@ -46,6 +46,8 @@ FloatNormalized = FloatParts
 
 FloatParts = FloatExponent * FloatMantissa
 
+FloatPower = Float
+
 FloatUnequal = Int
 
 Magnitude = String
@@ -78,9 +80,11 @@ FloatParts => DecimalUnit
 
 Int => DecimalZeros
 
+Float => FloatExponent
+
 Float => FloatNormalized
 
-FloatExponent * Float => FloatNormalized
+FloatExponent => FloatPower
 
 FloatParts => FloatUnequal
 
@@ -94,6 +98,10 @@ FloatParts => Magnitude
 
 DecimalPower => PowerOfTen
 
+0
+    -> Difference(1)
+    -> FloatExponent
+    -> FloatPower = 0.5
 DecimalDenominator -> DecimalNearest(FloatParts)
     = FloatParts.FloatMantissa
         -> Product(4)
@@ -171,19 +179,12 @@ DecimalPower -> DecimalDigits(DecimalRange)
         -> DecimalDigits
 DecimalPower -> Ge(1) = True()
 DecimalPower -> Le(18) = True()
-DecimalPower -> PowerOfTen
-    = DecimalPower -> Eq(0) -> (
-        * False => PowerOfTen {
-            DecimalPower
-                -> Difference(1)
-                -> DecimalPower
-                -> PowerOfTen
-                -> Product(10)
-        }
-        * True => PowerOfTen { 1 }
-    )
 DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> Ge(DecimalRange.DecimalLow) -> Not -> Or(DecimalRange -> DecimalPower -> Ge(DecimalPower))
     = True()
+DecimalPower(0) -> PowerOfTen = 1
+DecimalPower(1) -> PowerOfTen = 10
+DecimalPower.1 -> Sum(DecimalPower.2) -> DecimalPower -> PowerOfTen
+    = DecimalPower.1 -> PowerOfTen -> Product(DecimalPower.2 -> PowerOfTen)
 DecimalQuarters -> DecimalNumerator(FloatParts)
     = DecimalQuarters
         -> Limbs
@@ -217,33 +218,23 @@ DecimalText -> DecimalPlaced(DecimalUnit)
                     -> To
             )
     }`
-Float -> FloatNormalized = FloatExponent(0) -> FloatNormalized(Float)
+Float -> FloatExponent -> Sum(53) -> FloatExponent -> FloatPower -> Gt(Float) = True()
+Float -> FloatExponent = 971
+Float -> FloatNormalized
+    = Float
+        -> Quotient(Float -> FloatExponent -> FloatPower)
+        -> Int
+        -> FloatMantissa
+        -> FloatParts(Float -> FloatExponent)
 Float -> Magnitude = Float -> FloatNormalized -> Magnitude
-FloatExponent -> FloatNormalized(Float)
-    = Float -> Lt(4503599627370496.0) -> (
-        * False => FloatNormalized {
-            Float -> Lt(9007199254740992.0) -> (
-                * False {
-                    FloatExponent
-                        -> Sum(1)
-                        -> FloatExponent
-                        -> FloatNormalized(Float -> Quotient(2.0))
-                }
-                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
-            )
-        }
-        * True => FloatNormalized {
-            FloatExponent -> Sum(1074) -> Eq(0) -> (
-                * False {
-                    FloatExponent
-                        -> Difference(1)
-                        -> FloatExponent
-                        -> FloatNormalized(Float -> Product(2.0))
-                }
-                * True { Float -> Int -> FloatMantissa -> FloatParts(FloatExponent) }
-            )
-        }
-    )
+FloatExponent -> Ge(0 -> Difference(1074)) = True()
+FloatExponent -> Le(971) = True()
+FloatExponent -> Sum(53) -> FloatExponent -> FloatPower -> Gt(Float) -> Not -> Or(Float -> FloatExponent -> Le(FloatExponent))
+    = True()
+FloatExponent(0) -> FloatPower = 1.0
+FloatExponent(1) -> FloatPower = 2.0
+FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
+    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower) -> FloatPower
 FloatParts -> DecimalDenominator
     = Limbs(1)
         -> LimbsShift(2 -> Difference(FloatParts.FloatExponent) -> Maximum(0) -> LimbsShift)

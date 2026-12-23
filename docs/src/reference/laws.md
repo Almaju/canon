@@ -195,6 +195,20 @@ the quotient, the greatest number that goes into another:
 Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue) = True()
 ```
 
+A power is known by the power of a sum:
+
+```
+FloatExponent(0) -> FloatPower = 1.0
+FloatExponent(1) -> FloatPower = 2.0
+0 -> Difference(1) -> FloatExponent -> FloatPower = 0.5
+FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
+    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower)
+```
+
+The compiler halves the exponent, and knows that such a power only
+rises. The exponent of a `Float` is then the least one that keeps the
+number under a power, found by halving too.
+
 ## Definitions
 
 A law may also give the value outright, by cases if need be:
@@ -228,8 +242,8 @@ their end. A long list needs neither a deep stack nor a copy per piece.
 
 ## What is found and what is written
 
-The prelude has 206 constructors of its own and none has a body. The
-bodies of 97 are found from laws of the kinds above. The other 109 are
+The prelude has 207 constructors of its own and none has a body. The
+bodies of 100 are found from laws of the kinds above. The other 107 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
 `Eq` or a call to the host. Others are as short as any law we know for
 them: the point of a `Float` goes between its first digits and the rest,

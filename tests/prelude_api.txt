@@ -102,7 +102,6 @@ Float => Encoded
 Float => FloatNormalized
 Float => Magnitude
 Float => String
-FloatExponent * Float => FloatNormalized
 FloatExponent = Int
 FloatMantissa = Int
 FloatNormalized = FloatParts
