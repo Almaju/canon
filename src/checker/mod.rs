@@ -5247,6 +5247,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             if recv_ty == "<unknown>" {
                 return;
             }
+            if field.name == recv_ty_for_lookup {
+                errors.push(CanonError::CheckError {
+                    message: format!("the value already is a `{0}`: drop `.{0}`", field.name),
+                    span: *span,
+                });
+                return;
+            }
             // Case 1: product field access. A typedef registers fields via
             // two shapes:
             //   * `T = A * B * ...`  — each named component is a field.
