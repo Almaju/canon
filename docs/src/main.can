@@ -5,7 +5,7 @@ Address * AppBar * Brand * Canvas * CurrentTab * Ghost * Layout * Main * NavCurr
 Excerpt * Language * Markdown <- markdown
 Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
 Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesOnly <- spec
-Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * Testing * ValidatedConstructors * Worlds <- tour
+Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
 
 Bar = Html
 
@@ -98,6 +98,7 @@ Page => Chapter {
         * "newtypes" { Newtypes() }
         * "pipes" { Pipes() }
         * "recursion" { Recursion() }
+        * "stating-laws" { StatingLaws() }
         * "testing" { Testing() }
         * "validated-constructors" { ValidatedConstructors() }
         * "worlds" { Worlds() }
@@ -220,14 +221,14 @@ Page => Pager {
                 Slug("capabilities")
                     -> Prev(Label("Effects Are Values"))
                     -> String
-            }{Slug("testing") -> Next(Label("Tests Are Equations")) -> String}</nav>`)
+            }{Slug("worlds") -> Next(Label("One Arrow, Three Worlds")) -> String}</nav>`)
         }
         * "calls" {
             Html(`<nav class="pager">{
                 Slug("constructors")
                     -> Prev(Label("Conversion Is Construction"))
                     -> String
-            }{Slug("dispatch") -> Next(Label("Branching Is Dispatch")) -> String}</nav>`)
+            }{Slug("testing") -> Next(Label("Tests Are Equations")) -> String}</nav>`)
         }
         * "capabilities" {
             Html(`<nav class="pager">{
@@ -245,8 +246,8 @@ Page => Pager {
         }
         * "dispatch" {
             Html(`<nav class="pager">{
-                Slug("calls")
-                    -> Prev(Label("Calls With More Than One Input"))
+                Slug("stating-laws")
+                    -> Prev(Label("Laws Instead of Bodies"))
                     -> String
             }{Slug("literal-dispatch") -> Next(Label("Dispatch on Literals")) -> String}</nav>`)
         }
@@ -302,12 +303,19 @@ Page => Pager {
                     -> String
             }{Slug("messages") -> Next(Label("Commands Are Messages")) -> String}</nav>`)
         }
+        * "stating-laws" {
+            Html(`<nav class="pager">{
+                Slug("testing")
+                    -> Prev(Label("Tests Are Equations"))
+                    -> String
+            }{Slug("dispatch") -> Next(Label("Branching Is Dispatch")) -> String}</nav>`)
+        }
         * "testing" {
             Html(`<nav class="pager">{
-                Slug("async")
-                    -> Prev(Label("Async Without a Keyword"))
+                Slug("calls")
+                    -> Prev(Label("Calls With More Than One Input"))
                     -> String
-            }{Slug("worlds") -> Next(Label("One Arrow, Three Worlds")) -> String}</nav>`)
+            }{Slug("stating-laws") -> Next(Label("Laws Instead of Bodies")) -> String}</nav>`)
         }
         * "validated-constructors" {
             Html(`<nav class="pager">{Slug("errors") -> Prev(Label("Failure Is a Value")) -> String}{
@@ -318,8 +326,8 @@ Page => Pager {
         }
         * "worlds" {
             Html(`<nav class="pager">{
-                Slug("testing")
-                    -> Prev(Label("Tests Are Equations"))
+                Slug("async")
+                    -> Prev(Label("Async Without a Keyword"))
                     -> String
             }</nav>`)
         }
@@ -437,6 +445,7 @@ Page => Section {
         * "pipes" { Section("tour") }
         * "play" { Section("play") }
         * "recursion" { Section("tour") }
+        * "stating-laws" { Section("tour") }
         * "testing" { Section("tour") }
         * "types" { Section("spec") }
         * "types-only" { Section("spec") }
@@ -488,22 +497,23 @@ Page => Side {
                 {Page -> Entry(Slug("format-strings") * Label("4. Strings With Holes"))}
                 {Page -> Entry(Slug("constructors") * Label("5. Conversion Is Construction"))}
                 {Page -> Entry(Slug("calls") * Label("6. Calls With More Than One Input"))}
-                {Page -> Entry(Slug("dispatch") * Label("7. Branching Is Dispatch"))}
-                {Page -> Entry(Slug("literal-dispatch") * Label("8. Dispatch on Literals"))}
-                {Page -> Entry(Slug("recursion") * Label("9. Loops Without Loops"))}
-                {Page -> Entry(Slug("messages") * Label("10. Commands Are Messages"))}
-                {Page -> Entry(Slug("errors") * Label("11. Failure Is a Value"))}
+                {Page -> Entry(Slug("testing") * Label("7. Tests Are Equations"))}
+                {Page -> Entry(Slug("stating-laws") * Label("8. Laws Instead of Bodies"))}
+                {Page -> Entry(Slug("dispatch") * Label("9. Branching Is Dispatch"))}
+                {Page -> Entry(Slug("literal-dispatch") * Label("10. Dispatch on Literals"))}
+                {Page -> Entry(Slug("recursion") * Label("11. Loops Without Loops"))}
+                {Page -> Entry(Slug("messages") * Label("12. Commands Are Messages"))}
+                {Page -> Entry(Slug("errors") * Label("13. Failure Is a Value"))}
                 {
                     Page
                         -> Entry(
                             Slug("validated-constructors")
-                            * Label("12. Constructors That Check")
+                            * Label("14. Constructors That Check")
                         )
                 }
-                {Page -> Entry(Slug("capabilities") * Label("13. Effects Are Values"))}
-                {Page -> Entry(Slug("async") * Label("14. Async Without a Keyword"))}
-                {Page -> Entry(Slug("testing") * Label("15. Tests Are Equations"))}
-                {Page -> Entry(Slug("worlds") * Label("16. One Arrow, Three Worlds"))}
+                {Page -> Entry(Slug("capabilities") * Label("15. Effects Are Values"))}
+                {Page -> Entry(Slug("async") * Label("16. Async Without a Keyword"))}
+                {Page -> Entry(Slug("worlds") * Label("17. One Arrow, Three Worlds"))}
             </div>
         }
         * String {

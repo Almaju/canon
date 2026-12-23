@@ -4,12 +4,12 @@ Canon has no loop keyword. Iteration is either an operation on a
 collection — `List(…)`, `Filter` and `Folded` take a lambda, which is
 the same arrow written inline with its full signature (the whole list
 vocabulary is on the [Builtins](../reference/builtins.md) page) — or
-plain **recursion**, with dispatch supplying the base case.
+plain **recursion**.
 
-`Chain` is a union that contains itself, so `Len` calls itself on the
-rest of the chain until dispatch reaches the `Stop` arm. Base case,
-recursive case, and branch are one construct; there is no counter and
-no exit condition to get wrong. Recursive types are boxed for you, and a
+`Chain` is a union that contains itself, and `Len` is defined by one
+equation per case: a `Link` is one longer than the rest of its chain, and
+`Stop` has no length. Forget a case and the file is refused; there is no
+counter and no exit condition to get wrong. Recursive types are boxed for you, and a
 recursion whose last step is the call itself runs in constant stack:
 counting down from ten million costs no more stack than from ten.
 A constructor that calls itself outside every dispatch arm has no base
@@ -17,7 +17,9 @@ case, so it is a checker error — the usual slip is a pipe meant as a
 relabel (`… -> Glued -> Escaped` inside `String => Escaped`, with
 `Glued = String`), which selects the same constructor again.
 
-The standard library's `Map` and `Set` are built exactly this way.
+The standard library's `Map` and `Set` are recursive unions too, and
+their [laws](../reference/laws.md#a-view-of-a-type) say what each
+operation does to the list of entries: the compiler finds the recursion.
 
 ```canon,run
 Chain = Link + Stop
@@ -28,12 +30,7 @@ Link = Next
 
 Next = Chain
 
-Chain => Len {
-    Chain -> (
-        * Link { Link.Next -> Len -> Sum(1) }
-        * Stop { 0 }
-    )
-}
+Chain => Len
 
 Stdout => Run {
     List(1 * 2 * 3)
@@ -49,11 +46,15 @@ Stdout => Run {
         -> Print(Stdout)
     Ok()
 }
+
+Link -> Len = Link.Next -> Len -> Sum(1)
+Stop() -> Len = 0
 ```
 
-Counting from one to *n* is the same shape: the counter is a newtype,
-the arrow calls itself with the next value, and the comparison's
-`True` arm ends it.
+A recursion that performs effects is written as a body. Counting from
+one to five, the counter is a newtype, the arrow calls itself with the
+next value, and dispatch supplies the base case: the comparison's `True`
+arm ends it.
 
 ```canon,run
 Count = Int

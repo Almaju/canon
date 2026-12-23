@@ -61,11 +61,10 @@ even when a NaN is present.
 
 ## The laws
 
-`sort.can` gives [laws](./laws.md) and no body:
+`sort.can` gives `<T: Ord>(List<T>) => Sort<T>` two [laws](./laws.md) and
+no body:
 
-```
-<T: Ord>(List<T>) => Sort<T>
-
+```canon
 List -> Sort -> Ascending = True()
 List -> Sort -> Ties(T) = List -> Ties(T)
 ```

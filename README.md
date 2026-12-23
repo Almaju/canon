@@ -46,6 +46,39 @@ Request => Response {
 
 Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a dependency (a `name@version` entry of `src/`) gets one line, `Foo <- folder`, which `canon check --fix` writes.
 
+### Say what, not how
+
+A constructor may leave its body out and state its **laws**, equations in
+which a type name stands for any value of that type. The compiler finds a
+body that obeys them, or refuses the file:
+
+```canon
+Major = Int
+
+Minor = Int
+
+Patch = Int
+
+Version = Major * Minor * Patch
+
+Version => String
+
+String => Option<Version>
+
+Version -> String -> Version = Version -> Some
+Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`
+```
+
+One law says how a `Version` is written, the other that reading it back
+gives the same version. Nobody wrote the parser, and `Version("01.2.3")` is
+`None()`. No constructor of the standard library has a body: about half are
+found from laws like these, such as sorting, balanced maps and the JSON
+reader, and the others are definitions written as equations. The
+[Laws page](docs/src/reference/laws.md) lists what the compiler can find,
+what it proves and what it trusts.
+
+An equation without a type name is a test, and `canon test` runs it.
+
 ---
 
 ## On Authorship and AI
@@ -120,7 +153,7 @@ canon run --addr 127.0.0.1:8080 # serve an HTTP-entry program (default: 127.0.0.
 canon build hello.can            # compile to a WASM component (.wasm)
 canon check hello.can            # check canonical form, sort order, and types
 canon check --fix hello.can      # same, fixing what's mechanical in place first
-canon test hello_test.can        # run tests (`X = TestResult` newtypes)
+canon test hello_test.can        # run its tests (`Shout("hi") = "hi!"`)
 canon inspect ast hello.can      # print the parsed AST
 canon inspect tokens hello.can   # print lexer tokens
 canon bindgen file.wit          # generate Canon bindings from WIT
@@ -135,6 +168,7 @@ A first program:
 cat > hello.can <<'EOF'
 Stdout => Run {
     "hello" -> Print(Stdout)
+    Ok()
 }
 EOF
 canon run hello.can
@@ -146,8 +180,8 @@ canon run hello.can
 
 | Path | Description |
 |------|-------------|
-| [`src/`](src/) | The `canon` compiler (lexer, parser, checker, codegen) |
-| [`packages/canon/`](packages/canon/) | Standard library — the prelude (Canon wrappers over generated WASI bindings) |
+| [`src/`](src/) | The `canon` compiler (lexer, parser, checker, law solver, codegen) |
+| [`packages/canon/`](packages/canon/) | Standard library — the prelude, stated by laws over generated WASI bindings |
 | [`docs/`](docs/) | Documentation site (a Canon web app; see `docs/src/`) |
 | [`examples/`](examples/) | Example `.can` programs |
 | [`tests/`](tests/) | Integration tests |

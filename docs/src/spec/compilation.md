@@ -2,7 +2,8 @@
 
 This chapter describes what the compiler does with a checked program and
 what the resulting artifact is. The pipeline is **source -> lexer ->
-parser -> checker -> codegen**. Codegen emits a WebAssembly core module
+parser -> laws -> checker -> codegen**: the solver writes the bodies that
+[laws](./functions.md#laws) define before the checker reads them. Codegen emits a WebAssembly core module
 and wraps it into a **Component Model component** in-process:
 `wasm-encoder` and `wit-component` produce the final `.wasm`, no
 external toolchain is invoked, and `canon run` executes the result on an
@@ -184,7 +185,7 @@ has no privileged mechanism:
 - **generated bindings** (under the stdlib's `bindgen/`): raw,
   machine-produced from vendored WASI WIT, regenerated and never
   hand-edited;
-- **curated wrappers** (`canon/...`): hand-written Canon presenting
+- **curated wrappers** (`canon/...`): Canon stated by laws, presenting
   one primary type per file with capability discipline.
 
 Idiomatic code imports only `canon/...`. A direct import of a raw

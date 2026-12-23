@@ -70,6 +70,44 @@ declares its own validating constructor, invalid values of it cannot
 exist: callers are forced through the validation by the type system,
 which is Canon's entire encapsulation story.
 
+## Say What, Not How
+
+An algorithm is a choice too. Ask ten programmers to sort a list and you
+get ten loops, each one to be read, trusted and maintained. What they
+agree on is what a sorted list *is*. So a Canon constructor may leave its
+body out and state its **laws**:
+
+```canon
+Percent = Int
+
+Int => Option<Percent>
+
+Percent -> Ge(0) = True()
+Percent -> Le(100) = True()
+```
+
+A type name in an equation stands for any value of that type. The
+compiler finds a body that obeys the equations, or refuses the file. The
+reviewer reads two lines that say what a percentage is, and there is no
+test of the bounds to get wrong.
+
+- **A law is Canon.** It uses the types, the pipes and the equations the
+  rest of the language does. There is no proof language beside it.
+- **A test is the same equation about one value.** The laws say what
+  holds for all, and a few examples check that the laws mean what you
+  think.
+- **The standard library is the proof of use.** None of its constructors
+  has a body: `Sort` says that the result ascends and that ties keep
+  their order, `Map` says what each operation does to its list of
+  entries, and neither mentions a midpoint or a rotation.
+
+This has limits, and they are part of the design. About half of the
+standard library's laws leave the compiler something to find. The others
+are definitions, which say the answer outright because no shorter law is
+known. A law the compiler cannot solve is an error, never a guess. And a
+body found is only as right as its law: [Laws](./reference/laws.md) says
+what is proved, what is tested and what is trusted.
+
 ## Branching Is Dispatch
 
 Canon has exactly one way to make a decision: pipe a union value into
@@ -168,6 +206,7 @@ A few choices look wrong until the principle behind them is visible:
 | `let`, local variables | the `->` pipe and newtypes |
 | parameter names | input products of distinct types |
 | function names | constructors and messages |
+| algorithms, where a law settles the answer | laws |
 | comments | types and names the compiler checks |
 | `import` / `use` | references resolved by file naming |
 | package manifest, lockfile | directory structure (`src/`, `wit/`, `<name>@<version>`) |

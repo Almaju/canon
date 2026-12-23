@@ -1,17 +1,42 @@
 # Constructors That Check
 
-A type can replace its default constructor with one that validates. Now
-`Url("…")` returns a `Result`, every caller is forced to handle the
-failure, and only code in the type's own file can touch the raw string.
+A type can replace its default constructor with one that validates. Two
+laws say which numbers are a `Percent`, and the compiler writes the
+test: `Percent(150)` is `None()`, and every caller is forced to handle
+it.
 
-An invalid `Url` cannot exist anywhere in the program — not because a
+An invalid `Percent` cannot exist anywhere in the program — not because a
 rule says so, but because there is no way to make one. This is Canon's
 entire encapsulation mechanism: no `private`, no getters, no
 constructor conventions to remember. "Parse, don't validate" is not a
 slogan here; it is what constructors are.
 
-Name errors after **what failed** — `InvalidUrl`, `MalformedJson` — not
-after who raised them.
+```canon,run
+Percent = Int
+
+Int => Option<Percent>
+
+Stdout => Run {
+    Percent(42) -> (
+        * None => Unit { "rejected" -> Print(Stdout) }
+        * Some<Percent> => Unit { Percent -> Print(Stdout) }
+    )
+    Percent(150) -> (
+        * None => Unit { "rejected" -> Print(Stdout) }
+        * Some<Percent> => Unit { Percent -> Print(Stdout) }
+    )
+    Ok()
+}
+
+Percent -> Ge(0) = True()
+Percent -> Le(100) = True()
+```
+
+A text is stated the same way, by the shapes it may take
+([Laws](../reference/laws.md#the-shape-of-a-text)). When the refusal
+should say why in your own words, return a `Result` and write the check.
+Name the error after **what failed** — `InvalidUrl`, `MalformedJson` —
+not after who raised it.
 
 ```canon,run
 InvalidUrl = String

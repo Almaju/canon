@@ -5,8 +5,10 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Its constructors have no bodies: they are stated by [laws](./laws.md),
-[stable sorting](./sorting.md) among them.
+Its constructors have no bodies. Each file states [laws](./laws.md), and
+the compiler finds the bodies of about half of them, [stable
+sorting](./sorting.md) and the balancing of `Map` among them. The others
+are definitions written as equations.
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 
@@ -168,8 +170,10 @@ file nor a folder (a symbolic link, a device) is left out.
 
 ## Map and Set
 
-Sorted, immutable collections in **pure Canon** — recursive unions
-walked by dispatch and recursion, generic over their keys and values
+Sorted, immutable collections in **pure Canon** — recursive unions,
+each operation stated by what it does to the list of entries
+([a view of a type](./laws.md#a-view-of-a-type)), generic over their keys
+and values
 (`Map<K, V>`, `Set<T>`; inserting takes an `Ord` key). A `Map` is a
 balanced tree, so finding, inserting or removing a key walks one path
 from the root, not every key; its queries take an `Ord` key too. Every query is a constructor named after what it
@@ -210,11 +214,10 @@ code for [recursive types](../spec/types.md#recursive-types).
 
 ## Conversions: `Int`, `Byte`, `Case`
 
-The infallible directions are pure Canon — `String(42)` is `"42"` by
-digit recursion in `string.can`, `String(2.5)` is the shortest decimal
-that reads back as the same `Float` (`float/`: Burger–Dybvig over a
-bignum of 30-bit limbs; never exponent notation, `NaN`, `Inf`, `-Inf`
-spelled so), and `String(True())` renders the same way (`Print` goes
+The infallible directions are pure Canon — `String(42)` is `"42"`, the
+text that `Int` reads back as `42`, `String(2.5)` is the shortest decimal
+that reads back as the same `Float` (`float/`, over integers of 30-bit
+limbs; never exponent notation, `NaN`, `Inf`, `-Inf` spelled so), and `String(True())` renders the same way (`Print` goes
 through the same constructors); the fallible direction is a validated
 constructor in pure Canon:
 
