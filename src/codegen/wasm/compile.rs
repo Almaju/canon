@@ -1711,6 +1711,11 @@ impl<'m> WasmGen<'m> {
         // `build_variant_info`), so its construction injects too.
         let bare = match receiver {
             Expr::Ident(_) | Expr::FieldAccess { .. } => true,
+            // `marks -> Words? -> Reply`: what `?` lets on is the payload.
+            Expr::Try { .. } => {
+                let let_on = self.infer_ctor_arg_type_name(receiver);
+                let_on.as_deref() == syntactic_type_name(receiver)
+            }
             Expr::Constructor { name, .. }
             | Expr::MethodCall {
                 method: name,

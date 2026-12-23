@@ -2363,12 +2363,52 @@ fn check_type_def(
     check_type_expr(&td.body, symbols, &generic_scope, errors);
 }
 
+// A law speaks of one variant by its name: `Bulk -> Acknowledged = …` is
+// said of `Bulk -> Reply`, the union that `Acknowledged` is given.
+fn of_the_union(func: &FunctionDef, symbols: &SymbolTable) -> Option<FunctionDef> {
+    func.sides()?;
+    let mut func = func.clone();
+    let [Expr::MethodCall {
+        receiver, method, ..
+    }, _] = &mut func.body.exprs[..]
+    else {
+        return None;
+    };
+    let tag = match &**receiver {
+        Expr::Ident(id) => id,
+        Expr::Constructor { name, args, .. } if args.is_empty() => name,
+        _ => return None,
+    };
+    let union = symbols.variant_of.get(&tag.name)?;
+    let given = |of: &String| (of.clone(), method.name.clone());
+    if symbols.methods.contains_key(&given(&tag.name))
+        || !symbols.methods.contains_key(&given(union))
+    {
+        return None;
+    }
+    let span = tag.span;
+    **receiver = Expr::MethodCall {
+        receiver: receiver.clone(),
+        method: Ident {
+            name: union.clone(),
+            span,
+        },
+        type_args: vec![],
+        args: vec![],
+        piped: true,
+        span,
+    };
+    Some(func)
+}
+
 fn check_function(
     func: &FunctionDef,
     symbols: &SymbolTable,
     errors: &mut Vec<CanonError>,
     main_found: &mut bool,
 ) {
+    let widened = of_the_union(func, symbols);
+    let func = widened.as_ref().unwrap_or(func);
     let whole_input = |ty: &TypeExpr| matches!(ty, TypeExpr::Named { name, .. } if symbols.functions.contains_key(name));
     let misplaced = func
         .params
@@ -6190,14 +6230,23 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // Variants widen to their parent union (e.g. `Some(x)` typed as
             // `Option`); free-function constructors take their declared
             // return type; everything else is treated as the type name
-            // itself (newtype wrap).
-            if let Some(parent) = symbols.variant_of.get(&name.name) {
+            // itself (newtype wrap). A variant built by a constructor of
+            // its own is what this one returns.
+            let member = |from: &String| {
+                let mut cur = from.clone();
+                for _ in 0..20 {
+                    if let Some(sig) = symbols.methods.get(&(cur.clone(), name.name.clone())) {
+                        return Some(sig.return_ty.clone());
+                    }
+                    cur = symbols.aliases.get(&cur)?.clone();
+                }
+                None
+            };
+            let from = args.first().map(|a| expr_type_name_in_scope(a, symbols));
+            let variant = symbols.variant_of.get(&name.name);
+            if let Some(parent) = variant.filter(|_| from.as_ref().and_then(member).is_none()) {
                 parent.clone()
-            } else if let Some(t) = args
-                .first()
-                .map(|a| expr_type_name_in_scope(a, symbols))
-                .filter(|t| t != &name.name)
-            {
+            } else if let Some(t) = from.filter(|t| t != &name.name) {
                 // A constructor is identity when the argument already has
                 // the target type (`Int(1)` is an `Int`, `Label("x")`
                 // wraps) and a *declared conversion* otherwise
@@ -6214,19 +6263,7 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 // declared on its underlying type. No declaration found
                 // = plain newtype/product wrap, typed as the
                 // constructor's name.
-                let mut cur = t;
-                let mut found = None;
-                for _ in 0..20 {
-                    if let Some(sig) = symbols.methods.get(&(cur.clone(), name.name.clone())) {
-                        found = Some(sig.return_ty.clone());
-                        break;
-                    }
-                    match symbols.aliases.get(&cur) {
-                        Some(next) => cur = next.clone(),
-                        None => break,
-                    }
-                }
-                found.unwrap_or_else(|| {
+                member(&t).unwrap_or_else(|| {
                     symbols
                         .free_funcs
                         .get(&name.name)

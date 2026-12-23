@@ -202,18 +202,12 @@ impl<'m> WasmGen<'m> {
             // form, so no Constructor arm exists for them here.
             // User-defined types
             _ => {
-                // 1. Union variant constructor (e.g. `Branch(...)`, `Leaf`).
-                if let Some(parent) = self.variant_parent.get(name).cloned() {
-                    let tag = self.variant_tag[name];
-                    let total = self.union_total_size(&parent);
-                    return self.build_union_value(&parent, name, tag, total, args, scope, f);
-                }
-
-                // 2. Free function with this name (no receiver). Lets the
+                // 1. Free function with this name (no receiver). Lets the
                 //    user write zero-arg constructors like `Now()` or
                 //    `RandomInt()` that the stdlib declares as
                 //    `Name = () -> Name` via `extern Wasm`.
-                if args.is_empty() {
+                let variant = self.variant_parent.get(name).cloned();
+                if args.is_empty() && variant.is_none() {
                     if let Some(info) = self.func_table.get(&(None, name.to_string())).cloned() {
                         return self.emit_func_table_call(&info, &[], scope, f);
                     }
@@ -230,7 +224,7 @@ impl<'m> WasmGen<'m> {
                     }
                 }
 
-                // 3. Constructor declared as a method on the first arg's
+                // 2. Constructor declared as a method on the first arg's
                 //    type — lets `Url("http://…")` dispatch to
                 //    `Url = (String) -> Result<…>`, and selects the right
                 //    member of a constructor *family* (`Json = (Bool) ->
@@ -284,6 +278,14 @@ impl<'m> WasmGen<'m> {
                             return self.emit_func_table_call(&info, &flat[1..], scope, f);
                         }
                     }
+                }
+
+                // 3. Union variant constructor (e.g. `Branch(...)`, `Leaf`).
+                //    One declared as a constructor of its own was called above.
+                if let Some(parent) = variant {
+                    let tag = self.variant_tag[name];
+                    let total = self.union_total_size(&parent);
+                    return self.build_union_value(&parent, name, tag, total, args, scope, f);
                 }
 
                 // 4. Type-def newtype / product constructor.
