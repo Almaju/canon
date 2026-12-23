@@ -5,14 +5,14 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Its constructors have no bodies. Each file states [laws](./laws.md), and
+Nothing in it has a written body. Each file states [laws](./laws.md), and
 the compiler finds the bodies of about half of them, [stable
 sorting](./sorting.md) and the balancing of `Map` among them. The others
 are definitions written as equations.
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 
-Every type name `canon` declares is in scope without an import. A
+Every name `canon` declares is in scope without an import. A
 declaration of the same name in a file's own folder shadows it there
 ([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the

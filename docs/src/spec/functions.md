@@ -122,7 +122,7 @@ ambiguity. Arguments (including the receiver) bind to components by:
 3. **Anything else is a compile error.** If two same-typed bare values
    could each fill two alias-related slots, the call is ambiguous and
    the caller must wrap one explicitly. For
-   `Ord = (OtherUser * User) => Ord`, `alice -> ord(bob)` is rejected:
+   `ord = OtherUser * User => Order`, `alice -> ord(bob)` is rejected:
    which value is the `OtherUser` decides `Less` versus `Greater`.
    Write `alice -> ord(OtherUser(bob))`.
 
@@ -273,8 +273,8 @@ Beside an entry nothing would run it, so it is an error.
 ## Laws
 
 An equation with a type name in it is a **law**: the name stands for any
-value of that type, and `List.1`, `List.2` for two of them. An anonymous
-arrow without a body is a constructor defined by its file's laws:
+value of that type, and `List.1`, `List.2` for two of them. An arrow
+without a body, named or not, is defined by its file's laws:
 
 ```canon
 Percent = Int

@@ -4,9 +4,9 @@
 
 - Source files are named in **kebab-case**: `note.can`,
   `http-server.can`, `io-error.can`.
-- A file **must declare the type it is named after**: `http-server.can`
-  declares `HttpServer`. The kebab-case name is the mechanical
-  conversion of the PascalCase type name.
+- A file **must declare the type or function it is named after**:
+  `http-server.can` declares `HttpServer`, `ends-with.can` declares
+  `endsWith`. The conversion to kebab-case is mechanical.
 - A **module is a folder**. There is no `mod` declaration; directory
   structure is the module structure, and a package is the root folder
   of its tree of modules. Two modules may declare the same name.

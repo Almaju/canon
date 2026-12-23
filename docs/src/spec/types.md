@@ -185,9 +185,9 @@ Stdout => Run {
   takes its type arguments from the values it is handed — the value
   piped in and the arguments — by matching them against the callee's
   inputs through their aliases: `Box(42)` is a `Box<Int>`,
-  `store -> Inserted("a" * 1)` binds `K` and `V` from `store`'s type,
-  and `map -> length` reaches `<K, V>(Map<K, V>) => Length`, whose
-  result type carries no parameter at all. What the values cannot
+  `store -> insert("a" * 1)` binds `K` and `V` from `store`'s type,
+  and `map -> length` reaches `length<K, V> = Map<K, V> => Int`, whose
+  result carries no parameter at all. What the values cannot
   give is written, and written in full: a root with nothing handed
   (`Store<String, Int>()`) and every signature. Writing arguments the
   values give is an error — one spelling per call.

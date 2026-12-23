@@ -68,7 +68,7 @@ comparisons (`i64.eq`/`i64.lt_s`, `f64.eq`/`f64.lt`). Everything else
 stdlib, one dispatch over the base pair, and `le`/`ge` is the one
 spelling — there is no `lte`/`gte`.
 
-Each is declared over a **repeated input** (`Int^2 => Gt`, reached as
+Each is declared over a **repeated input** (`gt = Int^2 => Bool`, reached as
 `Int.1` / `Int.2`), because operand position is meaning: `a -> gt(b)`
 must be `a > b`, and the receiver is `.1`. That is the spelling
 [Functions § The Binding Rule](./functions.md#the-binding-rule)
@@ -91,8 +91,8 @@ compiler.
   **traps** on `NaN`, `±Inf`, or a magnitude outside `Int`'s range.
   A boundary that cannot rule those out converts through a validating
   stdlib constructor instead of the primitive cast.
-- `String(n)` renders either type; a `Float` renders rounded to at
-  most six fractional digits, trailing zeros dropped (`2.5 -> String` is
+- `String(n)` renders either type; a `Float` renders as the shortest
+  decimal that reads back as the same number (`2.5 -> String` is
   `"2.5"`, `2.0 -> String` is `"2"`), and JSON encoding renders
   `NaN`/`±Inf` as `null` (JSON has no spelling for them).
 - `Int(s)` parses: it is the stdlib's validated constructor,
@@ -105,5 +105,5 @@ An `Int` literal is a decimal digit run; a `Float` literal carries a
 decimal point (`1.5`). There is no hex, octal, binary, exponent, or
 underscore form — a base is presentation, and presentation is the
 formatter's job, not the writer's. Negative values are constructed
-(`Negated`, or parsing a `-`-prefixed string); the grammar has no
+(`0 -> difference(5)`, or parsing a `-`-prefixed string); the grammar has no
 unary minus.

@@ -67,7 +67,7 @@ There are no raw string literals.
 
 A `String` is a byte sequence interpreted as UTF-8. Indexing (`byteAt`) yields
 bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
-constructors, not language built-ins.
+functions, not language built-ins.
 
 Strings carry the same comparison surface as `Int` -- `eq`, `ne`, `lt`,
 `le`, `gt`, `ge` -- one spelling for comparison regardless of type.

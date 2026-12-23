@@ -119,7 +119,7 @@ same PR; never open standalone docs-sync PRs.
 | `window/` | `canon-window`, its own crate so `canon` never links the GUI libraries: a `tao` window holding the OS's web engine (`wry`), every `canon://` request sent to `canon` as a frame (`window/src/frame.rs`, shared with `src/window.rs`). On Linux it needs WebKitGTK (`libwebkit2gtk-4.1-dev` to build); the release ships it for macOS, Windows and x86_64 Linux |
 | `src/lib.rs` | Public crate modules |
 | `build.rs` | Walks `packages/` → bundled-package registry baked into the binary. A dir with `src/` is a package named by its path (`packages/canon/` → `canon`, `packages/canon/sandbox/` → `canon/sandbox`). |
-| `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. `src/` states every constructor by laws, none has a body (`tests/prelude_equations.rs` pins it); WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
+| `packages/canon/` | The standard library — the **prelude**, the one package resolved by name without vendoring. `src/` states every constructor and function by laws, none has a body (`tests/prelude_equations.rs` pins it); WIT-derived bindings under `bindgen/` (committed), vendored upstream WIT under `wit/` (the import declaration — no manifest). |
 | `packages/canon/sandbox/` | The one other bundled package: the `canon:sandbox` WIT that `canon run` serves (`src/runtime/sandbox.rs`), vendored by `canon add canon/sandbox`. Every optional package (API clients, databases, formats, `ui`, `router`, …) lives in [canon-packages](https://github.com/Almaju/canon-packages), one folder each tagged `<name>@vX.Y.Z`, added with `canon add https://github.com/Almaju/canon-packages//<name>@v…`; `src/canon_packages.txt` (`just package-index`) lists each one's version and root names, so `canon add canon/<name>` answers with that command and the checker names the package that declares an unknown name. The prelude holds the language's types and one wrapper per WASI interface, nothing else. In-repo consumers (the docs app, examples) pin them (`src/<name>@<version>`, fetched from GitHub); `tests/runtime/` holds a directory copy; compiler tests that need a package use `tests/fixtures/packages/` (`router` for `canon doc`, `sqlite` for component linking) or an example's dependencies (`common::vendor_from`). |
 | `packages/canon/bindgen/` | Generated WASI bindings (`wasi/<pkg>@<ver>/<iface>/main.can`, one module per interface, and `<iface>/<type>/main.can` for each record, enum, variant or flags type with its parts), from `just regen-bindings`. Derived — never hand-edit. An interface's `main.can` under `src/` shadows its `bindgen/` twin and the type folders beside it. |
 | `packages/canon/wit/wasi/` | Vendored upstream WIT — source for the bindings. Bumped when WASI advances. |
@@ -233,8 +233,8 @@ puts a file's equations last, one per line, sorted. `canon test` numbers them
 pages of the types they name.
 
 **Laws** are the equations with a type name in them (`List -> reverse ->
-Reverse = List`): they define the constructors the file declares without a
-body. State a pure constructor by laws first, and write a body when no law
+reverse = List`): they define the constructors and functions the file declares
+without a body. State a pure one by laws first, and write a body when no law
 says it better. A value equation beside an entry is refused, because
 nothing would run it: an example goes in a `*_test.can`.
 

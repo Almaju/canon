@@ -16,13 +16,13 @@ Stdout => Run {
 }
 ```
 
-`Int("21")` is a `Result`, `?` leaves `Run` with its error, and the rest pipes the value through prelude constructors.
+`Int("21")` is a `Result`, `?` leaves `Run` with its error, and the rest pipes the value through the prelude.
 
 What lives here and what is a package: the prelude holds the language's own types and one wrapper per [WASI](https://github.com/WebAssembly/WASI) interface, nothing else. Everything a program can live without is a package of this index, added with `canon add`.
 
 ## Building the prelude
 
-No constructor of the prelude has a body: they are stated by
+Nothing in the prelude has a body: it is stated by
 [laws](../../docs/src/reference/laws.md), and the build finds the bodies.
 Run `cargo run -- doc packages/canon` from the repository root to read
 the laws. The [stable sort guide](../../docs/src/reference/sorting.md) covers
