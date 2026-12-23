@@ -1,0 +1,17 @@
+Stdout => Run {
+    Big(7)
+        -> BigPower(BigPower(20))
+        -> BigFactor(Big(3) -> BigPower(BigPower(25)) -> BigDivisor)
+        -> BigFloor(Big(1) -> BigPower(BigPower(37)) -> BigDivisor)
+        -> String
+        -> Print(Stdout)
+    Big(20)
+        -> BigFloor(Big(7) -> BigDivisor)
+        -> String
+        -> Print(Stdout)
+    Big(3)
+        -> BigFloor(Big(7) -> BigDivisor)
+        -> String
+        -> Print(Stdout)
+    Ok()
+}

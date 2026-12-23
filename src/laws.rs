@@ -173,6 +173,8 @@ struct Laws {
     // The words of the file, and those that a type found would take.
     named: BTreeSet<String>,
     taken: RefCell<BTreeSet<String>>,
+    // What a search for a value needs of the lists of digits.
+    asked: RefCell<Vec<String>>,
 }
 
 // The type that a block declares.
@@ -590,6 +592,7 @@ fn bodies(
         bounds: BTreeMap::new(),
         named: named.clone(),
         taken: RefCell::default(),
+        asked: RefCell::default(),
     };
     let mut equations = Vec::new();
     let mut out: Vec<_> = (module.imports.iter())
@@ -764,6 +767,12 @@ impl Laws {
         let mut out = Vec::new();
         let mut used = vec![false; self.laws.len()];
         let mut done = vec![false; self.ops.len()];
+        for (i, op) in self.ops.iter().enumerate() {
+            if let Some(found) = self.extreme(op, &mut used)? {
+                out.push(found);
+                done[i] = true;
+            }
+        }
         for op in &self.ops {
             if let Some(found) = self.valued(op, &mut used, &mut done)? {
                 out.push(found);
@@ -789,14 +798,6 @@ impl Laws {
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
                 if let Some(found) = self.written(op, &mut used)? {
-                    out.push(found);
-                    done[i] = true;
-                }
-            }
-        }
-        for (i, op) in self.ops.iter().enumerate() {
-            if !done[i] {
-                if let Some(found) = self.extreme(op, &mut used)? {
                     out.push(found);
                     done[i] = true;
                 }
@@ -966,12 +967,18 @@ impl Laws {
             return Ok(None);
         }
         let of = |t: Term| Call(op.name.clone(), vec![t]);
-        let find = |wanted: &Term| self.laws.iter().position(|(l, _)| l == wanted);
+        // The list may say that it is one of the carrier.
+        let find = |list: Term| {
+            let told = of(Call(carrier.clone(), vec![list.clone()]));
+            let plain = of(list);
+            let mut laws = self.laws.iter();
+            laws.position(|(l, _)| *l == plain || *l == told)
+        };
         let (digit, rest) = (Name("Int".into()), Name(carrier.clone()));
         let one = Call("List".into(), vec![digit.clone()]);
-        let nil = find(&of(Call("List".into(), vec![])));
-        let front = find(&of(Call("Joined".into(), vec![one.clone(), rest.clone()])));
-        let back = find(&of(Call("Joined".into(), vec![rest.clone(), one])));
+        let nil = find(Call("List".into(), vec![]));
+        let front = find(Call("Joined".into(), vec![one.clone(), rest.clone()]));
+        let back = find(Call("Joined".into(), vec![rest.clone(), one]));
         let (Some(nil), Some(step)) = (nil, front.or(back)) else {
             return Ok(None);
         };
@@ -1023,6 +1030,7 @@ impl Laws {
             view += &format!("\n    {name} = {}..{}", end(low), end(high));
         }
         let mut spec = vec![view + "\n}"];
+        spec.extend(self.asked.take());
         for (at, other) in self.ops.iter().enumerate() {
             if std::ptr::eq(other, op) {
                 done[at] = true;
@@ -2607,27 +2615,39 @@ String => {name}Start {{ {begin} }}
             let rises = Term::new(&of).ok().and_then(|t| self.rise(&t, name));
             args.iter().all(still) && rises.is_some_and(|r| r.0 >= 0)
         });
+        let rest = emit(&self.raw[rest].1);
+        let inputs = op.inputs.join(" * ");
+        let past = self.compared(&test).map(|law| {
+            self.asked.borrow_mut().extend([
+                format!("{name}Past = Bool"),
+                format!("{inputs} * {name} => {name}Past {{\n    F = {law}\n    {name} = {low}..{high}\n}}"),
+            ]);
+        });
         let holds = |at: &str| {
+            if past.is_some() {
+                return format!("{at} -> {name} -> {name}Past({inputs}) -> Not");
+            }
             let mut e = test.clone();
             put(&mut e, name, at);
             emit(&e)
         };
-        let rest = emit(&self.raw[rest].1);
-        let inputs = op.inputs.join(" * ");
         let end = format!("{name}{}", if greatest { "High" } else { "Low" });
         let types = ["At", "Found", "High", "Low"].map(|t| format!("{name}{t} = {name}\n\n"));
-        let types = types.concat();
+        let mut types = types.concat();
+        if past.is_some() {
+            types += &format!("{name}Past = Bool\n\n");
+        }
         let again = |low: &str, high: &str| {
             format!("{low} -> {name}Low -> {name}Found({inputs} * {high} -> {name}High)")
         };
-        let past = format!("{name}Low -> Gt({name}High)");
+        let over = format!("{name}Low -> Gt({name}High)");
         if !halves {
             let (l, h) = match greatest {
                 true => (format!("{name}Low"), format!("{name}High -> Difference(1)")),
                 false => (format!("{name}Low -> Sum(1)"), format!("{name}High")),
             };
             return Ok(Some(format!(
-                "{types}{head} {{ {} }}\n\n{inputs} * {name}High * {name}Low => {name}Found {{ {past} -> (\n* False {{ {} -> (\n* False {{ {} }}\n* True {{ {end} }}\n) }}\n* True {{ {rest} }}\n) }}",
+                "{types}{head} {{ {} }}\n\n{inputs} * {name}High * {name}Low => {name}Found {{ {over} -> (\n* False {{ {} -> (\n* False {{ {} }}\n* True {{ {end} }}\n) }}\n* True {{ {rest} }}\n) }}",
                 again(&low, &high),
                 holds(&end),
                 again(&l, &h)
@@ -2651,7 +2671,7 @@ String => {name}Start {{ {begin} }}
 {head} {{ {} }}
 
 {inputs} * {name}High * {name}Low => {name}Found {{ {name}Low -> Lt({name}High) -> (
-* False {{ {past} -> (
+* False {{ {over} -> (
 * False {{ {} -> (
 * False {{ {rest} }}
 * True {{ {name}Low }}
@@ -2671,6 +2691,26 @@ String => {name}Start {{ {begin} }}
         )))
     }
 
+    // When a law compares what lists are worth, the values may not fit an
+    // Int: the operations on lists have to tell. Says that it does not hold.
+    fn compared(&self, test: &Expr) -> Option<String> {
+        let Call(way, sides) = Term::new(test).ok()? else {
+            return None;
+        };
+        let [x, y] = &sides[..] else { return None };
+        let sums = |v: &Operation| {
+            let list = matches!(&v.inputs[..], [i] if self.root(i) == "List<Int>");
+            let sides = (self.sum(x, v)?, self.sum(y, v)?);
+            (list && (x.mentions(&v.name) || y.mentions(&v.name))).then_some(sides)
+        };
+        let (x, y) = self.ops.iter().find_map(sums)?;
+        match &way[..] {
+            "Le" => Some(format!("{y} < {x}")),
+            "Ge" => Some(format!("{x} < {y}")),
+            _ => None,
+        }
+    }
+
     // How much more it is worth, at least and at most, when `name` is one
     // more. A constructor is worth what its one law says.
     fn rise(&self, t: &Term, name: &str) -> Option<(i64, i64)> {
@@ -2684,16 +2724,23 @@ String => {name}Start {{ {begin} }}
         match (&op[..], &args[1..]) {
             ("Sum", [y]) => {
                 let (c, d) = self.rise(y, name)?;
-                Some((a + c, b + d))
+                Some((a.saturating_add(c), b.saturating_add(d)))
             }
             ("Difference", [y]) => {
                 let (c, d) = self.rise(y, name)?;
-                Some((a - d, b - c))
+                Some((a.saturating_sub(d), b.saturating_sub(c)))
             }
             ("Product", [Number(k)]) if (0..1 << 20).contains(k) => {
                 Some((a.checked_mul(*k)?, b.checked_mul(*k)?))
             }
-            ("Quotient", [Number(k)]) if *k > 0 && a >= 0 => Some((0, (b + k - 1) / k)),
+            // No list is worth less than 0.
+            ("Product", [Call(value, of)]) if a >= 0 && !args[1].mentions(name) => {
+                let list = |ty: &str| self.root(ty) == "List<Int>";
+                let worth = |v: &Operation| v.name == *value && v.inputs.iter().all(|i| list(i));
+                let whole = matches!(&of[..], [Name(n)] if list(n));
+                (whole && self.ops.iter().any(worth)).then_some((0, i64::MAX))
+            }
+            ("Quotient", [Number(k)]) if *k > 0 && a >= 0 => Some((0, b.saturating_add(k - 1) / k)),
             _ => {
                 let of = |l: &Term| match l {
                     Call(n, all) if n == op && all.len() == args.len() => {

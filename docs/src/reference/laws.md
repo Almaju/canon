@@ -168,8 +168,8 @@ Days -> Year = 0
 The compiler tries the values in order. Here it sees from the law of
 `YearStart` that a later year never starts earlier, and halves the range
 instead. Without the fourth law several years would obey and the file is
-refused. `Month`, the place where `Split` cuts and the shortest decimal
-of a `Float` are found this way.
+refused. `Month`, the place where `Split` cuts, the quotient of two large
+integers and the shortest decimal of a `Float` are found this way.
 
 ## A view of a type
 
@@ -188,7 +188,12 @@ runs it on real ones. A body ships when both agree.
 
 Large integers have a view too. `limbs.can` says what a list of digits
 in base 2^30 is worth, and that the worth of a sum is the sum of the
-worths. In these laws an `Int` has no bound. Carries follow.
+worths. In these laws an `Int` has no bound. Carries follow, and so does
+the quotient, the greatest number that goes into another:
+
+```
+Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue) = True()
+```
 
 ## Definitions
 
@@ -205,10 +210,10 @@ refused. This is a definition: the compiler has nothing to find.
 ## What is found and what is written
 
 The prelude has 206 constructors of its own and none has a body. The
-bodies of 95 are found from laws of the kinds above. The other 111 are
+bodies of 97 are found from laws of the kinds above. The other 109 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
-`Eq` or a call to the host. Others still spell out an algorithm: long
-division for the digits of a `Float`, gathering the pieces of a split.
+`Eq` or a call to the host. Others still spell out an algorithm: placing
+the point of a `Float`, gathering the pieces of a split.
 
 `canon doc packages/canon` shows the laws beside the bodies found.
 

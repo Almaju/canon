@@ -354,15 +354,14 @@ impl<'a> Solver<'a> {
         out
     }
 
-    // The least powers divisible by the base of the number, and by one.
+    // One, and the most that one digit can take at once.
     fn steps(&self, base: i128) -> Vec<i128> {
-        let mut out = vec![1];
-        let whole = (1..64).find(|n| {
+        let fits = |n: &i128| {
             let power = base.checked_pow(*n as u32);
-            power.is_some_and(|p| p % self.number.base == 0)
-        });
-        out.extend(whole.filter(|n| *n > 1));
-        out
+            power.is_some_and(|p| p <= self.number.base)
+        };
+        let most = (2..64).take_while(fits).last();
+        [1].into_iter().chain(most).collect()
     }
 
     // Lists whose value is p. The caller of the unknown promises that
@@ -1307,9 +1306,9 @@ impl Emitter<'_> {
                 let tagged = match e {
                     Call(o, _) => self.plans[*o].0.name == self.op.name,
                     Param(i) => self.op.params[*i].ty == self.op.name,
-                    _ => false,
+                    _ => self.op.negative,
                 };
-                if tagged || self.op.negative {
+                if tagged {
                     text
                 } else {
                     format!("{text} -> {}", self.op.name)
@@ -1437,7 +1436,7 @@ pub(super) fn derive(
         pending.push((*head, name, op));
     }
     // Search order: an operation on one value may serve the others.
-    pending.sort_by_key(|(_, _, op)| (op.law.len(), op.params.len()));
+    pending.sort_by_key(|(_, _, op)| (op.law.len(), op.params.len(), powers(&op.law).len()));
     let mut plans = Plans::new();
     let mut heads = vec![];
     while !pending.is_empty() {

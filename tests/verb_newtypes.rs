@@ -41,6 +41,13 @@ const PINNED: &[&str] = &[
     "canonc/src/tailed.can: Body => Tailed",
     "canonc/src/tailed.can: Expr => Ending",
     "canonc/src/tailed.can: Step => Final",
+    // canonc hands each input the argument that fits it: the bindings come
+    // back in the order in which the inputs take them.
+    "canonc/src/compiled.can: Bindings * Catalog * Items * Named * Types => Fitting",
+    // A Float's digits: a division gives the next digit of its quotient and
+    // what is left to divide.
+    "packages/canon/src/float/magnitude.can: DecimalDivided * LimbsDivisor * LimbsFloor => DecimalTaken",
+    "packages/canon/src/float/magnitude.can: DecimalDivided * LimbsDivisor => DecimalStep",
     // canonc's generics: an instance is a new tree with formals replaced
     // (types, expressions, arms, a dispatch's patterns specialized), and
     // inference folds the arguments found so far into the next guess.

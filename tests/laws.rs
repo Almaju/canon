@@ -294,6 +294,29 @@ fn a_law_speaks_of_an_imported_type() {
     );
 }
 
+// Lists of digits known by the number they write. Nothing says how to
+// multiply or to divide them: 7e20 * 3e25 / 1e37 is 2100000000.
+#[test]
+fn numbers_of_any_size_follow_from_what_they_are_worth() {
+    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_big/src");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(src.join("big.can"), include_str!("laws/big/big.can")).unwrap();
+    std::fs::write(src.join("main.can"), include_str!("laws/big/main.can")).unwrap();
+    for reference in [false, true] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+        run.arg("run").arg(src.parent().unwrap());
+        if reference {
+            run.env("CANON_REFERENCE", "1");
+        }
+        let out = run.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            (&*String::from_utf8_lossy(&out.stdout), &*err),
+            ("2100000000\n2\n0\n", "")
+        );
+    }
+}
+
 // The reader found for `Alpha` would be called `AlphaRead`, which its file
 // declares, and its other one `AlphaWhole`, which another file does.
 #[test]

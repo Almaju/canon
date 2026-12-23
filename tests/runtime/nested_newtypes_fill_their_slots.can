@@ -1,0 +1,55 @@
+Bottom = Divisor
+
+Divisor = Whole
+
+Floor = Int
+
+Pushed = Int
+
+Top = Whole
+
+Whole = List<Int>
+
+Unit => Bottom {
+    List(1)
+        -> Whole
+        -> Divisor
+        -> Bottom
+}
+
+Divisor * Whole => Floor {
+    Whole
+        -> Length
+        -> Product(10)
+        -> Sum(Divisor -> Length)
+        -> Floor
+}
+
+Unit => Top {
+    List(1 * 2 * 3)
+        -> Whole
+        -> Top
+}
+
+Pushed * Whole => Whole {
+    Whole
+        -> Append(Pushed)
+        -> Whole
+}
+
+Stdout => Run {
+    Top()
+        -> Floor(Bottom())
+        -> String
+        -> Print(Stdout)
+    Bottom()
+        -> Floor(Top())
+        -> String
+        -> Print(Stdout)
+    Bottom()
+        -> Pushed(Pushed(30))
+        -> Length
+        -> String
+        -> Print(Stdout)
+    Ok()
+}
