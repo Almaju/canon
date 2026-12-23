@@ -621,6 +621,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         // Contradictory.
         ("no value", int("Small -> Ge(9) = True()\nSmall -> Le(1) = True()"), "contradict each other"),
         ("empty list", list(&format!("List() -> Twice = List(1)\n{joined}")), "contradicts the law of a concatenation"),
+        ("empty text", "Told = String\n\n(List<String>) => Told\n\nList() -> Told = \"x\"\nList(String) -> Told = String\nList.1 -> Joined(List.2) -> Told = List.1 -> Told -> Joined(List.2 -> Told)\n".into(), "contradicts the law of a concatenation"),
         ("two images", list(&format!("{joined}\nList.1 -> Joined(List.2) -> Twice = List.2 -> Twice -> Joined(List.1 -> Twice)")), "contradicts another law"),
         ("two results", with(set, "Set -> Contains(T)", "Set -> Contains(T) = Set -> Items -> Contains(T)\nSet -> Contains(T) = Set -> Items -> Contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
         // Incomplete.

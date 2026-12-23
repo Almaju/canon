@@ -3858,14 +3858,19 @@ String => {name}Start {{ {begin} }}
             )
         };
         let (mut none, mut unit, mut both) = (None, None, None);
+        let (mut empty, mut by) = (None, None);
         for (l, r) in laws {
             let wrong = || format!("{}: cannot use {l} = {r}", op.head);
             let Call(_, args) = l else {
                 return Err(wrong());
             };
             let (slot, image) = match &args[0] {
-                Literal(text) if text == "\"\"" && !r.open() => (&mut none, r.to_string()),
-                Call(n, a) if n == "List" && a.is_empty() && !r.open() => {
+                nothing
+                    if !r.open()
+                        && (*nothing == Literal("\"\"".into())
+                            || *nothing == Call("List".into(), vec![])) =>
+                {
+                    empty = Some((l, r));
                     (&mut none, r.to_string())
                 }
                 Call(n, a) if n == one && a[..] == [Name(entry.into())] => {
@@ -3918,6 +3923,7 @@ String => {name}Start {{ {begin} }}
                     } else {
                         (last, first)
                     };
+                    by = wrap.is_none().then_some(&j[..]);
                     let wrap = wrap.map_or(String::new(), |w| format!(" -> {w}"));
                     (&mut both, format!("{a} -> {j}({b}){wrap}"))
                 }
@@ -3927,6 +3933,29 @@ String => {name}Start {{ {begin} }}
                 return Err(format!("{}: {l} = {r} contradicts another law", op.head));
             }
             *slot = Some(image);
+        }
+        // Joined to nothing, a text is still itself.
+        if let (Some((l, r)), Some(by)) = (empty, by) {
+            let mut said = r;
+            while let Call(_, a) = said {
+                let [inner] = &a[..] else { break };
+                said = inner;
+            }
+            let said = said.to_string();
+            let same: &[&str] = match by {
+                "And" => &["True()"],
+                "Joined" => &["\"\"", "List()"],
+                "Or" => &["False()"],
+                "Product" => &["1", "1.0"],
+                "Sum" => &["0", "0.0"],
+                _ => &[&said],
+            };
+            if !same.contains(&&said[..]) {
+                return Err(format!(
+                    "{}: {l} = {r} contradicts the law of a concatenation",
+                    op.head
+                ));
+            }
         }
         let missing = |what: &str| format!("{}: no law gives the image of {what}", op.head);
         let one = unit.ok_or(missing("one byte"))?;
