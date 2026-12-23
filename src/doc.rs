@@ -962,7 +962,7 @@ fn type_page(api: &Api, site: Option<&str>, name: &str, doc: &TypeDoc) -> String
     // One written in Canon stands with every type it names.
     let names = |law: &&String| {
         let mut words = law.split(|c: char| !c.is_ascii_alphanumeric());
-        words.any(|w| w == name)
+        words.any(|w| w.eq_ignore_ascii_case(name))
     };
     let own = api.laws.iter().filter(|(m, _)| doc.modules.contains(*m));
     let laws: Vec<&str> = own

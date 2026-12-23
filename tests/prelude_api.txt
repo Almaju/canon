@@ -222,7 +222,8 @@ Now = Mark
 Now = String
 Number = Int
 Or = Bool
-Ord = Equal + Greater + Less
+Ord = Order
+Order = Equal + Greater + Less
 Ordered<T> = List<T>
 Padded = String
 ParseFail = String
@@ -252,8 +253,7 @@ Required<T> = T
 Response = (Body * Headers * Status) => Response
 Response = (Chunks * Headers * Status) => Response
 Response = Handle
-Reverse<T> = Reversed<T>
-Reversed<T> = List<T>
+Reverse<T> = List<T>
 Right<K, V> = Map<K, V>
 Run = Result<Unit, String>
 Scanned = List<String>

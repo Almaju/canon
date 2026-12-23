@@ -387,15 +387,15 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
         ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
         // Several results.
-        ("any order", with(sort, "List -> Sort -> Ascending", ""), "both preserve distinct keys"),
-        ("any entries", with(sort, "List -> Sort -> Ties", ""), "both satisfy the order"),
+        ("any order", with(sort, "List -> sort -> Ascending", ""), "both preserve distinct keys"),
+        ("any entries", with(sort, "List -> sort -> Ties", ""), "both satisfy the order"),
         // A definition that calls itself without end.
         ("circular", list("List -> Twice = List -> Twice"), "says nothing"),
         ("circular view", with(map, "Map -> Remove(Remove)", "Map -> Remove(Remove) -> Entries = Map -> Remove(Remove) -> Entries"), "nothing says what"),
         // Duplicates and order.
         ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
         ("out of order", with(map, "Map -> Insert(Insert)", "Map -> Insert(Insert) -> Entries = Map -> Entries -> Append(Insert.Key -> Entry(Insert.Value))"), "out of order"),
-        ("no order", set.replace("<T: Ord>", "<T>"), "ask for Ord"),
+        ("no order", set.replace("<T: ord>", "<T>"), "ask for Ord"),
         // Int bounds.
         ("overflow", int("Small -> Gt(9223372036854775807) = True()"), "no Int satisfies"),
         // A text that two values share, or that says itself.

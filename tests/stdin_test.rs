@@ -45,7 +45,7 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
 }
 
 const LINES: &str = "Stdin * Stdout => Run {
-    Stdin -> Read? -> String -> Lines -> Sort -> First -> (
+    Stdin -> Read? -> String -> Lines -> sort -> First -> (
         * None => Unit { \"empty\" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )

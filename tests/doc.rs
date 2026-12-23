@@ -404,7 +404,7 @@ fn the_prelude_shows_the_laws_beside_their_implementation() {
             "Required",
             "None() -&gt; Required(String) = String -&gt; Err",
         ),
-        ("Sort", "List -&gt; Sort -&gt; Ties(T) = List -&gt; Ties(T)"),
+        ("Sort", "List -&gt; sort -&gt; Ties(T) = List -&gt; Ties(T)"),
     ] {
         for page in [
             format!("type/{name}"),

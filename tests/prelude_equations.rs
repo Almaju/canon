@@ -21,13 +21,14 @@ fn no_constructor_of_the_prelude_has_a_body() {
         let text = std::fs::read_to_string(&path).unwrap();
         let heads = text
             .lines()
-            .filter(|l| l.contains(" => ") && !l.contains(" = ") && !l.starts_with(' '));
+            .filter(|l| l.contains(" => ") && !l.starts_with(' '))
+            .filter(|l| !l.contains(" = ") || l.starts_with(char::is_lowercase));
         for head in heads {
             assert!(!head.ends_with('{'), "{}: {head}", file.path);
             stated += 1;
         }
     }
-    assert_eq!(stated, 206);
+    assert_eq!(stated, 207);
 }
 
 // The laws written in Canon and those of the internal notation are the
@@ -551,9 +552,9 @@ Float => FloatCode {
     )
 }
 
-Pair^2 => Ord {
-    Pair.1.Rank -> Ord(Pair.2.Rank) -> (
-        * Equal { Pair.1.Id -> Ord(Pair.2.Id) }
+ord = Pair^2 => Order {
+    Pair.1.Rank -> ord(Pair.2.Rank) -> (
+        * Equal { Pair.1.Id -> ord(Pair.2.Id) }
         * Greater { Greater() }
         * Less { Less() }
     )
@@ -561,11 +562,11 @@ Pair^2 => Ord {
 
 Stdout => Run {
     List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
-        -> Sort
+        -> sort
         -> Folded("" * (Float * String) => String { `{String}{Float -> FloatCode}` })
         -> Print(Stdout)
     List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
-        -> Sort
+        -> sort
         -> Folded("" * (Pair * String) => String { `{String}{Pair.Id}` })
         -> Print(Stdout)
     Ok()
@@ -602,11 +603,11 @@ Stdout => Run {{
 fn every_small_priority_list_is_stable() {
     let tickets = include_str!("runtime/stable_tickets.can");
     let (defs, run) = tickets.split_once("Stdout => Run {").unwrap();
-    let (_, fold) = run.split_once("-> Sort").unwrap();
+    let (_, fold) = run.split_once("-> sort").unwrap();
     let (fold, _) = fold.split_once("Ok()").unwrap();
     let mut program = format!("{defs}Stdout => Run {{\n");
     program.push_str(&format!(
-        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> Sort{fold}"#
+        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> sort{fold}"#
     ));
     let mut expected = String::from("\n");
     for len in 1..=4 {
@@ -619,7 +620,7 @@ fn every_small_priority_list_is_stable() {
                 items.push(format!(r#"Id("{id}") -> Ticket(Priority({key}))"#));
                 ids.push((key, id));
             }
-            program.push_str(&format!("List({}) -> Sort{}\n", items.join(" * "), fold));
+            program.push_str(&format!("List({}) -> sort{}\n", items.join(" * "), fold));
             ids.sort_by_key(|&(key, _)| key);
             expected.extend(ids.iter().map(|&(_, id)| id));
             expected.push('\n');
@@ -1418,9 +1419,13 @@ fn run_both(name: &str, program: &str, expected: &str) {
 fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
+    // The internal notation capitalises a function.
+    let program = program
+        .replace(": Ord", ": ord")
+        .replace("-> Ord(", "-> ord(");
     std::fs::write(
         dir.join("main.can"),
-        canon::formatter::format(program).unwrap(),
+        canon::formatter::format(&program).unwrap(),
     )
     .unwrap();
     if std::env::var_os("CANON_REFERENCE").is_none() {
