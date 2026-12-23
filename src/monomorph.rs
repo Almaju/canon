@@ -1198,14 +1198,15 @@ impl Expander {
         }
     }
 
-    /// A type down to what its newtypes wrap, its arguments too.
+    /// A type down to what its newtypes wrap, its arguments too. One that
+    /// holds itself (`Tree = List<Tree>`) keeps its name.
     fn bare(&self, ty: &TypeExpr) -> TypeExpr {
         let mut ty = self.structured(ty);
-        for _ in 0..20 {
-            match self.unalias(&ty) {
-                Some(next) => ty = next,
-                None => break,
+        while let Some(next) = self.unalias(&ty) {
+            if self.holds(&next, &ty, &mut Vec::new()) {
+                return ty;
             }
+            ty = next;
         }
         if let TypeExpr::Named { generics, .. } = &mut ty {
             for g in generics {
@@ -1213,6 +1214,23 @@ impl Expander {
             }
         }
         ty
+    }
+
+    /// Whether `ty`, its newtypes opened, reaches `held`.
+    fn holds(&self, ty: &TypeExpr, held: &TypeExpr, seen: &mut Vec<String>) -> bool {
+        let name = crate::ast::type_expr_canonical(ty);
+        if name == crate::ast::type_expr_canonical(held) {
+            return true;
+        }
+        if seen.contains(&name) {
+            return false;
+        }
+        seen.push(name);
+        let TypeExpr::Named { generics, .. } = ty else {
+            return false;
+        };
+        generics.iter().any(|g| self.holds(g, held, seen))
+            || (self.unalias(ty)).is_some_and(|next| self.holds(&next, held, seen))
     }
 
     fn rewrite_arm(&mut self, arm: &mut MatchArm, binding: &HashMap<String, TypeExpr>) {

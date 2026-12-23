@@ -1,2 +1,2 @@
-error[tests/checker/fail/legacy_binding_alias.can:1:1]: camelCase names are not allowed: types are PascalCase — rename `twice`
+error[tests/checker/fail/legacy_binding_alias.can:1:1]: `twice = (…) => …` binds a host function: write the input of a function without parentheses (`twice = Input => Output`)
 error[tests/checker/fail/legacy_binding_alias.can:2:7]: `twice` is a function type: only an input of that type, in scope as `twice`, can be applied

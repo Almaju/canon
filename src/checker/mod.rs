@@ -2435,13 +2435,14 @@ fn check_type_def(
             }
         }
     }
-    // Types are PascalCase. A camelCase type alias only means something
-    // in a binding file, where `apply_bindings` has already rewritten it
+    // A parenthesised alias in lowercase only means something in a
+    // binding file, where `apply_bindings` has already rewritten it
     // into an extern function before the checker runs.
     if starts_lowercase(&td.name.name) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "camelCase names are not allowed: types are PascalCase — rename `{}`",
+                "`{0} = (…) => …` binds a host function: write the input of a \
+                 function without parentheses (`{0} = Input => Output`)",
                 td.name.name
             ),
             span: td.name.span,
@@ -2594,13 +2595,12 @@ fn check_function(
         && func.sides().is_none()
         && starts_lowercase(&func.name.name)
     {
-        // Types-only: the only names are type names (PascalCase).
-        // camelCase survives in exactly one place — binding files (the
-        // FFI boundary, `extern_wasm` above).
+        // Binding files (the FFI boundary, `extern_wasm` above) are the
+        // one place for this form.
         errors.push(CanonError::CheckError {
             message: format!(
-                "camelCase names are not allowed: the only names are type names — \
-                 replace `{}` with a PascalCase constructor (`Input => Type {{ … }}`)",
+                "`{0} = (…) => …` binds a host function: write the input of a \
+                 function without parentheses (`{0} = Input => Output`)",
                 func.name.name
             ),
             span: func.name.span,
@@ -4392,7 +4392,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 errors.push(CanonError::CheckError {
                     message: format!(
                         "a command is applied by piping the value into its message \
-                         (`{} -> Insert(…)`), not by constructing `{}` around it",
+                         (`{} -> Message(…)`), not by constructing `{}` around it",
                         recv_ty, method.name
                     ),
                     span: *span,

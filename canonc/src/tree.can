@@ -473,7 +473,7 @@ Arrow * Named => Misnomer {
                     )
                 }
                 * True {
-                    `camelCase names are not allowed: the only names are type names — replace \`{String}\` with a PascalCase constructor (\`Input => Type {{ … }}\`)`
+                    `\`{String} = (…) => …\` binds a host function: write the input of a function without parentheses (\`{String} = Input => Output\`)`
                 }
             )
         }
