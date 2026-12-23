@@ -72,9 +72,7 @@ Stdout => Run {
     Verdict("grade") -> print(Stdout)
     Word("abc") -> (
         * None => Unit { "none" -> print(Stdout) }
-        * Some<Word> => Unit {
-            Word -> Sized -> print(Stdout)
-        }
+        * Some<Word> => Unit { Word -> Sized -> print(Stdout) }
     )
     True()
         -> Again((Unit) => Result<Word, Wanted> { Wanted("bob") -> Err })

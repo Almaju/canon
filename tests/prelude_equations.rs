@@ -2,7 +2,11 @@
 #[path = "../src/synthesis/mod.rs"]
 mod synthesis;
 use canon::formatter;
-use synthesis::derive;
+
+// As the prelude writes the bodies found.
+fn derive(spec: &str) -> Result<String, String> {
+    canon::laws::canonical(&[synthesis::derive(spec)?])
+}
 
 const SORT: &str = include_str!("synthesis/sort.eq");
 const ORD: &str = include_str!("synthesis/ord.eq");
@@ -62,7 +66,7 @@ fn canon_laws_say_what_the_internal_notation_says() {
             blocks.collect::<std::collections::BTreeSet<_>>()
         };
         let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
-        let same = formatter::format(&derive(spec).unwrap()).unwrap();
+        let same = derive(spec).unwrap();
         // `Test` is what the file calls its lambda: no body needs the name.
         let mut found = blocks(&found);
         found.remove("Test<T> = (T) => Bool");
@@ -780,7 +784,7 @@ fn equality_scans_and_ordered_membership_keep_their_distinct_constraints() {
         assert!(derive(&bad).is_err(), "{bad}");
     }
     let generated = derive(set).unwrap();
-    assert_eq!(generated.matches("Present.Item -> Eq(").count(), 2);
+    assert_eq!(generated.matches("Present.Item -> eq(").count(), 2);
     assert_eq!(generated.matches("-> Ord(").count(), 1);
     let map = map_with(&["Height", "Option"], "");
     assert!(derive(&map).is_ok());
@@ -1009,7 +1013,7 @@ fn a_renamed_tree_with_a_wider_gap_is_still_balanced() {
         spec = spec.replace(old, new);
     }
     let source = derive(&spec).unwrap();
-    assert!(source.contains("Sum(2)"));
+    assert!(source.contains("sum(2)"));
     let mut program = source
         + r#"
 Dump = String

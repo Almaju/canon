@@ -627,7 +627,7 @@ pub fn expand(
 /// `items` in canonical form. The tree they come from names a builtin
 /// as it does a type (`Length`), which the formatter would write as a
 /// construction.
-fn canonical(items: &[String]) -> Result<String, String> {
+pub fn canonical(items: &[String]) -> Result<String, String> {
     let mut text = items.join("\n\n");
     let tokens = Scanner::new(&text).scan_tokens();
     for pair in tokens.map_err(|e| e.to_string())?.windows(2) {

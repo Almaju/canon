@@ -5280,8 +5280,11 @@ fn check_branch_value(
 ) {
     let found = expr_type_name_in_scope(last, symbols);
     // A `Unit` leaves nothing where a value is due: an arm of a `Run`
-    // ends `Ok()`, as the body would.
-    if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit" {
+    // ends `Ok()`, as the body would. Nor does a value end a `Unit`.
+    let unit = |name: &str| symbols.resolve_alias(name) == "Unit";
+    let given = symbols.resolve_alias(&found);
+    let valued = given != "Never" && is_primitive_type_name(given);
+    if valued && unit(&found) != unit(name) {
         errors.push(CanonError::CheckError {
             message: format!(
                 "this {what} is a `{name}`, but its value is a `{found}`{}",

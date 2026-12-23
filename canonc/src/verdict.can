@@ -433,7 +433,7 @@ Items => Findings {
             * False => String {
                 Items
                     -> Owners
-                    -> Dead(Items -> Links -> Closure(Items -> Owners -> Seeds))
+                    -> Dead(Items -> Links -> Closure(Items -> Owners -> Seeds -> append("=")))
             }
             * True => String { "" }
         )
