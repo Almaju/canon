@@ -24,6 +24,6 @@ What lives here and what is a package: the prelude holds the language's own type
 
 No constructor of the prelude has a body: they are stated by
 [laws](../../docs/src/reference/laws.md), and the build finds the bodies.
-Run `cargo run -- doc packages/canon` from the repository root to see
-both. The [stable sort guide](../../docs/src/reference/sorting.md) covers
+Run `cargo run -- doc packages/canon` from the repository root to read
+the laws. The [stable sort guide](../../docs/src/reference/sorting.md) covers
 custom keys, ties and the ordering of NaNs.

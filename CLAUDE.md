@@ -235,8 +235,8 @@ pages of the types they name.
 **Laws** are the equations with a type name in them (`List -> Reverse ->
 Reverse = List`): they define the constructors the file declares without a
 body. State a pure constructor by laws first, and write a body when no law
-says it better. A value equation in a file with an entry is type checked
-and never run, so an example goes in a `*_test.can`.
+says it better. A value equation beside an entry is refused, because
+nothing would run it: an example goes in a `*_test.can`.
 
 **`TestResult` tests** (where an equation can't say it: `?`, a failure message, a capability):
 
