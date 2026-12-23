@@ -16,7 +16,13 @@ Percent -> ge(0) = True()
 Percent -> le(100) = True()
 ```
 
-`Percent(101)` is `None()`. Nobody wrote the test.
+`Percent(101)` is `None()`. Nobody wrote the test. A constructor that
+returns a `Result` needs one more law, with its error for any other
+number:
+
+```
+Int -> Percent = NotPercent(`{Int} is no percentage`) -> Err
+```
 
 A law is type checked like any body. An equation without a type name
 in it is an ordinary [test](../tour/testing.md). The [tour](../tour/stating-laws.md)
@@ -147,8 +153,9 @@ Int(`{IntDigits}`) = IntDigits
 
 `Int -> String -> Int = Int -> Ok` is all it says of `Int -> String`. The
 base, the digits and the sign come from the others. `7` and `007` are
-read alike, and the shorter is written. `Padded` has one more law, which
-asks for a length, and gives `007`.
+read alike, and the shorter is written. A text worth more than an `Int`
+holds is read as any other text, here a `MalformedInt`. `Padded` has one
+more law, which asks for a length, and gives `007`.
 
 The text may also have several shapes, each a sum of digits with their
 own bytes. In `utf8.can` they are the three lengths of a character:

@@ -442,27 +442,20 @@ fn canonc_serves_what_the_reference_serves() {
         };
         let wasm = scratch(&format!("http-{name}.wasm"));
         fs::write(&wasm, component).expect("write the component");
-        let (reference, ours) = (common::free_address(), common::free_address());
-        let mut servers = [
+        let (reference, reference_address) = common::serve(
             canon()
                 .arg("run")
                 .arg(path)
-                .args(["--addr", &reference])
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .spawn()
-                .expect("serve the reference"),
+                .args(["--addr", common::ANY_ADDRESS]),
+        );
+        let (ours, our_address) = common::serve(
             Command::new(std::env::current_exe().expect("this test binary"))
                 .args(["--exact", "serve_the_component_named_in_the_environment"])
-                .env("CANONC_HANDLER", &wasm)
-                .env("CANONC_ADDR", &ours)
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .spawn()
-                .expect("serve canonc's component"),
-        ];
-        let answers = [answer(&reference), answer(&ours)];
-        for server in &mut servers {
+                .arg("--nocapture")
+                .env("CANONC_HANDLER", &wasm),
+        );
+        let answers = [answer(&reference_address), answer(&our_address)];
+        for mut server in [reference, ours] {
             let _ = server.kill();
             let _ = server.wait();
         }
@@ -668,16 +661,7 @@ fn rendered(bytes: &[u8], messages: &[&str]) -> Result<Vec<String>, String> {
 /// a body, without its `date` header, once the server listens.
 fn answer(addr: &str) -> Result<String, String> {
     use std::io::{Read, Write};
-    let start = std::time::Instant::now();
-    let mut stream = loop {
-        match std::net::TcpStream::connect(addr) {
-            Ok(s) => break s,
-            Err(_) if start.elapsed() < std::time::Duration::from_secs(20) => {
-                std::thread::sleep(std::time::Duration::from_millis(100))
-            }
-            Err(e) => return Err(format!("{addr} never listened: {e}")),
-        }
-    };
+    let mut stream = std::net::TcpStream::connect(addr).map_err(|e| e.to_string())?;
     stream
         .set_read_timeout(Some(std::time::Duration::from_secs(10)))
         .map_err(|e| e.to_string())?;
@@ -699,14 +683,15 @@ fn answer(addr: &str) -> Result<String, String> {
 /// component the variable names. Nothing to do in an ordinary run.
 #[test]
 fn serve_the_component_named_in_the_environment() {
-    let (Ok(path), Ok(addr)) = (
-        std::env::var("CANONC_HANDLER"),
-        std::env::var("CANONC_ADDR"),
-    ) else {
+    let Ok(path) = std::env::var("CANONC_HANDLER") else {
         return;
     };
     let bytes = fs::read(path).expect("read the component");
-    canon::runtime::serve_component(&bytes, addr.parse().expect("an address"), None);
+    canon::runtime::serve_component(
+        &bytes,
+        common::ANY_ADDRESS.parse().expect("an address"),
+        None,
+    );
 }
 
 /// `EnvironmentVariable` reads `wasi:cli/environment`'s `get-environment`

@@ -2004,21 +2004,29 @@ impl<'m> WasmGen<'m> {
                 .map(|(target, _)| target),
             _ => None,
         };
-        let static_recv_type: Option<String> = message_recv_type.or_else(|| {
-            syntactic_type_name(receiver)
-                .filter(|name| self.type_defs.contains_key(*name))
-                .map(|name| match (receiver, self.type_defs.get(name)) {
-                    // A component of a repetition type (`Attribute.1`,
-                    // `Attribute = String^2`) is one of what it repeats,
-                    // not the whole.
-                    (Expr::FieldAccess { field, .. }, Some(TypeExpr::Repeat { ty, .. }))
-                        if field.name.parse::<u64>().is_ok() =>
-                    {
-                        named_type_name(ty).unwrap_or_else(|| name.to_string())
-                    }
-                    _ => name.to_string(),
-                })
-        });
+        // `text -> Port -> Shown` with a `Port` that can fail pipes the
+        // `Result`, not the `Port` it may hold.
+        let held = |name: &String| match &recv_ty {
+            Ty::NamedPtrOf(container, _, _) => !self.collect_alias_chain(name).contains(container),
+            _ => false,
+        };
+        let static_recv_type: Option<String> = message_recv_type
+            .or_else(|| {
+                syntactic_type_name(receiver)
+                    .filter(|name| self.type_defs.contains_key(*name))
+                    .map(|name| match (receiver, self.type_defs.get(name)) {
+                        // A component of a repetition type (`Attribute.1`,
+                        // `Attribute = String^2`) is one of what it repeats,
+                        // not the whole.
+                        (Expr::FieldAccess { field, .. }, Some(TypeExpr::Repeat { ty, .. }))
+                            if field.name.parse::<u64>().is_ok() =>
+                        {
+                            named_type_name(ty).unwrap_or_else(|| name.to_string())
+                        }
+                        _ => name.to_string(),
+                    })
+            })
+            .filter(|name| !held(name));
         let mut candidate_types: Vec<String> = Vec::new();
         if let Some(st) = &static_recv_type {
             // A name that is both a union variant and a newtype has two

@@ -51,3 +51,39 @@ Unit => IntParseRejectsNegativeGarbage {
         * Ok<Int> { Err("\"-x\" should not parse") }
     )
 }
+
+IntParseRejectsNumbersOverTheLargest = TestResult
+
+Unit => IntParseRejectsNumbersOverTheLargest {
+    Int("9223372036854775808") -> (
+        * Err<MalformedInt> { Ok() }
+        * Ok<Int> { Err("\"9223372036854775808\" should not parse") }
+    )
+}
+
+IntParseRejectsNumbersUnderTheSmallest = TestResult
+
+Unit => IntParseRejectsNumbersUnderTheSmallest {
+    Int("-9223372036854775809") -> (
+        * Err<MalformedInt> { Ok() }
+        * Ok<Int> { Err("\"-9223372036854775809\" should not parse") }
+    )
+}
+
+IntParsesTheLargest = TestResult
+
+Unit => IntParsesTheLargest {
+    Int("9223372036854775807") -> (
+        * Err<MalformedInt> { Err("\"9223372036854775807\" should parse") }
+        * Ok<Int> { Int -> eq(9223372036854775807) -> TestResult }
+    )
+}
+
+IntParsesTheSmallest = TestResult
+
+Unit => IntParsesTheSmallest {
+    Int("-9223372036854775808") -> (
+        * Err<MalformedInt> { Err("\"-9223372036854775808\" should parse") }
+        * Ok<Int> { Int -> sum(9223372036854775807) -> eq(0 -> difference(1)) -> TestResult }
+    )
+}

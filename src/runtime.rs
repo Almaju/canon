@@ -446,7 +446,8 @@ async fn serve_component_async(
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|e| wasmtime::Error::msg(format!("bind {addr}: {e}")))?;
-    eprintln!("canon run --addr {addr}: listening on http://{addr}");
+    let bound = listener.local_addr().unwrap_or(addr);
+    eprintln!("canon run --addr {addr}: listening on http://{bound}");
     let web = web.map(Arc::new);
 
     // Accept loop. Each connection gets its own task with its own

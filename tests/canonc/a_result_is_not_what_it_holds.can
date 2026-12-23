@@ -1,0 +1,36 @@
+Answer = String
+
+Bulk = String
+
+Fault = String
+
+Nil = Unit
+
+Reply = Bulk + Nil
+
+Shown = String
+
+Unit => Answer {
+    `{Reply(0) -> Shown} {Reply(1) -> Shown}`
+}
+
+Int => Result<Reply, Fault> {
+    Int -> gt(0) -> (
+        * False { Fault("neg") -> Err }
+        * True { Bulk("b") -> Reply -> Ok }
+    )
+}
+
+Reply => Shown {
+    Reply -> (
+        * Bulk { `bulk {Bulk}` }
+        * Nil { "nil" }
+    )
+}
+
+(Result<Reply, Fault>) => Shown {
+    Result -> (
+        * Err<Fault> { `err {Fault}` }
+        * Ok<Reply> { Reply -> Shown }
+    )
+}

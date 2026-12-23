@@ -493,6 +493,68 @@ fn a_name_found_never_meets_a_name_written() {
     }
 }
 
+// A text of digits that no Int is worth is read like any other text.
+#[test]
+fn a_number_too_large_is_refused() {
+    let laws = include_str!("laws/octal.can");
+    let steps = [
+        "2000000000000000000001",
+        "777777777777777777777",
+        "1000000000000000000000",
+        "00000000000000000000000017",
+        "8",
+    ];
+    let steps = steps.map(|text| format!("    Shown(\"{text}\") -> print(Stdout)\n"));
+    assert_eq!(
+        lines("laws_octal", laws, &main_of(&steps)),
+        ["no", "9223372036854775807", "no", "15", "no"]
+    );
+}
+
+// The byte that says which field it is need not be in the value.
+#[test]
+fn a_hole_may_be_left_out_of_the_value() {
+    let laws = "Field = String\n\nFieldCode = Byte\n\nShown = String\n\nInt => Option<FieldCode>\n\nString => Option<Field>\n\n(Option<Field>) => Shown { Option -> ( * None { \"none\" } * Some<Field> { Field } ) }\n\nField(`{FieldCode}{String}`) = Some(`{String}`)\nFieldCode -> eq(77) = False()\nFieldCode -> ge(1) = True()\nFieldCode -> le(255) = True()";
+    let steps = ["Sfatal", "Mfatal"]
+        .map(|text| format!("    Field(\"{text}\") -> Shown -> print(Stdout)\n"));
+    assert_eq!(
+        lines("laws_field", laws, &main_of(&steps)),
+        ["fatal", "none"]
+    );
+}
+
+#[test]
+fn a_number_out_of_bounds_gives_the_error_a_law_says() {
+    let steps = ["-1", "0", "100", "101"].map(|n| match n.strip_prefix('-') {
+        Some(n) => format!("    0 -> difference({n}) -> Percent -> Shown -> print(Stdout)\n"),
+        None => format!("    {n} -> Percent -> Shown -> print(Stdout)\n"),
+    });
+    let said = include_str!("fixtures/libraries/palette/src/percent.can");
+    let shown = "Shown = String\n\n(Result<Percent, NotPercent>) => Shown { Result -> ( * Err<NotPercent> { NotPercent } * Ok<Percent> { Percent -> String } ) }";
+    assert_eq!(
+        lines(
+            "laws_percent",
+            &format!("{shown}\n\n{said}"),
+            &main_of(&steps)
+        ),
+        ["-1 is no percentage", "0", "100", "101 is no percentage"]
+    );
+}
+
+// The value of a text may be one of its holes: what the others would need
+// is not left in the program.
+#[test]
+fn a_hole_is_what_a_text_gives() {
+    let said = include_str!("fixtures/libraries/palette/src/hex.can");
+    let shown = "Shown = String\n\n(Result<Hex, NotHex>) => Shown { Result -> ( * Err<NotHex> { `not {NotHex}` } * Ok<Hex> { Hex } ) }";
+    let steps =
+        ["#12", "12"].map(|text| format!("    Hex(\"{text}\") -> Shown -> print(Stdout)\n"));
+    assert_eq!(
+        lines("laws_hex", &format!("{shown}\n\n{said}"), &main_of(&steps)),
+        ["12", "not expected `#` at 1"]
+    );
+}
+
 // Laws that do not say one thing are refused, never guessed at.
 #[test]
 fn laws_that_cannot_be_followed_are_refused() {
@@ -593,6 +655,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
         ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
         ("half a byte", pairs.replace("product(256)", "product(128)"), "cannot read"),
+        ("no word for the others", "NotSmall = String\n\nSmall = Int\n\nInt => Result<Small, NotSmall>\n\nSmall -> ge(3) = True()".into(), "no law speaks of any other Int"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
         ("too balanced", map.replace("sum(1)", "sum(0)"), "allow a gap of 1"),

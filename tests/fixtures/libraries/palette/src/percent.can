@@ -1,0 +1,9 @@
+NotPercent = String
+
+Percent = Int
+
+Int => Result<Percent, NotPercent>
+
+Int -> Percent = NotPercent(`{Int} is no percentage`) -> Err
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
