@@ -207,13 +207,33 @@ True() -> And(Bool.2) = Bool.2
 Every case has to be covered once, and a law that only repeats itself is
 refused. This is a definition: the compiler has nothing to find.
 
+A definition may say what comes first and leave the rest to itself. This
+one splits a text at each separator:
+
+```
+Separator -> Scanned(Position * String)
+    = Separator -> Cut(Position * String) -> (
+        * 0 => Scanned { List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned }
+        * Int => Scanned {
+            List(String -> Substring(Position -> From * Int -> Difference(1) -> To))
+                -> Joined(Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String))
+                -> Scanned
+        }
+    )
+```
+
+The order in which lists are joined does not matter, so the compiler
+hands the pieces found so far to the next step and adds each one at
+their end. A long list needs neither a deep stack nor a copy per piece.
+
 ## What is found and what is written
 
 The prelude has 206 constructors of its own and none has a body. The
 bodies of 97 are found from laws of the kinds above. The other 109 are
 definitions. Some have nothing to find, such as `Ne` as the opposite of
-`Eq` or a call to the host. Others still spell out an algorithm: placing
-the point of a `Float`, gathering the pieces of a split.
+`Eq` or a call to the host. Others are as short as any law we know for
+them: the point of a `Float` goes between its first digits and the rest,
+and saying so by reading the text back takes more words.
 
 `canon doc packages/canon` shows the laws beside the bodies found.
 

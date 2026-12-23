@@ -841,8 +841,8 @@ impl Laws {
         // Laws that spell a value belong to one constructor: they go first.
         for (i, op) in self.ops.iter().enumerate() {
             if !done[i] {
-                if let Some(body) = self.defined(op, &mut used)? {
-                    out.push(format!("{} {{ {body} }}", op.head));
+                if let Some(found) = self.defined(op, &mut used)? {
+                    out.push(found);
                     done[i] = true;
                 }
             }
@@ -886,11 +886,12 @@ impl Laws {
         subjects
     }
 
-    // The body that laws `inputs -> Op = value` spell, one for each way
-    // the inputs can be. None if they say it by other means.
+    // What laws `inputs -> Op = value` spell, one for each way the inputs
+    // can be. None if they say it by other means.
     fn defined(&self, op: &Operation, used: &mut [bool]) -> Result<Option<String>, String> {
         let subjects = self.subjects(op);
         let mut rows = Vec::new();
+        let mut told = Vec::new();
         for (at, (l, r)) in self.raw.iter().enumerate() {
             if used[at] {
                 continue;
@@ -914,12 +915,55 @@ impl Laws {
             }
             used[at] = true;
             rows.push(row);
+            told.push((l, r));
         }
         if rows.is_empty() {
             return Ok(None);
         }
-        let body = dispatched(&subjects, &rows).map_err(|e| format!("{}: {e}", op.head))?;
-        Ok(Some(body))
+        let one = |rows: &[Row]| {
+            let body = dispatched(&subjects, rows);
+            body.map_err(|e| format!("{}: {e}", op.head))
+        };
+        let body = one(&rows)?;
+        let Some(values) = self.gathered(op, told.iter().map(|(_, r)| *r)) else {
+            return Ok(Some(format!("{} {{ {body} }}", op.head)));
+        };
+        let rows = told.iter().zip(&values);
+        let rows = rows.filter_map(|((l, _), r)| row(l, r, &op.name, &subjects));
+        let body = one(&rows.collect::<Vec<_>>())?;
+        let (name, inputs) = (&op.name, op.inputs.join(" * "));
+        let of = op.output.strip_prefix(&name[..]).unwrap_or("");
+        let list = self.root(&op.output);
+        let generic = match op.head.split_once(">(") {
+            Some((params, _)) if op.head.starts_with('<') => format!("{params}>"),
+            _ => String::new(),
+        };
+        let handed: Vec<_> = subjects.iter().map(|(n, _)| &n[..]).collect();
+        Ok(Some(format!(
+            "{name}Before{of} = {list}\n\n{name}After{of} = {list}\n\n{} {{ List() -> {name}Before -> {name}After({}) -> {name} }}\n\n{generic}({inputs} * {name}Before{of}) => {name}After{of} {{ {body} }}",
+            op.head,
+            handed.join(" * ")
+        )))
+    }
+
+    // A list told as its first entries, then what the rest gives:
+    // `List(x) -> Joined(rest -> Op)`. `Joined` may be done in any order,
+    // so what comes before is handed on and no call waits for another.
+    fn gathered<'a>(
+        &self,
+        op: &Operation,
+        values: impl Iterator<Item = &'a Expr>,
+    ) -> Option<Vec<Expr>> {
+        let list = |ty: &str| self.root(ty).starts_with("List<");
+        if !list(&op.output) || (op.arity() == 1 && op.inputs.iter().any(|i| list(i))) {
+            return None;
+        }
+        let mut values: Vec<Expr> = values.cloned().collect();
+        let mut again = false;
+        for value in &mut values {
+            again |= handed_on(value, op)?;
+        }
+        again.then_some(values)
     }
 
     // The arms that tell the values of a type apart, by name.
@@ -3500,6 +3544,117 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
 // `Bool` is the one input of two that no variant names.
 fn renamed(e: &mut Expr, name: &str, index: &str) {
     put(e, name, &format!("{name}.{index}"));
+}
+
+// The inputs of a call to a constructor.
+fn called(e: &Expr, op: &Operation) -> Option<Vec<Expr>> {
+    let (mut inputs, args) = match e {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == op.name => (vec![(**receiver).clone()], args),
+        Expr::Constructor { name, args, .. } if name.name == op.name => (vec![], args),
+        _ => return None,
+    };
+    for a in args {
+        match a {
+            Expr::ProductValue { fields, .. } => inputs.extend(fields.iter().cloned()),
+            a => inputs.push(a.clone()),
+        }
+    }
+    (inputs.len() == op.arity()).then_some(inputs)
+}
+
+// `first -> Joined(rest -> Op)` as `Before -> Joined(first) -> After(rest)`,
+// wherever the value ends. Whether there was one, or None if the rest is
+// used in another way.
+fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
+    let span = e.span();
+    let ident = |name: String| Ident { name, span };
+    let pipe = |receiver: Expr, method: String, args: Vec<Expr>| Expr::MethodCall {
+        receiver: Box::new(receiver),
+        method: ident(method),
+        type_args: vec![],
+        args,
+        piped: true,
+        span,
+    };
+    if let Expr::Match {
+        scrutinee, arms, ..
+    } = e
+    {
+        if calls(scrutinee, op) {
+            return None;
+        }
+        let mut again = false;
+        for arm in arms {
+            let [value] = &mut arm.body.exprs[..] else {
+                return None;
+            };
+            again |= handed_on(value, op)?;
+            if let TypeExpr::Named { name, .. } = &mut arm.return_ty {
+                *name = format!("{}After", op.name);
+            }
+        }
+        return Some(again);
+    }
+    // The name of the list is only told.
+    if let Expr::MethodCall {
+        receiver,
+        method,
+        args,
+        ..
+    } = e
+    {
+        if method.name == op.name && args.is_empty() {
+            *e = (**receiver).clone();
+        }
+    }
+    let before = Expr::Ident(ident(format!("{}Before", op.name)));
+    let after = format!("{}After", op.name);
+    let (first, rest) = match e {
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == "Joined" && args.len() == 1 => match called(&args[0], op) {
+            Some(rest) => ((**receiver).clone(), Some(rest)),
+            None => (e.clone(), None),
+        },
+        _ => (e.clone(), None),
+    };
+    if calls(&first, op) || rest.iter().flatten().any(|r| calls(r, op)) {
+        return None;
+    }
+    let again = rest.is_some();
+    // One more entry needs no copy of the others.
+    let joined = match first {
+        Expr::Constructor { name, args, .. } if name.name == "List" && args.is_empty() => before,
+        Expr::Constructor { name, args, .. }
+            if name.name == "List" && !matches!(args[..], [Expr::ProductValue { .. }]) =>
+        {
+            pipe(before, "Append".into(), args)
+        }
+        first => pipe(before, "Joined".into(), vec![first]),
+    };
+    *e = match rest {
+        Some(fields) => {
+            let label = pipe(joined, format!("{}Before", op.name), vec![]);
+            pipe(label, after, vec![Expr::ProductValue { fields, span }])
+        }
+        None => pipe(joined, after, vec![]),
+    };
+    Some(again)
+}
+
+// Whether a constructor is called anywhere in a value.
+fn calls(e: &Expr, op: &Operation) -> bool {
+    let text = emit(e);
+    let word = |c: char| !(c.is_ascii_alphanumeric() || c == '.');
+    text.split(word).any(|w| w == op.name)
 }
 
 // The name `to` where `from` was written, either may be a field.

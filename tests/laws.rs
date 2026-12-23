@@ -298,22 +298,36 @@ fn a_law_speaks_of_an_imported_type() {
 // multiply or to divide them: 7e20 * 3e25 / 1e37 is 2100000000.
 #[test]
 fn numbers_of_any_size_follow_from_what_they_are_worth() {
-    let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_big/src");
-    std::fs::create_dir_all(&src).unwrap();
-    std::fs::write(src.join("big.can"), include_str!("laws/big/big.can")).unwrap();
-    std::fs::write(src.join("main.can"), include_str!("laws/big/main.can")).unwrap();
+    beside("big", "2100000000\n2\n0\n");
+}
+
+// A list told as its first entry, then the rest: 100000 of them need
+// neither a deep stack nor a copy each. A list cut in runs keeps the last.
+#[test]
+fn a_list_told_piece_by_piece_is_gathered_in_place() {
+    beside("runs", "100000\n[3,2,1]\n3\n[1]\n");
+}
+
+// The program `tests/laws/<name>/`, by both generators.
+fn beside(name: &str, said: &str) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/laws")
+        .join(name);
+    let main = dir.join("main.can");
+    let loaded = canon::loader::load_module(&main).unwrap();
+    assert!(
+        canon::codegen::canonc::generate(&loaded).is_some(),
+        "{name} fell back to the reference"
+    );
     for reference in [false, true] {
         let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
+        run.arg("run").arg(&main).env_remove("CANON_REFERENCE");
         if reference {
             run.env("CANON_REFERENCE", "1");
         }
         let out = run.output().unwrap();
         let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("2100000000\n2\n0\n", "")
-        );
+        assert_eq!((&*String::from_utf8_lossy(&out.stdout), &*err), (said, ""));
     }
 }
 
