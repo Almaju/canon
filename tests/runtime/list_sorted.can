@@ -2,19 +2,19 @@ Acc = String
 
 Stdout => Run {
     List(3 * 1 * 2)
-        -> Sort
+        -> sort
         -> List((Int) => String { Int -> String })
         -> Folded(Acc("") * (Acc * String) => Acc { `{Acc}{String}` })
         -> Print(Stdout)
-    List("pear" * "apple" * "fig") -> Sort -> First -> (
+    List("pear" * "apple" * "fig") -> sort -> First -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )
     List(9)
-        -> Sort
+        -> sort
         -> Length
         -> Print(Stdout)
-    List(5 * 4 * 3 * 2 * 1) -> Sort -> At(1) -> (
+    List(5 * 4 * 3 * 2 * 1) -> sort -> At(1) -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<Int> => Unit { Int -> Print(Stdout) }
     )

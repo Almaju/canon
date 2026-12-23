@@ -30,6 +30,10 @@ pub struct TypeDef {
     pub name: Ident,
     pub generic_params: Vec<GenericParam>,
     pub body: TypeExpr,
+    /// What a function gives, under the name of the function
+    /// (`take<T> = Int * List<T> => List<T>`): no source writes this
+    /// type, and its values are those of `body`.
+    pub function: bool,
     pub span: Span,
 }
 

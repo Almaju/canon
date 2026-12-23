@@ -20,13 +20,13 @@ Wanted = Bool
 
 <T>(Unit) => Shelf<T>
 
-<T: Ord>(Placed<T> * Shelf<T>) => Shelf<T>
+<T: ord>(Placed<T> * Shelf<T>) => Shelf<T>
 
-<T: Ord>(Shelf<T> * Taken<T>) => Shelf<T>
+<T: ord>(Shelf<T> * Taken<T>) => Shelf<T>
 
 <T>(Shelf<T>) => Titles<T>
 
-<T: Ord>(Shelf<T> * T) => Wanted
+<T: ord>(Shelf<T> * T) => Wanted
 
 Bare() -> Titles = List()
 Book -> Titles = Book.Rest -> Titles -> Append(Book.Title)

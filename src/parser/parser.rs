@@ -187,8 +187,9 @@ impl Parser {
     /// `take<T> = Int * List<T> => List<T>` as the type and the
     /// constructor it stands for: `Take<T> = List<T>` and
     /// `<T>(Int * List<T>) => Take<T>`. A function of any `T` that no
-    /// equation of the file defines is a trait: the type alone, for each
-    /// type to give its constructor.
+    /// equation of the file defines, or that the file also declares for
+    /// one type, is a trait: the type alone, for each type to give its
+    /// constructor.
     fn split_functions(&self, items: Vec<Item>) -> Vec<Item> {
         let defined: HashSet<String> = items
             .iter()
@@ -197,6 +198,20 @@ impl Parser {
                 Item::TypeDef(_) => None,
             })
             .flat_map(|(left, _)| calls(left))
+            .collect();
+        let given = |name: &str| {
+            items
+                .iter()
+                .filter(
+                    |item| matches!(item, Item::Function(f) if !f.anonymous && f.name.name == name),
+                )
+                .count()
+        };
+        let given: HashSet<String> = self
+            .declared
+            .iter()
+            .filter(|name| given(name) > 1)
+            .cloned()
             .collect();
         let mut out = Vec::new();
         for item in items {
@@ -216,7 +231,7 @@ impl Parser {
                     .is_some_and(|n| func.generic_params.iter().any(|g| g.name.name == n))
             };
             let is_trait = func.body.exprs.is_empty()
-                && !defined.contains(&func.name.name)
+                && (given.contains(&func.name.name) || !defined.contains(&func.name.name))
                 && func.params.iter().any(|p| match &p.ty {
                     TypeExpr::Product { fields, .. } => fields.iter().any(any),
                     ty => any(ty),
@@ -253,6 +268,7 @@ impl Parser {
                 name: func.name.clone(),
                 generic_params: carried,
                 body: built,
+                function: true,
                 span: func.span,
             }));
             if !is_trait {
@@ -394,6 +410,7 @@ impl Parser {
             name: first_ident,
             generic_params: pre_eq_generics,
             body,
+            function: false,
             span: span_join(start_span, end_span),
         }))
     }
@@ -657,6 +674,7 @@ impl Parser {
             name,
             generic_params: Vec::new(),
             body: function_ty,
+            function: false,
             span: func_ty_span,
         }))
     }

@@ -1280,6 +1280,7 @@ impl Expander {
                 },
                 generic_params: Vec::new(),
                 body,
+                function: schema.function,
                 span: schema.span,
             }));
         }
@@ -1325,6 +1326,7 @@ impl Expander {
                     },
                     generic_params: Vec::new(),
                     body: named(&built, Vec::new()),
+                    function: false,
                     span: schema.span,
                 }));
                 self.minted.push(Item::Function(copy));
@@ -2522,6 +2524,7 @@ fn split_by_contents(items: &mut [Item]) -> (SplitMembers, Vec<Item>) {
                 },
                 generic_params: Vec::new(),
                 body: named(&built, Vec::new()),
+                function: false,
                 span: f.span,
             }));
             split

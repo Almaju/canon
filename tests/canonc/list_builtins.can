@@ -6,7 +6,7 @@ Unit => Answer {
     List(1 * 2 * 3)
         -> Numbers
         -> Joined(List(10) -> Numbers)
-        -> Reverse
+        -> reverse
         -> Numbers
         -> Total
         -> Sum(List(4 * 5) -> Length)

@@ -6,21 +6,19 @@ Earlier<T> = T
 
 Follows = Bool
 
-Sort<T> = List<T>
-
 Tied<T> = T
 
 Ties<T> = List<T>
 
-<T: Ord>(List<T>) => Ascending
+<T: ord>(List<T>) => Ascending
 
 <T>(List<T>) => Distinct
 
-<T: Ord>(Earlier<T> * List<T>) => Follows
+<T: ord>(Earlier<T> * List<T>) => Follows
 
-<T: Ord>(List<T>) => Sort<T>
+sort<T: ord> = List<T> => List<T>
 
-<T: Ord>(Tied<T> * List<T>) => Ties<T>
+<T: ord>(Tied<T> * List<T>) => Ties<T>
 
 Earlier -> Follows(List)
     = List -> Filter((T) => Bool { T -> Lt(Earlier) }) -> Length -> (
@@ -47,6 +45,6 @@ List -> Distinct
             )
         }
     )
-List -> Sort -> Ascending = True()
-List -> Sort -> Ties(T) = List -> Ties(T)
+List -> sort -> Ascending = True()
+List -> sort -> Ties(T) = List -> Ties(T)
 Tied -> Ties(List) = List -> Filter((T) => Bool { T -> Le(Tied) -> And(T -> Ge(Tied)) })

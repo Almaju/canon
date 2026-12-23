@@ -129,11 +129,11 @@ inside a product or a union a repetition has no name to construct or
 read through, so `Pixel = Channel^3 * Alpha` is an error: give the
 repetition its own name and use that.
 
-The same shape is a **constructor input**: `Int^2 => Ord` binds two
+The same shape is a **constructor input**: `ord = Int^2 => Order` binds two
 positional `Int` components, reached as `Int.1` / `Int.2` in the body
 (a bare `Int` reference is an error), and bound positionally at call
-sites (`3 -> Ord(5)`: the receiver is `.1`). See [Functions § The
-Binding Rule](./functions.md#the-binding-rule) and the stdlib's `Ord`
+sites (`3 -> ord(5)`: the receiver is `.1`). See [Functions § The
+Binding Rule](./functions.md#the-binding-rule) and the stdlib's `ord`
 for the reference use. A count below 2 is an error either way: `T^1`
 is a plain `T`.
 
@@ -141,7 +141,7 @@ is a plain `T`.
 `List(...)` is its value-level constructor, and `T` is any type: a
 scalar, a string, a product, a union, another list. Its vocabulary
 (`Folded`, `First`, `At`, `Joined`, `Length`, the commands `Take`,
-`Skip`, `Reverse`, `Sort`, `Append` and `Filter`, and `List((T) => U { … })`) is listed on the
+`Skip`, `reverse`, `sort`, `Append` and `Filter`, and `List((T) => U { … })`) is listed on the
 [Builtins](../reference/builtins.md) page. Indexing is **1-based** everywhere
 (`list -> At(1)` is the first element, `string -> ByteAt(1)` the first
 byte): one origin, matching positional product access `.1`.
@@ -210,7 +210,7 @@ Stdout => Run {
   `Store<Int, String>` coexist with separate variants and layouts.
 
 A bound requires a family member taking the argument at instantiation.
-The prelude’s `<K: Ord>` also requires a [total preorder](../reference/sorting.md).
+The prelude’s `<K: ord>` also requires a [total preorder](../reference/sorting.md).
 Without a bound, each instantiation checks the operations used.
 
 ## Recursive Types

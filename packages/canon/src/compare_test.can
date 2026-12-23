@@ -1,7 +1,7 @@
 IntOrdOfEqualIsEqual = TestResult
 
 Unit => IntOrdOfEqualIsEqual {
-    3 -> Ord(3) -> (
+    3 -> ord(3) -> (
         * Equal { Ok() }
         * Greater { Err("expected Equal, got Greater") }
         * Less { Err("expected Equal, got Less") }
@@ -11,7 +11,7 @@ Unit => IntOrdOfEqualIsEqual {
 IntOrdOfGreaterReceiverIsGreater = TestResult
 
 Unit => IntOrdOfGreaterReceiverIsGreater {
-    5 -> Ord(3) -> (
+    5 -> ord(3) -> (
         * Equal { Err("expected Greater, got Equal") }
         * Greater { Ok() }
         * Less { Err("expected Greater, got Less") }
@@ -21,7 +21,7 @@ Unit => IntOrdOfGreaterReceiverIsGreater {
 IntOrdOfLesserReceiverIsLess = TestResult
 
 Unit => IntOrdOfLesserReceiverIsLess {
-    3 -> Ord(5) -> (
+    3 -> ord(5) -> (
         * Equal { Err("expected Less, got Equal") }
         * Greater { Err("expected Less, got Greater") }
         * Less { Ok() }
@@ -31,7 +31,7 @@ Unit => IntOrdOfLesserReceiverIsLess {
 StringOrdOfEqualIsEqual = TestResult
 
 Unit => StringOrdOfEqualIsEqual {
-    "apple" -> Ord("apple") -> (
+    "apple" -> ord("apple") -> (
         * Equal { Ok() }
         * Greater { Err("expected Equal, got Greater") }
         * Less { Err("expected Equal, got Less") }
@@ -41,7 +41,7 @@ Unit => StringOrdOfEqualIsEqual {
 StringOrdOfPrefixReceiverIsLess = TestResult
 
 Unit => StringOrdOfPrefixReceiverIsLess {
-    "app" -> Ord("apple") -> (
+    "app" -> ord("apple") -> (
         * Equal { Err("expected Less, got Equal") }
         * Greater { Err("expected Less, got Greater") }
         * Less { Ok() }

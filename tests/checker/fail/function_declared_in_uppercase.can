@@ -1,0 +1,6 @@
+Double = Int => Int
+
+Stdout => Run {
+    Double(2) -> Print(Stdout)
+    Ok()
+}

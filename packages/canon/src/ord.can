@@ -1,16 +1,18 @@
-Ord = Equal
+Order = Equal
   + Greater
   + Less
 
-Float^2 => Ord
+ord<T> = T^2 => Order
 
-Int^2 => Ord
+ord = Float^2 => Order
 
-String^2 => Ord
+ord = Int^2 => Order
 
-Float.1 -> Ord(Float.2)
+ord = String^2 => Order
+
+Float.1 -> ord(Float.2)
     = Float.1 -> Lt(Float.2) -> (
-        * False => Ord {
+        * False => Order {
             Float.2 -> Eq(Float.2) -> (
                 * False {
                     Float.1 -> Eq(Float.1) -> (
@@ -26,25 +28,25 @@ Float.1 -> Ord(Float.2)
                 }
             )
         }
-        * True => Ord { Less() }
+        * True => Order { Less() }
     )
-Int.1 -> Ord(Int.2)
+Int.1 -> ord(Int.2)
     = Int.1 -> Lt(Int.2) -> (
-        * False => Ord {
+        * False => Order {
             Int.2 -> Lt(Int.1) -> (
                 * False { Equal() }
                 * True { Greater() }
             )
         }
-        * True => Ord { Less() }
+        * True => Order { Less() }
     )
-String.1 -> Ord(String.2)
+String.1 -> ord(String.2)
     = String.1 -> Lt(String.2) -> (
-        * False => Ord {
+        * False => Order {
             String.2 -> Lt(String.1) -> (
                 * False { Equal() }
                 * True { Greater() }
             )
         }
-        * True => Ord { Less() }
+        * True => Order { Less() }
     )

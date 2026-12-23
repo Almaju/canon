@@ -17,7 +17,7 @@ Arguments => Handed {
     Arguments
         -> List(
             (Expr) => Named {
-                Expr.Steps -> Reverse -> First -> (
+                Expr.Steps -> reverse -> First -> (
                     * None {
                         Expr.Operand -> (
                             * Array { "" }

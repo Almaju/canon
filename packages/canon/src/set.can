@@ -26,7 +26,7 @@ Set<T> = Absent + Present<T>
 
 <T>(Unit) => Set<T>
 
-<T: Ord>(Add<T> * Set<T>) => Set<T>
+<T: ord>(Add<T> * Set<T>) => Set<T>
 
 Absent() -> Items = List()
 Present -> Items = List(Present.Item) -> Joined(Present.Remaining -> Items)

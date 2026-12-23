@@ -1,6 +1,6 @@
 # Stable Sort
 
-`list -> Sort` puts the smallest elements first. Tickets **A** and **C**
+`list -> sort` puts the smallest elements first. Tickets **A** and **C**
 below both have priority 2. **B** moves ahead of them and **A** stays
 ahead of **C**. The program prints `BAC`.
 
@@ -11,8 +11,8 @@ Priority = Int
 
 Ticket = Id * Priority
 
-Ticket^2 => Ord {
-    Ticket.1.Priority -> Ord(Ticket.2.Priority)
+ord = Ticket^2 => Order {
+    Ticket.1.Priority -> ord(Ticket.2.Priority)
 }
 
 Stdout => Run {
@@ -21,14 +21,14 @@ Stdout => Run {
         * Id("B") -> Ticket(Priority(1))
         * Id("C") -> Ticket(Priority(2))
     )
-        -> Sort
+        -> sort
         -> Folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
         -> Print(Stdout)
     Ok()
 }
 ```
 
-`Ticket^2 => Ord` chooses the key. Swap `.1` and `.2` in that line's
+`ord = Ticket^2 => Order` chooses the key. Swap `.1` and `.2` in that line's
 body to get decreasing priority. The output becomes `ACB`. Reversing
 the sorted list would produce `CAB` and break the tie.
 
@@ -39,7 +39,7 @@ comparable, comparing a value with itself must give `Equal`, exchanging
 the inputs must exchange `Less` and `Greater`, and the induced “at most”
 relation must be transitive. This is a **total preorder**.
 
-The prelude's `<T: Ord>` bound is used by sorting and ordered operations
+The prelude's `<T: ord>` bound is used by sorting and ordered operations
 on maps and sets.
 
 - The build checks the comparison tables for `Int`, `String` and `Float`.
@@ -51,7 +51,7 @@ on maps and sets.
   The compiler rejects these contradictions at the bound. It accepts
   custom bodies outside the projection rules, including lexicographic
   comparisons. Their authors must establish the preorder laws. The
-  guarantee for `Sort` is conditional on those laws.
+  guarantee for `sort` is conditional on those laws.
 
 For floats the numeric values come first, with the two signed zeros tied.
 All NaNs form a single group after positive infinity. Sorting preserves
@@ -64,10 +64,10 @@ even when a NaN is present.
 `sort.can` gives [laws](./laws.md) and no body:
 
 ```
-<T: Ord>(List<T>) => Sort<T>
+sort<T: ord> = List<T> => List<T>
 
-List -> Sort -> Ascending = True()
-List -> Sort -> Ties(T) = List -> Ties(T)
+List -> sort -> Ascending = True()
+List -> sort -> Ties(T) = List -> Ties(T)
 ```
 
 - `Ascending` means each element is at most its successor.

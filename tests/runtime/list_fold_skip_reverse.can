@@ -22,11 +22,11 @@ Stdout => Run {
         -> Skip(1)
         -> Length
         -> Print(Stdout)
-    List(1 * 2 * 3) -> Reverse -> First -> (
+    List(1 * 2 * 3) -> reverse -> First -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<Int> => Unit { Int -> Print(Stdout) }
     )
-    List("x" * "y") -> Reverse -> At(1) -> (
+    List("x" * "y") -> reverse -> At(1) -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )

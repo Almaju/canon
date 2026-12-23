@@ -7,7 +7,7 @@ Opcode = Code
 Tailed = Body
 
 Expr => Ending {
-    Expr.Steps -> Reverse -> Steps -> First -> (
+    Expr.Steps -> reverse -> Steps -> First -> (
         * None {
             Expr.Operand -> (
                 * Array { Expr }
@@ -62,7 +62,7 @@ Found * Scope * Type => Opcode {
 }
 
 Body => Tailed {
-    Body -> Reverse -> Body -> First -> (
+    Body -> reverse -> Body -> First -> (
         * None { Body }
         * Some<Expr> {
             Body

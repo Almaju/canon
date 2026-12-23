@@ -28,7 +28,7 @@ Value<V> = V
 
 Values<V> = List<Value<V>>
 
-<K: Ord, V>(Map<K, V> * Key<K>) => Contains
+<K: ord, V>(Map<K, V> * Key<K>) => Contains
 
 <K, V>(Map<K, V>) => Entries<K, V>
 
@@ -40,11 +40,11 @@ Values<V> = List<Value<V>>
 
 <K, V>(Unit) => Map<K, V>
 
-<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V>
+<K: ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V>
 
-<K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V>
+<K: ord, V>(Map<K, V> * Remove<K>) => Map<K, V>
 
-<K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
+<K: ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
 
 <K, V>(Map<K, V>) => Values<V>
 

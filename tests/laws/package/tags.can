@@ -22,7 +22,7 @@ Tags<T> = Absent + Present<T>
 
 <T>(Unit) => Tags<T>
 
-<T: Ord>(Insertion<T> * Tags<T>) => Tags<T>
+<T: ord>(Insertion<T> * Tags<T>) => Tags<T>
 
 Absent() -> Items = List()
 Present -> Items = List(Present.Item) -> Joined(Present.Remaining -> Items)

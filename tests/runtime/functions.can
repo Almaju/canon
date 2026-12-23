@@ -1,0 +1,61 @@
+Name = String
+
+Priority = Int
+
+Side = Int
+
+Square = Name * Side
+
+Ticket = Name * Priority
+
+double = Int => Int
+
+large<T: size> = T => Bool
+
+ord = Ticket^2 => Order
+
+shown = Name * Ticket => String {
+    `{Name}{Ticket.Name}`
+}
+
+size<T> = T => Int
+
+size = Square => Int
+
+size = Ticket => Int
+
+turned<T> = List<T> => List<T>
+
+Stdout => Run {
+    List(5 * 3 * 9 * 1 * 4)
+        -> sort
+        -> take(3)
+        -> turned
+        -> List((Int) => Unit { Int -> double -> Print(Stdout) })
+    List(
+        Name("A") -> Ticket(Priority(2))
+        * Name("B") -> Ticket(Priority(1))
+        * Name("C") -> Ticket(Priority(2))
+    )
+        -> sort
+        -> reverse
+        -> List((Ticket) => Unit { Name("#") -> shown(Ticket) -> Print(Stdout) })
+    Name("S")
+        -> Square(Side(3))
+        -> large
+        -> Print(Stdout)
+    Name("T")
+        -> Ticket(Priority(2))
+        -> large
+        -> Print(Stdout)
+    Ok()
+}
+
+Int -> double = Int -> Sum(Int)
+List() -> turned = List()
+List(T) -> turned = List(T)
+List.1 -> Joined(List.2) -> turned = List.2 -> turned -> Joined(List.1 -> turned)
+Square -> size = Square.Side -> Product(Square.Side)
+T -> large = T -> size -> Gt(5)
+Ticket -> size = Ticket.Priority
+Ticket.1 -> ord(Ticket.2) = Ticket.1.Priority -> ord(Ticket.2.Priority)

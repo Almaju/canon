@@ -170,9 +170,9 @@ file nor a folder (a symbolic link, a device) is left out.
 
 Sorted, immutable collections in **pure Canon** — recursive unions
 walked by dispatch and recursion, generic over their keys and values
-(`Map<K, V>`, `Set<T>`; inserting takes an `Ord` key). A `Map` is a
+(`Map<K, V>`, `Set<T>`; inserting takes an `ord` key). A `Map` is a
 balanced tree, so finding, inserting or removing a key walks one path
-from the root, not every key; its queries take an `Ord` key too. Every query is a constructor named after what it
+from the root, not every key; its queries take an `ord` key too. Every query is a constructor named after what it
 produces and every command a message (`Insert`, `Remove`, `Add`);
 iteration order is alphabetical by key, whatever the insertion order
 (of course it is).
@@ -251,7 +251,7 @@ Stdout => Run {
         -> Split(Separator(","))
         -> Length
         -> Print(Stdout)
-    Lines("first\nsecond") -> Reverse -> First -> (
+    Lines("first\nsecond") -> reverse -> First -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )

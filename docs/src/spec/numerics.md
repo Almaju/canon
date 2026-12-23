@@ -76,9 +76,9 @@ prescribes when order is the honest semantic — a two-component product
 of a type and a newtype of it would instead invite binding by type,
 which for an operator is exactly wrong.
 
-For `Float`, `x -> Eq(x) -> Not` detects NaN. [`Ord`](../reference/sorting.md)
+For `Float`, `x -> Eq(x) -> Not` detects NaN. [`ord`](../reference/sorting.md)
 ties signed zeros and groups NaNs after positive infinity. Map lookup
-and set insertion use `Ord`. Set membership and removal use `Eq`.
+and set insertion use `ord`. Set membership and removal use `Eq`.
 
 ## Conversion
 

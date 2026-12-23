@@ -1,11 +1,11 @@
 Shown = String
 
 List("pear" * "apple" * "fig")
-    -> Sort
+    -> sort
     -> Folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` }) = "apple fig pear "
 List(3 * 1 * 2 * 1)
-    -> Sort
+    -> sort
     -> Folded("" * (Int * String) => String { `{String}{Int} ` }) = "1 1 2 3 "
 List(5 * 3 * 9 * 1 * 7 * 2 * 8 * 6 * 4)
-    -> Sort
+    -> sort
     -> Folded("" * (Int * String) => String { `{String}{Int}` }) = "123456789"

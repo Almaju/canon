@@ -1,0 +1,6 @@
+Age = Int
+
+Stdout => Run {
+    2 -> Sum(1) -> age -> Print(Stdout)
+    Ok()
+}

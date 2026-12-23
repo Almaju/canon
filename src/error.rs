@@ -93,6 +93,18 @@ impl CanonError {
         }
     }
 
+    /// The same error with its message rewritten.
+    pub fn reworded(mut self, reword: impl Fn(&str) -> String) -> Self {
+        let message = match &mut self {
+            CanonError::LexError { message, .. }
+            | CanonError::ParseError { message, .. }
+            | CanonError::CheckError { message, .. }
+            | CanonError::FormatError { message, .. } => message,
+        };
+        *message = reword(message);
+        self
+    }
+
     /// Returns the name of the compiler phase that produced this error.
     fn phase(&self) -> &'static str {
         match self {

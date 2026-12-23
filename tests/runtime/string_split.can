@@ -11,7 +11,7 @@ Stdout => Run {
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Length -> Print(Stdout) }
     )
-    "one::two::three" -> Split(Separator("::")) -> Reverse -> First -> (
+    "one::two::three" -> Split(Separator("::")) -> reverse -> First -> (
         * None => Unit { "none" -> Print(Stdout) }
         * Some<String> => Unit { String -> Print(Stdout) }
     )

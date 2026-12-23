@@ -1,0 +1,6 @@
+age = Int
+
+Stdout => Run {
+    "a" -> Print(Stdout)
+    Ok()
+}

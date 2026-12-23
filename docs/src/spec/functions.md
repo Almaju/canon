@@ -129,9 +129,9 @@ ambiguity. Arguments (including the receiver) bind to components by:
 3. **Anything else is a compile error.** If two same-typed bare values
    could each fill two alias-related slots, the call is ambiguous and
    the caller must wrap one explicitly. For
-   `Ord = (OtherUser * User) => Ord`, `alice -> Ord(bob)` is rejected:
+   `Ord = (OtherUser * User) => Ord`, `alice -> ord(bob)` is rejected:
    which value is the `OtherUser` decides `Less` versus `Greater`.
-   Write `alice -> Ord(OtherUser(bob))`.
+   Write `alice -> ord(OtherUser(bob))`.
 
 **Repeated components bind positionally.** A constructor over a fixed
 repetition, such as `User^2 => Merged`, has positional components

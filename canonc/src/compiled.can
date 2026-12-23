@@ -1593,7 +1593,7 @@ Operand * Scope => Compiled {
         }
         * Template { Template -> Pieces -> Compiled(List(16 * 14) -> Prefix * Scope) }
         * Word {
-            Scope.Bindings -> Reverse -> Bindings -> Looked(Gathered(1) * Word -> String -> Named) -> (
+            Scope.Bindings -> reverse -> Bindings -> Looked(Gathered(1) * Word -> String -> Named) -> (
                 * None {
                     Scope.Items -> Rooted(Scope.Catalog * Word -> String -> Named) -> Eq("Unit") -> (
                         * False { Failure(`{Word} is not in scope`) -> Compiled }
@@ -4098,7 +4098,7 @@ Arguments * Bindings * Code * Gathered * Locals * Scope => Routed {
 }
 
 Lowerings => Settled {
-    Lowerings -> Reverse -> First -> (
+    Lowerings -> reverse -> First -> (
         * None { List() }
         * Some<Lowered> { Lowered.Locals }
     )

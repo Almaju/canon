@@ -17,7 +17,7 @@ Folder -> Files(ReadDirectory)
         -> Split(Separator("/"))
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("5") })
         -> Lines
-        -> Sort
+        -> sort
         -> List(
             (String) => File { `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}` }
         )
@@ -26,7 +26,7 @@ Folder -> Folders(ReadDirectory)
         -> Split(Separator("/"))
         -> Filter((String) => Bool { String -> Substring(From(1) * To(1)) -> Eq("2") })
         -> Lines
-        -> Sort
+        -> sort
         -> List(
             (String) => Folder {
                 `{Folder}/{String -> Substring(From(2) * String -> Length -> To)}`

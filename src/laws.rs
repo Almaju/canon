@@ -228,6 +228,8 @@ fn bound(l: &Term, r: &Term, name: &str) -> Option<Bound> {
 pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Result<()> {
     let written = Parser::new(Scanner::in_file(source, file).scan_tokens()?).parse()?;
     let mut ordered = BTreeMap::new();
+    // The types a bound is known to hold for, when the file says which.
+    let mut held = BTreeMap::new();
     let mut inputs = Vec::new();
     let mut fields = Vec::new();
     for item in &written.items {
@@ -251,6 +253,22 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         };
         for p in params {
             *ordered.entry(p.name.name.clone()).or_insert(false) |= p.bound.is_some();
+            let Some(bound) = p.bound.as_ref().map(emit_type_expr) else {
+                continue;
+            };
+            let types = written.items.iter().filter_map(|item| match item {
+                Item::Function(f) if f.name.name == bound && f.generic_params.is_empty() => {
+                    f.params.first().map(|p| match &p.ty {
+                        TypeExpr::Repeat { ty, .. } => emit_type_expr(ty),
+                        ty => emit_type_expr(ty),
+                    })
+                }
+                _ => None,
+            });
+            let types = types.collect::<Vec<_>>();
+            if !types.is_empty() {
+                held.insert(p.name.name.clone(), types);
+            }
         }
     }
     let named = |name: &str, span| TypeExpr::Named {
@@ -316,7 +334,10 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
             Param { ty, span }
         });
         let params = params.collect::<Vec<_>>();
-        for types in [["Int", "String", "Bool"], ["String", "Int", "Float"]] {
+        for (turn, types) in [["Int", "String", "Bool"], ["String", "Int", "Float"]]
+            .iter()
+            .enumerate()
+        {
             let mut by_order = ordered.iter().collect::<Vec<_>>();
             by_order.sort_by_key(|(_, ordered)| !**ordered);
             let generic_params = by_order.iter().zip(types.iter().cycle());
@@ -325,7 +346,11 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
                     name: name.to_string(),
                     span: law.span,
                 },
-                bound: Some(named(at, law.span)),
+                bound: Some(named(
+                    held.get(&name[..])
+                        .map_or(at, |types| &types[turn % types.len()]),
+                    law.span,
+                )),
                 span: law.span,
             });
             laws.push(Item::Function(FunctionDef {
@@ -667,7 +692,8 @@ fn bodies(
     out.extend(tests.into_iter().map(|i| equations[i].trim().to_string()));
     for text in found {
         for block in text.trim().split("\n\n") {
-            if !out.iter().chain(&elsewhere).any(|b| b == block) {
+            let same = |b: &String| b.split_whitespace().eq(block.split_whitespace());
+            if !out.iter().chain(&elsewhere).any(same) {
                 out.push(block.to_string());
             }
         }

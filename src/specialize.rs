@@ -496,6 +496,7 @@ impl Specializer {
             },
             generic_params: Vec::new(),
             body: return_ty.clone(),
+            function: false,
             span,
         }));
         self.lifted.push(Lifted {
@@ -517,6 +518,7 @@ impl Specializer {
             },
             generic_params: Vec::new(),
             body: held,
+            function: false,
             span,
         }));
         // The captured names read back from the value.
@@ -612,6 +614,7 @@ impl Specializer {
                         },
                         generic_params: Vec::new(),
                         body: std::mem::replace(constructed, named(&built, f.span)),
+                        function: false,
                         span: f.span,
                     }));
                     built

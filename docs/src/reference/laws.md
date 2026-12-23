@@ -143,7 +143,7 @@ String.1 -> Joined(String.2) -> Lowercased = String.1 -> Lowercased -> Joined(St
 ```
 
 The body halves the text. The same laws with the two sides exchanged
-give `Reverse`. A law may also describe where a value is found, and a
+give `reverse`. A law may also describe where a value is found, and a
 text of which nothing says so gives `False()`:
 
 ```

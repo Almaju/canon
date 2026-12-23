@@ -109,18 +109,18 @@ text piece by piece is linear, not quadratic.
 A new list is built from another by constructing it. Each element of
 `list -> List((T) => U { … })` comes from the lambda. This constructor
 and `Filter` use `Folded` in the generated prelude. The [laws
-of `Reverse`](./laws.md) give a balanced recursion that
+of `reverse`](./laws.md) give a balanced recursion that
 joins the right half before the left.
 
-`list -> Sort` orders the list by `Ord`, keeping elements that compare
-`Equal` in their original order. The prelude supplies `Ord` for `Int`,
+`list -> sort` orders the list by `ord`, keeping elements that compare
+`Equal` in their original order. The prelude supplies `ord` for `Int`,
 `String` and [`Float`](../spec/numerics.md#comparison), with NaNs last.
 A custom comparison must give a total preorder.
 The compiler builds the [stable sort from equations](./sorting.md).
 
 ```canon
 Stdout => Run {
-    List(3 * 1 * 2) -> Reverse -> List((Int) => Int { Int -> Product(10) }) -> At(1) -> (
+    List(3 * 1 * 2) -> reverse -> List((Int) => Int { Int -> Product(10) }) -> At(1) -> (
         * None => Unit { "empty" -> Print(Stdout) }
         * Some<Int> => Unit { Int -> Print(Stdout) }
     )

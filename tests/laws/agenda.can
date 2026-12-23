@@ -24,9 +24,9 @@ Task<T> = T
 
 <S, T>(Unit) => Agenda<S, T>
 
-<S: Ord, T>(Agenda<S, T> * Cancel<S>) => Agenda<S, T>
+<S: ord, T>(Agenda<S, T> * Cancel<S>) => Agenda<S, T>
 
-<S: Ord, T>(Agenda<S, T> * Reserve<S, T>) => Agenda<S, T>
+<S: ord, T>(Agenda<S, T> * Reserve<S, T>) => Agenda<S, T>
 
 <S, T>(Agenda<S, T>) => Depth
 
@@ -34,7 +34,7 @@ Task<T> = T
 
 <S, T>(Agenda<S, T>) => Slots<S>
 
-<S: Ord, T>(Agenda<S, T> * Slot<S>) => Option<Task<T>>
+<S: ord, T>(Agenda<S, T> * Slot<S>) => Option<Task<T>>
 
 Agenda -> Cancel(Cancel) -> Plan
     = Agenda -> Plan -> Filter((Planned) => Bool { Planned.Slot -> Ne(Cancel) })

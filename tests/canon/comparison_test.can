@@ -35,8 +35,8 @@ List(0)
     -> Joined(List(28))
     -> Length = 29
 List(1 * 2)
-    -> Reverse
-    -> Joined(List(3 * 4) -> Reverse) = List(2 * 1 * 4 * 3)
+    -> reverse
+    -> Joined(List(3 * 4) -> reverse) = List(2 * 1 * 4 * 3)
 List(1) -> At(4) = None()
 List(Key(1) -> Entry(Value(2))) = List(Key(1) -> Entry(Value(2)))
 Map<Int, Int>()

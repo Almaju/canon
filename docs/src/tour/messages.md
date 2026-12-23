@@ -12,7 +12,7 @@ Insert<K, V> = Key<K> * Value<V>
 
 Remove<K> = K
 
-<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> { ... }
+<K: ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V> { ... }
 
 <K, V>(Map<K, V> * Remove<K>) => Map<K, V> { ... }
 ```

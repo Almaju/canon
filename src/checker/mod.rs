@@ -99,6 +99,9 @@ pub struct SymbolTable {
     /// on `Path` (which is `Path = String`) resolves through to `String`'s
     /// `print` method without anyone having to redeclare it for `Path`.
     pub aliases: HashMap<String, String>,
+    /// The types that stand for what a function gives: `Take` for
+    /// `take<T> = Int * List<T> => List<T>`.
+    pub given: HashSet<String>,
     /// `Todos = List<Todo>` records `Todos -> Todo`: the element type a
     /// named list carries, so the list builtins can check what they are
     /// handed against it.
@@ -235,6 +238,83 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
         })
         .collect();
     errors.extend(check_semantics(loaded));
+    let functions: HashSet<&str> = loaded
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if td.function => Some(crate::ast::plain_name(&td.name.name)),
+            _ => None,
+        })
+        .map(|name| name.split('<').next().unwrap_or(name))
+        .collect();
+    let mut errors: Vec<CanonError> = errors
+        .into_iter()
+        .map(|e| e.reworded(|message| in_lowercase(message, &functions)))
+        .collect();
+    errors.extend(case_errors(loaded, &functions));
+    errors
+}
+
+/// `message` naming each function as the source writes it: `sort`, not
+/// the type `Sort` its declaration stands for.
+fn in_lowercase(message: &str, functions: &HashSet<&str>) -> String {
+    functions.iter().fold(message.to_string(), |text, name| {
+        let (first, rest) = name.split_at(1);
+        text.replace(
+            &format!("`{name}`"),
+            &format!("`{}{rest}`", first.to_lowercase()),
+        )
+    })
+}
+
+/// A function written as a type (`-> Sort`), or a type as a function
+/// (`-> percent`).
+fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) -> Vec<CanonError> {
+    let types: HashSet<&str> = loaded
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if !td.function => Some(td.name.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut errors = Vec::new();
+    for src in &loaded.local_sources {
+        if src.path.extension().is_some_and(|e| e == "md") {
+            continue;
+        }
+        let file = crate::loader::file_id_of(&src.path);
+        let Ok(tokens) = crate::lexer::Scanner::in_file(&src.source, file).scan_tokens() else {
+            continue;
+        };
+        let mut parser = crate::parser::Parser::surface(tokens.clone());
+        if parser.parse().is_err() {
+            continue;
+        }
+        let wrong = tokens
+            .iter()
+            .filter(|t| functions.contains(t.lexeme.as_str()) && !types.contains(t.lexeme.as_str()))
+            .filter(|t| t.kind == crate::lexer::TokenKind::Ident)
+            .map(|t| (t.lexeme.as_str(), "a function", t.span));
+        let wrong = wrong.chain(parser.functions().0.iter().filter_map(|f| {
+            let name = f.name.as_str();
+            (types.contains(name) && !functions.contains(name)).then_some((name, "a type", f.span))
+        }));
+        errors.extend(wrong.map(|(name, what, span)| {
+            let (first, rest) = name.split_at(1);
+            let lower = format!("{}{rest}", first.to_lowercase());
+            let (written, right) = match what {
+                "a type" => (lower.as_str(), name),
+                _ => (name, lower.as_str()),
+            };
+            CanonError::CheckError {
+                message: format!("`{written}` is {what}: write `{right}`"),
+                span,
+            }
+        }));
+    }
     errors
 }
 
@@ -2046,6 +2126,14 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         capabilities,
         free_funcs,
         aliases,
+        given: module
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::TypeDef(td) if td.function => Some(td.name.name.clone()),
+                _ => None,
+            })
+            .collect(),
         elem_of,
         payload_of,
         repetitions,
@@ -3225,6 +3313,7 @@ fn contextual_arm_annotations_expr(
                     // output: its arms keep the source's spelling.
                     if generics.is_empty()
                         && arm_name != ctx_name
+                        && !symbols.given.contains(ctx_name)
                         && crate::monomorph::instantiation_head(ctx_name).is_none()
                         && arm_name != crate::ast::ELIDED_RETURN
                         && symbols.resolve_alias(arm_name) == symbols.resolve_alias(ctx_name)
@@ -3464,6 +3553,10 @@ fn check_block(
         _ => last_ty,
     };
     let return_ty_name = match return_ty {
+        // A function gives the values of the type after its arrow.
+        TypeExpr::Named { name, .. } if symbols.given.contains(name) => {
+            symbols.aliases.get(name).unwrap_or(name).clone()
+        }
         TypeExpr::Named { name, .. } => name.clone(),
         _ => "<complex>".to_string(),
     };
