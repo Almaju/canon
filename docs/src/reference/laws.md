@@ -398,7 +398,7 @@ definitions. Some have nothing to find, such as `ne` as the opposite of
 them: the point of a `Float` goes between its first digits and the rest,
 and saying so by reading the text back takes more words.
 
-`canon doc packages/canon` shows the laws beside the bodies found.
+`canon doc packages/canon` shows the laws of each type.
 
 ## What is trusted
 
@@ -426,6 +426,6 @@ A law replaces the tests that repeat it. A few are still worth writing:
 - **Definitions**, as any body.
 - **Effects**: the network, a database, a clock.
 
-An example goes in a `*_test.can` file, where `canon test` runs it. An
-equation about one value in the file of a program that has an entry is
-type checked and not run.
+An example goes in a `*_test.can` file, where `canon test` runs it. In a
+program, an equation that is no law is refused, because nothing would
+run it.

@@ -98,7 +98,7 @@ plans it can justify by induction.
    The emitter, cursor arithmetic and WebAssembly lowering are trusted.
    The checker establishes the abstract plan's obligations only.
 
-`canon doc packages/canon` shows the laws beside the body found. They
+`canon doc packages/canon` shows the laws. They
 mention no midpoint, recursion or cursor. The compiler knows how to lower
 a two-cursor plan. It cannot discover an arbitrary new algorithm from a
 mathematical statement.

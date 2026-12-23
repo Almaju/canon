@@ -626,18 +626,21 @@ pub fn expand(
 
 // The file with the bodies its laws ask for, or the names that they take
 // from it.
+/// Whether a constructor has no body: its laws define it.
+pub fn is_bare(f: &FunctionDef, source: &str) -> bool {
+    let braces = source
+        .get(f.body.span.start..)
+        .is_some_and(|s| s.starts_with('{'));
+    f.body.exprs.is_empty() && !braces && f.extern_wasm.is_none()
+}
+
 fn bodies(
     module: &Module,
     source: &str,
     named: &BTreeSet<String>,
     outside: &dyn Fn(&str) -> Option<Known>,
 ) -> Result<Result<Option<String>, BTreeSet<String>>, String> {
-    let bare = |f: &FunctionDef| {
-        let braces = source
-            .get(f.body.span.start..)
-            .is_some_and(|s| s.starts_with('{'));
-        f.body.exprs.is_empty() && !braces && f.extern_wasm.is_none()
-    };
+    let bare = |f: &FunctionDef| is_bare(f, source);
     if !module
         .items
         .iter()

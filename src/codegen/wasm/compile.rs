@@ -3004,6 +3004,7 @@ pub(super) fn syntactic_type_name(e: &Expr) -> Option<&str> {
     }
 }
 
+/// A dispatch the entry ends on is typed by the entry itself: `Run`.
 fn is_result(ty: &Ty) -> bool {
-    ty.canon_name() == Some("Result")
+    matches!(ty.canon_name(), Some("Result" | "Run"))
 }

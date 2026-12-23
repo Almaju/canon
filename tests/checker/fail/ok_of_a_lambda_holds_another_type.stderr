@@ -1,0 +1,1 @@
+error[tests/checker/fail/ok_of_a_lambda_holds_another_type.can:5:52]: `Ok` holds a `Code` here, and this is a `String`

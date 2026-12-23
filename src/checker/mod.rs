@@ -458,6 +458,31 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         &capabilities(&module.items),
     );
 
+    // `canon test` runs the equations of the file it is given, when nothing
+    // else is its entry. One that no law reads would say nothing anywhere
+    // else, true or false.
+    let tested = test_entry && !main_found && http_entries.is_empty() && web_entry.is_none();
+    for (i, item) in module.items.iter().enumerate() {
+        match item {
+            Item::Function(f)
+                if f.name.name == crate::ast::EQUATION
+                    && !f.is_law()
+                    && !(tested && i >= entry_items_start) =>
+            {
+                let said = crate::formatter::emit_item(item);
+                errors.push(CanonError::CheckError {
+                    message: format!(
+                        "nothing runs `{}`: it is no law of a constructor without a body, so \
+                         it goes in a `*_test.can` file, where `canon test` checks it",
+                        said.trim()
+                    ),
+                    span: f.span,
+                });
+            }
+            _ => {}
+        }
+    }
+
     match (main_found, http_entries.len(), web_entry.is_some()) {
         // CLI program: `main` exists, no other entry. Existing behaviour.
         (true, 0, false) => {}
@@ -3656,8 +3681,9 @@ fn check_block(
     check_held(last, return_ty, symbols, errors);
 }
 
-/// What `Ok`, `Err` or `Some` holds at the end of a body is what the
-/// declared type says: `text -> Ok` is no `Result<Int, E>`.
+/// What `Ok`, `Err` or `Some` holds at the end of a body, an arm or a
+/// lambda is what the declared type says: `text -> Ok` is no
+/// `Result<Int, E>`.
 fn check_held(
     last: &Expr,
     return_ty: &TypeExpr,
@@ -3665,14 +3691,6 @@ fn check_held(
     errors: &mut Vec<CanonError>,
 ) {
     let (variant, held) = match last {
-        Expr::Match { arms, .. } => {
-            for arm in arms {
-                if let Some(last) = arm.body.exprs.last() {
-                    check_held(last, &arm.return_ty, symbols, errors);
-                }
-            }
-            return;
-        }
         Expr::Constructor { name, args, .. } if args.len() == 1 => (&name.name, &args[0]),
         Expr::MethodCall {
             receiver,
@@ -4913,6 +4931,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     (&arm.return_ty, arm.body.exprs.last())
                 {
                     check_branch_value("arm", name, last, symbols, errors);
+                    check_held(last, &arm.return_ty, symbols, errors);
                 }
             }
             let scrutinee_ty = expr_type_name_in_scope(scrutinee, symbols);
@@ -5238,6 +5257,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             }
             if let (TypeExpr::Named { name, .. }, Some(last)) = (return_ty, body.exprs.last()) {
                 check_branch_value("lambda", name, last, symbols, errors);
+                check_held(last, return_ty, symbols, errors);
             }
         }
         // Await nodes are inserted by the checker itself and are

@@ -1,5 +1,7 @@
 Shown = String
 
+Wanted = String
+
 (Option<Greeted>) => Shown {
     Option -> (
         * None { "no greeting" }
@@ -11,6 +13,20 @@ Shown = String
     Option -> (
         * None { "no word" }
         * Some<Word> { Word }
+    )
+}
+
+(Result<Again<Word>, Wanted>) => Shown {
+    Result -> (
+        * Err<Wanted> { `wanted {Wanted}` }
+        * Ok<Again<Word>> { "a word" }
+    )
+}
+
+(Result<Again<Word>, Offset>) => Shown {
+    Result -> (
+        * Err<Offset> { `not {Offset}` }
+        * Ok<Again<Word>> { "a word" }
     )
 }
 
@@ -54,5 +70,13 @@ Stdout => Run {
     Verdict("grade a") -> print(Stdout)
     Verdict("grade b") -> print(Stdout)
     Verdict("grade") -> print(Stdout)
+    True()
+        -> Again((Unit) => Result<Word, Wanted> { Wanted("bob") -> Err })
+        -> Shown
+        -> print(Stdout)
+    True()
+        -> Again((Unit) => Result<Word, Offset> { Offset(3) -> Err })
+        -> Shown
+        -> print(Stdout)
     Ok()
 }

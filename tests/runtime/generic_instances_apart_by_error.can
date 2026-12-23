@@ -1,0 +1,26 @@
+Again<T> = T
+
+ErrA = String
+
+ErrB = Int
+
+Try<T, E> = (Unit) => Result<T, E>
+
+<T, E>(Bool * Try<T, E>) => Result<Again<T>, E> {
+    Unit -> Try -> (
+        * Err<E> { E -> Err }
+        * Ok<T> { T -> Again -> Ok }
+    )
+}
+
+Stdout => Run {
+    True() -> Again((Unit) => Result<String, ErrA> { ErrA("no") -> Err }) -> (
+        * Err<ErrA> => Unit { ErrA -> print(Stdout) }
+        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
+    )
+    True() -> Again((Unit) => Result<String, ErrB> { ErrB(3) -> Err }) -> (
+        * Err<ErrB> => Unit { ErrB -> String -> print(Stdout) }
+        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
+    )
+    Ok()
+}

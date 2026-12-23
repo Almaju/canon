@@ -271,7 +271,8 @@ fn a_package_is_written_in_laws() {
 
 // Each file of `laws/words` has one kind of law: a text of another file, a
 // type that repeats, a `?` that leaves by a constructor of its own, a hole
-// given as it is, any text folded byte by byte, arms that say their type.
+// given as it is, any text folded byte by byte, arms that say their type,
+// a generic type whose uses differ by their error.
 #[test]
 fn laws_of_every_kind_meet_in_a_program() {
     let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_words/src");
@@ -291,7 +292,7 @@ fn laws_of_every_kind_meet_in_a_program() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n", "")
+            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\nwanted bob\nnot 3\n", "")
         );
     }
 }
