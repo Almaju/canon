@@ -3711,6 +3711,11 @@ fn check_held(
     let Some(TypeExpr::Named { name: expected, .. }) = generics.get(at) else {
         return;
     };
+    // `found = Unit => Result<Cat, E>` holds a `Cat`.
+    let expected = match symbols.aliases.get(expected) {
+        Some(built) if symbols.given.contains(expected) => built,
+        _ => expected,
+    };
     // `text -> Twist` with a `Twist` that can fail is a `Result`, also in
     // the constructor of `Twist` that takes a text.
     if let Some((of, call)) = wrapped_member(held, symbols) {

@@ -304,25 +304,17 @@ fn home() -> Result<PathBuf, String> {
         .ok_or_else(|| "neither `CANON_INSTALL` nor `HOME` is set: no place to fetch to".into())
 }
 
-/// The latest modification under `dir`, in nanoseconds: a directory
-/// dependency edited in place rebuilds the view.
-fn newest(dir: &Path) -> u128 {
-    let mut latest = 0;
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let time = if path.is_dir() {
-            newest(&path)
-        } else {
-            entry
-                .metadata()
-                .and_then(|m| m.modified())
-                .ok()
-                .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_nanos())
-        };
-        latest = latest.max(time);
-    }
-    latest
+/// The latest modification of `path` and what it holds, in nanoseconds:
+/// a directory dependency edited in place rebuilds the view. A file moved
+/// or deleted keeps no date of its own, but its folder has one.
+fn newest(path: &Path) -> u128 {
+    let own = fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let held = fs::read_dir(path).into_iter().flatten().flatten();
+    held.map(|entry| newest(&entry.path())).fold(own, u128::max)
 }
 
 /// Copy every file under `from` that `keep` accepts, descending into

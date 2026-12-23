@@ -124,6 +124,77 @@ impl Planner<'_> {
             };
             self.expr(expr, next, ret);
         }
+        if let Some(last) = block.exprs.last() {
+            self.returned(last, value_ty);
+        }
+    }
+
+    /// A call that ends a body hands its container back as it is: a
+    /// `Result<Read, IoError>` is no `Result<String, IoError>`, since
+    /// `Read` is a stream. What `Ok`, `Err` or `Some` builds in place is
+    /// the checker's (`check_held`), and so is the outermost name.
+    fn returned(&mut self, last: &Expr, declared: &TypeExpr) {
+        let (Expr::MethodCall { .. } | Expr::Constructor { .. }) = last else {
+            return;
+        };
+        let Some(found) = self.type_of(last) else {
+            return;
+        };
+        let [built, wanted] = [&found, declared].map(type_expr_canonical);
+        if head(&built) == head(&wanted) && !self.stands_for(&found, declared) {
+            self.error(
+                format!(
+                    "declared to return `{}`, and this is a `{}`",
+                    self.shown(declared),
+                    self.shown(&found)
+                ),
+                last.span(),
+            );
+        }
+    }
+
+    /// `ty` as its reader knows it: what a function gives, for the type
+    /// that stands for it.
+    fn shown(&self, ty: &TypeExpr) -> String {
+        match ty {
+            TypeExpr::Named { name, generics, .. } if !generics.is_empty() => {
+                let held: Vec<_> = generics.iter().map(|g| self.shown(g)).collect();
+                format!("{name}<{}>", held.join(", "))
+            }
+            _ => {
+                let name = type_expr_canonical(ty);
+                match self.symbols.aliases.get(&name) {
+                    Some(built) if self.symbols.given.contains(&name) => built.clone(),
+                    _ => name,
+                }
+            }
+        }
+    }
+
+    /// Whether a value of `p` is one of `q` as it stands: a newtype is
+    /// laid out as what it names, so two of one root stand for each other.
+    fn stands_for(&self, p: &TypeExpr, q: &TypeExpr) -> bool {
+        if let (
+            TypeExpr::Named {
+                name: a,
+                generics: x,
+                ..
+            },
+            TypeExpr::Named {
+                name: b,
+                generics: y,
+                ..
+            },
+        ) = (p, q)
+        {
+            if a == b && x.len() == y.len() {
+                return x.iter().zip(y).all(|(p, q)| self.stands_for(p, q));
+            }
+        }
+        let (p, q) = (type_expr_canonical(p), type_expr_canonical(q));
+        let [p, q] = [&p, &q].map(|name| self.symbols.resolve_alias(name));
+        let [p, q] = [p, q].map(head);
+        p == q || ![p, q].iter().all(|name| self.symbols.knows_type(name))
     }
 
     fn expr(&mut self, expr: &mut Expr, next: Next, ret: &TypeExpr) {
@@ -642,6 +713,11 @@ impl Planner<'_> {
             }
         }
     }
+}
+
+/// `List` for `List<Int>`.
+fn head(name: &str) -> &str {
+    name.split('<').next().unwrap_or(name)
 }
 
 fn variant(name: &str, payload: Option<TypeExpr>) -> Variant {

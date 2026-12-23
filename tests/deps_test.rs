@@ -234,3 +234,30 @@ fn a_vendored_type_named_like_a_prelude_one_needs_an_import() {
     );
     assert_eq!(out.stdout, "k=q\np\n");
 }
+
+// Moving a file changes no file's date, only its folder's.
+#[test]
+fn a_file_moved_in_a_dependency_is_seen() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("moved_dependency");
+    let _ = std::fs::remove_dir_all(&dir);
+    let package = dir.join("src/shout@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    let main = dir.join("src/main.can");
+    std::fs::write(
+        &main,
+        "Loud <- shout\n\nStdout => Run {\n    Loud(\"hi\") -> print(Stdout)\n    Ok()\n}\n",
+    )
+    .unwrap();
+    let kept = dir.join("loud.can");
+    std::fs::write(
+        &kept,
+        "Loud = String\n\nString => Loud {\n    `{String}!`\n}\n",
+    )
+    .unwrap();
+    std::fs::write(package.join("quiet.can"), "Quiet = String\n").unwrap();
+    let before = run_canon_subcommand("run", &main, &[]);
+    assert_ne!(before.exit_code, Some(0));
+    std::fs::rename(&kept, package.join("loud.can")).unwrap();
+    let out = run_canon_subcommand("run", &main, &[]);
+    assert_eq!(out.stdout, "hi!\n", "{}", out.stderr);
+}
