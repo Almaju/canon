@@ -3,23 +3,23 @@ Pairs = List<String>
 Param = String
 
 Pairs * Key<String> => Option<Param> {
-    Pairs -> First -> (
+    Pairs -> first -> (
         * None { None() }
         * Some<String> {
-            String -> Length -> Gt(Key -> Length) -> (
-                * False { Pairs -> Skip(1) -> Pairs -> Param(Key) }
+            String -> length -> gt(Key -> length) -> (
+                * False { Pairs -> skip(1) -> Pairs -> Param(Key) }
                 * True {
-                    String -> Substring(From(1) * Key -> Length -> Sum(1) -> To) -> Eq(`{Key}=`) -> (
-                        * False { Pairs -> Skip(1) -> Pairs -> Param(Key) }
+                    String -> substring(From(1) * Key -> length -> sum(1) -> To) -> eq(`{Key}=`) -> (
+                        * False { Pairs -> skip(1) -> Pairs -> Param(Key) }
                         * True {
                             String
-                                -> Substring(
+                                -> substring(
                                     Key
-                                        -> Length
-                                        -> Sum(2)
+                                        -> length
+                                        -> sum(2)
                                         -> From
                                     * String
-                                        -> Length
+                                        -> length
                                         -> To
                                 )
                                 -> Param

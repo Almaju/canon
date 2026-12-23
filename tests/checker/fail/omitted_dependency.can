@@ -16,6 +16,6 @@ Stdout => Run {
     "users-db"
         -> Db
         -> Mid
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

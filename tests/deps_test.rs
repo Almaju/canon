@@ -115,7 +115,7 @@ fn malformed_version_is_rejected() {
 
 /// Load a fail-project whose function-only name collision passes the
 /// loader (constructor/shape families may co-declare a function name —
-/// DESIGN.md § Types-Only Canon, resolution rule 4) and return the
+/// DESIGN.md § Types and Functions, resolution rule 4) and return the
 /// checker's error messages. The conflict is caught by the checker's
 /// duplicate-definition guard because the colliding implementations
 /// share a receiver and first input, which no family may.

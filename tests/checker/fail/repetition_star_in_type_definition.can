@@ -8,6 +8,6 @@ BytesSlot = Option<Bytes>
 
 Stdout => Run {
     None() -> BytesSlot
-    "kleene star type defined" -> Print(Stdout)
+    "kleene star type defined" -> print(Stdout)
     Ok()
 }

@@ -1,40 +1,38 @@
-Eq = Bool
+eq<T, E> = List<E> * Result<T, E> => Bool
 
-<T, E>(List<E> * Result<T, E>) => Eq
+eq<T, E> = Option<T> * Result<T, E> => Bool
 
-<T, E>(Option<T> * Result<T, E>) => Eq
+eq<T, E> = Result<T, E>^2 => Bool
 
-<T, E>(Result<T, E>^2) => Eq
+eq<T> = List<T>^2 => Bool
 
-<T>(List<T>^2) => Eq
+eq<T> = Option<T>^2 => Bool
 
-<T>(Option<T>^2) => Eq
-
-E -> Err -> Eq(Result.2) = Result.2 -> Eq(List(E))
-List -> Eq(E -> Err) = List -> Eq(List(E))
-List -> Eq(T -> Ok) = False()
-List.1 -> Eq(List.2)
-    = List.1 -> Length -> Eq(List.2 -> Length) -> (
-        * False => Eq { False() }
-        * True => Eq {
-            List.1 -> Length -> Eq(0) -> (
+E -> Err -> eq(Result.2) = Result.2 -> eq(List(E))
+List -> eq(E -> Err) = List -> eq(List(E))
+List -> eq(T -> Ok) = False()
+List.1 -> eq(List.2)
+    = List.1 -> length -> eq(List.2 -> length) -> (
+        * False => Bool { False() }
+        * True => Bool {
+            List.1 -> length -> eq(0) -> (
                 * False {
-                    List.1 -> First -> Eq(List.2 -> First) -> (
+                    List.1 -> first -> eq(List.2 -> first) -> (
                         * False { False() }
-                        * True { List.1 -> Skip(1) -> Eq(List.2 -> Skip(1)) }
+                        * True { List.1 -> skip(1) -> eq(List.2 -> skip(1)) }
                     )
                 }
                 * True { True() }
             )
         }
     )
-None() -> Eq(None()) = True()
-None() -> Eq(T -> Some) = False()
-Option -> Eq(E -> Err) = False()
-Option -> Eq(T -> Ok) = Option -> Eq(T -> Some)
-T -> Ok -> Eq(Result.2) = Result.2 -> Eq(T -> Some)
-T -> Some -> Eq(Option.2)
+None() -> eq(None()) = True()
+None() -> eq(T -> Some) = False()
+Option -> eq(E -> Err) = False()
+Option -> eq(T -> Ok) = Option -> eq(T -> Some)
+T -> Ok -> eq(Result.2) = Result.2 -> eq(T -> Some)
+T -> Some -> eq(Option.2)
     = Option.2 -> Required("") -> (
-        * Err<String> => Eq { False() }
-        * Ok<Required<T>> => Eq { Required -> Eq(T) }
+        * Err<String> => Bool { False() }
+        * Ok<Required<T>> => Bool { Required -> eq(T) }
     )

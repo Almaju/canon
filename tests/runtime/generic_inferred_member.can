@@ -21,9 +21,9 @@ Stdout => Run {
     Bag<Int>()
         -> Count
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     "hi"
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

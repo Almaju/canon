@@ -1,28 +1,28 @@
 Stdout => Run {
     2.5
-        -> Lt(3.5)
-        -> Print(Stdout)
+        -> lt(3.5)
+        -> print(Stdout)
     3.5
-        -> Le(3.5)
-        -> Print(Stdout)
+        -> le(3.5)
+        -> print(Stdout)
     4.5
-        -> Gt(3.5)
-        -> Print(Stdout)
+        -> gt(3.5)
+        -> print(Stdout)
     3.5
-        -> Ge(4.5)
-        -> Print(Stdout)
+        -> ge(4.5)
+        -> print(Stdout)
     2.5
-        -> Eq(2.5)
-        -> Print(Stdout)
+        -> eq(2.5)
+        -> print(Stdout)
     2.5
-        -> Ne(2.5)
-        -> Print(Stdout)
+        -> ne(2.5)
+        -> print(Stdout)
     7.5
-        -> Remainder(2.0)
-        -> Print(Stdout)
+        -> remainder(2.0)
+        -> print(Stdout)
     0.0
-        -> Difference(7.5)
-        -> Remainder(2.0)
-        -> Print(Stdout)
+        -> difference(7.5)
+        -> remainder(2.0)
+        -> print(Stdout)
     Ok()
 }

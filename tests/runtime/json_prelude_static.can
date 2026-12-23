@@ -1,8 +1,8 @@
 Stdout => Run {
-    {"answer":42,"label":"life"} -> Print(Stdout)
-    [1,2,3] -> Print(Stdout)
+    {"answer":42,"label":"life"} -> print(Stdout)
+    [1,2,3] -> print(Stdout)
     {"tag":"x"}
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

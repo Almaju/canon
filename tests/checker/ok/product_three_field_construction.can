@@ -7,6 +7,6 @@ TotalTokens = Int
 Usage = CompletionTokens * PromptTokens * TotalTokens
 
 Stdout => Run {
-    CompletionTokens(0) -> Usage(PromptTokens(0) * TotalTokens(0)).CompletionTokens -> Print(Stdout)
+    CompletionTokens(0) -> Usage(PromptTokens(0) * TotalTokens(0)).CompletionTokens -> print(Stdout)
     Ok()
 }

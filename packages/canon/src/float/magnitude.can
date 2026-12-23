@@ -99,12 +99,12 @@ FloatParts => Magnitude
 DecimalPower => PowerOfTen
 
 0
-    -> Difference(1)
+    -> difference(1)
     -> FloatExponent
     -> FloatPower = 0.5
 DecimalDenominator -> DecimalNearest(FloatParts)
     = FloatParts.FloatMantissa
-        -> Product(4)
+        -> product(4)
         -> DecimalQuarters
         -> DecimalNumerator(FloatParts)
         -> DecimalLeft
@@ -117,13 +117,13 @@ DecimalDenominator -> DecimalRange(DecimalDivided * FloatParts)
         -> DecimalReach(FloatParts)
         -> LimbsPlus(DecimalDivided.DecimalLeft)
         -> LimbsFloor(DecimalDenominator)
-        -> Sum(DecimalDivided.DecimalNear)
+        -> sum(DecimalDivided.DecimalNear)
         -> DecimalHigh
         -> DecimalRange(
             DecimalDivided.DecimalNear
-                -> Difference(
+                -> difference(
                     2
-                        -> Difference(FloatParts -> FloatUnequal)
+                        -> difference(FloatParts -> FloatUnequal)
                         -> DecimalQuarters
                         -> DecimalReach(FloatParts)
                         -> LimbsMinus(DecimalDivided.DecimalLeft)
@@ -133,11 +133,11 @@ DecimalDenominator -> DecimalRange(DecimalDivided * FloatParts)
             * DecimalDivided.DecimalNear
         )
 DecimalDigits -> Magnitude(DecimalUnit)
-    = DecimalUnit -> Lt(0) -> (
+    = DecimalUnit -> lt(0) -> (
         * False => Magnitude { `{DecimalDigits}{DecimalUnit -> DecimalZeros}` }
         * True => Magnitude {
             DecimalDigits
-                -> Padded(1 -> Difference(DecimalUnit) -> Width)
+                -> Padded(1 -> difference(DecimalUnit) -> Width)
                 -> DecimalText
                 -> DecimalPlaced(DecimalUnit)
                 -> Magnitude
@@ -153,105 +153,105 @@ DecimalDivided -> DecimalTaken(LimbsDivisor * LimbsFloor)
         -> DecimalLeft
         -> DecimalDivided(
             DecimalDivided.DecimalNear
-                -> Product(1073741824)
-                -> Sum(LimbsFloor)
+                -> product(1073741824)
+                -> sum(LimbsFloor)
                 -> DecimalNear
         )
         -> DecimalTaken
 DecimalHigh -> DecimalMultiple(PowerOfTen)
-    = DecimalHigh -> Quotient(PowerOfTen) -> Product(PowerOfTen) -> DecimalMultiple
+    = DecimalHigh -> quotient(PowerOfTen) -> product(PowerOfTen) -> DecimalMultiple
 DecimalPower -> DecimalDigits(DecimalRange)
     = DecimalRange.DecimalNear
-        -> Quotient(DecimalPower -> PowerOfTen)
-        -> Sum(
+        -> quotient(DecimalPower -> PowerOfTen)
+        -> sum(
             DecimalRange.DecimalNear
-                -> Remainder(DecimalPower -> PowerOfTen)
-                -> Product(2)
-                -> Quotient(DecimalPower -> PowerOfTen)
+                -> remainder(DecimalPower -> PowerOfTen)
+                -> product(2)
+                -> quotient(DecimalPower -> PowerOfTen)
         )
-        -> Maximum(
+        -> maximum(
             DecimalRange.DecimalLow
-                -> Sum(DecimalPower -> PowerOfTen)
-                -> Difference(1)
-                -> Quotient(DecimalPower -> PowerOfTen)
+                -> sum(DecimalPower -> PowerOfTen)
+                -> difference(1)
+                -> quotient(DecimalPower -> PowerOfTen)
         )
-        -> Minimum(DecimalRange.DecimalHigh -> Quotient(DecimalPower -> PowerOfTen))
+        -> minimum(DecimalRange.DecimalHigh -> quotient(DecimalPower -> PowerOfTen))
         -> DecimalDigits
-DecimalPower -> Ge(1) = True()
-DecimalPower -> Le(18) = True()
-DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> Ge(DecimalRange.DecimalLow) -> Not -> Or(DecimalRange -> DecimalPower -> Ge(DecimalPower))
+DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> ge(DecimalRange.DecimalLow) -> not -> or(DecimalRange -> DecimalPower -> ge(DecimalPower))
     = True()
+DecimalPower -> ge(1) = True()
+DecimalPower -> le(18) = True()
 DecimalPower(0) -> PowerOfTen = 1
 DecimalPower(1) -> PowerOfTen = 10
-DecimalPower.1 -> Sum(DecimalPower.2) -> DecimalPower -> PowerOfTen
-    = DecimalPower.1 -> PowerOfTen -> Product(DecimalPower.2 -> PowerOfTen)
+DecimalPower.1 -> sum(DecimalPower.2) -> DecimalPower -> PowerOfTen
+    = DecimalPower.1 -> PowerOfTen -> product(DecimalPower.2 -> PowerOfTen)
 DecimalQuarters -> DecimalNumerator(FloatParts)
     = DecimalQuarters
         -> Limbs
-        -> LimbsShift(FloatParts.FloatExponent -> Difference(2) -> Maximum(0) -> LimbsShift)
-        -> LimbsTenfold(0 -> Difference(FloatParts -> DecimalUnit) -> Maximum(0) -> LimbsTenfold)
+        -> LimbsShift(FloatParts.FloatExponent -> difference(2) -> maximum(0) -> LimbsShift)
+        -> LimbsTenfold(0 -> difference(FloatParts -> DecimalUnit) -> maximum(0) -> LimbsTenfold)
         -> DecimalNumerator
 DecimalQuarters -> DecimalReach(FloatParts)
     = DecimalQuarters
         -> DecimalNumerator(FloatParts)
-        -> LimbsMinus(FloatParts.FloatMantissa -> Remainder(2) -> Limbs)
+        -> LimbsMinus(FloatParts.FloatMantissa -> remainder(2) -> Limbs)
         -> DecimalReach
-DecimalRange -> DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> Ge(DecimalRange.DecimalLow)
+DecimalRange -> DecimalPower -> PowerOfTen -> DecimalMultiple(DecimalRange.DecimalHigh) -> ge(DecimalRange.DecimalLow)
     = True()
 DecimalRange -> DecimalPower = 1
 DecimalRange -> Magnitude(DecimalUnit)
     = DecimalRange
         -> DecimalPower
         -> DecimalDigits(DecimalRange)
-        -> Magnitude(DecimalUnit -> Sum(DecimalRange -> DecimalPower) -> DecimalUnit)
+        -> Magnitude(DecimalUnit -> sum(DecimalRange -> DecimalPower) -> DecimalUnit)
 DecimalText -> DecimalPlaced(DecimalUnit)
-    = `{DecimalText -> Substring(From(1) * DecimalText -> Length -> Sum(DecimalUnit) -> To)}.{
+    = `{DecimalText -> substring(From(1) * DecimalText -> length -> sum(DecimalUnit) -> To)}.{
         DecimalText
-            -> Substring(
+            -> substring(
                 DecimalText
-                    -> Length
-                    -> Sum(DecimalUnit)
-                    -> Sum(1)
+                    -> length
+                    -> sum(DecimalUnit)
+                    -> sum(1)
                     -> From
                 * DecimalText
-                    -> Length
+                    -> length
                     -> To
             )
     }`
-Float -> FloatExponent -> Sum(53) -> FloatExponent -> FloatPower -> Gt(Float) = True()
+Float -> FloatExponent -> sum(53) -> FloatExponent -> FloatPower -> gt(Float) = True()
 Float -> FloatExponent = 971
 Float -> FloatNormalized
     = Float
-        -> Quotient(Float -> FloatExponent -> FloatPower)
+        -> quotient(Float -> FloatExponent -> FloatPower)
         -> Int
         -> FloatMantissa
         -> FloatParts(Float -> FloatExponent)
 Float -> Magnitude = Float -> FloatNormalized -> Magnitude
-FloatExponent -> Ge(0 -> Difference(1074)) = True()
-FloatExponent -> Le(971) = True()
-FloatExponent -> Sum(53) -> FloatExponent -> FloatPower -> Gt(Float) -> Not -> Or(Float -> FloatExponent -> Le(FloatExponent))
+FloatExponent -> ge(0 -> difference(1074)) = True()
+FloatExponent -> le(971) = True()
+FloatExponent -> sum(53) -> FloatExponent -> FloatPower -> gt(Float) -> not -> or(Float -> FloatExponent -> le(FloatExponent))
     = True()
 FloatExponent(0) -> FloatPower = 1.0
 FloatExponent(1) -> FloatPower = 2.0
-FloatExponent.1 -> Sum(FloatExponent.2) -> FloatExponent -> FloatPower
-    = FloatExponent.1 -> FloatPower -> Product(FloatExponent.2 -> FloatPower) -> FloatPower
+FloatExponent.1 -> sum(FloatExponent.2) -> FloatExponent -> FloatPower
+    = FloatExponent.1 -> FloatPower -> product(FloatExponent.2 -> FloatPower) -> FloatPower
 FloatParts -> DecimalDenominator
     = Limbs(1)
-        -> LimbsShift(2 -> Difference(FloatParts.FloatExponent) -> Maximum(0) -> LimbsShift)
-        -> LimbsTenfold(FloatParts -> DecimalUnit -> Maximum(0) -> LimbsTenfold)
+        -> LimbsShift(2 -> difference(FloatParts.FloatExponent) -> maximum(0) -> LimbsShift)
+        -> LimbsTenfold(FloatParts -> DecimalUnit -> maximum(0) -> LimbsTenfold)
         -> DecimalDenominator
 FloatParts -> DecimalUnit
     = FloatParts.FloatExponent
-        -> Difference(2)
-        -> Product(1233)
-        -> Sum(1638400)
-        -> Quotient(4096)
-        -> Difference(401)
+        -> difference(2)
+        -> product(1233)
+        -> sum(1638400)
+        -> quotient(4096)
+        -> difference(401)
         -> DecimalUnit
 FloatParts -> FloatUnequal
     = FloatParts.FloatMantissa
-        -> Eq(4503599627370496)
-        -> And(FloatParts.FloatExponent -> Gt(0 -> Difference(1074))) -> (
+        -> eq(4503599627370496)
+        -> and(FloatParts.FloatExponent -> gt(0 -> difference(1074))) -> (
         * False => FloatUnequal { 0 }
         * True => FloatUnequal { 1 }
     )
@@ -261,7 +261,7 @@ FloatParts -> Magnitude
         -> DecimalRange(FloatParts * FloatParts -> DecimalDenominator -> DecimalNearest(FloatParts))
         -> Magnitude(FloatParts -> DecimalUnit)
 Int -> DecimalZeros
-    = Int -> Eq(0) -> (
-        * False => DecimalZeros { `0{Int -> Difference(1) -> DecimalZeros}` }
+    = Int -> eq(0) -> (
+        * False => DecimalZeros { `0{Int -> difference(1) -> DecimalZeros}` }
         * True => DecimalZeros { "" }
     )

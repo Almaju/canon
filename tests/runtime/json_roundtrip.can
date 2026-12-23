@@ -3,12 +3,12 @@ Doc = String
 Stdout => Run {
     Doc("[1, 2, 3]")
         -> Json?
-        -> Print(Stdout)
+        -> print(Stdout)
     Doc("{\"a\":1,\"b\":[true,false,null]}")
         -> Json?
-        -> Print(Stdout)
-    Json("\"a plain string\"")? -> Print(Stdout)
-    Json("42")? -> Print(Stdout)
-    Json("null")? -> Print(Stdout)
+        -> print(Stdout)
+    Json("\"a plain string\"")? -> print(Stdout)
+    Json("42")? -> print(Stdout)
+    Json("null")? -> print(Stdout)
     Ok()
 }

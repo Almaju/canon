@@ -15,9 +15,9 @@ Pivot = String
 Same = Unit
 
 Literal * Pivot * Place => Order {
-    Literal -> ByteAt(Place) -> (
+    Literal -> byteAt(Place) -> (
         * None {
-            Pivot -> ByteAt(Place) -> (
+            Pivot -> byteAt(Place) -> (
                 * None { Same() -> Order }
                 * Some<Byte> { Lesser() -> Order }
             )
@@ -27,13 +27,13 @@ Literal * Pivot * Place => Order {
 }
 
 Lead * Literal * Pivot * Place => Order {
-    Pivot -> ByteAt(Place) -> (
+    Pivot -> byteAt(Place) -> (
         * None { Greater() -> Order }
         * Some<Byte> {
-            Lead -> Lt(Byte) -> (
+            Lead -> lt(Byte) -> (
                 * False {
-                    Lead -> Gt(Byte) -> (
-                        * False { Literal -> Order(Pivot * Place -> Sum(1) -> Place) }
+                    Lead -> gt(Byte) -> (
+                        * False { Literal -> Order(Pivot * Place -> sum(1) -> Place) }
                         * True { Greater() -> Order }
                     )
                 }

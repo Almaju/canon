@@ -18,18 +18,18 @@ Int => Option<Percent>
 
 Stdout => Run {
     Percent(42) -> (
-        * None => Unit { "rejected" -> Print(Stdout) }
-        * Some<Percent> => Unit { Percent -> Print(Stdout) }
+        * None => Unit { "rejected" -> print(Stdout) }
+        * Some<Percent> => Unit { Percent -> print(Stdout) }
     )
     Percent(150) -> (
-        * None => Unit { "rejected" -> Print(Stdout) }
-        * Some<Percent> => Unit { Percent -> Print(Stdout) }
+        * None => Unit { "rejected" -> print(Stdout) }
+        * Some<Percent> => Unit { Percent -> print(Stdout) }
     )
     Ok()
 }
 
-Percent -> Ge(0) = True()
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()
+Percent -> le(100) = True()
 ```
 
 A text is stated the same way, by the shapes it may take
@@ -44,7 +44,7 @@ InvalidUrl = String
 Url = String
 
 String => Result<Url, InvalidUrl> {
-    String -> Length -> Gt(0) -> (
+    String -> length -> gt(0) -> (
         * False { String -> InvalidUrl -> Err }
         * True { String -> Ok }
     )
@@ -52,12 +52,12 @@ String => Result<Url, InvalidUrl> {
 
 Stdout => Run {
     Url("https://canon-lang.org") -> (
-        * Err<InvalidUrl> => Unit { "rejected" -> Print(Stdout) }
-        * Ok<Url> => Unit { Url -> String -> Print(Stdout) }
+        * Err<InvalidUrl> => Unit { "rejected" -> print(Stdout) }
+        * Ok<Url> => Unit { Url -> String -> print(Stdout) }
     )
     Url("") -> (
-        * Err<InvalidUrl> => Unit { "rejected" -> Print(Stdout) }
-        * Ok<Url> => Unit { Url -> String -> Print(Stdout) }
+        * Err<InvalidUrl> => Unit { "rejected" -> print(Stdout) }
+        * Ok<Url> => Unit { Url -> String -> print(Stdout) }
     )
     Ok()
 }

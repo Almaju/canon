@@ -15,9 +15,9 @@ Caption * String => Tile {
 Stdout => Run {
     Caption("a")
         -> Tile("b")
-        -> Print(Stdout)
+        -> print(Stdout)
     Actions("x")
         -> Tile(Caption("y") * "z")
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

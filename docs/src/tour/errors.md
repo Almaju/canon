@@ -18,11 +18,11 @@ too: `Run = Result<Unit, String>`, so a body ends `Ok()`, an
 ```canon,run
 Stdout => Run {
     Int("42")?
-        -> Sum(8)
-        -> Print(Stdout)
+        -> sum(8)
+        -> print(Stdout)
     Int("4x") -> (
-        * Err<MalformedInt> => Unit { `not a number: {MalformedInt}` -> Print(Stdout) }
-        * Ok<Int> => Unit { Int -> Print(Stdout) }
+        * Err<MalformedInt> => Unit { `not a number: {MalformedInt}` -> print(Stdout) }
+        * Ok<Int> => Unit { Int -> print(Stdout) }
     )
     Ok()
 }
@@ -36,13 +36,13 @@ then lets the message out of a `Run` or a test:
 ```canon,run
 Stdout => Run {
     List(7)
-        -> At(1)
+        -> at(1)
         -> Required("empty list")?
-        -> Print(Stdout)
+        -> print(Stdout)
     List(7)
-        -> At(2)
+        -> at(2)
         -> Required("no second element")?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

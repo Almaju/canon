@@ -3,5 +3,5 @@ Answer = Int
 Greeting = String
 
 Unit => Answer {
-    Greeting("hello") -> Length
+    Greeting("hello") -> length
 }

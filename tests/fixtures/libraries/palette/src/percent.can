@@ -5,5 +5,5 @@ Percent = Int
 Int => Result<Percent, NotPercent>
 
 Int -> Percent = NotPercent(`{Int} is no percentage`) -> Err
-Percent -> Ge(0) = True()
-Percent -> Le(100) = True()
+Percent -> ge(0) = True()
+Percent -> le(100) = True()

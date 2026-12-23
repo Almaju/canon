@@ -3,8 +3,8 @@ Prefix = String
 Routed = Int
 
 Int * String => Routed {
-    String -> Substring(From(1) * To(4)) -> Prefix -> (
-        * "Add:" { Int -> Sum(String -> Length) }
+    String -> substring(From(1) * To(4)) -> Prefix -> (
+        * "Add:" { Int -> sum(String -> length) }
         * Prefix { Int }
     )
 }
@@ -12,9 +12,9 @@ Int * String => Routed {
 Stdout => Run {
     10
         -> Routed("Add:xyz")
-        -> Print(Stdout)
+        -> print(Stdout)
     10
         -> Routed("Nope")
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -3,7 +3,7 @@ Over = Bool
 Board => Over {
     Board
         -> Won(Piece("X"))
-        -> Or(Board -> Won(Piece("O")))
-        -> Or(Board -> Free -> Length -> Eq(0))
+        -> or(Board -> Won(Piece("O")))
+        -> or(Board -> Free -> length -> eq(0))
         -> Over
 }

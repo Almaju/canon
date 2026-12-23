@@ -13,26 +13,26 @@ Pair => Digits {
 }
 
 Pair * Step => Pair {
-    Pair.2 -> Pair(Pair.1 -> Sum(Step))
+    Pair.2 -> Pair(Pair.1 -> sum(Step))
 }
 
 Seed => Pair {
-    Seed -> Pair(Seed -> Product(2))
+    Seed -> Pair(Seed -> product(2))
 }
 
 Digits => Text {
-    Digits -> Folded(Text("") * (Int * Text) => Text { `{Text}{Int}` })
+    Digits -> folded(Text("") * (Int * Text) => Text { `{Text}{Int}` })
 }
 
 Stdout => Run {
     List(1 * 2 * 3)
-        -> Folded(Seed(4) -> Pair * (Int * Pair) => Pair { Pair -> Step(Int) })
+        -> folded(Seed(4) -> Pair * (Int * Pair) => Pair { Pair -> Step(Int) })
         -> Digits
         -> Text
-        -> Print(Stdout)
+        -> print(Stdout)
     List(5 * 6)
-        -> Folded(List(7) -> Digits * (Digits * Int) => Digits { Digits -> Append(Int) })
+        -> folded(List(7) -> Digits * (Digits * Int) => Digits { Digits -> append(Int) })
         -> Text
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -5,22 +5,22 @@ Drained = String
 Float => String
 
 Float -> String
-    = Float -> Eq(Float) -> (
+    = Float -> eq(Float) -> (
         * False => String { "NaN" }
         * True => String {
-            Float -> Difference(Float) -> Eq(0.0) -> (
+            Float -> difference(Float) -> eq(0.0) -> (
                 * False {
-                    Float -> Lt(0.0) -> (
+                    Float -> lt(0.0) -> (
                         * False { "Inf" }
                         * True { "-Inf" }
                     )
                 }
                 * True {
-                    Float -> Eq(0.0) -> (
+                    Float -> eq(0.0) -> (
                         * False {
-                            Float -> Lt(0.0) -> (
+                            Float -> lt(0.0) -> (
                                 * False { Float -> Magnitude }
-                                * True { `-{0.0 -> Difference(Float) -> Magnitude}` }
+                                * True { `-{0.0 -> difference(Float) -> Magnitude}` }
                             )
                         }
                         * True { "0" }
@@ -31,7 +31,7 @@ Float -> String
     )
 Stream -> String
     = Stream
-        -> Folded(
+        -> folded(
             Drained("")
-            * (Drained * String) => Drained { Drained -> Joined(String) -> Drained }
+            * (Drained * String) => Drained { Drained -> joined(String) -> Drained }
         )

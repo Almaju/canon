@@ -74,7 +74,7 @@ ExprAt * Source => ArgumentsParsed {
             ExprAt.Cursor -> Next(Source) -> Cursor -> ArgumentsParsed(Source) -> (
                 * ArgumentsAt {
                     List(ExprAt.Expr)
-                        -> Joined(ArgumentsAt.Arguments)
+                        -> joined(ArgumentsAt.Arguments)
                         -> Arguments
                         -> ArgumentsAt(ArgumentsAt.Cursor)
                         -> ArgumentsParsed
@@ -130,7 +130,7 @@ ArmAt * Source => ArmsParsed {
     ArmAt.Cursor -> ArmsParsed(Source) -> (
         * ArmsAt {
             List(ArmAt.Arm)
-                -> Joined(ArmsAt.Arms)
+                -> joined(ArmsAt.Arms)
                 -> Arms
                 -> ArmsAt(ArmsAt.Cursor)
                 -> ArmsParsed
@@ -159,7 +159,7 @@ ExprAt * Source => BodyParsed {
     ExprAt.Cursor -> BodyParsed(Source) -> (
         * BodyAt {
             List(ExprAt.Expr)
-                -> Joined(BodyAt.Body)
+                -> joined(BodyAt.Body)
                 -> Body
                 -> BodyAt(BodyAt.Cursor)
                 -> BodyParsed
@@ -200,9 +200,9 @@ Cursor * Source => CallParsed {
 }
 
 Cursor * Source => Escaped {
-    Source -> ByteAt(Cursor -> Sum(1)) -> (
+    Source -> byteAt(Cursor -> sum(1)) -> (
         * None { False() }
-        * Some<Byte> { Byte -> Eq(123) -> Escaped }
+        * Some<Byte> { Byte -> eq(123) -> Escaped }
     )
 }
 
@@ -352,7 +352,7 @@ PatternAt * Source => PatternsParsed {
                 * Failure { Failure -> PatternsParsed }
                 * PatternsAt {
                     List(PatternAt.Pattern)
-                        -> Joined(PatternsAt.Patterns)
+                        -> joined(PatternsAt.Patterns)
                         -> Patterns
                         -> PatternsAt(PatternsAt.Cursor)
                         -> PatternsParsed
@@ -369,16 +369,16 @@ PatternAt * Source => PatternsParsed {
 }
 
 Cursor * Source => PiecesParsed {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor -> Failure(Source * Wanted("`")) -> PiecesParsed }
         * Some<Byte> {
             Byte -> (
-                * 96 { List() -> Pieces -> PiecesAt(Cursor -> Sum(1) -> Cursor) -> PiecesParsed }
+                * 96 { List() -> Pieces -> PiecesAt(Cursor -> sum(1) -> Cursor) -> PiecesParsed }
                 * 123 {
                     Cursor -> Escaped(Source) -> (
                         * False {
                             Cursor
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Cursor
                                 -> ExprParsed(Source)?
                                 -> PiecesParsed(Source)
@@ -400,7 +400,7 @@ ExprAt * Source => PiecesParsed {
                 * Failure { Failure -> PiecesParsed }
                 * PiecesAt {
                     List(ExprAt.Expr -> Hole -> Piece)
-                        -> Joined(PiecesAt.Pieces)
+                        -> joined(PiecesAt.Pieces)
                         -> Pieces
                         -> PiecesAt(PiecesAt.Cursor)
                         -> PiecesParsed
@@ -414,8 +414,8 @@ Plain * Source * Start => PiecesParsed {
     Plain -> Cursor -> PiecesParsed(Source) -> (
         * Failure { Failure -> PiecesParsed }
         * PiecesAt {
-            List(Source -> Substring(Start -> From * Plain -> Difference(1) -> To) -> Text -> Piece)
-                -> Joined(PiecesAt.Pieces)
+            List(Source -> substring(Start -> From * Plain -> difference(1) -> To) -> Text -> Piece)
+                -> joined(PiecesAt.Pieces)
                 -> Pieces
                 -> PiecesAt(PiecesAt.Cursor)
                 -> PiecesParsed
@@ -424,19 +424,19 @@ Plain * Source * Start => PiecesParsed {
 }
 
 Cursor * Source => Plain {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
             Byte -> (
-                * 92 { Cursor -> Sum(2) -> Cursor -> Plain(Source) }
+                * 92 { Cursor -> sum(2) -> Cursor -> Plain(Source) }
                 * 96 { Cursor }
                 * 123 {
                     Cursor -> Escaped(Source) -> (
                         * False { Cursor }
-                        * True { Cursor -> Sum(2) -> Cursor -> Plain(Source) }
+                        * True { Cursor -> sum(2) -> Cursor -> Plain(Source) }
                     )
                 }
-                * Int { Cursor -> Sum(1) -> Cursor -> Plain(Source) }
+                * Int { Cursor -> sum(1) -> Cursor -> Plain(Source) }
             )
         }
     )
@@ -525,7 +525,7 @@ StepAt * Source => StepsParsed {
         * Failure { Failure -> StepsParsed }
         * StepsAt {
             List(StepAt.Step)
-                -> Joined(StepsAt.Steps)
+                -> joined(StepsAt.Steps)
                 -> Steps
                 -> StepsAt(StepsAt.Cursor)
                 -> StepsParsed

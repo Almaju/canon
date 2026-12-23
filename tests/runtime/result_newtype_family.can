@@ -15,9 +15,9 @@ Name => Shown {
 Stdout => Run {
     Greeting("hi")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Name("Alice")
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

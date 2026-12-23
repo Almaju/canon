@@ -26,7 +26,7 @@ from any body that wants it. Next:
 
 ```canon,run
 Stdout => Run {
-    "one language, three worlds" -> Print(Stdout)
+    "one language, three worlds" -> print(Stdout)
     Ok()
 }
 ```

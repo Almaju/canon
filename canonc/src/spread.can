@@ -5,13 +5,13 @@ Spread = Items
 Unrolled = Inputs
 
 Type => Copies {
-    Type.Exponent -> Gt(1) -> (
+    Type.Exponent -> gt(1) -> (
         * False => Types { List(Type) }
         * True => Types {
             List(Exponent(1) -> Type(Type.Named * Type.Types))
-                -> Joined(
+                -> joined(
                     Type.Exponent
-                        -> Difference(1)
+                        -> difference(1)
                         -> Exponent
                         -> Type(Type.Named * Type.Types)
                         -> Copies
@@ -60,8 +60,8 @@ Items => Spread {
 
 Inputs => Unrolled {
     Inputs
-        -> Folded(
+        -> folded(
             List() -> Inputs
-            * (Inputs * Type) => Inputs { Inputs -> Joined(Type -> Copies) -> Inputs }
+            * (Inputs * Type) => Inputs { Inputs -> joined(Type -> Copies) -> Inputs }
         )
 }

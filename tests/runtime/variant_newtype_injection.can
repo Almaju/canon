@@ -16,7 +16,7 @@ Token => Picked {
 }
 
 Text => Token {
-    Text -> ByteAt(1) -> (
+    Text -> byteAt(1) -> (
         * None { Text -> Name -> Token }
         * Some<Byte> {
             Byte -> IsIntDigit -> (
@@ -31,10 +31,10 @@ Stdout => Run {
     Text("abc")
         -> Token
         -> Picked
-        -> Print(Stdout)
+        -> print(Stdout)
     Text("12")
         -> Token
         -> Picked
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

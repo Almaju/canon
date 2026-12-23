@@ -5,8 +5,8 @@ Lid = Int
 Overflow = String
 
 Box * Lid => Result<Box, Overflow> {
-    Box -> Sum(Lid) -> Gt(10) -> (
-        * False { Box -> Sum(Lid) -> Box -> Ok }
+    Box -> sum(Lid) -> gt(10) -> (
+        * False { Box -> sum(Lid) -> Box -> Ok }
         * True { Overflow("too big") -> Err }
     )
 }
@@ -16,10 +16,10 @@ Stdout => Run {
         -> Lid(2)?
         -> Lid(3)?
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Box(1) -> Lid(20) -> (
-        * Err<Overflow> => Unit { Overflow -> Print(Stdout) }
-        * Ok<Box> => Unit { Box -> String -> Print(Stdout) }
+        * Err<Overflow> => Unit { Overflow -> print(Stdout) }
+        * Ok<Box> => Unit { Box -> String -> print(Stdout) }
     )
     Ok()
 }

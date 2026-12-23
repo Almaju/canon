@@ -71,39 +71,39 @@ Address * Literal * Shelf => Placed {
 }
 
 Arguments => Pool {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { List() }
-        * Some<Expr> { Expr -> Pool -> Joined(Arguments -> Skip(1) -> Arguments -> Pool) }
+        * Some<Expr> { Expr -> Pool -> joined(Arguments -> skip(1) -> Arguments -> Pool) }
     )
 }
 
 Arms => Pool {
-    Arms -> First -> (
+    Arms -> first -> (
         * None { List() }
         * Some<Arm> {
             Arm.Patterns
                 -> Pool
-                -> Joined(Arm.Body -> Pool)
-                -> Joined(Arms -> Skip(1) -> Arms -> Pool)
+                -> joined(Arm.Body -> Pool)
+                -> joined(Arms -> skip(1) -> Arms -> Pool)
         }
     )
 }
 
 Body => Pool {
-    Body -> First -> (
+    Body -> first -> (
         * None { List() }
-        * Some<Expr> { Expr -> Pool -> Joined(Body -> Skip(1) -> Body -> Pool) }
+        * Some<Expr> { Expr -> Pool -> joined(Body -> skip(1) -> Body -> Pool) }
     )
 }
 
 Expr => Pool {
     Expr.Operand
         -> Pool
-        -> Joined(Expr.Steps -> Pool)
+        -> joined(Expr.Steps -> Pool)
 }
 
 Gathered * Items => Pool {
-    Items -> At(Gathered) -> (
+    Items -> at(Gathered) -> (
         * None { List() }
         * Some<Item> {
             Item -> (
@@ -111,7 +111,7 @@ Gathered * Items => Pool {
                 * Import => Pool { List() }
                 * Signature => Pool { List() }
                 * Typedef => Pool { List() }
-            ) -> Joined(Items -> Pool(Gathered -> Sum(1) -> Gathered))
+            ) -> joined(Items -> Pool(Gathered -> sum(1) -> Gathered))
         }
     )
 }
@@ -132,32 +132,32 @@ Operand => Pool {
 }
 
 Patterns => Pool {
-    Patterns -> First -> (
+    Patterns -> first -> (
         * None { List() }
         * Some<Pattern> {
             Pattern -> (
                 * Number => Pool { List() }
                 * Quoted => Pool { List(Quoted -> Unescaped -> String) }
                 * Variant => Pool { List() }
-            ) -> Joined(Patterns -> Skip(1) -> Patterns -> Pool)
+            ) -> joined(Patterns -> skip(1) -> Patterns -> Pool)
         }
     )
 }
 
 Pieces => Pool {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { List() }
         * Some<Piece> {
             Piece -> (
                 * Hole => Pool { Hole -> Pool }
                 * Text => Pool { List(Text -> Braced -> Raw -> Unslashed(Cursor(1)) -> String) }
-            ) -> Joined(Pieces -> Skip(1) -> Pieces -> Pool)
+            ) -> joined(Pieces -> skip(1) -> Pieces -> Pool)
         }
     )
 }
 
 Steps => Pool {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { List() }
         * Some<Step> {
             Step -> (
@@ -166,7 +166,7 @@ Steps => Pool {
                 * Match => Pool { Match -> Arms -> Pool }
                 * Method => Pool { Method.Arguments -> Pool }
                 * Try => Pool { List() }
-            ) -> Joined(Steps -> Skip(1) -> Steps -> Pool)
+            ) -> joined(Steps -> skip(1) -> Steps -> Pool)
         }
     )
 }
@@ -176,16 +176,16 @@ Pool => Shelf {
 }
 
 Address * Gathered * Pool * Shelf => Stocked {
-    Pool -> At(Gathered) -> (
+    Pool -> at(Gathered) -> (
         * None { Shelf }
         * Some<String> {
             Pool
                 -> Stocked(
                     Address
-                        -> Sum(String -> Length)
+                        -> sum(String -> length)
                         -> Address
                     * Gathered
-                        -> Sum(1)
+                        -> sum(1)
                         -> Gathered
                     * Shelf
                         -> Placed(Address * String -> Literal)

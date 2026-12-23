@@ -31,54 +31,54 @@ Tags = List<Label>
 Stdout => Run {
     Circle(1)
         -> Shape
-        -> Eq(Circle(1) -> Shape)
+        -> eq(Circle(1) -> Shape)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Circle(1)
         -> Shape
-        -> Eq(Square(1) -> Shape)
+        -> eq(Square(1) -> Shape)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Empty()
         -> Shape
-        -> Eq(Empty() -> Shape)
+        -> eq(Empty() -> Shape)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Label("a")
         -> Point(Square(2) -> Shape)
-        -> Eq(Label("a") -> Point(Square(2) -> Shape))
+        -> eq(Label("a") -> Point(Square(2) -> Shape))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Label("a")
         -> Point(Square(2) -> Shape)
-        -> Eq(Label("b") -> Point(Square(2) -> Shape))
+        -> eq(Label("b") -> Point(Square(2) -> Shape))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Stop()
         -> Chain
         -> Next
         -> Link(Label("b"))
         -> Chain
-        -> Eq(Stop() -> Chain -> Next -> Link(Label("b")) -> Chain)
+        -> eq(Stop() -> Chain -> Next -> Link(Label("b")) -> Chain)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Stop()
         -> Chain
         -> Next
         -> Link(Label("b"))
         -> Chain
-        -> Eq(Stop() -> Chain)
+        -> eq(Stop() -> Chain)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Label("p")
         -> Post(List(Label("x")) -> Tags)
-        -> Eq(Label("p") -> Post(List(Label("x")) -> Tags))
+        -> eq(Label("p") -> Post(List(Label("x")) -> Tags))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Label("p")
         -> Post(List(Label("x")) -> Tags)
-        -> Eq(Label("p") -> Post(List(Label("y")) -> Tags))
+        -> eq(Label("p") -> Post(List(Label("y")) -> Tags))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

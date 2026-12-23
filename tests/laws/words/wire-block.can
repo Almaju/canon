@@ -16,15 +16,15 @@ String => Option<WireDigits>
 
 WireDigits => WireNumber
 
-WireByte -> Ge(0) = True()
-WireByte -> Le(255) = True()
+WireByte -> ge(0) = True()
+WireByte -> le(255) = True()
 WireDigits(`{WireByte}`) = Some(`{WireByte}`)
 WireDigits(`{WireDigits}{WireByte}`) = Some(`{WireDigits}{WireByte}`)
-WireNumber -> Ge(0) = True()
-WireNumber -> WireBlock(WireWidth) -> Length -> Ge(WireWidth) = True()
 WireNumber -> WireBlock(WireWidth) -> WireNumber = WireNumber
+WireNumber -> WireBlock(WireWidth) -> length -> ge(WireWidth) = True()
+WireNumber -> ge(0) = True()
 WireNumber(`{WireByte}`) = WireByte
 WireNumber(`{WireDigits}{WireByte}`) = WireDigits
     -> WireNumber
-    -> Product(256)
-    -> Sum(WireByte)
+    -> product(256)
+    -> sum(WireByte)

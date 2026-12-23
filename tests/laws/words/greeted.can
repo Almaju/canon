@@ -6,6 +6,6 @@ Int => Option<Capital>
 
 String => Option<Greeted>
 
-Capital -> Ge(65) = True()
-Capital -> Le(90) = True()
+Capital -> ge(65) = True()
+Capital -> le(90) = True()
 Greeted(`{Capital}i {Word}!`) = Word -> Some

@@ -2,8 +2,8 @@ Tag = String
 
 List(1 * 2 * 3)
     -> List((Int) => Tag { Tag(`<{Int}>`) })
-    -> Folded("" * (String * Tag) => String { String -> Joined(Tag) }) = "<1><2><3>"
+    -> folded("" * (String * Tag) => String { String -> joined(Tag) }) = "<1><2><3>"
 List(1)
-    -> Skip(1)
-    -> List((Int) => Int { Int -> Product(2) })
-    -> Length = 0
+    -> skip(1)
+    -> List((Int) => Int { Int -> product(2) })
+    -> length = 0

@@ -13,7 +13,7 @@ Stdout => Run {
         -> Holder(Tag(1))
         -> Counted
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 
@@ -21,6 +21,6 @@ Tag = Int
 
 Holder => Counted {
     Holder.Outer.Inner
-        -> Length
+        -> length
         -> Counted
 }

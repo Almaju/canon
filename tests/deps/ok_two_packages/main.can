@@ -2,7 +2,7 @@ Loudly <- echo
 Shouted <- greet
 
 Stdout => Run {
-    Shouted("hello") -> Print(Stdout)
-    Loudly() -> Print(Stdout)
+    Shouted("hello") -> print(Stdout)
+    Loudly() -> print(Stdout)
     Ok()
 }

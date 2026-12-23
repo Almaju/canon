@@ -4,7 +4,7 @@ Unit => InstanceReturnsARootedType {
     Source("Box<T> = T <T>(T) => Box<T> { Nil() -> One(T) }") -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Err }
         * Items {
-            Items -> At(2) -> (
+            Items -> at(2) -> (
                 * None { Err("no item") }
                 * Some<Item> {
                     Item -> (
@@ -19,7 +19,7 @@ Unit => InstanceReturnsARootedType {
                                 * Some<Arrow> {
                                     Items
                                         -> Rooted(Items -> Catalog * Arrow.Type.Named)
-                                        -> Eq("Int")
+                                        -> eq("Int")
                                         -> TestResult
                                 }
                             )
@@ -40,7 +40,7 @@ Unit => InstanceSubstitutesTheBody {
     Source("<T>(Unit) => Bag<T> { Nil() -> One(T) }") -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Err }
         * Items {
-            Items -> At(1) -> (
+            Items -> at(1) -> (
                 * None { Err("no item") }
                 * Some<Item> {
                     Item -> (

@@ -3,7 +3,7 @@ First = String
 Second = String
 
 Int => Option<First> {
-    Int -> Eq(0) -> (
+    Int -> eq(0) -> (
         * False { Some("found") }
         * True { None() }
     )
@@ -15,12 +15,12 @@ Int => Option<Second> {
 
 Stdout => Run {
     Second(5) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Second(0) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

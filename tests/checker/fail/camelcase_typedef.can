@@ -1,6 +1,6 @@
 speed = Int
 
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

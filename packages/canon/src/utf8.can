@@ -22,26 +22,26 @@ Int => Option<Utf8Next>
 
 Int => Option<Utf8Single>
 
-CodePoint -> Ge(0) = True()
-CodePoint -> Le(65535) = True()
 CodePoint -> Utf8 -> CodePoint = CodePoint -> Some
+CodePoint -> ge(0) = True()
+CodePoint -> le(65535) = True()
 CodePoint(`{Utf8LeadOfThree}{Utf8Next.1}{Utf8Next.2}`) = Utf8LeadOfThree
-    -> Difference(224)
-    -> Product(4096)
-    -> Sum(Utf8Next.1 -> Difference(128) -> Product(64))
-    -> Sum(Utf8Next.2 -> Difference(128))
+    -> difference(224)
+    -> product(4096)
+    -> sum(Utf8Next.1 -> difference(128) -> product(64))
+    -> sum(Utf8Next.2 -> difference(128))
     -> Some
 CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Utf8LeadOfTwo
-    -> Difference(192)
-    -> Product(64)
-    -> Sum(Utf8Next -> Difference(128))
+    -> difference(192)
+    -> product(64)
+    -> sum(Utf8Next -> difference(128))
     -> Some
 CodePoint(`{Utf8Single}`) = Utf8Single -> Some
-Utf8LeadOfThree -> Ge(224) = True()
-Utf8LeadOfThree -> Le(239) = True()
-Utf8LeadOfTwo -> Ge(192) = True()
-Utf8LeadOfTwo -> Le(223) = True()
-Utf8Next -> Ge(128) = True()
-Utf8Next -> Le(191) = True()
-Utf8Single -> Ge(0) = True()
-Utf8Single -> Le(127) = True()
+Utf8LeadOfThree -> ge(224) = True()
+Utf8LeadOfThree -> le(239) = True()
+Utf8LeadOfTwo -> ge(192) = True()
+Utf8LeadOfTwo -> le(223) = True()
+Utf8Next -> ge(128) = True()
+Utf8Next -> le(191) = True()
+Utf8Single -> ge(0) = True()
+Utf8Single -> le(127) = True()

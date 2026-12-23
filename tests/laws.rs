@@ -122,7 +122,7 @@ Shape = String
                 code += &format!(" -> Reserve(Slot({slot}) * Task({}))", 100 + i);
             }
         }
-        steps.push(format!("{code} -> Report -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Report -> print(Stdout)\n"));
         let booked = |slot| {
             agenda
                 .get(slot)
@@ -167,11 +167,11 @@ fn a_playlist_joins_and_stays_balanced() {
         let ((left, first), (right, second)) = (row(a), row(b));
         let code = format!("    {left} -> Opening -> Medley({right} -> Closing)");
         let all = [first, second].concat();
-        steps.push(format!("{code} -> Tracks -> Json -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Tracks -> Json -> print(Stdout)\n"));
         expected.push(json(&all));
-        steps.push(format!("{code} -> Calls -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Calls -> print(Stdout)\n"));
         expected.push(all.len().to_string());
-        steps.push(format!("{code} -> Shape -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Shape -> print(Stdout)\n"));
         expected.push("shape".into());
     }
     let laws = include_str!("laws/playlist.can");
@@ -206,11 +206,11 @@ fn a_shelf_is_sorted_from_its_far_end() {
                 code += &format!(" -> Placed({title})");
             }
         }
-        steps.push(format!("{code} -> Titles -> Json -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Titles -> Json -> print(Stdout)\n"));
         expected.push(json(&shelf));
-        steps.push(format!("{code} -> Count -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Count -> print(Stdout)\n"));
         expected.push(shelf.len().to_string());
-        steps.push(format!("{code} -> Wanted(4) -> String -> Print(Stdout)\n"));
+        steps.push(format!("{code} -> Wanted(4) -> String -> print(Stdout)\n"));
         expected.push(if shelf.contains(&4) { "True" } else { "False" }.into());
     }
     let laws = include_str!("laws/shelf.can");
@@ -224,7 +224,7 @@ fn a_program_uses_a_file_of_laws() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("shelf.can"), include_str!("laws/shelf.can")).unwrap();
     let main = main_of(&[
-        "    Shelf<Int>() -> Placed(2) -> Placed(1) -> Titles -> Json -> Print(Stdout)\n".into(),
+        "    Shelf<Int>() -> Placed(2) -> Placed(1) -> Titles -> Json -> print(Stdout)\n".into(),
     ]);
     let path = dir.join("main.can");
     std::fs::write(&path, canon::formatter::format(&main).unwrap()).unwrap();
@@ -272,7 +272,8 @@ fn a_package_is_written_in_laws() {
 // Each file of `laws/words` has one kind of law: a text of another file, a
 // type that repeats, a `?` that leaves by a constructor of its own, a hole
 // given as it is, any text folded byte by byte, arms that say their type,
-// a generic type whose uses differ by their error.
+// a generic type whose uses differ by their error, a builtin of a text with
+// a hole.
 #[test]
 fn laws_of_every_kind_meet_in_a_program() {
     let src = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_words/src");
@@ -292,7 +293,7 @@ fn laws_of_every_kind_meet_in_a_program() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(
             (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\nwanted bob\nnot 3\n300\n", "")
+            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n5 letters\nwanted bob\nnot 3\n300\n", "")
         );
     }
 }
@@ -309,7 +310,7 @@ fn a_law_speaks_of_an_imported_type() {
     )
     .unwrap();
     std::fs::write(src.join("hue.can"), "Letter <- dye\n\nHue = String\n\nString => Option<Hue>\n\nHue(`#{Letter}`) = Some(`#{Letter}`)\n").unwrap();
-    std::fs::write(src.join("main.can"), canon::formatter::format("Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> Print(Stdout)\n    Hue(\"#g\") -> Shown -> Print(Stdout)\n    Ok()\n}\n").unwrap()).unwrap();
+    std::fs::write(src.join("main.can"), canon::formatter::format("Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> print(Stdout)\n    Hue(\"#g\") -> Shown -> print(Stdout)\n    Ok()\n}\n").unwrap()).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
         .arg("run")
         .arg(src.parent().unwrap())
@@ -532,7 +533,7 @@ fn a_number_too_large_is_refused() {
         "00000000000000000000000017",
         "8",
     ];
-    let steps = steps.map(|text| format!("    Shown(\"{text}\") -> Print(Stdout)\n"));
+    let steps = steps.map(|text| format!("    Shown(\"{text}\") -> print(Stdout)\n"));
     assert_eq!(
         lines("laws_octal", laws, &main_of(&steps)),
         ["no", "9223372036854775807", "no", "15", "no"]
@@ -542,9 +543,9 @@ fn a_number_too_large_is_refused() {
 // The byte that says which field it is need not be in the value.
 #[test]
 fn a_hole_may_be_left_out_of_the_value() {
-    let laws = "Field = String\n\nFieldCode = Byte\n\nShown = String\n\nInt => Option<FieldCode>\n\nString => Option<Field>\n\n(Option<Field>) => Shown { Option -> ( * None { \"none\" } * Some<Field> { Field } ) }\n\nField(`{FieldCode}{String}`) = Some(`{String}`)\nFieldCode -> Eq(77) = False()\nFieldCode -> Ge(1) = True()\nFieldCode -> Le(255) = True()";
+    let laws = "Field = String\n\nFieldCode = Byte\n\nShown = String\n\nInt => Option<FieldCode>\n\nString => Option<Field>\n\n(Option<Field>) => Shown { Option -> ( * None { \"none\" } * Some<Field> { Field } ) }\n\nField(`{FieldCode}{String}`) = Some(`{String}`)\nFieldCode -> eq(77) = False()\nFieldCode -> ge(1) = True()\nFieldCode -> le(255) = True()";
     let steps = ["Sfatal", "Mfatal"]
-        .map(|text| format!("    Field(\"{text}\") -> Shown -> Print(Stdout)\n"));
+        .map(|text| format!("    Field(\"{text}\") -> Shown -> print(Stdout)\n"));
     assert_eq!(
         lines("laws_field", laws, &main_of(&steps)),
         ["fatal", "none"]
@@ -554,8 +555,8 @@ fn a_hole_may_be_left_out_of_the_value() {
 #[test]
 fn a_number_out_of_bounds_gives_the_error_a_law_says() {
     let steps = ["-1", "0", "100", "101"].map(|n| match n.strip_prefix('-') {
-        Some(n) => format!("    0 -> Difference({n}) -> Percent -> Shown -> Print(Stdout)\n"),
-        None => format!("    {n} -> Percent -> Shown -> Print(Stdout)\n"),
+        Some(n) => format!("    0 -> difference({n}) -> Percent -> Shown -> print(Stdout)\n"),
+        None => format!("    {n} -> Percent -> Shown -> print(Stdout)\n"),
     });
     let said = include_str!("fixtures/libraries/palette/src/percent.can");
     let shown = "Shown = String\n\n(Result<Percent, NotPercent>) => Shown { Result -> ( * Err<NotPercent> { NotPercent } * Ok<Percent> { Percent -> String } ) }";
@@ -576,7 +577,7 @@ fn a_hole_is_what_a_text_gives() {
     let said = include_str!("fixtures/libraries/palette/src/hex.can");
     let shown = "Shown = String\n\n(Result<Hex, NotHex>) => Shown { Result -> ( * Err<NotHex> { `not {NotHex}` } * Ok<Hex> { Hex } ) }";
     let steps =
-        ["#12", "12"].map(|text| format!("    Hex(\"{text}\") -> Shown -> Print(Stdout)\n"));
+        ["#12", "12"].map(|text| format!("    Hex(\"{text}\") -> Shown -> print(Stdout)\n"));
     assert_eq!(
         lines("laws_hex", &format!("{shown}\n\n{said}"), &main_of(&steps)),
         ["12", "not expected `#` at 1"]
@@ -588,7 +589,7 @@ fn a_hole_is_what_a_text_gives() {
 fn laws_that_cannot_be_followed_are_refused() {
     let list = |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T>\n\n{laws}\n");
     let int = |laws: &str| format!("Small = Int\n\nInt => Option<Small>\n\n{laws}\n");
-    let joined = "List(T) -> Twice = List(T)\nList.1 -> Joined(List.2) -> Twice = List.1 -> Twice -> Joined(List.2 -> Twice)";
+    let joined = "List(T) -> Twice = List(T)\nList.1 -> joined(List.2) -> Twice = List.1 -> Twice -> joined(List.2 -> Twice)";
     let map = &prelude(include_str!("../packages/canon/src/map.can"));
     let set = &prelude(include_str!("../packages/canon/src/set.can"));
     let sort = include_str!("../packages/canon/src/sort.can");
@@ -619,76 +620,76 @@ fn laws_that_cannot_be_followed_are_refused() {
     };
     for (case, laws, reason) in [
         // Contradictory.
-        ("no value", int("Small -> Ge(9) = True()\nSmall -> Le(1) = True()"), "contradict each other"),
+        ("no value", int("Small -> ge(9) = True()\nSmall -> le(1) = True()"), "contradict each other"),
         ("empty list", list(&format!("List() -> Twice = List(1)\n{joined}")), "contradicts the law of a concatenation"),
-        ("empty text", "Told = String\n\n(List<String>) => Told\n\nList() -> Told = \"x\"\nList(String) -> Told = String\nList.1 -> Joined(List.2) -> Told = List.1 -> Told -> Joined(List.2 -> Told)\n".into(), "contradicts the law of a concatenation"),
-        ("two images", list(&format!("{joined}\nList.1 -> Joined(List.2) -> Twice = List.2 -> Twice -> Joined(List.1 -> Twice)")), "contradicts another law"),
-        ("two results", with(set, "Set -> Contains(T)", "Set -> Contains(T) = Set -> Items -> Contains(T)\nSet -> Contains(T) = Set -> Items -> Contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
+        ("empty text", "Told = String\n\n(List<String>) => Told\n\nList() -> Told = \"x\"\nList(String) -> Told = String\nList.1 -> joined(List.2) -> Told = List.1 -> Told -> joined(List.2 -> Told)\n".into(), "contradicts the law of a concatenation"),
+        ("two images", list(&format!("{joined}\nList.1 -> joined(List.2) -> Twice = List.2 -> Twice -> joined(List.1 -> Twice)")), "contradicts another law"),
+        ("two results", with(set, "Set -> contains(T)", "Set -> contains(T) = Set -> Items -> contains(T)\nSet -> contains(T) = Set -> Items -> contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
         // Incomplete.
         ("nothing", int(""), "no law says what it returns"),
         ("no join", list("List(T) -> Twice = List(T)"), "missing concatenation law"),
         ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
         ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
         // Several results.
-        ("any order", with(sort, "List -> Sort -> Ascending", ""), "both preserve distinct keys"),
-        ("any entries", with(sort, "List -> Sort -> Ties", ""), "both satisfy the order"),
+        ("any order", with(sort, "List -> sort -> Ascending", ""), "both preserve distinct keys"),
+        ("any entries", with(sort, "List -> sort -> Ties", ""), "both satisfy the order"),
         // A definition that calls itself without end.
         ("circular", list("List -> Twice = List -> Twice"), "says nothing"),
-        ("circular view", with(map, "Map -> Remove(Remove)", "Map -> Remove(Remove) -> Entries = Map -> Remove(Remove) -> Entries"), "nothing says what"),
+        ("circular view", with(map, "Map -> remove(K)", "Map -> remove(K) -> Entries = Map -> remove(K) -> Entries"), "nothing says what"),
         // Duplicates and order.
         ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
-        ("out of order", with(map, "Map -> Insert(Insert)", "Map -> Insert(Insert) -> Entries = Map -> Entries -> Append(Insert.Key -> Entry(Insert.Value))"), "out of order"),
-        ("no order", set.replace("<T: Ord>", "<T>"), "ask for Ord"),
+        ("out of order", with(map, "Map -> insert(Key * Value)", "Map -> insert(Key * Value) -> Entries = Map -> Entries -> append(Key -> Entry(Value))"), "out of order"),
+        ("no order", set.replace("<T: ord>", "<T>"), "ask for Ord"),
         // Int bounds.
-        ("overflow", int("Small -> Gt(9223372036854775807) = True()"), "no Int satisfies"),
+        ("overflow", int("Small -> gt(9223372036854775807) = True()"), "no Int satisfies"),
         // A text that two values share, or that says itself.
         ("ambiguous", "Host = String\n\nPath = String\n\nPlace = Host * Path\n\nPlace => String\n\nString => Option<Place>\n\nPlace -> String = `{Place.Host}/{Place.Path}`\nPlace -> String -> Place = Some(Place)\n".into(), "two values may be written alike"),
         ("alike", heading.replace("\"west\"", "\"east\""), "are both written \"east\""),
         ("incomplete", version.replace(".{Version.Patch}", ""), "does not say every part"),
         ("itself", "Percent = Int\n\nPercent => String\n\nPercent -> String = `{Percent}%`\n".into(), "says nothing"),
         ("missing case", heading.replace("West() -> String = \"west\"\n", ""), "for West"),
-        ("two readings", columns.replace("ColumnByte -> Eq(44) = False()\n", ""), "may"),
+        ("two readings", columns.replace("ColumnByte -> eq(44) = False()\n", ""), "may"),
         ("same text", columns.replace("{Column.1},{Column.2}", "{Column},{Column}").replace("{Column.2} {Column.1}", "{Column}"), "the same text twice"),
         ("no other text", columns.replace("String -> Greeted = `who is {String}?`\n", ""), "no law speaks of any other String"),
         ("missing shape", columns.replace("Rank(`{Column},{Line}`) = 2\n", ""), "no law speaks of `{Column},{Line}`"),
-        ("a list left out", columns.replace("Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)\n", ""), "no law speaks of `{Column},{Line}`"),
+        ("a list left out", columns.replace("Columns(`{Column},{Line}`) = List(Column) -> joined(Line -> Columns)\n", ""), "no law speaks of `{Column},{Line}`"),
         // The greatest value that obeys, of many.
-        ("which root", root.replace("Root -> Product(Root) -> Le(Area) -> Not -> Or(Area -> Root -> Ge(Root)) = True()\n", ""), "no law says which"),
-        ("no end", root.replace("Root -> Le(Area) = True()\n", ""), "have to bound it"),
-        ("another root", root.replace("Root -> Product(Root) -> Le(Area) -> Not", "Root -> Product(3) -> Le(Area) -> Not"), "is not what Root obeys"),
+        ("which root", root.replace("Root -> product(Root) -> le(Area) -> not -> or(Area -> Root -> ge(Root)) = True()\n", ""), "no law says which"),
+        ("no end", root.replace("Root -> le(Area) = True()\n", ""), "have to bound it"),
+        ("another root", root.replace("Root -> product(Root) -> le(Area) -> not", "Root -> product(3) -> le(Area) -> not"), "is not what Root obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
         ("zero", growth.replace("Growth = 1.0", "Growth = 2.0"), "no solver reads"),
         ("back", growth.replace("Growth = 0.25", "Growth = 0.5"), "no solver reads"),
-        ("below zero", growth.replace("Steps -> Ge(0) = True()\n", ""), "what a negative Steps gives"),
+        ("below zero", growth.replace("Steps -> ge(0) = True()\n", ""), "what a negative Steps gives"),
         // A number that cannot be written as it is read.
-        ("another base", octal.replace("Product(8)", "Product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
-        ("no negative", octal.replace("Shift -> Ge(0) = True()\n", ""), "no text is read as a negative Shift"),
+        ("another base", octal.replace("product(8)", "product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
+        ("no negative", octal.replace("Shift -> ge(0) = True()\n", ""), "no text is read as a negative Shift"),
         ("no last digit", octal.replace("Shift(\"\") = 0\n", "Shift(\"\") = 1\n"), "is not read digit by digit"),
-        ("no width", with(octal, "Shift -> Octet(Size) -> Length", ""), "no law says what Size does"),
-        ("a gap", shade.replace("Product(16)", "Product(15)"), "Hex.1 counts 15 times"),
-        ("no text", shade.replace("Le(271)", "Le(272)"), "no text is read as 272"),
-        ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> Product(16) -> Sum(Hex.2 -> HexWorth) -> Sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
+        ("no width", with(octal, "Shift -> Octet(Size) -> length", ""), "no law says what Size does"),
+        ("a gap", shade.replace("product(16)", "product(15)"), "Hex.1 counts 15 times"),
+        ("no text", shade.replace("le(271)", "le(272)"), "no text is read as 272"),
+        ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> product(16) -> sum(Hex.2 -> HexWorth) -> sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
         // A text that says its own length.
         ("no length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob}\r\n`"), "nothing says where the text of Blob ends"),
-        ("a late length", with(wire, "Blob -> Frame", r"Blob -> Frame = `{Blob}${Blob -> Length}\r\n`"), "nothing says where the text of Blob ends"),
-        ("a length run on", with(wire, "Blob -> Frame", "Blob -> Frame = `${Blob -> Length}{Blob}`"), "may be written alike"),
+        ("a late length", with(wire, "Blob -> Frame", r"Blob -> Frame = `{Blob}${Blob -> length}\r\n`"), "nothing says where the text of Blob ends"),
+        ("a length run on", with(wire, "Blob -> Frame", "Blob -> Frame = `${Blob -> length}{Blob}`"), "may be written alike"),
         ("one start", wire.replace("$-1", "$3"), "may be written alike"),
         ("no end of line", wire.replace(r"+{Status}\r\n", "+{Status}"), "may be written alike"),
-        ("backwards", with(wire, "List.1 -> Joined", "List.1 -> Joined(List.2) -> Frames = List.2 -> Frames -> Joined(List.1 -> Frames)"), "in turn"),
-        ("only its length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob -> Length}\r\n`"), "does not say what Blob holds"),
-        ("another beginning", wire.replace("Int -> Lt(", "Int -> Le("), "the beginning of a Frame"),
+        ("backwards", with(wire, "List.1 -> joined", "List.1 -> joined(List.2) -> Frames = List.2 -> Frames -> joined(List.1 -> Frames)"), "in turn"),
+        ("only its length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob -> length}\r\n`"), "does not say what Blob holds"),
+        ("another beginning", wire.replace("Int -> lt(", "Int -> le("), "the beginning of a Frame"),
         ("no other answer", with(wire, "Frame -> Answer", ""), "no law speaks of any other Frame"),
         // A text written block by block.
         ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
         ("two blocks", with(pairs, "PairsWritten(`{Byte.1}", "PairsWritten(`{Byte}{String}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}{String -> PairsWritten}`"), "two laws speak of `{Byte}`"),
         ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
         ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
-        ("half a byte", pairs.replace("Product(256)", "Product(128)"), "cannot read"),
-        ("no word for the others", "NotSmall = String\n\nSmall = Int\n\nInt => Result<Small, NotSmall>\n\nSmall -> Ge(3) = True()".into(), "no law speaks of any other Int"),
-        ("no first value", "Seed = Int\n\nString => Seed\n\nSeed(`{String}{Byte}`) = String -> Seed -> Sum(Byte)".into(), "no law speaks of"),
+        ("half a byte", pairs.replace("product(256)", "product(128)"), "cannot read"),
+        ("no word for the others", "NotSmall = String\n\nSmall = Int\n\nInt => Result<Small, NotSmall>\n\nSmall -> ge(3) = True()".into(), "no law speaks of any other Int"),
+        ("no first value", "Seed = Int\n\nString => Seed\n\nSeed(`{String}{Byte}`) = String -> Seed -> sum(Byte)".into(), "no law speaks of"),
         // Nothing found is not a proof that nothing exists.
-        ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> Maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
-        ("too balanced", map.replace("Sum(1)", "Sum(0)"), "allow a gap of 1"),
+        ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
+        ("too balanced", map.replace("sum(1)", "sum(0)"), "allow a gap of 1"),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_refused");
         std::fs::create_dir_all(&dir).unwrap();
@@ -744,29 +745,29 @@ fn a_law_is_well_typed() {
         (
             "two types",
             shelf,
-            "Titles -> Length",
+            "Titles -> length",
             "Titles",
             "the same type",
         ),
         (
             "no such name",
             shelf,
-            "Shelf -> Titles -> Length",
+            "Shelf -> Titles -> length",
             "Shelf -> Titles -> Lenght",
             "Lenght",
         ),
         (
             "not a value here",
             shelf,
-            "= Shelf -> Titles -> Length",
-            "= Other -> Titles -> Length",
+            "= Shelf -> Titles -> length",
+            "= Other -> Titles -> length",
             "Other",
         ),
         (
             "another entry",
             playlist,
-            "Append(Added -> Track)",
-            "Append(Added)",
+            "append(Added -> Track)",
+            "append(Added)",
             "takes `Track<Int>`",
         ),
         (
@@ -809,7 +810,7 @@ fn a_law_holds_at_the_edges_of_its_type() {
     let source = |ty: &str, kept: &str, laws: &str, values: &[&str]| {
         let shown = values
             .iter()
-            .map(|v| format!("    {v} -> Shown -> Print(Stdout)\n"));
+            .map(|v| format!("    {v} -> Shown -> print(Stdout)\n"));
         format!(
             "{kept} = {ty}\n\nShown = String\n\n{ty} => Option<{kept}>\n\n{ty} => Shown {{\n    {ty} -> {kept} -> (\n        * None {{ \"no\" }}\n        * Some<{kept}> {{ {kept} -> String }}\n    )\n}}\n\n{}",
             main_of(&shown.collect::<Vec<_>>())
@@ -818,15 +819,15 @@ fn a_law_holds_at_the_edges_of_its_type() {
     let ints = source(
         "Int",
         "Small",
-        "Small -> Ge(3) = True()\nSmall -> Lt(9223372036854775807) = True()",
+        "Small -> ge(3) = True()\nSmall -> lt(9223372036854775807) = True()",
         &["2", "3", "9223372036854775806", "9223372036854775807"],
     );
     // NaN compares false with everything, so it never meets a law.
     let floats = source(
         "Float",
         "Ratio",
-        "Ratio -> Ge(0.0) = True()\nRatio -> Le(1.0) = True()",
-        &["0.0 -> Quotient(0.0)", "1.0 -> Quotient(0.0)", "0.5", "1.5"],
+        "Ratio -> ge(0.0) = True()\nRatio -> le(1.0) = True()",
+        &["0.0 -> quotient(0.0)", "1.0 -> quotient(0.0)", "0.5", "1.5"],
     );
     for (name, program, expected) in [
         ("laws_ints", ints, ["no", "3", "9223372036854775806", "no"]),

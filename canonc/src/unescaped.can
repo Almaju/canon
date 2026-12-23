@@ -34,34 +34,34 @@ Text => Braced {
 }
 
 Mark * Raw * Sign * Start => Collapsed {
-    Raw -> ByteAt(Mark) -> (
-        * None { Raw -> Substring(Start -> From * Mark -> Difference(1) -> To) }
+    Raw -> byteAt(Mark) -> (
+        * None { Raw -> substring(Start -> From * Mark -> difference(1) -> To) }
         * Some<Byte> {
             Raw
-                -> Substring(Start -> From * Mark -> To)
-                -> Joined(Mark -> Paired(Raw * Sign) -> Cursor -> Unbraced(Raw * Sign))
+                -> substring(Start -> From * Mark -> To)
+                -> joined(Mark -> Paired(Raw * Sign) -> Cursor -> Unbraced(Raw * Sign))
         }
     )
 }
 
 Mark * Raw => Escape {
-    Raw -> ByteAt(Mark -> Sum(1)) -> (
+    Raw -> byteAt(Mark -> sum(1)) -> (
         * None { "" }
         * Some<Byte> {
             Byte -> (
                 * 48 { Byte(0) -> String }
-                * 85 { Mark -> Sum(2) -> Mark -> Glyph(Raw * Remaining(8) * Total(0)) -> Utf8 }
+                * 85 { Mark -> sum(2) -> Mark -> Glyph(Raw * Remaining(8) * Total(0)) -> Utf8 }
                 * 110 { Byte(10) -> String }
                 * 114 { Byte(13) -> String }
                 * 116 { Byte(9) -> String }
-                * 117 { Mark -> Sum(2) -> Mark -> Glyph(Raw * Remaining(4) * Total(0)) -> Utf8 }
+                * 117 { Mark -> sum(2) -> Mark -> Glyph(Raw * Remaining(4) * Total(0)) -> Utf8 }
                 * 120 {
                     Mark
-                        -> Sum(2)
+                        -> sum(2)
                         -> Mark
                         -> Nibble(Raw)
-                        -> Product(16)
-                        -> Sum(Mark -> Sum(3) -> Mark -> Nibble(Raw))
+                        -> product(16)
+                        -> sum(Mark -> sum(3) -> Mark -> Nibble(Raw))
                         -> Byte
                         -> String
                 }
@@ -72,19 +72,19 @@ Mark * Raw => Escape {
 }
 
 Mark * Raw * Remaining * Total => Glyph {
-    Remaining -> Eq(0) -> (
+    Remaining -> eq(0) -> (
         * False {
             Mark
-                -> Sum(1)
+                -> sum(1)
                 -> Mark
                 -> Glyph(
                     Raw
                     * Remaining
-                        -> Difference(1)
+                        -> difference(1)
                         -> Remaining
                     * Total
-                        -> Product(16)
-                        -> Sum(Mark -> Nibble(Raw))
+                        -> product(16)
+                        -> sum(Mark -> Nibble(Raw))
                         -> Total
                 )
         }
@@ -93,43 +93,43 @@ Mark * Raw * Remaining * Total => Glyph {
 }
 
 Mark * Raw => Nibble {
-    Raw -> ByteAt(Mark) -> (
+    Raw -> byteAt(Mark) -> (
         * None { 0 }
         * Some<Byte> {
-            Byte -> Ge(97) -> (
+            Byte -> ge(97) -> (
                 * False {
-                    Byte -> Ge(65) -> (
-                        * False { Byte -> Difference(48) }
-                        * True { Byte -> Difference(55) }
+                    Byte -> ge(65) -> (
+                        * False { Byte -> difference(48) }
+                        * True { Byte -> difference(55) }
                     )
                 }
-                * True { Byte -> Difference(87) }
+                * True { Byte -> difference(87) }
             )
         }
     )
 }
 
 Mark * Raw * Sign => Paired {
-    Raw -> ByteAt(Mark -> Sum(1)) -> (
-        * None { Mark -> Sum(1) }
+    Raw -> byteAt(Mark -> sum(1)) -> (
+        * None { Mark -> sum(1) }
         * Some<Byte> {
-            Byte -> Eq(Sign) -> (
-                * False { Mark -> Sum(1) }
-                * True { Mark -> Sum(2) }
+            Byte -> eq(Sign) -> (
+                * False { Mark -> sum(1) }
+                * True { Mark -> sum(2) }
             )
         }
     )
 }
 
 Mark * Raw => Resume {
-    Raw -> ByteAt(Mark -> Sum(1)) -> (
-        * None { Mark -> Sum(2) }
+    Raw -> byteAt(Mark -> sum(1)) -> (
+        * None { Mark -> sum(2) }
         * Some<Byte> {
             Byte -> (
-                * 85 { Mark -> Sum(10) }
-                * 117 { Mark -> Sum(6) }
-                * 120 { Mark -> Sum(4) }
-                * Int { Mark -> Sum(2) }
+                * 85 { Mark -> sum(10) }
+                * 117 { Mark -> sum(6) }
+                * 120 { Mark -> sum(4) }
+                * Int { Mark -> sum(2) }
             )
         }
     )
@@ -137,8 +137,8 @@ Mark * Raw => Resume {
 
 Int => Trailing {
     Int
-        -> Remainder(64)
-        -> Sum(128)
+        -> remainder(64)
+        -> sum(128)
         -> Byte
         -> String
 }
@@ -158,13 +158,13 @@ Quoted => Unescaped {
 }
 
 Mark * Raw * Start => Unquoted {
-    Raw -> ByteAt(Mark) -> (
-        * None { Raw -> Substring(Start -> From * Mark -> Difference(1) -> To) }
+    Raw -> byteAt(Mark) -> (
+        * None { Raw -> substring(Start -> From * Mark -> difference(1) -> To) }
         * Some<Byte> {
             Raw
-                -> Substring(Start -> From * Mark -> Difference(1) -> To)
-                -> Joined(Mark -> Escape(Raw))
-                -> Joined(Mark -> Resume(Raw) -> Cursor -> Unslashed(Raw))
+                -> substring(Start -> From * Mark -> difference(1) -> To)
+                -> joined(Mark -> Escape(Raw))
+                -> joined(Mark -> Resume(Raw) -> Cursor -> Unslashed(Raw))
         }
     )
 }
@@ -177,39 +177,39 @@ Cursor * Raw => Unslashed {
 }
 
 Glyph => Utf8 {
-    Glyph -> Lt(128) -> (
+    Glyph -> lt(128) -> (
         * False {
-            Glyph -> Lt(2048) -> (
+            Glyph -> lt(2048) -> (
                 * False {
-                    Glyph -> Lt(65536) -> (
+                    Glyph -> lt(65536) -> (
                         * False {
                             Glyph
-                                -> Quotient(262144)
-                                -> Sum(240)
+                                -> quotient(262144)
+                                -> sum(240)
                                 -> Byte
                                 -> String
-                                -> Joined(Glyph -> Quotient(4096) -> Trailing)
-                                -> Joined(Glyph -> Quotient(64) -> Trailing)
-                                -> Joined(Glyph -> Trailing)
+                                -> joined(Glyph -> quotient(4096) -> Trailing)
+                                -> joined(Glyph -> quotient(64) -> Trailing)
+                                -> joined(Glyph -> Trailing)
                         }
                         * True {
                             Glyph
-                                -> Quotient(4096)
-                                -> Sum(224)
+                                -> quotient(4096)
+                                -> sum(224)
                                 -> Byte
                                 -> String
-                                -> Joined(Glyph -> Quotient(64) -> Trailing)
-                                -> Joined(Glyph -> Trailing)
+                                -> joined(Glyph -> quotient(64) -> Trailing)
+                                -> joined(Glyph -> Trailing)
                         }
                     )
                 }
                 * True {
                     Glyph
-                        -> Quotient(64)
-                        -> Sum(192)
+                        -> quotient(64)
+                        -> sum(192)
                         -> Byte
                         -> String
-                        -> Joined(Glyph -> Trailing)
+                        -> joined(Glyph -> Trailing)
                 }
             )
         }

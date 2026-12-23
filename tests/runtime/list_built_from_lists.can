@@ -6,18 +6,18 @@ Shown = Unit
 
 Limit * Stdout => Shown {
     List(1 * 5 * 3 * 8)
-        -> Filter((Int) => Bool { Int -> Lt(Limit) })
-        -> List((Int) => Int { Int -> Product(10) })
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Print(Stdout)
+        -> filter((Int) => Bool { Int -> lt(Limit) })
+        -> List((Int) => Int { Int -> product(10) })
+        -> folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> print(Stdout)
     List(1 * 2)
         -> List((Int) => Name { Name(`n{Int}`) })
-        -> Folded("" * (Name * String) => String { `{String}{Name} ` })
-        -> Print(Stdout)
+        -> folded("" * (Name * String) => String { `{String}{Name} ` })
+        -> print(Stdout)
     List("a" * "bb")
-        -> List((String) => Int { String -> Length })
-        -> Folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> Print(Stdout)
+        -> List((String) => Int { String -> length })
+        -> folded("" * (Int * String) => String { `{String}{Int} ` })
+        -> print(Stdout)
 }
 
 Stdout => Run {

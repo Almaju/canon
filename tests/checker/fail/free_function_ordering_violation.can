@@ -11,7 +11,7 @@ Unit => Apple {
 }
 
 Stdout => Run {
-    Apple() -> Print(Stdout)
-    Zebra() -> Print(Stdout)
+    Apple() -> print(Stdout)
+    Zebra() -> print(Stdout)
     Ok()
 }

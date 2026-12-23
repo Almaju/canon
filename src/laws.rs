@@ -7,7 +7,7 @@ use crate::ast::{
     Module, Param, TypeExpr,
 };
 use crate::formatter::{emit_item, emit_type_expr};
-use crate::lexer::Scanner;
+use crate::lexer::{Scanner, TokenKind};
 use crate::parser::Parser;
 use crate::synthesis;
 use std::cell::RefCell;
@@ -262,6 +262,8 @@ fn bound(l: &Term, r: &Term, name: &str) -> Option<Bound> {
 pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Result<()> {
     let written = Parser::new(Scanner::in_file(source, file).scan_tokens()?).parse()?;
     let mut ordered = BTreeMap::new();
+    // The types a bound is known to hold for, when the file says which.
+    let mut held = BTreeMap::new();
     let mut inputs = Vec::new();
     let mut fields = Vec::new();
     for item in &written.items {
@@ -285,6 +287,22 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         };
         for p in params {
             *ordered.entry(p.name.name.clone()).or_insert(false) |= p.bound.is_some();
+            let Some(bound) = p.bound.as_ref().map(emit_type_expr) else {
+                continue;
+            };
+            let types = written.items.iter().filter_map(|item| match item {
+                Item::Function(f) if f.name.name == bound && f.generic_params.is_empty() => {
+                    f.params.first().map(|p| match &p.ty {
+                        TypeExpr::Repeat { ty, .. } => emit_type_expr(ty),
+                        ty => emit_type_expr(ty),
+                    })
+                }
+                _ => None,
+            });
+            let types = types.collect::<Vec<_>>();
+            if !types.is_empty() {
+                held.insert(p.name.name.clone(), types);
+            }
         }
     }
     let named = |name: &str, span| TypeExpr::Named {
@@ -349,7 +367,10 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
             Param { ty, span }
         });
         let params = params.collect::<Vec<_>>();
-        for types in [["Int", "String", "Bool"], ["String", "Int", "Float"]] {
+        for (turn, types) in [["Int", "String", "Bool"], ["String", "Int", "Float"]]
+            .iter()
+            .enumerate()
+        {
             let mut by_order = ordered.iter().collect::<Vec<_>>();
             by_order.sort_by_key(|(_, ordered)| !**ordered);
             let generic_params = by_order.iter().zip(types.iter().cycle());
@@ -358,7 +379,11 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
                     name: name.to_string(),
                     span: law.span,
                 },
-                bound: Some(named(at, law.span)),
+                bound: Some(named(
+                    held.get(&name[..])
+                        .map_or(at, |types| &types[turn % types.len()]),
+                    law.span,
+                )),
                 span: law.span,
             });
             laws.push(Item::Function(FunctionDef {
@@ -514,6 +539,10 @@ pub fn expand_in(
     outside: &dyn Fn(&str) -> Option<Known>,
 ) -> crate::error::Result<Option<String>> {
     expand(source, outside).map_err(|message| {
+        let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
+        let _ = parser.parse();
+        let functions = parser.functions().0.iter().map(|f| &f.name[..]).collect();
+        let message = crate::ast::in_lowercase(&message, &functions);
         let subject = message.split(": ").next().unwrap_or_default();
         let subject = subject
             .strip_prefix("no constructor follows from ")
@@ -591,8 +620,24 @@ pub fn expand(
         crate::ast::rename_item(item, &names);
         out.push(emit_item(item).trim().into());
     }
-    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    let text = canonical(&out)?;
     Ok(Some(text))
+}
+
+/// `items` in canonical form. The tree they come from names a builtin
+/// as it does a type (`Length`), which the formatter would write as a
+/// construction.
+pub fn canonical(items: &[String]) -> Result<String, String> {
+    let mut text = items.join("\n\n");
+    let tokens = Scanner::new(&text).scan_tokens();
+    for pair in tokens.map_err(|e| e.to_string())?.windows(2) {
+        let name = &pair[1].lexeme;
+        if pair[0].kind == TokenKind::Arrow && crate::ast::is_builtin_pipe_vocabulary(name) {
+            let start = pair[1].span.start;
+            text.replace_range(start..start + name.len(), &crate::ast::lowercased(name));
+        }
+    }
+    crate::formatter::format(&text).map_err(|e| e.to_string())
 }
 
 // The file with the bodies its laws ask for, or the names that they take
@@ -705,7 +750,8 @@ fn bodies(
     out.extend(tests.into_iter().map(|i| equations[i].trim().to_string()));
     let mut blocks: Vec<&str> = Vec::new();
     for block in found.iter().flat_map(|text| text.trim().split("\n\n")) {
-        let written = out.iter().chain(&elsewhere).any(|b| b == block);
+        let same = |b: &String| b.split_whitespace().eq(block.split_whitespace());
+        let written = out.iter().chain(&elsewhere).any(same);
         if !written && !blocks.contains(&block) {
             blocks.push(block);
         }
@@ -715,7 +761,7 @@ fn bodies(
     if std::env::var_os("CANON_LAWS").is_some() {
         eprintln!("{}\n", out.join("\n\n"));
     }
-    let text = crate::formatter::format(&out.join("\n\n")).map_err(|e| e.to_string())?;
+    let text = canonical(&out)?;
     Ok(Ok(Some(text)))
 }
 

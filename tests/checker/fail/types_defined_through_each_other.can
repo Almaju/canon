@@ -4,8 +4,8 @@ Right = Left
 
 Stdout => Run {
     Left(1)
-        -> Eq(Left(2))
+        -> eq(Left(2))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

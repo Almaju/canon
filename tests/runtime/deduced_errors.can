@@ -2,8 +2,8 @@ Asked = String
 
 Asked * Stdout => Said {
     Asked -> Json -> (
-        * Err<MalformedJson> { `{Asked}: {MalformedJson.String}` -> Print(Stdout) }
-        * Ok<Json> { `{Asked}: read` -> Print(Stdout) }
+        * Err<MalformedJson> { `{Asked}: {MalformedJson.String}` -> print(Stdout) }
+        * Ok<Json> { `{Asked}: read` -> print(Stdout) }
     )
 }
 

@@ -4,7 +4,7 @@ Priority = Int
 
 Ticket = Id * Priority
 
-Ticket^2 => Ord {
+ord = Ticket^2 => Order {
     Greater()
 }
 
@@ -14,8 +14,8 @@ Stdout => Run {
         * Id("B") -> Ticket(Priority(1))
         * Id("C") -> Ticket(Priority(2))
     )
-        -> Sort
-        -> Folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
-        -> Print(Stdout)
+        -> sort
+        -> folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
+        -> print(Stdout)
     Ok()
 }

@@ -110,18 +110,18 @@ Inputs * Parameters * Source * Start => ArrowParsed {
 }
 
 Cursor * Source * Wanted => Consumed {
-    Cursor -> Spelled(Source) -> Eq(Wanted) -> (
+    Cursor -> Spelled(Source) -> eq(Wanted) -> (
         * False { Cursor -> Failure(Source * Wanted) -> Consumed }
         * True { Cursor -> Next(Source) -> Past -> Consumed }
     )
 }
 
 Cursor * Source => Ended {
-    Source -> ByteAt(Cursor) -> (
+    Source -> byteAt(Cursor) -> (
         * None { Cursor }
         * Some<Byte> {
-            Byte -> Le(32) -> (
-                * False { Cursor -> Sum(1) -> Cursor -> Ended(Source) }
+            Byte -> le(32) -> (
+                * False { Cursor -> sum(1) -> Cursor -> Ended(Source) }
                 * True { Cursor }
             )
         }
@@ -167,7 +167,20 @@ Cursor * Source => ItemParsed {
         }
         * String {
             Cursor -> Opens(Source) -> (
-                * False { Cursor -> Head -> ItemParsed(Source) }
+                * False {
+                    Cursor -> Lowly(Source) -> (
+                        * False { Cursor -> Head -> ItemParsed(Source) }
+                        * True {
+                            Cursor -> Next(Source) -> After -> ParametersParsed(Source) -> (
+                                * Failure { Failure -> ItemParsed }
+                                * ParametersAt {
+                                    ParametersAt
+                                        -> ItemParsed(Cursor -> Spelled(Source) -> Named * Source)
+                                }
+                            )
+                        }
+                    )
+                }
                 * True { Cursor -> ExprParsed(Source)? -> ItemParsed(Source) }
             )
         }
@@ -213,7 +226,7 @@ Body * Cursor => ItemParsed {
 Expr * ExprAt => ItemParsed {
     List(
         Expr.Steps
-            -> Append(
+            -> append(
                 List(ExprAt.Expr)
                     -> Arguments
                     -> Call(Exponent(1) -> Type(Named("Eq") * List() -> Types))
@@ -298,24 +311,32 @@ Source * TypeAt => ItemParsed {
             TypeAt.Cursor -> Next(Source) -> Cursor -> NamesParsed(Source) -> (
                 * Failure { Failure -> ItemParsed }
                 * NamesAt {
-                    NamesAt.Separator -> (
-                        * "+" {
-                            NamesAt.Names
-                                -> Variants
-                                -> Shape
-                                -> Typedef(TypeAt.Type)
-                                -> Item
-                                -> ItemAt(NamesAt.Cursor)
+                    NamesAt.Cursor -> Spelled(Source) -> (
+                        * "=>" {
+                            Failure(`\`{TypeAt.Type.Named -> Stem}\` is declared by an arrow: a function is written in lowercase`)
                                 -> ItemParsed
                         }
                         * String {
-                            NamesAt.Names
-                                -> Factors
-                                -> Shape
-                                -> Typedef(TypeAt.Type)
-                                -> Item
-                                -> ItemAt(NamesAt.Cursor)
-                                -> ItemParsed
+                            NamesAt.Separator -> (
+                                * "+" {
+                                    NamesAt.Names
+                                        -> Variants
+                                        -> Shape
+                                        -> Typedef(TypeAt.Type)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                                * String {
+                                    NamesAt.Names
+                                        -> Factors
+                                        -> Shape
+                                        -> Typedef(TypeAt.Type)
+                                        -> Item
+                                        -> ItemAt(NamesAt.Cursor)
+                                        -> ItemParsed
+                                }
+                            )
                         }
                     )
                 }
@@ -344,10 +365,38 @@ Inputs * Named * Source * Start => ItemParsed {
                             )
                         }
                         * String {
-                            TypeAt.Type
-                                -> Signature(Inputs * Named)
+                            List()
+                                -> Body
+                                -> Arrow(Inputs * List() -> Parameters * TypeAt.Type)
+                                -> Signature(False() -> Operation * Named)
                                 -> Item
                                 -> ItemAt(TypeAt.Cursor)
+                                -> ItemParsed
+                        }
+                    )
+                }
+            )
+        }
+    )
+}
+
+Named * ParametersAt * Source => ItemParsed {
+    ParametersAt.Cursor -> Consumed(Source * Wanted("=")) -> (
+        * Failure { Failure -> ItemParsed }
+        * Past {
+            Past -> Cursor -> ArrowParsed(ParametersAt.Parameters * Source) -> (
+                * ArrowAt {
+                    ArrowAt.Arrow
+                        -> Signature(True() -> Operation * Named)
+                        -> Item
+                        -> ItemAt(ArrowAt.Cursor)
+                        -> ItemParsed
+                }
+                * Failure {
+                    Failure -> substring(From(1) * To(11)) -> eq("expected =>") -> (
+                        * False { Failure -> ItemParsed }
+                        * True {
+                            Failure("a lowercase name is a function, declared by an arrow (`take<T> = Int * List<T> => List<T>`): a type is capitalised")
                                 -> ItemParsed
                         }
                     )
@@ -363,10 +412,34 @@ ParametersAt * Source => ItemParsed {
         -> ItemParsed
 }
 
+Cursor * Source => Lowly {
+    Cursor
+        -> Spelled(Source)
+        -> Named
+        -> Lowly
+        -> and(
+            Cursor
+                -> Next(Source)
+                -> Cursor
+                -> Spelled(Source)
+                -> eq("=")
+                -> and(
+                    Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Next(Source)
+                        -> Cursor
+                        -> Spelled(Source)
+                        -> eq("(")
+                )
+                -> not
+        )
+}
+
 Named => Lowly {
-    Named -> String -> ByteAt(1) -> (
+    Named -> String -> byteAt(1) -> (
         * None { False() }
-        * Some<Byte> { Byte -> Lt(97) -> Not -> And(Byte -> Lt(123)) }
+        * Some<Byte> { Byte -> lt(97) -> not -> and(Byte -> lt(123)) }
     )
 }
 
@@ -381,9 +454,9 @@ Arrow * Named => Misnomer {
         * String {
             Named -> Lowly -> (
                 * False {
-                    String -> Eq(Arrow.Type -> Heft) -> (
+                    String -> eq(Arrow.Type -> Heft) -> (
                         * False {
-                            Arrow.Inputs -> First -> (
+                            Arrow.Inputs -> first -> (
                                 * None {
                                     `a bodied declaration is named after the type it constructs: \`{String}\` returns \`{
                                         Arrow.Type -> Heft
@@ -400,7 +473,7 @@ Arrow * Named => Misnomer {
                     )
                 }
                 * True {
-                    `camelCase names are not allowed: the only names are type names — replace \`{String}\` with a PascalCase constructor (\`Input => Type {{ … }}\`)`
+                    `\`{String} = (…) => …\` binds a host function: write the input of a function without parentheses (\`{String} = Input => Output\`)`
                 }
             )
         }
@@ -430,7 +503,7 @@ Separator * Source * TypeAt => NamesParsed {
         * Failure { Failure -> NamesParsed }
         * NamesAt {
             List(TypeAt.Type)
-                -> Joined(NamesAt.Names)
+                -> joined(NamesAt.Names)
                 -> Names
                 -> NamesAt(NamesAt.Cursor * Separator)
                 -> NamesParsed
@@ -459,6 +532,13 @@ Cursor * Source => Opens {
                 }
             )
         }
+    )
+}
+
+After * Source => ParametersParsed {
+    After -> Cursor -> Glued(Source) -> (
+        * "<" { After -> Cursor -> Next(Source) -> Cursor -> ParametersParsed(Source) }
+        * String { List() -> Parameters -> ParametersAt(After -> Cursor) -> ParametersParsed }
     )
 }
 
@@ -504,7 +584,7 @@ ParameterAt * Source => ParametersParsed {
                 * Failure { Failure -> ParametersParsed }
                 * ParametersAt {
                     List(ParameterAt.Parameter)
-                        -> Joined(ParametersAt.Parameters)
+                        -> joined(ParametersAt.Parameters)
                         -> Parameters
                         -> ParametersAt(ParametersAt.Cursor)
                         -> ParametersParsed
@@ -522,7 +602,7 @@ ParameterAt * Source => ParametersParsed {
 }
 
 Source * Start => Path {
-    Source -> Substring(Start -> From * Start -> Cursor -> Ended(Source) -> Difference(1) -> To)
+    Source -> substring(Start -> From * Start -> Cursor -> Ended(Source) -> difference(1) -> To)
 }
 
 Cursor * Source => Spelled {
@@ -551,6 +631,6 @@ Cursor * Source => Tree {
 ItemAt * Source => Tree {
     ItemAt.Cursor -> Tree(Source) -> (
         * Failure { Failure -> Tree }
-        * Items { List(ItemAt.Item) -> Joined(Items) -> Items -> Tree }
+        * Items { List(ItemAt.Item) -> joined(Items) -> Items -> Tree }
     )
 }

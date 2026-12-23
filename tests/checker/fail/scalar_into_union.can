@@ -2,6 +2,6 @@ Color = Blue + Red
 
 Stdout => Run {
     Color("abcd")
-    "x" -> Print(Stdout)
+    "x" -> print(Stdout)
     Ok()
 }

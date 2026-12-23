@@ -120,7 +120,7 @@ fn program_module(component: &[u8]) -> &[u8] {
 
 #[test]
 fn the_program_module_is_self_contained() {
-    let component = compile("Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n");
+    let component = compile("Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n");
     let program = program_module(&component);
     let exported = exports(program);
     assert!(exported.contains(&"cabi_realloc".to_string()));
@@ -140,10 +140,10 @@ fn program_imports_stay_within_the_browser_host() {
     // (`Exited`). The third encodes a float, the one thing JSON still
     // needs a host for. The fourth writes to stderr (`Eprint`).
     let sources = [
-        "Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n",
-        "Environment * Exit * Stdout => Run {\n    Environment\n        -> Args\n        -> Length\n        -> Print(Stdout)\n    Exit -> Exited(0)\n    Ok()\n}\n",
-        "Stdout => Run {\n    Encoded(1.5)\n        -> String\n        -> Print(Stdout)\n    Ok()\n}\n",
-        "Stderr => Run {\n    \"oops\" -> Eprint(Stderr)\n    Ok()\n}\n",
+        "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n",
+        "Environment * Exit * Stdout => Run {\n    Environment\n        -> Args\n        -> length\n        -> print(Stdout)\n    Exit -> Exited(0)\n    Ok()\n}\n",
+        "Stdout => Run {\n    Encoded(1.5)\n        -> String\n        -> print(Stdout)\n    Ok()\n}\n",
+        "Stderr => Run {\n    \"oops\" -> eprint(Stderr)\n    Ok()\n}\n",
     ];
     for source in sources {
         let component = compile(source);

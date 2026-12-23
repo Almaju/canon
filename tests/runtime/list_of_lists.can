@@ -3,11 +3,11 @@ Row = List<Int>
 Stdout => Run {
     List(1 * 2)
         -> List((Int) => Row { List(Int * Int) })
-        -> Length
-        -> Print(Stdout)
-    List(1 * 2) -> List((Int) => Row { List(Int * Int * Int) }) -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Row> => Unit { Row -> Length -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    List(1 * 2) -> List((Int) => Row { List(Int * Int * Int) }) -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Row> => Unit { Row -> length -> print(Stdout) }
     )
     Ok()
 }

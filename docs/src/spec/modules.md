@@ -30,9 +30,9 @@ Shouted <- greet
 Id * Name <- user
 
 Stdout => Run {
-    Id("ada") -> Print(Stdout)
-    Name("Ada") -> Print(Stdout)
-    Shouted("hello") -> Print(Stdout)
+    Id("ada") -> print(Stdout)
+    Name("Ada") -> print(Stdout)
+    Shouted("hello") -> print(Stdout)
     Ok()
 }
 ```

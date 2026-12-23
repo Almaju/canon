@@ -8,11 +8,11 @@ received: `Environment -> Args` (`= List<String>`, from `canon`) reads it via
 ```canon
 Environment * Stdout => Run {
     Environment -> Args
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Environment -> Args
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

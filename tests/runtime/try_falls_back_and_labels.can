@@ -6,7 +6,7 @@ NoName = String
 
 String => Result<First, NoName> {
     String
-        -> ByteAt(1)
+        -> byteAt(1)
         -> Required("empty")?
         -> First
         -> Ok
@@ -24,14 +24,14 @@ String => Names {
 
 Stdout => Run {
     Names("[\"a\",\"b\"]")
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Names("nope")
-        -> Length
-        -> Print(Stdout)
-    "" -> First -> (
-        * Err<NoName> => Unit { NoName -> Print(Stdout) }
-        * Ok<First> => Unit { First -> Print(Stdout) }
+        -> length
+        -> print(Stdout)
+    First("") -> (
+        * Err<NoName> => Unit { NoName -> print(Stdout) }
+        * Ok<First> => Unit { First -> print(Stdout) }
     )
     Ok()
 }

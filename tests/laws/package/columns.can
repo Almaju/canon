@@ -24,10 +24,10 @@ Line => Rank
 
 Column("") = Some("")
 Column(`{ColumnByte}{Column}`) = Some(`{ColumnByte}{Column}`)
-ColumnByte -> Eq(44) = False()
-ColumnByte -> Ge(32) = True()
-ColumnByte -> Le(255) = True()
-Columns(`{Column},{Line}`) = List(Column) -> Joined(Line -> Columns)
+ColumnByte -> eq(44) = False()
+ColumnByte -> ge(32) = True()
+ColumnByte -> le(255) = True()
+Columns(`{Column},{Line}`) = List(Column) -> joined(Line -> Columns)
 Columns(`{Column}`) = List(Column)
 Greeted(`hello {Column.1},{Column.2}`) = `{Column.2} {Column.1}`
 Line(`{Column},{Line}`) = Some(`{Column},{Line}`)

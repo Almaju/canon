@@ -1,0 +1,11 @@
+Row = List<Tree>
+
+Tree = List<Tree>
+
+Stdout => Run {
+    List(List() -> Tree)
+        -> List((Tree) => Row { List(Tree * Tree) })
+        -> length
+        -> print(Stdout)
+    Ok()
+}

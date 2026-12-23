@@ -18,13 +18,13 @@ Unit => Answer {
 
 (Pile<Int>) => Answer {
     Pile.Count
-        -> Product(100)
-        -> Sum(Pile.Top)
+        -> product(100)
+        -> sum(Pile.Top)
 }
 
 <T>(Pile<T> * Pushed<T>) => Pile<T> {
     Pile.Count
-        -> Sum(1)
+        -> sum(1)
         -> Count
         -> Pile(Pushed -> Top)
 }

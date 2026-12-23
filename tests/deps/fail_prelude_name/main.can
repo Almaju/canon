@@ -1,6 +1,6 @@
 Labelled <- store
 
 Stdout => Run {
-    Key("q") -> Labelled -> Print(Stdout)
+    Key("q") -> Labelled -> print(Stdout)
     Ok()
 }

@@ -56,8 +56,7 @@ pub fn format_with_imports(source: &str, imports: &[String]) -> Result<String> {
 fn format_once(source: &str, imports: Option<Vec<Import>>) -> Result<String> {
     let mut scanner = Scanner::new(source);
     let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse()?;
+    let mut module = Parser::surface(tokens).parse()?;
     if let Some(imports) = imports {
         module.imports = imports;
     }
@@ -386,8 +385,9 @@ fn joined_parts(expr: &Expr, parts: &mut Vec<FormatLitPart>, saw_text: &mut bool
             receiver,
             method,
             args,
+            piped,
             ..
-        } if crate::ast::builtin_pipe_name(&method.name) == "Joined" && args.len() == 1 => {
+        } if is_joined(method, *piped) && args.len() == 1 => {
             joined_parts(receiver, parts, saw_text) && joined_parts(&args[0], parts, saw_text)
         }
         Expr::StringLit { value, .. } => {
@@ -545,10 +545,7 @@ fn canon_expr(e: &Expr) -> Expr {
             {
                 return inputs.pop().unwrap();
             }
-            if inputs.len() == 1
-                && is_scalar_literal(&inputs[0])
-                && !crate::ast::is_builtin_pipe_vocabulary(&name.name)
-            {
+            if inputs.len() == 1 && is_scalar_literal(&inputs[0]) && !is_builtin(&name.name) {
                 // Single literal input: the literal is born in the
                 // parens, so the call stays prefix (`Greeting("hi")`).
                 // Builtins (`Sum`, `Print`, …) are receiver-oriented
@@ -589,10 +586,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // direct string-literal segment stays a pipe: `Joined` is also
             // list concatenation, and only literal text proves the chain
             // builds a string.
-            if crate::ast::builtin_pipe_name(&method.name) == "Joined"
-                && args.len() == 1
-                && type_args.is_empty()
-            {
+            if is_joined(method, *piped) && args.len() == 1 && type_args.is_empty() {
                 if let Some(folded) = fold_joined_chain(e, *span) {
                     return folded;
                 }
@@ -600,7 +594,7 @@ fn canon_expr(e: &Expr) -> Expr {
             // camelCase methods are FFI resource-method calls at the
             // boundary (`.path()`, `.set()`); `->` only pipes into
             // PascalCase constructors, so leave these as dot-calls.
-            if !crate::ast::is_type_name(&method.name) {
+            let Some(name) = pipe_name(method, *piped) else {
                 return Expr::MethodCall {
                     receiver: Box::new(canon_expr(receiver)),
                     method: method.clone(),
@@ -609,15 +603,16 @@ fn canon_expr(e: &Expr) -> Expr {
                     piped: *piped,
                     span: *span,
                 };
-            }
+            };
+            let method = &Ident {
+                name,
+                span: method.span,
+            };
             let (subject, mut rest) = split_receiver(canon_expr(receiver));
             for input in flatten_inputs(args) {
                 rest.push(canon_expr(&input));
             }
-            if is_scalar_literal(&subject)
-                && rest.is_empty()
-                && !crate::ast::is_builtin_pipe_vocabulary(&method.name)
-            {
+            if is_scalar_literal(&subject) && rest.is_empty() && !is_builtin(&method.name) {
                 // A lone literal never pipes into a construction —
                 // collapse to the prefix call: `"hi" -> Greeting`
                 // becomes `Greeting("hi")`. Builtins (`Sum`, `Print`, …)
@@ -723,7 +718,7 @@ fn flush_sorted_segment<'a>(segment: &mut Vec<&'a Item>, out: &mut Vec<&'a Item>
         .collect();
     funcs.sort_by_key(|i| match i {
         Item::Function(f) => (
-            f.name.name.clone(),
+            crate::ast::capitalised(&f.name.name),
             f.receiver
                 .as_ref()
                 .map(|r| r.name.clone())
@@ -864,6 +859,13 @@ fn emit_function(func: &FunctionDef) -> String {
         out.push_str(&input);
         out.push_str(" => ");
         out.push_str(&emit_type_expr(&func.return_ty));
+    } else if !func.anonymous && func.extern_wasm.is_none() && is_function(func) {
+        out.push_str(&func.name.name);
+        out.push_str(&emit_generic_params(&func.generic_params));
+        out.push_str(" = ");
+        out.push_str(&emit_type_expr(&func.params[0].ty));
+        out.push_str(" => ");
+        out.push_str(&emit_type_expr(&func.return_ty));
     } else {
         if !func.anonymous {
             out.push_str(&func.name.name);
@@ -895,6 +897,20 @@ fn emit_function(func: &FunctionDef) -> String {
     }
 
     out
+}
+
+/// Whether `name` is written as a builtin: `First` is a type's name.
+fn is_builtin(name: &str) -> bool {
+    name.starts_with(char::is_lowercase) && crate::ast::is_builtin_pipe_vocabulary(name)
+}
+
+/// Whether `func` is declared as a function, `take<T> = Int * List<T> =>
+/// List<T>`: named after another type than the one it gives.
+fn is_function(func: &FunctionDef) -> bool {
+    func.receiver.is_none()
+        && func.params.len() == 1
+        && func.name.name.starts_with(char::is_lowercase)
+        && func.name.name != "main"
 }
 
 /// The paren-free input rendering of an anonymous constructor, or `None`
@@ -1076,6 +1092,7 @@ fn emit_type_in_postfix(ty: &TypeExpr) -> String {
 enum ChainPart {
     Base(Expr),
     Method {
+        piped: bool,
         method: Ident,
         type_args: Vec<TypeExpr>,
         args: Vec<Expr>,
@@ -1099,10 +1116,12 @@ fn flatten_into(expr: &Expr, parts: &mut Vec<ChainPart>) {
             method,
             type_args,
             args,
+            piped,
             ..
         } => {
             flatten_into(receiver, parts);
             parts.push(ChainPart::Method {
+                piped: *piped,
                 method: method.clone(),
                 type_args: type_args.clone(),
                 args: args.clone(),
@@ -1168,20 +1187,22 @@ fn emit_inline(expr: &Expr) -> String {
     emit_chain_inline(&flatten_chain(expr))
 }
 
-/// The PascalCase name a method pipes to, or `None` when it stays a
-/// dot-call. A method pipes when its name is a PascalCase
-/// user/stdlib constructor or a builtin with a PascalCase vocabulary
-/// spelling (`concat` → `Joined`, `add` → `Sum`, `print` → `Print`). A
-/// *camelCase* method with no builtin mapping is an FFI resource-method
-/// call (`.method()`, `.path()`, `.set(…)`) — camelCase is legal at
-/// the binding boundary, so those keep the dot.
-fn method_pipe_name(name: &str) -> Option<&str> {
-    let piped = builtin_pipe_name(name);
-    if crate::ast::is_type_name(piped) {
-        Some(piped)
-    } else {
-        None
+/// The name a method pipes to, or `None` when it stays a dot-call. A
+/// dot-call pipes when it names a constructor or a builtin (`concat` →
+/// `joined`, `add` → `sum`). Any other camelCase one is an FFI
+/// resource-method call (`.method()`, `.path()`, `.set(…)`) — legal at
+/// the binding boundary, so it keeps the dot.
+fn pipe_name(method: &Ident, piped: bool) -> Option<String> {
+    let name = &method.name;
+    let builtin = builtin_pipe_name(name);
+    if !piped && builtin != name {
+        return Some(crate::ast::lowercased(builtin));
     }
+    (piped || crate::ast::is_type_name(name)).then(|| name.clone())
+}
+
+fn is_joined(method: &Ident, piped: bool) -> bool {
+    pipe_name(method, piped).is_some_and(|name| matches!(&name[..], "Joined" | "joined"))
 }
 
 /// Emit a method as a pipe (`-> Name(args)`) or a dot-call (`.name(args)`).
@@ -1190,16 +1211,17 @@ fn method_pipe_name(name: &str) -> Option<&str> {
 /// reach here — those *read*, they don't apply a function.
 fn emit_method(
     out: &mut String,
+    piped: bool,
     method: &Ident,
     type_args: &[TypeExpr],
     args: &[Expr],
     broken: bool,
     indent: usize,
 ) {
-    match method_pipe_name(&method.name) {
+    match pipe_name(method, piped) {
         Some(pname) => {
             out.push_str(if broken { "-> " } else { " -> " });
-            out.push_str(pname);
+            out.push_str(&pname);
             out.push_str(&emit_expr_type_args(type_args));
             if !args.is_empty() {
                 out.push('(');
@@ -1239,11 +1261,12 @@ fn emit_chain_inline(chain: &[ChainPart]) -> String {
         match part {
             ChainPart::Base(e) => out.push_str(&emit_base_inline(e)),
             ChainPart::Method {
+                piped,
                 method,
                 type_args,
                 args,
             } => {
-                emit_method(&mut out, method, type_args, args, false, indent);
+                emit_method(&mut out, *piped, method, type_args, args, false, indent);
             }
             ChainPart::Dispatch { arms } => {
                 out.push_str(" -> (");
@@ -1299,11 +1322,12 @@ fn emit_chain_multi(chain: &[ChainPart], indent: usize) -> String {
                     out.push(')');
                 }
                 ChainPart::Method {
+                    piped,
                     method,
                     type_args,
                     args,
                 } => {
-                    emit_method(&mut out, method, type_args, args, false, indent);
+                    emit_method(&mut out, *piped, method, type_args, args, false, indent);
                 }
                 ChainPart::Try => out.push('?'),
                 ChainPart::Base(_) => unreachable!("a chain's base comes first"),
@@ -1328,13 +1352,14 @@ fn emit_chain_broken(chain: &[ChainPart], indent: usize) -> String {
                 out.push_str(&emit_base_at(e, indent));
             }
             ChainPart::Method {
+                piped,
                 method,
                 type_args,
                 args,
             } => {
                 out.push('\n');
                 out.push_str(&cont_pad);
-                emit_method(&mut out, method, type_args, args, true, indent + 1);
+                emit_method(&mut out, *piped, method, type_args, args, true, indent + 1);
             }
             ChainPart::Try => out.push('?'),
             ChainPart::Dispatch { arms } => {
@@ -1940,7 +1965,7 @@ mod tests {
     fn test_simple_main() {
         assert_format(
             "main = (Stdout) => Unit {\n    \"hello\".print(Stdout)\n}\n",
-            "main = (Stdout) => Unit {\n    \"hello\" -> Print(Stdout)\n}\n",
+            "main = (Stdout) => Unit {\n    \"hello\" -> print(Stdout)\n}\n",
         );
     }
 
@@ -1948,7 +1973,7 @@ mod tests {
     fn test_normalize_spacing() {
         assert_format(
             "main=(Stdout)=>Unit{\n\"hello\".print(Stdout)\n}\n",
-            "main = (Stdout) => Unit {\n    \"hello\" -> Print(Stdout)\n}\n",
+            "main = (Stdout) => Unit {\n    \"hello\" -> print(Stdout)\n}\n",
         );
     }
 
@@ -2015,7 +2040,7 @@ mod tests {
     fn test_sorts_free_functions() {
         assert_format(
             "beta = () => Unit {\n    \"b\".print()\n}\n\nalpha = () => Unit {\n    \"a\".print()\n}\n",
-            "alpha = () => Unit {\n    \"a\" -> Print\n}\n\nbeta = () => Unit {\n    \"b\" -> Print\n}\n",
+            "alpha = () => Unit {\n    \"a\" -> print\n}\n\nbeta = () => Unit {\n    \"b\" -> print\n}\n",
         );
     }
 
@@ -2023,7 +2048,7 @@ mod tests {
     fn test_sorts_type_definitions() {
         assert_format(
             "Zed = Int\n\nAlpha = Int\n\nmain = () => Unit {\n    \"x\".print()\n}\n",
-            "Alpha = Int\n\nZed = Int\n\nmain = () => Unit {\n    \"x\" -> Print\n}\n",
+            "Alpha = Int\n\nZed = Int\n\nmain = () => Unit {\n    \"x\" -> print\n}\n",
         );
     }
 
@@ -2033,7 +2058,7 @@ mod tests {
         // role, mirroring the checker) — it keeps its position while
         // its peers sort around it.
         assert_idempotent(
-            "main = () => Unit {\n    \"hi\" -> Print\n}\n\nalpha = () => Unit {\n    \"a\" -> Print\n}\n",
+            "main = () => Unit {\n    \"hi\" -> print\n}\n\nalpha = () => Unit {\n    \"a\" -> print\n}\n",
         );
     }
 
@@ -2077,7 +2102,7 @@ mod tests {
         // Union arms sort into variant (alphabetical) order.
         assert_format(
             "main = () => Unit {\n    True() -> (\n        * True => Unit { \"yes\".print() }\n        * False => Unit { \"no\".print() }\n    )\n}\n",
-            "main = () => Unit {\n    True() -> (\n        * False { \"no\" -> Print }\n        * True { \"yes\" -> Print }\n    )\n}\n",
+            "main = () => Unit {\n    True() -> (\n        * False { \"no\" -> print }\n        * True { \"yes\" -> print }\n    )\n}\n",
         );
     }
 
@@ -2085,8 +2110,8 @@ mod tests {
     fn test_literal_dispatch_arms_sorted_catchall_last() {
         // Literal arms sort alphabetically; the catch-all sorts last.
         assert_format(
-            "Route = (String) => String {\n    String -> (\n        * String => String { \"other\" }\n        * \"/b\" => String { \"b\" }\n        * \"/a\" => String { \"a\" }\n    )\n}\n\nmain = () => Unit {\n    \"/a\".Route().print()\n}\n",
-            "Route = (String) => String {\n    String -> (\n        * \"/a\" { \"a\" }\n        * \"/b\" { \"b\" }\n        * String { \"other\" }\n    )\n}\n\nmain = () => Unit {\n    Route(\"/a\") -> Print\n}\n",
+            "route = String => String {\n    String -> (\n        * String => String { \"other\" }\n        * \"/b\" => String { \"b\" }\n        * \"/a\" => String { \"a\" }\n    )\n}\n\nmain = () => Unit {\n    \"/a\" -> route -> print\n}\n",
+            "route = String => String {\n    String -> (\n        * \"/a\" { \"a\" }\n        * \"/b\" { \"b\" }\n        * String { \"other\" }\n    )\n}\n\nmain = () => Unit {\n    route(\"/a\") -> print\n}\n",
         );
     }
 
@@ -2095,27 +2120,27 @@ mod tests {
         // The canonical dispatch spelling pipes the scrutinee in with
         // `->` (the last `.` that used to execute a flow step).
         assert_idempotent(
-            "main = () => Unit {\n    True() -> (\n        * False => Unit { \"no\" -> Print }\n        * True => Unit { \"yes\" -> Print }\n    )\n}\n",
+            "main = () => Unit {\n    True() -> (\n        * False => Unit { \"no\" -> print }\n        * True => Unit { \"yes\" -> print }\n    )\n}\n",
         );
     }
 
     #[test]
     fn test_literal_dispatch_int_arms_idempotent() {
         assert_idempotent(
-            "Describe = (Int) => Unit {\n    Int -> (\n        * 0 => Unit { \"zero\" -> Print }\n        * 1 => Unit { \"one\" -> Print }\n        * Int => Unit { Int -> Print }\n    )\n}\n\nmain = () => Unit {\n    0 -> Describe\n}\n",
+            "describe = Int => Unit {\n    Int -> (\n        * 0 => Unit { \"zero\" -> print }\n        * 1 => Unit { \"one\" -> print }\n        * Int => Unit { Int -> print }\n    )\n}\n\nmain = () => Unit {\n    0 -> describe\n}\n",
         );
     }
 
     #[test]
     fn test_literal_dispatch_string_escapes_round_trip() {
         assert_idempotent(
-            "Kind = (String) => String {\n    String -> (\n        * \"line\\none\" => String { \"escaped\" }\n        * String => String { \"plain\" }\n    )\n}\n\nmain = () => Unit {\n    \"x\"\n        -> Kind\n        -> Print\n}\n",
+            "kind = String => String {\n    String -> (\n        * \"line\\none\" => String { \"escaped\" }\n        * String => String { \"plain\" }\n    )\n}\n\nmain = () => Unit {\n    \"x\"\n        -> kind\n        -> print\n}\n",
         );
     }
 
     #[test]
     fn test_dispatch() {
-        let src = "Bool = False + True\n\nmain = (Stdout) => Unit {\n    True -> (\n        * False => Unit { \"no\" -> Print(Stdout) }\n        * True => Unit { \"yes\" -> Print(Stdout) }\n    )\n}\n";
+        let src = "Bool = False + True\n\nmain = (Stdout) => Unit {\n    True -> (\n        * False => Unit { \"no\" -> print(Stdout) }\n        * True => Unit { \"yes\" -> print(Stdout) }\n    )\n}\n";
         assert_idempotent(src);
     }
 
@@ -2154,9 +2179,9 @@ mod tests {
     fn test_expr_type_args_round_trip() {
         // Explicit call-site type arguments survive the canonical
         // rewrite in both the prefix form and the pipe form.
-        assert_idempotent("main = () => Unit {\n    Map<String, Int>() -> Print\n}\n");
+        assert_idempotent("main = () => Unit {\n    Map<String, Int>() -> print\n}\n");
         assert_idempotent(
-            "main = () => Unit {\n    Map<String, Int>()\n        -> Inserted<String, Int>(3)\n        -> Print\n}\n",
+            "main = () => Unit {\n    Map<String, Int>()\n        -> Inserted<String, Int>(3)\n        -> print\n}\n",
         );
     }
 
@@ -2184,7 +2209,7 @@ mod tests {
         // `"c" -> Node("a" * "b")`).
         assert_format(
             "main = () => Unit {\n    Node(\"c\" * \"a\" * \"b\").print()\n}\n",
-            "main = () => Unit {\n    \"c\"\n        -> Node(\"a\" * \"b\")\n        -> Print\n}\n",
+            "main = () => Unit {\n    \"c\"\n        -> Node(\"a\" * \"b\")\n        -> print\n}\n",
         );
     }
 
@@ -2192,7 +2217,7 @@ mod tests {
     fn test_list_elements_not_sorted() {
         // `List` is an ordered sequence, not a product — its `*`-joined
         // elements keep their written order.
-        assert_idempotent("main = () => Unit {\n    List(30 * 10 * 20) -> Print\n}\n");
+        assert_idempotent("main = () => Unit {\n    List(30 * 10 * 20) -> print\n}\n");
     }
 
     #[test]

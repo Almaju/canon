@@ -1,10 +1,10 @@
 Doubled = Int
 
 Doubled = (Int) -> Doubled {
-    Int -> Product(2)
+    Int -> product(2)
 }
 
 Stdout => Run {
-    3 -> Doubled -> String -> Print(Stdout)
+    3 -> Doubled -> String -> print(Stdout)
     Ok()
 }

@@ -1,5 +1,5 @@
 // comments do not exist
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

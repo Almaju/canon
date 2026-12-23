@@ -1,0 +1,1 @@
+error[tests/checker/fail/function_declared_in_uppercase.can:1:1]: `Double` is declared by an arrow: a function is written in lowercase

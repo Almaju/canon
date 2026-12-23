@@ -2,7 +2,7 @@ Seed <- wasi.random.random
 
 Stdout => Run {
     Seed()
-        -> Product(0)
-        -> Print(Stdout)
+        -> product(0)
+        -> print(Stdout)
     Ok()
 }

@@ -8,10 +8,19 @@ Source => Output {
     Source -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Output }
         * Items {
-            Items -> Harness -> Eq("") -> (
-                * False { Source -> Joined(Items -> Harness) -> Source -> Output }
+            Items -> Harness -> eq("") -> (
+                * False { Source -> joined(Items -> Harness) -> Source -> Output }
                 * True {
-                    Items -> Spread -> Items -> Hoisted -> Items -> Wired -> Items -> Emitted -> (
+                    Items
+                        -> Typed
+                        -> Items
+                        -> Spread
+                        -> Items
+                        -> Hoisted
+                        -> Items
+                        -> Wired
+                        -> Items
+                        -> Emitted -> (
                         * Failure { Failure -> Output }
                         * Wasm { Wasm -> Code -> Hexed -> Output }
                     )

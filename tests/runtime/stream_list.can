@@ -5,27 +5,27 @@ Total = Int
 Stdout => Run {
     List("a" * "b" * "c" * "d")
         -> Stream
-        -> Mapped((String) => Loud { Loud(`{String}!`) })
-        -> Take(3)
-        -> Folded(Total(0) * (String * Total) => Total { Total -> Sum(String -> Length) -> Total })
-        -> Print(Stdout)
-    List("x" * "y") -> Stream -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        -> mapped((String) => Loud { Loud(`{String}!`) })
+        -> take(3)
+        -> folded(Total(0) * (String * Total) => Total { Total -> sum(String -> length) -> Total })
+        -> print(Stdout)
+    List("x" * "y") -> Stream -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
-    List() -> Stream -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    List() -> Stream -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     List("p" * "q")
         -> Stream
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List("p" * "q")
         -> Stream
-        -> Take(0)
+        -> take(0)
         -> String
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

@@ -5,13 +5,13 @@ Spoken = String
 Unit => RootedSubstitutesArguments {
     Source("Box<T> = T") -> Tree(Cursor(1)) -> (
         * Failure { Failure -> Err }
-        * Items { Items -> Rooted(Items -> Catalog * Named("Box<Int>")) -> Eq("Int") -> TestResult }
+        * Items { Items -> Rooted(Items -> Catalog * Named("Box<Int>")) -> eq("Int") -> TestResult }
     )
 }
 
 Fleshed => Spoken {
     Fleshed.Type.Types
-        -> Folded(`{Fleshed.Type.Named}:` * (Spoken * Type) => Spoken { `{Spoken}{Type.Named}` })
+        -> folded(`{Fleshed.Type.Named}:` * (Spoken * Type) => Spoken { `{Spoken}{Type.Named}` })
 }
 
 List(Named(""))

@@ -15,8 +15,8 @@ Greeting * Name => Greeted {
 }
 
 Cursor * Text => Scanned {
-    Cursor -> Gt(Text -> Length) -> (
-        * False { Text -> Scanned(Cursor -> Sum(1) -> Cursor) -> Sum(1) }
+    Cursor -> gt(Text -> length) -> (
+        * False { Text -> Scanned(Cursor -> sum(1) -> Cursor) -> sum(1) }
         * True { 0 }
     )
 }
@@ -24,17 +24,17 @@ Cursor * Text => Scanned {
 Stdout => Run {
     Greeting("hello")
         -> Greeted(Name("world"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Name("world")
         -> Greeted(Greeting("hello"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Cursor(1)
         -> Scanned(Text("abcde"))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Text("abcde")
         -> Scanned(Cursor(1))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

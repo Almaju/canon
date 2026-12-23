@@ -3,7 +3,7 @@ Heft = String
 Type => Heft {
     Type.Named -> Stem -> String -> (
         * "Future" + "Option" + "Result" {
-            Type.Types -> First -> (
+            Type.Types -> first -> (
                 * None { `{Type.Named -> Stem}` }
                 * Some<Type> { Type -> Heft }
             )

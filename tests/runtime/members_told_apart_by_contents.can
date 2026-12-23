@@ -12,10 +12,10 @@ Stdout => Run {
     List(1)
         -> Same
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     List("a")
         -> Same
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

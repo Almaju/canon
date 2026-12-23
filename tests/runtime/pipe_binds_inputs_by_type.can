@@ -10,16 +10,16 @@ Total = Int
 
 Gathered * String => Spelt {
     String
-        -> Length
-        -> Sum(Gathered)
+        -> length
+        -> sum(Gathered)
 }
 
 Count * Gathered * Named => Total {
     Named
         -> String
-        -> Length
-        -> Product(Gathered)
-        -> Sum(Count)
+        -> length
+        -> product(Gathered)
+        -> sum(Count)
 }
 
 Stdout => Run {
@@ -27,10 +27,10 @@ Stdout => Run {
         -> String
         -> Spelt(Gathered(10))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Named("ab")
-        -> Total(Gathered(100) * Count(1) -> Sum(2))
+        -> Total(Gathered(100) * Count(1) -> sum(2))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -6,8 +6,8 @@ MessageContent = Option<Content>
 
 MessageContent * Stdout => Dispatched {
     MessageContent -> (
-        * None { "absent" -> Print(Stdout) }
-        * Some<Content> { "present" -> Print(Stdout) }
+        * None { "absent" -> print(Stdout) }
+        * Some<Content> { "present" -> print(Stdout) }
     )
 }
 

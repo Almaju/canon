@@ -11,17 +11,12 @@ Two identifier classes, distinguished by their first character:
 
 | Class | Form | Used for |
 |---|---|---|
-| **PascalCase** | `[A-Z][A-Za-z0-9_]*` | types, constructors, variants -- every name in a Canon program |
-| **camelCase** | `[a-z][A-Za-z0-9_]*` | foreign imports in [binding files](./compilation.md) |
+| **PascalCase** | `[A-Z][A-Za-z0-9_]*` | types, constructors, variants |
+| **camelCase** | `[a-z][A-Za-z0-9_]*` | functions |
 
-The case split is load-bearing: in Canon, **the only names are type
-names**, and type names are PascalCase. A camelCase declaration is a
-**checker error** everywhere except one place: binding files (the FFI
-boundary -- camelCase means exactly "this identifier is foreign").
-`canon test` declarations are no exception -- a test is a result
-newtype of `TestResult` named for what it asserts
-(`SumAddsOperands = TestResult` plus its `Unit => SumAddsOperands`
-constructor). There is no third class: no SCREAMING_CASE constants, no
+The case split is load-bearing: a name is a type or a
+[function](./types-and-functions.md), and the wrong case is a **checker
+error**. There is no third class: no SCREAMING_CASE constants, no
 leading underscores with special meaning.
 
 ## Keywords
@@ -70,14 +65,14 @@ is a `\xNN` escape outside `00`-`7F` (a `String` is always valid UTF-8,
 so a lone non-ASCII byte can't be spelled as a single escape).
 There are no raw string literals.
 
-A `String` is a byte sequence interpreted as UTF-8. Indexing (`ByteAt`) yields
+A `String` is a byte sequence interpreted as UTF-8. Indexing (`byteAt`) yields
 bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
 constructors, not language built-ins.
 
-Strings carry the same comparison surface as `Int` -- `Eq`, `Ne`, `Lt`,
-`Le`, `Gt`, `Ge` -- one spelling for comparison regardless of type.
+Strings carry the same comparison surface as `Int` -- `eq`, `ne`, `lt`,
+`le`, `gt`, `ge` -- one spelling for comparison regardless of type.
 Order is byte-wise lexicographic, shorter-first on a shared prefix
-(`"app" -> Lt("apple")` is `True`): the same order the compiler
+(`"app" -> lt("apple")` is `True`): the same order the compiler
 enforces on declarations, now available to programs.
 
 ## No Comments

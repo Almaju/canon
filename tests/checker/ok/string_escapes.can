@@ -1,6 +1,6 @@
 Stdout => Run {
-    "hello\tworld\n" -> Print(Stdout)
-    "quote: \"hi\"" -> Print(Stdout)
-    "backslash: \\" -> Print(Stdout)
+    "hello\tworld\n" -> print(Stdout)
+    "quote: \"hi\"" -> print(Stdout)
+    "backslash: \\" -> print(Stdout)
     Ok()
 }

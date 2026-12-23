@@ -9,6 +9,6 @@ Greeting => Shouted {
 Stdout => Run {
     Greeting("howdy")
         -> Shouted
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -8,6 +8,6 @@ Int => Described {
 }
 
 Stdout => Run {
-    0 -> Described -> Print(Stdout)
+    0 -> Described -> print(Stdout)
     Ok()
 }

@@ -5,7 +5,7 @@ Board => Verdict {
         * False {
             Board -> Won(Piece("O")) -> (
                 * False {
-                    Board -> Free -> Length -> Eq(0) -> (
+                    Board -> Free -> length -> eq(0) -> (
                         * False { "Your move. You are X." }
                         * True { "A draw." }
                     )

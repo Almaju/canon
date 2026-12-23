@@ -1,15 +1,15 @@
 Stdout => Run {
-    List("alpha" * "beta" * "gamma") -> At(2) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    List("alpha" * "beta" * "gamma") -> at(2) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
-    List("alpha" * "beta") -> List((String) => String { `{String}!` }) -> First -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    List("alpha" * "beta") -> List((String) => String { `{String}!` }) -> first -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
-    List("aa" * "bbb") -> At(9) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+    List("aa" * "bbb") -> at(9) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

@@ -1,6 +1,6 @@
 Stdout => Run {
     List("a")
-        -> First?
-        -> Print(Stdout)
+        -> first?
+        -> print(Stdout)
     Ok()
 }

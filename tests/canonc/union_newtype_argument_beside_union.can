@@ -30,7 +30,7 @@ Unit => Answer {
         -> Cell(Head(9))
         -> Cells
         -> Picked(Empty() -> Cells -> Cell(Head(7)) -> Cells -> Header)
-        -> Sum(0)
+        -> sum(0)
 }
 
 Cells => Header {

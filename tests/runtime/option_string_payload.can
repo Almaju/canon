@@ -1,7 +1,7 @@
 Picked = String
 
 Int => Option<Picked> {
-    Int -> Eq(0) -> (
+    Int -> eq(0) -> (
         * False { Some("payload") }
         * True { None() }
     )
@@ -9,12 +9,12 @@ Int => Option<Picked> {
 
 Stdout => Run {
     Picked(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Picked(0) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<String> => Unit { String -> Print(Stdout) }
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<String> => Unit { String -> print(Stdout) }
     )
     Ok()
 }

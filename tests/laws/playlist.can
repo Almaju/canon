@@ -36,13 +36,13 @@ Tracks<T> = List<Track<T>>
 
 <T>(Playlist<T>) => Tracks<T>
 
-Mix -> Tall = Mix.Opening -> Tall -> Maximum(Mix.Closing -> Tall) -> Sum(1)
-Mix -> Tracks = Mix.Opening -> Tracks -> Joined(Mix.Closing -> Tracks)
-Mix.Closing -> Tall -> Le(Mix.Opening -> Tall -> Sum(1)) = True()
-Mix.Opening -> Tall -> Le(Mix.Closing -> Tall -> Sum(1)) = True()
-Opening -> Medley(Closing) -> Tracks = Opening -> Tracks -> Joined(Closing -> Tracks)
-Playlist -> Added(Added) -> Tracks = Playlist -> Tracks -> Append(Added -> Track)
-Playlist -> Calls = Playlist -> Tracks -> Length
+Mix -> Tall = Mix.Opening -> Tall -> maximum(Mix.Closing -> Tall) -> sum(1)
+Mix -> Tracks = Mix.Opening -> Tracks -> joined(Mix.Closing -> Tracks)
+Mix.Closing -> Tall -> le(Mix.Opening -> Tall -> sum(1)) = True()
+Mix.Opening -> Tall -> le(Mix.Closing -> Tall -> sum(1)) = True()
+Opening -> Medley(Closing) -> Tracks = Opening -> Tracks -> joined(Closing -> Tracks)
+Playlist -> Added(Added) -> Tracks = Playlist -> Tracks -> append(Added -> Track)
+Playlist -> Calls = Playlist -> Tracks -> length
 Playlist() -> Tracks = List()
 Silence() -> Tall = 0
 Silence() -> Tracks = List()

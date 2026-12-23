@@ -22,8 +22,8 @@ Tokens => Counted {
     Tokens -> (
         * Cons {
             Cons.Head -> (
-                * Name { Cons.Tail -> Counted -> Sum(1) }
-                * Number { Cons.Tail -> Counted -> Sum(100) }
+                * Name { Cons.Tail -> Counted -> sum(1) }
+                * Number { Cons.Tail -> Counted -> sum(100) }
             )
         }
         * Nil { 0 }
@@ -39,6 +39,6 @@ Stdout => Run {
         -> Tokens
         -> Counted
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

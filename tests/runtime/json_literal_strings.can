@@ -5,8 +5,8 @@ String => Greeting {
 }
 
 Stdout => Run {
-    Greeting("world") -> Print(Stdout)
-    {"escaped":"a \"b\" c"} -> Print(Stdout)
-    {"control":"tab:\there"} -> Print(Stdout)
+    Greeting("world") -> print(Stdout)
+    {"escaped":"a \"b\" c"} -> print(Stdout)
+    {"control":"tab:\there"} -> print(Stdout)
     Ok()
 }

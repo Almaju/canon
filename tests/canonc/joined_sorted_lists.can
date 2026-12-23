@@ -1,10 +1,10 @@
 Answer = String
 
 Unit => Answer {
-    `{List(2 * 1) -> Sort -> Joined(List(4 * 3) -> Sort) -> Json}{
+    `{List(2 * 1) -> sort -> joined(List(4 * 3) -> sort) -> Json}{
         List(1 * 2)
-            -> Reverse
-            -> Joined(List(3))
+            -> reverse
+            -> joined(List(3))
             -> Json
     }`
 }

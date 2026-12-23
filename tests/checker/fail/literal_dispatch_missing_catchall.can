@@ -8,6 +8,6 @@ String => Routed {
 }
 
 Stdout => Run {
-    "/a" -> Routed -> Print(Stdout)
+    "/a" -> Routed -> print(Stdout)
     Ok()
 }

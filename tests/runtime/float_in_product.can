@@ -5,7 +5,7 @@ Price = Float
 Quote = Label * Price
 
 Stdout => Run {
-    Label("widget") -> Quote(Price(19.99)).Label -> Print(Stdout)
-    Label("widget") -> Quote(Price(19.99)).Price -> Print(Stdout)
+    Label("widget") -> Quote(Price(19.99)).Label -> print(Stdout)
+    Label("widget") -> Quote(Price(19.99)).Price -> print(Stdout)
     Ok()
 }

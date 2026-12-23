@@ -12,5 +12,5 @@ Unit => Answer {
 }
 
 Counter * Step => Counter {
-    Counter -> Sum(Step)
+    Counter -> sum(Step)
 }

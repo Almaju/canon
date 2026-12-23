@@ -6,6 +6,6 @@ Mystery => Described {
 
 Stdout => Run {
     "x" -> Described
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

@@ -3,6 +3,6 @@ MarkMovesForward = TestResult
 MonotonicClock => MarkMovesForward {
     MonotonicClock
         -> Mark
-        -> Gt(0)
+        -> gt(0)
         -> TestResult
 }

@@ -1,13 +1,13 @@
 Stdout => Run {
     7
-        -> Sum(35)
-        -> Print(Stdout)
+        -> sum(35)
+        -> print(Stdout)
     10
-        -> Lt(20)
-        -> Print(Stdout)
-    5 -> Gt(3) -> (
-        * False => Unit { "no" -> Print(Stdout) }
-        * True => Unit { "yes" -> Print(Stdout) }
+        -> lt(20)
+        -> print(Stdout)
+    5 -> gt(3) -> (
+        * False => Unit { "no" -> print(Stdout) }
+        * True => Unit { "yes" -> print(Stdout) }
     )
     Ok()
 }

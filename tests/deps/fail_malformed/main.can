@@ -1,6 +1,6 @@
 Stdout => Run {
     "hello"
         -> Shouted
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

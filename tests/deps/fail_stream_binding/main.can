@@ -1,4 +1,4 @@
 Stdout => Run {
-    Piped("hi")? -> Print(Stdout)
+    Piped("hi")? -> print(Stdout)
     Ok()
 }

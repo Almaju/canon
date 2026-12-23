@@ -35,7 +35,7 @@ location: /notes
   live path.
 - **Routing as dispatch**: no router DSL — `router` (vendored
   under `deps/`, see `canon add`) turns the path into `Segments`, and
-  a route is literal dispatch on `First` with its parameter at `At(2)`.
+  a route is literal dispatch on `first` with its parameter at `at(2)`.
   The parameter parses with the prelude's `String -> Int`, and a bad
   id is the `Err` arm.
 - **Response composition**: `JsonResponse`, `NotFound()`, and

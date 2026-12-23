@@ -7,6 +7,6 @@ Count = Int
 Stdout => Run {
     Count()
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

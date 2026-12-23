@@ -40,30 +40,30 @@ OctalDigits => OffsetValue
 
 Bits => Shift
 
-Bit -> Ge(48) = True()
-Bit -> Le(49) = True()
+Bit -> ge(48) = True()
+Bit -> le(49) = True()
 Bits("") = Some("")
 Bits(`{Bits}{Bit}`) = Some(`{Bits}{Bit}`)
 Octal(`-0o{OctalDigits}`) = Some(`-0o{OctalDigits}`)
 Octal(`0o{OctalDigits}`) = Some(`0o{OctalDigits}`)
-OctalDigit -> Ge(48) = True()
-OctalDigit -> Le(55) = True()
+OctalDigit -> ge(48) = True()
+OctalDigit -> le(55) = True()
 OctalDigits(`{OctalDigits}{OctalDigit}`) = Some(`{OctalDigits}{OctalDigit}`)
 OctalDigits(`{OctalDigit}`) = Some(`{OctalDigit}`)
 Offset -> Octal -> Offset = Offset
-Offset(`-0o{OctalDigits}`) = 0 -> Difference(OctalDigits -> OffsetValue)
+Offset(`-0o{OctalDigits}`) = 0 -> difference(OctalDigits -> OffsetValue)
 Offset(`0o{OctalDigits}`) = OctalDigits -> OffsetValue
 OffsetValue(`{OctalDigits}{OctalDigit}`) = OctalDigits
     -> OffsetValue
-    -> Product(8)
-    -> Sum(OctalDigit -> Difference(48))
-OffsetValue(`{OctalDigit}`) = OctalDigit -> Difference(48)
+    -> product(8)
+    -> sum(OctalDigit -> difference(48))
+OffsetValue(`{OctalDigit}`) = OctalDigit -> difference(48)
 Shift -> Bits -> Shift = Shift
-Shift -> Ge(0) = True()
-Shift -> Octet(Size) -> Length -> Ge(Size) = True()
 Shift -> Octet(Size) -> Shift = Shift
+Shift -> Octet(Size) -> length -> ge(Size) = True()
+Shift -> ge(0) = True()
 Shift("") = 0
 Shift(`{Bits}{Bit}`) = Bits
     -> Shift
-    -> Product(2)
-    -> Sum(Bit -> Difference(48))
+    -> product(2)
+    -> sum(Bit -> difference(48))

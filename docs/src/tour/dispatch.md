@@ -31,7 +31,7 @@ Level => Line {
 Stdout => Run {
     Warn()
         -> Line
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -42,12 +42,12 @@ it as often as it likes.
 
 ```canon,run
 Stdout => Run {
-    Trimmed("  hello  ") -> (
-        * Trimmed => Unit {
-            Trimmed -> Print(Stdout)
-            Trimmed
-                -> Length
-                -> Print(Stdout)
+    trimmed("  hello  ") -> (
+        * String => Unit {
+            String -> print(Stdout)
+            String
+                -> length
+                -> print(Stdout)
         }
     )
     Ok()

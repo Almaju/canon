@@ -8,7 +8,7 @@ Attempt * Int => Doubled {
 
 Stdout => Run {
     3
-        -> Doubled((Int) => Int { Int -> Product(2) })
-        -> Print(Stdout)
+        -> Doubled((Int) => Int { Int -> product(2) })
+        -> print(Stdout)
     Ok()
 }

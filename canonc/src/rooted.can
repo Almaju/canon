@@ -18,13 +18,13 @@ Catalog * Items * Named => Rooted {
                 * Some<Typedef> {
                     Typedef.Shape -> (
                         * Factors {
-                            Factors -> Length -> Eq(1) -> (
+                            Factors -> length -> eq(1) -> (
                                 * False { "Product" }
                                 * True {
-                                    Factors -> First -> (
+                                    Factors -> first -> (
                                         * None { "Unknown" }
                                         * Some<Type> {
-                                            Type.Exponent -> Eq(1) -> (
+                                            Type.Exponent -> eq(1) -> (
                                                 * False { "Product" }
                                                 * True { Items -> Rooted(Catalog * Type.Named) }
                                             )

@@ -9,7 +9,7 @@ Shown = String
 Value<V> = V
 
 <K, V>(Key<K> * Pair<K, V>) => Option<Found<V>> {
-    Pair.Key -> Eq(Key) -> (
+    Pair.Key -> eq(Key) -> (
         * False { None() }
         * True { Pair.Value -> Found -> Some }
     )
@@ -26,10 +26,10 @@ Stdout => Run {
     Key("a")
         -> Pair(Value(7))
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Key("b")
         -> Pair(Value(7))
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

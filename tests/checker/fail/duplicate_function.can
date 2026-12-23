@@ -9,6 +9,6 @@ Int => Doubled {
 }
 
 Stdout => Run {
-    2 -> Doubled -> Print(Stdout)
+    2 -> Doubled -> print(Stdout)
     Ok()
 }

@@ -910,6 +910,9 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         let mut module = parser.parse()?;
         if text_file != *file {
             crate::laws::state(&mut module, source, *file)?;
+        }
+        note_functions(&mut module, source, true);
+        if text_file != *file {
             ctx.hide(&mut module, text_file);
         }
         // The entry file is never a binding file (binding files live in
@@ -1874,8 +1877,8 @@ fn resolve_reference(
     if found.iter().all(|f| ctx.loaded(f)) {
         return Ok(());
     }
-    // Constructor/shape families (the language spec, § Types-Only
-    // Canon, name-resolution rule 4): several files may declare the
+    // Constructor/shape families (the language spec, § Types and
+    // Functions, name-resolution rule 4): several files may declare the
     // same *function* name — one implementation per receiver type, like
     // `Length` on `Map` in map.can and on `Set` in set.can. A reference
     // to such a name loads every declaring file; call sites select by
@@ -2291,6 +2294,45 @@ fn bundled_decl_matches(
         return tier;
     }
     hits.iter().map(resolve).collect()
+}
+
+/// Mark the types that stand for the functions `source` declares. One
+/// the prelude already declares (`ord = Ticket^2 => Order`) gains a
+/// constructor, not a second type.
+fn note_functions(module: &mut Module, source: &str, outside: bool) {
+    let functions = |source: &str| {
+        let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
+        let items = parser.parse().map_or(Vec::new(), |m| m.items);
+        (items, parser.functions().1.clone())
+    };
+    if !source.contains(" = ") {
+        return;
+    }
+    let (_, declared) = functions(source);
+    if declared.is_empty() {
+        return;
+    }
+    module.items.retain_mut(|item| {
+        let Item::TypeDef(td) = item else { return true };
+        if !declared.contains(&td.name.name) {
+            return true;
+        }
+        td.function = true;
+        let body = crate::ast::type_def_canonical(td);
+        !outside
+            || !bundled_decl_matches(&td.name.name, false)
+                .iter()
+                .any(|(pkg, file)| {
+                    let (items, names) = functions(file.equations.unwrap_or(file.source));
+                    pkg.name == PRELUDE
+                        && names.contains(&td.name.name)
+                        && items.iter().any(|item| {
+                            matches!(item, Item::TypeDef(given)
+                                if given.name.name == td.name.name
+                                    && crate::ast::type_def_canonical(given) == body)
+                        })
+                })
+    });
 }
 
 /// Load the transitive import closure of `items` — a parsed (possibly
@@ -2784,6 +2826,9 @@ fn load_source(
     let mut module = parser.parse()?;
     if text_file != file {
         crate::laws::state(&mut module, source, file)?;
+    }
+    note_functions(&mut module, source, !matches!(origin, Origin::Bundled(_)));
+    if text_file != file {
         ctx.hide(&mut module, text_file);
     }
     // A vendored top-level file's path seeds the base URN — a binding
@@ -2860,6 +2905,11 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, V
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
+    note_functions(
+        &mut module,
+        current.equations.unwrap_or(current.source),
+        false,
+    );
     resolve_new_syntax(&mut module);
 
     let parsed = (module.imports, module.items);

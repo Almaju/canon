@@ -4,7 +4,7 @@ Mention <- user
 Stdout => Run {
     Id(42)
         -> String
-        -> Print(Stdout)
-    Mention() -> Print(Stdout)
+        -> print(Stdout)
+    Mention() -> print(Stdout)
     Ok()
 }

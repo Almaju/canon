@@ -22,13 +22,13 @@ Stdout => Run {
     List(1 * 2 * 3)
         -> Mirrored
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 
 List() -> Mirrored = List()
 List(T) -> Mirrored = List(T)
-List.1 -> Joined(List.2) -> Mirrored = List.2 -> Mirrored -> Joined(List.1 -> Mirrored)
+List.1 -> joined(List.2) -> Mirrored = List.2 -> Mirrored -> joined(List.1 -> Mirrored)
 ```
 
 Exchange `List.1` and `List.2` on the right of the last law and the

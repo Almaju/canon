@@ -3,18 +3,18 @@ Color = Blue + Red
 Stdout => Run {
     "abcd" -> (
         * String => Unit {
-            String -> Print(Stdout)
-            String -> Print(Stdout)
+            String -> print(Stdout)
+            String -> print(Stdout)
         }
     )
-    3 -> Sum(4) -> (
-        * Int => Unit { Int -> Product(Int) -> String -> Print(Stdout) }
+    3 -> sum(4) -> (
+        * Int => Unit { Int -> product(Int) -> String -> print(Stdout) }
     )
     Blue() -> (
         * Color => Unit {
             Color -> (
-                * Blue { "blue" -> Print(Stdout) }
-                * Red { "red" -> Print(Stdout) }
+                * Blue { "blue" -> print(Stdout) }
+                * Red { "red" -> print(Stdout) }
             )
         }
     )

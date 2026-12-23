@@ -1,17 +1,17 @@
 Stdout => Run {
     Map<String, String>()
-        -> Insert(Key("a") * Value("1"))
-        -> Length
-        -> Print(Stdout)
+        -> insert(Key("a") * Value("1"))
+        -> length
+        -> print(Stdout)
     Set<String>()
-        -> Add("a")
-        -> Add("b")
-        -> Length
-        -> Print(Stdout)
+        -> add("a")
+        -> add("b")
+        -> length
+        -> print(Stdout)
     Map<String, String>()
-        -> Insert(Key("k") * Value("v"))
-        -> Remove("k")
-        -> Length
-        -> Print(Stdout)
+        -> insert(Key("k") * Value("v"))
+        -> remove("k")
+        -> length
+        -> print(Stdout)
     Ok()
 }

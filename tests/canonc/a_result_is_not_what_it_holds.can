@@ -15,7 +15,7 @@ Unit => Answer {
 }
 
 Int => Result<Reply, Fault> {
-    Int -> Gt(0) -> (
+    Int -> gt(0) -> (
         * False { Fault("neg") -> Err }
         * True { Bulk("b") -> Reply -> Ok }
     )

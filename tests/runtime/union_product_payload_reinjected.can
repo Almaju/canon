@@ -32,6 +32,6 @@ Stdout => Run {
         -> Chain
         -> Kept
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

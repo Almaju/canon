@@ -7,7 +7,7 @@ Slashed = String
 Expr => Escaping {
     Named("Escaped") -> Encoder -> (
         * None => Steps { Expr.Steps }
-        * Some<Call> => Steps { Expr.Steps -> Joined(List(Call -> Step)) }
+        * Some<Call> => Steps { Expr.Steps -> joined(List(Call -> Step)) }
     ) -> Expr(Expr.Operand)
 }
 
@@ -26,13 +26,13 @@ Markup => Marked {
 }
 
 String => Slashed {
-    String -> ByteAt(1) -> (
+    String -> byteAt(1) -> (
         * None { "" }
         * Some<Byte> {
             Byte -> (
                 * 92 => String { "\\\\" }
                 * Int => String { Byte -> String }
-            ) -> Joined(String -> Substring(From(2) * String -> Length -> To) -> Slashed)
+            ) -> joined(String -> substring(From(2) * String -> length -> To) -> Slashed)
         }
     )
 }

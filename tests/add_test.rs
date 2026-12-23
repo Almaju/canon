@@ -111,7 +111,7 @@ fn upstream(dir: &Path) -> PathBuf {
     fs::create_dir_all(upstream.join("src")).unwrap();
     fs::write(
         upstream.join("src").join("shouted.can"),
-        "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
+        "Shouted = Uppercased\n\nString => Shouted {\n    String -> uppercased\n}\n",
     )
     .unwrap();
     fs::create_dir_all(upstream.join("wit")).unwrap();
@@ -132,7 +132,7 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
         "Stdout <- canon.wasi.cli.stdout\nBase64 * Compiled <- sandbox.canon.sandbox.command\n\n",
-        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> Print(Stdout) }\n        * Ok<Compiled> => Unit { \"compiled\" -> Print(Stdout) }\n    )\n",
+        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> print(Stdout) }\n        * Ok<Compiled> => Unit { \"compiled\" -> print(Stdout) }\n    )\n",
     );
 
     let before = canon(&["check", "."], &dir);
@@ -197,7 +197,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -237,7 +237,7 @@ fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
     let config = dir.join("gitconfig");
@@ -276,7 +276,7 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(shout.join("src")).unwrap();
     fs::write(
         shout.join("src").join("loud.can"),
-        "Loud = Uppercased\n\nString => Loud {\n    String -> Uppercased\n}\n",
+        "Loud = Uppercased\n\nString => Loud {\n    String -> uppercased\n}\n",
     )
     .unwrap();
     git(&shout, &["init", "--quiet", "--initial-branch=main"]);
@@ -303,7 +303,7 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Greeting <- greet\n\nStdout => Run {\n    Greeting(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+        "Greeting <- greet\n\nStdout => Run {\n    Greeting(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -335,7 +335,7 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(greet.join("src")).unwrap();
     fs::write(
         greet.join("src").join("shouted.can"),
-        "Shouted = Uppercased\n\nString => Shouted {\n    String -> Uppercased\n}\n",
+        "Shouted = Uppercased\n\nString => Shouted {\n    String -> uppercased\n}\n",
     )
     .unwrap();
     fs::write(
@@ -364,7 +364,7 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> Print(Stdout)\n    Ok()\n}\n",
+        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
     )
     .unwrap();
 
@@ -538,10 +538,10 @@ Value => Line {
 
 Execute => Notes {
     Execute.QueryResult.Rows
-        -> Folded(
+        -> folded(
             Line("")
             * (Line * RowResult) => Line {
-                RowResult -> Folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` })
+                RowResult -> folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` })
             }
         )
         -> Notes
@@ -559,7 +559,7 @@ Open => Result<Notes, Error> {
 Stdout => Run {
     Open("notes")?
         -> Notes?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 

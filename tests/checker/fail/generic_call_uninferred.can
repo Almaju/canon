@@ -13,6 +13,6 @@ Stdout => Run {
     Some(1)
         -> Matches(None() -> Expected)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

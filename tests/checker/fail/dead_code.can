@@ -1,6 +1,6 @@
 Unused = String
 
 Stdout => Run {
-    "hi" -> Print(Stdout)
+    "hi" -> print(Stdout)
     Ok()
 }

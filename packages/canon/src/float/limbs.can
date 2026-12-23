@@ -36,34 +36,34 @@ Limbs * LimbsDivisor => LimbsFloor
 
 Limbs => LimbsValue
 
-Int -> Limbs -> LimbsValue = Int -> Maximum(0)
-Limbs -> LimbsFloor(LimbsDivisor) -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue)
+Int -> Limbs -> LimbsValue = Int -> maximum(0)
+Limbs -> LimbsFloor(LimbsDivisor) -> product(LimbsDivisor -> LimbsValue) -> le(Limbs -> LimbsValue)
     = True()
 Limbs -> LimbsFloor(LimbsDivisor) = 0
 Limbs -> LimbsMinus(LimbsMinus) -> LimbsValue
-    = Limbs -> LimbsValue -> Difference(LimbsMinus -> LimbsValue)
-Limbs -> LimbsPlus(LimbsPlus) -> LimbsValue = Limbs -> LimbsValue -> Sum(LimbsPlus -> LimbsValue)
-Limbs -> LimbsShift(LimbsShift -> Sum(1) -> LimbsShift) -> LimbsValue
-    = Limbs -> LimbsShift(LimbsShift) -> LimbsValue -> Product(2)
+    = Limbs -> LimbsValue -> difference(LimbsMinus -> LimbsValue)
+Limbs -> LimbsPlus(LimbsPlus) -> LimbsValue = Limbs -> LimbsValue -> sum(LimbsPlus -> LimbsValue)
+Limbs -> LimbsShift(LimbsShift -> sum(1) -> LimbsShift) -> LimbsValue
+    = Limbs -> LimbsShift(LimbsShift) -> LimbsValue -> product(2)
 Limbs -> LimbsShift(LimbsShift(0)) -> LimbsValue = Limbs -> LimbsValue
-Limbs -> LimbsTenfold(LimbsTenfold -> Sum(1) -> LimbsTenfold) -> LimbsValue
-    = Limbs -> LimbsTenfold(LimbsTenfold) -> LimbsValue -> Product(10)
+Limbs -> LimbsTenfold(LimbsTenfold -> sum(1) -> LimbsTenfold) -> LimbsValue
+    = Limbs -> LimbsTenfold(LimbsTenfold) -> LimbsValue -> product(10)
 Limbs -> LimbsTenfold(LimbsTenfold(0)) -> LimbsValue = Limbs -> LimbsValue
-Limbs -> LimbsTimes(LimbsTimes) -> LimbsValue = Limbs -> LimbsValue -> Product(LimbsTimes)
-Limbs -> LimbsValue -> Ge(LimbsMinus -> LimbsValue) = True()
-Limbs.1 -> LimbsBelow(Limbs.2) = Limbs.1 -> LimbsValue -> Lt(Limbs.2 -> LimbsValue)
-LimbsFloor -> Ge(0) = True()
-LimbsFloor -> Le(4294967295) = True()
-LimbsFloor -> Product(LimbsDivisor -> LimbsValue) -> Le(Limbs -> LimbsValue) -> Not -> Or(Limbs -> LimbsFloor(LimbsDivisor) -> Ge(LimbsFloor))
+Limbs -> LimbsTimes(LimbsTimes) -> LimbsValue = Limbs -> LimbsValue -> product(LimbsTimes)
+Limbs -> LimbsValue -> ge(LimbsMinus -> LimbsValue) = True()
+Limbs.1 -> LimbsBelow(Limbs.2) = Limbs.1 -> LimbsValue -> lt(Limbs.2 -> LimbsValue)
+LimbsFloor -> ge(0) = True()
+LimbsFloor -> le(4294967295) = True()
+LimbsFloor -> product(LimbsDivisor -> LimbsValue) -> le(Limbs -> LimbsValue) -> not -> or(Limbs -> LimbsFloor(LimbsDivisor) -> ge(LimbsFloor))
     = True()
-LimbsShift -> Ge(0) = True()
-LimbsTenfold -> Ge(0) = True()
-LimbsTimes -> Ge(0) = True()
-LimbsTimes -> Le(4294967295) = True()
+LimbsShift -> ge(0) = True()
+LimbsTenfold -> ge(0) = True()
+LimbsTimes -> ge(0) = True()
+LimbsTimes -> le(4294967295) = True()
 List()
     -> Limbs
     -> LimbsValue = 0
 List(Int)
-    -> Joined(Limbs)
+    -> joined(Limbs)
     -> Limbs
-    -> LimbsValue = Int -> Sum(Limbs -> LimbsValue -> Product(1073741824))
+    -> LimbsValue = Int -> sum(Limbs -> LimbsValue -> product(1073741824))

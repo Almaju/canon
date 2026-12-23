@@ -1,4 +1,4 @@
 Stdout => Run {
-    List((Int) => Int { Int -> Sum(1) }) -> Length -> Print(Stdout)
+    List((Int) => Int { Int -> sum(1) }) -> length -> print(Stdout)
     Ok()
 }

@@ -12,12 +12,12 @@ Int -> EscapedByte
         * 34 => EscapedByte { "\\\"" }
         * 92 => EscapedByte { "\\\\" }
         * Int => EscapedByte {
-            Int -> Lt(32) -> (
+            Int -> lt(32) -> (
                 * False { Int -> Byte -> String }
                 * True {
-                    `\\u00{Int -> Quotient(16) -> HexDigitValue -> HexDigit}{
+                    `\\u00{Int -> quotient(16) -> HexDigitValue -> HexDigit}{
                         Int
-                            -> Remainder(16)
+                            -> remainder(16)
                             -> HexDigitValue
                             -> HexDigit
                     }`

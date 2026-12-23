@@ -15,12 +15,12 @@ Try<T, E> = (Unit) => Result<T, E>
 
 Stdout => Run {
     True() -> Again((Unit) => Result<String, ErrA> { ErrA("no") -> Err }) -> (
-        * Err<ErrA> => Unit { ErrA -> Print(Stdout) }
-        * Ok<Again<String>> => Unit { "ok" -> Print(Stdout) }
+        * Err<ErrA> => Unit { ErrA -> print(Stdout) }
+        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
     )
     True() -> Again((Unit) => Result<String, ErrB> { ErrB(3) -> Err }) -> (
-        * Err<ErrB> => Unit { ErrB -> String -> Print(Stdout) }
-        * Ok<Again<String>> => Unit { "ok" -> Print(Stdout) }
+        * Err<ErrB> => Unit { ErrB -> String -> print(Stdout) }
+        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
     )
     Ok()
 }

@@ -5,12 +5,12 @@ OtherUser = User
 User = String
 
 OtherUser * User => Compared {
-    OtherUser -> Joined(User)
+    OtherUser -> joined(User)
 }
 
 Stdout => Run {
     User("alice")
         -> Compared(OtherUser("bob"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

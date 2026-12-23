@@ -31,7 +31,7 @@ Stdout => Run {
     Birthday("1815-12-10")
         -> User(Username("ada"))
         -> Line
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

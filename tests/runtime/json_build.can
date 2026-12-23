@@ -1,4 +1,4 @@
 Stdout => Run {
-    Json(`{{"answer":{Encoded(42)},"label":{Encoded("life")}}}`)? -> Print(Stdout)
+    Json(`{{"answer":{Encoded(42)},"label":{Encoded("life")}}}`)? -> print(Stdout)
     Ok()
 }

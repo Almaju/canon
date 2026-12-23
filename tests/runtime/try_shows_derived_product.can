@@ -21,8 +21,8 @@ Code => Result<Report, Stuck> {
 
 Stdout => Run {
     Code(7) -> Checked -> (
-        * Err<String> => Unit { String -> Print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> Print(Stdout) }
+        * Err<String> => Unit { String -> print(Stdout) }
+        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
     )
     Ok()
 }

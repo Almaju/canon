@@ -1,6 +1,6 @@
 //! Drives the LSP completion provider directly (no JSON-RPC
 //! transport): the discovery feature of the `->` / `.` operator split
-//! (docs/src/spec/types-only.md § The One-Operator Endgame). `->`
+//! (docs/src/spec/types-and-functions.md § The One-Operator Endgame). `->`
 //! offers declarations whose input product contains the piped value's
 //! type plus the applicable builtin pipe vocabulary; `.` offers the
 //! left value's product components; unresolvable positions degrade
@@ -20,7 +20,7 @@ fn labels(items: &[CompletionItem]) -> Vec<&str> {
 // `->` — functions whose input product contains the left value's type
 // ---------------------------------------------------------------------------
 
-const STRING_PIPE_SRC: &str = "Loud = String\n\nGreeting = String\n\nGreeting => Loud {\n    Greeting -> Joined(\"!\")\n}\n\nUnit => Run {\n    \"hi\" -> \n}\n";
+const STRING_PIPE_SRC: &str = "Loud = String\n\nGreeting = String\n\nGreeting => Loud {\n    Greeting -> joined(\"!\")\n}\n\nUnit => Run {\n    \"hi\" -> \n}\n";
 
 #[test]
 fn arrow_after_string_offers_user_and_stdlib_functions_taking_string() {
@@ -30,16 +30,16 @@ fn arrow_after_string_offers_user_and_stdlib_functions_taking_string() {
     // User constructor whose input is `Greeting = String` — a piped
     // String reaches it through the alias chain.
     assert!(labels.contains(&"Loud"), "user constructor: {labels:?}");
-    // Stdlib `String => Uppercased`, discoverable without a reference.
+    // Stdlib `String => String`, discoverable without a reference.
     assert!(
-        labels.contains(&"Uppercased"),
+        labels.contains(&"uppercased"),
         "stdlib constructor: {labels:?}"
     );
     // Builtin pipe vocabulary on String.
-    assert!(labels.contains(&"Print"), "builtin: {labels:?}");
-    assert!(labels.contains(&"Joined"), "builtin: {labels:?}");
+    assert!(labels.contains(&"print"), "builtin: {labels:?}");
+    assert!(labels.contains(&"joined"), "builtin: {labels:?}");
     // Int/Float-only builtins are gated out — the left value is a String.
-    assert!(!labels.contains(&"Sum"), "Sum is not on String: {labels:?}");
+    assert!(!labels.contains(&"sum"), "Sum is not on String: {labels:?}");
     let loud = items.iter().find(|i| i.label == "Loud").unwrap();
     assert_eq!(loud.kind, CompletionKind::Constructor);
     assert_eq!(loud.detail, "Greeting => Loud");
@@ -59,19 +59,19 @@ fn arrow_after_int_offers_int_builtins_not_string_ones() {
     let src = "Unit => Run {\n    1 -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 1, 9);
     let labels = labels(&items);
-    assert!(labels.contains(&"Sum"), "{labels:?}");
-    assert!(labels.contains(&"Eq"), "{labels:?}");
-    assert!(!labels.contains(&"Substring"), "{labels:?}");
+    assert!(labels.contains(&"sum"), "{labels:?}");
+    assert!(labels.contains(&"eq"), "{labels:?}");
+    assert!(!labels.contains(&"substring"), "{labels:?}");
 }
 
 #[test]
 fn arrow_types_the_whole_chain_left_of_the_cursor() {
     // `1 -> Sum(2)` is an Int, so the second arrow offers Int builtins.
-    let src = "Unit => Run {\n    1 -> Sum(2) -> \n    Ok()\n}\n";
+    let src = "Unit => Run {\n    1 -> sum(2) -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 1, 19);
     let labels = labels(&items);
-    assert!(labels.contains(&"Sum"), "{labels:?}");
-    assert!(!labels.contains(&"Substring"), "{labels:?}");
+    assert!(labels.contains(&"sum"), "{labels:?}");
+    assert!(!labels.contains(&"substring"), "{labels:?}");
 }
 
 #[test]
@@ -81,8 +81,8 @@ fn continuation_line_resolves_the_chain_from_the_previous_line() {
     let src = "Unit => Run {\n    \"hi\"\n        -> \n    Ok()\n}\n";
     let items = completion_items(src, BUFFER, 2, 11);
     let labels = labels(&items);
-    assert!(labels.contains(&"Print"), "{labels:?}");
-    assert!(!labels.contains(&"Sum"), "{labels:?}");
+    assert!(labels.contains(&"print"), "{labels:?}");
+    assert!(!labels.contains(&"sum"), "{labels:?}");
 }
 
 // ---------------------------------------------------------------------------
@@ -124,8 +124,8 @@ fn unresolvable_arrow_degrades_to_the_full_declaration_list() {
     let items = completion_items(src, BUFFER, 1, 15);
     assert!(!items.is_empty());
     // The full list still surfaces stdlib declarations and builtins.
-    assert!(items.iter().any(|i| i.label == "Uppercased"));
-    assert!(items.iter().any(|i| i.label == "Print"));
+    assert!(items.iter().any(|i| i.label == "uppercased"));
+    assert!(items.iter().any(|i| i.label == "print"));
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn unresolvable_dot_returns_empty() {
 
 #[test]
 fn position_without_trigger_returns_empty() {
-    let src = "Stdout => Run {\n    \"hi\" -> Print(Stdout)\n    Ok()\n}\n";
+    let src = "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n";
     assert!(completion_items(src, BUFFER, 0, 5).is_empty());
     // Out-of-range positions degrade to empty, never panic.
     assert!(completion_items(src, BUFFER, 99, 0).is_empty());

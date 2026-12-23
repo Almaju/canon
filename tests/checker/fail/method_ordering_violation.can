@@ -13,7 +13,7 @@ Greeting => Murmur {
 }
 
 Stdout => Run {
-    "hi" -> Greeting -> Murmur -> Print(Stdout)
-    "hi" -> Greeting -> Shout -> Print(Stdout)
+    "hi" -> Greeting -> Murmur -> print(Stdout)
+    "hi" -> Greeting -> Shout -> print(Stdout)
     Ok()
 }

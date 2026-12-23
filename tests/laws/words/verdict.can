@@ -3,7 +3,7 @@ Verdict = String
 String => Verdict
 
 String -> Verdict = "none"
-Verdict(`grade {Word}`) = Word -> Eq("a") -> (
+Verdict(`grade {Word}`) = Word -> eq("a") -> (
     * False => Verdict { `not {Word}` }
     * True => Verdict { "best" }
 )

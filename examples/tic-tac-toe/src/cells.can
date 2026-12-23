@@ -1,12 +1,12 @@
 Cells = Html
 
 Cursor * Board => Cells {
-    Cursor -> Gt(9) -> (
+    Cursor -> gt(9) -> (
         * False {
             Cursor
                 -> Cell(Board)
                 -> String
-                -> Joined(Cursor -> Sum(1) -> Cursor -> Cells(Board) -> String)
+                -> joined(Cursor -> sum(1) -> Cursor -> Cells(Board) -> String)
                 -> Html
         }
         * True { Html("") }

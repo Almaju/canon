@@ -3,11 +3,11 @@ Counts = Map<String, Int>
 Stdout => Run {
     Map<String, Int>()
         -> Counts
-        -> Insert(Key("dog") * Value(2))
-        -> Insert(Key("cat") * Value(1))
+        -> insert(Key("dog") * Value(2))
+        -> insert(Key("cat") * Value(1))
         -> Keys
         -> List((Key<String>) => Json { Key -> Encoded })
         -> Json
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

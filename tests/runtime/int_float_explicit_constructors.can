@@ -1,8 +1,8 @@
 Stdout => Run {
-    1 -> Print(Stdout)
+    1 -> print(Stdout)
     5
-        -> Sum(2)
-        -> Print(Stdout)
-    2.5 -> Print(Stdout)
+        -> sum(2)
+        -> print(Stdout)
+    2.5 -> print(Stdout)
     Ok()
 }

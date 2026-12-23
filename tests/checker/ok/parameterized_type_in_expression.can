@@ -13,6 +13,6 @@ Stdout => Run {
     Content("hi")
         -> Some
         -> Described
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

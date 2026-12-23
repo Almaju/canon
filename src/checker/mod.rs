@@ -99,6 +99,9 @@ pub struct SymbolTable {
     /// on `Path` (which is `Path = String`) resolves through to `String`'s
     /// `print` method without anyone having to redeclare it for `Path`.
     pub aliases: HashMap<String, String>,
+    /// The types that stand for what a function gives: `Take` for
+    /// `take<T> = Int * List<T> => List<T>`.
+    pub given: HashSet<String>,
     /// `Todos = List<Todo>` records `Todos -> Todo`: the element type a
     /// named list carries, so the list builtins can check what they are
     /// handed against it.
@@ -238,6 +241,57 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     errors
 }
 
+/// A function written as a type (`-> Sort`), or a type as a function
+/// (`-> percent`).
+fn case_errors(loaded: &crate::loader::LoadResult, functions: &HashSet<&str>) -> Vec<CanonError> {
+    let types: HashSet<&str> = loaded
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if !td.function => Some(td.name.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut errors = Vec::new();
+    for src in &loaded.local_sources {
+        // A dependency is published as it stands.
+        let dependency = src.path.iter().any(|s| s.to_string_lossy().contains('@'));
+        if dependency || src.path.extension().is_some_and(|e| e == "md") {
+            continue;
+        }
+        let file = crate::loader::file_id_of(&src.path);
+        let Ok(tokens) = crate::lexer::Scanner::in_file(&src.source, file).scan_tokens() else {
+            continue;
+        };
+        let mut parser = crate::parser::Parser::surface(tokens.clone());
+        if parser.parse().is_err() {
+            continue;
+        }
+        let wrong = tokens
+            .iter()
+            .filter(|t| functions.contains(t.lexeme.as_str()) && !types.contains(t.lexeme.as_str()))
+            .filter(|t| t.kind == crate::lexer::TokenKind::Ident)
+            .map(|t| (t.lexeme.as_str(), "a function", t.span));
+        let wrong = wrong.chain(parser.functions().0.iter().filter_map(|f| {
+            let name = f.name.as_str();
+            (types.contains(name) && !functions.contains(name)).then_some((name, "a type", f.span))
+        }));
+        errors.extend(wrong.map(|(name, what, span)| {
+            let lower = crate::ast::lowercased(name);
+            let (written, right) = match what {
+                "a type" => (lower.as_str(), name),
+                _ => (name, lower.as_str()),
+            };
+            CanonError::CheckError {
+                message: format!("`{written}` is {what}: write `{right}`"),
+                span,
+            }
+        }));
+    }
+    errors
+}
+
 /// What a loaded program's meaning gets wrong: the generic-instantiation
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
@@ -278,6 +332,17 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             errors.push(refusal.clone());
         }
     }
+    let declared = loaded.module.items.iter().filter_map(|item| match item {
+        Item::TypeDef(td) if td.function => Some(crate::ast::plain_name(&td.name.name)),
+        _ => None,
+    });
+    let mut functions: HashSet<&str> = crate::ast::builtin_pipe_vocabulary().collect();
+    functions.extend(declared.map(|name| name.split('<').next().unwrap_or(name)));
+    let mut errors: Vec<CanonError> = errors
+        .into_iter()
+        .map(|e| e.reworded(|message| crate::ast::in_lowercase(message, &functions)))
+        .collect();
+    errors.extend(case_errors(loaded, &functions));
     errors
 }
 
@@ -603,6 +668,13 @@ fn check_ordering(
     // entry point, a distinguished role rather than a regular free
     // function, and forcing it into alphabetical position with peers (or
     // with synthesised mains produced by `canon test`) is arbitrary.
+    let functions: HashSet<&str> = entry_items
+        .iter()
+        .filter_map(|item| match item {
+            Item::TypeDef(td) if td.function => Some(td.name.name.as_str()),
+            _ => None,
+        })
+        .collect();
     let funcs: Vec<(&str, crate::error::Span)> = entry_items
         .iter()
         .filter_map(|item| {
@@ -613,7 +685,10 @@ fn check_ordering(
                 {
                     return None;
                 }
-                let surface = if func.name.name == "Self" {
+                let message = crate::ast::message_shape(func).map(|(_, message)| message);
+                let surface = if let Some(function) = message.and_then(|m| functions.get(&*m)) {
+                    function
+                } else if func.name.name == "Self" {
                     func.receiver
                         .as_ref()
                         .map(|r| r.name.as_str())
@@ -640,7 +715,7 @@ fn check_ordering(
         .iter()
         .filter_map(|item| {
             if let Item::TypeDef(td) = item {
-                if crate::monomorph::instantiation_head(&td.name.name).is_some() {
+                if td.function || crate::monomorph::instantiation_head(&td.name.name).is_some() {
                     return None;
                 }
                 Some((td.name.name.as_str(), td.name.span))
@@ -1431,8 +1506,11 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         let Some(text) = loaded.texts.get(&span.file) else {
             continue;
         };
-        if span.end > span.start && seen.insert((span.file, span.start)) {
-            let text = &text[span.start..span.end];
+        if span.end <= span.start {
+            continue;
+        }
+        let text = &text[span.start..span.end];
+        if seen.insert((span.file, span.start)) {
             match spellings.get(&span.file) {
                 Some(spellings) => out.push_str(&respelled(text, spellings)),
                 None => out.push_str(text),
@@ -1452,19 +1530,23 @@ pub fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
     let mut out = String::new();
     let mut at = 0;
     for token in tokens {
-        let Some(spelling) = spellings.get(&token.lexeme) else {
+        let Some(spelling) = spellings.get(&crate::ast::capitalised(&token.lexeme)) else {
             continue;
         };
         if token.kind != crate::lexer::TokenKind::Ident {
             continue;
         }
         out.push_str(&text[at..token.span.start]);
-        out.extend(
-            spelling
-                .split(['.', '-', '@', '/', ':'])
-                .filter(|part| !part.is_empty())
-                .map(|part| part[..1].to_uppercase() + &part[1..]),
-        );
+        let word: String = spelling
+            .split(['.', '-', '@', '/', ':'])
+            .filter(|part| !part.is_empty())
+            .map(crate::ast::capitalised)
+            .collect();
+        if token.lexeme.starts_with(char::is_lowercase) {
+            out.push_str(&crate::ast::lowercased(&word));
+        } else {
+            out.push_str(&word);
+        }
         at = token.span.end;
     }
     out.push_str(&text[at..]);
@@ -1860,7 +1942,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     // members, each with a distinct first input component (selection is
     // by argument type, so colliding first components would make the
     // call site ambiguous).
-    let mut seen_defs: HashSet<(Option<String>, String, Option<String>)> = HashSet::new();
+    let mut seen_defs = HashSet::new();
     for item in &module.items {
         if let Item::Function(func) = item {
             if (func.name.name == "main" || func.sides().is_some()) && func.receiver.is_none() {
@@ -1913,7 +1995,10 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 func.name.name.clone(),
                 first_component,
             );
-            if !seen_defs.insert(key.clone()) {
+            // A command over `List<Int>` and one over `List<String>`.
+            let over = crate::ast::message_shape(func)
+                .map(|_| crate::ast::type_expr_canonical(&func.return_ty));
+            if !seen_defs.insert((key.clone(), over)) {
                 let (recv, fname, comp) = key;
                 let message = if fname == "Self" {
                     let ty = recv.unwrap_or_default();
@@ -2071,6 +2156,14 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         capabilities,
         free_funcs,
         aliases,
+        given: module
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::TypeDef(td) if td.function => Some(td.name.name.clone()),
+                _ => None,
+            })
+            .collect(),
         elem_of,
         payload_of,
         repetitions,
@@ -2348,13 +2441,14 @@ fn check_type_def(
             }
         }
     }
-    // Types are PascalCase. A camelCase type alias only means something
-    // in a binding file, where `apply_bindings` has already rewritten it
+    // A parenthesised alias in lowercase only means something in a
+    // binding file, where `apply_bindings` has already rewritten it
     // into an extern function before the checker runs.
     if starts_lowercase(&td.name.name) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "camelCase names are not allowed: types are PascalCase — rename `{}`",
+                "`{0} = (…) => …` binds a host function: write the input of a \
+                 function without parentheses (`{0} = Input => Output`)",
                 td.name.name
             ),
             span: td.name.span,
@@ -2492,7 +2586,7 @@ fn check_function(
 
         // Entries are anonymous, selected by their world-shaped return
         // (`Unit => Run`). A literal `main` name is a leftover of
-        // the pre-types-only surface. Anonymous entries reach here
+        // the camelCase surface. Anonymous entries reach here
         // already renamed to the internal `main` by
         // `resolve_new_syntax`, distinguished by the `anonymous` flag.
         if !func.anonymous {
@@ -2507,13 +2601,12 @@ fn check_function(
         && func.sides().is_none()
         && starts_lowercase(&func.name.name)
     {
-        // Types-only: the only names are type names (PascalCase).
-        // camelCase survives in exactly one place — binding files (the
-        // FFI boundary, `extern_wasm` above).
+        // Binding files (the FFI boundary, `extern_wasm` above) are the
+        // one place for this form.
         errors.push(CanonError::CheckError {
             message: format!(
-                "camelCase names are not allowed: the only names are type names — \
-                 replace `{}` with a PascalCase constructor (`Input => Type {{ … }}`)",
+                "`{0} = (…) => …` binds a host function: write the input of a \
+                 function without parentheses (`{0} = Input => Output`)",
                 func.name.name
             ),
             span: func.name.span,
@@ -2523,8 +2616,8 @@ fn check_function(
         && !func.anonymous
         && func.sides().is_none()
     {
-        // The unified declaration rule (the language spec, § Types-Only
-        // Canon): a bodied declaration is named after the type it
+        // The unified declaration rule (the language spec, § Types and
+        // Functions): a bodied declaration is named after the type it
         // constructs — the name is checkable from the signature alone.
         // Constructors normalised to `Self` and anonymous arrows satisfy
         // it by construction; what reaches here is a free named function,
@@ -3290,6 +3383,7 @@ fn contextual_arm_annotations_expr(
                     // output: its arms keep the source's spelling.
                     if generics.is_empty()
                         && arm_name != ctx_name
+                        && !symbols.given.contains(ctx_name)
                         && crate::monomorph::instantiation_head(ctx_name).is_none()
                         && arm_name != crate::ast::ELIDED_RETURN
                         && symbols.resolve_alias(arm_name) == symbols.resolve_alias(ctx_name)
@@ -3528,8 +3622,14 @@ fn check_block(
         Some(built) if last_ty.contains('<') => built.clone(),
         _ => last_ty,
     };
+    // A function gives the values of the type after its arrow.
+    let given = |name: &str| match symbols.aliases.get(name) {
+        Some(built) if symbols.given.contains(name) => built.clone(),
+        _ => name.to_string(),
+    };
+    let last_ty = given(&last_ty);
     let return_ty_name = match return_ty {
-        TypeExpr::Named { name, .. } => name.clone(),
+        TypeExpr::Named { name, .. } => given(name),
         _ => "<complex>".to_string(),
     };
     // Newtype substitutability: the produced value satisfies the declared
@@ -4406,7 +4506,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 errors.push(CanonError::CheckError {
                     message: format!(
                         "a command is applied by piping the value into its message \
-                         (`{} -> Insert(…)`), not by constructing `{}` around it",
+                         (`{} -> Message(…)`), not by constructing `{}` around it",
                         recv_ty, method.name
                     ),
                     span: *span,
@@ -5180,8 +5280,11 @@ fn check_branch_value(
 ) {
     let found = expr_type_name_in_scope(last, symbols);
     // A `Unit` leaves nothing where a value is due: an arm of a `Run`
-    // ends `Ok()`, as the body would.
-    if symbols.resolve_alias(&found) == "Unit" && symbols.resolve_alias(name) != "Unit" {
+    // ends `Ok()`, as the body would. Nor does a value end a `Unit`.
+    let unit = |name: &str| symbols.resolve_alias(name) == "Unit";
+    let given = symbols.resolve_alias(&found);
+    let valued = given != "Never" && is_primitive_type_name(given);
+    if valued && unit(&found) != unit(name) {
         errors.push(CanonError::CheckError {
             message: format!(
                 "this {what} is a `{name}`, but its value is a `{found}`{}",

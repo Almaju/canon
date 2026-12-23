@@ -45,7 +45,7 @@ Traced = List<Int>
 Transcribed = Traced
 
 Heard * Target => Calling {
-    Heard -> Filter((Int) => Bool { Int -> Eq(Target) }) -> First -> (
+    Heard -> filter((Int) => Bool { Int -> eq(Target) }) -> first -> (
         * None { False() }
         * Some<Int> { True() }
     )
@@ -55,19 +55,19 @@ Bodies => Connected {
     Bodies -> Externs -> Heard -> Calling(Target(62)) -> (
         * False { Bodies }
         * True {
-            Bodies -> First -> (
+            Bodies -> first -> (
                 * None { Bodies }
                 * Some<Code> {
                     List(
                         Code
-                            -> Take(Code -> Length -> Difference(4))
-                            -> Joined(
+                            -> take(Code -> length -> difference(4))
+                            -> joined(
                                 Nibbles("b70803067f017e197f10d8843d210c02400340200d20094f0d01200d210e417f210f02400340200d20094f0d012008200d6a2d00002211410a460d012011413a46200f410048710440200d210f0b200d41016a210d0c000b0b200f41004e0440200f41016a2110024003402010200d4f0d01200820106a2d00004120470d01201041016a21100c000b0b200c2008200e6a200f200e6b200820106a200d20106b4108100a10e3843d0b200d41016a210d0c000b0b10f6843d2212a721132012422088a721142003044010f3843d2212a721152012422088a721160b4108100a2117200c20164100472015201341004100201710f2843d20172802002118201728020410f9843d201841092004200510fa843d1a201841014102200a200b10fb843d1a201841012000200110fc843d1a201841012006200710fd843d1a4120100a21172018201710fe843d21192016044002400340201a20034f0d0120162002201a6a2003201a6b10f4843d221b417f460440201621291005212a2029202a10064108100a212b202a202b10071a202941001006202a1008202b280204211b0b201a201b4104766a211a201b410f710d01201b410476450d010c000b0b201610f5843d0b4128100a222842003703002014202810f7843d417f460440201421291005212a2029202a10064108100a212b202a202b10071a202941001006202a1008202b2802041a0b201410f8843d2019410f714102470440201941047621291005212a2029202a10064108100a212b02400340202a202b10071a202b2802044102460d010c000b0b202941001006202a1008202910c1843d0b20172d0000044020172d00082120202041274620172d001071044020172802142121201728021821220b202241046a221d100a221c41303a0000201c2020410a6e41306a3a0001201c2020410a7041306a3a0002201c41203a0003201c41046a20212022fc0a0000052017280208221f10ff843d2120418020221e100a221c202041e4006e410a7041306a3a0000201c2020410a6e410a7041306a3a0001201c2020410a7041306a3a0002201c41203a00034104211d1081853d2212a721232012422088a721244108100a2128201f202320281080853d202828020021252028280204212602400340201d201e460440201e410174100a2227201c201dfc0a00002027211c201e410174211e0b2025201c201d6a201e201d6b1084853d221b417f460440202521291005212a2029202a10064108100a212b202a202b10071a202941001006202a1008202b280204211b0b201d201b4104766a211d201b410f710d01201b410476450d010c000b0b20251085853d20261086853d4128100a22284200370300202420281082853d417f460440202421291005212a2029202a10064108100a212b202a202b10071a202941001006202a1008202b2802041a0b20241083853d0b4110100a222841013602002028201c3602082028201d36020c20280b")
                                     -> Unhexed
                             )
                             -> Code
                     )
-                        -> Joined(Bodies -> Skip(1))
+                        -> joined(Bodies -> skip(1))
                 }
             )
         }
@@ -78,20 +78,20 @@ Bodies => Equipped {
     Bodies -> Externs -> Heard -> Calling(Target(6)) -> (
         * False { Bodies }
         * True {
-            Bodies -> First -> (
+            Bodies -> first -> (
                 * None { Bodies }
                 * Some<Code> {
                     List(
                         Code
-                            -> Take(Code -> Length -> Difference(64))
-                            -> Joined(
+                            -> take(Code -> length -> difference(64))
+                            -> joined(
                                 Nibbles("f401010c7f4110100a210220002001410041011026210320032d0000044020032002102720020f0b200328020421044108100a210520044200200510c9843d200528020021062005280204210741802021092009100a210802400340200a20094604402009410174100a210c200c2008200afc0a0000200c2108200941017421090b20062008200a6a2009200a6b10ca843d210b200b417f46044020061029210b0b200a200b4104766a210a200b410f710d01200b410476450d010c000b0b200610cb843d200710cc843d200410c8843d41011013210d200d2008360208200d200a36020c200241013602002002200d36020820020bde0103037f017e057f4110100a210420022003410941021026210520052d00004504402005280204210610ce843d21072007a721082007422088a7210920062008420010cd843d210a02400340200b20014f0d0120092000200b6a2001200b6b10cf843d210c200c417f46044020091029210c0b200b200c4104766a210b200c410f710d01200c410476450d010c000b0b200910d0843d200a200510d1843d417f460440200a10291a0b200a10d2843d200610c8843d0b20052d0000044020052004102720040f0b20044101360200200420023602082004200336020c20040bb102010d7f4110100a210220002001410241011026210320032d0000044020032002102720020f0b200328020421044108100a21052004200510d3843d20052802002106200528020421074118100a2108418002210a200a100a21090240034020062008410110d4843d210c200c417f46044020061029210c0b200c41047604402008280214210e02400340200b200e6a41026a200a4d0d01200a410174210a0c000b0b200a100a210d200d2009200bfc0a0000200d21092009200b6a20082d000041306a3a00002009200b6a41016a2008280210200efc0a00002009200b6a200e6a41016a412f3a0000200b200e6a41026a210b0b200c410f710d01200c410476450d010c000b0b200610d5843d200710d6843d200410c8843d20024101360200200220093602082002200b36020c20020be00101097f20002d0000412f462001410047712104200020046a2100200120046b2101412f412e20041b21054108100a2106200610c6843d2006280200210720062802042108024003402008450d012007280200210a200728020841014620072802042d00002005467120094572044020090440200910c8843d0b200a210905200a10c8843d0b2007410c6a2107200841016b21080c000b0b4118100a210b200b2009360200200b4101360204200b2000360208200b200136020c200b20023a0010200b20033a00114118100a210c200b200c10c7843d1028200910c8843d200c0b7b01047f20002d00042102200241244620002d0008710440200028020c2103200028021021040b200441036a100a210520052002410a6e41306a3a000020052002410a7041306a3a0001200541203a0002200541036a20032004fc0a000020014100360200200120053602082001200441036a410220041b36020c0b4f01037f2000410f71410247044020004104762101100521022001200210064108100a2103024003402002200310071a20032802044102460d010c000b0b20014100100620021008200110c1843d0b0b2a01027f100521012000200110064108100a21022001200210071a2000410010062001100820022802040b")
                                     -> Unhexed
                             )
-                            -> Joined(Code -> Skip(Code -> Length -> Difference(36)))
+                            -> joined(Code -> skip(Code -> length -> difference(36)))
                             -> Code
                     )
-                        -> Joined(Bodies -> Skip(1))
+                        -> joined(Bodies -> skip(1))
                 }
             )
         }
@@ -101,14 +101,14 @@ Bodies => Equipped {
 Leb * Traced => Extended {
     Leb
         -> Code
-        -> Transcribed(Caret(1) * Leb -> Length -> Sum(1) -> Stop * Traced)
+        -> Transcribed(Caret(1) * Leb -> length -> sum(1) -> Stop * Traced)
 }
 
 Bodies => Externs {
     Bodies
-        -> Skip(1)
+        -> skip(1)
         -> Bodies
-        -> Folded(List() -> Heard * (Code * Heard) => Heard { Heard -> Joined(Code -> Callees) })
+        -> folded(List() -> Heard * (Code * Heard) => Heard { Heard -> joined(Code -> Callees) })
         -> Filing
         -> Heard
         -> Hosted
@@ -121,12 +121,12 @@ Bodies => Externs {
 Heard => Filing {
     Heard
         -> Calling(Target(35))
-        -> Or(Heard -> Calling(Target(36)))
-        -> Or(Heard -> Calling(Target(37))) -> (
+        -> or(Heard -> Calling(Target(36)))
+        -> or(Heard -> Calling(Target(37))) -> (
         * False { Heard }
         * True {
             Heard
-                -> Joined(
+                -> joined(
                     List(
                         1000001
                         * 1000006
@@ -157,7 +157,7 @@ Heard => Hosted {
         * False { Heard }
         * True {
             Heard
-                -> Joined(
+                -> joined(
                     List(
                         1000024
                         * 1000025
@@ -244,13 +244,13 @@ Gathered => Imprinted {
 }
 
 Externs * Index => Linkage {
-    Externs -> First -> (
+    Externs -> first -> (
         * None { List() }
         * Some<Int> {
             Int
                 -> Gathered
                 -> Linked(Index)
-                -> Joined(Externs -> Skip(1) -> Externs -> Linkage(Index -> Sum(1) -> Index))
+                -> joined(Externs -> skip(1) -> Externs -> Linkage(Index -> sum(1) -> Index))
         }
     )
 }
@@ -260,379 +260,379 @@ Gathered * Index => Linked {
         * 0 {
             Nibbles("21776173693a636c6f636b732f6d6f6e6f746f6e69632d636c6f636b40302e332e33155b6173796e632d6c6f7765725d776169742d666f7200")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 1 {
             Nibbles("0524726f6f740e5b7375627461736b2d64726f705d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 2 {
             Nibbles("21776173693a636c6f636b732f6d6f6e6f746f6e69632d636c6f636b40302e332e33036e6f7700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 3 {
             Nibbles("0524726f6f74105b7375627461736b2d63616e63656c5d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 4 {
             Nibbles("1a776173693a636c692f656e7669726f6e6d656e7440302e332e330d6765742d617267756d656e747300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 5 {
             Nibbles("1a776173693a636c692f656e7669726f6e6d656e7440302e332e330f6765742d696e697469616c2d63776400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 6 {
             Nibbles("1e776173693a66696c6573797374656d2f7072656f70656e7340302e332e330f6765742d6469726563746f7269657300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 7 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33275b6173796e632d6c6f7765725d5b6d6574686f645d64657363726970746f722e6f70656e2d617400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 8 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33195b7265736f757263652d64726f705d64657363726970746f7200")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 9 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33225b6d6574686f645d64657363726970746f722e726561642d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 10 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333e5b6173796e632d6c6f7765725d5b73747265616d2d726561642d305d5b6d6574686f645d64657363726970746f722e726561642d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 11 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333a5b73747265616d2d64726f702d7265616461626c652d305d5b6d6574686f645d64657363726970746f722e726561642d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 12 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333a5b6675747572652d64726f702d7265616461626c652d315d5b6d6574686f645d64657363726970746f722e726561642d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 13 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33235b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 14 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33315b73747265616d2d6e65772d305d5b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 15 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33405b6173796e632d6c6f7765725d5b73747265616d2d77726974652d305d5b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 16 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333b5b73747265616d2d64726f702d7772697461626c652d305d5b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 17 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333f5b6173796e632d6c6f7765725d5b6675747572652d726561642d315d5b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 18 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333b5b6675747572652d64726f702d7265616461626c652d315d5b6d6574686f645d64657363726970746f722e77726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 19 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33215b6d6574686f645d64657363726970746f722e726561642d6469726563746f727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 20 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e333d5b6173796e632d6c6f7765725d5b73747265616d2d726561642d305d5b6d6574686f645d64657363726970746f722e726561642d6469726563746f727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 21 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33395b73747265616d2d64726f702d7265616461626c652d305d5b6d6574686f645d64657363726970746f722e726561642d6469726563746f727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 22 {
             Nibbles("1b776173693a66696c6573797374656d2f747970657340302e332e33395b6675747572652d64726f702d7265616461626c652d315d5b6d6574686f645d64657363726970746f722e726561642d6469726563746f727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 23 {
             Nibbles("18776173693a72616e646f6d2f72616e646f6d40302e332e330e6765742d72616e646f6d2d75363400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 24 {
             Nibbles("15776173693a687474702f747970657340302e332e33135b636f6e7374727563746f725d6669656c647300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 25 {
             Nibbles("15776173693a687474702f747970657340302e332e33145b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 26 {
             Nibbles("15776173693a687474702f747970657340302e332e33225b6675747572652d6e65772d315d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 27 {
             Nibbles("15776173693a687474702f747970657340302e332e33315b6173796e632d6c6f7765725d5b6675747572652d77726974652d315d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 28 {
             Nibbles("15776173693a687474702f747970657340302e332e332c5b6675747572652d64726f702d7265616461626c652d325d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 29 {
             Nibbles("15776173693a687474702f747970657340302e332e332c5b6675747572652d64726f702d7772697461626c652d315d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 30 {
             Nibbles("15776173693a687474702f747970657340302e332e33205b6d6574686f645d726573706f6e73652e7365742d7374617475732d636f646500")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 31 {
             Nibbles("15776173693a687474702f747970657340302e332e33225b73747265616d2d6e65772d305d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 32 {
             Nibbles("15776173693a687474702f747970657340302e332e33315b6173796e632d6c6f7765725d5b73747265616d2d77726974652d305d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 33 {
             Nibbles("15776173693a687474702f747970657340302e332e332c5b73747265616d2d64726f702d7772697461626c652d305d5b7374617469635d726573706f6e73652e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 34 {
             Nibbles("1f5b6578706f72745d776173693a687474702f68616e646c657240302e332e33135b7461736b2d72657475726e5d68616e646c6500")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 35 {
             Nibbles("15776173693a687474702f747970657340302e332e33155b6d6574686f645d6669656c64732e617070656e6400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 36 {
             Nibbles("15776173693a687474702f747970657340302e332e33235b6d6574686f645d726571756573742e6765742d706174682d776974682d717565727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 37 {
             Nibbles("15776173693a687474702f747970657340302e332e331a5b6d6574686f645d726571756573742e6765742d6d6574686f6400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 38 {
             Nibbles("15776173693a687474702f747970657340302e332e331c5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 39 {
             Nibbles("15776173693a687474702f747970657340302e332e332a5b6675747572652d6e65772d305d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 40 {
             Nibbles("15776173693a687474702f747970657340302e332e33395b6173796e632d6c6f7765725d5b6675747572652d77726974652d305d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 41 {
             Nibbles("15776173693a687474702f747970657340302e332e33345b6675747572652d64726f702d7772697461626c652d305d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 42 {
             Nibbles("15776173693a687474702f747970657340302e332e33385b6173796e632d6c6f7765725d5b73747265616d2d726561642d315d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 43 {
             Nibbles("15776173693a687474702f747970657340302e332e33345b73747265616d2d64726f702d7265616461626c652d315d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 44 {
             Nibbles("15776173693a687474702f747970657340302e332e33345b6675747572652d64726f702d7265616461626c652d325d5b7374617469635d726571756573742e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 45 {
             Nibbles("15776173693a687474702f747970657340302e332e331b5b6d6574686f645d726571756573742e6765742d6865616465727300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 46 {
             Nibbles("15776173693a687474702f747970657340302e332e33125b6d6574686f645d6669656c64732e67657400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 47 {
             Nibbles("15776173693a687474702f747970657340302e332e33155b7265736f757263652d64726f705d6669656c647300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 48 {
             Nibbles("1e776173693a636c6f636b732f73797374656d2d636c6f636b40302e332e33036e6f7700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 50 {
             Nibbles("15776173693a687474702f747970657340302e332e33135b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 51 {
             Nibbles("15776173693a687474702f747970657340302e332e33215b73747265616d2d6e65772d305d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 52 {
             Nibbles("15776173693a687474702f747970657340302e332e33305b6173796e632d6c6f7765725d5b73747265616d2d77726974652d305d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 53 {
             Nibbles("15776173693a687474702f747970657340302e332e332b5b73747265616d2d64726f702d7772697461626c652d305d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 54 {
             Nibbles("15776173693a687474702f747970657340302e332e33215b6675747572652d6e65772d315d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 55 {
             Nibbles("15776173693a687474702f747970657340302e332e33305b6173796e632d6c6f7765725d5b6675747572652d77726974652d315d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 56 {
             Nibbles("15776173693a687474702f747970657340302e332e332b5b6675747572652d64726f702d7772697461626c652d315d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 57 {
             Nibbles("15776173693a687474702f747970657340302e332e332b5b6675747572652d64726f702d7265616461626c652d325d5b7374617469635d726571756573742e6e657700")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 58 {
             Nibbles("15776173693a687474702f747970657340302e332e331a5b6d6574686f645d726571756573742e7365742d6d6574686f6400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 59 {
             Nibbles("15776173693a687474702f747970657340302e332e331a5b6d6574686f645d726571756573742e7365742d736368656d6500")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 60 {
             Nibbles("15776173693a687474702f747970657340302e332e331d5b6d6574686f645d726571756573742e7365742d617574686f7269747900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 61 {
             Nibbles("15776173693a687474702f747970657340302e332e33235b6d6574686f645d726571756573742e7365742d706174682d776974682d717565727900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 62 {
             Nibbles("16776173693a687474702f636c69656e7440302e332e33115b6173796e632d6c6f7765725d73656e6400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 63 {
             Nibbles("15776173693a687474702f747970657340302e332e33205b6d6574686f645d726573706f6e73652e6765742d7374617475732d636f646500")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 64 {
             Nibbles("15776173693a687474702f747970657340302e332e331d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 65 {
             Nibbles("15776173693a687474702f747970657340302e332e332b5b6675747572652d6e65772d305d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 66 {
             Nibbles("15776173693a687474702f747970657340302e332e333a5b6173796e632d6c6f7765725d5b6675747572652d77726974652d305d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 67 {
             Nibbles("15776173693a687474702f747970657340302e332e33355b6675747572652d64726f702d7772697461626c652d305d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 68 {
             Nibbles("15776173693a687474702f747970657340302e332e33395b6173796e632d6c6f7765725d5b73747265616d2d726561642d315d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 69 {
             Nibbles("15776173693a687474702f747970657340302e332e33355b73747265616d2d64726f702d7265616461626c652d315d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 70 {
             Nibbles("15776173693a687474702f747970657340302e332e33355b6675747572652d64726f702d7265616461626c652d325d5b7374617469635d726573706f6e73652e636f6e73756d652d626f647900")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 71 {
             Nibbles("15776173693a636c692f73746465727240302e332e331077726974652d7669612d73747265616d00")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * 72 {
             Nibbles("1a776173693a636c692f656e7669726f6e6d656e7440302e332e330f6765742d656e7669726f6e6d656e7400")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
         * Int {
             Nibbles("18776173693a72616e646f6d2f72616e646f6d40302e332e33106765742d72616e646f6d2d627974657300")
                 -> Unhexed
-                -> Joined(Index -> Leb)
+                -> joined(Index -> Leb)
         }
     )
 }
 
 Gathered * Heard => Needed {
-    Gathered -> Lt(73) -> (
+    Gathered -> lt(73) -> (
         * False { List() }
         * True {
-            Heard -> Calling(Gathered -> Sum(1000000) -> Target) -> (
+            Heard -> Calling(Gathered -> sum(1000000) -> Target) -> (
                 * False => Needed { List() }
                 * True => Needed { List(Gathered) }
-            ) -> Joined(Heard -> Needed(Gathered -> Sum(1) -> Gathered))
+            ) -> joined(Heard -> Needed(Gathered -> sum(1) -> Gathered))
         }
     )
 }
@@ -641,20 +641,20 @@ Bodies => Outfitted {
     Bodies -> Externs -> Heard -> Calling(Target(24)) -> (
         * False { Bodies }
         * True {
-            Bodies -> First -> (
+            Bodies -> first -> (
                 * None { Bodies }
                 * Some<Code> {
                     List(
                         Code
-                            -> Take(Code -> Length -> Difference(36))
-                            -> Joined(
+                            -> take(Code -> length -> difference(36))
+                            -> joined(
                                 Nibbles("810103017f017e047f4110100a210410da843d21052005a7210620042005422088a736020c10df843d21052005a7210720042005422088a736020020042000360204200420013602084108100a21082002a7410120072006200810d9843d20082802002109200828020410dc843d20092003a710de843d1a410020043602002009ad0b17002000a720012002200320044110100a10e3843d20000b820101017f4104280200450440200110090b4104410036020041002000a741004200410041004100410010e2843d4100280200210220020440200228020020022802002002280204200228020810e0843d102d1a200228020010e1843d200228020c200228020c4110100a10db843d102d1a200228020c10dd843d410041003602000b0b3601027f2001417f460440100521022000200210064108100a21032002200310071a20032802042101200041001006200210080b20010b3301017f4110100a21012000a7200110e4843d2001200128020836020c20012001280204360208200120012d000036020020010bf40101037f4110100a21012000a7200110e5843d20012d0000210220024109460440200128020420012802080f0b4108100a210302400240024002400240024002400240024020020e080001020304050607080b200342c78ad102370300200341030f0b200342c88a85a204370300200341040f0b200342d09ecda205370300200341040f0b200342d0aad102370300200341030f0b200342c48ab1aac4aa11370300200341060f0b200342c39eb9f2d4e8902a370300200341070f0b200342cfa0d1caf4c9d329370300200341070f0b200342d4a4859ad408370300200341050f0b200342d082d19a8409370300200341050f000b5701047f2000a710ed843d21034108100a2104200320012002200410ee843d200310ef843d4110100a2105200428020404402004280200210620054101360200200520062802003602082005200628020436020c0b20050bb90102017e097f4104410136020010e7843d21012001422088a721024108100a21032000a72001a7200310e6843d200328020021040240034041808004100a21052004200420054180800410ea843d102d210620064104762107200704402008200920052007100c210921080b2006410f710d0120070d000b0b200410eb843d200328020410ec843d200220024128100a10e8843d102d1a200210e9843d41011013210a200a2802042008360208200a280204200936020c200a0b")
                                     -> Unhexed
                             )
-                            -> Joined(Code -> Skip(Code -> Length -> Difference(4)))
+                            -> joined(Code -> skip(Code -> length -> difference(4)))
                             -> Code
                     )
-                        -> Joined(Bodies -> Skip(1))
+                        -> joined(Bodies -> skip(1))
                 }
             )
         }
@@ -662,24 +662,24 @@ Bodies => Outfitted {
 }
 
 Externs => Prototypes {
-    Externs -> First -> (
+    Externs -> first -> (
         * None { List() }
         * Some<Int> {
             Int
                 -> Gathered
                 -> Imprinted
-                -> Joined(Externs -> Skip(1) -> Externs -> Prototypes)
+                -> joined(Externs -> skip(1) -> Externs -> Prototypes)
         }
     )
 }
 
 Externs * Target => Ranked {
-    Externs -> First -> (
+    Externs -> first -> (
         * None { 0 }
         * Some<Int> {
-            Int -> Lt(Target) -> (
+            Int -> lt(Target) -> (
                 * False { 0 }
-                * True { Externs -> Skip(1) -> Externs -> Ranked(Target) -> Sum(1) }
+                * True { Externs -> skip(1) -> Externs -> Ranked(Target) -> sum(1) }
             )
         }
     )
@@ -690,7 +690,7 @@ Heard => Reaching {
         * False { Heard }
         * True {
             Heard
-                -> Joined(
+                -> joined(
                     List(
                         1000001
                         * 1000024
@@ -737,7 +737,7 @@ Code * Externs => Rebased {
                 -> Caret
             * Externs
             * Code
-                -> Take(
+                -> take(
                     Code
                         -> Unpacked(
                             Code
@@ -747,29 +747,29 @@ Code * Externs => Rebased {
                                 -> Unsigned(Caret(1) * Total(0) * Weight(1))
                                 -> Remaining
                         )
-                        -> Difference(1)
+                        -> difference(1)
                 )
                 -> Traced
         )
 }
 
 Code * Externs => Rehomed {
-    Code -> Length -> Eq(0) -> (
+    Code -> length -> eq(0) -> (
         * False {
             Code
-                -> Skip(Code -> Leapt(Caret(1)) -> Difference(1))
-                -> Take(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
+                -> skip(Code -> Leapt(Caret(1)) -> difference(1))
+                -> take(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
                 -> Code
                 -> Rebased(Externs)
                 -> Code
                 -> Counted
-                -> Joined(
+                -> joined(
                     Code
-                        -> Skip(
+                        -> skip(
                             Code
                                 -> Leapt(Caret(1))
-                                -> Difference(1)
-                                -> Sum(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
+                                -> difference(1)
+                                -> sum(Code -> Unsigned(Caret(1) * Total(0) * Weight(1)))
                         )
                         -> Code
                         -> Rehomed(Externs)
@@ -780,17 +780,17 @@ Code * Externs => Rehomed {
 }
 
 Bodies * Externs => Relocated {
-    Externs -> Length -> Eq(0) -> (
+    Externs -> length -> eq(0) -> (
         * False { Bodies -> List((Code) => Code { Code -> Rehomed(Externs) }) }
         * True { Bodies }
     )
 }
 
 Caret * Code * Externs * Traced => Retraced {
-    Code -> At(Caret) -> (
+    Code -> at(Caret) -> (
         * None { Traced }
         * Some<Int> {
-            Int -> Eq(16) -> Or(Int -> Eq(18)) -> (
+            Int -> eq(16) -> or(Int -> eq(18)) -> (
                 * False {
                     Code
                         -> Retraced(
@@ -807,16 +807,16 @@ Caret * Code * Externs * Traced => Retraced {
                     Code
                         -> Retraced(
                             Code
-                                -> Leapt(Caret -> Sum(1) -> Caret)
+                                -> Leapt(Caret -> sum(1) -> Caret)
                                 -> Caret
                             * Externs
                             * Externs
                                 -> Shifted(
                                     Code
-                                        -> Unsigned(Caret -> Sum(1) -> Caret * Total(0) * Weight(1))
+                                        -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
                                 )
                                 -> Leb
-                                -> Extended(Traced -> Append(Int) -> Traced)
+                                -> Extended(Traced -> append(Int) -> Traced)
                                 -> Traced
                         )
                 }
@@ -826,32 +826,32 @@ Caret * Code * Externs * Traced => Retraced {
 }
 
 Externs * Unsigned => Shifted {
-    Unsigned -> Lt(10) -> (
+    Unsigned -> lt(10) -> (
         * False {
-            Unsigned -> Lt(1000000) -> (
-                * False { Externs -> Ranked(Unsigned -> Difference(1000000) -> Target) -> Sum(10) }
-                * True { Unsigned -> Sum(Externs -> Length) }
+            Unsigned -> lt(1000000) -> (
+                * False { Externs -> Ranked(Unsigned -> difference(1000000) -> Target) -> sum(10) }
+                * True { Unsigned -> sum(Externs -> length) }
             )
         }
-        * True { Unsigned -> Sum(0) }
+        * True { Unsigned -> sum(0) }
     )
 }
 
 Caret * Code * Stop * Traced => Transcribed {
-    Caret -> Lt(Stop) -> (
+    Caret -> lt(Stop) -> (
         * False { Traced }
         * True {
-            Code -> At(Caret) -> (
+            Code -> at(Caret) -> (
                 * None { Traced }
                 * Some<Int> {
                     Code
                         -> Transcribed(
                             Caret
-                                -> Sum(1)
+                                -> sum(1)
                                 -> Caret
                             * Stop
                             * Traced
-                                -> Append(Int)
+                                -> append(Int)
                                 -> Traced
                         )
                 }

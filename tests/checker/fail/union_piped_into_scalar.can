@@ -5,11 +5,11 @@ Nil = Unit
 Texts = Cons + Nil
 
 Stdout => Run {
-    "before" -> Print(Stdout)
+    "before" -> print(Stdout)
     Nil()
         -> Texts
         -> String
-        -> Print(Stdout)
-    "after" -> Print(Stdout)
+        -> print(Stdout)
+    "after" -> print(Stdout)
     Ok()
 }

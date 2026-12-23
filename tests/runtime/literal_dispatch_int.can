@@ -2,9 +2,9 @@ Described = Unit
 
 Int * Stdout => Described {
     Int -> (
-        * 0 { "zero" -> Print(Stdout) }
-        * 1 { "one" -> Print(Stdout) }
-        * Int { Int -> Print(Stdout) }
+        * 0 { "zero" -> print(Stdout) }
+        * 1 { "one" -> print(Stdout) }
+        * Int { Int -> print(Stdout) }
     )
 }
 

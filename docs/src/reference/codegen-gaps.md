@@ -43,8 +43,8 @@ binding's unreached siblings are neither linked nor reported.
 
 `Stream<String>` is a value: `Stdin -> Read`, `file -> Read` and
 `Request.body()` produce one, a
-`List<String>` becomes one with `-> Stream`, and `First`, `Folded`,
-`Mapped`, `Take` and the drain into a `String` consume it — see
+`List<String>` becomes one with `-> Stream`, and `first`, `folded`,
+`mapped`, `take` and the drain into a `String` consume it — see
 [Streams](../spec/effects-and-async.md#streams). Its lowering is a
 pull-based stage struct: a `wasi:*` binding whose WIT returns
 `tuple<stream<u8>, future<result<_, error-code>>>` and takes no stream
@@ -90,7 +90,7 @@ and reads up to 64 KiB of what has arrived on every read. Listening,
 IPv6 and UDP are still the gap.
 
 Everything else about streams is still the gap: a `Stream<T>` whose
-element is not a `String` (`List(1 * 2) -> Stream`, a `Mapped` lambda
+element is not a `String` (`List(1 * 2) -> Stream`, a `mapped` lambda
 answering an `Int`), a `stream<T>` of any other element type in a
 binding's WIT, a stream or future in a *parameter* of any other
 binding, a `future` returned on its own, and the HTTP client's body

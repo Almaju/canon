@@ -3,6 +3,6 @@ Request => Response {
 }
 
 Stdout => Run {
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

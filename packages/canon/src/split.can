@@ -24,28 +24,28 @@ Separator * String => SplitAt
 
 Checked(0)
     -> Matches(Separator -> Pattern * Cut -> Position * String)
-    -> Not
-    -> Or(Separator -> Cut(Position * String) -> Le(Cut)) = True()
+    -> not
+    -> or(Separator -> Cut(Position * String) -> le(Cut)) = True()
 Checked(0)
     -> Matches(Separator -> Pattern * Separator -> Cut(Position * String) -> Position * String) = True()
-Cut -> Ge(Position) = True()
-Cut -> Le(String -> Length -> Difference(Separator -> Length) -> Sum(1)) = True()
+Cut -> ge(Position) = True()
+Cut -> le(String -> length -> difference(Separator -> length) -> sum(1)) = True()
 Separator -> Cut(Position * String) = 0
 Separator -> Scanned(Position * String)
     = Separator -> Cut(Position * String) -> (
         * 0 => Scanned {
-            List(String -> Substring(Position -> From * String -> Length -> To)) -> Scanned
+            List(String -> substring(Position -> From * String -> length -> To)) -> Scanned
         }
         * Int => Scanned {
-            List(String -> Substring(Position -> From * Int -> Difference(1) -> To))
-                -> Joined(
-                    Separator -> Scanned(Int -> Sum(Separator -> Length) -> Position * String)
+            List(String -> substring(Position -> From * Int -> difference(1) -> To))
+                -> joined(
+                    Separator -> Scanned(Int -> sum(Separator -> length) -> Position * String)
                 )
                 -> Scanned
         }
     )
 Separator -> Split(String)
-    = Separator -> Length -> Eq(0) -> (
+    = Separator -> length -> eq(0) -> (
         * False => Split { Separator -> Scanned(Position(1) * String) -> Split }
         * True => Split { List(String) -> Split }
     )

@@ -1,7 +1,7 @@
 Stdout => Run {
     List("a" * "bb")
-        -> Filter((Int) => Bool { Int -> Gt(1) })
-        -> Length
-        -> Print(Stdout)
+        -> filter((Int) => Bool { Int -> gt(1) })
+        -> length
+        -> print(Stdout)
     Ok()
 }

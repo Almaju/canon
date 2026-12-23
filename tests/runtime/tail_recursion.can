@@ -3,8 +3,8 @@ Done = Int
 Remaining = Int
 
 Remaining => Done {
-    Remaining -> Eq(0) -> (
-        * False { Remaining -> Difference(1) -> Remaining -> Done }
+    Remaining -> eq(0) -> (
+        * False { Remaining -> difference(1) -> Remaining -> Done }
         * True { 0 }
     )
 }
@@ -12,6 +12,6 @@ Remaining => Done {
 Stdout => Run {
     Remaining(10000000)
         -> Done
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

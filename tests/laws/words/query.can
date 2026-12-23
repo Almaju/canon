@@ -11,9 +11,9 @@ Int => Option<QueryByte>
 String => Option<QueryPath>
 
 Query(`{QueryPath}?{String}`) = String
-QueryByte -> Eq(63) = False()
-QueryByte -> Ge(0) = True()
-QueryByte -> Le(255) = True()
+QueryByte -> eq(63) = False()
+QueryByte -> ge(0) = True()
+QueryByte -> le(255) = True()
 QueryPath("") = Some("")
 QueryPath(`{QueryByte}{QueryPath}`) = Some(`{QueryByte}{QueryPath}`)
 String -> Query = ""

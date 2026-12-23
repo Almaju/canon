@@ -5,6 +5,6 @@ Stdout => Run {
         -> Json?
         -> Field("model")?
         -> Decoded?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

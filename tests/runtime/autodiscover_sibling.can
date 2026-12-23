@@ -1,6 +1,6 @@
 Greeting <- imports
 
 Stdout => Run {
-    Greeting("hello autodiscovery") -> Print(Stdout)
+    Greeting("hello autodiscovery") -> print(Stdout)
     Ok()
 }

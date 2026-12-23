@@ -3,6 +3,6 @@ Query = String
 String => Query {
     String -> SplitAt(Separator("?")) -> (
         * 0 { "" }
-        * Int { String -> Substring(Int -> Sum(1) -> From * String -> Length -> To) }
+        * Int { String -> substring(Int -> sum(1) -> From * String -> length -> To) }
     )
 }

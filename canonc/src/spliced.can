@@ -14,19 +14,19 @@ Valued = Pieces
 
 Array => Delimited {
     Array
-        -> Folded(
+        -> folded(
             List() -> Pieces
             * (Datum * Pieces) => Pieces {
-                Pieces -> Length -> Eq(0) -> (
-                    * False => Pieces { Pieces -> Joined(Snippet(",")) }
+                Pieces -> length -> eq(0) -> (
+                    * False => Pieces { Pieces -> joined(Snippet(",")) }
                     * True => Pieces { Pieces }
-                ) -> Joined(Datum -> Spliced)
+                ) -> joined(Datum -> Spliced)
             }
         )
 }
 
 String => Doubled {
-    String -> ByteAt(1) -> (
+    String -> byteAt(1) -> (
         * None { "" }
         * Some<Byte> {
             Byte -> (
@@ -34,7 +34,7 @@ String => Doubled {
                 * 123 => String { "{{" }
                 * 125 => String { "}}" }
                 * Int => String { Byte -> String }
-            ) -> Joined(String -> Substring(From(2) * String -> Length -> To) -> Doubled)
+            ) -> joined(String -> substring(From(2) * String -> length -> To) -> Doubled)
         }
     )
 }
@@ -49,7 +49,7 @@ Named => Encoder {
 Expr => Encoding {
     Named("Encoded") -> Encoder -> (
         * None => Steps { Expr.Steps }
-        * Some<Call> => Steps { Expr.Steps -> Joined(List(Call -> Step)) }
+        * Some<Call> => Steps { Expr.Steps -> joined(List(Call -> Step)) }
     ) -> Expr(Expr.Operand)
 }
 
@@ -59,36 +59,36 @@ String => Snippet {
 
 Datum => Spliced {
     Datum -> (
-        * Array { Snippet("[") -> Joined(Array -> Delimited) -> Joined(Snippet("]")) -> Spliced }
+        * Array { Snippet("[") -> joined(Array -> Delimited) -> joined(Snippet("]")) -> Spliced }
         * Hole { Hole -> Valued -> Spliced }
         * Keyword { Keyword -> String -> Snippet -> Spliced }
         * Negative {
             Snippet("-")
-                -> Joined(List(Negative -> Encoding -> Hole -> Piece))
+                -> joined(List(Negative -> Encoding -> Hole -> Piece))
                 -> Spliced
         }
         * Object {
             Snippet("{{")
-                -> Joined(
+                -> joined(
                     Object
-                        -> Folded(
+                        -> folded(
                             List() -> Pieces
                             * (Member * Pieces) => Pieces {
-                                Pieces -> Length -> Eq(0) -> (
-                                    * False => Pieces { Pieces -> Joined(Snippet(",")) }
+                                Pieces -> length -> eq(0) -> (
+                                    * False => Pieces { Pieces -> joined(Snippet(",")) }
                                     * True => Pieces { Pieces }
-                                ) -> Joined(Snippet(`"{Member.Label}":`)) -> Joined(Member.Datum -> Spliced)
+                                ) -> joined(Snippet(`"{Member.Label}":`)) -> joined(Member.Datum -> Spliced)
                             }
                         )
                 )
-                -> Joined(Snippet("}}"))
+                -> joined(Snippet("}}"))
                 -> Spliced
         }
     )
 }
 
 Expr => Valued {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False { List(Expr -> Encoding -> Hole -> Piece) }
         * True {
             Expr.Operand -> (

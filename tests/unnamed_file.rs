@@ -40,10 +40,10 @@ fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
 }
 
 const MAIN: &str =
-    "Stdout => Run {\n    Greeting(\"hi\")\n        -> Loud\n        -> Print(Stdout)\n    Ok()\n}\n";
+    "Stdout => Run {\n    Greeting(\"hi\")\n        -> Loud\n        -> print(Stdout)\n    Ok()\n}\n";
 const GREETING: &str = "Greeting = String\n";
 const LOUD: &str =
-    "Loud = String\n\nGreeting => Loud {\n    Greeting\n        -> Uppercased\n        -> Loud\n}\n";
+    "Loud = String\n\nGreeting => Loud {\n    Greeting\n        -> uppercased\n        -> Loud\n}\n";
 
 #[test]
 fn an_unreachable_file_is_named_along_with_the_rename_that_fixes_it() {
@@ -100,7 +100,7 @@ fn a_file_reached_through_one_of_its_names_is_not_reported_for_the_others() {
         &[
             (
                 "main.can",
-                "Stdout => Run {\n    Resume(\"cv\")\n        -> WantedRole\n        -> Print(Stdout)\n    Ok()\n}\n",
+                "Stdout => Run {\n    Resume(\"cv\")\n        -> WantedRole\n        -> print(Stdout)\n    Ok()\n}\n",
             ),
             (
                 "resume.can",
@@ -121,7 +121,7 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
         &[
             (
                 "main.can",
-                "Stdout => Run {\n    List(\"a\" * \"b\") -> First -> (\n        * None => Unit { \"none\" -> Print(Stdout) }\n        * Some => Unit { \"some\" -> Print(Stdout) }\n    )\n    Ok()\n}\n",
+                "Stdout => Run {\n    List(\"a\" * \"b\") -> first -> (\n        * None => Unit { \"none\" -> print(Stdout) }\n        * Some => Unit { \"some\" -> print(Stdout) }\n    )\n    Ok()\n}\n",
             ),
             ("first_holder.can", "First = String\n"),
         ],

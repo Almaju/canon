@@ -12,7 +12,7 @@ fn canon_run_runs_a_built_component_without_its_sources() {
     std::fs::create_dir_all(package.join("src")).expect("create package");
     std::fs::write(
         package.join("src/main.can"),
-        "Stdout => Run {\n    \"built once\" -> Print(Stdout)\n    Ok()\n}\n",
+        "Stdout => Run {\n    \"built once\" -> print(Stdout)\n    Ok()\n}\n",
     )
     .expect("write source");
     let built = Command::new(&canon)

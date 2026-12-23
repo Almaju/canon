@@ -1,10 +1,10 @@
 0
-    -> Difference(1)
+    -> difference(1)
     -> Sleb
     -> Code
     -> Hexed = "7f"
 0
-    -> Difference(129)
+    -> difference(129)
     -> Sleb
     -> Code
     -> Hexed = "ff7e"

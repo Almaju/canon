@@ -16,6 +16,6 @@ Stdout => Run {
     Doc("{\"model\":\"gpt-4\"}")
         -> Json?
         -> ChatCompletionRequest?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

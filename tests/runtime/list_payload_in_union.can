@@ -8,7 +8,7 @@ Thing = Blob + Num
 
 Thing => Shown {
     Thing -> (
-        * Blob { `blob {Blob -> Length}` }
+        * Blob { `blob {Blob -> length}` }
         * Num { `num {Num}` }
     )
 }
@@ -18,6 +18,6 @@ Stdout => Run {
         -> Blob
         -> Thing
         -> Shown
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -6,6 +6,8 @@ Atomic = Bool
 
 Blocked = String
 
+Braced = String
+
 Broken = String
 
 Column = Int
@@ -51,10 +53,10 @@ Pad = String
 Passed = String
 
 Expr * Margin => Ahead {
-    Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Sum(2) -> Gt(100) -> (
+    Margin -> product(4) -> sum(Expr -> Linear -> length) -> sum(2) -> gt(100) -> (
         * False { Expr -> Linear -> Ahead }
         * True {
-            Expr.Steps -> Length -> Eq(Expr -> Reach) -> (
+            Expr.Steps -> length -> eq(Expr -> Reach) -> (
                 * False { Expr -> Broken(Margin) -> Ahead }
                 * True { Expr -> Founded(Margin) -> Ahead }
             )
@@ -66,24 +68,24 @@ Arm * Margin => Armed {
     Arm.Body
         -> Forked
         -> Bool
-        -> Or(
-            Arm.Body -> Length -> Eq(1) -> (
+        -> or(
+            Arm.Body -> length -> eq(1) -> (
                 * False => Bool { True() }
-                * True => Bool { Margin -> Product(4) -> Sum(Arm -> Linear -> Length) -> Gt(98) }
+                * True => Bool { Margin -> product(4) -> sum(Arm -> Linear -> length) -> gt(98) }
             )
         ) -> (
         * False { Arm -> Linear -> Armed }
         * True {
             `{Arm.Patterns -> Linear}{Arm.Returned -> Linear} {{\n{
-                Arm.Body -> Lined(Margin -> Sum(1) -> Margin)
+                Arm.Body -> Lined(Margin -> sum(1) -> Margin)
             }{Margin -> Pad(Shift(0))}}}`
         }
     )
 }
 
 Expr => Atomic {
-    Expr.Steps -> Length -> Eq(0) -> (
-        * False { Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> Steps -> Atomic }
+    Expr.Steps -> length -> eq(0) -> (
+        * False { Expr.Steps -> skip(Expr.Steps -> length -> difference(1)) -> Steps -> Atomic }
         * True {
             Expr.Operand -> (
                 * Array { False() -> Atomic }
@@ -102,7 +104,7 @@ Expr => Atomic {
 }
 
 Steps => Atomic {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { False() -> Atomic }
         * Some<Step> {
             Step -> (
@@ -120,17 +122,24 @@ Arms * Margin => Blocked {
     `(\n{Arms -> Rowed(Margin)}{Margin -> Pad(Shift(0))})`
 }
 
+Body => Braced {
+    Body -> length -> eq(0) -> (
+        * False { ` {{\n{Body -> Lined(Margin(1))}}}` }
+        * True { "" }
+    )
+}
+
 Expr * Margin => Broken {
-    `{Expr.Operand -> Expr(Expr.Steps -> Take(Expr -> Reach) -> Steps) -> Founded(Margin)}{
+    `{Expr.Operand -> Expr(Expr.Steps -> take(Expr -> Reach) -> Steps) -> Founded(Margin)}{
         Expr.Steps
-            -> Skip(Expr -> Reach)
+            -> skip(Expr -> Reach)
             -> Steps
             -> Stacked(Margin)
     }`
 }
 
 Text * Indented => Deepened {
-    Text -> Torn(Text -> Length -> Seek) -> (
+    Text -> Torn(Text -> length -> Seek) -> (
         * None { Indented -> Deepened }
         * Some<String> { String -> Line -> Indentation(Seek(1)) -> Deepened }
     )
@@ -138,7 +147,7 @@ Text * Indented => Deepened {
 
 Items => Equated {
     Items
-        -> Folded(
+        -> folded(
             ""
             * (Item * String) => String {
                 Item -> (
@@ -153,7 +162,7 @@ Items => Equated {
 }
 
 Body => Equated {
-    Body -> First -> (
+    Body -> first -> (
         * None { "" }
         * Some<Expr> {
             Expr.Operand -> (
@@ -177,10 +186,10 @@ Expr => Equated {
 }
 
 Arguments * Naming => Equated {
-    Naming -> Length -> Sum(Arguments -> Linear -> Length) -> Gt(97) -> (
+    Naming -> length -> sum(Arguments -> Linear -> length) -> gt(97) -> (
         * False { `{Naming} = {Arguments -> Linear}` }
         * True {
-            Arguments -> Linear -> Length -> Gt(94) -> (
+            Arguments -> Linear -> length -> gt(94) -> (
                 * False { `{Naming}\n    = {Arguments -> Linear}` }
                 * True { `{Naming}\n    = {Arguments -> Solved(Margin(1))}` }
             )
@@ -189,12 +198,12 @@ Arguments * Naming => Equated {
 }
 
 Arguments * Margin => Fanned {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { "" }
         * Some<Expr> {
-            `\n{Margin -> Pad(Shift(1))}{Expr -> Typeset(Margin -> Sum(1) -> Margin)}\n{
+            `\n{Margin -> Pad(Shift(1))}{Expr -> Typeset(Margin -> sum(1) -> Margin)}\n{
                 Arguments
-                    -> Skip(1)
+                    -> skip(1)
                     -> Arguments
                     -> Tined(Margin)
             }{Margin -> Pad(Shift(0))}`
@@ -204,26 +213,26 @@ Arguments * Margin => Fanned {
 
 Arguments => Forked {
     Arguments
-        -> Filter((Expr) => Bool { Expr -> Forked -> Bool })
-        -> Length
-        -> Gt(0)
+        -> filter((Expr) => Bool { Expr -> Forked -> Bool })
+        -> length
+        -> gt(0)
         -> Forked
 }
 
 Body => Forked {
     Body
-        -> Filter((Expr) => Bool { Expr -> Forked -> Bool })
-        -> Length
-        -> Gt(0)
+        -> filter((Expr) => Bool { Expr -> Forked -> Bool })
+        -> length
+        -> gt(0)
         -> Forked
 }
 
 Expr => Forked {
     Expr.Steps
         -> Forks
-        -> Gt(0)
-        -> Or(Expr.Operand -> Forked -> Bool)
-        -> Or(Expr.Steps -> Filter((Step) => Bool { Step -> Forked -> Bool }) -> Length -> Gt(0))
+        -> gt(0)
+        -> or(Expr.Operand -> Forked -> Bool)
+        -> or(Expr.Steps -> filter((Step) => Bool { Step -> Forked -> Bool }) -> length -> gt(0))
         -> Forked
 }
 
@@ -254,7 +263,7 @@ Step => Forked {
 
 Steps => Forks {
     Steps
-        -> Filter(
+        -> filter(
             (Step) => Bool {
                 Step -> (
                     * Call { False() }
@@ -265,21 +274,21 @@ Steps => Forks {
                 )
             }
         )
-        -> Length
+        -> length
         -> Forks
 }
 
 Items * Importing => Formatted {
-    Items -> First -> (
+    Items -> first -> (
         * None { "" }
         * Some<Item> {
             Item -> (
                 * Arrow {
-                    Arrow.Type.Named -> Eq("=") -> (
+                    Arrow.Type.Named -> eq("=") -> (
                         * False {
                             `\n{Item -> Stated}\n{
                                 Items
-                                    -> Skip(1)
+                                    -> skip(1)
                                     -> Items
                                     -> Formatted(False() -> Importing)
                             }`
@@ -290,12 +299,12 @@ Items * Importing => Formatted {
                 * Import {
                     `{Importing -> ( * False => Formatted { "\n" } * True => Formatted { "" })}{
                         Item -> Stated
-                    }\n{Items -> Skip(1) -> Items -> Formatted(True() -> Importing)}`
+                    }\n{Items -> skip(1) -> Items -> Formatted(True() -> Importing)}`
                 }
                 * Signature {
                     `\n{Item -> Stated}\n{
                         Items
-                            -> Skip(1)
+                            -> skip(1)
                             -> Items
                             -> Formatted(False() -> Importing)
                     }`
@@ -303,7 +312,7 @@ Items * Importing => Formatted {
                 * Typedef {
                     `\n{Item -> Stated}\n{
                         Items
-                            -> Skip(1)
+                            -> skip(1)
                             -> Items
                             -> Formatted(False() -> Importing)
                     }`
@@ -315,26 +324,26 @@ Items * Importing => Formatted {
 
 Arrow * Margin => Founded {
     Arrow.Body
-        -> Length
-        -> Gt(1)
-        -> Or(Margin -> Product(4) -> Sum(Arrow -> Linear -> Length) -> Gt(100)) -> (
+        -> length
+        -> gt(1)
+        -> or(Margin -> product(4) -> sum(Arrow -> Linear -> length) -> gt(100)) -> (
         * False { Arrow -> Linear -> Founded }
         * True {
             `({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear} {{\n{
-                Arrow.Body -> Lined(Margin -> Sum(1) -> Margin)
+                Arrow.Body -> Lined(Margin -> sum(1) -> Margin)
             }{Margin -> Pad(Shift(0))}}}`
         }
     )
 }
 
 Arguments * Margin * Type => Founded {
-    Arguments -> Length -> Eq(1) -> (
+    Arguments -> length -> eq(1) -> (
         * False { Arguments -> Summoned(Margin * Type) -> Founded }
         * True {
-            Arguments -> First -> (
+            Arguments -> first -> (
                 * None { Arguments -> Summoned(Margin * Type) -> Founded }
                 * Some<Expr> {
-                    Expr.Steps -> Length -> Eq(0) -> (
+                    Expr.Steps -> length -> eq(0) -> (
                         * False { Arguments -> Summoned(Margin * Type) -> Founded }
                         * True {
                             Expr.Operand -> (
@@ -349,12 +358,12 @@ Arguments * Margin * Type => Founded {
                                             -> Inked(
                                                 Margin
                                                 * Margin
-                                                    -> Product(4)
-                                                    -> Sum(Type -> Linear -> Length)
-                                                    -> Sum(1)
+                                                    -> product(4)
+                                                    -> sum(Type -> Linear -> length)
+                                                    -> sum(1)
                                                     -> Column
                                                 * Margin
-                                                    -> Product(4)
+                                                    -> product(4)
                                                     -> Indented
                                             )
                                     })`
@@ -369,12 +378,12 @@ Arguments * Margin * Type => Founded {
                                             -> Inked(
                                                 Margin
                                                 * Margin
-                                                    -> Product(4)
-                                                    -> Sum(Type -> Linear -> Length)
-                                                    -> Sum(2)
+                                                    -> product(4)
+                                                    -> sum(Type -> Linear -> length)
+                                                    -> sum(2)
                                                     -> Column
                                                 * Margin
-                                                    -> Product(4)
+                                                    -> product(4)
                                                     -> Indented
                                             )
                                     }\`)`
@@ -390,20 +399,20 @@ Arguments * Margin * Type => Founded {
 }
 
 Expr * Margin => Founded {
-    Expr.Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> length -> eq(0) -> (
         * False {
-            Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Gt(100) -> (
+            Margin -> product(4) -> sum(Expr -> Linear -> length) -> gt(100) -> (
                 * False { Expr -> Linear -> Founded }
                 * True {
                     `{
                         Expr.Operand
                             -> Expr(
                                 Expr.Steps
-                                    -> Take(Expr.Steps -> Length -> Difference(1))
+                                    -> take(Expr.Steps -> length -> difference(1))
                                     -> Steps
                             )
                             -> Typeset(Margin)
-                    }{Expr.Steps -> Skip(Expr.Steps -> Length -> Difference(1)) -> Steps -> Linear}`
+                    }{Expr.Steps -> skip(Expr.Steps -> length -> difference(1)) -> Steps -> Linear}`
                 }
             )
         }
@@ -420,7 +429,7 @@ Operand * Margin => Founded {
         * Markup {
             Markup
                 -> Pieces
-                -> Inked(Margin * Margin -> Product(4) -> Column * Margin -> Product(4) -> Indented)
+                -> Inked(Margin * Margin -> product(4) -> Column * Margin -> product(4) -> Indented)
                 -> Founded
         }
         * Number { Operand -> Linear -> Founded }
@@ -433,11 +442,11 @@ Operand * Margin => Founded {
                     -> Inked(
                         Margin
                         * Margin
-                            -> Product(4)
-                            -> Sum(1)
+                            -> product(4)
+                            -> sum(1)
                             -> Column
                         * Margin
-                            -> Product(4)
+                            -> product(4)
                             -> Indented
                     )
             }\``
@@ -487,55 +496,59 @@ Trailed = String
 Typeset = String
 
 Text * Column => Further {
-    Text -> Torn(Text -> Length -> Seek) -> (
-        * None { Column -> Sum(Text -> Length) -> Further }
-        * Some<String> { String -> Length -> Further }
+    Text -> Torn(Text -> length -> Seek) -> (
+        * None { Column -> sum(Text -> length) -> Further }
+        * Some<String> { String -> length -> Further }
     )
 }
 
 Arrow => Headed {
     Arrow.Parameters
-        -> Length
-        -> Gt(0)
-        -> Or(
-            Arrow.Inputs -> First -> (
+        -> length
+        -> gt(0)
+        -> or(
+            Arrow.Inputs -> first -> (
                 * None => Bool { False() }
-                * Some<Type> => Bool { Type.Types -> Length -> Gt(0) }
+                * Some<Type> => Bool { Type.Types -> length -> gt(0) }
             )
         ) -> (
-        * False {
-            Arrow.Inputs -> Length -> Eq(0) -> (
-                * False {
-                    `{Arrow.Inputs -> Names -> Linear(Separator(" * "))} => {Arrow.Type -> Linear}`
-                }
-                * True { `Unit => {Arrow.Type -> Linear}` }
-            )
-        }
+        * False { `{Arrow.Inputs -> Headed} => {Arrow.Type -> Linear}` }
         * True {
-            `{
-                Arrow.Parameters -> Length -> Eq(0) -> (
-                    * False => Headed { `<{Arrow.Parameters -> Linear}>` }
-                    * True => Headed { "" }
-                )
-            }({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {Arrow.Type -> Linear}`
+            `{Arrow.Parameters -> Headed}({Arrow.Inputs -> Names -> Linear(Separator(" * "))}) => {
+                Arrow.Type -> Linear
+            }`
         }
     )
 }
 
+Inputs => Headed {
+    Inputs -> length -> eq(0) -> (
+        * False { Inputs -> Names -> Linear(Separator(" * ")) -> Headed }
+        * True { "Unit" }
+    )
+}
+
+Parameters => Headed {
+    Parameters -> length -> eq(0) -> (
+        * False { `<{Parameters -> Linear}>` }
+        * True { "" }
+    )
+}
+
 Line * Seek => Indentation {
-    Line -> ByteAt(Seek) -> (
-        * None { Seek -> Difference(1) -> Indentation }
+    Line -> byteAt(Seek) -> (
+        * None { Seek -> difference(1) -> Indentation }
         * Some<Byte> {
-            Byte -> Eq(32) -> (
-                * False { Seek -> Difference(1) -> Indentation }
-                * True { Line -> Indentation(Seek -> Sum(1) -> Seek) }
+            Byte -> eq(32) -> (
+                * False { Seek -> difference(1) -> Indentation }
+                * True { Line -> Indentation(Seek -> sum(1) -> Seek) }
             )
         }
     )
 }
 
 Pieces * Column * Indented * Margin => Inked {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { "" }
         * Some<Piece> {
             Piece -> (
@@ -543,24 +556,24 @@ Pieces * Column * Indented * Margin => Inked {
                     Hole.Expr
                         -> Atomic
                         -> Bool
-                        -> Or(Column -> Sum(Hole.Expr -> Linear -> Length) -> Lt(99)) -> (
+                        -> or(Column -> sum(Hole.Expr -> Linear -> length) -> lt(99)) -> (
                         * False {
                             `{{\n{Indented -> Rested(Margin) -> Margin -> Pad(Shift(1))}{
-                                Hole.Expr -> Typeset(Indented -> Rested(Margin) -> Sum(1) -> Margin)
+                                Hole.Expr -> Typeset(Indented -> Rested(Margin) -> sum(1) -> Margin)
                             }\n{Indented -> Rested(Margin) -> Margin -> Pad(Shift(0))}}}{
                                 Pieces
-                                    -> Skip(1)
+                                    -> skip(1)
                                     -> Pieces
                                     -> Inked(
                                         Margin
                                         * Indented
                                             -> Rested(Margin)
-                                            -> Product(4)
-                                            -> Sum(1)
+                                            -> product(4)
+                                            -> sum(1)
                                             -> Column
                                         * Indented
                                             -> Rested(Margin)
-                                            -> Product(4)
+                                            -> product(4)
                                             -> Indented
                                     )
                             }`
@@ -568,14 +581,14 @@ Pieces * Column * Indented * Margin => Inked {
                         * True {
                             `{{{Hole.Expr -> Linear}}}{
                                 Pieces
-                                    -> Skip(1)
+                                    -> skip(1)
                                     -> Pieces
                                     -> Inked(
                                         Indented
                                         * Margin
                                         * Column
-                                            -> Sum(Hole.Expr -> Linear -> Length)
-                                            -> Sum(2)
+                                            -> sum(Hole.Expr -> Linear -> length)
+                                            -> sum(2)
                                             -> Column
                                     )
                             }`
@@ -585,7 +598,7 @@ Pieces * Column * Indented * Margin => Inked {
                 * Text {
                     `{Text}{
                         Pieces
-                            -> Skip(1)
+                            -> skip(1)
                             -> Pieces
                             -> Inked(
                                 Margin
@@ -604,11 +617,11 @@ Pieces * Column * Indented * Margin => Inked {
 }
 
 Arguments => Linear {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { "" }
         * Some<Expr> {
-            Arguments -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Expr -> Linear} * {Arguments -> Skip(1) -> Arguments -> Linear}` }
+            Arguments -> skip(1) -> length -> eq(0) -> (
+                * False { `{Expr -> Linear} * {Arguments -> skip(1) -> Arguments -> Linear}` }
                 * True { Expr -> Linear }
             )
         }
@@ -626,11 +639,11 @@ Arrow => Linear {
 }
 
 Body => Linear {
-    Body -> First -> (
+    Body -> first -> (
         * None { "" }
         * Some<Expr> {
-            Body -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Expr -> Linear} {Body -> Skip(1) -> Body -> Linear}` }
+            Body -> skip(1) -> length -> eq(0) -> (
+                * False { `{Expr -> Linear} {Body -> skip(1) -> Body -> Linear}` }
                 * True { Expr -> Linear }
             )
         }
@@ -648,11 +661,11 @@ Datum => Linear {
 }
 
 Array => Linear {
-    Array -> First -> (
+    Array -> first -> (
         * None { "" }
         * Some<Datum> {
-            Array -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Datum -> Linear},{Array -> Skip(1) -> Array -> Linear}` }
+            Array -> skip(1) -> length -> eq(0) -> (
+                * False { `{Datum -> Linear},{Array -> skip(1) -> Array -> Linear}` }
                 * True { Datum -> Linear }
             )
         }
@@ -668,12 +681,12 @@ Member => Linear {
 }
 
 Names * Separator => Linear {
-    Names -> First -> (
+    Names -> first -> (
         * None { "" }
         * Some<Type> {
-            Names -> Skip(1) -> Length -> Eq(0) -> (
+            Names -> skip(1) -> length -> eq(0) -> (
                 * False {
-                    `{Type -> Linear}{Separator}{Names -> Skip(1) -> Names -> Linear(Separator)}`
+                    `{Type -> Linear}{Separator}{Names -> skip(1) -> Names -> Linear(Separator)}`
                 }
                 * True { Type -> Linear }
             )
@@ -682,11 +695,11 @@ Names * Separator => Linear {
 }
 
 Object => Linear {
-    Object -> First -> (
+    Object -> first -> (
         * None { "" }
         * Some<Member> {
-            Object -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Member -> Linear},{Object -> Skip(1) -> Object -> Linear}` }
+            Object -> skip(1) -> length -> eq(0) -> (
+                * False { `{Member -> Linear},{Object -> skip(1) -> Object -> Linear}` }
                 * True { Member -> Linear }
             )
         }
@@ -716,11 +729,11 @@ Parameter => Linear {
 }
 
 Parameters => Linear {
-    Parameters -> First -> (
+    Parameters -> first -> (
         * None { "" }
         * Some<Parameter> {
-            Parameters -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Parameter -> Linear}, {Parameters -> Skip(1) -> Parameters -> Linear}` }
+            Parameters -> skip(1) -> length -> eq(0) -> (
+                * False { `{Parameter -> Linear}, {Parameters -> skip(1) -> Parameters -> Linear}` }
                 * True { Parameter -> Linear }
             )
         }
@@ -736,11 +749,11 @@ Pattern => Linear {
 }
 
 Patterns => Linear {
-    Patterns -> First -> (
+    Patterns -> first -> (
         * None { "" }
         * Some<Pattern> {
-            Patterns -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Pattern -> Linear} + {Patterns -> Skip(1) -> Patterns -> Linear}` }
+            Patterns -> skip(1) -> length -> eq(0) -> (
+                * False { `{Pattern -> Linear} + {Patterns -> skip(1) -> Patterns -> Linear}` }
                 * True { Pattern -> Linear }
             )
         }
@@ -748,7 +761,7 @@ Patterns => Linear {
 }
 
 Pieces => Linear {
-    Pieces -> First -> (
+    Pieces -> first -> (
         * None { "" }
         * Some<Piece> {
             `{
@@ -756,7 +769,7 @@ Pieces => Linear {
                     * Hole => Linear { `{{{Hole.Expr -> Linear}}}` }
                     * Text => Linear { `{Text}` }
                 )
-            }{Pieces -> Skip(1) -> Pieces -> Linear}`
+            }{Pieces -> skip(1) -> Pieces -> Linear}`
         }
     )
 }
@@ -771,7 +784,7 @@ Returned => Linear {
 Step => Linear {
     Step -> (
         * Call {
-            Call.Arguments -> Length -> Eq(0) -> (
+            Call.Arguments -> length -> eq(0) -> (
                 * False { ` -> {Call.Type -> Linear}({Call.Arguments -> Linear})` }
                 * True { ` -> {Call.Type -> Linear}` }
             )
@@ -784,35 +797,35 @@ Step => Linear {
 }
 
 Arms => Linear {
-    Arms -> First -> (
+    Arms -> first -> (
         * None { "" }
-        * Some<Arm> { ` * {Arm -> Linear}{Arms -> Skip(1) -> Arms -> Linear}` }
+        * Some<Arm> { ` * {Arm -> Linear}{Arms -> skip(1) -> Arms -> Linear}` }
     )
 }
 
 Steps => Linear {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { "" }
-        * Some<Step> { `{Step -> Linear}{Steps -> Skip(1) -> Steps -> Linear}` }
+        * Some<Step> { `{Step -> Linear}{Steps -> skip(1) -> Steps -> Linear}` }
     )
 }
 
 Type => Linear {
     `{Type.Named -> Stem -> String}{
-        Type.Types -> Length -> Eq(0) -> (
+        Type.Types -> length -> eq(0) -> (
             * False => Linear { `<{Type.Types -> Names -> Linear(Separator(", "))}>` }
             * True => Linear { "" }
         )
-    }{Type.Exponent -> Eq(1) -> ( * False => Linear { `^{Type.Exponent}` } * True => Linear { "" })}`
+    }{Type.Exponent -> eq(1) -> ( * False => Linear { `^{Type.Exponent}` } * True => Linear { "" })}`
 }
 
 Body * Margin => Lined {
-    Body -> First -> (
+    Body -> first -> (
         * None { "" }
         * Some<Expr> {
             `{Margin -> Pad(Shift(0))}{Expr -> Typeset(Margin)}\n{
                 Body
-                    -> Skip(1)
+                    -> skip(1)
                     -> Body
                     -> Lined(Margin)
             }`
@@ -822,7 +835,7 @@ Body * Margin => Lined {
 
 Expr => Naming {
     Expr.Steps
-        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> take(Expr.Steps -> length -> difference(1))
         -> Steps
         -> Expr(Expr.Operand)
         -> Linear
@@ -831,11 +844,11 @@ Expr => Naming {
 
 Margin * Shift => Pad {
     "                                                                                                    "
-        -> Substring(From(1) * Margin -> Sum(Shift) -> Product(4) -> To)
+        -> substring(From(1) * Margin -> sum(Shift) -> product(4) -> To)
 }
 
 Arguments * Column * Margin => Passed {
-    Column -> Sum(Arguments -> Linear -> Length) -> Lt(100) -> Or(Arguments -> Stiff -> Bool) -> (
+    Column -> sum(Arguments -> Linear -> length) -> lt(100) -> or(Arguments -> Stiff -> Bool) -> (
         * False { Arguments -> Fanned(Margin) -> Passed }
         * True { Arguments -> Linear -> Passed }
     )
@@ -843,7 +856,7 @@ Arguments * Column * Margin => Passed {
 
 Steps => Pipes {
     Steps
-        -> Filter(
+        -> filter(
             (Step) => Bool {
                 Step -> (
                     * Call { True() }
@@ -854,13 +867,13 @@ Steps => Pipes {
                 )
             }
         )
-        -> Length
+        -> length
         -> Pipes
 }
 
 Expr => Posed {
     Expr.Steps
-        -> Take(Expr.Steps -> Length -> Difference(1))
+        -> take(Expr.Steps -> length -> difference(1))
         -> Steps
         -> Expr(Expr.Operand)
         -> Typeset(Margin(0))
@@ -868,15 +881,15 @@ Expr => Posed {
 }
 
 Steps => Prior {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { 0 }
         * Some<Step> {
             Step -> (
-                * Call { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
-                * Field { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+                * Call { Steps -> skip(1) -> Steps -> Prior -> sum(1) -> Prior }
+                * Field { Steps -> skip(1) -> Steps -> Prior -> sum(1) -> Prior }
                 * Match { 0 }
-                * Method { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
-                * Try { Steps -> Skip(1) -> Steps -> Prior -> Sum(1) -> Prior }
+                * Method { Steps -> skip(1) -> Steps -> Prior -> sum(1) -> Prior }
+                * Try { Steps -> skip(1) -> Steps -> Prior -> sum(1) -> Prior }
             )
         }
     )
@@ -888,40 +901,40 @@ Expr => Reach {
 
 Steps => Reach {
     Steps
-        -> Skip(
-            Steps -> Length -> Difference(1) -> Gt(0) -> (
+        -> skip(
+            Steps -> length -> difference(1) -> gt(0) -> (
                 * False => Int { 0 }
-                * True => Int { Steps -> Length -> Difference(1) }
+                * True => Int { Steps -> length -> difference(1) }
             )
         )
-        -> First -> (
+        -> first -> (
         * None { 0 }
         * Some<Step> {
             Step -> (
-                * Call { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
-                * Field { Steps -> Length -> Reach }
-                * Match { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
-                * Method { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
-                * Try { Steps -> Take(Steps -> Length -> Difference(1)) -> Steps -> Reach }
+                * Call { Steps -> take(Steps -> length -> difference(1)) -> Steps -> Reach }
+                * Field { Steps -> length -> Reach }
+                * Match { Steps -> take(Steps -> length -> difference(1)) -> Steps -> Reach }
+                * Method { Steps -> take(Steps -> length -> difference(1)) -> Steps -> Reach }
+                * Try { Steps -> take(Steps -> length -> difference(1)) -> Steps -> Reach }
             )
         }
     )
 }
 
 Indented * Margin => Rested {
-    Indented -> Quotient(4) -> Gt(Margin) -> (
+    Indented -> quotient(4) -> gt(Margin) -> (
         * False { Margin -> Rested }
-        * True { Indented -> Quotient(4) -> Rested }
+        * True { Indented -> quotient(4) -> Rested }
     )
 }
 
 Arms * Margin => Rowed {
-    Arms -> First -> (
+    Arms -> first -> (
         * None { "" }
         * Some<Arm> {
-            `{Margin -> Pad(Shift(1))}* {Arm -> Armed(Margin -> Sum(1) -> Margin)}\n{
+            `{Margin -> Pad(Shift(1))}* {Arm -> Armed(Margin -> sum(1) -> Margin)}\n{
                 Arms
-                    -> Skip(1)
+                    -> skip(1)
                     -> Arms
                     -> Rowed(Margin)
             }`
@@ -930,31 +943,31 @@ Arms * Margin => Rowed {
 }
 
 Arguments * Margin => Solved {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { "" }
         * Some<Expr> { Expr -> Typeset(Margin) -> Solved }
     )
 }
 
 Expr * Margin => Spanned {
-    Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Length -> Eq(0) -> (
+    Expr.Steps -> skip(Expr -> Reach) -> Steps -> length -> eq(0) -> (
         * False {
             Expr.Steps
-                -> Skip(Expr -> Reach)
+                -> skip(Expr -> Reach)
                 -> Steps
                 -> Prior
-                -> Eq(Expr.Steps -> Skip(Expr -> Reach) -> Length) -> (
+                -> eq(Expr.Steps -> skip(Expr -> Reach) -> length) -> (
                 * False {
                     `{
                         Expr.Operand
                             -> Expr(
                                 Expr.Steps
-                                    -> Take(
+                                    -> take(
                                         Expr
                                             -> Reach
-                                            -> Sum(
+                                            -> sum(
                                                 Expr.Steps
-                                                    -> Skip(Expr -> Reach)
+                                                    -> skip(Expr -> Reach)
                                                     -> Steps
                                                     -> Prior
                                             )
@@ -964,10 +977,10 @@ Expr * Margin => Spanned {
                             -> Ahead(Margin)
                     }{
                         Expr.Steps
-                            -> Skip(
+                            -> skip(
                                 Expr
                                     -> Reach
-                                    -> Sum(Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Prior)
+                                    -> sum(Expr.Steps -> skip(Expr -> Reach) -> Steps -> Prior)
                             )
                             -> Steps
                             -> Trailed(Margin)
@@ -981,24 +994,24 @@ Expr * Margin => Spanned {
 }
 
 Steps * Margin => Stacked {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { "" }
         * Some<Step> {
             `{
                 Step -> (
                     * Call => Stacked {
-                        Call.Arguments -> Length -> Eq(0) -> (
+                        Call.Arguments -> length -> eq(0) -> (
                             * False {
                                 `\n{Margin -> Pad(Shift(1))}-> {Call.Type -> Linear}({
                                     Call.Arguments
                                         -> Passed(
                                             Margin
-                                                -> Sum(1)
+                                                -> sum(1)
                                                 -> Margin
                                             * Margin
-                                                -> Product(4)
-                                                -> Sum(Call.Type -> Linear -> Length)
-                                                -> Sum(8)
+                                                -> product(4)
+                                                -> sum(Call.Type -> Linear -> length)
+                                                -> sum(8)
                                                 -> Column
                                         )
                                 })`
@@ -1011,7 +1024,7 @@ Steps * Margin => Stacked {
                         `\n{Margin -> Pad(Shift(1))}-> {
                             Match
                                 -> Arms
-                                -> Blocked(Margin -> Sum(1) -> Margin)
+                                -> Blocked(Margin -> sum(1) -> Margin)
                         }`
                     }
                     * Method => Stacked {
@@ -1019,49 +1032,55 @@ Steps * Margin => Stacked {
                             Method.Arguments
                                 -> Passed(
                                     Margin
-                                        -> Sum(1)
+                                        -> sum(1)
                                         -> Margin
                                     * Margin
-                                        -> Product(4)
-                                        -> Sum(Method.Named -> Length)
-                                        -> Sum(6)
+                                        -> product(4)
+                                        -> sum(Method.Named -> length)
+                                        -> sum(6)
                                         -> Column
                                 )
                         })`
                     }
                     * Try => Stacked { "?" }
                 )
-            }{Steps -> Skip(1) -> Steps -> Stacked(Margin)}`
+            }{Steps -> skip(1) -> Steps -> Stacked(Margin)}`
         }
     )
 }
 
 Item => Stated {
     Item -> (
-        * Arrow {
-            Arrow.Body -> Length -> Eq(0) -> (
-                * False { `{Arrow -> Headed} {{\n{Arrow.Body -> Lined(Margin(1))}}}` }
-                * True { `{Arrow -> Headed}` }
-            )
-        }
+        * Arrow { `{Arrow -> Headed}{Arrow.Body -> Braced}` }
         * Import { `{Import.Names -> Names -> Linear(Separator(" * "))} <- {Import.Path}` }
         * Signature {
-            `{Signature.Named -> Titled} = ({Signature.Inputs -> Names -> Linear(Separator(" * "))}) => {
-                Signature.Type -> Linear
-            }`
+            Signature.Operation -> (
+                * False {
+                    `{Signature.Named -> Titled} = ({
+                        Signature.Arrow.Inputs
+                            -> Names
+                            -> Linear(Separator(" * "))
+                    }) => {Signature.Arrow.Type -> Linear}`
+                }
+                * True {
+                    `{Signature.Named}{Signature.Arrow.Parameters -> Headed} = {
+                        Signature.Arrow.Inputs -> Headed
+                    } => {Signature.Arrow.Type -> Linear}{Signature.Arrow.Body -> Braced}`
+                }
+            )
         }
         * Typedef {
             Typedef.Shape -> (
                 * Factors {
                     Factors
-                        -> Length
-                        -> Gt(1)
-                        -> And(
+                        -> length
+                        -> gt(1)
+                        -> and(
                             Typedef.Type
                                 -> Linear
-                                -> Length
-                                -> Sum(Factors -> Names -> Linear(Separator(" * ")) -> Length)
-                                -> Gt(97)
+                                -> length
+                                -> sum(Factors -> Names -> Linear(Separator(" * ")) -> length)
+                                -> gt(97)
                         ) -> (
                         * False {
                             `{Typedef.Type -> Linear} = {
@@ -1081,14 +1100,14 @@ Item => Stated {
                 }
                 * Variants {
                     Variants
-                        -> Length
-                        -> Gt(2)
-                        -> Or(
+                        -> length
+                        -> gt(2)
+                        -> or(
                             Typedef.Type
                                 -> Linear
-                                -> Length
-                                -> Sum(Variants -> Names -> Linear(Separator(" + ")) -> Length)
-                                -> Gt(97)
+                                -> length
+                                -> sum(Variants -> Names -> Linear(Separator(" + ")) -> length)
+                                -> gt(97)
                         ) -> (
                         * False {
                             `{Typedef.Type -> Linear} = {
@@ -1112,7 +1131,7 @@ Item => Stated {
 }
 
 Steps => Stating {
-    Steps -> Skip(Steps -> Length -> Difference(1)) -> Steps -> First -> (
+    Steps -> skip(Steps -> length -> difference(1)) -> Steps -> first -> (
         * None { List() }
         * Some<Step> {
             Step -> (
@@ -1127,13 +1146,13 @@ Steps => Stating {
 }
 
 Arguments => Stiff {
-    Arguments -> Length -> Eq(1) -> (
+    Arguments -> length -> eq(1) -> (
         * False { False() -> Stiff }
         * True {
-            Arguments -> First -> (
+            Arguments -> first -> (
                 * None { False() -> Stiff }
                 * Some<Expr> {
-                    Expr.Steps -> Length -> Eq(0) -> (
+                    Expr.Steps -> length -> eq(0) -> (
                         * False { False() -> Stiff }
                         * True {
                             Expr.Operand -> (
@@ -1158,27 +1177,27 @@ Arguments => Stiff {
 
 Arguments * Margin * Type => Summoned {
     Arguments
-        -> Length
-        -> Eq(0)
-        -> Or(
+        -> length
+        -> eq(0)
+        -> or(
             Margin
-                -> Product(4)
-                -> Sum(Arguments -> Linear -> Length -> Sum(Type -> Linear -> Length) -> Sum(2))
-                -> Lt(101)
+                -> product(4)
+                -> sum(Arguments -> Linear -> length -> sum(Type -> Linear -> length) -> sum(2))
+                -> lt(101)
         )
-        -> Or(Arguments -> Stiff -> Bool) -> (
+        -> or(Arguments -> Stiff -> Bool) -> (
         * False { `{Type -> Linear}({Arguments -> Fanned(Margin)})` }
         * True { `{Type -> Linear}({Arguments -> Linear})` }
     )
 }
 
 Arguments * Margin => Tined {
-    Arguments -> First -> (
+    Arguments -> first -> (
         * None { "" }
         * Some<Expr> {
-            `{Margin -> Pad(Shift(1))}* {Expr -> Typeset(Margin -> Sum(1) -> Margin)}\n{
+            `{Margin -> Pad(Shift(1))}* {Expr -> Typeset(Margin -> sum(1) -> Margin)}\n{
                 Arguments
-                    -> Skip(1)
+                    -> skip(1)
                     -> Arguments
                     -> Tined(Margin)
             }`
@@ -1187,18 +1206,18 @@ Arguments * Margin => Tined {
 }
 
 Named => Titled {
-    Named -> Actuals -> Length -> Eq(0) -> (
+    Named -> Actuals -> length -> eq(0) -> (
         * False { `{Named -> Stem -> String}<{Named -> Actuals -> Titled}>` }
         * True { `{Named}` }
     )
 }
 
 Actuals => Titled {
-    Actuals -> First -> (
+    Actuals -> first -> (
         * None { "" }
         * Some<Named> {
-            Actuals -> Skip(1) -> Length -> Eq(0) -> (
-                * False { `{Named -> Titled}, {Actuals -> Skip(1) -> Actuals -> Titled}` }
+            Actuals -> skip(1) -> length -> eq(0) -> (
+                * False { `{Named -> Titled}, {Actuals -> skip(1) -> Actuals -> Titled}` }
                 * True { Named -> Titled }
             )
         }
@@ -1206,16 +1225,16 @@ Actuals => Titled {
 }
 
 Text * Seek => Torn {
-    Seek -> Eq(0) -> (
+    Seek -> eq(0) -> (
         * False {
-            Text -> ByteAt(Seek) -> (
+            Text -> byteAt(Seek) -> (
                 * None { None() }
                 * Some<Byte> {
-                    Byte -> Eq(10) -> (
-                        * False { Text -> Torn(Seek -> Difference(1) -> Seek) }
+                    Byte -> eq(10) -> (
+                        * False { Text -> Torn(Seek -> difference(1) -> Seek) }
                         * True {
                             Text
-                                -> Substring(Seek -> Sum(1) -> From * Text -> Length -> To)
+                                -> substring(Seek -> sum(1) -> From * Text -> length -> To)
                                 -> Some
                         }
                     )
@@ -1227,7 +1246,7 @@ Text * Seek => Torn {
 }
 
 Steps * Margin => Trailed {
-    Steps -> First -> (
+    Steps -> first -> (
         * None { "" }
         * Some<Step> {
             `{
@@ -1238,20 +1257,20 @@ Steps * Margin => Trailed {
                     * Method => Trailed { Step -> Linear -> Trailed }
                     * Try => Trailed { "?" }
                 )
-            }{Steps -> Skip(1) -> Steps -> Trailed(Margin)}`
+            }{Steps -> skip(1) -> Steps -> Trailed(Margin)}`
         }
     )
 }
 
 Expr * Margin => Typeset {
     Expr.Steps
-        -> Skip(Expr -> Reach)
+        -> skip(Expr -> Reach)
         -> Steps
         -> Forks
-        -> Gt(0)
-        -> Or(Expr.Steps -> Skip(Expr -> Reach) -> Steps -> Pipes -> Gt(1)) -> (
+        -> gt(0)
+        -> or(Expr.Steps -> skip(Expr -> Reach) -> Steps -> Pipes -> gt(1)) -> (
         * False {
-            Margin -> Product(4) -> Sum(Expr -> Linear -> Length) -> Gt(100) -> (
+            Margin -> product(4) -> sum(Expr -> Linear -> length) -> gt(100) -> (
                 * False { Expr -> Linear -> Typeset }
                 * True { Expr -> Spanned(Margin) -> Typeset }
             )
@@ -1264,12 +1283,12 @@ Items => Typeset {
     Items -> Formatted(True() -> Importing) -> (
         * "" { "" }
         * String {
-            String -> ByteAt(1) -> (
+            String -> byteAt(1) -> (
                 * None { String -> Typeset }
                 * Some<Byte> {
-                    Byte -> Eq(10) -> (
+                    Byte -> eq(10) -> (
                         * False { String -> Typeset }
-                        * True { String -> Substring(From(2) * String -> Length -> To) -> Typeset }
+                        * True { String -> substring(From(2) * String -> length -> To) -> Typeset }
                     )
                 }
             )

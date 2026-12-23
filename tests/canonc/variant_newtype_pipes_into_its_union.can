@@ -14,11 +14,11 @@ Unit => Answer {
     Text("abc")
         -> Token
         -> Width
-        -> Sum(Text("12") -> Token -> Width)
+        -> sum(Text("12") -> Token -> Width)
 }
 
 Text => Token {
-    Text -> Length -> Lt(3) -> (
+    Text -> length -> lt(3) -> (
         * False { Text -> Name -> Token }
         * True { Text -> Number -> Token }
     )
@@ -26,7 +26,7 @@ Text => Token {
 
 Token => Width {
     Token -> (
-        * Name { Name -> Length }
-        * Number { Number -> Length -> Product(100) }
+        * Name { Name -> length }
+        * Number { Number -> length -> product(100) }
     )
 }

@@ -10,8 +10,8 @@ Text => Result<Twist, Fault> {
 
 Stdout => Run {
     Text("x") -> Twist -> (
-        * Err<Fault> => Unit { Fault -> Print(Stdout) }
-        * Ok<Twist> => Unit { Twist -> String -> Print(Stdout) }
+        * Err<Fault> => Unit { Fault -> print(Stdout) }
+        * Ok<Twist> => Unit { Twist -> String -> print(Stdout) }
     )
     Ok()
 }

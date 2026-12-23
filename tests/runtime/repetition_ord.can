@@ -1,13 +1,13 @@
 Stdout => Run {
-    "b" -> Ord("a") -> (
-        * Equal => Unit { "eq" -> Print(Stdout) }
-        * Greater => Unit { "gt" -> Print(Stdout) }
-        * Less => Unit { "lt" -> Print(Stdout) }
+    "b" -> ord("a") -> (
+        * Equal => Unit { "eq" -> print(Stdout) }
+        * Greater => Unit { "gt" -> print(Stdout) }
+        * Less => Unit { "lt" -> print(Stdout) }
     )
-    1 -> Ord(2) -> (
-        * Equal => Unit { "eq" -> Print(Stdout) }
-        * Greater => Unit { "gt" -> Print(Stdout) }
-        * Less => Unit { "lt" -> Print(Stdout) }
+    1 -> ord(2) -> (
+        * Equal => Unit { "eq" -> print(Stdout) }
+        * Greater => Unit { "gt" -> print(Stdout) }
+        * Less => Unit { "lt" -> print(Stdout) }
     )
     Ok()
 }

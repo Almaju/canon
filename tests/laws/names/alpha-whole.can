@@ -2,6 +2,6 @@ AlphaWhole = Bool
 
 Int => AlphaWhole {
     Int
-        -> Eq(1)
+        -> eq(1)
         -> AlphaWhole
 }

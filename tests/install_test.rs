@@ -205,7 +205,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> Print(Stdout)\n}\n",
+        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
     )
     .expect("write entry");
 
@@ -236,7 +236,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> Print(Stdout)\n}\n",
+        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
     )
     .expect("write entry");
 

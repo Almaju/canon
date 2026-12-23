@@ -4,8 +4,8 @@ Shown = Unit
 
 Result * Stdout => Shown {
     Result -> (
-        * Err<MalformedJson> { "FAIL" -> Print(Stdout) }
-        * Ok<Json> { "OK" -> Print(Stdout) }
+        * Err<MalformedJson> { "FAIL" -> print(Stdout) }
+        * Ok<Json> { "OK" -> print(Stdout) }
     )
 }
 

@@ -2,8 +2,8 @@ Slug = String
 
 Stdout => Run {
     List("a" * "b")
-        -> At(1)
+        -> at(1)
         -> Slug
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

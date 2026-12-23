@@ -3,13 +3,13 @@ Box = Int
 Lid = Int
 
 Box * Lid => Box {
-    Box -> Sum(Lid)
+    Box -> sum(Lid)
 }
 
 Stdout => Run {
     Box(1)
         -> Box(Lid(2))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

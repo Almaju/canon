@@ -3,8 +3,8 @@ Code = Int
 Stdout => Run {
     List("a" * "b")
         -> List((String) => Result<Code, String> { String -> Ok })
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

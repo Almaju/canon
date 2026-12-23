@@ -23,7 +23,7 @@ Path => Routed {
 Stdout => Run {
     Path("/notes")
         -> Routed
-        -> Print(Stdout)
-    Classified(2) -> Print(Stdout)
+        -> print(Stdout)
+    Classified(2) -> print(Stdout)
     Ok()
 }

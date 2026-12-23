@@ -5,7 +5,7 @@ String => Shout {
 }
 
 Stdout => Run {
-    Shout("hi") -> Print(Stdout)
+    Shout("hi") -> print(Stdout)
     Ok()
 }
 

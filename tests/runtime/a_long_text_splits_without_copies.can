@@ -1,8 +1,8 @@
 Repeated = String
 
 Int * String => Repeated {
-    Int -> Eq(0) -> (
-        * False { String -> Joined(String) -> Repeated(Int -> Difference(1)) }
+    Int -> eq(0) -> (
+        * False { String -> joined(String) -> Repeated(Int -> difference(1)) }
         * True { String -> Repeated }
     )
 }
@@ -11,7 +11,7 @@ Stdout => Run {
     16
         -> Repeated("ab,cde,")
         -> Split(Separator(","))
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

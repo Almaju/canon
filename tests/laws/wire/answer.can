@@ -45,21 +45,21 @@ Int => Option<LineByte>
 Unread = Broken + Unfinished
 
 Answer -> Frame -> Answer = Answer -> Ok
-Answer -> Frame -> Substring(From(1) * Int -> To) -> Frame -> Answer
-    = Int -> Lt(Answer -> Frame -> Length) -> (
+Answer -> Frame -> substring(From(1) * Int -> To) -> Frame -> Answer
+    = Int -> lt(Answer -> Frame -> length) -> (
         * False => Result<Answer, Unread> { Answer -> Ok }
         * True => Result<Answer, Unread> { Unfinished() -> Err }
     )
-Answers -> Frame = `*{Answers -> Length}\r\n{Answers -> Frames}`
-Blob -> Frame = `${Blob -> Length}\r\n{Blob}\r\n`
+Answers -> Frame = `*{Answers -> length}\r\n{Answers -> Frames}`
+Blob -> Frame = `${Blob -> length}\r\n{Blob}\r\n`
 Failed -> Frame = `-{Failed}\r\n`
 Frame -> Answer = Broken() -> Err
 Line("") = Some("")
 Line(`{Line}{LineByte}`) = Some(`{Line}{LineByte}`)
-LineByte -> Eq(10) = False()
-LineByte -> Eq(13) = False()
+LineByte -> eq(10) = False()
+LineByte -> eq(13) = False()
 List(Answer) -> Frames = Answer -> Frame
-List.1 -> Joined(List.2) -> Frames = List.1 -> Frames -> Joined(List.2 -> Frames)
+List.1 -> joined(List.2) -> Frames = List.1 -> Frames -> joined(List.2 -> Frames)
 NoAnswers() -> Frame = "*-1\r\n"
 NoBlob() -> Frame = "$-1\r\n"
 Number -> Frame = `:{Number}\r\n`

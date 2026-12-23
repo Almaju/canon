@@ -5,8 +5,8 @@ Grown = String
 Left = Int
 
 Acc * Left => Grown {
-    Left -> Eq(0) -> (
-        * False { Acc(`{Acc}0123456789`) -> Grown(Left -> Difference(1) -> Left) }
+    Left -> eq(0) -> (
+        * False { Acc(`{Acc}0123456789`) -> Grown(Left -> difference(1) -> Left) }
         * True { Acc }
     )
 }
@@ -14,8 +14,8 @@ Acc * Left => Grown {
 Stdout => Run {
     Acc("")
         -> Grown(Left(20000))
-        -> Length
+        -> length
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

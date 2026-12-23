@@ -10,6 +10,6 @@ Greeting * Name => Greeted {
 
 Stdout => Run {
     Greeting("hello") -> Greeted(Name("world"))
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

@@ -1,7 +1,7 @@
 MonotonicClock * Stdout => Run {
     MonotonicClock
         -> Slept(1)
-        -> Race(MonotonicClock -> Slept(60000000000))
-    "won" -> Print(Stdout)
+        -> race(MonotonicClock -> Slept(60000000000))
+    "won" -> print(Stdout)
     Ok()
 }

@@ -22,24 +22,24 @@ Tags<T> = Absent + Present<T>
 
 <T>(Unit) => Tags<T>
 
-<T: Ord>(Insertion<T> * Tags<T>) => Tags<T>
+<T: ord>(Insertion<T> * Tags<T>) => Tags<T>
 
 Absent() -> Items = List()
-Present -> Items = List(Present.Item) -> Joined(Present.Remaining -> Items)
-Tags -> Contains(T) = Tags -> Items -> Contains(T)
+Present -> Items = List(Present.Item) -> joined(Present.Remaining -> Items)
 Tags -> Insertion(Insertion) -> Items
-    = Tags -> Contains(Insertion) -> (
+    = Tags -> contains(Insertion) -> (
         * False => Items {
             Tags
                 -> Items
-                -> Filter((Item) => Bool { Item -> Lt(Insertion) })
-                -> Append(Insertion)
-                -> Joined(Tags -> Items -> Filter((Item) => Bool { Item -> Gt(Insertion) }))
+                -> filter((Item) => Bool { Item -> lt(Insertion) })
+                -> append(Insertion)
+                -> joined(Tags -> Items -> filter((Item) => Bool { Item -> gt(Insertion) }))
         }
         * True => Items { Tags -> Items }
     )
 Tags -> Items -> Ascending = True()
 Tags -> Items -> Distinct = True()
-Tags -> Length = Tags -> Items -> Length
-Tags -> Removal(Removal) -> Items = Tags -> Items -> Filter((Item) => Bool { Item -> Ne(Removal) })
+Tags -> Removal(Removal) -> Items = Tags -> Items -> filter((Item) => Bool { Item -> ne(Removal) })
+Tags -> contains(T) = Tags -> Items -> contains(T)
+Tags -> length = Tags -> Items -> length
 Tags() -> Items = List()

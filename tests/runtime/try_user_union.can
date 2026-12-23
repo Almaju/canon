@@ -10,14 +10,14 @@ Shown = String
 
 Shape => Report {
     Shape?
-        -> Product(2)
+        -> product(2)
         -> String
         -> Shown
         -> Report
 }
 
 Int => Shape {
-    Int -> Gt(0) -> (
+    Int -> gt(0) -> (
         * False { Missing("no area") -> Shape }
         * True { Int -> Area -> Shape }
     )
@@ -25,12 +25,12 @@ Int => Shape {
 
 Stdout => Run {
     Shape(21) -> Report -> (
-        * Missing => Unit { Missing -> Print(Stdout) }
-        * Shown => Unit { Shown -> Print(Stdout) }
+        * Missing => Unit { Missing -> print(Stdout) }
+        * Shown => Unit { Shown -> print(Stdout) }
     )
     Shape(0) -> Report -> (
-        * Missing => Unit { Missing -> Print(Stdout) }
-        * Shown => Unit { Shown -> Print(Stdout) }
+        * Missing => Unit { Missing -> print(Stdout) }
+        * Shown => Unit { Shown -> print(Stdout) }
     )
     Ok()
 }

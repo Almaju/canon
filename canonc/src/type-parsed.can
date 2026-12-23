@@ -11,7 +11,7 @@ TypesAt = Cursor * Types
 TypesParsed = Failure + TypesAt
 
 Cursor * Source => Glued {
-    Cursor -> Start(Source) -> Eq(Cursor) -> (
+    Cursor -> Start(Source) -> eq(Cursor) -> (
         * False { "" }
         * True { Cursor -> Spelled(Source) }
     )
@@ -111,7 +111,7 @@ Cursor * Source => TypesParsed {
                         * Failure { Failure -> TypesParsed }
                         * TypesAt {
                             List(TypeAt.Type)
-                                -> Joined(TypesAt.Types)
+                                -> joined(TypesAt.Types)
                                 -> Types
                                 -> TypesAt(TypesAt.Cursor)
                                 -> TypesParsed

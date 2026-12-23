@@ -8,7 +8,7 @@ Keep * Kept => Bool {
 
 Stdout => Run {
     Kept(1)
-        -> Bool((Int) => Bool { Int -> Gt(1) })
-        -> Print(Stdout)
+        -> Bool((Int) => Bool { Int -> gt(1) })
+        -> print(Stdout)
     Ok()
 }

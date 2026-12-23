@@ -8,16 +8,16 @@ Board * Reply => Board {
         * False {
             Board
                 -> Free
-                -> At(
+                -> at(
                     Board
-                        -> Folded(
+                        -> folded(
                             ""
-                            * (Mark * String) => String { String -> Joined(Mark -> Piece) }
+                            * (Mark * String) => String { String -> joined(Mark -> Piece) }
                         )
                         -> Seed
                         -> Next
-                        -> Below(Board -> Free -> Length -> Bound)
-                        -> Sum(1)
+                        -> Below(Board -> Free -> length -> Bound)
+                        -> sum(1)
                 ) -> (
                 * None { Board }
                 * Some<Square> { Board -> ReplacedAt(Square -> Position * O()) -> Board }

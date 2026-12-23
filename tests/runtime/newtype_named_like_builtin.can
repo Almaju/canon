@@ -5,9 +5,9 @@ Count = Int
 First = Arg
 
 Count => First {
-    Count -> Eq(0) -> (
-        * False { "again" -> First }
-        * True { "fresh" -> First }
+    Count -> eq(0) -> (
+        * False { First("again") }
+        * True { First("fresh") }
     )
 }
 
@@ -15,10 +15,10 @@ Stdout => Run {
     Count(0)
         -> First
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Count(1)
         -> First
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

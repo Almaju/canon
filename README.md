@@ -10,7 +10,7 @@ The guiding rule: wherever ordering is discretionary, the compiler enforces alph
 
 ## What It Looks Like
 
-The only names are type names. Types compose with `+` (union) and `*`
+A capital names a type, a lowercase name a function. Types compose with `+` (union) and `*`
 (product) — `Bool = False + True`, `User = Birthday * Username`. A
 declaration is an arrow between types (`=>`); a program is a pipeline that
 pushes a value through them (`->`):
@@ -18,9 +18,9 @@ pushes a value through them (`->`):
 ```canon
 Stdout => Run {
     List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> Product(2) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> product(2) })
+        -> length
+        -> print(Stdout)
     Ok()
 }
 ```
@@ -85,7 +85,7 @@ An equation without a type name is a test, and `canon test` runs it.
 
 Canon's design is human work. The language — its philosophy, its type
 algebra, the "wherever ordering is discretionary, enforce it" rule, the
-types-only doctrine, capabilities-as-values, the whole small opinionated
+types-first naming, capabilities-as-values, the whole small opinionated
 surface — comes from one person's head. Those ideas are not
 AI-generated.
 

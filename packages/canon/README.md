@@ -2,16 +2,16 @@
 
 The prelude: the types every Canon program names without an import, and one wrapper per WASI interface.
 
-It comes with every Canon toolchain, so there is nothing to add: `Int`, `String`, `List`, `Option`, `Result`, `Map`, `Print`, `File` and the rest are in scope in every file.
+It comes with every Canon toolchain, so there is nothing to add: `Int`, `String`, `List`, `Option`, `Result`, `Map`, `print`, `File` and the rest are in scope in every file.
 
 ## Example
 
 ```canon
 Stdout => Run {
     Int("21")?
-        -> Product(2)
+        -> product(2)
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }
 ```

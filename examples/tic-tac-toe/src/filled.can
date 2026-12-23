@@ -4,8 +4,8 @@ Line = List<Square>
 
 Line * Board * Piece => Filled {
     Line
-        -> Filter((Square) => Bool { Square -> Piece(Board) -> Eq(Piece) })
-        -> Length
-        -> Eq(3)
+        -> filter((Square) => Bool { Square -> Piece(Board) -> eq(Piece) })
+        -> length
+        -> eq(3)
         -> Filled
 }

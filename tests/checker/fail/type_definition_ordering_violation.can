@@ -5,6 +5,6 @@ Apple = String
 Stdout => Run {
     "a" -> Apple
     "z" -> Zebra
-    "ok" -> Print(Stdout)
+    "ok" -> print(Stdout)
     Ok()
 }

@@ -1,6 +1,6 @@
 Self = Int
 
 Stdout => Run {
-    "hello" -> Print(Stdout)
+    "hello" -> print(Stdout)
     Ok()
 }

@@ -1,0 +1,8 @@
+Stdout => Run {
+    List("a" * "bb")
+        -> List((String) => Unit { False() })
+        -> length
+        -> String
+        -> print(Stdout)
+    Ok()
+}

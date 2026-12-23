@@ -13,29 +13,29 @@ Body -> Fetched(Client * Method * RequestHeaders * Url)
         -> Fetched
 Client -> Fetched(Url) = Body("") -> Fetched(Client * Method("GET") * RequestHeaders("") * Url)
 Exchanged -> Fetched
-    = Exchanged -> ByteAt(1) -> (
+    = Exchanged -> byteAt(1) -> (
         * None => Result<Fetched, HttpError> { HttpError("empty response from the host") -> Err }
         * Some<Byte> => Result<Fetched, HttpError> {
-            Byte -> Eq(48) -> (
+            Byte -> eq(48) -> (
                 * False {
-                    Byte -> Eq(50) -> (
+                    Byte -> eq(50) -> (
                         * False {
-                            HttpError(`HTTP {Exchanged -> Substring(From(1) * To(3))}: {
-                                Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
+                            HttpError(`HTTP {Exchanged -> substring(From(1) * To(3))}: {
+                                Exchanged -> substring(From(5) * Exchanged -> length -> To)
                             }`)
                                 -> Err
                         }
                         * True {
                             Exchanged
-                                -> Substring(From(5) * Exchanged -> Length -> To)
+                                -> substring(From(5) * Exchanged -> length -> To)
                                 -> Fetched
                                 -> Ok
                         }
                     )
                 }
                 * True {
-                    HttpError(`transport error-code {Exchanged -> Substring(From(2) * To(3))}: {
-                        Exchanged -> Substring(From(5) * Exchanged -> Length -> To)
+                    HttpError(`transport error-code {Exchanged -> substring(From(2) * To(3))}: {
+                        Exchanged -> substring(From(5) * Exchanged -> length -> To)
                     }`)
                         -> Err
                 }

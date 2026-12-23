@@ -11,12 +11,12 @@ Unit => Notes {
 }
 
 RoutePath => Routed {
-    RoutePath -> Segments -> First -> (
+    RoutePath -> Segments -> first -> (
         * None { Location("/notes") -> Redirect }
         * Some<String> {
             String -> (
                 * "notes" {
-                    RoutePath -> Segments -> At(2) -> (
+                    RoutePath -> Segments -> at(2) -> (
                         * None { Notes() -> JsonResponse }
                         * Some<String> {
                             String -> Int -> (

@@ -1,7 +1,7 @@
 Answer = Int
 
 Unit => Answer {
-    "abc" -> ByteAt(4) -> (
+    "abc" -> byteAt(4) -> (
         * None { 7 }
         * Some<Byte> { Byte }
     )

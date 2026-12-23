@@ -7,9 +7,9 @@ Tries = Int
 Attempt * Tries => Result<Retried, String> {
     Tries -> Attempt -> (
         * Err<String> {
-            Tries -> Lt(5) -> (
+            Tries -> lt(5) -> (
                 * False { String -> Err }
-                * True { Attempt -> Retried(Tries -> Sum(1) -> Tries) }
+                * True { Attempt -> Retried(Tries -> sum(1) -> Tries) }
             )
         }
         * Ok<Int> { Int -> Retried -> Ok }
@@ -20,12 +20,12 @@ Stdout => Run {
     Tries(1)
         -> Retried(
             (Tries) => Result<Int, String> {
-                Tries -> Lt(3) -> (
-                    * False { Tries -> Product(10) -> Ok }
+                Tries -> lt(3) -> (
+                    * False { Tries -> product(10) -> Ok }
                     * True { Err("not yet") }
                 )
             }
         )?
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

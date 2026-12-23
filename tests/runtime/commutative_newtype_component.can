@@ -27,6 +27,6 @@ Stdout => Run {
         -> Cons(Head(4))
         -> Tokens
         -> Shown(Code("start"))
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

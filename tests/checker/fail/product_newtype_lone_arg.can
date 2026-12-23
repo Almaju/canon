@@ -7,6 +7,6 @@ Parsed = User
 User = Age * Name
 
 Stdout => Run {
-    Parsed("not a user").User.Age -> Print(Stdout)
+    Parsed("not a user").User.Age -> print(Stdout)
     Ok()
 }

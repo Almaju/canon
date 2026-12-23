@@ -1,6 +1,6 @@
 Stdout => Run {
     List(1 * "two")
-        -> Length
-        -> Print(Stdout)
+        -> length
+        -> print(Stdout)
     Ok()
 }

@@ -5,7 +5,7 @@ Grown = Left
 Left = Int
 
 Acc * Left => Grown {
-    Left -> Eq(0) -> (
+    Left -> eq(0) -> (
         * False { Acc }
         * True { Acc }
     )
@@ -15,6 +15,6 @@ Stdout => Run {
     Acc("")
         -> Grown(Left(2))
         -> String
-        -> Print(Stdout)
+        -> print(Stdout)
     Ok()
 }

@@ -11,8 +11,8 @@ Path * Source => Nums {
 Stdout => Run {
     Source("b")
         -> Nums(Path("x"))
-        -> Length
-        -> Print(Stdout)
-    "after" -> Print(Stdout)
+        -> length
+        -> print(Stdout)
+    "after" -> print(Stdout)
     Ok()
 }

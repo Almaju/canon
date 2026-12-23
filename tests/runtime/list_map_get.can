@@ -1,23 +1,23 @@
 Stdout => Run {
-    List(1 * 2 * 3) -> List((Int) => Int { Int -> Product(2) }) -> At(1) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+    List(1 * 2 * 3) -> List((Int) => Int { Int -> product(2) }) -> at(1) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
-    List(1 * 2 * 3) -> List((Int) => Int { Int -> Product(2) }) -> At(3) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+    List(1 * 2 * 3) -> List((Int) => Int { Int -> product(2) }) -> at(3) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
-    List(1 * 2 * 3) -> At(7) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+    List(1 * 2 * 3) -> at(7) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
-    List(1 * 2 * 3) -> At(0) -> (
-        * None => Unit { "none" -> Print(Stdout) }
-        * Some<Int> => Unit { Int -> Print(Stdout) }
+    List(1 * 2 * 3) -> at(0) -> (
+        * None => Unit { "none" -> print(Stdout) }
+        * Some<Int> => Unit { Int -> print(Stdout) }
     )
     List(10 * 20)
-        -> List((Int) => Int { Int -> Sum(5) })
-        -> Length
-        -> Print(Stdout)
+        -> List((Int) => Int { Int -> sum(5) })
+        -> length
+        -> print(Stdout)
     Ok()
 }
