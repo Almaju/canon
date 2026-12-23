@@ -630,6 +630,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("nothing", int(""), "no law says what it returns"),
         ("no join", list("List(T) -> Twice = List(T)"), "missing concatenation law"),
         ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
+        ("no order", with(map, "Map -> Keys -> Ascending", ""), "none says they are in order"),
         ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
         // Several results.
         ("any order", with(sort, "List -> sort -> Ascending", ""), "both preserve distinct keys"),

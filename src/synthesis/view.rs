@@ -1072,11 +1072,12 @@ impl Op {
         };
         let mut out = Bounds::new();
         match pattern {
+            [Name(a), .., Name(b)] if !self.ordered && a == "Less" && b == "Greater" => {
+                return Err("its laws compare keys, but none says they are in order".into());
+            }
             [] if hollow(word) && !word.is_empty() => return Err("undetermined".into()),
             [] => return Ok(word.is_empty().then_some(out)),
-            [Name(a), Name(b)]
-                if self.ordered && (a.as_str(), b.as_str()) == ("Less", "Greater") =>
-            {
+            [Name(a), Name(b)] if (a.as_str(), b.as_str()) == ("Less", "Greater") => {
                 let (i, hit) = find()?;
                 if hit {
                     return Ok(None);
@@ -1091,7 +1092,7 @@ impl Op {
                 out.insert(a.clone(), part(word));
             }
             [Name(a), Point(e), Name(b)] if e.as_slice() == ["Equal"] && a != b => {
-                if self.ordered != ((a.as_str(), b.as_str()) == ("Less", "Greater")) {
+                if self.ordered && (a.as_str(), b.as_str()) != ("Less", "Greater") {
                     return Err("order laws need an ordered key".into());
                 }
                 let (i, hit) = find()?;
