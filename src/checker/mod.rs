@@ -472,8 +472,8 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                 let said = crate::formatter::emit_item(item);
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "nothing runs `{}`: it is no law of a constructor without a body, so \
-                         it goes in a `*_test.can` file, where `canon test` checks it",
+                        "nothing runs `{}`: it is an example, not a law, so it goes in \
+                         a `*_test.can` file, where `canon test` checks it",
                         said.trim()
                     ),
                     span: f.span,
