@@ -6,8 +6,8 @@
 //!   * after `->`: every reachable declaration whose input product
 //!     contains the piped value's type — constructors (family members
 //!     and piped newtype wraps included) and named functions — plus
-//!     the builtin pipe vocabulary applicable to that type (`Sum`,
-//!     `Print`, `Joined`, …), gated by the checker's builtin table.
+//!     the builtin pipe vocabulary applicable to that type (`sum`,
+//!     `print`, `joined`, …), gated by the checker's builtin table.
 //!   * after `.`: the left value's product components (fields are
 //!     accessed by type name), plus 1-based positional indexes when a
 //!     component type repeats.
@@ -18,7 +18,7 @@
 //! wrapper tier — so stdlib names the buffer doesn't reference yet are
 //! discoverable, which is the point of the feature. Local project
 //! files the buffer doesn't yet reference are *not* enumerated.
-//! camelCase FFI bindings are excluded: the types-only surface reaches
+//! camelCase FFI bindings are excluded: the pipe surface reaches
 //! them through their PascalCase result newtypes. The piped value's
 //! type is resolved from the chain text on the cursor's line (plus
 //! `->`/`.`-led continuation lines above it) using the checker's own

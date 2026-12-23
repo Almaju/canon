@@ -1481,15 +1481,11 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         let Some(text) = loaded.texts.get(&span.file) else {
             continue;
         };
-        let of_type = matches!(item, Item::TypeDef(_));
         if span.end <= span.start {
             continue;
         }
         let text = &text[span.start..span.end];
-        let capitalised = capitalised(text, of_type);
-        let part = capitalised.is_some() && of_type;
-        if seen.insert((span.file, span.start, part)) {
-            let text = capitalised.as_deref().unwrap_or(text);
+        if seen.insert((span.file, span.start)) {
             match spellings.get(&span.file) {
                 Some(spellings) => out.push_str(&respelled(text, spellings)),
                 None => out.push_str(text),
@@ -1498,21 +1494,6 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         }
     }
     out
-}
-
-/// A function's declaration as `canonc` reads it: its type, or the
-/// constructor of it.
-fn capitalised(text: &str, of_type: bool) -> Option<String> {
-    let tokens = crate::lexer::Scanner::new(text).scan_tokens().ok()?;
-    let mut parser = crate::parser::Parser::new(tokens);
-    let module = parser.parse().ok()?;
-    let function = |item: &Item| matches!(item, Item::TypeDef(t) if t.function);
-    if !module.items.iter().any(function) {
-        return None;
-    }
-    let mut items = module.items.iter();
-    let item = items.find(|item| matches!(item, Item::TypeDef(_)) == of_type)?;
-    Some(crate::formatter::emit_item(item).trim().to_string())
 }
 
 /// `text` with each name two modules declare written as one type name

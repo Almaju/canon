@@ -115,7 +115,7 @@
 
     var imports = {};
     // stdout and stderr are one writer each, told apart by the sink's
-    // error flag (`Print` vs `Eprint`).
+    // error flag (`print` vs `eprint`).
     var writer = function (isError) {
       return {
         "write-via-stream": function () { return 1; },

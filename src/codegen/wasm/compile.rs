@@ -2075,8 +2075,8 @@ impl<'m> WasmGen<'m> {
             return self.emit_func_table_call(&info, args, scope, f);
         }
 
-        // No user/stdlib function matched — normalize the types-only
-        // vocabulary (`Print`/`Sum`/`Joined`/…) to its canonical builtin
+        // No user/stdlib function matched — normalize the pipe
+        // vocabulary (`print`/`sum`/`joined`/…) to its canonical builtin
         // name so the `print`/`String`/builtin paths below recognize it.
         // A newtype named like a builtin (`Length = Int`) relabels a value
         // that already is one: `-> Length` on a map's `Length` is not the

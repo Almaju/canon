@@ -536,7 +536,7 @@ fn emit_function(
     let capable = !resource_fn;
 
     // The binding's return type and its minted result newtype. Every
-    // binding is a types-only anonymous constructor keyed by the type it
+    // binding is a anonymous constructor keyed by the type it
     // constructs, so each mints a distinct newtype rather than reusing a
     // WIT type name — that keeps a binding's constructed name from ever
     // colliding with a hand-written wrapper's type (the monotonic
