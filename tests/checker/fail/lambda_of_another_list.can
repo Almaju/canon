@@ -1,0 +1,7 @@
+Stdout => Run {
+    List(List(1) * List(2 * 3))
+        -> List((List<String>) => Int { List -> Length })
+        -> Json
+        -> Print(Stdout)
+    Ok()
+}

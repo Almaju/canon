@@ -4154,6 +4154,11 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             h == "<unknown>"
                                 || symbols.alias_chain(h).contains(i)
                                 || symbols.alias_chain(i).contains(h)
+                                // A name says which container it is, not
+                                // what that holds.
+                                || i.split_once('<').is_some_and(|(of, _)| {
+                                    symbols.alias_chain(h).iter().any(|n| n == of)
+                                })
                         });
                     if !fits && !receiver_reported {
                         errors.push(CanonError::CheckError {

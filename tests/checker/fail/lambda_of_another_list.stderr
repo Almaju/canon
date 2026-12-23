@@ -1,0 +1,1 @@
+error[tests/checker/fail/lambda_of_another_list.can:3:12]: `List` on `List<List<Int>>` hands the lambda each element as `List<Int>`, not `List<String>`

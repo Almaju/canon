@@ -38,6 +38,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// An address nobody listens on. A port written down could be taken: the
+/// system hands them to outgoing connections too.
+pub fn free_address() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a free port");
+    listener.local_addr().expect("its address").to_string()
+}
+
 /// Path to the `canon` binary built for this test run. Cargo populates
 /// `CARGO_BIN_EXE_<name>` when compiling integration tests so the harness
 /// always invokes the exact build artefact the test belongs to (no PATH
