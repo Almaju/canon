@@ -1795,10 +1795,12 @@ Int * {name}At * {case}Below * String => {case}Next {{ Int -> Quotient({base}) -
                 [one] => {
                     let of = byte(one).ok_or(wrong(row))?;
                     put(&mut value, &of, &format!("{name}Byte"));
-                    (
-                        slot,
-                        format!("{name}Byte => {name}First {{ {} }}", emit(&value)),
-                    )
+                    let mut body = emit(&value);
+                    // The digit as it is, a number of another type.
+                    if body == format!("{name}Byte") && self.root(output) == "Int" {
+                        body += " -> Sum(0)";
+                    }
+                    (slot, format!("{name}Byte => {name}First {{ {body} }}"))
                 }
                 [Shape::Hole(_, None), last] => {
                     let of = byte(last).ok_or(wrong(row))?;
