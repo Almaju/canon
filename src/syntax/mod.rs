@@ -1,4 +1,126 @@
+//! The source a person writes, and the core the rest of the compiler
+//! reads it as.
+
+mod cases;
+mod core;
+pub mod elaborate;
+mod given;
 pub mod parser;
 pub mod printer;
+mod spans;
 pub mod tree;
 pub mod types;
+
+pub use self::core::{name as core_name, written};
+
+use crate::ast;
+use crate::error::{Result, Span, SOURCE};
+use tree::{File, Item};
+
+/// A source as the core writes it, and where each piece comes from.
+#[derive(Clone)]
+pub struct Core {
+    pub text: String,
+    spans: Vec<(usize, usize, Span)>,
+}
+
+/// The core of the source `text`, the declarations of a name being those
+/// `find` gives.
+pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<Core> {
+    let tree = parser::parse(text, file | SOURCE)?;
+    let find = |name: &str| {
+        let mut own = declaring(&tree, name);
+        own.extend(find(name));
+        own
+    };
+    let env = types::Env::new(find);
+    let mut module = elaborate::elaborate(&tree, &env)?;
+    let text = crate::formatter::emit_module(&module);
+    let spans = spans::pairs(&text, &mut module);
+    Ok(Core { text, spans })
+}
+
+impl Core {
+    /// The source of the smallest piece around `span`, or of the one that
+    /// starts nearest before it.
+    pub fn at(&self, span: &Span) -> Span {
+        let around = { self.spans.iter() }.filter(|(a, b, _)| *a <= span.start && span.end <= *b);
+        let nearest = around.min_by_key(|(a, b, _)| b - a);
+        let nearest = nearest.or_else(|| {
+            let before = self.spans.iter().filter(|(a, ..)| *a <= span.start);
+            before.max_by_key(|(a, ..)| *a)
+        });
+        nearest.map_or(Span::default(), |(_, _, span)| *span)
+    }
+}
+
+/// `text`, a source or a package still written as the core is.
+pub fn read(text: &str, file: u32, is_core: bool) -> Result<File> {
+    if is_core {
+        let tokens = crate::lexer::Scanner::in_file(text, file).scan_tokens()?;
+        let module = crate::parser::Parser::new(tokens).parse()?;
+        return Ok(given(&module.items));
+    }
+    parser::parse(text, file | SOURCE)
+}
+
+/// Whether `text` is written as the core is.
+pub fn is_core(text: &str) -> bool {
+    let tokens = crate::lexer::Scanner::new(text).scan_tokens();
+    tokens.is_ok_and(|t| crate::parser::Parser::new(t).parse().is_ok())
+}
+
+/// The declarations of `name` in `file`, its passages being those that
+/// answer it.
+pub fn declaring(file: &File, name: &str) -> Vec<Item> {
+    let mine = file.items.iter().filter(|item| match item {
+        Item::Type(t) => t.name == name,
+        Item::Passage(p) => p.answers[0].head() == Some(name),
+        Item::Example(..) => false,
+    });
+    mine.cloned().collect()
+}
+
+/// The declarations of a file read as the core.
+pub fn given(items: &[ast::Item]) -> File {
+    File {
+        imports: vec![],
+        items: given::declared(items),
+    }
+}
+
+/// Every name a source declares, as the core calls it.
+pub fn names(file: &File) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for item in &file.items {
+        let name = match item {
+            Item::Type(t) => Some(&t.name[..]),
+            Item::Passage(p) => p.answers[0].head(),
+            Item::Example(..) => None,
+        };
+        out.extend(name.map(core::name));
+    }
+    out
+}
+
+/// How `file` declares the type or the passages that the core calls
+/// `name`: the bodies of its types, or `None` where it has neither.
+pub fn bodies(file: &File, name: &str) -> Option<Vec<String>> {
+    let found = declaring(file, written(name));
+    let env = types::Env::new(|_| vec![]);
+    let elaborator = elaborate::Elaborator::new(&env);
+    let types = found.iter().filter_map(|item| match item {
+        Item::Type(t) => elaborator.type_def(t).ok(),
+        _ => None,
+    });
+    let bodies = types.map(|t| ast::type_def_canonical(&t)).collect();
+    (!found.is_empty()).then_some(bodies)
+}
+
+/// Whether the file at `path` is in the folder that `module` spells, the
+/// versions left out: `wasi/clocks@0.3.0/types/main.can` in `wasi.clocks.types`.
+pub fn is_module(path: &str, module: &str) -> bool {
+    let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+    let names = folder.split('/').map(|s| s.split('@').next().unwrap_or(s));
+    names.collect::<Vec<_>>().join(".") == module
+}

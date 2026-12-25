@@ -1,36 +1,41 @@
-ge = Float^2 => Bool
+Float 1 & Float 2 -> Ge
+  Ge = (Float 2 < Float 1 | Float 1 = Float 2)
 
-ge = Int^2 => Bool
+Float 1 & Float 2 -> Gt
+  Gt = (Float 2 < Float 1)
 
-ge = String^2 => Bool
+Float 1 & Float 2 -> Le
+  Le = (Float 1 < Float 2 | Float 1 = Float 2)
 
-gt = Float^2 => Bool
+Float 1 & Float 2 -> Ne
+  Ne = ((Float 1 = Float 2) = False)
 
-gt = Int^2 => Bool
+Ge = Bool
+Gt = Bool
 
-gt = String^2 => Bool
+Int 1 & Int 2 -> Ge
+  Ge = ((Int 1 < Int 2) = False)
 
-le = Float^2 => Bool
+Int 1 & Int 2 -> Gt
+  Gt = (Int 2 < Int 1)
 
-le = Int^2 => Bool
+Int 1 & Int 2 -> Le
+  Le = ((Int 2 < Int 1) = False)
 
-le = String^2 => Bool
+Int 1 & Int 2 -> Ne
+  Ne = ((Int 1 = Int 2) = False)
 
-ne = Float^2 => Bool
+Le = Bool
+Ne = Bool
 
-ne = Int^2 => Bool
+Text 1 & Text 2 -> Ge
+  Ge = ((Text 1 < Text 2) = False)
 
-ne = String^2 => Bool
+Text 1 & Text 2 -> Gt
+  Gt = (Text 2 < Text 1)
 
-Float.1 -> ge(Float.2) = Float.2 -> lt(Float.1) -> or(Float.1 -> eq(Float.2))
-Float.1 -> gt(Float.2) = Float.2 -> lt(Float.1)
-Float.1 -> le(Float.2) = Float.1 -> lt(Float.2) -> or(Float.1 -> eq(Float.2))
-Float.1 -> ne(Float.2) = Float.1 -> eq(Float.2) -> not
-Int.1 -> ge(Int.2) = Int.1 -> lt(Int.2) -> not
-Int.1 -> gt(Int.2) = Int.2 -> lt(Int.1)
-Int.1 -> le(Int.2) = Int.2 -> lt(Int.1) -> not
-Int.1 -> ne(Int.2) = Int.1 -> eq(Int.2) -> not
-String.1 -> ge(String.2) = String.1 -> lt(String.2) -> not
-String.1 -> gt(String.2) = String.2 -> lt(String.1)
-String.1 -> le(String.2) = String.2 -> lt(String.1) -> not
-String.1 -> ne(String.2) = String.1 -> eq(String.2) -> not
+Text 1 & Text 2 -> Le
+  Le = ((Text 2 < Text 1) = False)
+
+Text 1 & Text 2 -> Ne
+  Ne = ((Text 1 = Text 2) = False)

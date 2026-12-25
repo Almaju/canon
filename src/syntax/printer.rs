@@ -198,7 +198,7 @@ fn law(l: &Law, indent: usize) -> String {
     let mark = if l.acts { "! " } else { "" };
     let mut line = format!("{mark}{}", node(&l.left, fact(l)));
     if let Some(right) = &l.right {
-        line.push_str(&format!(" = {}", node(right, Bound::Link)));
+        line.push_str(&format!(" = {}", node(right, answer(right))));
     }
     if let Some(when) = &l.when {
         line.push_str(&format!(" when {}", node(when, Bound::Link)));
@@ -212,14 +212,14 @@ fn law(l: &Law, indent: usize) -> String {
         out = format!("{mark}{}", at(&l.left, fact(l), indent));
     }
     if let Some(right) = &l.right {
-        let line = node(right, Bound::Link);
+        let line = node(right, answer(right));
         if indent + last_width(&out) + line.len() + 3 <= MAX_WIDTH && !line.contains('\n') {
             out.push_str(&format!(" = {line}"));
         } else if wide || matches!(right.kind, Kind::And(_) | Kind::Or(_) | Kind::Then(_)) {
             let pad = " ".repeat(indent + 2);
-            out.push_str(&format!("\n{pad}= {}", at(right, Bound::Link, indent + 4)));
+            out.push_str(&format!("\n{pad}= {}", at(right, answer(right), indent + 4)));
         } else {
-            out.push_str(&format!(" = {}", at(right, Bound::Link, indent)));
+            out.push_str(&format!(" = {}", at(right, answer(right), indent)));
         }
     }
     if let Some(when) = &l.when {
@@ -230,6 +230,16 @@ fn law(l: &Law, indent: usize) -> String {
         ));
     }
     out
+}
+
+/// How tightly the right side of a law is held: `Same = (A = B)`.
+fn answer(right: &Node) -> Bound {
+    let compares = |n: &Node| matches!(n.kind, Kind::Compare(..));
+    match &right.kind {
+        Kind::Compare(..) => Bound::Sum,
+        Kind::And(all) | Kind::Or(all) if all.iter().any(compares) => Bound::Sum,
+        _ => Bound::Link,
+    }
 }
 
 fn fact(l: &Law) -> Bound {
@@ -503,7 +513,7 @@ fn at(n: &Node, bound: Bound, indent: usize) -> String {
                 Some(right) => {
                     out.push_str(&format!(
                         "\n{inner}= {}",
-                        at(right, Bound::Link, indent + 4)
+                        at(right, answer(right), indent + 4)
                     ));
                 }
                 None => {

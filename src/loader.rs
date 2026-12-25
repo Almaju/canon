@@ -7,10 +7,12 @@ use crate::error::{CanonError, Result, Span};
 
 use crate::lexer::Scanner;
 use crate::parser::Parser;
+use crate::syntax::tree::{File, Item as SyntaxItem};
+use crate::syntax::Core;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Walk `items` and rewrite function-type aliases into real
 /// `Item::Function`s with `extern_wasm` populated, when the file is a
@@ -306,6 +308,8 @@ pub struct BundledFile {
     pub path: &'static str,
     /// The file's source, embedded at build time via `include_str!`.
     pub source: &'static str,
+    /// The file as it is written, which `source` is the core of.
+    pub written: &'static str,
     /// The equations from which this source was generated, if any.
     pub equations: Option<&'static str>,
     /// Build-time absolute path. Used by the LSP for go-to-definition when
@@ -443,8 +447,11 @@ pub struct LoadResult {
     /// they ship with the compiler and aren't the user's responsibility
     /// to format. The entry file is always the first element.
     pub local_sources: Vec<LoadedSource>,
-    /// The text of every file loaded, local or not, by file id.
+    /// The text of every file loaded, local or not, by file id: what
+    /// spans point into, the core of the file.
     pub texts: HashMap<u32, String>,
+    /// Where the pieces of each core come from, by file id.
+    pub cores: HashMap<u32, Core>,
     /// Per file id, the internal spelling of each name it uses that
     /// two modules declare (`Id` → `billing.Id`).
     pub spellings: HashMap<u32, HashMap<String, String>>,
@@ -480,6 +487,7 @@ struct LoadCtx {
     /// The text of every file loaded, by file id: the local ones, the
     /// bundled ones, and the JSON codecs `derive` writes.
     texts: HashMap<u32, String>,
+    cores: HashMap<u32, Core>,
     refusal: Option<CanonError>,
     /// Per text with the bodies its laws ask for: the file it stands for,
     /// and the spellings of the names that were found for it. No program
@@ -683,6 +691,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         unnamed_decls: Vec::new(),
         local_decls: None,
         texts: HashMap::new(),
+        cores: HashMap::new(),
         refusal: None,
         found: HashMap::new(),
         local_sources: vec![LoadedSource {
@@ -698,7 +707,6 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         local_name: local_package_name(path.parent().unwrap_or_else(|| Path::new(""))),
     };
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    ctx.texts.insert(file_id_of(path), source.to_string());
     let mut entry_items_start =
         load_entry_sources(&[(source.to_string(), file_id_of(path))], dir, &mut ctx)?;
     derive_from_shapes(&mut ctx, &mut entry_items_start)?;
@@ -722,6 +730,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         texts: ctx.texts,
+        cores: ctx.cores,
         spellings,
         expand_errors,
         laws,
@@ -806,6 +815,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         unnamed_decls: Vec::new(),
         local_decls: None,
         texts: HashMap::new(),
+        cores: HashMap::new(),
         refusal: None,
         found: HashMap::new(),
         local_sources: Vec::new(),
@@ -822,7 +832,6 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
             span: Span::default(),
         })?;
         ctx.seen.insert(path.clone());
-        ctx.texts.insert(file_id_of(&path), source.clone());
         ctx.local_sources.push(LoadedSource {
             path: path.clone(),
             source: source.clone(),
@@ -857,6 +866,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         entry_items_start,
         local_sources: ctx.local_sources,
         texts: ctx.texts,
+        cores: ctx.cores,
         spellings,
         expand_errors,
         laws,
@@ -903,15 +913,16 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
     let home = Home::local_root();
     let mut modules = Vec::new();
     for (source, file) in sources {
-        let (text, text_file) = ctx.with_bodies(source, *file);
+        let core = ctx.core_of(source, *file, dir, &home)?;
+        let (text, text_file) = ctx.with_bodies(&core, *file);
         let mut scanner = Scanner::in_file(&text, text_file);
         let tokens = scanner.scan_tokens()?;
         let mut parser = Parser::new(tokens);
         let mut module = parser.parse()?;
         if text_file != *file {
-            crate::laws::state(&mut module, source, *file)?;
+            crate::laws::state(&mut module, &core, *file)?;
         }
-        note_functions(&mut module, source, true);
+        note_functions(&mut module, &core, true);
         if text_file != *file {
             ctx.hide(&mut module, text_file);
         }
@@ -1846,7 +1857,7 @@ fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
 /// shadowing file declares the name too.
 fn local_found(path: PathBuf, name: &str) -> Option<Found> {
     match bundled_twin(&path) {
-        Some((pkg, file)) => declared_names_of_source(file.source)
+        Some((pkg, file)) => crate::syntax::names(&bundled_tree(file))
             .iter()
             .any(|n| n == name)
             .then_some(Found::Bundled(pkg, file)),
@@ -1856,12 +1867,49 @@ fn local_found(path: PathBuf, name: &str) -> Option<Found> {
 
 /// How a candidate declares `name`.
 fn profile_of(found: &Found, name: &str) -> Option<NameDeclProfile> {
+    let type_bodies = crate::syntax::bodies(&*tree_of(found)?, name)?;
+    Some(NameDeclProfile { type_bodies })
+}
+
+/// The tree of a file, read once.
+fn tree_of(found: &Found) -> Option<Arc<File>> {
     match found {
-        Found::Local(p) => fs::read_to_string(p)
-            .ok()
-            .and_then(|src| name_decl_profile(&src, name)),
-        Found::Bundled(_, file) => name_decl_profile(file.source, name),
+        Found::Local(path) => local_tree(path),
+        Found::Bundled(_, file) => Some(bundled_tree(file)),
     }
+}
+
+fn bundled_tree(file: &BundledFile) -> Arc<File> {
+    tree(file.written, bundled_file_id(file), false).unwrap_or_default()
+}
+
+fn local_tree(path: &Path) -> Option<Arc<File>> {
+    let text = fs::read_to_string(path).ok()?;
+    let text = match path.extension().is_some_and(|e| e == "md") {
+        true => markdown_asset_source(path, &text),
+        false => text,
+    };
+    let is_core = is_packaged(path) && crate::syntax::is_core(&text);
+    tree(&text, file_id_of(path), is_core).ok()
+}
+
+/// Whether the file at `path` is one of a package fetched or generated,
+/// which may still be written as the core is.
+fn is_packaged(path: &Path) -> bool {
+    path.iter().any(|s| s.to_string_lossy().contains('@'))
+}
+
+fn tree(text: &str, file: u32, is_core: bool) -> Result<Arc<File>> {
+    type Trees = HashMap<(u32, String), Arc<File>>;
+    static TREES: OnceLock<Mutex<Trees>> = OnceLock::new();
+    let trees = TREES.get_or_init(Mutex::default);
+    let key = (file, text.to_string());
+    if let Some(tree) = trees.lock().unwrap().get(&key) {
+        return Ok(tree.clone());
+    }
+    let tree = Arc::new(crate::syntax::read(text, file, is_core)?);
+    trees.lock().unwrap().insert(key, tree.clone());
+    Ok(tree)
 }
 
 fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
@@ -2012,24 +2060,6 @@ struct NameDeclProfile {
     type_bodies: Vec<String>,
 }
 
-fn name_decl_profile(source: &str, name: &str) -> Option<NameDeclProfile> {
-    let tokens = Scanner::new(source).scan_tokens().ok()?;
-    let module = Parser::new(tokens).parse().ok()?;
-    let mut declares = false;
-    let mut type_bodies = Vec::new();
-    for item in &module.items {
-        match item {
-            Item::TypeDef(td) if td.name.name == name => {
-                declares = true;
-                type_bodies.push(crate::ast::type_def_canonical(td));
-            }
-            Item::Function(f) if f.name.name == name => declares = true,
-            _ => {}
-        }
-    }
-    declares.then_some(NameDeclProfile { type_bodies })
-}
-
 impl LoadCtx {
     /// The file `stem` names in the folder `dir`: `<stem>.can`, or a
     /// Markdown document `<stem>.md` — referencing the PascalCase name
@@ -2178,10 +2208,10 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
                 }
                 stack.push(path);
             } else if path.extension().is_some_and(|x| x == "can") {
-                let Ok(src) = fs::read_to_string(&path) else {
+                let Some(tree) = local_tree(&path) else {
                     continue;
                 };
-                for name in declared_names_of_source(&src) {
+                for name in crate::syntax::names(&tree) {
                     map.entry(name).or_default().push(path.clone());
                 }
             } else if let Some(stem) = path
@@ -2198,26 +2228,6 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
         }
     }
     map
-}
-
-/// Top-level names a source declares. Runs the real parser — bindings
-/// files' function-type aliases are `TypeDef`s pre-rewrite, so the name
-/// set is the same either side of `apply_bindings`.
-fn declared_names_of_source(source: &str) -> Vec<String> {
-    let Ok(tokens) = Scanner::new(source).scan_tokens() else {
-        return Vec::new();
-    };
-    let Ok(module) = Parser::new(tokens).parse() else {
-        return Vec::new();
-    };
-    module
-        .items
-        .iter()
-        .map(|item| match item {
-            Item::TypeDef(td) => td.name.name.clone(),
-            Item::Function(f) => f.name.name.clone(),
-        })
-        .collect()
 }
 
 /// The import lines each of a set of binding files needs, file for
@@ -2291,7 +2301,7 @@ fn bundled_decl_index() -> &'static HashMap<String, Vec<(usize, usize)>> {
                 continue;
             }
             for (fi, file) in pkg.files.iter().enumerate() {
-                for name in declared_names_of_source(file.source) {
+                for name in crate::syntax::names(&bundled_tree(file)) {
                     let entry = map.entry(name).or_default();
                     if !entry.contains(&(pi, fi)) {
                         entry.push((pi, fi));
@@ -2391,6 +2401,7 @@ pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
         .and_then(|p| p.canonicalize().ok());
     let mut ctx = LoadCtx {
         texts: HashMap::new(),
+        cores: HashMap::new(),
         refusal: None,
         found: HashMap::new(),
         seen: HashSet::new(),
@@ -2460,6 +2471,8 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
     static PRELUDE: OnceLock<HashMap<String, crate::laws::Known>> = OnceLock::new();
     let near = path.with_file_name(format!("{}.can", kebab_case(name)));
     let near = std::fs::read_to_string(near).unwrap_or_default();
+    let near = crate::syntax::core(&near, 0, &|_| vec![]);
+    let near = near.map_or(String::new(), |core| core.text);
     let mut near = crate::laws::types_of(&near).into_iter();
     near.find(|(n, _)| n == name)
         .map(|(_, known)| known)
@@ -2554,7 +2567,7 @@ fn discover_bundled_references(
                 // error.
                 let mut profiles: Vec<Option<NameDeclProfile>> = candidates
                     .iter()
-                    .map(|(_, file)| name_decl_profile(file.source, &name))
+                    .map(|(pkg, file)| profile_of(&Found::Bundled(pkg, file), &name))
                     .collect();
                 // A module's own declaration shadows its siblings'.
                 let own_module = |i: usize| {
@@ -2624,7 +2637,7 @@ fn markdown_asset_source(path: &Path, content: &str) -> String {
             c => lit.push(c),
         }
     }
-    format!("{name} = Markdown\n\nUnit => {name} {{\n    \"{lit}\" -> Markdown\n}}\n")
+    format!("{name} = Markdown\n\nNothing -> {name}\n  {name} = \"{lit}\"\n")
 }
 
 /// Load a discovered file. `path` is the path discovery found it under
@@ -2658,7 +2671,6 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     } else {
         raw
     };
-    ctx.texts.insert(file_id_of(&canonical), source.clone());
     ctx.local_sources.push(LoadedSource {
         path: canonical.clone(),
         source: source.clone(),
@@ -2857,15 +2869,17 @@ fn load_source(
     ctx: &mut LoadCtx,
     file: u32,
 ) -> Result<()> {
-    let (text, text_file) = ctx.with_bodies(source, file);
+    let home = ctx.home_in(dir, origin.clone());
+    let core = ctx.core_of(source, file, dir, &home)?;
+    let (text, text_file) = ctx.with_bodies(&core, file);
     let mut scanner = Scanner::in_file(&text, text_file);
     let tokens = scanner.scan_tokens()?;
     let mut parser = Parser::new(tokens);
     let mut module = parser.parse()?;
     if text_file != file {
-        crate::laws::state(&mut module, source, file)?;
+        crate::laws::state(&mut module, &core, file)?;
     }
-    note_functions(&mut module, source, !matches!(origin, Origin::Bundled(_)));
+    note_functions(&mut module, &core, !matches!(origin, Origin::Bundled(_)));
     if text_file != file {
         ctx.hide(&mut module, text_file);
     }
@@ -2880,7 +2894,6 @@ fn load_source(
     ctx.note_written(file, &module.imports);
 
     let other_items = module.items;
-    let home = ctx.home_in(dir, origin);
     register_defined_names(&other_items, ctx, &home);
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
@@ -3123,6 +3136,40 @@ impl LoadCtx {
         }
         segs.extend(to.module.iter().cloned());
         segs.join(".")
+    }
+
+    /// The core of a file of the package `home`, in `dir`, kept as the
+    /// text its spans point into.
+    fn core_of(&mut self, source: &str, file: u32, dir: &Path, home: &Home) -> Result<String> {
+        let path = PathBuf::from(crate::error::file_path(file).unwrap_or_default());
+        if is_packaged(&path) && crate::syntax::is_core(source) {
+            self.texts.insert(file, source.to_string());
+            return Ok(source.to_string());
+        }
+        let read = tree(source, file, false)?;
+        let ctx = std::cell::RefCell::new(&mut *self);
+        let find = |name: &str| ctx.borrow_mut().declaring(name, &read, dir, home);
+        let core = crate::syntax::core(source, file, &find)?;
+        let text = core.text.clone();
+        self.texts.insert(file, text.clone());
+        self.cores.insert(file, core);
+        Ok(text)
+    }
+
+    /// What other files declare under `name`, as `file` in `dir` sees it.
+    /// A passage may stand beside any of the types it starts from.
+    fn declaring(&mut self, name: &str, file: &File, dir: &Path, home: &Home) -> Vec<SyntaxItem> {
+        let core = crate::syntax::core_name(name);
+        let import = file.imports.iter().find(|i| i.names.iter().any(|(n, _)| n == name));
+        let mut found = match import {
+            Some(import) => self.module_declarers(&core, &import.path, home).unwrap_or_default(),
+            None => implicit_candidates(&core, dir),
+        };
+        found.extend(self.declarers(&core).unwrap_or_default());
+        let mut seen: HashSet<String> = HashSet::new();
+        found.retain(|f| seen.insert(f.label()));
+        let trees = found.iter().filter_map(tree_of);
+        trees.flat_map(|tree| crate::syntax::declaring(&tree, name)).collect()
     }
 
     /// A file with the bodies its laws ask for, a text of its own that

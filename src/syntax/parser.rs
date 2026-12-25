@@ -273,7 +273,17 @@ impl<'a> Parser<'a> {
             file.imports.push(import);
             return self.ends();
         }
+        let start = (self.at, self.line, self.start);
         let left = self.link(Self::sum)?;
+        if self.sees_comparison() {
+            // `1 < 2`, an example that is a fact.
+            (self.at, self.line, self.start) = start;
+            self.margin = 1;
+            let fact = self.condition()?;
+            let is_true = Node::name("True", fact.span);
+            file.items.push(Item::Example(fact, is_true));
+            return self.ends();
+        }
         if self.sees("->") {
             let mut passage = self.header(left, from)?;
             self.margin = 0;
@@ -400,12 +410,18 @@ impl<'a> Parser<'a> {
 
     /// The left side of a law: all of it, for a law without `=`.
     fn fact(&mut self) -> Result<Node> {
-        let from = self.here();
+        let from = (self.at, self.line, self.start);
         let left = self.link(Self::sum)?;
-        if self.sees("=") {
+        if !self.sees_comparison() {
             return Ok(left);
         }
-        self.compared(left, from, Self::sum)
+        (self.at, self.line, self.start) = from;
+        self.condition()
+    }
+
+    /// Whether a sign that compares follows, other than `=`.
+    fn sees_comparison(&mut self) -> bool {
+        matches!(self.peek(), Token::Sign("<" | "<=" | ">" | ">=" | "!="))
     }
 
     /// The right side of a law.

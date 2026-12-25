@@ -13,6 +13,8 @@ pub enum Ty {
     Nothing,
     /// The answer asked for, then the others.
     Or(Vec<Ty>),
+    /// The cases of a type that is one of several.
+    Choice(Vec<Ty>),
     And(Vec<Ty>),
     /// A passage taken as a value.
     To(Box<Ty>, Box<Ty>),
@@ -32,9 +34,30 @@ pub struct Env<'a> {
     known: RefCell<HashMap<String, Rc<Known>>>,
     /// The choices whose cases are being looked at: one may hold itself.
     choices: RefCell<Vec<Ty>>,
+    minted: RefCell<HashMap<String, Vec<Ty>>>,
 }
 
-pub type Scope = HashMap<String, Ty>;
+/// The names an expression may speak of, and what is known of an
+/// expression where a case has been told: `Int(Text)` is an `Int`.
+#[derive(Debug, Clone, Default)]
+pub struct Scope {
+    pub names: HashMap<String, Ty>,
+    pub told: Vec<(Node, Ty)>,
+}
+
+/// What a name alone speaks of.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Said {
+    /// A value of the scope.
+    Bound(Ty),
+    /// A case or a constant, which holds nothing.
+    Constant,
+    /// The part of the one value that has it.
+    Part(String, Ty),
+    /// What a passage answers from the one value it takes, or from none.
+    Answer(Vec<String>, Ty),
+    Free,
+}
 
 /// How a passage takes the values given to it.
 #[derive(Debug, Clone)]
@@ -59,6 +82,10 @@ pub enum Fit {
     Climbs,
     /// It has to be called one: a text where a `Name` is expected.
     Called,
+}
+
+pub fn is_primitive(name: &str) -> bool {
+    PRIMITIVES.contains(&name)
 }
 
 pub fn named(name: &str) -> Ty {
@@ -104,6 +131,7 @@ impl Ty {
             }
             Ty::Named(name, args) => Ty::Named(name.clone(), all(args)),
             Ty::Or(of) => Ty::Or(all(of)),
+            Ty::Choice(of) => Ty::Choice(all(of)),
             Ty::And(of) => Ty::And(all(of)),
             Ty::To(a, b) => Ty::To(Box::new(a.filled(vars)), Box::new(b.filled(vars))),
             Ty::Nothing | Ty::Unknown => self.clone(),
@@ -129,6 +157,7 @@ impl<'a> Env<'a> {
             find: Box::new(find),
             known: RefCell::default(),
             choices: RefCell::default(),
+            minted: RefCell::default(),
         }
     }
 
@@ -171,10 +200,17 @@ impl<'a> Env<'a> {
             ("Option", [of]) => return Some(Ty::Or(vec![of.clone(), Ty::Nothing])),
             _ => {}
         }
+        if let Some(cases) = self.minted.borrow().get(name) {
+            return Some(Ty::Choice(cases.clone()));
+        }
         let known = self.known(name);
         let declared = known.ty.as_ref()?;
         let vars = declared.params.iter().cloned().zip(args.iter().cloned());
-        let body = ty(&declared.body).filled(&vars.collect());
+        let body = match (ty(&declared.body), &declared.body.kind) {
+            (Ty::Or(cases), Kind::Or(_)) => Ty::Choice(cases),
+            (body, _) => body,
+        };
+        let body = body.filled(&vars.collect());
         (body != *of).then_some(body)
     }
 
@@ -188,6 +224,20 @@ impl<'a> Env<'a> {
             chain.push(body);
         }
         chain
+    }
+
+    /// The answers of a value that may be refused or missing.
+    pub fn may(&self, of: &Ty) -> Option<Vec<Ty>> {
+        match self.root(of) {
+            Ty::Or(answers) => Some(answers),
+            _ => None,
+        }
+    }
+
+    /// Say that `name` is one of `cases`, where no file does.
+    pub fn declare(&self, name: &str, cases: &[Ty]) {
+        let mut minted = self.minted.borrow_mut();
+        minted.insert(name.to_string(), cases.to_vec());
     }
 
     pub fn root(&self, of: &Ty) -> Ty {
@@ -268,7 +318,11 @@ impl<'a> Env<'a> {
                         Some(1)
                     }
                 }
-                (Ty::Or(a), Ty::Or(b)) | (Ty::And(a), Ty::And(b)) if a.len() == b.len() => {
+                (Ty::Or(a), Ty::Or(b))
+                | (Ty::Choice(a), Ty::Choice(b))
+                | (Ty::And(a), Ty::And(b))
+                    if a.len() == b.len() =>
+                {
                     let fits = a.iter().zip(b).map(|(a, b)| self.widens(a, b, vars));
                     fits.sum::<Option<u32>>()
                 }
@@ -286,7 +340,7 @@ impl<'a> Env<'a> {
         }
         // A case goes where its choice is expected.
         let options = match self.root(wanted) {
-            Ty::Or(options) if !options.contains(wanted) => options,
+            Ty::Or(options) | Ty::Choice(options) if !options.contains(wanted) => options,
             _ => return None,
         };
         if self.choices.borrow().contains(wanted) {
@@ -402,10 +456,23 @@ impl<'a> Env<'a> {
 
     /// The type of an expression, its names bound by `scope`.
     pub fn infer(&self, node: &Node, scope: &Scope) -> Ty {
+        if let Some((_, ty)) = scope.told.iter().rev().find(|(of, _)| of == node) {
+            return ty.clone();
+        }
         match &node.kind {
             Kind::Name(name) if name == "Nothing" => Ty::Nothing,
-            Kind::Name(name) => scope.get(name).cloned().unwrap_or_else(|| named(name)),
-            Kind::Nth(of, _) => self.infer(of, scope),
+            Kind::Name(name) => match self.said(name, scope) {
+                Said::Bound(ty) | Said::Part(_, ty) | Said::Answer(_, ty) => ty,
+                Said::Constant | Said::Free => named(name),
+            },
+            Kind::Nth(of, _) => match (&of.kind, of.head()) {
+                (Kind::Name(_), Some(name)) => {
+                    let nth = super::printer::line(node);
+                    let known = scope.names.get(&nth).cloned();
+                    known.unwrap_or_else(|| named(name))
+                }
+                _ => self.infer(of, scope),
+            },
             Kind::Int(_) => named("Int"),
             Kind::Float(_) => named("Float"),
             Kind::Measure(..) => Ty::Unknown,
@@ -446,8 +513,43 @@ impl<'a> Env<'a> {
         }
     }
 
+    /// What `name` speaks of where it stands alone.
+    pub fn said(&self, name: &str, scope: &Scope) -> Said {
+        if let Some(ty) = scope.names.get(name) {
+            return Said::Bound(ty.clone());
+        }
+        let mut owners = scope.names.iter().filter_map(|(owner, ty)| {
+            let part = self.part(ty, name)?;
+            Some((owner, part))
+        });
+        if let (Some((owner, part)), None) = (owners.next(), owners.next()) {
+            return Said::Part(owner.clone(), part);
+        }
+        let known = self.known(name);
+        if known.passages.is_empty() {
+            let holds = known.ty.as_ref().is_some_and(|t| ty(&t.body) != Ty::Nothing);
+            return if holds { Said::Free } else { Said::Constant };
+        }
+        let mut answers = known.passages.iter().filter_map(|p| {
+            let takes = |wanted: &Node| {
+                let wanted = ty(wanted);
+                let mut of = scope.names.iter().filter(|(owner, ty)| {
+                    owner.as_str() == wanted.head().unwrap_or_default()
+                        && self.widens(ty, &wanted, &mut HashMap::new()).is_some()
+                });
+                Some(of.next()?.0.clone())
+            };
+            let from = inputs(p).iter().map(takes).collect::<Option<Vec<_>>>()?;
+            Some((from, answer(&p.answers)))
+        });
+        match (answers.next(), answers.next()) {
+            (Some((from, ty)), None) => Said::Answer(from, ty),
+            _ => Said::Free,
+        }
+    }
+
     pub fn of(&self, name: &str, args: &[Ty], scope: &Scope) -> Ty {
-        if let Some(value) = scope.get(name) {
+        if let Some(value) = scope.names.get(name) {
             if let Ty::To(_, to) = self.root(value) {
                 return *to;
             }

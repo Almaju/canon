@@ -3,10 +3,17 @@
 
 use crate::error::Span;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Node {
     pub kind: Kind,
     pub span: Span,
+}
+
+/// Two nodes are the same wherever they are written.
+impl PartialEq for Node {
+    fn eq(&self, other: &Node) -> bool {
+        self.kind == other.kind
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

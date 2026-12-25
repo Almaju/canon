@@ -650,7 +650,7 @@ pub fn import_lines<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> 
         .collect()
 }
 
-fn emit_module(module: &Module) -> String {
+pub(crate) fn emit_module(module: &Module) -> String {
     let mut sections: Vec<String> = Vec::new();
 
     // Imports first.
