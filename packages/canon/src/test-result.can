@@ -1,6 +1,6 @@
-TestResult = Result<Unit, String>
+Bool -> TestResult
 
-Bool => TestResult
+TestResult = Result(Nothing & Text)
 
-False() -> TestResult = Err("")
-True() -> TestResult = Ok()
+TestResult(False) = ""
+TestResult(True) = Nothing

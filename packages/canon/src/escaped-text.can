@@ -1,7 +1,5 @@
-EscapedText = String
+EscapedText = Text
 
-String => EscapedText
-
-Byte -> String -> EscapedText = Byte -> EscapedByte
-String.1 -> joined(String.2) -> EscapedText
-    = String.1 -> EscapedText -> joined(String.2 -> EscapedText)
+Text -> EscapedText
+  EscapedText("{Text 1}{Text 2}") = "{EscapedText(Text 1)}{EscapedText(Text 2)}"
+  EscapedText(Text(Byte)) = EscapedByte(Byte)

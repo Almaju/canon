@@ -28,6 +28,8 @@ pub struct State {
     pub world: Vec<String>,
     /// Whether a name nobody gives stands for any value of its type.
     pub open: bool,
+    /// Whether even a name that a passage answers does.
+    pub any: bool,
 }
 
 #[derive(Clone)]
@@ -75,6 +77,14 @@ impl State {
         }
     }
 
+    /// Where a law speaks of any value.
+    pub fn any() -> Self {
+        State {
+            any: true,
+            ..State::open()
+        }
+    }
+
     pub fn of(p: &Passage) -> Self {
         let mut st = State::default();
         st.enter(p);
@@ -86,10 +96,9 @@ impl State {
         for input in inputs(p).iter().chain(&p.world) {
             let Some(head) = input.head() else { continue };
             self.bind(head, ty(input));
-            if let Kind::Nth(..) = &input.kind {
-                let one = part(var(&core::name(head), input.span), "1", input.span);
-                let name = printer::line(input);
-                self.names.insert(name, (ty(input), one));
+            if let Kind::Nth(_, n) = &input.kind {
+                let one = part(var(&core::name(head), input.span), &n.to_string(), input.span);
+                self.names.insert(format!("{head} {n}"), (ty(input), one));
             }
         }
         let world = p.world.iter().filter_map(Node::head);
@@ -108,6 +117,7 @@ impl State {
             told: { self.told.iter() }
                 .map(|(n, _, ty)| (n.clone(), ty.clone()))
                 .collect(),
+            any: self.any,
         }
     }
 
@@ -132,6 +142,29 @@ impl State {
         let mut st = self.clone();
         st.path.push(told);
         st
+    }
+
+    /// The numbers that `node` may still be.
+    fn known(&self, node: &Node) -> Vec<(i64, i64)> {
+        let known = self.numbers.iter().find(|(of, _)| of == node);
+        known.map_or(vec![(i64::MIN, i64::MAX)], |(_, known)| known.clone())
+    }
+
+    /// With `node` known to be one of `known`.
+    fn within(&self, node: &Node, known: Vec<(i64, i64)>, told: String) -> Self {
+        let mut st = self.with(told);
+        st.numbers.retain(|(of, _)| of != node);
+        st.numbers.push((node.clone(), known));
+        st
+    }
+
+    /// With what `node` gives read by the name of its type.
+    fn given_by(mut self, node: &Node, of: &str) -> Self {
+        if !matches!(node.kind, Kind::Name(_)) {
+            let value = var(&core::name(of), node.span);
+            self.told.push((node.clone(), value, named(of)));
+        }
+        self
     }
 
     fn way(&self) -> String {
@@ -209,6 +242,7 @@ enum Question {
     Case(Node, Ty),
     Fact(Node),
     Number(Node, u8, i64),
+    Numbers(Node, Vec<i64>),
     Pair(Node, Node, u8),
     Text(Node),
 }
@@ -457,15 +491,21 @@ impl Elaborator<'_> {
                 (make(&core::name(name), vec![], span), named(name))
             }
             Some(right) => {
-                if let (Kind::And(parts), Some(name)) = (&right.kind, goal[rank].head()) {
-                    (self.call(name, parts, span, st)?.0, goal[rank].clone())
-                } else {
-                    self.value(right, st)?
+                match self.made(right, &goal[rank], st)? {
+                    Some(value) => (value, goal[rank].clone()),
+                    None => self.value(right, st)?,
                 }
             }
         };
         // The same answers, just as they come.
         if rank == 0 && goal.len() > 1 {
+            // The solver reads what a law answers as it is written.
+            let as_is = self.in_law.get() && self.env.may(&from).is_none();
+            if as_is && from != Ty::Nothing {
+                let side = goal.iter().position(|w| *w == from).unwrap_or(0);
+                out.push(self.wrapped(value, goal, side, span));
+                return Ok(out);
+            }
             let whole = Ty::Or(goal.to_vec());
             out.push(self.coerce(value, &from, &whole, span));
             return Ok(out);
@@ -651,10 +691,8 @@ impl Elaborator<'_> {
             });
         }
         if let (Kind::Int(n), Some("Int")) = (&b.kind, root.head()) {
-            let known = st.numbers.iter().find(|(of, _)| of == a);
-            let all = [(i64::MIN, i64::MAX)];
-            let known = known.map_or(&all[..], |(_, known)| &known[..]);
-            let within = cut(known, mask(sign), *n);
+            let known = st.known(a);
+            let within = cut(&known, mask(sign), *n);
             return Ok(match within.is_empty() {
                 true => Told::No,
                 _ if within == known => Told::Yes,
@@ -696,25 +734,54 @@ impl Elaborator<'_> {
     fn case(&self, a: &Node, of: &Ty, case: &Node, st: &State) -> Option<Told> {
         let wanted = ty(case);
         let below = self.cases_below(of);
-        let is_case = below.iter().any(|c| same_case(c, &wanted));
-        if !is_case {
-            let name = case.head()?;
-            let bound = st.names.contains_key(name);
+        if self.meant(&below, &wanted).is_none() {
+            // Its case is known: the others are out.
+            if st.told.iter().any(|(node, ..)| node == a) {
+                let mut scope = st.scope();
+                scope.told.retain(|(node, _)| node != a);
+                let whole = self.cases_below(&self.env.infer(a, &scope));
+                if let Some(meant) = self.meant(&whole, &wanted) {
+                    let known = self.env.chain(of);
+                    return Some(told(known.iter().any(|t| same_case(t, &meant))));
+                }
+            }
+            let bound = st.any || st.names.contains_key(case.head()?);
             let is_type = !bound && self.env.chain(of).iter().any(|t| same_case(t, &wanted));
-            let told_case = st.told.iter().any(|(node, ..)| node == a);
-            let is_one = self.env.known(name).ty.is_some()
-                || matches!(wanted, Ty::Nothing)
-                || self.env.known(name).passages.is_empty();
-            return match is_type {
-                true => Some(Told::Yes),
-                false if told_case && is_one && !bound => Some(Told::No),
-                false => None,
-            };
+            return is_type.then_some(Told::Yes);
         }
         Some(Told::Ask(Box::new(Question::Case(
             a.clone(),
             of.clone(),
         ))))
+    }
+
+    /// The case that `wanted` is, or is a name of the program's own for:
+    /// `ByteAt(Text & 1) = FirstByte`.
+    fn meant(&self, cases: &[Ty], wanted: &Ty) -> Option<Ty> {
+        let chain = self.env.chain(wanted);
+        let mut named = chain.iter().filter_map(|t| cases.iter().find(|c| same_case(c, t)));
+        named.next().cloned()
+    }
+
+    /// The names of their own that `laws` have for the case `is` of `node`.
+    fn renamed(&self, node: &Node, is: &Ty, laws: &[Cased]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for when in laws.iter().filter_map(|l| l.law.when.as_ref()) {
+            when.each(&mut |n| {
+                let Kind::Compare(sides, _) = &n.kind else { return };
+                let (true, Kind::Name(name)) = (sides[0] == *node, &sides[1].kind) else {
+                    return;
+                };
+                let chain = self.env.chain(&named(name));
+                let mut chain = chain.iter().skip(1);
+                if chain.any(|t| same_case(t, is)) && !same_case(&named(name), is) {
+                    out.push(name.clone());
+                }
+            });
+        }
+        out.sort();
+        out.dedup();
+        out
     }
 
     /// The cases a value of the type may still turn out to be.
@@ -742,6 +809,7 @@ impl Elaborator<'_> {
         st: &State,
         goal: &[Ty],
     ) -> Result<Vec<Expr>> {
+        let question = self.numbers(question, &laws, st);
         let return_ty = self.answers(goal, Span::default());
         let mut st = st.clone();
         // What the arms bind takes the name of what is still spoken of.
@@ -760,7 +828,11 @@ impl Elaborator<'_> {
                     let law = &law.law;
                     let when = law.when.as_ref().is_some_and(|w| self.reads(w, &said, &st));
                     let right = law.right.as_ref().is_some_and(|r| self.reads(r, &said, &st));
+                    // What is known of `X(…)` is read by that name too.
+                    let read = |of: &Node| laws_say(law, of);
+                    let mut known = st.told.iter().filter(|(_, value, _)| is_name(value));
                     when || right || self.reads(&law.left, &said, &st)
+                        || known.any(|(of, ..)| of.head() != Some(&said) && read(of))
                 };
                 if needed || !laws.iter().any(speaks) {
                     continue;
@@ -781,8 +853,31 @@ impl Elaborator<'_> {
         let span = question.about().span;
         let scrutinee = self.asked(&question, &st)?;
         let mut arms = Vec::new();
-        for (pattern, inner) in self.ways(&question, &laws, &st)? {
-            let body = self.decide(laws.clone(), &inner, goal)?;
+        for (pattern, mut inner) in self.ways(&question, &laws, &st)? {
+            let known = match pattern {
+                Pattern::Case(_) => inner.told.last().cloned(),
+                _ => None,
+            };
+            let mut renamed = Vec::new();
+            if let Some((node, value, is)) = known {
+                for name in self.renamed(&node, &is, &laws) {
+                    if !st.names.contains_key(&name) {
+                        inner.bind(&name, named(&name));
+                        renamed.push((plain(&core::name(&name), vec![], span), value.clone()));
+                    }
+                }
+                // The name of the case is free for another.
+                if let (false, Some(name)) = (renamed.is_empty(), is.head()) {
+                    if !st.names.contains_key(name) {
+                        inner.names.remove(name);
+                    }
+                }
+            }
+            let mut body = self.decide(laws.clone(), &inner, goal)?;
+            for (name, value) in renamed {
+                let one = pipe(value, name.simple_name().unwrap_or_default(), vec![], span);
+                body = vec![dispatch(one, vec![arm(name, &return_ty, body, span)], span)];
+            }
             arms.push(pattern.arm(self, &return_ty, body, span));
         }
         let mut out = dispatch(scrutinee, merged(arms), span);
@@ -841,29 +936,41 @@ impl Elaborator<'_> {
         }
     }
 
+    /// `a op b`. What may be missing is compared as it is with another
+    /// that may be, and climbs beside a value.
+    fn compare(&self, a: &Node, op: &str, b: &Node, st: &State) -> Result<Expr> {
+        let of = [a, b].map(|n| self.env.infer(n, &st.scope()));
+        // A passage may compare them as they are.
+        let whole = self.env.taken("Same", &of);
+        let whole = whole.is_some_and(|t| t.fills.iter().all(|(_, fit)| *fit == Fit::Whole));
+        let (a_is, b_is) = match whole || of.iter().all(|of| self.env.may(of).is_some()) {
+            true => (self.value(a, st)?.0, self.value(b, st)?.0),
+            false => (self.main(a, st)?.0, self.main(b, st)?.0),
+        };
+        Ok(pipe(a_is, op, vec![b_is], a.span))
+    }
+
     /// The core expression a question looks at.
     fn asked(&self, question: &Question, st: &State) -> Result<Expr> {
-        let compare = |a: &Node, op: &str, b: Expr| -> Result<Expr> {
-            Ok(pipe(self.main(a, st)?.0, op, vec![b], a.span))
-        };
         match question {
             Question::Case(of, _) => Ok(self.value(of, st)?.0),
-            Question::Text(of) => Ok(self.main(of, st)?.0),
+            Question::Numbers(of, _) | Question::Text(of) => Ok(self.main(of, st)?.0),
             Question::Fact(of) => match &of.kind {
                 Kind::Compare(sides, signs) => {
                     let (op, _) = operation(mask(signs[0]));
-                    compare(&sides[0], op, self.main(&sides[1], st)?.0)
+                    self.compare(&sides[0], op, &sides[1], st)
                 }
                 _ => Ok(self.main(of, st)?.0),
             },
             Question::Number(of, mask, n) => {
                 let span = of.span;
                 let (op, _) = operation(*mask);
-                compare(of, op, Expr::IntLit { value: *n, span })
+                let n = Expr::IntLit { value: *n, span };
+                Ok(pipe(self.main(of, st)?.0, op, vec![n], span))
             }
             Question::Pair(a, b, mask) => {
                 let (op, _) = operation(*mask);
-                compare(a, op, self.main(b, st)?.0)
+                self.compare(a, op, b, st)
             }
         }
     }
@@ -890,16 +997,25 @@ impl Elaborator<'_> {
                 two(yes, no, false)
             }
             Question::Number(node, mask, n) => {
-                let all = vec![(i64::MIN, i64::MAX)];
-                let known = st.numbers.iter().find(|(of, _)| of == node);
-                let known = known.map_or(all, |(_, known)| known.clone());
+                let known = st.known(node);
+                let said = printer::line(node);
                 let reply = |mask: u8| {
-                    let mut st = st.with(format!("{} {} {n}", printer::line(node), sign(mask)));
-                    st.numbers.retain(|(of, _)| of != node);
-                    st.numbers.push((node.clone(), cut(&known, mask, *n)));
-                    st
+                    st.within(node, cut(&known, mask, *n), format!("{said} {} {n}", sign(mask)))
                 };
                 two(reply(*mask), reply(7 & !mask), operation(*mask).1)
+            }
+            Question::Numbers(node, numbers) => {
+                let mut left = st.known(node);
+                let said = printer::line(node);
+                let mut out = Vec::new();
+                for n in numbers {
+                    let st = st.within(node, vec![(*n, *n)], format!("{said} = {n}"));
+                    out.push((Pattern::Literal(ast::ArmLiteral::Int(*n)), st));
+                    left = cut(&left, LESS | GREATER, *n);
+                }
+                let st = st.within(node, left, format!("{said} is another number"));
+                out.push((Pattern::Other("Int"), st.given_by(node, "Int")));
+                Ok(out)
             }
             Question::Pair(a, b, mask) => {
                 let reply = |mask: u8| {
@@ -911,24 +1027,44 @@ impl Elaborator<'_> {
                 two(reply(*mask), reply(7 & !mask), operation(*mask).1)
             }
             Question::Text(node) => {
-                let mut texts = Vec::new();
-                for law in laws {
-                    if let Some(when) = &law.law.when {
-                        texts_of(when, node, &mut texts);
-                    }
-                }
+                let texts = asked(laws, node, |of| match &of.kind {
+                    Kind::Text(pieces) if is_raw(pieces) => Some(raw(pieces)),
+                    _ => None,
+                });
                 let said = printer::line(node);
                 let mut out = Vec::new();
                 for text in &texts {
                     let mut st = st.with(format!("{said} = \"{text}\""));
                     st.texts.push((node.clone(), Is::One(text.clone())));
-                    out.push((Pattern::Text(text.clone()), st));
+                    let is = ast::ArmLiteral::Str(text.clone());
+                    out.push((Pattern::Literal(is), st));
                 }
                 let mut st = st.with(format!("{said} is another text"));
                 st.texts.push((node.clone(), Is::NoneOf(texts)));
-                out.push((Pattern::Other, st));
+                out.push((Pattern::Other("String"), st.given_by(node, "Text")));
                 Ok(out)
             }
+        }
+    }
+
+    /// Which of several numbers something is, where the laws ask that.
+    fn numbers(&self, question: Question, laws: &[Cased], st: &State) -> Question {
+        let Question::Number(node, mask, n) = question else {
+            return question;
+        };
+        let known = st.known(&node);
+        let mut numbers = asked(laws, &node, |of| match of.kind {
+            Kind::Int(n) if !cut(&known, EQUAL, n).is_empty() => Some(n),
+            _ => None,
+        });
+        numbers.sort();
+        let left = numbers.iter().fold(known, |left, n| cut(&left, LESS | GREATER, *n));
+        let equality = mask == EQUAL || mask == LESS | GREATER;
+        // What it takes to know the number is done once, for the arms too.
+        let several = numbers.len() > 1 || !matches!(node.kind, Kind::Name(_));
+        match equality && several && !left.is_empty() {
+            true => Question::Numbers(node, numbers),
+            false => Question::Number(node, mask, n),
         }
     }
 
@@ -957,8 +1093,9 @@ impl Elaborator<'_> {
                 TypeExpr::Named { name, .. } => name.clone(),
                 _ => "Unit".to_string(),
             };
-            let is_constant = matches!(ty, Ty::Named(n, _) if self.env.root(&named(n)) == Ty::Nothing
-                    || self.env.root(&named(n)) == *ty && !is_primitive(n));
+            let is_constant = matches!(ty, Ty::Named(n, _) if !is_any(n)
+                && (self.env.root(&named(n)) == Ty::Nothing
+                    || self.env.root(&named(n)) == *ty && !is_primitive(n)));
             let value = match (is_constant, ty.head()) {
                 (true, Some(head)) => make(&core::name(head), vec![], span),
                 _ => var(&name, span),
@@ -996,7 +1133,17 @@ impl Elaborator<'_> {
                 };
                 let mut facts = Vec::new();
                 for one in all {
-                    facts.push(self.fact(one, st)?);
+                    facts.push(match (&node.kind, &one.kind) {
+                        // What the solver reads as "unless the first".
+                        (Kind::Or(_), Kind::Compare(sides, signs))
+                            if facts.is_empty() && self.in_law.get() && signs.len() == 1 =>
+                        {
+                            let contrary = vec![signs[0].contrary()];
+                            let one = Node::new(Kind::Compare(sides.clone(), contrary), one.span);
+                            pipe(self.fact(&one, st)?, "Not", vec![], span)
+                        }
+                        _ => self.fact(one, st)?,
+                    });
                 }
                 let first = facts.remove(0);
                 Ok(facts
@@ -1012,6 +1159,21 @@ impl Elaborator<'_> {
             }
             Kind::Compare(sides, signs) => {
                 let of = self.env.infer(&sides[0], &st.scope());
+                let is_equal = signs[0] == Sign::Equal;
+                let is_true = match sides[1].head() {
+                    _ if signs[0] != Sign::Equal && signs[0] != Sign::NotEqual => None,
+                    _ if !self.is_fact(&sides[0], st) => None,
+                    Some("True") => Some(is_equal),
+                    Some("False") => Some(!is_equal),
+                    _ => None,
+                };
+                if let Some(is_true) = is_true {
+                    let fact = self.fact(&sides[0], st)?;
+                    return Ok(match is_true {
+                        true => fact,
+                        false => pipe(fact, "Not", vec![], span),
+                    });
+                }
                 let is_case = match &sides[1].kind {
                     Kind::Or(_) | Kind::Without(..) => true,
                     Kind::Name(_) | Kind::Of(..) => self.case(&sides[0], &of, &sides[1], st).is_some(),
@@ -1045,10 +1207,7 @@ impl Elaborator<'_> {
                     sign => operation(mask(sign)),
                 };
                 debug_assert!(!contrary);
-                let a = self.main(&sides[0], st)?;
-                let (b, from) = self.main(&sides[1], st)?;
-                let _ = from;
-                Ok(pipe(a.0, op, vec![b], span))
+                self.compare(&sides[0], op, &sides[1], st)
             }
             _ => Ok(self.main(node, st)?.0),
         }
@@ -1059,9 +1218,9 @@ impl Elaborator<'_> {
 enum Pattern {
     Bool(bool),
     Case(TypeExpr),
-    Text(String),
-    /// The texts no arm names.
-    Other,
+    Literal(ast::ArmLiteral),
+    /// The texts, or the numbers, that no arm names.
+    Other(&'static str),
 }
 
 impl Pattern {
@@ -1075,7 +1234,7 @@ impl Pattern {
                     _ => Some(name.clone()),
                 }
             }
-            Pattern::Other => Some("String".to_string()),
+            Pattern::Other(of) => Some(of.to_string()),
             _ => None,
         }
     }
@@ -1093,11 +1252,17 @@ impl Pattern {
                 arm(plain(name, vec![], span), return_ty, body, span)
             }
             Pattern::Case(ty) => arm(ty, return_ty, body, span),
-            Pattern::Other => arm(plain("String", vec![], span), return_ty, body, span),
-            Pattern::Text(text) => ast::MatchArm {
-                literals: vec![ast::ArmLiteral::Str(text)],
-                ..arm(plain("String", vec![], span), return_ty, body, span)
-            },
+            Pattern::Other(of) => arm(plain(of, vec![], span), return_ty, body, span),
+            Pattern::Literal(is) => {
+                let of = match is {
+                    ast::ArmLiteral::Int(_) => "Int",
+                    ast::ArmLiteral::Str(_) => "String",
+                };
+                ast::MatchArm {
+                    literals: vec![is],
+                    ..arm(plain(of, vec![], span), return_ty, body, span)
+                }
+            }
         }
     }
 }
@@ -1108,6 +1273,7 @@ impl Question {
             Question::Case(node, _)
             | Question::Fact(node)
             | Question::Number(node, ..)
+            | Question::Numbers(node, _)
             | Question::Pair(node, ..)
             | Question::Text(node) => node,
         }
@@ -1184,32 +1350,40 @@ fn raw(pieces: &[Piece]) -> String {
     text.collect()
 }
 
-/// The texts `cond` compares `node` with.
-fn texts_of(cond: &Node, node: &Node, out: &mut Vec<String>) {
-    let mut gather = |of: &Node| {
-        if let Kind::Text(pieces) = &of.kind {
-            if is_raw(pieces) && !out.contains(&raw(pieces)) {
-                out.push(raw(pieces));
-            }
-        }
-    };
-    match &cond.kind {
-        Kind::And(all) | Kind::Or(all) => all.iter().for_each(|c| texts_of(c, node, out)),
-        Kind::Compare(sides, _) if sides.contains(node) => {
-            for side in sides {
-                match &side.kind {
-                    Kind::Or(of) => of.iter().for_each(&mut gather),
-                    Kind::Without(_, except) => match &except.kind {
-                        Kind::Or(of) => of.iter().for_each(&mut gather),
-                        _ => gather(except),
-                    },
-                    _ => gather(side),
+/// The literals that `laws` ask `node` to be.
+fn asked<T: PartialEq>(laws: &[Cased], node: &Node, read: impl Fn(&Node) -> Option<T>) -> Vec<T> {
+    fn look(cond: &Node, node: &Node, say: &mut dyn FnMut(&Node)) {
+        match &cond.kind {
+            Kind::And(all) | Kind::Or(all) => all.iter().for_each(|c| look(c, node, say)),
+            Kind::Compare(sides, signs) => {
+                for (pair, sign) in sides.windows(2).zip(signs) {
+                    let equality = matches!(sign, Sign::Equal | Sign::NotEqual);
+                    if !equality || !pair.contains(node) {
+                        pair.iter().for_each(|c| look(c, node, say));
+                        continue;
+                    }
+                    for side in pair {
+                        let side = match &side.kind {
+                            Kind::Without(_, except) => except,
+                            _ => side,
+                        };
+                        match &side.kind {
+                            Kind::Or(of) => of.iter().for_each(&mut *say),
+                            _ => say(side),
+                        }
+                    }
                 }
             }
+            _ => {}
         }
-        Kind::Compare(sides, _) => sides.iter().for_each(|c| texts_of(c, node, out)),
-        _ => {}
     }
+    let mut out = Vec::new();
+    for when in laws.iter().filter_map(|l| l.law.when.as_ref()) {
+        look(when, node, &mut |side| {
+            out.extend(read(side).filter(|is| !out.contains(is)));
+        });
+    }
+    out
 }
 
 fn same_case(a: &Ty, b: &Ty) -> bool {
@@ -1221,6 +1395,16 @@ fn ty_case(ty: &Ty) -> &Ty {
         Ty::Or(answers) => &answers[0],
         ty => ty,
     }
+}
+
+/// Whether `law` speaks of the very `node`.
+fn laws_say(law: &Law, node: &Node) -> bool {
+    let mut found = false;
+    let all = [Some(&law.left), law.right.as_ref(), law.when.as_ref()];
+    for one in all.into_iter().flatten() {
+        one.each(&mut |n| found |= n == node);
+    }
+    found
 }
 
 /// Whether two laws say one thing.
@@ -1238,34 +1422,9 @@ fn said(law: &Law) -> String {
 
 /// Every name `node` says, a type's or a value's.
 pub fn each_name(node: &Node, say: &mut dyn FnMut(&str)) {
-    match &node.kind {
-        Kind::Name(name) => say(name),
-        Kind::Of(name, args) => {
+    node.each(&mut |n| {
+        if let Kind::Name(name) | Kind::Of(name, _) = &n.kind {
             say(name);
-            args.iter().for_each(|a| each_name(a, say));
         }
-        Kind::Nth(of, _) | Kind::Empty(of) | Kind::Old(of) | Kind::New(of) => each_name(of, say),
-        Kind::Called(_, of) => each_name(of, say),
-        Kind::And(of) | Kind::Or(of) | Kind::Then(of) | Kind::Compare(of, _) => {
-            of.iter().for_each(|n| each_name(n, say))
-        }
-        Kind::With(a, b) | Kind::Without(a, b) | Kind::Math(_, a, b) | Kind::Arrow(a, b) => {
-            each_name(a, say);
-            each_name(b, say);
-        }
-        Kind::Text(pieces) | Kind::Json(pieces) | Kind::Html(pieces) => {
-            for piece in pieces {
-                if let Piece::Hole(node) = piece {
-                    each_name(node, say);
-                }
-            }
-        }
-        Kind::Passage(p) => {
-            for law in &p.laws {
-                let all = [Some(&law.left), law.right.as_ref(), law.when.as_ref()];
-                all.into_iter().flatten().for_each(|n| each_name(n, say));
-            }
-        }
-        Kind::Int(_) | Kind::Float(_) | Kind::Measure(..) => {}
-    }
+    });
 }

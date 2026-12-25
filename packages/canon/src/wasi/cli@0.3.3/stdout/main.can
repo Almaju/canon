@@ -1,7 +1,5 @@
-Printed = Unit
+Output = Nothing
+Printed = Nothing
 
-Stdout = Unit
-
-Stdout * Stream<String> => Result<Printed, String> {
-    "write-via-stream"
-}
+Stream(Text) -> Printed | Text ! Output
+  "write-via-stream"

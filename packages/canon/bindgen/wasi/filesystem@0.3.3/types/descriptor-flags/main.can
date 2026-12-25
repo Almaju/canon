@@ -1,18 +1,10 @@
 DataIntegritySync = Bool
 
-DescriptorFlags = DataIntegritySync
-  * FileIntegritySync
-  * MutateDirectory
-  * Read
-  * RequestedWriteSync
-  * Write
+DescriptorFlags = 
+  DataIntegritySync & FileIntegritySync & MutateDirectory & Read & RequestedWriteSync & Write
 
 FileIntegritySync = Bool
-
 MutateDirectory = Bool
-
 Read = Bool
-
 RequestedWriteSync = Bool
-
 Write = Bool

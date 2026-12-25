@@ -43,6 +43,8 @@ pub struct Env<'a> {
 pub struct Scope {
     pub names: HashMap<String, Ty>,
     pub told: Vec<(Node, Ty)>,
+    /// Whether every name stands for any value of its type.
+    pub any: bool,
 }
 
 /// What a name alone speaks of.
@@ -97,6 +99,23 @@ pub fn list(of: Ty) -> Ty {
 }
 
 /// The type a node of a declaration writes.
+impl Type {
+    /// What it is declared as: `A | B` is one of its cases, `A | Nothing`
+    /// what may be missing.
+    pub fn is(&self) -> Ty {
+        match (ty(&self.body), &self.body.kind) {
+            (Ty::Or(mut cases), Kind::Or(_)) => {
+                if cases.len() > 2 || !cases.contains(&Ty::Nothing) {
+                    return Ty::Choice(cases);
+                }
+                cases.sort_by_key(|case| *case == Ty::Nothing);
+                Ty::Or(cases)
+            }
+            (body, _) => body,
+        }
+    }
+}
+
 pub fn ty(node: &Node) -> Ty {
     let all = |nodes: &[Node]| nodes.iter().map(ty).collect::<Vec<_>>();
     match &node.kind {
@@ -206,10 +225,7 @@ impl<'a> Env<'a> {
         let known = self.known(name);
         let declared = known.ty.as_ref()?;
         let vars = declared.params.iter().cloned().zip(args.iter().cloned());
-        let body = match (ty(&declared.body), &declared.body.kind) {
-            (Ty::Or(cases), Kind::Or(_)) => Ty::Choice(cases),
-            (body, _) => body,
-        };
+        let body = declared.is();
         let body = body.filled(&vars.collect());
         (body != *of).then_some(body)
     }
@@ -377,6 +393,10 @@ impl<'a> Env<'a> {
             };
             best = Some((far, taken));
         }
+        // A thing given all its parts is made of them.
+        let made = self.filling(&self.parts(&named(name)), args);
+        let made = made.filter(|_| !args.is_empty()).map(|(far, ..)| far);
+        let best = best.filter(|(far, _)| made.is_none_or(|made| *far <= made));
         best.map(|(_, taken)| taken)
     }
 
@@ -486,7 +506,7 @@ impl<'a> Env<'a> {
             }
             Kind::Called(name, _) => named(name),
             Kind::And(items) => Ty::And(items.iter().map(|i| self.infer(i, scope)).collect()),
-            Kind::Or(items) => self.infer(&items[0], scope),
+            Kind::Or(_) => named("Bool"),
             Kind::Then(items) => {
                 let first = self.infer(&items[0], scope);
                 let lists = items.iter().map(|i| self.infer(i, scope));
@@ -518,6 +538,15 @@ impl<'a> Env<'a> {
         if let Some(ty) = scope.names.get(name) {
             return Said::Bound(ty.clone());
         }
+        if scope.any {
+            let nothing = self.root(&named(name)) == Ty::Nothing;
+            let known = self.known(name);
+            let is_free = is_any(name) || known.ty.is_some() && !nothing || is_primitive(name);
+            return match is_free {
+                true => Said::Free,
+                false => Said::Constant,
+            };
+        }
         let mut owners = scope.names.iter().filter_map(|(owner, ty)| {
             let part = self.part(ty, name)?;
             Some((owner, part))
@@ -528,9 +557,14 @@ impl<'a> Env<'a> {
         let known = self.known(name);
         if known.passages.is_empty() {
             let holds = known.ty.as_ref().is_some_and(|t| ty(&t.body) != Ty::Nothing);
-            return if holds { Said::Free } else { Said::Constant };
+            return match holds || is_any(name) {
+                true => Said::Free,
+                false => Said::Constant,
+            };
         }
-        let mut answers = known.passages.iter().filter_map(|p| {
+        // `X()` is said when nothing is given.
+        let given = known.passages.iter().filter(|p| !inputs(p).is_empty());
+        let mut answers = given.filter_map(|p| {
             let takes = |wanted: &Node| {
                 let wanted = ty(wanted);
                 let mut of = scope.names.iter().filter(|(owner, ty)| {
@@ -548,11 +582,22 @@ impl<'a> Env<'a> {
         }
     }
 
+    /// What the passage that `name` holds answers.
+    pub fn called(&self, name: &str, scope: &Scope) -> Option<Ty> {
+        let value = match scope.names.get(name) {
+            Some(value) => self.root(value),
+            None if scope.any && !is_primitive(name) => self.root(&named(name)),
+            None => return None,
+        };
+        match value {
+            Ty::To(_, to) => Some(*to),
+            _ => None,
+        }
+    }
+
     pub fn of(&self, name: &str, args: &[Ty], scope: &Scope) -> Ty {
-        if let Some(value) = scope.names.get(name) {
-            if let Ty::To(_, to) = self.root(value) {
-                return *to;
-            }
+        if let Some(to) = self.called(name, scope) {
+            return to;
         }
         if let [of] = args {
             if let Some(part) = self.part(of.asked(), name) {
@@ -567,6 +612,9 @@ impl<'a> Env<'a> {
         }
         if let Some(ty) = self.builtin(name, args) {
             return ty;
+        }
+        if let ("Option", [of]) = (name, args) {
+            return Ty::Or(vec![of.asked().clone(), Ty::Nothing]);
         }
         if let [of] = args {
             if let Some(item) = self.item(of) {

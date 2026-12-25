@@ -8,13 +8,17 @@ use super::tree::*;
 use super::types::*;
 use crate::ast::{self, Expr, FunctionDef, TypeDef, TypeExpr};
 use crate::error::{CanonError, Result, Span};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashSet};
 
 pub struct Elaborator<'a> {
     pub env: &'a Env<'a>,
     /// The types no source names: what a header refuses, a value set aside.
     pub minted: RefCell<BTreeMap<String, TypeDef>>,
+    /// The names that are operations: `Inserted(K & V) = Map(K & V)`.
+    operations: HashSet<String>,
+    /// Whether what is read now is a law for the solver.
+    pub in_law: Cell<bool>,
 }
 
 pub fn wrong<T>(message: String, span: Span) -> Result<T> {
@@ -23,9 +27,9 @@ pub fn wrong<T>(message: String, span: Span) -> Result<T> {
 
 /// The declarations of `file`, as the core has them.
 pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
-    let this = Elaborator::new(env);
+    let mut this = Elaborator::new(env);
     let mut items = Vec::new();
-    let operations = this.operations(file);
+    this.operations = this.operations_of(file);
     let solved = file.items.iter().any(|item| match item {
         Item::Passage(p) => this.has_properties(p),
         _ => false,
@@ -34,15 +38,21 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
         match item {
             Item::Type(t) => {
                 this.cases(t);
-                if !operations.contains(&t.name) {
+                if !this.operations.contains(&t.name) {
                     items.push(ast::Item::TypeDef(this.type_def(t)?));
                 }
+                if let (Some(cond), true) = (&t.cond, solved) {
+                    this.holds(cond, &mut items)?;
+                }
             }
-            Item::Passage(p) => this.passage(p, solved, &operations, &mut items)?,
+            Item::Passage(p) => this.passage(p, solved, &mut items)?,
             Item::Example(left, right) => {
                 let st = State::open();
                 let (l, from) = this.value(left, &st)?;
-                let r = this.given(right, &from, &st)?;
+                let r = match env.may(&from) {
+                    Some(_) => this.given(right, &from, &st)?,
+                    None => this.main(right, &st)?.0,
+                };
                 let law = ast::equation(l, r, left.span, left.span);
                 items.push(ast::Item::Function(law));
             }
@@ -77,12 +87,14 @@ impl<'a> Elaborator<'a> {
         Elaborator {
             env,
             minted: RefCell::default(),
+            operations: HashSet::new(),
+            in_law: Cell::new(false),
         }
     }
 
     /// The names for an operation: `Inserted(K & V) = Map(K & V)`, given by
     /// a passage that takes a map, and those of any type at all.
-    fn operations(&self, file: &File) -> HashSet<String> {
+    fn operations_of(&self, file: &File) -> HashSet<String> {
         let mut out = HashSet::new();
         for item in &file.items {
             let Item::Passage(p) = item else { continue };
@@ -90,7 +102,7 @@ impl<'a> Elaborator<'a> {
                 continue;
             };
             let known = self.env.known(name);
-            if known.passages.iter().any(is_trait) {
+            if known.passages.iter().any(is_trait) || core::SIGNS.contains(&name) {
                 out.insert(name.to_string());
                 continue;
             }
@@ -98,8 +110,13 @@ impl<'a> Elaborator<'a> {
                 continue;
             };
             let gives_back = inputs(p).iter().any(|i| ty(i) == body);
-            let alone = known.passages.len() == 1;
-            if gives_back && alone && self.has_properties(p) {
+            let alone = known.passages.len() == 1 && p.answers.len() == 1;
+            let taken = file.items.iter().any(|item| match item {
+                Item::Passage(p) => inputs(p).iter().any(|i| i.head() == Some(name)),
+                _ => false,
+            });
+            let is_vocabulary = ast::is_builtin_pipe_vocabulary(&core::name(name));
+            if is_vocabulary || gives_back && alone && !taken && self.has_properties(p) {
                 out.insert(name.to_string());
             }
         }
@@ -108,14 +125,10 @@ impl<'a> Elaborator<'a> {
     }
 
     pub fn type_def(&self, t: &Type) -> Result<TypeDef> {
-        let body = match (ty(&t.body), &t.body.kind) {
-            (Ty::Or(cases), Kind::Or(_)) => Ty::Choice(cases),
-            (body, _) => body,
-        };
         Ok(TypeDef {
             name: ident(&core::name(&t.name), t.span),
             generic_params: t.params.iter().map(|p| letter(p, None, t.span)).collect(),
-            body: self.core_ty(&body, t.span),
+            body: self.core_ty(&t.is(), t.span),
             function: false,
             span: t.span,
         })
@@ -195,34 +208,45 @@ impl<'a> Elaborator<'a> {
         &self,
         p: &Passage,
         solved: bool,
-        operations: &HashSet<String>,
         out: &mut Vec<ast::Item>,
     ) -> Result<()> {
         p.answers[1..].iter().for_each(|a| self.mint_case(a));
         let name = p.answers[0].head().unwrap_or("Run").to_string();
         let ordered = name == "Order" && matches!(p.inputs[0].kind, Kind::Nth(..));
-        let way = match ordered || operations.contains(&name) {
+        let way = match ordered || self.operations.contains(&name) {
             true => Way::Operation,
             false => Way::Constructor,
         };
         let mut def = self.header(p, way, &name)?;
-        // A text alone is the name the host gives the function.
-        if let [Law {
-            left:
-                Node {
-                    kind: Kind::Text(text),
-                    ..
-                },
-            right: None,
-            ..
-        }] = &p.laws[..]
-        {
-            let value = match &text[..] {
-                [Piece::Raw(text)] => text.clone(),
-                _ => String::new(),
-            };
+        if let Some(value) = binding(p) {
+            if let Some((_, method)) = method(value) {
+                let own = if method == "new" { &name } else { method };
+                let fields: Vec<_> = { inputs(p).iter() }
+                    .map(|input| self.core_ty(&ty(input), p.span))
+                    .collect();
+                let body = TypeExpr::Function {
+                    generic_params: vec![],
+                    params: match fields.len() {
+                        0 | 1 => fields,
+                        _ => vec![TypeExpr::Product {
+                            fields,
+                            span: p.span,
+                        }],
+                    },
+                    return_ty: Box::new(def.return_ty),
+                    span: p.span,
+                };
+                out.push(ast::Item::TypeDef(TypeDef {
+                    name: ident(own, p.span),
+                    generic_params: vec![],
+                    body,
+                    function: method != "new",
+                    span: p.span,
+                }));
+                return Ok(());
+            }
             def.body.exprs = vec![Expr::StringLit {
-                value,
+                value: value.to_string(),
                 span: p.span,
             }];
             out.push(ast::Item::Function(def));
@@ -232,12 +256,15 @@ impl<'a> Elaborator<'a> {
             && (self.has_properties(p) || solved && p.laws.iter().all(|l| !l.acts));
         if as_laws {
             out.push(ast::Item::Function(def));
-            return self.equations(p, &name, ordered, out);
+            self.in_law.set(true);
+            let done = self.equations(p, &name, out);
+            self.in_law.set(false);
+            return done;
         }
         if !p.laws.is_empty() || p.answers[0].kind == Kind::Int(0) {
             let st = State::of(p);
             let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
-            def.body.exprs = self.decide(laws.collect::<Result<_>>()?, &st, &goal(p))?;
+            def.body.exprs = self.decide(laws.collect::<Result<_>>()?, &st, &self.goal(p))?;
         }
         out.push(ast::Item::Function(def));
         Ok(())
@@ -255,13 +282,17 @@ impl<'a> Elaborator<'a> {
             TypeExpr::Product { fields, .. } => fields,
             _ => vec![],
         };
-        fields.extend(p.world.iter().map(|w| self.core_ty(&ty(w), span)));
+        let world = p.world.iter().map(|w| self.core_ty(&ty(w), span));
+        match binding(p).is_some() {
+            true => fields.splice(..0, world).for_each(drop),
+            false => fields.extend(world),
+        }
         let mut answers: Vec<Ty> = match answer(&p.answers) {
             Ty::Or(answers) => answers,
             one => vec![one],
         };
         let operation = way == Way::Operation;
-        if operation {
+        if operation && name != "Order" {
             answers[0] = self.env.body(&answers[0]).unwrap_or(answers[0].clone());
         }
         let return_ty = match (entry, answers.len()) {
@@ -296,22 +327,33 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// The answers of a passage; for an operation, what its name is for.
+    fn goal(&self, p: &Passage) -> Vec<Ty> {
+        let mut goal = goal(p);
+        let is_operation = p.answers[0].head().is_some_and(|n| self.operations.contains(n));
+        if is_operation {
+            goal[0] = self.env.body(&goal[0]).unwrap_or(goal[0].clone());
+        }
+        goal
+    }
+
     /// The laws of a passage whose body the solver finds.
     fn equations(
         &self,
         p: &Passage,
         name: &str,
-        ordered: bool,
         out: &mut Vec<ast::Item>,
     ) -> Result<()> {
-        let mut st = State::of(p);
-        st.open = true;
-        let _ = ordered;
-        let subject = Node::new(Kind::Of(name.to_string(), inputs(p).to_vec()), p.span);
-        let subject = match inputs(p) {
-            [] => Node::new(Kind::Of(name.to_string(), vec![]), p.span),
-            _ => subject,
-        };
+        let given = State::of(p);
+        let any = State::any();
+        let named = inputs(p).iter().filter_map(|input| {
+            let name = Node::name(input.head()?, input.span);
+            Some(match input.kind {
+                Kind::Nth(_, n) => Node::new(Kind::Nth(Box::new(name), n), input.span),
+                _ => name,
+            })
+        });
+        let subject = Node::new(Kind::Of(name.to_string(), named.collect()), p.span);
         // Laws that say one thing in several cases are one equation.
         let mut told: Vec<(Node, Vec<&Law>)> = Vec::new();
         for law in &p.laws {
@@ -327,17 +369,27 @@ impl<'a> Elaborator<'a> {
         for (left, laws) in told {
             let span = laws[0].span;
             let property = self.is_property(p, laws[0]);
-            let (l, from) = match property {
-                true => self.value(&left, &st)?,
-                false => (self.value(&left, &st)?.0, answer(&p.answers)),
+            if let ([law], true) = (&laws[..], property) {
+                if law.right.is_none() && law.when.is_none() {
+                    let (l, r) = self.stated(&law.left, &any)?;
+                    out.push(ast::Item::Function(ast::equation(l, r, span, span)));
+                    continue;
+                }
+            }
+            let st = if property { any.clone() } else { given.clone() };
+            let (l, from) = match (property, &left.kind) {
+                (true, Kind::Of(of, args)) if of == name => self.answered(of, args, span, &st)?,
+                (true, _) => self.value(&left, &st)?,
+                (false, _) => (self.value(&left, &st)?.0, answer(&p.answers)),
             };
             let goal = match property {
                 true => match from {
                     Ty::Or(answers) => answers,
                     one => vec![one],
                 },
-                false => goal(p),
+                false => self.goal(p),
             };
+            let goal: Vec<Ty> = goal.iter().map(loose).collect();
             let laws = laws.into_iter().map(|law| match property {
                 true => Cased::said(law),
                 false => Cased::new(self, p, law),
@@ -349,12 +401,65 @@ impl<'a> Elaborator<'a> {
         Ok(())
     }
 
+    /// A fact and what it is: `A != B` as `A = B` is false.
+    fn stated(&self, fact: &Node, st: &State) -> Result<(Expr, Expr)> {
+        let mut fact = fact.clone();
+        let mut is = "True";
+        if let Kind::Compare(_, signs) = &mut fact.kind {
+            if signs[..] == [Sign::NotEqual] {
+                *signs = vec![Sign::Equal];
+                is = "False";
+            }
+        }
+        let is = make(is, vec![], fact.span);
+        Ok((self.fact(&fact, st)?, is))
+    }
+
+    /// What a type's values all satisfy, as laws.
+    fn holds(&self, cond: &Node, out: &mut Vec<ast::Item>) -> Result<()> {
+        let conds = match &cond.kind {
+            Kind::And(conds) => &conds[..],
+            _ => std::slice::from_ref(cond),
+        };
+        // `0 <= X <= 9` is two facts of X.
+        let facts = conds.iter().flat_map(|cond| match &cond.kind {
+            Kind::Compare(sides, signs) => {
+                let pairs = sides.windows(2).zip(signs);
+                let pairs = pairs.map(|(pair, sign)| {
+                    let (a, b) = (pair[0].clone(), pair[1].clone());
+                    let of = match matches!(b.kind, Kind::Name(_)) {
+                        true => Kind::Compare(vec![b, a], vec![sign.turned()]),
+                        false => Kind::Compare(vec![a, b], vec![*sign]),
+                    };
+                    Node::new(of, cond.span)
+                });
+                pairs.collect()
+            }
+            _ => vec![cond.clone()],
+        });
+        for cond in facts {
+            let (fact, is) = self.stated(&cond, &State::any())?;
+            let law = ast::equation(fact, is, cond.span, cond.span);
+            out.push(ast::Item::Function(law));
+        }
+        Ok(())
+    }
+
+    /// The parts of a `want`, given without its name.
+    pub fn made(&self, node: &Node, want: &Ty, st: &State) -> Result<Option<Expr>> {
+        let (Kind::And(parts), Some(name)) = (&node.kind, want.head()) else {
+            return Ok(None);
+        };
+        if self.env.known(name).ty.is_none() || parts.iter().all(|p| self.is_fact(p, st)) {
+            return Ok(None);
+        }
+        Ok(Some(self.call(name, parts, node.span, st)?.0))
+    }
+
     /// `node` as a value of the type `want`.
     pub fn given(&self, node: &Node, want: &Ty, st: &State) -> Result<Expr> {
-        if let (Kind::And(parts), Some(name)) = (&node.kind, want.head()) {
-            if self.env.known(name).ty.is_some() {
-                return Ok(self.call(name, parts, node.span, st)?.0);
-            }
+        if let Some(value) = self.made(node, want, st)? {
+            return Ok(value);
         }
         let (value, from) = self.value(node, st)?;
         Ok(self.coerce(value, &from, want, node.span))
@@ -371,7 +476,15 @@ impl<'a> Elaborator<'a> {
             (None, None) => {
                 let fit = self.env.fit(from, want, &mut Default::default());
                 match (fit, want.head()) {
-                    (Some((_, Fit::Called)), Some(name)) => self.relabel(value, name, span),
+                    // A text in a law is the value itself, and a passage by
+                    // the name would answer instead of naming it.
+                    (Some((_, Fit::Called)), Some(name))
+                        if !matches!(value, Expr::Lambda { .. })
+                            && !self.is_written(&value)
+                            && self.env.taken(name, std::slice::from_ref(from)).is_none() =>
+                    {
+                        self.relabel(value, name, span)
+                    }
                     _ => value,
                 }
             }
@@ -385,7 +498,10 @@ impl<'a> Elaborator<'a> {
                 self.coerce(climbed, &given[0], want, span)
             }
             (None, Some(wanted)) => {
-                let side = wanted.iter().position(|w| self.is_a(from, w)).unwrap_or(0);
+                let side = { wanted.iter() }
+                    .position(|w| w == from)
+                    .or_else(|| wanted.iter().position(|w| self.is_a(from, w)))
+                    .unwrap_or(0);
                 let value = match side {
                     0 => self.coerce(value, from, &wanted[0], span),
                     _ => value,
@@ -393,6 +509,11 @@ impl<'a> Elaborator<'a> {
                 self.wrapped(value, &wanted, side, span)
             }
         }
+    }
+
+    /// Whether `value` is a text that a law writes.
+    fn is_written(&self, value: &Expr) -> bool {
+        self.in_law.get() && matches!(value, Expr::StringLit { .. } | Expr::FormatLit { .. })
     }
 
     /// Whether a `from` is a `to` as it stands.
@@ -482,6 +603,19 @@ impl<'a> Elaborator<'a> {
                     value: text.clone(),
                     span,
                 },
+                // Any two texts, one after the other.
+                pieces if self.in_law.get() && pieces.len() > 1 && pieces.iter().all(|p| self.is_any_text(p, st)) => {
+                    let mut whole: Option<Expr> = None;
+                    for piece in pieces {
+                        let Piece::Hole(node) = piece else { continue };
+                        let value = self.main(node, st)?.0;
+                        whole = Some(match whole {
+                            Some(whole) => pipe(whole, "joined", vec![value], span),
+                            None => value,
+                        });
+                    }
+                    whole.expect("a text has a piece")
+                }
                 pieces => Expr::FormatLit {
                     parts: self.pieces(pieces, st, |p| match p {
                         Ok(text) => ast::FormatLitPart::Static(text),
@@ -506,10 +640,14 @@ impl<'a> Elaborator<'a> {
             },
             Kind::Called(name, value) => {
                 let (value, from) = self.main(value, st)?;
-                match from.head() == Some(name) {
+                let as_is = matches!(value, Expr::Lambda { .. }) || self.is_written(&value);
+                match as_is || from.head() == Some(name) {
                     true => value,
                     false => self.relabel(value, name, span),
                 }
+            }
+            Kind::And(items) if items.iter().all(|i| self.is_fact(i, st)) => {
+                return Ok((self.fact(node, st)?, named("Bool")))
             }
             Kind::And(items) => Expr::ProductValue {
                 fields: items
@@ -554,6 +692,22 @@ impl<'a> Elaborator<'a> {
             }
         };
         Ok((value, is))
+    }
+
+    /// Whether `piece` stands for a text that nothing more is known of.
+    fn is_any_text(&self, piece: &Piece, st: &State) -> bool {
+        match piece {
+            Piece::Raw(_) => false,
+            Piece::Hole(node) => match node.kind {
+                Kind::Of(..) => true,
+                _ => self.env.infer(node, &st.scope()) == named("Text"),
+            },
+        }
+    }
+
+    pub fn is_fact(&self, node: &Node, st: &State) -> bool {
+        let is = self.env.infer(node, &st.scope());
+        matches!(is.head(), Some("False" | "True")) || self.env.root(&is).head() == Some("Bool")
     }
 
     /// A value whose refusals climb.
@@ -664,7 +818,7 @@ impl<'a> Elaborator<'a> {
         let values = |st: &State| -> Result<Vec<Expr>> {
             args.iter().map(|a| Ok(self.main(a, st)?.0)).collect()
         };
-        if let Some(Ty::To(..)) = scope.names.get(name).map(|t| env.root(t)) {
+        if env.called(name, &scope).is_some() {
             let mut values = values(st)?;
             let first = values.remove(0);
             return Ok((pipe(first, &st.spelling(name), values, span), is));
@@ -676,18 +830,59 @@ impl<'a> Elaborator<'a> {
                 return Ok((part(value, &core::name(name), span), is));
             }
         }
+        self.answered(name, args, span, st)
+    }
+
+    /// `X(…)`, from a passage where one answers it, and not a part.
+    fn answered(&self, name: &str, args: &[Node], span: Span, st: &State) -> Result<(Expr, Ty)> {
+        let env = self.env;
+        let scope = st.scope();
+        let tys: Vec<Ty> = args.iter().map(|a| env.infer(a, &scope)).collect();
+        let is = env.of(name, &tys, &scope);
+        let values = |st: &State| -> Result<Vec<Expr>> {
+            args.iter().map(|a| Ok(self.main(a, st)?.0)).collect()
+        };
+        if name == "List" && args.len() == 2 {
+            // The passage that each item goes through comes after them.
+            let each = tys.iter().position(|ty| matches!(env.root(ty), Ty::To(..)));
+            if let Some(each) = each {
+                let mut values = values(st)?;
+                let each = values.remove(each);
+                return Ok((pipe(values.remove(0), "List", vec![each], span), is));
+            }
+        }
         if let Some(taken) = env.taken(name, &tys) {
             let p = &taken.passage.passages[taken.index];
             let mut values = Vec::new();
+            // The solver starts a law from the list, or from what the passage
+            // gives back changed.
+            let given_back = env.chain(&ty(&p.answers[0]));
+            let changed = |i: &Node| given_back.iter().any(|t| t.head() == i.head());
+            let list = inputs(p).iter().position(|i| i.head() == Some("List"));
+            let list = list.or_else(|| inputs(p).iter().position(changed));
+            let list = list.filter(|_| self.in_law.get());
+            let any = |ty: &Ty| env.body(ty).is_some_and(|body| body.head().is_some_and(is_any));
             for ((i, fit), input) in taken.fills.iter().zip(inputs(p)) {
                 let (value, from) = self.value(&args[*i], st)?;
                 let wanted = ty(input);
                 values.push(match fit {
+                    Fit::Called if list.is_some() && any(&wanted) => value,
+                    // Among several, only its name tells a text apart.
+                    _ if args.len() > 1
+                        && self.is_written(&value)
+                        && env.known(wanted.head().unwrap_or_default()).ty.is_some() =>
+                    {
+                        self.relabel(value, wanted.head().unwrap_or_default(), args[*i].span)
+                    }
                     // The letters of the header are whatever is given.
                     Fit::Whole if env.may(&wanted).is_none() => value,
                     Fit::Climbs => climbing(value, args[*i].span),
                     _ => self.coerce(value, &from, &wanted, args[*i].span),
                 });
+            }
+            if let Some(list) = list {
+                let list = values.remove(list);
+                values.insert(0, list);
             }
             if let Some(message) = self.message(p) {
                 let state = values.remove(1 - message);
@@ -695,13 +890,18 @@ impl<'a> Elaborator<'a> {
                 let name = inputs(p)[message].head().unwrap_or_default();
                 let given = match given {
                     // `Put = "a"`, or `Clear`.
-                    Expr::Constructor { args, .. } if is_named(&args) => args,
+                    Expr::Constructor { name: of, args, .. }
+                        if !self.in_law.get()
+                            && (args.is_empty() || of.name == core::name(name)) =>
+                    {
+                        args
+                    }
                     Expr::MethodCall {
                         receiver,
                         method,
                         args,
                         ..
-                    } if method.name == core::name(name) => {
+                    } if method.name == core::name(name) && !args.is_empty() => {
                         let mut all = vec![*receiver];
                         all.extend(args);
                         all
@@ -714,6 +914,7 @@ impl<'a> Elaborator<'a> {
                 true => "Ord".to_string(),
                 false => core::method(name),
             };
+            let mut world_values = Vec::new();
             for world in &p.world {
                 let name = world.head().unwrap_or_default();
                 if !st.world.iter().any(|w| w == name) && !st.open {
@@ -722,10 +923,36 @@ impl<'a> Elaborator<'a> {
                         span,
                     );
                 }
-                values.push(var(&core::name(name), span));
+                world_values.push(var(&core::name(name), span));
+            }
+            match binding(p).is_some() {
+                true => values.splice(..0, world_values).for_each(drop),
+                false => values.extend(world_values),
             }
             if values.is_empty() {
                 return Ok((make(&core::name(name), vec![], span), is));
+            }
+            if let Some((_, method)) = binding(p).and_then(method) {
+                let several = |mut values: Vec<Expr>| match values.len() {
+                    0 | 1 => values.pop().into_iter().collect(),
+                    _ => vec![Expr::ProductValue {
+                        fields: values,
+                        span,
+                    }],
+                };
+                if method == "new" {
+                    return Ok((make(&core::name(name), several(values), span), is));
+                }
+                let receiver = Box::new(values.remove(0));
+                let call = Expr::MethodCall {
+                    receiver,
+                    method: ident(method, span),
+                    type_args: vec![],
+                    args: several(values),
+                    piped: false,
+                    span,
+                };
+                return Ok((call, is));
             }
             let first = values.remove(0);
             let is_literal = matches!(
@@ -748,6 +975,9 @@ impl<'a> Elaborator<'a> {
                 values.push(self.given(&args[*i], wanted, st)?);
             }
             return Ok((make(&core::name(name), values, span), is));
+        }
+        if let ("Option", [of]) = (name, args) {
+            return Ok((pipe(self.main(of, st)?.0, "Some", vec![], span), is));
         }
         if name == "List" && args.len() < 2 {
             return Ok((make("List", values(st)?, span), is));
@@ -846,8 +1076,8 @@ impl<'a> Elaborator<'a> {
         let (body, _) = self.call(name, std::slice::from_ref(&one), span, &inner)?;
         let of = self.env.of(name, std::slice::from_ref(item), &inner.scope());
         let lambda = Expr::Lambda {
-            params: params(vec![self.core_ty(item, span)], span),
-            return_ty: self.core_ty(&of, span),
+            params: params(vec![self.core_ty(&loose(item), span)], span),
+            return_ty: self.core_ty(&loose(&of), span),
             body: block(vec![body], span),
             span,
         };
@@ -874,8 +1104,29 @@ impl<'a> Elaborator<'a> {
     }
 }
 
-fn is_named(args: &[Expr]) -> bool {
-    args.is_empty()
+/// The name the host gives the function `p` is: a text alone.
+fn binding(p: &Passage) -> Option<&str> {
+    let [law] = &p.laws[..] else { return None };
+    match (&law.left.kind, &law.right) {
+        (Kind::Text(text), None) => match &text[..] {
+            [Piece::Raw(text)] => Some(text),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `Request.path`: a method the host has on one of its things.
+fn method(binding: &str) -> Option<(&str, &str)> {
+    binding.split_once('.').filter(|_| !binding.contains('['))
+}
+
+/// A type without its letters, where no header names them.
+fn loose(ty: &Ty) -> Ty {
+    match ty {
+        Ty::Named(name, args) if args.iter().any(|a| a.head().is_some_and(is_any)) => named(name),
+        ty => ty.clone(),
+    }
 }
 
 /// The answers a passage gives.

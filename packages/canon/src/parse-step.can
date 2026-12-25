@@ -1,1 +1,1 @@
-ParseStep = ParseFail + ParsePos
+ParseStep = ParseFail | ParsePos

@@ -1,89 +1,10 @@
-IntParseParsesNegative = TestResult
-
-Unit => IntParseParsesNegative {
-    Int("-7") -> (
-        * Err<MalformedInt> { Err("\"-7\" should parse") }
-        * Ok<Int> { Int -> eq(0 -> difference(7)) -> TestResult }
-    )
-}
-
-IntParseParsesPositive = TestResult
-
-Unit => IntParseParsesPositive {
-    Int("42") -> (
-        * Err<MalformedInt> { Err("\"42\" should parse") }
-        * Ok<Int> { Int -> eq(42) -> TestResult }
-    )
-}
-
-IntParseRejectsEmptyString = TestResult
-
-Unit => IntParseRejectsEmptyString {
-    Int("") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"\" should not parse") }
-    )
-}
-
-IntParseRejectsLetters = TestResult
-
-Unit => IntParseRejectsLetters {
-    Int("abc") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"abc\" should not parse") }
-    )
-}
-
-IntParseRejectsLoneMinus = TestResult
-
-Unit => IntParseRejectsLoneMinus {
-    Int("-") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"-\" should not parse") }
-    )
-}
-
-IntParseRejectsNegativeGarbage = TestResult
-
-Unit => IntParseRejectsNegativeGarbage {
-    Int("-x") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"-x\" should not parse") }
-    )
-}
-
-IntParseRejectsNumbersOverTheLargest = TestResult
-
-Unit => IntParseRejectsNumbersOverTheLargest {
-    Int("9223372036854775808") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"9223372036854775808\" should not parse") }
-    )
-}
-
-IntParseRejectsNumbersUnderTheSmallest = TestResult
-
-Unit => IntParseRejectsNumbersUnderTheSmallest {
-    Int("-9223372036854775809") -> (
-        * Err<MalformedInt> { Ok() }
-        * Ok<Int> { Err("\"-9223372036854775809\" should not parse") }
-    )
-}
-
-IntParsesTheLargest = TestResult
-
-Unit => IntParsesTheLargest {
-    Int("9223372036854775807") -> (
-        * Err<MalformedInt> { Err("\"9223372036854775807\" should parse") }
-        * Ok<Int> { Int -> eq(9223372036854775807) -> TestResult }
-    )
-}
-
-IntParsesTheSmallest = TestResult
-
-Unit => IntParsesTheSmallest {
-    Int("-9223372036854775808") -> (
-        * Err<MalformedInt> { Err("\"-9223372036854775808\" should parse") }
-        * Ok<Int> { Int -> sum(9223372036854775807) -> eq(0 -> difference(1)) -> TestResult }
-    )
-}
+Int("") = MalformedInt
+Int("-") = MalformedInt
+Int("-7") = 0 - 7
+Int("-9223372036854775808") + 9223372036854775807 = 0 - 1
+Int("-9223372036854775809") = MalformedInt
+Int("-x") = MalformedInt
+Int("42") = 42
+Int("9223372036854775807") = 9223372036854775807
+Int("9223372036854775808") = MalformedInt
+Int("abc") = MalformedInt

@@ -1,44 +1,22 @@
+Body & Method & RequestHeaders & Url -> Fetched | HttpError ! Client
+  ! Fetched = Fetched(
+    Exchanged(Authority(Url) & Body & Method & PathWithQuery(Url) & RequestHeaders & Scheme(Url))
+  )
+
+Exchanged -> Fetched | HttpError
+  Fetched = Substring(Exchanged & From = 5 & To = Length(Exchanged))
+    when ByteAt(Exchanged & 1) = Byte & Byte != 48 & Byte = 50
+  HttpError = "HTTP {Substring(Exchanged & From = 1 & To = 3)}: {
+    Substring(Exchanged & From = 5 & To = Length(Exchanged))
+  }"
+    when ByteAt(Exchanged & 1) = Byte & Byte != 48 & Byte != 50
+  HttpError = "empty response from the host" when ByteAt(Exchanged & 1) = Nothing
+  HttpError = "transport error-code {Substring(Exchanged & From = 2 & To = 3)}: {
+    Substring(Exchanged & From = 5 & To = Length(Exchanged))
+  }"
+    when ByteAt(Exchanged & 1) = Byte & Byte = 48
+
 Fetched = Body
 
-Body * Client * Method * RequestHeaders * Url => Result<Fetched, HttpError>
-
-Client * Url => Result<Fetched, HttpError>
-
-Exchanged => Result<Fetched, HttpError>
-
-Body -> Fetched(Client * Method * RequestHeaders * Url)
-    = Url
-        -> Authority
-        -> Exchanged(Body * Client * Method * Url -> PathWithQuery * RequestHeaders * Url -> Scheme)?
-        -> Fetched
-Client -> Fetched(Url) = Body("") -> Fetched(Client * Method("GET") * RequestHeaders("") * Url)
-Exchanged -> Fetched
-    = Exchanged -> byteAt(1) -> (
-        * None => Result<Fetched, HttpError> { HttpError("empty response from the host") -> Err }
-        * Some<Byte> => Result<Fetched, HttpError> {
-            Byte -> eq(48) -> (
-                * False {
-                    Byte -> eq(50) -> (
-                        * False {
-                            HttpError(`HTTP {Exchanged -> substring(From(1) * To(3))}: {
-                                Exchanged -> substring(From(5) * Exchanged -> length -> To)
-                            }`)
-                                -> Err
-                        }
-                        * True {
-                            Exchanged
-                                -> substring(From(5) * Exchanged -> length -> To)
-                                -> Fetched
-                                -> Ok
-                        }
-                    )
-                }
-                * True {
-                    HttpError(`transport error-code {Exchanged -> substring(From(2) * To(3))}: {
-                        Exchanged -> substring(From(5) * Exchanged -> length -> To)
-                    }`)
-                        -> Err
-                }
-            )
-        }
-    )
+Url -> Fetched | HttpError ! Client
+  ! Fetched = Fetched(Body = "" & Method = "GET" & RequestHeaders = "" & Url)

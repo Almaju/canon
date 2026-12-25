@@ -1,47 +1,23 @@
-CodePoint = Int
+CodePoint = Int where 0 <= CodePoint <= 65535
 
-Utf8 = String
+CodePoint -> Utf8
+  CodePoint(Utf8(CodePoint)) = CodePoint
 
-Utf8LeadOfThree = Byte
+Int -> Utf8LeadOfThree | Nothing
 
-Utf8LeadOfTwo = Byte
+Int -> Utf8LeadOfTwo | Nothing
 
-Utf8Next = Byte
+Int -> Utf8Next | Nothing
 
-Utf8Single = Byte
+Int -> Utf8Single | Nothing
 
-String => Option<CodePoint>
+Text -> CodePoint | Nothing
+  CodePoint("{Utf8LeadOfThree}{Utf8Next 1}{Utf8Next 2}") = (Utf8LeadOfThree - 224) * 4096 + (Utf8Next 1 - 128) * 64 + (Utf8Next 2 - 128)
+  CodePoint("{Utf8LeadOfTwo}{Utf8Next}") = (Utf8LeadOfTwo - 192) * 64 + (Utf8Next - 128)
+  CodePoint("{Utf8Single}") = Utf8Single
 
-CodePoint => Utf8
-
-Int => Option<Utf8LeadOfThree>
-
-Int => Option<Utf8LeadOfTwo>
-
-Int => Option<Utf8Next>
-
-Int => Option<Utf8Single>
-
-CodePoint -> Utf8 -> CodePoint = CodePoint -> Some
-CodePoint -> ge(0) = True()
-CodePoint -> le(65535) = True()
-CodePoint(`{Utf8LeadOfThree}{Utf8Next.1}{Utf8Next.2}`) = Utf8LeadOfThree
-    -> difference(224)
-    -> product(4096)
-    -> sum(Utf8Next.1 -> difference(128) -> product(64))
-    -> sum(Utf8Next.2 -> difference(128))
-    -> Some
-CodePoint(`{Utf8LeadOfTwo}{Utf8Next}`) = Utf8LeadOfTwo
-    -> difference(192)
-    -> product(64)
-    -> sum(Utf8Next -> difference(128))
-    -> Some
-CodePoint(`{Utf8Single}`) = Utf8Single -> Some
-Utf8LeadOfThree -> ge(224) = True()
-Utf8LeadOfThree -> le(239) = True()
-Utf8LeadOfTwo -> ge(192) = True()
-Utf8LeadOfTwo -> le(223) = True()
-Utf8Next -> ge(128) = True()
-Utf8Next -> le(191) = True()
-Utf8Single -> ge(0) = True()
-Utf8Single -> le(127) = True()
+Utf8 = Text
+Utf8LeadOfThree = Byte where 224 <= Utf8LeadOfThree <= 239
+Utf8LeadOfTwo = Byte where 192 <= Utf8LeadOfTwo <= 223
+Utf8Next = Byte where 128 <= Utf8Next <= 191
+Utf8Single = Byte where 0 <= Utf8Single <= 127

@@ -1,27 +1,16 @@
-EscapedByte = String
-
-Int => EscapedByte
+EscapedByte = Text
 
 Int -> EscapedByte
-    = Int -> (
-        * 8 => EscapedByte { "\\b" }
-        * 9 => EscapedByte { "\\t" }
-        * 10 => EscapedByte { "\\n" }
-        * 12 => EscapedByte { "\\f" }
-        * 13 => EscapedByte { "\\r" }
-        * 34 => EscapedByte { "\\\"" }
-        * 92 => EscapedByte { "\\\\" }
-        * Int => EscapedByte {
-            Int -> lt(32) -> (
-                * False { Int -> Byte -> String }
-                * True {
-                    `\\u00{Int -> quotient(16) -> HexDigitValue -> HexDigit}{
-                        Int
-                            -> remainder(16)
-                            -> HexDigitValue
-                            -> HexDigit
-                    }`
-                }
-            )
-        }
-    )
+  EscapedByte = "\\\"" when Int = 34
+  EscapedByte = "\\\\" when Int = 92
+  EscapedByte = "\\b" when Int = 8
+  EscapedByte = "\\f" when Int = 12
+  EscapedByte = "\\n" when Int = 10
+  EscapedByte = "\\r" when Int = 13
+  EscapedByte = "\\t" when Int = 9
+  EscapedByte = "\\u00{HexDigit(HexDigitValue = Quotient(Int & 16))}{
+    HexDigit(HexDigitValue = Remainder(Int & 16))
+  }"
+    when Int = (Int without (8 | 9 | 10 | 12 | 13 | 34 | 92)) & Int < 32
+  EscapedByte = Text(Byte = Int)
+    when Int = (Int without (8 | 9 | 10 | 12 | 13 | 34 | 92)) & Int >= 32

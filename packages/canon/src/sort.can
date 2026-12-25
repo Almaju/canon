@@ -1,50 +1,32 @@
 Ascending = Bool
-
 Distinct = Bool
+Earlier(T) = T
 
-Earlier<T> = T
+Earlier(T) & List(T) -> Follows where Order(T)
+  Follows = False when Length(Filtered(List & Test = (T -> Bool = T < Earlier))) != 0
+  Follows = True when Length(Filtered(List & Test = (T -> Bool = T < Earlier))) = 0
 
 Follows = Bool
 
-Tied<T> = T
+List(T) & Tied(T) -> Ties(T) where Order(T)
+  Ties = Filtered(List & Test = (T -> Bool = T <= Tied & T >= Tied))
 
-Ties<T> = List<T>
+List(T) -> Ascending where Order(T)
+  Ascending = Ascending(Skipped(List & 1))
+    when At(List & 1) = T & Follows(Earlier = T & Skipped(List & 1)) = True
+  Ascending = False when At(List & 1) = T & Follows(Earlier = T & Skipped(List & 1)) = False
+  Ascending = True when At(List & 1) = Nothing
 
-<T: ord>(List<T>) => Ascending
+List(T) -> Distinct
+  Distinct = Distinct(Skipped(List & 1))
+    when At(List & 1) = T & Contains(Contained = T & Skipped(List & 1)) = False
+  Distinct = False when At(List & 1) = T & Contains(Contained = T & Skipped(List & 1)) = True
+  Distinct = True when At(List & 1) = Nothing
 
-<T>(List<T>) => Distinct
+List(T) -> Sorted(T) where Order(T)
+  Ascending(Sorted(List)) = True
+  Ties(Tied = T & Sorted(List)) = Ties(Tied = T & List)
 
-<T: ord>(Earlier<T> * List<T>) => Follows
-
-sort<T: ord> = List<T> => List<T>
-
-<T: ord>(Tied<T> * List<T>) => Ties<T>
-
-Earlier -> Follows(List)
-    = List -> filter((T) => Bool { T -> lt(Earlier) }) -> length -> (
-        * 0 => Follows { True() }
-        * Int => Follows { False() }
-    )
-List -> Ascending
-    = List -> at(1) -> (
-        * None => Ascending { True() }
-        * Some<T> => Ascending {
-            List -> skip(1) -> Follows(T -> Earlier) -> (
-                * False { False() }
-                * True { List -> skip(1) -> Ascending }
-            )
-        }
-    )
-List -> Distinct
-    = List -> at(1) -> (
-        * None => Distinct { True() }
-        * Some<T> => Distinct {
-            List -> skip(1) -> contains(T) -> (
-                * False { List -> skip(1) -> Distinct }
-                * True { False() }
-            )
-        }
-    )
-List -> sort -> Ascending = True()
-List -> sort -> Ties(T) = List -> Ties(T)
-Tied -> Ties(List) = List -> filter((T) => Bool { T -> le(Tied) -> and(T -> ge(Tied)) })
+Sorted(T) = List(T)
+Tied(T) = T
+Ties(T) = List(T)

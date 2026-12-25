@@ -1,21 +1,33 @@
+Body & Headers & Status -> Response
+  "Response.new"
+
+Chunks & Headers & Status -> Response
+  "Response.new"
+
+Header = Text
 Headers = Handle
 
-Headers = () => Headers
+Headers & Text 1 & Text 2 -> Headers
+  "Headers.set"
 
+Method = Text
+
+Nothing -> Headers
+  "Headers.new"
+
+Path = Text
 Request = Handle
 
+Request & Text -> Header | Nothing
+  "Request.header"
+
+Request -> Chunks
+  "Request.body"
+
+Request -> Method
+  "Request.method"
+
+Request -> Path | Nothing
+  "Request.path"
+
 Response = Handle
-
-Response = (Body * Headers * Status) => Response
-
-Response = (Chunks * Headers * Status) => Response
-
-body = (Request) => Stream<String>
-
-header = (Request * String) => Option<String>
-
-method = (Request) => String
-
-path = (Request) => Option<String>
-
-set = (Headers * String * String) => Headers

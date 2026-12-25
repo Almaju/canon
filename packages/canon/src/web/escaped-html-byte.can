@@ -1,12 +1,8 @@
 EscapedHtmlByte = Escaped
 
-Int => EscapedHtmlByte
-
 Int -> EscapedHtmlByte
-    = Int -> (
-        * 34 => EscapedHtmlByte { Html("&quot;") }
-        * 38 => EscapedHtmlByte { Html("&amp;") }
-        * 60 => EscapedHtmlByte { Html("&lt;") }
-        * 62 => EscapedHtmlByte { Html("&gt;") }
-        * Int => EscapedHtmlByte { Int -> Byte -> String -> Html }
-    )
+  EscapedHtmlByte = "&amp;" when Int = 38
+  EscapedHtmlByte = "&gt;" when Int = 62
+  EscapedHtmlByte = "&lt;" when Int = 60
+  EscapedHtmlByte = "&quot;" when Int = 34
+  EscapedHtmlByte = Text(Byte = Int) when Int = (Int without (34 | 38 | 60 | 62))

@@ -1,7 +1,7 @@
-Client = Unit
+Authority & Body & Method & PathWithQuery & RequestHeaders & Scheme
+    -> Exchanged | HttpError
+    ! Client
+  "send"
 
-Exchanged = String
-
-Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme => Result<Exchanged, HttpError> {
-    "send"
-}
+Client = Nothing
+Exchanged = Text

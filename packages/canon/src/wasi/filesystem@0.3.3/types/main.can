@@ -1,19 +1,13 @@
-FsCode = String
+Contents & Path -> Stored | FsCode
+  "[method]descriptor.write-via-stream"
 
-ReadDirectory = String
+File -> Streamed | FsCode
+  "[method]descriptor.read-via-stream"
 
+Folder -> ReadDirectory | FsCode
+  "[method]descriptor.read-directory"
+
+FsCode = Text
+ReadDirectory = Text
 Stored = Path
-
-Streamed = Stream<String>
-
-Folder => Result<ReadDirectory, FsCode> {
-    "[method]descriptor.read-directory"
-}
-
-Contents * Path => Result<Stored, FsCode> {
-    "[method]descriptor.write-via-stream"
-}
-
-File => Result<Streamed, FsCode> {
-    "[method]descriptor.read-via-stream"
-}
+Streamed = Stream(Text)

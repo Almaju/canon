@@ -1,9 +1,2 @@
-Immutable = Unit
-
-NotSupported = Unit
-
-Other = Option<String>
-
-RequestOptionsError = Immutable
-  + NotSupported
-  + Other
+Other = Nothing | Text
+RequestOptionsError = Immutable | NotSupported | Other

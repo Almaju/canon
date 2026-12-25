@@ -1,10 +1,9 @@
-Wrapped = Html
+Nothing -> Wrapped
+  Wrapped = <div>hi</div>
 
-Unit => Wrapped {
-    <div>hi</div>
-}
+Wrapped = Html
 
 Escaped("<b>") = "&lt;b&gt;"
 Escaped("a<b>&\"c") = "a&lt;b&gt;&amp;&quot;c"
 Escaped(7) = "7"
-Wrapped() -> Escaped = "<div>hi</div>"
+Escaped(Wrapped()) = "<div>hi</div>"

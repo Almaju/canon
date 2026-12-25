@@ -1,206 +1,35 @@
-DecodeRejectsBadEscape = TestResult
+Doc = Text
+Escapes = Text
 
-DecodeRejectsMalformedUnicodeEscape = TestResult
+Int -> Escapes
+  Escapes = "a\\u00e9\\n" when Int = 0
+  Escapes = "{Escapes(Int - 1)}{Escapes(Int - 1)}" when Int != 0
 
-Unit => DecodeRejectsBadEscape {
-    Json("\"\\q\"") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("unknown escape should be rejected") }
-    )
-}
-
-DecodeUnescapesALongStringInLinearMemory = TestResult
-
-Unit => DecodeRejectsMalformedUnicodeEscape {
-    Json("\"\\u00zz\"") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("non-hex \\u escape should be rejected") }
-    )
-}
-
-DecodeUnescapesAllControlEscapes = TestResult
-
-Unit => DecodeUnescapesALongStringInLinearMemory {
-    Json(`"{Escapes(16)}"`)?
-        -> Decoded?
-        -> length
-        -> eq(262144)
-        -> TestResult
-}
-
-DecodeUnescapesQuote = TestResult
-
-Unit => DecodeUnescapesAllControlEscapes {
-    Json("\"\\\\ \\/ \\b \\f \\n \\r \\t\"")?
-        -> Decoded?
-        -> eq("\\ / \u0008 \u000C \n \r \t")
-        -> TestResult
-}
-
-DecodeUnescapesUnicodeEscape = TestResult
-
-Unit => DecodeUnescapesQuote {
-    Json("\"esc \\\" quote\"")?
-        -> Decoded?
-        -> eq("esc \" quote")
-        -> TestResult
-}
-
-DecodeUnescapesUppercaseHexUnicode = TestResult
-
-Unit => DecodeUnescapesUnicodeEscape {
-    Json("\"\\u0041\\u00e9\\u20ac\"")?
-        -> Decoded?
-        -> eq("Aé€")
-        -> TestResult
-}
-
-DecodeUnwrapsString = TestResult
-
-Unit => DecodeUnescapesUppercaseHexUnicode {
-    Json("\"\\u00FF\"")?
-        -> Decoded?
-        -> eq("ÿ")
-        -> TestResult
-}
-
-Doc = String
-
-Unit => DecodeUnwrapsString {
-    Json("\"gpt-4\"")?
-        -> Decoded?
-        -> eq("gpt-4")
-        -> TestResult
-}
-
-ElementsCountsTheValues = TestResult
-
-ElementsKeepEachValueWhole = TestResult
-
-Unit => ElementsCountsTheValues {
-    [1,"a",{"b":[2,3]},[]]
-        -> Elements?
-        -> length
-        -> eq(4)
-        -> TestResult
-}
-
-Unit => ElementsKeepEachValueWhole {
-    [1,"a",{"b":[2,3]},[]] -> Elements? -> at(3) -> (
-        * None { Err("no third element") }
-        * Some<Json> { Json -> Field("b")? -> eq("[2,3]") -> TestResult }
-    )
-}
-
-ElementsOfAnEmptyArray = TestResult
-
-Unit => ElementsOfAnEmptyArray {
-    []
-        -> Elements?
-        -> length
-        -> eq(0)
-        -> TestResult
-}
-
-ElementsRejectAnObject = TestResult
-
-Unit => ElementsRejectAnObject {
-    {"a":1} -> Elements -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Elements> { Err("an object is not an array") }
-    )
-}
-
-Escapes = String
-
-Int => Escapes {
-    Int -> eq(0) -> (
-        * False { Int -> difference(1) -> Escapes -> joined(Int -> difference(1) -> Escapes) }
-        * True { "a\\u00e9\\n" }
-    )
-}
-
-FieldExtractsMember = TestResult
-
-Unit => FieldExtractsMember {
-    Doc("{\"model\":\"gpt-4\",\"stream\":true}")
-        -> Json?
-        -> Field("model")?
-        -> Decoded?
-        -> eq("gpt-4")
-        -> TestResult
-}
-
-FieldRejectsMissingKeyEmptyObject = TestResult
-
-Unit => FieldRejectsMissingKeyEmptyObject {
-    Doc("{}") -> Json? -> Field("missing") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("\"missing\" should not resolve in {}") }
-    )
-}
-
-FieldRejectsMissingKeyNoMatch = TestResult
-
-Unit => FieldRejectsMissingKeyNoMatch {
-    Doc("{\"model\":\"gpt-4\"}") -> Json? -> Field("missing") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("\"missing\" should not resolve") }
-    )
-}
-
-InvalidJsonRejected = TestResult
-
-Unit => InvalidJsonRejected {
-    Json("{oops") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("\"{oops\" should not validate") }
-    )
-}
-
-JsonAcceptsArray = TestResult
-
-Unit => JsonAcceptsArray {
-    Doc("[1,2,3]") -> Json -> (
-        * Err<MalformedJson> { Err("\"[1,2,3]\" should validate as JSON") }
-        * Ok<Json> { Ok() }
-    )
-}
-
-JsonAcceptsNull = TestResult
-
-Unit => JsonAcceptsNull {
-    Json("null") -> (
-        * Err<MalformedJson> { Err("\"null\" should validate as JSON") }
-        * Ok<Json> { Ok() }
-    )
-}
-
-JsonAcceptsNumber = TestResult
-
-JsonRejectsMalformedNumber = TestResult
-
-Unit => JsonAcceptsNumber {
-    Json("-1.5e10") -> (
-        * Err<MalformedJson> { Err("\"-1.5e10\" should validate as JSON") }
-        * Ok<Json> { Ok() }
-    )
-}
-
-Unit => JsonRejectsMalformedNumber {
-    Json("1.") -> (
-        * Err<MalformedJson> { Ok() }
-        * Ok<Json> { Err("\"1.\" should not validate (missing fractional digits)") }
-    )
-}
-
-1.0
-    -> quotient(0.0)
-    -> Encoded = "null"
+Decoded(Field(Json(Doc = "{{\"model\":\"gpt-4\",\"stream\":true}}") & "model")) = "gpt-4"
+Decoded(Json("\"\\\\ \\/ \\b \\f \\n \\r \\t\"")) = "\\ / \u0008 \u000c \n \r \t"
+Decoded(Json("\"\\u0041\\u00e9\\u20ac\"")) = "Aé€"
+Decoded(Json("\"\\u00FF\"")) = "ÿ"
+Decoded(Json("\"esc \\\" quote\"")) = "esc \" quote"
+Decoded(Json("\"gpt-4\"")) = "gpt-4"
+Elements({"a":1}) = MalformedJson
 Encoded("a\"b\\c") = "\"a\\\"b\\\\c\""
 Encoded("hi") = "\"hi\""
 Encoded(1.5) = "1.5"
 Encoded(42) = "42"
-False() -> Encoded = "false"
-True() -> Encoded = "true"
-{"a":1} -> Encoded = "{\"a\":1}"
+Encoded(False) = "false"
+Encoded(Quotient(1.0 & 0.0)) = "null"
+Encoded(True) = "true"
+Encoded({"a":1}) = "{{\"a\":1}}"
+Field(At(Elements([1,"a",{"b":[2,3]},[]]) & 3) & "b") = "[2,3]"
+Field(Json(Doc = "{{\"model\":\"gpt-4\"}}") & "missing") = MalformedJson
+Field(Json(Doc = "{{}}") & "missing") = MalformedJson
+Json("-1.5e10") = Json
+Json("1.") = MalformedJson
+Json("\"\\q\"") = MalformedJson
+Json("\"\\u00zz\"") = MalformedJson
+Json("null") = Json
+Json("{{oops") = MalformedJson
+Json(Doc = "[1,2,3]") = Json
+Length(Decoded(Json("\"{Escapes(16)}\""))) = 262144
+Length(Elements([1,"a",{"b":[2,3]},[]])) = 4
+Length(Elements([])) = 0

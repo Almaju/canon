@@ -6,22 +6,44 @@ use crate::ast::{self, Block, Expr, GenericParam, Ident, MatchArm, Param, TypeEx
 use crate::error::Span;
 
 /// What the source calls each thing, and what the compiler does.
-const NAMES: [(&str, &str); 15] = [
+const NAMES: [(&str, &str); 24] = [
+    ("Above", "Gt"),
     ("Added", "Add"),
+    ("AtLeast", "Ge"),
+    ("AtMost", "Le"),
+    ("Below", "Lt"),
+    ("Both", "And"),
     ("Clock", "SystemClock"),
+    ("Different", "Ne"),
+    ("Either", "Or"),
     ("Errors", "Stderr"),
     ("Filtered", "Filter"),
     ("Input", "Stdin"),
     ("Inserted", "Insert"),
     ("Nothing", "Unit"),
+    ("Opposite", "Not"),
+    ("Order", "Ord"),
     ("Output", "Stdout"),
     ("Removed", "Remove"),
     ("Reversed", "Reverse"),
+    ("Same", "Eq"),
     ("Skipped", "Skip"),
     ("Sorted", "Sort"),
     ("Taken", "Take"),
     ("Text", "String"),
-    ("Order", "Ord"),
+];
+
+/// The operations a sign stands for: `A < B` is whether A is `Below` B.
+pub const SIGNS: [&str; 9] = [
+    "Above",
+    "AtLeast",
+    "AtMost",
+    "Below",
+    "Both",
+    "Different",
+    "Either",
+    "Opposite",
+    "Same",
 ];
 
 /// The compiler's name for a type.

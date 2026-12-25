@@ -1,7 +1,5 @@
-DescriptorType <- wasi.filesystem.types.descriptor-type
+DescriptorType from wasi.filesystem.types.descriptor-type
 
-DirectoryEntry = Name * Type
-
-Name = String
-
+DirectoryEntry = Name & Type
+Name = Text
 Type = DescriptorType

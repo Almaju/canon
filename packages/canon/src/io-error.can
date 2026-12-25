@@ -1,45 +1,81 @@
-IoError = String
-
-FsCode => IoError
-
 FsCode -> IoError
-    = FsCode -> substring(From(1) * To(2)) -> (
-        * "00" => IoError { "access" }
-        * "01" => IoError { "already" }
-        * "02" => IoError { "bad-descriptor" }
-        * "03" => IoError { "busy" }
-        * "04" => IoError { "deadlock" }
-        * "05" => IoError { "quota" }
-        * "06" => IoError { "exist" }
-        * "07" => IoError { "file-too-large" }
-        * "08" => IoError { "illegal-byte-sequence" }
-        * "09" => IoError { "in-progress" }
-        * "10" => IoError { "interrupted" }
-        * "11" => IoError { "invalid" }
-        * "12" => IoError { "io" }
-        * "13" => IoError { "is-directory" }
-        * "14" => IoError { "loop" }
-        * "15" => IoError { "too-many-links" }
-        * "16" => IoError { "message-size" }
-        * "17" => IoError { "name-too-long" }
-        * "18" => IoError { "no-device" }
-        * "19" => IoError { "no-entry" }
-        * "20" => IoError { "no-lock" }
-        * "21" => IoError { "insufficient-memory" }
-        * "22" => IoError { "insufficient-space" }
-        * "23" => IoError { "not-directory" }
-        * "24" => IoError { "not-empty" }
-        * "25" => IoError { "not-recoverable" }
-        * "26" => IoError { "unsupported" }
-        * "27" => IoError { "no-tty" }
-        * "28" => IoError { "no-such-device" }
-        * "29" => IoError { "overflow" }
-        * "30" => IoError { "not-permitted" }
-        * "31" => IoError { "pipe" }
-        * "32" => IoError { "read-only" }
-        * "33" => IoError { "invalid-seek" }
-        * "34" => IoError { "text-file-busy" }
-        * "35" => IoError { "cross-device" }
-        * "36" => IoError { FsCode -> substring(From(4) * FsCode -> length -> To) }
-        * String => IoError { FsCode }
-    )
+  IoError = "access" when Substring(FsCode & From = 1 & To = 2) = "00"
+  IoError = "already" when Substring(FsCode & From = 1 & To = 2) = "01"
+  IoError = "bad-descriptor" when Substring(FsCode & From = 1 & To = 2) = "02"
+  IoError = "busy" when Substring(FsCode & From = 1 & To = 2) = "03"
+  IoError = "cross-device" when Substring(FsCode & From = 1 & To = 2) = "35"
+  IoError = "deadlock" when Substring(FsCode & From = 1 & To = 2) = "04"
+  IoError = "exist" when Substring(FsCode & From = 1 & To = 2) = "06"
+  IoError = "file-too-large" when Substring(FsCode & From = 1 & To = 2) = "07"
+  IoError = "illegal-byte-sequence" when Substring(FsCode & From = 1 & To = 2) = "08"
+  IoError = "in-progress" when Substring(FsCode & From = 1 & To = 2) = "09"
+  IoError = "insufficient-memory" when Substring(FsCode & From = 1 & To = 2) = "21"
+  IoError = "insufficient-space" when Substring(FsCode & From = 1 & To = 2) = "22"
+  IoError = "interrupted" when Substring(FsCode & From = 1 & To = 2) = "10"
+  IoError = "invalid" when Substring(FsCode & From = 1 & To = 2) = "11"
+  IoError = "invalid-seek" when Substring(FsCode & From = 1 & To = 2) = "33"
+  IoError = "io" when Substring(FsCode & From = 1 & To = 2) = "12"
+  IoError = "is-directory" when Substring(FsCode & From = 1 & To = 2) = "13"
+  IoError = "loop" when Substring(FsCode & From = 1 & To = 2) = "14"
+  IoError = "message-size" when Substring(FsCode & From = 1 & To = 2) = "16"
+  IoError = "name-too-long" when Substring(FsCode & From = 1 & To = 2) = "17"
+  IoError = "no-device" when Substring(FsCode & From = 1 & To = 2) = "18"
+  IoError = "no-entry" when Substring(FsCode & From = 1 & To = 2) = "19"
+  IoError = "no-lock" when Substring(FsCode & From = 1 & To = 2) = "20"
+  IoError = "no-such-device" when Substring(FsCode & From = 1 & To = 2) = "28"
+  IoError = "no-tty" when Substring(FsCode & From = 1 & To = 2) = "27"
+  IoError = "not-directory" when Substring(FsCode & From = 1 & To = 2) = "23"
+  IoError = "not-empty" when Substring(FsCode & From = 1 & To = 2) = "24"
+  IoError = "not-permitted" when Substring(FsCode & From = 1 & To = 2) = "30"
+  IoError = "not-recoverable" when Substring(FsCode & From = 1 & To = 2) = "25"
+  IoError = "overflow" when Substring(FsCode & From = 1 & To = 2) = "29"
+  IoError = "pipe" when Substring(FsCode & From = 1 & To = 2) = "31"
+  IoError = "quota" when Substring(FsCode & From = 1 & To = 2) = "05"
+  IoError = "read-only" when Substring(FsCode & From = 1 & To = 2) = "32"
+  IoError = "text-file-busy" when Substring(FsCode & From = 1 & To = 2) = "34"
+  IoError = "too-many-links" when Substring(FsCode & From = 1 & To = 2) = "15"
+  IoError = "unsupported" when Substring(FsCode & From = 1 & To = 2) = "26"
+  IoError = FsCode
+    when Substring(FsCode & From = 1 & To = 2)
+      = (Text
+            without ("00"
+                       | "01"
+                       | "02"
+                       | "03"
+                       | "04"
+                       | "05"
+                       | "06"
+                       | "07"
+                       | "08"
+                       | "09"
+                       | "10"
+                       | "11"
+                       | "12"
+                       | "13"
+                       | "14"
+                       | "15"
+                       | "16"
+                       | "17"
+                       | "18"
+                       | "19"
+                       | "20"
+                       | "21"
+                       | "22"
+                       | "23"
+                       | "24"
+                       | "25"
+                       | "26"
+                       | "27"
+                       | "28"
+                       | "29"
+                       | "30"
+                       | "31"
+                       | "32"
+                       | "33"
+                       | "34"
+                       | "35"
+                       | "36"))
+  IoError = Substring(FsCode & From = 4 & To = Length(FsCode))
+    when Substring(FsCode & From = 1 & To = 2) = "36"
+
+IoError = Text

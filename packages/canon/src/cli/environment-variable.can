@@ -1,30 +1,26 @@
-EnvironmentVariable = String
+EnvironmentVariable = Text
+EnvironmentVariableName = Text
 
-EnvironmentVariableName = String
+GetEnvironmentItem -> EnvironmentVariable
+  EnvironmentVariable = Text(GetEnvironmentItem) 2
 
-Environment * String => Option<EnvironmentVariable>
+GetEnvironmentItem -> EnvironmentVariableName
+  EnvironmentVariableName = Text(GetEnvironmentItem) 1
 
-GetEnvironmentItem => EnvironmentVariable
-
-GetEnvironmentItem => EnvironmentVariableName
-
-Environment -> EnvironmentVariable(String)
-    = Environment
-        -> GetEnvironment
-        -> filter(
-            (GetEnvironmentItem) => Bool {
-                GetEnvironmentItem
-                    -> EnvironmentVariableName
-                    -> eq(String)
-            }
-        )
-        -> at(1) -> (
-        * None => Option<EnvironmentVariable> { None() }
-        * Some<GetEnvironmentItem> => Option<EnvironmentVariable> {
-            GetEnvironmentItem
-                -> EnvironmentVariable
-                -> Some
-        }
-    )
-GetEnvironmentItem -> EnvironmentVariable = GetEnvironmentItem.2
-GetEnvironmentItem -> EnvironmentVariableName = GetEnvironmentItem.1
+Text -> EnvironmentVariable | Nothing ! Environment
+  ! EnvironmentVariable = EnvironmentVariable(GetEnvironmentItem)
+    when At(
+      Filtered(
+        GetEnvironment(Environment)
+        & Test = (GetEnvironmentItem -> Bool = EnvironmentVariableName(GetEnvironmentItem) = Text)
+      )
+      & 1
+    ) = GetEnvironmentItem
+  ! Nothing
+    when At(
+      Filtered(
+        GetEnvironment(Environment)
+        & Test = (GetEnvironmentItem -> Bool = EnvironmentVariableName(GetEnvironmentItem) = Text)
+      )
+      & 1
+    ) = Nothing

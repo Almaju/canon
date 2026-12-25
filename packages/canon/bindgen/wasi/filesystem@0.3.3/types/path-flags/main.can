@@ -1,3 +1,2 @@
 PathFlags = SymlinkFollow
-
 SymlinkFollow = Bool

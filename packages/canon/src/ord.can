@@ -1,52 +1,20 @@
-Order = Equal
-  + Greater
-  + Less
+Float 1 & Float 2 -> Order
+  Order = Equal when (Float 1 < Float 2) = False & Float 2 != Float 2 & Float 1 != Float 1
+  Order = Equal when (Float 1 < Float 2) = False & Float 2 = Float 2 & Float 1 = Float 2
+  Order = Greater when (Float 1 < Float 2) = False & Float 2 = Float 2 & Float 1 != Float 2
+  Order = Less when (Float 1 < Float 2) = False & Float 2 != Float 2 & Float 1 = Float 1
+  Order = Less when Float 1 < Float 2
 
-ord<T> = T^2 => Order
+Int 1 & Int 2 -> Order
+  Order = Equal when Int 1 >= Int 2 & Int 2 >= Int 1
+  Order = Greater when Int 1 >= Int 2 & Int 2 < Int 1
+  Order = Less when Int 1 < Int 2
 
-ord = Float^2 => Order
+Order = Equal | Greater | Less
 
-ord = Int^2 => Order
+T 1 & T 2 -> Order
 
-ord = String^2 => Order
-
-Float.1 -> ord(Float.2)
-    = Float.1 -> lt(Float.2) -> (
-        * False => Order {
-            Float.2 -> eq(Float.2) -> (
-                * False {
-                    Float.1 -> eq(Float.1) -> (
-                        * False { Equal() }
-                        * True { Less() }
-                    )
-                }
-                * True {
-                    Float.1 -> eq(Float.2) -> (
-                        * False { Greater() }
-                        * True { Equal() }
-                    )
-                }
-            )
-        }
-        * True => Order { Less() }
-    )
-Int.1 -> ord(Int.2)
-    = Int.1 -> lt(Int.2) -> (
-        * False => Order {
-            Int.2 -> lt(Int.1) -> (
-                * False { Equal() }
-                * True { Greater() }
-            )
-        }
-        * True => Order { Less() }
-    )
-String.1 -> ord(String.2)
-    = String.1 -> lt(String.2) -> (
-        * False => Order {
-            String.2 -> lt(String.1) -> (
-                * False { Equal() }
-                * True { Greater() }
-            )
-        }
-        * True => Order { Less() }
-    )
+Text 1 & Text 2 -> Order
+  Order = Equal when Text 1 >= Text 2 & Text 2 >= Text 1
+  Order = Greater when Text 1 >= Text 2 & Text 2 < Text 1
+  Order = Less when Text 1 < Text 2

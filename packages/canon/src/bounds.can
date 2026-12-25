@@ -1,6 +1,10 @@
-maximum = Int^2 => Int
+Int 1 & Int 2 -> Maximum
+  Maximum = Int 1 when Int 1 >= Int 2
+  Maximum = Int 2 when Int 1 < Int 2
 
-minimum = Int^2 => Int
+Int 1 & Int 2 -> Minimum
+  Minimum = Int 1 when Int 1 < Int 2
+  Minimum = Int 2 when Int 1 >= Int 2
 
-Int.1 -> maximum(Int.2) = Int.1 -> lt(Int.2) -> ( * False => Int { Int.1 } * True => Int { Int.2 })
-Int.1 -> minimum(Int.2) = Int.1 -> lt(Int.2) -> ( * False => Int { Int.2 } * True => Int { Int.1 })
+Maximum = Int
+Minimum = Int

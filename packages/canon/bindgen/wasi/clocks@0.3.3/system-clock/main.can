@@ -1,16 +1,13 @@
-Instant <- wasi.clocks.system-clock.instant
-Duration <- wasi.clocks.types
+Duration from wasi.clocks.types
+Instant from wasi.clocks.system-clock.instant
+
+Clock = Nothing
+
+Clock -> GetResolution
+  "get-resolution"
+
+Clock -> Now
+  "now"
 
 GetResolution = Duration
-
 Now = Instant
-
-SystemClock => GetResolution {
-    "get-resolution"
-}
-
-SystemClock = Unit
-
-SystemClock => Now {
-    "now"
-}

@@ -52,7 +52,8 @@ fn key(item: &Item) -> Key {
     match item {
         Item::Type(t) => (0, t.name.clone(), 0, String::new()),
         Item::Passage(p) => {
-            let of = p.inputs.first().and_then(Node::head).unwrap_or_default();
+            let inputs = in_order(&p.inputs);
+            let of = inputs.first().and_then(Node::head).unwrap_or_default();
             (0, of.to_string(), 1, header(p))
         }
         Item::Example(l, _) => (1, node(l, Bound::Link), 0, String::new()),
@@ -91,12 +92,11 @@ pub fn item(item: &Item) -> String {
                 out.push_str(&at(&body, bound, 2));
             }
             if let Some(cond) = &t.cond {
-                let cond = node(cond, Bound::Link);
-                match last_width(&out) + cond.len() + 7 <= MAX_WIDTH {
-                    true => out.push_str(" where "),
-                    false => out.push_str("\n  where "),
+                let line = node(cond, Bound::Link);
+                match last_width(&out) + line.len() + 7 <= MAX_WIDTH {
+                    true => out.push_str(&format!(" where {line}")),
+                    false => out.push_str(&format!("\n  where {}", at(cond, Bound::Link, 2))),
                 }
-                out.push_str(&cond);
             }
             out
         }
@@ -112,10 +112,15 @@ pub fn item(item: &Item) -> String {
             out
         }
         Item::Example(l, r) => {
-            let line = format!("{} = {}", node(l, Bound::Link), node(r, Bound::Link));
+            let compares = matches!(&l.kind, Kind::Compare(_, signs) if signs[0] != Sign::Equal);
+            if compares && r.head() == Some("True") {
+                return at(l, Bound::Link, 0);
+            }
+            let left = subject(l);
+            let line = format!("{} = {}", node(l, left), node(r, answer(r)));
             match line.len() <= MAX_WIDTH {
                 true => line,
-                false => format!("{}\n  = {}", at(l, Bound::Link, 0), at(r, Bound::Link, 4)),
+                false => format!("{}\n  = {}", at(l, left, 0), at(r, answer(r), 4)),
             }
         }
     }
@@ -242,10 +247,19 @@ fn answer(right: &Node) -> Bound {
     }
 }
 
+/// How tightly what stands before `=` is held: `(A & B) = False`.
+fn subject(left: &Node) -> Bound {
+    match left.kind {
+        Kind::And(_) | Kind::Or(_) | Kind::Compare(..) => Bound::Sum,
+        _ => Bound::Link,
+    }
+}
+
 fn fact(l: &Law) -> Bound {
     // A left side is read before its `=`: a comparison there is a group.
     match l.right {
-        Some(_) if matches!(l.left.kind, Kind::Compare(..)) => Bound::Sum,
+        Some(_) => subject(&l.left),
+        None if matches!(l.left.kind, Kind::And(_) | Kind::Or(_)) => Bound::Sum,
         _ => Bound::Link,
     }
 }

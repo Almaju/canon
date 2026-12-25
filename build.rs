@@ -152,12 +152,25 @@ fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
         let own = file.rel_path.contains('@');
         let find = |name: &str| {
             let import = tree.imports.iter().find(|i| i.names.iter().any(|(n, _)| n == name));
-            let seen = trees.iter().filter(|(other, ..)| match import {
-                Some(import) => syntax::is_module(&other.rel_path, &import.path),
-                // A name is a binding's only to the bindings.
-                None => own == other.rel_path.contains('@'),
-            });
-            seen.flat_map(|(.., tree)| syntax::declaring(tree, name)).collect()
+            let all = |seen: &dyn Fn(&str) -> bool| -> Vec<_> {
+                let seen = trees.iter().filter(|(other, ..)| seen(&other.rel_path));
+                seen.flat_map(|(.., tree)| syntax::declaring(tree, name)).collect()
+            };
+            match import {
+                Some(import) => all(&|other| syntax::is_module(other, &import.path)),
+                // The hand-written files stand before the bindings, and a
+                // binding knows no other one it does not import.
+                None => {
+                    let mine = match own {
+                        true => syntax::declaring(tree, name),
+                        false => all(&|other| !other.contains('@')),
+                    };
+                    match mine.is_empty() {
+                        true => all(&|other| own != other.contains('@')),
+                        false => mine,
+                    }
+                }
+            }
         };
         let core = syntax::core(text, 0, &find)
             .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));

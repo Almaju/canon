@@ -1,1 +1,1 @@
-Chunks = Stream<String>
+Chunks = Stream(Text)

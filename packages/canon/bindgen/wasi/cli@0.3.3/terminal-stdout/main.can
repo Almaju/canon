@@ -1,9 +1,7 @@
-TerminalOutput <- wasi.cli.terminal-output
+TerminalOutput from wasi.cli.terminal-output
 
-GetTerminalStdout = Option<TerminalOutput>
+GetTerminalStdout = Nothing | TerminalOutput
+TerminalStdout = Nothing
 
-TerminalStdout = Unit
-
-TerminalStdout => GetTerminalStdout {
-    "get-terminal-stdout"
-}
+TerminalStdout -> GetTerminalStdout
+  "get-terminal-stdout"

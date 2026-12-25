@@ -1,9 +1,10 @@
-Tag = String
+Tag = Text
 
-List(1 * 2 * 3)
-    -> List((Int) => Tag { Tag(`<{Int}>`) })
-    -> folded("" * (String * Tag) => String { String -> joined(Tag) }) = "<1><2><3>"
-List(1)
-    -> skip(1)
-    -> List((Int) => Int { Int -> product(2) })
-    -> length = 0
+Folded(
+  List((1 then 2 then 3) & (Int -> Tag = "<{Int}>"))
+  & ""
+  & (Tag & Text -> Text = "{Text}{Tag}")
+)
+  = "<1><2><3>"
+
+Length(List(Skipped(List(1) & 1) & (Int -> Int = Int * 2))) = 0

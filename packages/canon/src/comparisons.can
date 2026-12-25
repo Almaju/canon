@@ -1,41 +1,40 @@
-Float 1 & Float 2 -> Ge
-  Ge = (Float 2 < Float 1 | Float 1 = Float 2)
+Above = Bool
+AtLeast = Bool
+AtMost = Bool
+Different = Bool
 
-Float 1 & Float 2 -> Gt
-  Gt = (Float 2 < Float 1)
+Float 1 & Float 2 -> Above
+  Above = (Float 2 < Float 1)
 
-Float 1 & Float 2 -> Le
-  Le = (Float 1 < Float 2 | Float 1 = Float 2)
+Float 1 & Float 2 -> AtLeast
+  AtLeast = (Float 2 < Float 1 | Float 1 = Float 2)
 
-Float 1 & Float 2 -> Ne
-  Ne = ((Float 1 = Float 2) = False)
+Float 1 & Float 2 -> AtMost
+  AtMost = (Float 1 < Float 2 | Float 1 = Float 2)
 
-Ge = Bool
-Gt = Bool
+Float 1 & Float 2 -> Different
+  Different = ((Float 1 = Float 2) = False)
 
-Int 1 & Int 2 -> Ge
-  Ge = ((Int 1 < Int 2) = False)
+Int 1 & Int 2 -> Above
+  Above = (Int 2 < Int 1)
 
-Int 1 & Int 2 -> Gt
-  Gt = (Int 2 < Int 1)
+Int 1 & Int 2 -> AtLeast
+  AtLeast = ((Int 1 < Int 2) = False)
 
-Int 1 & Int 2 -> Le
-  Le = ((Int 2 < Int 1) = False)
+Int 1 & Int 2 -> AtMost
+  AtMost = ((Int 2 < Int 1) = False)
 
-Int 1 & Int 2 -> Ne
-  Ne = ((Int 1 = Int 2) = False)
+Int 1 & Int 2 -> Different
+  Different = ((Int 1 = Int 2) = False)
 
-Le = Bool
-Ne = Bool
+Text 1 & Text 2 -> Above
+  Above = (Text 2 < Text 1)
 
-Text 1 & Text 2 -> Ge
-  Ge = ((Text 1 < Text 2) = False)
+Text 1 & Text 2 -> AtLeast
+  AtLeast = ((Text 1 < Text 2) = False)
 
-Text 1 & Text 2 -> Gt
-  Gt = (Text 2 < Text 1)
+Text 1 & Text 2 -> AtMost
+  AtMost = ((Text 2 < Text 1) = False)
 
-Text 1 & Text 2 -> Le
-  Le = ((Text 2 < Text 1) = False)
-
-Text 1 & Text 2 -> Ne
-  Ne = ((Text 1 = Text 2) = False)
+Text 1 & Text 2 -> Different
+  Different = ((Text 1 = Text 2) = False)

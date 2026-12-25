@@ -1,17 +1,11 @@
-"# title"
-    -> startsWith("#")
-    -> and("# title" -> startsWith("title") -> not) = True()
-"#"
-    -> startsWith("#!")
-    -> or("#" -> endsWith("!#"))
-    -> or("#" -> contains("##"))
-    -> not = True()
-"fn main() { unsafe { } }" -> contains("unsafe") = True()
-"fn main() { }"
-    -> contains("unsafe")
-    -> not = True()
-"lib.py"
-    -> endsWith(".py")
-    -> and("lib.py" -> endsWith(".rs") -> not) = True()
-trimmed(" \n ") = ""
-trimmed(" \t# title \n") = "# title"
+Contains("#" & "##") = False
+Contains("fn main() {{ unsafe {{ }} }}" & "unsafe") = True
+Contains("fn main() {{ }}" & "unsafe") = False
+EndsWith("#" & "!#") = False
+EndsWith("lib.py" & ".py") = True
+EndsWith("lib.py" & ".rs") = False
+StartsWith("# title" & "#") = True
+StartsWith("# title" & "title") = False
+StartsWith("#" & "#!") = False
+Trimmed(" \n ") = ""
+Trimmed(" \t# title \n") = "# title"

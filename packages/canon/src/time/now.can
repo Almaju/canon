@@ -1,23 +1,16 @@
-DatePart = String
-
-Now = String
-
-TimePart = String
-
-Civil => DatePart
-
-Unix => Now
-
-Unix => TimePart
-
 Civil -> DatePart
-    = `{Civil.Year -> Padded(Width(4))}-{Civil.Month -> Padded(Width(2))}-{
-        Civil.Day -> Padded(Width(2))
-    }`
-Unix -> Now = `{Unix -> Date -> DatePart}T{Unix -> TimePart}Z`
+  DatePart = "{Padded(Year(Civil) & Width = 4)}-{Padded(Month(Civil) & Width = 2)}-{
+    Padded(Day(Civil) & Width = 2)
+  }"
+
+DatePart = Text
+Now = Text
+TimePart = Text
+
+Unix -> Now
+  Now = "{DatePart(Date(Unix))}T{TimePart(Unix)}Z"
+
 Unix -> TimePart
-    = `{Unix -> Hour -> Padded(Width(2))}:{Unix -> Minute -> Padded(Width(2))}:{
-        Unix
-            -> Second
-            -> Padded(Width(2))
-    }`
+  TimePart = "{Padded(Hour(Unix) & Width = 2)}:{Padded(Minute(Unix) & Width = 2)}:{
+    Padded(Second(Unix) & Width = 2)
+  }"

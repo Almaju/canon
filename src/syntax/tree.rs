@@ -71,6 +71,29 @@ pub enum Sign {
 }
 
 impl Sign {
+    /// The sign between the same two, the other way round.
+    pub fn turned(self) -> Sign {
+        match self {
+            Sign::Greater => Sign::Less,
+            Sign::GreaterOrEqual => Sign::LessOrEqual,
+            Sign::Less => Sign::Greater,
+            Sign::LessOrEqual => Sign::GreaterOrEqual,
+            same => same,
+        }
+    }
+
+    /// What holds where this one does not.
+    pub fn contrary(self) -> Sign {
+        match self {
+            Sign::Equal => Sign::NotEqual,
+            Sign::Greater => Sign::LessOrEqual,
+            Sign::GreaterOrEqual => Sign::Less,
+            Sign::Less => Sign::GreaterOrEqual,
+            Sign::LessOrEqual => Sign::Greater,
+            Sign::NotEqual => Sign::Equal,
+        }
+    }
+
     pub fn text(self) -> &'static str {
         match self {
             Sign::Equal => "=",
@@ -103,7 +126,7 @@ impl Operation {
 /// One law: `Fee = 0 $ when Total >= 100 $`. `right` is missing where
 /// the line is an answer that carries nothing (`TooHeavy when …`) or a
 /// fact without a `=` (`Percent <= 100`).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Law {
     pub acts: bool,
     pub left: Node,
@@ -113,7 +136,7 @@ pub struct Law {
 }
 
 /// `Order -> Fee | TooHeavy ! Clock`, and its laws.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Passage {
     pub inputs: Vec<Node>,
     pub answers: Vec<Node>,
@@ -121,6 +144,21 @@ pub struct Passage {
     pub bounds: Vec<Node>,
     pub laws: Vec<Law>,
     pub span: Span,
+}
+
+/// As two nodes, wherever they stand.
+impl PartialEq for Law {
+    fn eq(&self, other: &Self) -> bool {
+        (self.acts, &self.left, &self.right, &self.when)
+            == (other.acts, &other.left, &other.right, &other.when)
+    }
+}
+
+impl PartialEq for Passage {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.inputs, &self.answers, &self.world, &self.bounds, &self.laws)
+            == (&other.inputs, &other.answers, &other.world, &other.bounds, &other.laws)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -154,6 +192,38 @@ pub struct File {
 }
 
 impl Node {
+    /// `see` this node and every one inside it.
+    pub fn each(&self, see: &mut dyn FnMut(&Node)) {
+        see(self);
+        match &self.kind {
+            Kind::Nth(of, _) | Kind::Empty(of) | Kind::Old(of) | Kind::New(of) => of.each(see),
+            Kind::Called(_, of) => of.each(see),
+            Kind::Of(_, of)
+            | Kind::And(of)
+            | Kind::Or(of)
+            | Kind::Then(of)
+            | Kind::Compare(of, _) => of.iter().for_each(|n| n.each(see)),
+            Kind::With(a, b) | Kind::Without(a, b) | Kind::Math(_, a, b) | Kind::Arrow(a, b) => {
+                a.each(see);
+                b.each(see);
+            }
+            Kind::Text(pieces) | Kind::Json(pieces) | Kind::Html(pieces) => {
+                for piece in pieces {
+                    if let Piece::Hole(node) = piece {
+                        node.each(see);
+                    }
+                }
+            }
+            Kind::Passage(p) => {
+                for law in &p.laws {
+                    let all = [Some(&law.left), law.right.as_ref(), law.when.as_ref()];
+                    all.into_iter().flatten().for_each(|n| n.each(see));
+                }
+            }
+            Kind::Name(_) | Kind::Int(_) | Kind::Float(_) | Kind::Measure(..) => {}
+        }
+    }
+
     pub fn new(kind: Kind, span: Span) -> Self {
         Node { kind, span }
     }

@@ -275,7 +275,7 @@ impl<'a> Parser<'a> {
         }
         let start = (self.at, self.line, self.start);
         let left = self.link(Self::sum)?;
-        if self.sees_comparison() {
+        if self.is_fact(&left) {
             // `1 < 2`, an example that is a fact.
             (self.at, self.line, self.start) = start;
             self.margin = 1;
@@ -412,16 +412,23 @@ impl<'a> Parser<'a> {
     fn fact(&mut self) -> Result<Node> {
         let from = (self.at, self.line, self.start);
         let left = self.link(Self::sum)?;
-        if !self.sees_comparison() {
+        if !self.is_fact(&left) {
             return Ok(left);
         }
         (self.at, self.line, self.start) = from;
         self.condition()
     }
 
-    /// Whether a sign that compares follows, other than `=`.
-    fn sees_comparison(&mut self) -> bool {
-        matches!(self.peek(), Token::Sign("<" | "<=" | ">" | ">=" | "!="))
+    /// Whether `left` starts a fact, and not what a value is: `A < B`, and
+    /// `A & B = C`, where `=` is about B alone.
+    fn is_fact(&mut self, left: &Node) -> bool {
+        let several = matches!(left.kind, Kind::And(_) | Kind::Or(_))
+            && self.text.as_bytes()[left.span.start] != b'(';
+        match self.peek() {
+            Token::Sign("<" | "<=" | ">" | ">=" | "!=") => true,
+            Token::Sign("=") => several,
+            _ => false,
+        }
     }
 
     /// The right side of a law.
@@ -486,6 +493,24 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Node::new(kind, span))
+    }
+
+    /// `Name = X` among the values given to a passage: X, as a Name. In
+    /// parentheses it is whether they are equal.
+    fn as_called(&self, node: Node) -> Node {
+        let Kind::Compare(sides, signs) = &node.kind else {
+            return node;
+        };
+        match (&sides[..], &signs[..]) {
+            ([name, value], [Sign::Equal]) if self.text.as_bytes()[node.span.start] != b'(' => {
+                let Kind::Name(name) = &name.kind else {
+                    return node;
+                };
+                let called = Kind::Called(name.clone(), Box::new(value.clone()));
+                Node::new(called, node.span)
+            }
+            _ => node,
+        }
     }
 
     fn condition(&mut self) -> Result<Node> {
@@ -565,7 +590,7 @@ impl<'a> Parser<'a> {
                 let mut group = self.group()?;
                 self.wants(")")?;
                 if let Kind::And(parts) = group.kind {
-                    group.kind = Kind::And(parts.into_iter().map(as_called).collect());
+                    group.kind = Kind::And(parts.into_iter().map(|p| self.as_called(p)).collect());
                 }
                 Ok(Node {
                     span: self.since(from),
@@ -615,7 +640,7 @@ impl<'a> Parser<'a> {
             self.at += 1;
             let args = match self.sees(")") {
                 true => vec![],
-                false => flat_and(self.group()?).into_iter().map(as_called).collect(),
+                false => flat_and(self.group()?).into_iter().map(|n| self.as_called(n)).collect(),
             };
             self.wants(")")?;
             let given = !args.is_empty();
@@ -986,20 +1011,3 @@ pub fn flat_and(node: Node) -> Vec<Node> {
     }
 }
 
-/// `Name = X`, a value given a name.
-fn as_called(node: Node) -> Node {
-    if let Kind::Compare(sides, signs) = &node.kind {
-        if let (
-            [Node {
-                kind: Kind::Name(name),
-                ..
-            }, value],
-            [Sign::Equal],
-        ) = (&sides[..], &signs[..])
-        {
-            let called = Kind::Called(name.clone(), Box::new(value.clone()));
-            return Node::new(called, node.span);
-        }
-    }
-    node
-}

@@ -1,5 +1,3 @@
-AlertId = Option<Int>
-
-AlertMessage = Option<String>
-
-TLSAlertReceivedPayload = AlertId * AlertMessage
+AlertId = Int | Nothing
+AlertMessage = Nothing | Text
+TLSAlertReceivedPayload = AlertId & AlertMessage

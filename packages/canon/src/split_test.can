@@ -1,21 +1,8 @@
-Block = String
+Block = Text
 
-LongSplitKeepsOrder = TestResult
+Int -> Block
+  Block = "alpha\nbeta, gamma\n\ndelta\n" when Int = 0
+  Block = "{Block(Int - 1)}{Block(Int - 1)}" when Int != 0
 
-Int => Block {
-    Int -> eq(0) -> (
-        * False { Int -> difference(1) -> Block -> joined(Int -> difference(1) -> Block) }
-        * True { "alpha\nbeta, gamma\n\ndelta\n" }
-    )
-}
-
-Unit => LongSplitKeepsOrder {
-    Block(9) -> Lines -> at(2046) -> (
-        * None { Err("line 2046 is missing") }
-        * Some<String> { String -> eq("beta, gamma") -> TestResult }
-    )
-}
-
-Block(9)
-    -> Lines
-    -> length = 2049
+At(Lines(Block(9)) & 2046) = "beta, gamma"
+Length(Lines(Block(9))) = 2049

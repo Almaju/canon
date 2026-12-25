@@ -1,43 +1,30 @@
 Checked = Int
 
+Checked & Pattern & Position & Text -> Matches
+  Matches = False
+    when ByteAt(Pattern & Checked + 1) = PatternByte
+      & ByteAt(Text & Position + Checked) = Byte
+      & Byte != PatternByte
+  Matches = False
+    when ByteAt(Pattern & Checked + 1) = PatternByte & ByteAt(Text & Position + Checked) = Nothing
+  Matches = Matches(Checked = Checked + 1 & Pattern & Position & Text)
+    when ByteAt(Pattern & Checked + 1) = PatternByte
+      & ByteAt(Text & Position + Checked) = Byte
+      & Byte = PatternByte
+  Matches = True when ByteAt(Pattern & Checked + 1) = Nothing
+
+Contains = Bool
+EndsWith = Bool
 Matches = Bool
-
-Pattern = String
-
+Pattern = Text
 PatternByte = Byte
+StartsWith = Bool
 
-contains = String^2 => Bool
+Text 1 & Text 2 -> Contains
+  Contains("{Text 1}{Text 2}{Text 3}" & Text 2) = True
 
-endsWith = String^2 => Bool
+Text 1 & Text 2 -> EndsWith
+  EndsWith("{Text 1}{Text 2}" & Text 2) = True
 
-Checked * Pattern * Position * String => Matches
-
-startsWith = String^2 => Bool
-
-Checked -> Matches(Pattern * Position * String)
-    = Pattern -> byteAt(Checked -> sum(1)) -> (
-        * None => Matches { True() }
-        * Some<Byte> => Matches {
-            Byte -> PatternByte -> (
-                * PatternByte {
-                    String -> byteAt(Position -> sum(Checked)) -> (
-                        * None { False() }
-                        * Some<Byte> {
-                            Byte -> eq(PatternByte) -> (
-                                * False { False() }
-                                * True {
-                                    Checked
-                                        -> sum(1)
-                                        -> Checked
-                                        -> Matches(Pattern * Position * String)
-                                }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-String.1 -> joined(String.2) -> endsWith(String.2) = True()
-String.1 -> joined(String.2) -> joined(String.3) -> contains(String.2) = True()
-String.1 -> joined(String.2) -> startsWith(String.1) = True()
+Text 1 & Text 2 -> StartsWith
+  StartsWith("{Text 1}{Text 2}" & Text 1) = True

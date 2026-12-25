@@ -1,9 +1,5 @@
 Create = Bool
-
 Directory = Bool
-
 Exclusive = Bool
-
-OpenFlags = Create * Directory * Exclusive * Truncate
-
+OpenFlags = Create & Directory & Exclusive & Truncate
 Truncate = Bool

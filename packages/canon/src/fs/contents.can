@@ -1,11 +1,7 @@
-Contents = String
+Contents = Text
+
+Contents & Path -> Written | IoError
+  IoError = IoError(FsCode) when Stored(Contents & Path) = FsCode
+  Written = Stored when Stored(Contents & Path) = Stored
 
 Written = Path
-
-Contents * Path => Result<Written, IoError>
-
-Contents -> Written(Path)
-    = Contents -> Stored(Path) -> (
-        * Err<FsCode> => Result<Written, IoError> { FsCode -> IoError -> Err }
-        * Ok<Stored> => Result<Written, IoError> { Stored -> Written -> Ok }
-    )

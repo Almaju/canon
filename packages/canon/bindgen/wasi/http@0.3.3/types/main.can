@@ -1,138 +1,98 @@
-Duration <- wasi.clocks.types
-HeaderError <- wasi.http.types.header-error
-Method <- wasi.http.types.method
-Scheme <- wasi.http.types.scheme
+Duration from wasi.clocks.types
+HeaderError from wasi.http.types.header-error
+Method from wasi.http.types.method
+Scheme from wasi.http.types.scheme
 
-Append = Unit
-
+Append = Nothing
 Clone = Fields
+Delete = Nothing
+FieldName = Text
 
-Delete = Unit
+FieldName & FieldValue & Fields -> Append | HeaderError
+  "[method]fields.append"
 
-FieldName = String
+FieldName & Fields & List(FieldValue) -> Set | HeaderError
+  "[method]fields.set"
 
-FieldValue = List<Int>
+FieldName & Fields -> Delete | HeaderError
+  "[method]fields.delete"
 
+FieldName & Fields -> Get
+  "[method]fields.get"
+
+FieldName & Fields -> GetAndDelete | HeaderError
+  "[method]fields.get-and-delete"
+
+FieldName & Fields -> Has
+  "[method]fields.has"
+
+FieldValue = List(Int)
 Fields = Handle
 
-Get = List<FieldValue>
+Fields -> Clone
+  "[method]fields.clone"
 
-GetAndDelete = List<FieldValue>
-
-GetAuthority = Option<String>
-
-GetBetweenBytesTimeout = Option<Duration>
-
-FieldName * FieldValue * Fields => Result<Append, HeaderError> {
-    "[method]fields.append"
-}
-
-GetConnectTimeout = Option<Duration>
-
-Fields => Clone {
-    "[method]fields.clone"
-}
-
-GetFirstByteTimeout = Option<Duration>
-
-FieldName * Fields => Result<Delete, HeaderError> {
-    "[method]fields.delete"
-}
-
-Unit => Fields {
-    "[constructor]fields"
-}
-
+Get = List(FieldValue)
+GetAndDelete = List(FieldValue)
+GetAuthority = Nothing | Text
+GetBetweenBytesTimeout = Duration | Nothing
+GetConnectTimeout = Duration | Nothing
+GetFirstByteTimeout = Duration | Nothing
 GetHeaders = Headers
-
-FieldName * Fields => Get {
-    "[method]fields.get"
-}
-
 GetMethod = Method
-
-FieldName * Fields => Result<GetAndDelete, HeaderError> {
-    "[method]fields.get-and-delete"
-}
-
-GetOptions = Option<RequestOptions>
-
-Request => GetAuthority {
-    "[method]request.get-authority"
-}
-
-GetPathWithQuery = Option<String>
-
-RequestOptions => GetBetweenBytesTimeout {
-    "[method]request-options.get-between-bytes-timeout"
-}
-
-GetScheme = Option<Scheme>
-
-RequestOptions => GetConnectTimeout {
-    "[method]request-options.get-connect-timeout"
-}
-
+GetOptions = Nothing | RequestOptions
+GetPathWithQuery = Nothing | Text
+GetScheme = Nothing | Scheme
 GetStatusCode = StatusCode
-
-RequestOptions => GetFirstByteTimeout {
-    "[method]request-options.get-first-byte-timeout"
-}
-
 Has = Bool
-
-Request => GetHeaders {
-    "[method]request.get-headers"
-}
-
 Headers = Fields
 
-Request => GetMethod {
-    "[method]request.get-method"
-}
+Nothing -> Fields
+  "[constructor]fields"
+
+Nothing -> RequestOptions
+  "[constructor]request-options"
 
 Request = Handle
 
-Request => GetOptions {
-    "[method]request.get-options"
-}
+Request -> GetAuthority
+  "[method]request.get-authority"
+
+Request -> GetHeaders
+  "[method]request.get-headers"
+
+Request -> GetMethod
+  "[method]request.get-method"
+
+Request -> GetOptions
+  "[method]request.get-options"
+
+Request -> GetPathWithQuery
+  "[method]request.get-path-with-query"
+
+Request -> GetScheme
+  "[method]request.get-scheme"
 
 RequestOptions = Handle
 
-Request => GetPathWithQuery {
-    "[method]request.get-path-with-query"
-}
+RequestOptions -> GetBetweenBytesTimeout
+  "[method]request-options.get-between-bytes-timeout"
+
+RequestOptions -> GetConnectTimeout
+  "[method]request-options.get-connect-timeout"
+
+RequestOptions -> GetFirstByteTimeout
+  "[method]request-options.get-first-byte-timeout"
 
 Response = Handle
 
-Request => GetScheme {
-    "[method]request.get-scheme"
-}
+Response & StatusCode -> SetStatusCode | Nothing
+  "[method]response.set-status-code"
 
-Set = Unit
+Response -> GetStatusCode
+  "[method]response.get-status-code"
 
-Response => GetStatusCode {
-    "[method]response.get-status-code"
-}
-
-SetStatusCode = Unit
-
-FieldName * Fields => Has {
-    "[method]fields.has"
-}
-
-Unit => RequestOptions {
-    "[constructor]request-options"
-}
-
+Set = Nothing
+SetStatusCode = Nothing
 StatusCode = Int
-
-FieldName * Fields * List<FieldValue> => Result<Set, HeaderError> {
-    "[method]fields.set"
-}
-
 Trailers = Fields
-
-Response * StatusCode => Result<SetStatusCode, Unit> {
-    "[method]response.set-status-code"
-}
