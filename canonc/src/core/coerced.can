@@ -55,7 +55,7 @@ Demanded & Glossary & Kind -> Berth
 
 Demanded & Glossary & Provided -> Agreeing
   Agreeing
-    = (IsA(Glossary & Kind & Wanted = Pursued) = True
+    = (Suiting(Glossary & Kind & Wanted = Pursued) = "outright"
          & Agreeing(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Glossary)
              = True)
     when First(Provided) = Kind & First(Demanded) = Pursued
@@ -188,22 +188,12 @@ Followup = Int
 Foothold = Int
 Footing = Text
 
-Glossary & Kind & Wanted -> IsA
-  IsA = (Suiting(Glossary & Kind & Wanted) = "outright")
-
 Glossary & Kind & Wanted -> Strength
   Strength = 0 when Kind != Kind(Wanted) & Suiting = "none"
   Strength = 1 when Kind != Kind(Wanted) & Suiting = (Text without ("none" | "outright"))
   Strength = 2 when Kind != Kind(Wanted) & Suiting = "outright"
   Strength = 3 when Kind = Kind(Wanted)
   Suiting = Suiting(Glossary & Kind & Wanted)
-
-Glossary & Kind & Wanted -> Suiting
-  Fit = Fit(Bindings = List() & Glossary & Kind & Wanted)
-  Suiting = "climbing" when Fit = Fitted & Manner(Fitted) = Climbing
-  Suiting = "naming" when Fit = Fitted & Manner(Fitted) = Naming
-  Suiting = "none" when Fit = Unfit
-  Suiting = "outright" when Fit = Fitted & Manner(Fitted) = Outright
 
 Glossary & Kind -> IsSeveral
   IsSeveral = (Form(Kind = Root(Glossary & Kind)) = "outcomes")
@@ -217,7 +207,6 @@ Glossary & Kind -> IsTitled
 Glossary & Kind -> Possibilities
   Possibilities = Within(Kind = Root(Glossary & Kind))
 
-IsA = Bool
 IsAimed = Bool
 IsAlike = Bool
 IsFunction = Bool
@@ -240,5 +229,4 @@ Seated = Coerced
 Strength = Int
 Strictness = Int
 Stripped = Expr
-Suiting = Text
 Ushered = Coerced

@@ -4,7 +4,7 @@ Joint & Mark & Texts from written
 
 Actual = List(Kind)
 Alike = List(Kind)
-Answering = Type
+Resulting = Type
 Barred = List(Kind)
 Factored = Types
 Heads = List(Text)
@@ -15,7 +15,7 @@ Kind -> Factored
   Factored = Repeated(Kinds = Parts) when Kind = Parts
 
 Kind -> Shaped
-  Shaped = Answering(Outcomes) when Kind = Outcomes
+  Shaped = Resulting(Outcomes) when Kind = Outcomes
   Shaped = Plain(
     Title = Cored(Title(Applied))
     & Types = List(Kinds(Applied) & (Kind -> Type = Shaped(Kind)))
@@ -30,14 +30,14 @@ Kinds & Wanted -> Alike
 Kinds & Wanted -> Others
   Others = Filtered(Kinds & Test = (Kind -> Bool = Kind != Kind(Wanted)))
 
-Kinds -> Answering
-  Answering = Plain(
+Kinds -> Resulting
+  Resulting = Plain(
     Title = "Result"
     & Types = (Possible(Kinds)
          then Plain(Title = Cored(Title = Refused(Kinds = Barred(Kinds))) & Types = List()))
   )
     when Length(Barred(Kinds)) != 0
-  Answering = Possible(Kinds) when Length(Barred(Kinds)) = 0
+  Resulting = Possible(Kinds) when Length(Barred(Kinds)) = 0
 
 Kinds -> Barred
   Barred = Filtered(Skipped(Kinds & 1) & Test = (Kind -> Bool = Kind != Nil))

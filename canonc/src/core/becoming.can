@@ -1,0 +1,33 @@
+Form & Glossary & Head & Kind & Root & Wanted from kinds
+Expr from canonc
+Fault & Message & Node from written
+
+Becoming = Coerced
+Complaint = Message | Nothing
+
+Expr & Kind & Node & Setting & Wanted -> Becoming
+  Becoming = Coerced(Expr & Traces = List(Fault(Message & Node))) when Complaint = Message
+  Becoming = Elect(Expr & Kind & Node & Setting & Wanted) when Complaint = Nothing
+  Complaint = Complaint(Glossary(Setting) & Kind & Wanted)
+
+Glossary & Kind & Wanted -> Complaint
+  Complaint
+    = "a `{Spelled(Kind = Wanted)}` is a list: one `{Spelled(Kind)}` goes in a `List(…)`"
+    when Kind != Nil & IsLoneItem(Glossary & Kind & Wanted) = True
+  Complaint
+    = "a `{Spelled(Kind = Wanted)}` is never missing: this asks for a `{Spelled(Kind = Wanted)} | Nothing`"
+    when Kind = Nil & Form(Kind = Root(Glossary & Kind = Wanted)) = (Text without ("cases" | "nothing" | "unsaid"))
+  Complaint = Nothing
+    when Kind != Nil & IsLoneItem(Glossary & Kind & Wanted) = False
+  Complaint = Nothing
+    when Kind = Nil & Form(Kind = Root(Glossary & Kind = Wanted)) = ("cases" | "nothing" | "unsaid")
+
+Glossary & Kind & Wanted -> IsLoneItem
+  IsLoneItem
+    = (IsListed(Glossary & Kind) = False
+         & IsListed(Glossary & Kind = Wanted) = True
+         & Head(Kind = Member(Glossary & Kind = Wanted)) != ""
+         & Suiting(Glossary & Kind & Wanted = Simple(Title = "Json")) != "outright"
+         & Suiting(Glossary & Kind & Wanted = Member(Glossary & Kind = Wanted)) = "outright")
+
+IsLoneItem = Bool

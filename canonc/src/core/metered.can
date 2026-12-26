@@ -1,0 +1,36 @@
+Glossary & Head & Kind & Prime & Root & Sized & Spelled & Wanted from kinds
+
+Glossary & Kind & Wanted -> Metered
+  Is = Head(Kind = Sized(Glossary & Kind))
+  IsAstray
+    = (Is != Wished
+         & (Is = ("Dollars" | "Mass" | "Share") | Wished = ("Dollars" | "Mass" | "Share"))
+         & IsNumeric(Glossary & Kind) = True
+         & IsNumeric(Glossary & Kind = Wanted) = True)
+  Metered = "a `{Spelled(Kind = Wanted)}` is {Reckoning(Head = Wished)}, and this is {Meter(Head = Is)}"
+    when IsAstray = True
+  Metered = Nothing when IsAstray = False
+  Wished = Head(Kind = Sized(Glossary & Kind = Wanted))
+
+Glossary & Kind -> IsNumeric
+  IsNumeric = (Head(Kind = Root(Glossary & Kind = Prime(Glossary & Kind))) = "Int")
+
+Head -> Meter
+  Meter = "a `{Head}`" when Head != ""
+  Meter = "a number with no unit" when Head = ""
+
+Head -> Reckoning
+  Reckoning = "a number with no unit"
+    when Head = (Text without ("Dollars" | "Duration" | "Mass" | "Share"))
+  Reckoning = "counted in `$`" when Head = "Dollars"
+  Reckoning = "counted in `%`" when Head = "Share"
+  Reckoning = "counted in `kg`" when Head = "Mass"
+  Reckoning = "counted in `s`" when Head = "Duration"
+
+Is = Text
+IsAstray = Bool
+IsNumeric = Bool
+Meter = Text
+Metered = Nothing | Text
+Reckoning = Text
+Wished = Text
