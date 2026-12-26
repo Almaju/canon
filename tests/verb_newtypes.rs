@@ -68,7 +68,7 @@ const PINNED: &[&str] = &[
     "canonc/src/instance.can: Actuals & Formals & Items & Pieces -> Repieced",
     "canonc/src/instance.can: Actuals & Call & Formals & Items -> Recalled",
     "canonc/src/instance.can: Instance & Items & Named -> Admitted",
-    "canonc/src/instance.can: Items & Named -> Widened",
+    "canonc/src/instance.can: Items & Named -> Granted",
     "canonc/src/spread.can: Inputs -> Unrolled",
     "canonc/src/spread.can: Items -> Spread",
     // A function becomes a type and its constructor, for the later phases.
@@ -139,8 +139,20 @@ const PINNED: &[&str] = &[
     "canonc/src/pruned.can: Assembly & Catalog & Items -> Pruned",
     "canonc/src/pruned.can: Assembly & Gathered & Live -> Audited",
     "canonc/src/wasm.can: Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted",
-    "canonc/src/wasm.can: Assembly & Catalog & Gathered & Item & Items & Shelf -> Grafted",
-    "canonc/src/wasm.can: Assembly & Catalog & Gathered & Items & Shelf -> Assembled",
+    "canonc/src/wasm.can: Assembly & Catalog & Gathered & Item & Items & Lowereds -> Grafted",
+    "canonc/src/wasm.can: Assembly & Catalog & Gathered & Items & Lowereds -> Assembled",
+    "canonc/src/wasm.can: Cursor & Items & Wishes -> Widened",
+    // canonc's reader: `A = B` is a comparison or a value given a name by
+    // where it stands, which is told once the node around it is read.
+    "canonc/src/written/parsed.can: Laws & Node & Passage -> Written",
+    "canonc/src/written/parsed.can: Node -> Asserted",
+    "canonc/src/written/parsed.can: Node -> Equality",
+    "canonc/src/written/parsed.can: Node -> Fresh",
+    "canonc/src/written/parsed.can: Node -> Kept",
+    "canonc/src/written/parsed.can: Node -> Plain",
+    "canonc/src/written/parsed.can: Node -> Settled",
+    // The parts of a type are laid out in order.
+    "canonc/src/written/laid.can: Node -> Neat",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];
@@ -170,10 +182,10 @@ fn every_other_name_for_an_input_is_pinned() {
     for dir in ["packages", "examples", "docs/src", "canonc/src"] {
         collect(&root.join(dir), &mut files);
     }
-    // Names resolve the way the loader resolves them: a package's own
-    // files first (`Body = Parsed` in canonc, `Body = String` in the
+    // Names resolve the way the loader resolves them: the file's folder,
+    // then the package's other files (`Body = Parsed` in canonc, `Body = String` in the
     // prelude), then the prelude. A package is the parent of a `src/`.
-    let prelude = Path::new("packages/canon");
+    let prelude = &PathBuf::from("packages/canon");
     let mut modules = Vec::new();
     let mut aliases: HashMap<PathBuf, HashMap<String, Node>> = HashMap::new();
     for path in &files {
@@ -186,22 +198,23 @@ fn every_other_name_for_an_input_is_pinned() {
             .and_then(Path::parent)
             .unwrap_or(&path)
             .to_path_buf();
-        let scope = aliases.entry(package.clone()).or_default();
-        for item in &items {
-            if let Item::Type(t) = item {
-                scope.insert(t.name.clone(), t.body.clone());
+        let folder = path.parent().unwrap_or(&path).to_path_buf();
+        for scope in [&package, &folder] {
+            let scope = aliases.entry(scope.clone()).or_default();
+            for item in &items {
+                if let Item::Type(t) = item {
+                    scope.insert(t.name.clone(), t.body.clone());
+                }
             }
         }
-        modules.push((path, package, items));
+        modules.push((path, [folder, package], items));
     }
-    let lookup = |package: &Path, name: &str| -> Option<&Node> {
-        aliases
-            .get(package)
-            .and_then(|scope| scope.get(name))
-            .or_else(|| aliases.get(prelude).and_then(|scope| scope.get(name)))
+    let lookup = |[folder, package]: &[PathBuf; 2], name: &str| -> Option<&Node> {
+        let mut scopes = [folder, package, prelude].into_iter();
+        scopes.find_map(|scope| aliases.get(scope)?.get(name))
     };
     // The newtype chain from `name`, `name` itself excluded.
-    let chain = |package: &Path, name: &str| -> Vec<String> {
+    let chain = |package: &[PathBuf; 2], name: &str| -> Vec<String> {
         let mut out = Vec::new();
         let mut current = name.to_string();
         for _ in 0..20 {
@@ -215,7 +228,7 @@ fn every_other_name_for_an_input_is_pinned() {
         }
         out
     };
-    let scalar_rooted = |package: &Path, name: &str| -> bool {
+    let scalar_rooted = |package: &[PathBuf; 2], name: &str| -> bool {
         let root = chain(package, name)
             .pop()
             .unwrap_or_else(|| name.to_string());

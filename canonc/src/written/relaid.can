@@ -1,0 +1,7 @@
+Draft = Text
+
+Draft -> Relaid
+  Relaid = Laid(Listing = Parsed) when Parsed(Source = Text(Draft)) = Parsed
+  Relaid = Text(Unread) when Parsed(Source = Text(Draft)) = Unread
+
+Relaid = Text
