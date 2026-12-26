@@ -748,10 +748,13 @@ fn load_program(
     Ok((module, entry_items_start, spellings, expand_errors, laws))
 }
 
-/// `error` where the source has it, the passes having read the core.
+/// `error` as the source has it, the passes having read the core.
 fn placed(cores: &HashMap<u32, Core>, error: CanonError) -> CanonError {
     let at = source_span(cores, error.span());
-    error.moved(at)
+    match error.span().file & crate::error::SOURCE {
+        0 => error.moved(at).reworded(crate::syntax::shown),
+        _ => error.moved(at),
+    }
 }
 
 /// Where the source has what `span` covers, in the core or in it already.
@@ -2241,60 +2244,6 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
         }
     }
     map
-}
-
-/// The import lines each of a set of binding files needs, file for
-/// file: one per type name it references that exactly one other file of
-/// the set declares. `files` pairs each file's path
-/// (`<ns>/<pkg>@<ver>/<iface>/main.can`, the module its folders spell)
-/// with its source.
-pub fn binding_imports(files: &[(&str, &str)]) -> Vec<Vec<String>> {
-    let parsed: Vec<Vec<Item>> = files
-        .iter()
-        .map(|(_, src)| {
-            Scanner::new(src)
-                .scan_tokens()
-                .ok()
-                .and_then(|tokens| Parser::new(tokens).parse().ok())
-                .map(|m| m.items)
-                .unwrap_or_default()
-        })
-        .collect();
-    let mut declarers: HashMap<String, Vec<usize>> = HashMap::new();
-    for (i, items) in parsed.iter().enumerate() {
-        for item in items {
-            let name = match item {
-                Item::TypeDef(td) => &td.name.name,
-                Item::Function(f) => &f.name.name,
-            };
-            let entry = declarers.entry(name.clone()).or_default();
-            if !entry.contains(&i) {
-                entry.push(i);
-            }
-        }
-    }
-    let module = |i: usize| {
-        let folders = Path::new(files[i].0)
-            .parent()
-            .unwrap_or_else(|| Path::new(""));
-        module_segments(folders.iter().filter_map(|c| c.to_str())).join(".")
-    };
-    parsed
-        .iter()
-        .enumerate()
-        .map(|(i, items)| {
-            let mut refs = Refs::new();
-            for item in items {
-                collect_item_refs(item, &mut refs);
-            }
-            refs.keys()
-                .filter_map(|name| match declarers.get(name).map(Vec::as_slice) {
-                    Some([j]) if *j != i => Some(format!("{name} <- {}", module(*j))),
-                    _ => None,
-                })
-                .collect()
-        })
-        .collect()
 }
 
 /// Every name the prelude declares, loaded or not — the vocabulary a

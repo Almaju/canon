@@ -45,6 +45,7 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
     for item in &file.items {
         match item {
             Item::Type(t) => {
+                this.named(t, file)?;
                 this.cases(t);
                 if !this.operations.contains(&t.name) {
                     items.push(ast::Item::TypeDef(this.type_def(t)?));
@@ -120,6 +121,26 @@ impl<'a> Elaborator<'a> {
             function: false,
             span: t.span,
         })
+    }
+
+    /// A name that already says something else is no type's, unless the file
+    /// has a passage to it.
+    fn named(&self, t: &Type, file: &File) -> Result<()> {
+        let given = file.items.iter().any(|item| match item {
+            Item::Passage(p) => p.gives() == Some(&t.name),
+            _ => false,
+        });
+        let said = match is_any(&t.name) {
+            true => "any type",
+            false if !given && ast::is_builtin_pipe_vocabulary(&core::name(&t.name)) => {
+                "an operation of the library"
+            }
+            false => return Ok(()),
+        };
+        wrong(
+            format!("`{}` is {said}: give this type another name", t.name),
+            t.span,
+        )
     }
 
     /// A case or a refusal nobody declares holds nothing.

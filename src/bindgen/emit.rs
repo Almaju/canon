@@ -1,31 +1,26 @@
 //! Emit Canon source from a parsed `wit_parser::Resolve`.
 //!
-//! For each interface in the resolve, this produces one `.can` file
-//! containing:
-//!
-//!   - Type declarations (aliases, lists, resources, etc.), emitted in
-//!     alphabetical order. A record, enum, variant or flags type gets a
-//!     file of its own instead, beside the interface's, declaring it
-//!     with its parts.
-//!   - Function declarations as `extern Wasm("ns:pkg/iface@ver#fn") name = (...) => T`,
-//!     also in alphabetical order.
+//! An interface is one `.can` file: its types, and a passage per function
+//! whose one line is the function's WIT name. A record, enum, variant or
+//! flags type gets a file of its own beside it, declaring it with its
+//! parts.
 //!
 //! Out of scope: async functions, and shapes codegen has no lowering
 //! for (tuples, flags, `char`, streams and futures outside the fused
 //! bindings). Such an item is reported as skipped; the rest of the
 //! interface is still emitted.
 
-use std::collections::BTreeMap;
-use std::fmt::Write;
-
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use wit_parser::{
     Function, FunctionKind, Handle, Interface, InterfaceId, Resolve, Type, TypeDef, TypeDefKind,
     TypeId, TypeOwner,
 };
 
-use super::naming::{interface_file_path, kebab_to_pascal, kebab_to_snake, split_interface_id};
+use super::naming::{interface_file_path, kebab_to_pascal, split_interface_id};
+use crate::error::Span;
+use crate::syntax::tree::{File, Import, Item, Kind, Law, Node, Passage, Piece};
+use crate::syntax::{printer, tree, written};
 
 /// One file's worth of generated output.
 pub struct EmittedFile {
@@ -44,6 +39,16 @@ pub struct EmittedFile {
     pub skipped: Vec<String>,
 }
 
+/// A file before its imports are known.
+struct Binding {
+    path: String,
+    items: Vec<Item>,
+    /// The cases of its union, which need no declaration.
+    cases: BTreeSet<String>,
+    urn: String,
+    skipped: Vec<String>,
+}
+
 pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
     let mut out = Vec::new();
     // Alphabetical iteration over interfaces by their fully-qualified id.
@@ -58,19 +63,113 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
     }
     // A type another interface declares is imported, like any name from
     // another folder.
-    let sources: Vec<(&str, &str)> = out
-        .iter()
-        .map(|f| (f.relative_path.as_str(), f.content.as_str()))
-        .collect();
-    let imports = crate::loader::binding_imports(&sources);
-    for (file, lines) in out.iter_mut().zip(imports) {
-        if !lines.is_empty() {
-            let pairs = lines.iter().filter_map(|line| line.split_once(" <- "));
-            let lines = crate::formatter::import_lines(pairs);
-            file.content = format!("{}\n\n{}", lines.join("\n"), file.content);
+    let mut declarers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for file in &out {
+        for name in file.items.iter().filter_map(declared) {
+            let modules = declarers.entry(name.to_string()).or_default();
+            modules.insert(module(&file.path));
         }
     }
+    let written = out.into_iter().map(|file| {
+        let mut own = file.cases;
+        own.extend(file.items.iter().filter_map(declared).map(str::to_string));
+        let mut imports: BTreeMap<String, Vec<(String, Span)>> = BTreeMap::new();
+        for name in file.items.iter().flat_map(named) {
+            match declarers.get(&name).map(|m| m.iter().collect::<Vec<_>>()) {
+                Some(from) if from.len() == 1 && !own.contains(&name) => {
+                    let names = imports.entry(from[0].clone()).or_default();
+                    names.push((name, Span::default()));
+                }
+                _ => {}
+            }
+        }
+        let imports = imports.into_iter().map(|(path, mut names)| {
+            names.sort_by(|(a, _), (b, _)| a.cmp(b));
+            names.dedup_by(|(a, _), (b, _)| a == b);
+            Import { names, path }
+        });
+        let content = printer::print(&File {
+            imports: imports.collect(),
+            items: file.items,
+        });
+        EmittedFile {
+            relative_path: file.path,
+            content,
+            urn: file.urn,
+            skipped: file.skipped,
+        }
+    });
+    written.collect()
+}
+
+/// The module the file at `path` is in: `wasi.clocks.types`.
+fn module(path: &str) -> String {
+    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    let names = folders.split('/').map(|f| f.split('@').next().unwrap_or(f));
+    names.collect::<Vec<_>>().join(".")
+}
+
+fn declared(item: &Item) -> Option<&str> {
+    match item {
+        Item::Type(t) => Some(&t.name),
+        Item::Passage(p) => p.gives(),
+        Item::Example(..) => None,
+    }
+}
+
+fn mentioned(node: &Node) -> Vec<String> {
+    let mut out = Vec::new();
+    node.each(&mut |n| out.extend(n.head().map(str::to_string)));
     out
+}
+
+/// Every name `item` mentions.
+fn named(item: &Item) -> Vec<String> {
+    let nodes: Vec<&Node> = match item {
+        Item::Type(t) => vec![&t.body],
+        Item::Passage(p) => p.inputs.iter().chain(&p.answers).collect(),
+        Item::Example(..) => vec![],
+    };
+    nodes.into_iter().flat_map(mentioned).collect()
+}
+
+fn node(kind: Kind) -> Node {
+    Node::new(kind, Span::default())
+}
+
+fn name(name: &str) -> Node {
+    Node::name(name, Span::default())
+}
+
+fn is(name: &str, body: Node) -> Item {
+    Item::Type(tree::Type {
+        name: name.to_string(),
+        params: vec![],
+        body,
+        cond: None,
+        span: Span::default(),
+    })
+}
+
+/// `parts` put together, two of one type numbered.
+fn together(parts: Vec<Node>) -> Vec<Node> {
+    let each = parts.iter().enumerate().map(|(n, part)| {
+        let before = parts[..n].iter().filter(|p| *p == part).count() as u32;
+        match parts.iter().filter(|p| *p == part).count() {
+            1 => part.clone(),
+            _ => node(Kind::Nth(Box::new(part.clone()), before + 1)),
+        }
+    });
+    each.collect()
+}
+
+/// `ok`, or `refusal`.
+fn or(ok: Node, refusal: Node) -> Node {
+    let each = [ok, refusal].into_iter().flat_map(|n| match n.kind {
+        Kind::Or(of) => of,
+        kind => vec![node(kind)],
+    });
+    node(Kind::Or(each.collect()))
 }
 
 /// `wasi:clocks/monotonic-clock@0.3.3`, or `None` if the
@@ -93,133 +192,85 @@ fn qualified_interface_id(resolve: &Resolve, iface: &Interface) -> Option<String
 
 fn emit_interface(
     resolve: &Resolve,
-    self_iface_id: InterfaceId,
+    self_iface: InterfaceId,
     iface: &Interface,
     qualified_id: &str,
-) -> Vec<EmittedFile> {
+) -> Vec<Binding> {
     let Some((ns, pkg, iface_name, ver)) = split_interface_id(qualified_id) else {
         return Vec::new();
     };
-    let relative_path = interface_file_path(&ns, &pkg, &iface_name, ver.as_deref());
-    // A record, enum, variant or flags type is a module of its own,
-    // declared with its parts in `<iface>/<type>/main.can`.
-    let mut type_files: Vec<EmittedFile> = Vec::new();
-
-    let mut content = String::new();
+    let path = interface_file_path(&ns, &pkg, &iface_name, ver.as_deref());
+    let mut type_files: Vec<Binding> = Vec::new();
+    let mut items: Vec<Item> = Vec::new();
+    let mut taken: BTreeSet<String> = BTreeSet::new();
     let mut skipped: Vec<String> = Vec::new();
 
-    // Tracks every other interface whose types we transitively reference
-    // (via `use other.{foo}` in WIT, or as a field/param/return type).
-    // We emit one `use <ns>/<pkg>/<iface>` per entry, alphabetical.
-    let mut external_use_paths: BTreeSet<String> = BTreeSet::new();
-
-    // Type declarations, alphabetical by their PascalCase name.
-    let mut type_decls: BTreeMap<String, String> = BTreeMap::new();
-    for (name, type_id) in &iface.types {
-        // If the entry is just an alias to a type owned by a different
-        // interface (i.e. a WIT `use other.{name}` reference), don't emit
-        // a local decl — record the source interface so we emit a `use`.
-        if let Some(source_iface) = external_alias_source(resolve, *type_id, self_iface_id) {
-            if let Some(use_path) = interface_use_path(resolve, source_iface) {
-                external_use_paths.insert(use_path);
-            }
+    for (wit_name, type_id) in &iface.types {
+        // A WIT `use other.{name}` is an import, no declaration.
+        if is_external_alias(resolve, *type_id, self_iface) {
             continue;
         }
-
-        let pascal = kebab_to_pascal(name);
-        match emit_type_decl(
-            resolve,
-            &pascal,
-            *type_id,
-            &mut external_use_paths,
-            self_iface_id,
-        ) {
-            Ok(Some((decl, false))) => {
-                type_decls.insert(pascal, decl);
+        let pascal = kebab_to_pascal(wit_name);
+        match emit_type_decl(resolve, &pascal, *type_id) {
+            Ok((decl, false)) => {
+                items.extend(decl);
+                taken.insert(pascal);
             }
-            Ok(Some((decl, true))) => {
-                let dir = relative_path.trim_end_matches("main.can");
-                type_files.push(EmittedFile {
-                    relative_path: format!("{dir}{}/main.can", name.to_lowercase()),
-                    content: decl,
+            Ok((decl, true)) => {
+                let cases = decl.iter().filter_map(|item| match item {
+                    Item::Type(t) if matches!(t.body.kind, Kind::Or(_)) => Some(&t.body),
+                    _ => None,
+                });
+                let dir = path.trim_end_matches("main.can");
+                type_files.push(Binding {
+                    path: format!("{dir}{}/main.can", wit_name.to_lowercase()),
+                    cases: cases.flat_map(mentioned).collect(),
+                    items: decl,
                     urn: qualified_id.to_string(),
                     skipped: Vec::new(),
                 });
             }
-            Ok(None) => {} // pure alias to a local type — nothing to emit
             Err(reason) => {
-                skipped.push(format!("{}: type {} ({})", qualified_id, pascal, reason));
+                skipped.push(format!("{qualified_id}: type {pascal} ({reason})"));
             }
         }
     }
 
-    // Function declarations, alphabetical by the type each constructs.
-    // Keyed by `(constructed-type, wit-fn-name)` so two constructors of
-    // the same type (a constructor family) both survive and stay ordered.
-    let fn_ctx = FnEmitCtx {
-        iface_name: &iface_name,
-    };
-    let mut fn_decls: BTreeMap<(String, String), String> = BTreeMap::new();
+    // A free function asks for its interface's capability, a zero-data
+    // type of the name the interface has.
+    let capability = written(&kebab_to_pascal(&iface_name)).to_string();
     let mut needs_capability = false;
-    for (name, func) in &iface.functions {
-        match emit_function(
-            resolve,
-            &fn_ctx,
-            name,
-            func,
-            &mut external_use_paths,
-            self_iface_id,
-        ) {
+    for (wit_name, func) in &iface.functions {
+        match emit_function(resolve, &capability, wit_name, func) {
             // Two functions of one interface minting one name
             // (`[method]a.close` and `[method]b.close`) would be one
             // module's two `Close`s: the second is reported, not renamed.
             // A constructor constructs the resource declared above.
-            Ok((sort_key, _, _))
-                if (type_decls.contains_key(&sort_key)
-                    && !matches!(func.kind, FunctionKind::Constructor(_)))
-                    || fn_decls.keys().any(|(k, _)| *k == sort_key) =>
+            Ok((gives, _))
+                if taken.contains(&gives) && !matches!(func.kind, FunctionKind::Constructor(_)) =>
             {
                 skipped.push(format!(
-                    "{qualified_id}: fn {name} (`{sort_key}` already names another declaration)"
+                    "{qualified_id}: fn {wit_name} (`{gives}` already names another declaration)"
                 ));
             }
-            Ok((sort_key, decl, used_capability)) => {
-                needs_capability |= used_capability;
-                fn_decls.insert((sort_key, name.clone()), decl);
+            Ok((gives, decl)) => {
+                needs_capability |= matches!(func.kind, FunctionKind::Freestanding);
+                items.extend(decl);
+                taken.insert(gives);
             }
             Err(reason) => {
-                skipped.push(format!("{qualified_id}: fn {name} ({reason})"));
+                skipped.push(format!("{qualified_id}: fn {wit_name} ({reason})"));
             }
         }
     }
-
-    // A colliding function takes an interface capability marker as
-    // input (see `emit_function`); declare that marker type here. It is
-    // a zero-data `Unit` capability, so the codegen drops the receiver
-    // and the WIT function stays zero-arg.
     if needs_capability {
-        let cap = kebab_to_pascal(&iface_name);
-        type_decls.insert(cap.clone(), format!("{cap} = Unit\n"));
+        items.push(is(&capability, name("Nothing")));
     }
 
-    // Binding files carry no header: the vendored path spells the
-    // interface URN, and the loader derives each declaration's binding
-    // from it (a binding file is recognized by shape). Its imports are
-    // written once every file of the set is emitted (`emit_all`);
-    // `external_use_paths` gates which type entries are alias re-exports
-    // vs. local declarations.
-    for decl in type_decls.values() {
-        content.push_str(decl);
-        content.push('\n');
-    }
-    for decl in fn_decls.values() {
-        content.push_str(decl);
-        content.push('\n');
-    }
-
-    let mut files = vec![EmittedFile {
-        relative_path,
-        content,
+    let mut files = vec![Binding {
+        path,
+        items,
+        cases: BTreeSet::new(),
         urn: qualified_id.to_string(),
         skipped,
     }];
@@ -227,265 +278,122 @@ fn emit_interface(
     files
 }
 
-/// If `type_id` is a transparent alias whose target is owned by a different
-/// interface than `self_iface`, return the source interface id. WIT models
-/// `use other.{name}` as a local `TypeDefKind::Type(Type::Id(target))`
-/// alias where `target.owner` is the other interface.
-fn external_alias_source(
-    resolve: &Resolve,
-    type_id: TypeId,
-    self_iface: InterfaceId,
-) -> Option<InterfaceId> {
+/// Whether `type_id` is a transparent alias whose target is owned by a
+/// different interface than `self_iface`. WIT models `use other.{name}` as
+/// a local `TypeDefKind::Type(Type::Id(target))` alias where
+/// `target.owner` is the other interface.
+fn is_external_alias(resolve: &Resolve, type_id: TypeId, self_iface: InterfaceId) -> bool {
     let td = &resolve.types[type_id];
-    // The local alias entry itself is owned by the current interface; we
-    // care about where its target lives.
-    if td.owner != TypeOwner::Interface(self_iface) {
-        // Not a local alias — caller should handle separately.
-        return None;
-    }
-    if let TypeDefKind::Type(Type::Id(target)) = td.kind {
-        let target_td = &resolve.types[target];
-        if let TypeOwner::Interface(other) = target_td.owner {
-            if other != self_iface {
-                return Some(other);
-            }
-        }
-    }
-    None
+    let TypeDefKind::Type(Type::Id(target)) = td.kind else {
+        return false;
+    };
+    td.owner == TypeOwner::Interface(self_iface)
+        && matches!(resolve.types[target].owner, TypeOwner::Interface(other) if other != self_iface)
 }
 
-/// Build `<ns>/<pkg>/<iface>` (without the trailing `.can`) for use in a
-/// `use` directive.
-fn interface_use_path(resolve: &Resolve, iface_id: InterfaceId) -> Option<String> {
-    let iface = &resolve.interfaces[iface_id];
-    let qualified_id = qualified_interface_id(resolve, iface)?;
-    let (ns, pkg, iface_name, _ver) = split_interface_id(&qualified_id)?;
-    // A WIT interface lives at `<ns>/<pkg>/<iface>` from a consumer's
-    // point of view. After `canon install` writes the bindings to
-    // `<project>/bindgen/<ns>/<pkg>/<iface>.can`, the loader resolves
-    // `use <ns>/<pkg>/<iface>` against that file (via the project's
-    // `bindgen/` lookup for user code, or via the same-package bundled
-    // lookup for compiler-shipped `canon`). Before the manifest-
-    // driven flow landed, bindings lived inside the `canon/wasi`
-    // bundled package and this function emitted an `canon/wasi/…`
-    // prefix; that prefix is gone now.
-    Some(format!(
-        "{}/{}/{}",
-        kebab_to_snake(&ns),
-        kebab_to_snake(&pkg),
-        kebab_to_snake(&iface_name),
-    ))
-}
-
-/// Returns `Ok(Some((decl, own_module)))` if a Canon declaration was
-/// produced for this type — `own_module` when it declares parts (a
-/// record's fields, an enum's or variant's cases, a flags type's flags),
-/// which then live with it in a module of their own, named as WIT names
-/// them — `Ok(None)` if the type is a transparent alias to another local
-/// type that needs no declaration of its own, or `Err(reason)` if the
-/// type uses a feature we don't yet support (resource, future, stream).
+/// The declarations of a WIT type, and whether they are a module of their
+/// own — the type and its parts: a record's fields, a variant's cases, a
+/// flags type's flags, named as WIT names them. `Err(reason)` if the type
+/// uses a feature we don't yet support (future, stream).
 fn emit_type_decl(
     resolve: &Resolve,
-    name: &str,
+    called: &str,
     type_id: TypeId,
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<Option<(String, bool)>, String> {
-    let td: &TypeDef = &resolve.types[type_id];
-    match &td.kind {
+) -> Result<(Vec<Item>, bool), String> {
+    let alone = |body: Node| Ok((vec![is(called, body)], false));
+    match &resolve.types[type_id].kind {
         TypeDefKind::Record(record) => {
-            // Product type. Each field becomes its own newtype, named as
-            // WIT names it (record `point` with fields `x`/`y` → `Point =
-            // X * Y` + `X = Float` + `Y = Float`), which satisfies Canon's
-            // "product members are distinct types" rule even when several
-            // fields share a WIT type. A field named after its own type is
+            // Each field becomes its own newtype, which tells apart fields
+            // that share a WIT type. A field named after its own type is
             // that type.
-            let mut fields: Vec<(String, String)> = Vec::new();
+            let mut fields = Vec::new();
+            let mut items = Vec::new();
             for f in &record.fields {
-                let fname = kebab_to_pascal(&f.name);
-                let fty = render_type(resolve, &f.ty, external_use_paths, self_iface)?;
-                fields.push((fname, fty));
+                let (field, ty) = (kebab_to_pascal(&f.name), render_type(resolve, &f.ty)?);
+                if ty != name(&field) {
+                    items.push(is(&field, ty));
+                }
+                fields.push(name(&field));
             }
-            fields.sort_by(|a, b| a.0.cmp(&b.0));
-            let rhs = fields
-                .iter()
-                .map(|(n, _)| n.as_str())
-                .collect::<Vec<_>>()
-                .join(" * ");
-            let mut s = String::new();
-            let _ = writeln!(s, "{} = {}", name, rhs);
-            for (n, ty) in fields.iter().filter(|(n, ty)| n != ty) {
-                let _ = writeln!(s, "{} = {}", n, ty);
-            }
-            Ok(Some((s, true)))
+            items.push(is(called, node(Kind::And(fields))));
+            Ok((items, true))
         }
         TypeDefKind::Enum(e) => {
-            // Zero-data union. Each tag becomes its own zero-data type.
-            let mut variants: Vec<String> =
-                e.cases.iter().map(|c| kebab_to_pascal(&c.name)).collect();
-            variants.sort();
-            let mut s = String::new();
-            let _ = writeln!(s, "{} = {}", name, variants.join(" + "));
-            for v in &variants {
-                let _ = writeln!(s, "{} = Unit", v);
-            }
-            Ok(Some((s, true)))
+            let cases: Vec<String> = e.cases.iter().map(|c| kebab_to_pascal(&c.name)).collect();
+            let all = cases.iter().map(|c| name(c)).collect();
+            let mut items: Vec<Item> = cases.iter().filter_map(|c| bare_case(c)).collect();
+            items.push(is(called, node(Kind::Or(all))));
+            Ok((items, true))
         }
         TypeDefKind::Variant(v) => {
-            // Variant — like an enum but some arms may carry a payload.
-            // Data-carrying arms become 1-component products.
-            let mut arms: Vec<(String, Option<String>)> = Vec::new();
+            let mut cases = Vec::new();
+            let mut items = Vec::new();
             for c in &v.cases {
-                let pname = kebab_to_pascal(&c.name);
-                let payload = match &c.ty {
-                    Some(t) => Some(render_type(resolve, t, external_use_paths, self_iface)?),
-                    None => None,
-                };
-                arms.push((pname, payload));
-            }
-            arms.sort_by(|a, b| a.0.cmp(&b.0));
-            let union_rhs = arms
-                .iter()
-                .map(|(n, _)| n.as_str())
-                .collect::<Vec<_>>()
-                .join(" + ");
-            let mut s = String::new();
-            let _ = writeln!(s, "{} = {}", name, union_rhs);
-            for (n, payload) in &arms {
-                match payload {
-                    Some(p) => {
-                        let _ = writeln!(s, "{} = {}", n, p);
-                    }
-                    None => {
-                        let _ = writeln!(s, "{} = Unit", n);
-                    }
+                let case = kebab_to_pascal(&c.name);
+                match &c.ty {
+                    Some(held) => items.push(is(&case, render_type(resolve, held)?)),
+                    None => items.extend(bare_case(&case)),
                 }
+                cases.push(name(&case));
             }
-            Ok(Some((s, true)))
+            items.push(is(called, node(Kind::Or(cases))));
+            Ok((items, true))
         }
         TypeDefKind::Flags(f) => {
-            // Each flag is a Bool field; the whole thing is a product.
-            let mut fields: Vec<String> =
-                f.flags.iter().map(|fl| kebab_to_pascal(&fl.name)).collect();
-            fields.sort();
-            let mut s = String::new();
-            let _ = writeln!(s, "{} = {}", name, fields.join(" * "));
-            for fl in &fields {
-                let _ = writeln!(s, "{} = Bool", fl);
-            }
-            Ok(Some((s, true)))
+            let flags: Vec<String> = f.flags.iter().map(|f| kebab_to_pascal(&f.name)).collect();
+            let all = flags.iter().map(|f| name(f)).collect();
+            let mut items: Vec<Item> = flags.iter().map(|f| is(f, name("Bool"))).collect();
+            items.push(is(called, node(Kind::And(all))));
+            Ok((items, true))
         }
         TypeDefKind::Tuple(t) => {
-            // Anonymous positional product. Use _0, _1, … field names
-            // (alphabetised by index).
-            let mut fields: Vec<(String, String)> = Vec::new();
-            for (i, ty) in t.types.iter().enumerate() {
-                let n = format!("_{}", i);
-                let r = render_type(resolve, ty, external_use_paths, self_iface)?;
-                fields.push((n, r));
-            }
-            fields.sort_by(|a, b| a.0.cmp(&b.0));
-            // When every field shares the same rendered type and there
-            // are at least 2 of them, collapse to the `T^N` repeat form.
-            // This is both shorter and — more importantly — sidesteps the
-            // "product components must be distinct types" rule that would
-            // otherwise reject a WIT `tuple<u16, u16, u16, u16, u16, u16,
-            // u16, u16>` (e.g. `wasi:sockets/types#ipv6-address`).
-            let rhs = if fields.len() >= 2 && fields.iter().all(|(_, ty)| ty == &fields[0].1) {
-                format!("{}^{}", fields[0].1, fields.len())
-            } else {
-                fields
-                    .iter()
-                    .map(|(_, ty)| ty.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" * ")
-            };
-            Ok(Some((format!("{} = {}\n", name, rhs), false)))
+            let parts = t.types.iter().map(|ty| render_type(resolve, ty));
+            alone(node(Kind::And(together(parts.collect::<Result<_, _>>()?))))
         }
-        TypeDefKind::Type(t) => {
-            // Pure alias: `type foo = bar`. Cross-interface aliases are
-            // intercepted by `external_alias_source` in `emit_interface`
-            // before we get here, so any alias reaching this branch is
-            // local-to-local.
-            let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some((format!("{} = {}\n", name, r), false)))
-        }
-        TypeDefKind::List(t) => {
-            let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some((format!("{} = List<{}>\n", name, r), false)))
-        }
-        TypeDefKind::Option(t) => {
-            let r = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok(Some((format!("{} = Option<{}>\n", name, r), false)))
-        }
-        TypeDefKind::Result(r) => {
-            let ok = match &r.ok {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
-                None => "Unit".to_string(),
-            };
-            let err = match &r.err {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
-                None => "Unit".to_string(),
-            };
-            Ok(Some((
-                format!("{} = Result<{}, {}>\n", name, ok, err),
-                false,
-            )))
-        }
+        // Opaque: its methods take it like any other input.
+        TypeDefKind::Resource => alone(name("Handle")),
         TypeDefKind::Map(k, v) => {
-            let kr = render_type(resolve, k, external_use_paths, self_iface)?;
-            let vr = render_type(resolve, v, external_use_paths, self_iface)?;
-            Ok(Some((format!("{} = Map<{}, {}>\n", name, kr, vr), false)))
+            let of = vec![render_type(resolve, k)?, render_type(resolve, v)?];
+            alone(node(Kind::Of("Map".to_string(), of)))
         }
-        TypeDefKind::Resource => {
-            // Opaque resource — declare as a `Handle` newtype. Methods
-            // (own/borrow consumers) are emitted as ordinary free fns by
-            // `emit_function`, gated by codegen support.
-            Ok(Some((format!("{} = Handle\n", name), false)))
-        }
-        TypeDefKind::Handle(h) => {
-            // A `type foo = own<bar>` (or `borrow<bar>`) alias: render as
-            // the target resource's PascalCase name. Own/borrow is
-            // intentionally invisible at the source level.
-            let target = match h {
-                Handle::Own(id) | Handle::Borrow(id) => *id,
-            };
-            let target_name = resolve.types[target]
-                .name
-                .as_deref()
-                .map(kebab_to_pascal)
-                .unwrap_or_else(|| "Unknown".into());
-            Ok(Some((format!("{} = {}\n", name, target_name), false)))
-        }
+        TypeDefKind::Type(t) => alone(render_type(resolve, t)?),
         TypeDefKind::Future(_) => Err("future (v1 skips futures)".into()),
         TypeDefKind::Stream(_) => Err("stream (v1 skips streams)".into()),
         TypeDefKind::FixedLengthList(_, _) => Err("fixed-length list (not yet supported)".into()),
         TypeDefKind::Unknown => Err("unknown type kind".into()),
+        TypeDefKind::List(_)
+        | TypeDefKind::Option(_)
+        | TypeDefKind::Result(_)
+        | TypeDefKind::Handle(_) => alone(render_kind(resolve, type_id)?),
     }
 }
 
-/// Per-batch context `emit_function` needs beyond the function itself:
-/// the owning interface's identity.
-struct FnEmitCtx<'a> {
-    iface_name: &'a str,
+/// The declaration of a case that carries nothing: it needs one only where
+/// its name is already another type's.
+fn bare_case(case: &str) -> Option<Item> {
+    let core = crate::syntax::core_name(case);
+    let is_taken = crate::checker::BUILTIN_TYPES.contains(&&core[..])
+        || crate::loader::prelude_names().any(|name| name == core);
+    is_taken.then(|| is(case, name("Nothing")))
 }
 
+/// The name a function's passage gives, and its declarations.
 fn emit_function(
     resolve: &Resolve,
-    ctx: &FnEmitCtx<'_>,
-    name: &str,
+    capability: &str,
+    wit_name: &str,
     func: &Function,
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<(String, String, bool), String> {
+) -> Result<(String, Vec<Item>), String> {
     // A resource's functions bind like free ones, the resource handle
-    // one more input: `[method]error.trace` is `Error => Trace`,
-    // `[static]connection.open` is `String => Result<Open, Error>`, a
+    // one more input: `[method]error.trace` is `Error -> Trace`,
+    // `[static]connection.open` is `Text -> Open | Error`, a
     // `[constructor]` constructs the resource itself. Their names are
     // the bare leaf, never interface-qualified.
-    let resource_fn = match &func.kind {
-        FunctionKind::Freestanding => false,
-        FunctionKind::Method(_) | FunctionKind::Static(_) | FunctionKind::Constructor(_) => true,
+    match &func.kind {
+        FunctionKind::Freestanding
+        | FunctionKind::Method(_)
+        | FunctionKind::Static(_)
+        | FunctionKind::Constructor(_) => {}
         FunctionKind::AsyncFreestanding
         | FunctionKind::AsyncMethod(_)
         | FunctionKind::AsyncStatic(_) => return Err("async (v1 skips async)".into()),
@@ -506,155 +414,101 @@ fn emit_function(
             p.name
         ));
     }
-    let leaf = match func.kind {
-        FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(name),
-        _ => func.item_name(),
-    };
+    // Each WIT parameter becomes an input typed by its declared WIT type:
+    // the parameter *name* is not surfaced, inputs have none.
+    let params = func.params.iter().map(|p| render_type(resolve, &p.ty));
+    let mut inputs = together(params.collect::<Result<_, _>>()?);
 
-    // Build the param product. Each WIT parameter becomes a component
-    // typed by its declared WIT type; we surface the parameter *name*
-    // only through the type (Canon has no named parameters), so two
-    // params of the same WIT type force a newtype on the caller's side
-    // anyway — same situation as hand-written stdlib bindings.
-    let mut params: Vec<String> = Vec::new();
-    for p in &func.params {
-        params.push(render_type(resolve, &p.ty, external_use_paths, self_iface)?);
-    }
-    // Canon requires alphabetical product components; if two are
-    // the same type that's an error the user (or the std/ wrapper)
-    // must resolve. We sort here so the source is always valid for
-    // the common single-of-each-type case.
-    params.sort();
-
-    // A function of the interface takes the interface's capability as
-    // its *first* input (`MonotonicClock => Now`): a zero-data value only
-    // the program's entry receives, so reaching the host is written in
-    // every signature on the way. The codegen drops the Unit capability
-    // so the WIT call keeps its real arity. A resource's methods take
-    // their handle instead. The string body carries the WIT fragment
-    // verbatim — no camelCase-to-kebab derivation.
-    let capable = !resource_fn;
-
-    // The binding's return type and its minted result newtype. Every
-    // binding is a anonymous constructor keyed by the type it
-    // constructs, so each mints a distinct newtype rather than reusing a
-    // WIT type name — that keeps a binding's constructed name from ever
-    // colliding with a hand-written wrapper's type (the monotonic
-    // `Mark = Int` wrapper vs the system-clock `instant` record). The
-    // mint is the WIT name, never prefixed: the interface's folder is
-    // its module, so the two `now`s are `monotonic-clock.Now` and
-    // `system-clock.Now`.
-    let mint_name = kebab_to_pascal(leaf);
-    let (ctor_return, mints) = if matches!(func.kind, FunctionKind::Constructor(_)) {
-        (mint_name, Vec::new())
-    } else {
-        binding_return(resolve, func, &mint_name, external_use_paths, self_iface)?
-    };
-    let used_capability = capable;
-    let mut input_components: Vec<String> = Vec::new();
-    if capable {
-        input_components.push(kebab_to_pascal(ctx.iface_name));
-    }
-    input_components.extend(params);
-    let input_str = match input_components.as_slice() {
-        [] => "Unit".to_string(),
-        // A generic input keeps its parens (`(List<String>) => …`).
-        [one] if one.contains('<') => format!("({one})"),
-        [one] => one.clone(),
-        many => format!("({})", many.join(" * ")),
-    };
-
-    let mut decl = String::new();
-    for (mint_name, mint_body) in &mints {
-        let _ = writeln!(decl, "{mint_name} = {mint_body}\n");
-    }
-    let _ = writeln!(decl, "{input_str} => {ctor_return} {{\n    \"{name}\"\n}}");
-
-    // The declaration is keyed for alphabetical emission by the type it
-    // constructs (the loader indexes anonymous constructors by that
-    // name), not by the WIT leaf name.
-    Ok((constructed_key(&ctor_return), decl, used_capability))
-}
-
-/// The name an anonymous-constructor binding is indexed and sorted under:
-/// its constructed type, with `Result`/`Option`/`Future` peeled to the
-/// payload (mirrors `ast::constructed_type_name`).
-fn constructed_key(ctor_return: &str) -> String {
-    let s = ctor_return.trim();
-    for wrapper in ["Result<", "Option<", "Future<"] {
-        if let Some(rest) = s.strip_prefix(wrapper) {
-            let inner = rest.trim_start();
-            let head: String = inner
-                .chars()
-                .take_while(|c| c.is_alphanumeric() || *c == '_')
-                .collect();
-            return head;
+    // A free function touches the interface's capability, a zero-data
+    // value only the program's entry receives, so reaching the host is
+    // written in every header on the way. A resource's methods take their
+    // handle instead.
+    let mut world = Vec::new();
+    if matches!(func.kind, FunctionKind::Freestanding) {
+        match inputs.is_empty() {
+            true => inputs.push(name(capability)),
+            false => world.push(name(capability)),
         }
     }
-    s.to_string()
+    if inputs.is_empty() {
+        inputs.push(name("Nothing"));
+    }
+
+    // The passage gives a type of its own rather than the WIT result's,
+    // so that its name never collides with a hand-written wrapper's (the
+    // monotonic `Mark = Int` wrapper vs the system-clock `instant`
+    // record). It is the WIT name, never prefixed: the interface's folder
+    // is its module, so the two `now`s are `monotonic-clock.Now` and
+    // `system-clock.Now`.
+    let leaf = match func.kind {
+        FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(wit_name),
+        _ => func.item_name(),
+    };
+    let gives = kebab_to_pascal(leaf);
+    let (refusal, mut items) = match func.kind {
+        FunctionKind::Constructor(_) => (None, Vec::new()),
+        _ => binding_return(resolve, func, &gives)?,
+    };
+    let answers = match or(name(&gives), refusal.unwrap_or(name(&gives))).kind {
+        Kind::Or(mut answers) => {
+            answers.dedup();
+            answers
+        }
+        _ => unreachable!("a choice"),
+    };
+    items.push(Item::Passage(Passage {
+        inputs,
+        answers,
+        world,
+        bounds: vec![],
+        laws: vec![Law {
+            acts: false,
+            left: node(Kind::Text(vec![Piece::Raw(wit_name.to_string())])),
+            right: None,
+            when: None,
+            span: Span::default(),
+        }],
+        operation: None,
+        span: Span::default(),
+    }));
+    Ok((gives, items))
 }
 
-/// Computes a binding constructor's return type and the minted result
-/// newtypes it declares. The mint always aliases the WIT result (the
-/// `ok` payload for a `result`, the inner type for an `option`, the whole
-/// type otherwise), so the constructor's constructed name is `mint_name`
-/// — unique, and never a WIT type name that a wrapper might also declare;
-/// a list of tuples adds the `Item` naming its element.
+/// What a function may refuse with, and the types it mints: `gives` names
+/// the WIT result (the `ok` payload for a `result`, the whole type
+/// otherwise); a list of tuples adds the `Item` naming its element.
 fn binding_return(
     resolve: &Resolve,
     func: &Function,
-    mint_name: &str,
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<(String, Vec<(String, String)>), String> {
-    let mint = mint_name.to_string();
+    gives: &str,
+) -> Result<(Option<Node>, Vec<Item>), String> {
     let Some(t) = &func.result else {
-        // No WIT result — a pure effect. Mint a `Unit` marker so the
-        // constructor still has a distinct constructed type.
-        return Ok((mint.clone(), vec![(mint, "Unit".to_string())]));
+        return Ok((None, vec![is(gives, name("Nothing"))]));
     };
-    match structural_kind(resolve, t) {
-        StructuralKind::Result { ok, err } => {
-            let err_str = match err {
-                Some(e) => render_type(resolve, &e, external_use_paths, self_iface)?,
-                None => "Unit".to_string(),
-            };
-            let ok_str = match ok {
-                Some(ok_ty) => render_type(resolve, &ok_ty, external_use_paths, self_iface)?,
-                None => "Unit".to_string(),
-            };
-            Ok((format!("Result<{mint}, {err_str}>"), vec![(mint, ok_str)]))
-        }
-        StructuralKind::Plain => {
-            let ty_str = render_type(resolve, t, external_use_paths, self_iface)?;
-            Ok((mint.clone(), vec![(mint, ty_str)]))
-        }
+    let held = |t: &Option<Type>| match t {
+        Some(t) => render_type(resolve, t),
+        None => Ok(name("Nothing")),
+    };
+    Ok(match structural_kind(resolve, t) {
+        StructuralKind::Result { ok, err } => (Some(held(&err)?), vec![is(gives, held(&ok)?)]),
+        StructuralKind::Plain => (None, vec![is(gives, render_type(resolve, t)?)]),
         StructuralKind::Tuples(parts) => {
-            let repeat = repeat(resolve, &parts, external_use_paths, self_iface)?;
-            let item = format!("{mint}Item");
-            Ok((
-                mint.clone(),
-                vec![(mint, format!("List<{item}>")), (item, repeat)],
-            ))
+            let item = format!("{gives}Item");
+            let list = node(Kind::Of("List".to_string(), vec![name(&item)]));
+            let repeat = repeat(resolve, &parts)?;
+            (None, vec![is(gives, list), is(&item, repeat)])
         }
-    }
+    })
 }
 
-/// A tuple whose parts share one type, as the repetition `T^N` — Canon
-/// has no positional product, and a repetition is one only by name.
-fn repeat(
-    resolve: &Resolve,
-    parts: &[Type],
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<String, String> {
-    let rendered = parts
-        .iter()
-        .map(|p| render_type(resolve, p, external_use_paths, self_iface))
-        .collect::<Result<Vec<_>, _>>()?;
-    match rendered.as_slice() {
+/// A tuple whose parts share one type: Canon has no positional product,
+/// and this one is told by its numbers.
+fn repeat(resolve: &Resolve, parts: &[Type]) -> Result<Node, String> {
+    let rendered = parts.iter().map(|p| render_type(resolve, p));
+    let rendered = rendered.collect::<Result<Vec<_>, _>>()?;
+    match &rendered[..] {
         [first, rest @ ..] if !rest.is_empty() && rest.iter().all(|r| r == first) => {
-            Ok(format!("{first}^{}", rendered.len()))
+            Ok(node(Kind::And(together(rendered))))
         }
         _ => Err(format!(
             "inline tuple of arity {} with parts of different types",
@@ -664,15 +518,11 @@ fn repeat(
 }
 
 enum StructuralKind {
-    /// An inline `result<ok, err>` — the mint aliases the `ok` payload and
-    /// the constructor returns `Result<mint, err>`, so a wrapper's `?`
-    /// still sees a `Result`.
+    /// An inline `result<ok, err>`: the mint names the `ok` payload, and
+    /// the passage may refuse with `err`.
     Result { ok: Option<Type>, err: Option<Type> },
     /// A bare primitive, a named type, an `option`, or a `list` — the mint
-    /// aliases the whole rendered type and the constructor returns the
-    /// mint directly. Wrapping `option`/`list` in the mint (rather than
-    /// minting the inner) keeps a zero-arg constructor's result type equal
-    /// to its constructed name, which is what call-site inference expects.
+    /// names the whole rendered type.
     Plain,
     /// A `list` of an inline `tuple` — the mint is a list of an `Item`
     /// naming the tuple's repetition.
@@ -681,7 +531,7 @@ enum StructuralKind {
 
 /// Classifies a WIT result type for `binding_return`, walking transparent
 /// aliases through to an inline `result`. A named type (even one whose
-/// underlying kind is `result`) is `Plain` — the mint aliases it wholesale.
+/// underlying kind is `result`) is `Plain` — the mint names it wholesale.
 fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
     let Type::Id(id) = t else {
         return StructuralKind::Plain;
@@ -708,26 +558,11 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
     }
 }
 
-/// How a binding spells WIT type `t` — what codegen matches a
-/// binding's inputs against to pass them in the WIT's order.
-pub(crate) fn spelling(resolve: &Resolve, t: &Type) -> Option<String> {
-    let (any, _) = resolve.interfaces.iter().next()?;
-    render_type(resolve, t, &mut BTreeSet::new(), any).ok()
-}
-
-/// Render a WIT `Type` as Canon source. Returns `Err` for unsupported
-/// shapes (resource/handle/future/stream).
-///
-/// `external_use_paths` is the accumulator for cross-interface references
-/// the caller will emit as `use ` lines at the top of the file.
-fn render_type(
-    resolve: &Resolve,
-    t: &Type,
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<String, String> {
+/// How a binding writes WIT type `t`. `Err` for unsupported shapes
+/// (future, stream, inline tuple).
+pub(crate) fn render_type(resolve: &Resolve, t: &Type) -> Result<Node, String> {
     match t {
-        Type::Bool => Ok("Bool".into()),
+        Type::Bool => Ok(name("Bool")),
         // All WIT integer widths collapse to `Int` per the design doc.
         Type::U8
         | Type::U16
@@ -736,104 +571,51 @@ fn render_type(
         | Type::S8
         | Type::S16
         | Type::S32
-        | Type::S64 => Ok("Int".into()),
-        Type::F32 | Type::F64 => Ok("Float".into()),
-        Type::Char => Ok("String".into()),
-        Type::String => Ok("String".into()),
+        | Type::S64 => Ok(name("Int")),
+        Type::F32 | Type::F64 => Ok(name("Float")),
+        Type::Char | Type::String => Ok(name("Text")),
         Type::ErrorContext => Err("error-context".into()),
-        Type::Id(id) => render_type_id(resolve, *id, external_use_paths, self_iface),
+        Type::Id(id) => {
+            let td = &resolve.types[*id];
+            match (&td.name, &td.owner) {
+                (Some(named), TypeOwner::Interface(_)) => Ok(name(&kebab_to_pascal(named))),
+                _ => render_kind(resolve, *id),
+            }
+        }
     }
 }
 
-fn render_type_id(
-    resolve: &Resolve,
-    id: TypeId,
-    external_use_paths: &mut BTreeSet<String>,
-    self_iface: InterfaceId,
-) -> Result<String, String> {
+/// What a WIT type is, written where it stands.
+fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Node, String> {
     let td = &resolve.types[id];
-
-    // Named, interface-owned type — use its bare PascalCase name. If the
-    // owning interface is a different one, record the cross-interface
-    // dependency so we emit a `use` line at the top.
-    if let (Some(name), TypeOwner::Interface(owner)) = (&td.name, &td.owner) {
-        if *owner != self_iface {
-            if let Some(path) = interface_use_path(resolve, *owner) {
-                external_use_paths.insert(path);
-            }
-        }
-        return Ok(kebab_to_pascal(name));
-    }
-
-    // Anonymous (inline) — recurse into the kind.
+    let held = |t: &Option<Type>| match t {
+        Some(t) => render_type(resolve, t),
+        None => Ok(name("Nothing")),
+    };
     match &td.kind {
-        TypeDefKind::List(t) => Ok(format!(
-            "List<{}>",
-            render_type(resolve, t, external_use_paths, self_iface)?
+        TypeDefKind::List(t) => {
+            let of = vec![render_type(resolve, t)?];
+            Ok(node(Kind::Of("List".to_string(), of)))
+        }
+        TypeDefKind::Option(t) => Ok(or(render_type(resolve, t)?, name("Nothing"))),
+        TypeDefKind::Result(r) => Ok(or(held(&r.ok)?, held(&r.err)?)),
+        TypeDefKind::Tuple(t) => Err(format!(
+            "inline tuple of arity {} (introduce a named record in the WIT)",
+            t.types.len()
         )),
-        TypeDefKind::Option(t) => Ok(format!(
-            "Option<{}>",
-            render_type(resolve, t, external_use_paths, self_iface)?
-        )),
-        TypeDefKind::Result(r) => {
-            let ok = match &r.ok {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
-                None => "Unit".into(),
-            };
-            let err = match &r.err {
-                Some(t) => render_type(resolve, t, external_use_paths, self_iface)?,
-                None => "Unit".into(),
-            };
-            Ok(format!("Result<{}, {}>", ok, err))
-        }
-        TypeDefKind::Tuple(t) => {
-            // Anonymous tuple in argument/return position. Canon has no
-            // anonymous product — bail with a clear message so the caller
-            // turns it into a skipped item.
-            Err(format!(
-                "inline tuple of arity {} (introduce a named record in the WIT)",
-                t.types.len()
-            ))
-        }
-        TypeDefKind::Type(t) => render_type(resolve, t, external_use_paths, self_iface),
-        TypeDefKind::Resource => {
-            // Inline (unnamed) `resource` references shouldn't appear in
-            // well-formed WIT — every resource has a name. The named-case
-            // early return above handles the normal path; this arm just
-            // surfaces a clear error if the impossible happens.
-            Err("anonymous resource".into())
-        }
-        TypeDefKind::Handle(h) => {
-            // Anonymous `own<bar>` / `borrow<bar>` in a parameter or return
-            // position. Render as the target's PascalCase name; the
-            // ownership distinction is encoded in the canonical-ABI
-            // lowering, not in the source-level type.
-            let target = match h {
-                Handle::Own(id) | Handle::Borrow(id) => *id,
-            };
-            let target_td = &resolve.types[target];
-            if let TypeOwner::Interface(owner) = target_td.owner {
-                if owner != self_iface {
-                    if let Some(path) = interface_use_path(resolve, owner) {
-                        external_use_paths.insert(path);
-                    }
-                }
-            }
-            match &target_td.name {
-                Some(n) => Ok(kebab_to_pascal(n)),
-                None => Err("handle to anonymous resource".into()),
-            }
+        TypeDefKind::Type(t) => render_type(resolve, t),
+        TypeDefKind::Handle(Handle::Own(target) | Handle::Borrow(target)) => {
+            // Own and borrow are told apart by the canonical ABI, not by
+            // the source.
+            let target = resolve.types[*target].name.as_deref();
+            let target = target.ok_or("handle to anonymous resource")?;
+            Ok(name(&kebab_to_pascal(target)))
         }
         TypeDefKind::Future(_) => Err("future".into()),
         TypeDefKind::Stream(_) => Err("stream".into()),
-        _ => {
-            // Records/variants/enums/flags should always be named when
-            // they appear here. If not, fall back to a synthetic name.
-            if let Some(n) = &td.name {
-                Ok(kebab_to_pascal(n))
-            } else {
-                Err("anonymous type without a name".into())
-            }
-        }
+        _ => match &td.name {
+            Some(named) => Ok(name(&kebab_to_pascal(named))),
+            None => Err("anonymous type without a name".into()),
+        },
     }
 }

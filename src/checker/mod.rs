@@ -413,7 +413,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     && !f.is_law()
                     && !(tested && i >= entry_items_start) =>
             {
-                let said = crate::formatter::emit_item(item);
+                let said = crate::emit::emit_item(item);
                 errors.push(CanonError::CheckError {
                     message: format!(
                         "nothing runs `{}`: it is an example, not a law, so it goes in \
@@ -437,10 +437,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         // Malformed: no entry shape is present.
         (false, 0, false) => {
             errors.push(CanonError::CheckError {
-                message: "no entry point defined: expected a CLI entry (`Stdout => Run`), an \
-                          HTTP handler (`Request => Response`), or a web-app triple (a \
-                          `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` \
-                          constructors)."
+                message: "nothing to run: a program answers `Run`, a server is `Request => Response`, a page is `Model => Html` with its `Unit => Init` and `Model * Msg => Model`"
                     .to_string(),
                 span: module.span,
             });
@@ -464,37 +461,21 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
         }
         // Mixed worlds: a component exports exactly one world.
         (true, n, _) if n > 0 => errors.push(CanonError::CheckError {
-            message: format!(
-                "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also `{}` \
-                  returning `Response` (HTTP entry). A component exports exactly one world. \
-                  Remove one.",
-                http_entries[0].name.name
-            ),
+            message: "this module is a program (`Run`) and a server (`Request => Response`): a component is one of them".to_string(),
             span: http_entries[0].span,
         }),
         (true, 0, true) => errors.push(CanonError::CheckError {
-            message: "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also \
-                      the `init`/`update`/`view` triple (web app). A component exports \
-                      exactly one world. Remove one."
+            message: "this module is a program (`Run`) and a page (`Model => Html`): a component is one of them"
                 .to_string(),
             span: module.span,
         }),
         (false, n, true) if n > 0 => errors.push(CanonError::CheckError {
-            message: format!(
-                "mixed worlds: this module defines `{}` returning `Response` (HTTP entry) \
-                  and also the `init`/`update`/`view` triple (web app). A component exports \
-                  exactly one world. Remove one.",
-                http_entries[0].name.name
-            ),
+            message: "this module is a server (`Request => Response`) and a page (`Model => Html`): a component is one of them".to_string(),
             span: http_entries[0].span,
         }),
         // Ambiguous HTTP entry.
         (false, n, false) if n > 1 => errors.push(CanonError::CheckError {
-            message: format!(
-                "ambiguous HTTP entry: `{}` and `{}` both return `Response`. Exactly one \
-                  free function may be the entry. Refactor helpers to return a non-world type.",
-                http_entries[0].name.name, http_entries[1].name.name
-            ),
+            message: "two passages give a `Response`: the server is one, the other gives a type of its own".to_string(),
             span: http_entries[1].span,
         }),
         // Exactly one HTTP entry: a well-formed `wasi:http/service`
@@ -749,11 +730,7 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
         .iter()
         .filter(|n| !reached.contains(*n))
         .map(|n| CanonError::CheckError {
-            message: format!(
-                "`{}` is never used: dead code is not allowed to accumulate; \
-                 delete it or wire it into the program",
-                n
-            ),
+            message: format!("`{}` is never used: use it or delete it", n),
             span: spans.get(n.as_str()).copied().unwrap_or_default(),
         })
         .collect()
@@ -1427,7 +1404,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 // under the same name is an error.
                 if type_canon.get(&name) != Some(&canon) {
                     errors.push(CanonError::CheckError {
-                        message: format!("duplicate type definition `{}`", name),
+                        message: format!("`{}` is declared twice", name),
                         span: td.name.span,
                     });
                 }
@@ -1795,19 +1772,13 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                 let message = if fname == "Self" {
                     let ty = recv.unwrap_or_default();
                     match comp {
-                        Some(c) => format!(
-                            "duplicate constructor: `{}` already has a constructor whose first input is `{}`",
-                            ty, c
-                        ),
-                        None => format!(
-                            "duplicate constructor: `{}` already has a zero-argument constructor",
-                            ty
-                        ),
+                        Some(c) => format!("two passages give a `{0}` from a `{1}`", ty, c),
+                        None => format!("two passages give a `{}` from `Unit`", ty),
                     }
                 } else {
                     match recv {
-                        Some(r) => format!("duplicate function `{}` on `{}`", fname, r),
-                        None => format!("duplicate function `{}`", fname),
+                        Some(r) => format!("two passages give a `{}` from a `{}`", fname, r),
+                        None => format!("two passages give a `{}`", fname),
                     }
                 };
                 errors.push(CanonError::CheckError {
@@ -2065,9 +2036,7 @@ fn check_endomorphism_input(
     let Some((_, message)) = crate::ast::message_shape(func) else {
         errors.push(CanonError::CheckError {
             message: format!(
-                "an arrow that returns its own input type is a command, and a command takes \
-                 exactly one other input, its message: declare a type for the operation \
-                 (`Insert = Key * Value`) and write `{constructed} * Insert => {constructed}`",
+                "a passage from a `{constructed}` to a `{constructed}` takes one other thing, its message: name it (`Insertion = Key * Value`) and write `Insertion * {constructed} => {constructed}`",
             ),
             span: own_input.span,
         });
@@ -2081,17 +2050,14 @@ fn check_endomorphism_input(
     if !symbols.standalone_types.contains(&message) || is_primitive_type_name(&message) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{message}` cannot be a message: declare a type for the operation \
-                 (`Msg = {message}`) — a command is applied by piping the value into its \
-                 message, so the message names what the command does",
+                "`{message}` does not say what is done to the `{constructed}`: give it a name (`Insertion = {message}`)",
             ),
             span: message_span,
         });
     } else if symbols.parts_of(constructed).contains(&message) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{message}` is a part of `{constructed}`, so it cannot be its message: a \
-                 message is a type of its own, named for the operation (`Insert = Key * Value`)",
+                "`{message}` is a part of `{constructed}`, which does not say what is done to it: give it a name (`Insertion = {message}`)",
             ),
             span: message_span,
         });
@@ -2114,7 +2080,7 @@ fn check_expr_type_args(name: &str, type_args: &[TypeExpr], errors: &mut Vec<Can
         return;
     }
     errors.push(CanonError::CheckError {
-        message: format!("`{}` does not take type arguments", name),
+        message: format!("`{}` is of no other type", name),
         span: type_args[0].span(),
     });
 }
@@ -2160,9 +2126,7 @@ fn check_literal_form_ceremony(name: &str, args: &[Expr], errors: &mut Vec<Canon
     if expressible {
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{name}(\"…\")` wraps a document the {name} literal already expresses: \
-                 write the literal directly ({example}) — the validating constructor is \
-                 for strings built at runtime",
+                "`{name}(\"…\")` reads a text that is written here: write the {name} itself ({example})",
                 name = name,
                 example = if name == "Json" {
                     "`{\"k\":v}` / `[v]`"
@@ -2208,8 +2172,7 @@ fn function_type_inside(ty: &TypeExpr, symbols: &SymbolTable) -> Option<(String,
 fn function_type_misplaced(name: &str, span: Span) -> CanonError {
     CanonError::CheckError {
         message: format!(
-            "`{name}` is a function type: its values are lambdas, handed to an input of that \
-             type — never stored, returned or wrapped"
+            "`{name}` is a passage: it is given to what asks for one, never kept, answered or wrapped"
         ),
         span,
     }
@@ -2237,8 +2200,7 @@ fn check_type_def(
             if let Some(span) = repetition_in(body) {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{}` nests a repetition: give it its own name (`Rgb = Channel^3`) \
-                         and use that",
+                        "`{}` holds several of one type beside others: give them a name (`Rgb = Channel^3`) and use it",
                         td.name.name
                     ),
                     span,
@@ -2263,7 +2225,7 @@ fn check_type_def(
     for param in &td.generic_params {
         if !generic_scope.insert(param.name.name.clone()) {
             errors.push(CanonError::CheckError {
-                message: format!("duplicate type parameter `{}`", param.name.name),
+                message: format!("`{}` is listed twice", param.name.name),
                 span: param.span,
             });
         }
@@ -2358,7 +2320,7 @@ fn check_function(
         {
             errors.push(CanonError::CheckError {
                 message: format!(
-                    "both sides of an equation are the same type: the left is `{l}`, the right `{r}`"
+                    "an example has one type on both sides: the left is a `{l}`, the right a `{r}`"
                 ),
                 span: func.span,
             });
@@ -2370,9 +2332,7 @@ fn check_function(
     if func.name.name == "main" {
         if *main_found {
             errors.push(CanonError::CheckError {
-                message: "duplicate entry point: only one CLI entry (`Stdout => Run { … }`) \
-                          may be defined"
-                    .to_string(),
+                message: "a program has one `Run`".to_string(),
                 span: func.span,
             });
         }
@@ -2504,7 +2464,7 @@ fn check_function(
     if let Some(recv) = &func.receiver {
         if !symbols.knows_type(&recv.name) && !generic_scope.contains(&recv.name) {
             errors.push(CanonError::CheckError {
-                message: format!("unknown receiver type `{}`", recv.name),
+                message: format!("`{}` is not known here", recv.name),
                 span: recv.span,
             });
         }
@@ -2584,9 +2544,7 @@ fn check_product_from_its_parts(
         let name = crate::ast::plain_name(name);
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{shown}` already builds a `{name}`, so a constructor taking the same parts \
-                 can only call itself: take a type of its own (`Draft => {name}`, \
-                 `Draft = {shown}`), or check a part in the part's own constructor"
+                "`{shown}` already is a `{name}`, so a passage from the same parts only calls itself: give them a name (`Draft = {shown}`) and write `Draft => {name}`, or check a part where it is made"
             ),
             span: func.span,
         });
@@ -2636,10 +2594,7 @@ fn check_unconditional_self_call(
         if current == input {
             errors.push(CanonError::CheckError {
                 message: format!(
-                    "this `-> {name}` calls the `{input} => {name}` it sits in, on every path, \
-                     so it never returns: a pipe into a type is a call whenever a member of its \
-                     family takes the value — give the input a type of its own (`Raw => {name}`), \
-                     or end the recursion in a dispatch arm",
+                    "this `{name}` calls the passage it is in, in every case, so it never ends: `{input}` already has a passage to `{name}`",
                     name = constructed.name,
                 ),
                 span,
@@ -2676,9 +2631,7 @@ fn check_self_call_on_own_input(
     for span in spans {
         errors.push(CanonError::CheckError {
             message: format!(
-                "this `{input} -> {name}` hands the `{input} => {name}` it sits in its own \
-                 input, unchanged, so it never returns once this arm is taken: recurse on a \
-                 smaller value, or end the recursion in this arm",
+                "this `{name}` calls the passage it is in on the same `{input}`, so it never ends: call it on a smaller one",
                 name = constructed.name,
             ),
             span,
@@ -3014,23 +2967,24 @@ fn check_type_expr(
             } else if generic_scope.contains(name) {
                 if !generics.is_empty() {
                     errors.push(CanonError::CheckError {
-                        message: format!(
-                            "type parameter `{}` cannot be applied to type arguments",
-                            name
-                        ),
+                        message: format!("`{}` is any type: it is of no other", name),
                         span: *span,
                     });
                 }
             } else if !symbols.knows_type(name) {
                 errors.push(CanonError::CheckError {
-                    message: format!("unknown type `{}`{}", name, did_you_mean(name, symbols)),
+                    message: format!(
+                        "`{}` is not known here{}",
+                        name,
+                        did_you_mean(name, symbols)
+                    ),
                     span: *span,
                 });
             } else if let Some(params) = symbols.generic_types.get(name.as_str()) {
                 if !generics.is_empty() && generics.len() != params.len() {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "wrong number of type arguments for `{}`: expected {}, found {}",
+                            "`{}` is of {} type(s), not {}",
                             name,
                             params.len(),
                             generics.len()
@@ -3051,7 +3005,7 @@ fn check_type_expr(
                     // before checking.
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "generic type `{}` requires {} type argument(s)",
+                            "`{}` is of {} type(s): write them (`{0}<Int>`)",
                             name,
                             params.len()
                         ),
@@ -3078,7 +3032,7 @@ fn check_type_expr(
             for (name, span) in names {
                 if !seen.insert(name) {
                     errors.push(CanonError::CheckError {
-                        message: format!("union variant `{name}` is listed twice"),
+                        message: format!("`{name}` is listed twice"),
                         span,
                     });
                 }
@@ -3393,11 +3347,11 @@ fn check_block(
     {
         errors.push(CanonError::CheckError {
             message: format!(
-                "function returns `{}` but last expression has type `{}`{}",
+                "this is a `{1}`, and the passage gives a `{0}`{2}",
                 return_ty_name,
                 last_ty,
                 if return_ty_name == "Run" && alias_compatible(&last_ty, "Unit") {
-                    ": a program ends `Ok()`"
+                    ": say `0`"
                 } else {
                     ""
                 }
@@ -3446,8 +3400,7 @@ fn check_held(
     if let Some((of, call)) = wrapped_member(held, symbols) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{variant}` holds a `{expected}` here, and `{of} -> {call}` calls the constructor \
-                 that may fail: give the value itself to `{variant}`, or take the call's with `?`"
+                "a `{expected}` is asked for here, and `{of} => {call}` may be refused"
             ),
             span: held.span(),
         });
@@ -3485,7 +3438,7 @@ fn check_held(
     let units = reaches(&found, "Unit") && reaches(expected, "Unit");
     if known(&found) && known(expected) && !one(&found, expected) && !widens && !units {
         errors.push(CanonError::CheckError {
-            message: format!("`{variant}` holds a `{expected}` here, and this is a `{found}`"),
+            message: format!("a `{expected}` is asked for here, and this is a `{found}`"),
             span: held.span(),
         });
     }
@@ -3568,10 +3521,10 @@ fn check_literal_dispatch(
         for literal in &arm.literals {
             let message = match literal {
                 ArmLiteral::Str(_) if scrutinee_known && base == "Int" => {
-                    "string literal arm on an `Int` scrutinee"
+                    "a number is compared with a text"
                 }
                 ArmLiteral::Int(_) if scrutinee_known && base == "String" => {
-                    "integer literal arm on a `String` scrutinee"
+                    "a text is compared with a number"
                 }
                 _ => continue,
             };
@@ -3662,9 +3615,7 @@ fn entry_inputs_are_capabilities(
         if name != beside && !symbols.capabilities.contains(&name) {
             errors.push(CanonError::CheckError {
                 message: format!(
-                    "the entry receives capabilities only, and `{name}` is not one: a \
-                     capability is a WASI interface the program reaches (`Environment`, \
-                     `Stdout`, `SystemClock`, …)"
+                    "a program receives the world only, and `{name}` is not of it: `Environment`, `Stdout`, `SystemClock`…"
                 ),
                 span: ty.span(),
             });
@@ -3676,10 +3627,7 @@ fn entry_inputs_are_capabilities(
 /// and every declaration on the way down takes it as an input.
 fn capability_out_of_scope(name: &str, span: Span) -> CanonError {
     CanonError::CheckError {
-        message: format!(
-            "`{name}` is a capability: only the entry receives it (`{name} => Run`) — take it as \
-             an input of this declaration and pass it down"
-        ),
+        message: format!("`{name}` is touched here: the header says it, `! {name}`"),
         span,
     }
 }
@@ -3697,8 +3645,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{0}` is a repetition parameter (`{0}^{1}`): its components are \
-                         positional — use `{0}.1` … `{0}.{1}`",
+                        "which `{0}` is not said: the header has {1}, `{0} 1` to `{0} {1}`",
                         ident.name, count
                     ),
                     span: ident.span,
@@ -3773,8 +3720,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     if ty != "<unknown>" && !method_known_via_aliases(&ty, "Encoded", 0, symbols) {
                         errors.push(CanonError::CheckError {
                             message: format!(
-                                "a JSON hole writes its value with `-> Encoded`, and `{ty}` has \
-                                 none: no writer derives from its shape — declare `{ty} => Encoded`"
+                                "nothing says how a `{ty}` is written in JSON: write `{ty} => Encoded`"
                             ),
                             span: inner.span(),
                         });
@@ -3797,14 +3743,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     let ty = expr_type_name_in_scope(inner, symbols);
                     if !converts_to_string(&ty, symbols) {
                         let remedy = if ty.starts_with("List") {
-                            "fold it into a `String` inside the hole".to_string()
+                            "fold it into a `String`".to_string()
                         } else {
-                            format!("convert it inside the hole, or declare `{ty} => String`")
+                            format!("write `{ty} => String`")
                         };
                         errors.push(CanonError::CheckError {
                             message: format!(
-                                "a `{{…}}` hole renders its value with `-> String`, and `{ty}` \
-                                 has none: {remedy}"
+                                "nothing says how a `{ty}` is written in a text: {remedy}"
                             ),
                             span: inner.span(),
                         });
@@ -3837,7 +3782,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{0}` carries nothing, so it takes no `{given}`: build it as `{0}()`",
+                            "`{0}` carries nothing, so it takes no `{given}`",
                             name.name
                         ),
                         span: *span,
@@ -3883,7 +3828,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             } else if !symbols.knows_type(&name.name) && !is_variant && !matches_free_func {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "unknown type `{}` in constructor{}",
+                        "`{}` is not known here{}",
                         name.name,
                         did_you_mean(&name.name, symbols)
                     ),
@@ -3913,7 +3858,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         if target_scalar != arg_scalar && !numeric && !converted {
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found `{}`",
+                                    "a `{0}` is a `{1}`, not a `{2}`",
                                     name.name, target_scalar, arg_scalar
                                 ),
                                 span: name.span,
@@ -3924,7 +3869,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         if !converted && !injects_into(&arg_ty, target, symbols) {
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` is {kind}: a `{}` can't become one",
+                                    "a `{}` is {kind}: a `{}` can't become one",
                                     name.name, arg_scalar
                                 ),
                                 span: name.span,
@@ -3941,7 +3886,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     if pointer && !converted {
                         errors.push(CanonError::CheckError {
                             message: format!(
-                                "`{}` expects a `{}`, found `{}`",
+                                "a `{0}` is a `{1}`, not a `{2}`",
                                 name.name, target_scalar, arg_ty
                             ),
                             span: name.span,
@@ -3967,8 +3912,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             }
             if name.name == "Unit" && !args.is_empty() {
                 errors.push(CanonError::CheckError {
-                    message: "`Unit` takes nothing: it is the one value of its type, `Unit()`"
-                        .to_string(),
+                    message: "`Unit` takes nothing".to_string(),
                     span: name.span,
                 });
             }
@@ -3985,10 +3929,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     .is_some_and(|sig| sig.arity == 0);
                 if !is_zero_data_builtin && !has_zero_arg_ctor {
                     errors.push(CanonError::CheckError {
-                        message: format!(
-                            "constructor `{}()` is not allowed: empty constructors are disallowed",
-                            name.name
-                        ),
+                        message: format!("nothing gives a `{0}` from `Unit`", name.name),
                         span: *span,
                     });
                 }
@@ -4122,7 +4063,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     if !fits && !receiver_reported {
                         errors.push(CanonError::CheckError {
                             message: format!(
-                                "`{}` takes `{}`, but is handed `{}`",
+                                "`{}` takes a `{}`, not a `{}`",
                                 method.name,
                                 inputs.join(" * "),
                                 handed.join(" * ")
@@ -4149,10 +4090,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 } else if symbols.resolve_alias(&method.name) == "Unit" {
                     if !args.is_empty() {
                         errors.push(CanonError::CheckError {
-                            message: format!(
-                                "`{}` carries no payload: apply it as `-> {}`",
-                                method.name, method.name
-                            ),
+                            message: format!("`{}` carries nothing", method.name),
                             span: *span,
                         });
                     }
@@ -4190,11 +4128,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 && symbols.alias_chain(&recv_ty).contains(&method.name)
             {
                 errors.push(CanonError::CheckError {
-                    message: format!(
-                        "a command is applied by piping the value into its message \
-                         (`{} -> Message(…)`), not by constructing `{}` around it",
-                        recv_ty, method.name
-                    ),
+                    message: format!("nothing gives a `{}` from these", recv_ty),
                     span: *span,
                 });
                 return;
@@ -4277,8 +4211,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             if let Some((case, union)) = case_of(receiver, &method.name, symbols) {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{case}()` is a `{union}`, and `{0}` takes the `{case}` an arm \
-                         binds: dispatch on the `{union}`, and write `{case} -> {0}` in the arm",
+                        "`{case}` is a `{union}` here, and `{0}` takes a `{case}` alone: say `when {union} = {case}`",
                         method.name
                     ),
                     span: *span,
@@ -4302,7 +4235,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             did_you_mean(&method.name, symbols)
                         };
                         format!(
-                            "no method `{}` on type `{}` with {} argument(s){}",
+                            "nothing gives a `{}` from a `{}` and {} other(s){}",
                             method.name, recv_ty, effective_arity, hint
                         )
                     },
@@ -4363,7 +4296,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{m}` is a field of `{r}` — read it with `.{m}`; `-> {m}` is construction, and no `{r} => {m}` constructor exists",
+                            "nothing gives a `{m}` from a `{r}`",
                             m = method.name,
                             r = recv_terminal
                         ),
@@ -4397,7 +4330,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         if target_scalar != recv_scalar && !is_numeric_conversion {
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found `{}`",
+                                    "a `{0}` is a `{1}`, not a `{2}`",
                                     method.name, target_scalar, recv_scalar
                                 ),
                                 span: *span,
@@ -4422,7 +4355,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             if !recv_fields.contains(&method.name) {
                                 errors.push(CanonError::CheckError {
                                     message: format!(
-                                        "`{}` expects a `{}`, found `{}`",
+                                        "a `{0}` is a `{1}`, not a `{2}`",
                                         method.name, target_scalar, recv_ty
                                     ),
                                     span: *span,
@@ -4436,8 +4369,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // taken out first.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found `{}`: unwrap it with `?`, or \
-                                     dispatch on it, before constructing",
+                                    "a `{0}` is a `{1}`, and this may be missing or refused: `{2}`",
                                     method.name, target_scalar, recv_terminal
                                 ),
                                 span: *span,
@@ -4448,8 +4380,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // could take.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found a stream: drain it with `-> String`, \
-                                     or pull a chunk with `-> First`, before constructing",
+                                    "a `{0}` is a `{1}`, and this is a stream: read it whole as a `String`",
                                     method.name, target_scalar
                                 ),
                                 span: *span,
@@ -4458,7 +4389,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // `Unit` carries no value for the scalar to hold.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found `{}`, which carries nothing",
+                                    "a `{0}` is a `{1}`, and a `{2}` carries nothing",
                                     method.name, target_scalar, recv_ty
                                 ),
                                 span: *span,
@@ -4475,8 +4406,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // ran, and printed nothing at all.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "`{}` expects a `{}`, found the union `{}`: dispatch on it \
-                                     before constructing",
+                                    "a `{0}` is a `{1}`, and a `{2}` is a choice: say what each case gives",
                                     method.name, target_scalar, recv_terminal
                                 ),
                                 span: *span,
@@ -4489,8 +4419,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "a `{}` can't become a `{}`, another union: dispatch on it, and \
-                             build each case",
+                            "a `{}` can't become a `{}`, another choice: say what each case gives",
                             symbols.given_by(&recv_ty),
                             symbols.given_by(&method.name)
                         ),
@@ -4751,7 +4680,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             if !matched {
                                 errors.push(CanonError::CheckError {
                                     message: format!(
-                                        "pattern `{}` is not a variant of `{}`",
+                                        "`{}` is not a case of `{}`",
                                         variant_name, union_name
                                     ),
                                     span: *vspan,
@@ -4768,9 +4697,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // doubt.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "dispatching on `{}`, which is a `{}`: only a union has \
-                                     variants to match, and a literal dispatch spells its \
-                                     patterns as literals",
+                                    "a `{}` is a `{}`: it has no cases",
                                     scrutinee_ty, root
                                 ),
                                 span: *vspan,
@@ -4780,11 +4707,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             let root = symbols.resolve_alias(&scrutinee_ty);
                             if root == "Unit" || symbols.product_fields.contains_key(root) {
                                 errors.push(CanonError::CheckError {
-                                    message: format!(
-                                        "dispatching on `{}`, which is not a union: it has no \
-                                         variants to match",
-                                        scrutinee_ty
-                                    ),
+                                    message: format!("a `{}` has no cases", scrutinee_ty),
                                     span: *vspan,
                                 });
                             }
@@ -4851,8 +4774,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         if idx < 1 || idx > count {
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "positional access `.{idx}` is out of range: `{}^{count}` \
-                                     has components `.1` … `.{count}`",
+                                    "there is no `{0} {idx}`: the header has {count}",
                                     recv_ident.name
                                 ),
                                 span: *span,
@@ -4868,10 +4790,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 if let Some((elem, count)) = repetition_of(&recv_ty, symbols) {
                     if idx < 1 || idx > count {
                         errors.push(CanonError::CheckError {
-                            message: format!(
-                                "positional access `.{idx}` is out of range: `{recv_ty}` is \
-                                 `{elem}^{count}`, components `.1` … `.{count}`"
-                            ),
+                            message: format!("a `{recv_ty}` has {count} `{elem}`, no {idx}"),
                             span: *span,
                         });
                     }
@@ -5025,8 +4944,7 @@ fn check_combined(
     for (side, given) in sides.iter().zip(given) {
         let message = match given {
             None => format!(
-                "`{name}` runs two calls of bindings that give a `Future`, as `MonotonicClock -> \
-                 Slept(1)` does: this is not one"
+                "`{name}` runs two calls to the host that take time, as `Slept` does: this is not one"
             ),
             Some((_, "String" | "Unit")) => continue,
             Some((_, "Float" | "Int")) if name == "parallel" => continue,
@@ -5123,12 +5041,8 @@ fn check_branch_value(
     if valued && unit(&found) != unit(name) {
         errors.push(CanonError::CheckError {
             message: format!(
-                "this {what} is a `{name}`, but its value is a `{found}`{}",
-                if name == "Run" {
-                    ": a program ends `Ok()`"
-                } else {
-                    ""
-                }
+                "a `{name}` is asked for here, and this is a `{found}`{}",
+                if name == "Run" { ": say `0`" } else { "" }
             ),
             span: last.span(),
         });
@@ -5144,16 +5058,13 @@ fn check_branch_value(
         Some(case) if is_member(symbols, case, declared) && given != declared => {
             if symbols.union_members.contains_key(given) {
                 errors.push(CanonError::CheckError {
-                    message: format!(
-                        "this {what} is a `{name}`, but its value is a `{found}`: write \
-                         `{case}() -> {name}`"
-                    ),
+                    message: format!("a `{name}` is asked for here, and this is a `{found}`"),
                     span: last.span(),
                 });
             }
         }
         _ if other_union(last, name, symbols) => errors.push(CanonError::CheckError {
-            message: format!("this {what} is a `{name}`, but its value is a `{found}`"),
+            message: format!("a `{name}` is asked for here, and this is a `{found}`"),
             span: last.span(),
         }),
         _ => {}
@@ -5294,7 +5205,7 @@ fn check_list_literal_elements(
     };
     if let Some(other) = types.iter().find(|t| !widens_to(t, first, symbols)) {
         errors.push(CanonError::CheckError {
-            message: format!("list elements must share one type: `{first}` and `{other}`"),
+            message: format!("a list holds one type: this one has a `{first}` and a `{other}`"),
             span,
         });
     }
@@ -5328,9 +5239,7 @@ fn check_lambda_element(
     let wrong = !widens_to(name, &elem, symbols);
     if wrong {
         errors.push(CanonError::CheckError {
-            message: format!(
-                "`{stem}` on `List<{elem}>` hands the lambda each element as `{elem}`, not `{name}`"
-            ),
+            message: format!("`{stem}` gives each `{elem}` of the list, not a `{name}`"),
             span,
         });
     }
@@ -5364,7 +5273,7 @@ fn check_builtin_args(
         let got = expr_type_name_in_scope(arg, symbols);
         if got != "<unknown>" && !widens_to(&got, wanted, symbols) {
             errors.push(CanonError::CheckError {
-                message: format!("`{method}` on `{recv_ty}` takes `{wanted}`, not `{got}`"),
+                message: format!("`{method}` from a `{recv_ty}` takes a `{wanted}`, not a `{got}`"),
                 span,
             });
         }
@@ -5380,9 +5289,7 @@ fn check_builtin_args(
             if let Some(elem) = list_elem_type(receiver, symbols) {
                 if symbols.resolve_alias(&elem) != "String" {
                     errors.push(CanonError::CheckError {
-                        message: format!(
-                            "`{method}` on `List<{elem}>`: a stream carries `String` chunks, so only a `List<String>` streams"
-                        ),
+                        message: format!("a stream carries `String`, not `{elem}`"),
                         span,
                     });
                 }
@@ -5394,7 +5301,7 @@ fn check_builtin_args(
                 if got != "<unknown>" && !widens_to(&got, &elem, symbols) {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{method}` on `List<{elem}>` takes `{elem}`, not `{got}`"
+                            "`{method}` on a `List<{elem}>` takes a `{elem}`, not a `{got}`"
                         ),
                         span,
                     });
@@ -5405,7 +5312,7 @@ fn check_builtin_args(
             let got = expr_type_name_in_scope(a, symbols);
             if got != "<unknown>" && symbols.resolve_alias(&got) != "List" {
                 errors.push(CanonError::CheckError {
-                    message: format!("`{method}` on `{recv_ty}` takes `List`, not `{got}`"),
+                    message: format!("`{method}` on a `{recv_ty}` takes a `List`, not a `{got}`"),
                     span,
                 });
             } else if let (Some(mine), Some(theirs)) = (
@@ -5415,7 +5322,7 @@ fn check_builtin_args(
                 if !widens_to(&mine, &theirs, symbols) {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{method}` on `List<{mine}>` takes a `List<{mine}>`, not `List<{theirs}>`"
+                            "`{method}` on a `List<{mine}>` takes another, not a `List<{theirs}>`"
                         ),
                         span,
                     });
@@ -5442,9 +5349,7 @@ fn check_builtin_args(
                 if let TypeExpr::Named { name, .. } = &param.ty {
                     if !widens_to(name, &elem, symbols) {
                         errors.push(CanonError::CheckError {
-                            message: format!(
-                                "`{method}` on `{root}<{elem}>` binds each element as `{elem}`, not `{name}`"
-                            ),
+                            message: format!("`{method}` gives each `{elem}`, not a `{name}`"),
                             span,
                         });
                     }
@@ -5454,9 +5359,7 @@ fn check_builtin_args(
                 if let TypeExpr::Named { name, .. } = return_ty {
                     if symbols.resolve_alias(name) != "String" {
                         errors.push(CanonError::CheckError {
-                            message: format!(
-                                "`{method}` on a stream yields `String` chunks; the lambda returns `{name}`"
-                            ),
+                            message: format!("`{method}` on a stream gives `String`, not `{name}`"),
                             span,
                         });
                     }
@@ -5478,7 +5381,7 @@ fn check_builtin_args(
                     if !widens_to(name, recv_ty, symbols) {
                         errors.push(CanonError::CheckError {
                             message: format!(
-                                "`{method}` on `{recv_ty}` binds the seed as `{recv_ty}`, not `{name}`"
+                                "`{method}` starts from a `{recv_ty}`, not a `{name}`"
                             ),
                             span,
                         });
@@ -5488,7 +5391,7 @@ fn check_builtin_args(
             if unfold_step(lambda, recv_ty, symbols).is_none() {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{method}` on `{recv_ty}` takes a lambda answering `Option<Step>`, `Step` a product of a `String` chunk and the next `{recv_ty}` (told apart by their newtypes); it answers `{}`",
+                        "`{method}` from a `{recv_ty}` asks for its next step, a `String` and the next `{recv_ty}`, or `Unit`: this gives a `{}`",
                         match return_ty {
                             TypeExpr::Named { name, generics, .. } => match generics.first() {
                                 Some(TypeExpr::Named { name: inner, .. }) => {
@@ -5524,7 +5427,7 @@ fn check_builtin_args(
             let TypeExpr::Product { fields, .. } = &param.ty else {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{method}` takes a lambda over the accumulator and one element: `({acc} * T) => {acc} {{ … }}`"
+                        "`{method}` asks for a passage from what is gathered and one item: `{acc} * T => {acc}`"
                     ),
                     span,
                 });
@@ -5540,7 +5443,7 @@ fn check_builtin_args(
             if names.len() == 2 && !binds_elem {
                 errors.push(CanonError::CheckError {
                     message: format!(
-                        "`{method}` on `{root}<{elem}>` binds each element as `{elem}`: the lambda takes `({} * {})`",
+                        "`{method}` gives each `{elem}`: its passage is from `{} * {}`",
                         names[0], names[1]
                     ),
                     span,
@@ -5580,7 +5483,7 @@ fn check_repetition_values(
     if handed.len() as u64 != count || wrong.is_some() {
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{name}` is `{elem}^{count}`: it takes {count} `{elem}` values, handed `{}`",
+                "a `{name}` is {count} `{elem}`: this is `{}`",
                 handed.join(" * ")
             ),
             span,
@@ -5707,7 +5610,7 @@ fn check_repeated_inputs(
         handed.remove(0);
         errors.push(CanonError::CheckError {
             message: format!(
-                "`{method}` takes `{}`, handed `{recv_ty}` then `{}`",
+                "`{method}` takes `{}`, not a `{recv_ty}` and a `{}`",
                 slots.join(" * "),
                 handed.join(" * ")
             ),
@@ -5734,7 +5637,7 @@ fn not_an_input(ty: &str, function: &Ident, symbols: &SymbolTable) -> Option<Can
         return None;
     }
     Some(CanonError::CheckError {
-        message: format!("`{name}` takes no `{ty}`"),
+        message: format!("nothing gives a `{name}` from a `{ty}`"),
         span: function.span,
     })
 }
@@ -5815,7 +5718,7 @@ fn check_product_construction_arity(
     }
     errors.push(CanonError::CheckError {
         message: format!(
-            "cannot construct `{type_name}`: expected {} argument(s) (`{}`), found {arg_count}",
+            "a `{type_name}` is {} part(s), `{}`: this gives {arg_count}",
             field_types.len(),
             field_types.join(" * ")
         ),
@@ -6173,9 +6076,7 @@ fn check_product_construction_types(
             .collect();
         errors.push(CanonError::CheckError {
             message: format!(
-                "cannot construct `{type_name}`: {noun}s `{}` share an underlying type, \
-                 so untagged values would bind by written order; tag each value with \
-                 its {noun}'s newtype ({})",
+                "which is which is not said: `{type_name}` takes `{}`, of one type. Name them ({})",
                 contested.join("` and `"),
                 contested
                     .iter()
@@ -6190,9 +6091,7 @@ fn check_product_construction_types(
     for (si, field_ty) in field_types.iter().enumerate() {
         if slot_val[si].is_none() {
             errors.push(CanonError::CheckError {
-                message: format!(
-                    "cannot construct `{type_name}`: no argument's type is compatible with {noun} `{field_ty}`"
-                ),
+                message: format!("`{type_name}` takes a `{field_ty}`, and nothing here is one"),
                 span,
             });
         }
@@ -6237,16 +6136,16 @@ fn check_product_rebuild(
         let exact = matches(2);
         let candidates = if exact.is_empty() { matches(1) } else { exact };
         let message = match candidates.as_slice() {
-            [] => format!("cannot rebuild `{product}`: `{value_ty}` is not one of its fields"),
+            [] => format!("a `{product}` has no `{value_ty}`"),
             [field] if replaced.contains(field) => {
-                format!("cannot rebuild `{product}`: `{field}` is replaced twice")
+                format!("`{field}` is given twice")
             }
             [field] => {
                 replaced.push(field);
                 continue;
             }
             several => format!(
-                "cannot rebuild `{product}`: a `{value_ty}` could replace `{}`; tag it with the field's newtype",
+                "which part of the `{product}` this `{value_ty}` is is not said: `{}`",
                 several.join("` or `")
             ),
         };

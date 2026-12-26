@@ -695,13 +695,14 @@ pub(super) fn in_wit_order(
         .cloned()
         .partition(|p| resolves_to_unit(&p.ty, type_defs));
     for p in &wit.params {
-        let Some(spelling) = crate::bindgen::spelling(resolve, &p.ty) else {
+        let Ok(written) = crate::bindgen::render_type(resolve, &p.ty) else {
             return ordered;
         };
-        let Some(i) = rest
-            .iter()
-            .position(|q| unqualified(&crate::ast::type_expr_canonical(&q.ty)) == spelling)
-        else {
+        let written = crate::syntax::printer::line(&written);
+        let Some(i) = rest.iter().position(|q| {
+            let given = unqualified(&crate::ast::type_expr_canonical(&q.ty));
+            crate::syntax::quoted(&given) == written
+        }) else {
             return ordered;
         };
         params.push(rest.remove(i));

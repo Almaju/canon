@@ -25,8 +25,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, MatchArm, TypeExpr};
+use crate::emit::emit_type_expr;
 use crate::error::CanonError;
-use crate::formatter::emit_type_expr;
 use crate::laws::is_bare;
 use crate::lexer::Scanner;
 use crate::loader::PRELUDE;

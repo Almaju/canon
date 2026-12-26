@@ -312,10 +312,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
             match alias_of.get(cur) {
                 Some(&next) if next == start => {
                     seed_errors.push(CanonError::CheckError {
-                        message: format!(
-                            "`{start}` is defined through itself: a type must reach a primitive, \
-                             a product or a union"
-                        ),
+                        message: format!("`{start}` is defined through itself"),
                         span: td.name.span,
                     });
                     type_schemas.remove(start);
@@ -891,7 +888,7 @@ impl Expander {
             return false;
         };
         self.errors.push(CanonError::CheckError {
-            message: format!("generic type `{bare}` needs its type arguments here"),
+            message: format!("what this `{bare}` is of is not said: write it (`{bare}<Int>`)"),
             span: args
                 .iter()
                 .map(TypeExpr::span)
@@ -903,10 +900,7 @@ impl Expander {
 
     fn arity_error(&mut self, head: &str, expected: usize, found: usize, span: Span) {
         self.errors.push(CanonError::CheckError {
-            message: format!(
-                "wrong number of type arguments for `{}`: expected {}, found {}",
-                head, expected, found
-            ),
+            message: format!("`{}` is of {} type(s), not {}", head, expected, found),
             span,
         });
     }
@@ -1198,7 +1192,7 @@ impl Expander {
         if entry != taken && !entry.contains(OPEN) {
             self.errors.push(CanonError::CheckError {
                 message: format!(
-                    "`{0}` on `List<{entry}>` hands the lambda each element as `{entry}`, not `{taken}`",
+                    "`{0}` gives each `{entry}` of the list, not a `{taken}`",
                     method.name
                 ),
                 span: method.span,
@@ -1350,7 +1344,7 @@ impl Expander {
                 }
             }
             let reason = if !satisfied {
-                format!("no `{bound}` constructor accepts a `{arg_name}`")
+                format!("nothing gives a `{bound}` from two `{arg_name}`")
             } else if bound == "Ord" && !self.orders.is_empty() {
                 let Some(reason) = head_of(&base).and_then(|b| self.order_failure(b)) else {
                     continue;
@@ -2247,7 +2241,7 @@ impl Expander {
             let handed: Vec<String> = handed.iter().map(type_expr_canonical).collect();
             self.errors.push(CanonError::CheckError {
                 message: format!(
-                    "no `{name}` takes `{}` together: a type parameter is one type in a call",
+                    "nothing gives a `{name}` from `{}`: they are of one type",
                     handed.join("` and `")
                 ),
                 span,
@@ -2295,20 +2289,14 @@ impl Expander {
             && !self.type_schemas.contains_key(name.as_str())
         {
             self.errors.push(CanonError::CheckError {
-                message: format!(
-                    "the values handed to `{name}` don't give its type parameters: \
-                     no member of `{name}` takes them"
-                ),
+                message: format!("nothing gives a `{name}` from these"),
                 span,
             });
             return;
         }
         if binding.is_empty() && self.is_generic_decl(name) {
             self.errors.push(CanonError::CheckError {
-                message: format!(
-                    "the values handed to `{name}` don't give its type arguments: write \
-                     them (`{name}<…>`)"
-                ),
+                message: format!("what this `{name}` is of is not said: write it (`{name}<Int>`)"),
                 span,
             });
             return;

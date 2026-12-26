@@ -27,12 +27,12 @@ mod ast;
 #[path = "src/derive.rs"]
 mod derive;
 #[allow(dead_code)]
+#[path = "src/emit.rs"]
+mod emit;
+#[allow(dead_code)]
 #[allow(clippy::enum_variant_names)]
 #[path = "src/error.rs"]
 mod error;
-#[allow(dead_code)]
-#[path = "src/formatter.rs"]
-mod formatter;
 #[allow(dead_code)]
 #[path = "src/laws.rs"]
 mod laws;
@@ -69,7 +69,7 @@ fn main() {
         "ast.rs",
         "derive.rs",
         "error.rs",
-        "formatter.rs",
+        "emit.rs",
         "laws.rs",
         "lexer",
         "parser",

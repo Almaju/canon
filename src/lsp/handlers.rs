@@ -2,7 +2,6 @@
 //! and go-to-definition machinery they depend on.
 use crate::ast::{resolve_new_syntax, FunctionDef, Item, Module, TypeDef, TypeExpr};
 use crate::bindgen::camel_to_kebab;
-use crate::formatter;
 use crate::lexer::Scanner;
 use crate::loader::{kebab_case, BUNDLED_PACKAGES};
 use crate::parser::Parser;
@@ -333,7 +332,7 @@ impl LspServer {
             }
         };
 
-        let formatted = match formatter::format(source) {
+        let formatted = match crate::syntax::format(source) {
             Ok(f) => f,
             Err(_) => {
                 // If the source can't be parsed, return no edits.

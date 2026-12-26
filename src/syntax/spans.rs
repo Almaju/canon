@@ -34,9 +34,9 @@ fn gather(module: &mut Module) -> Vec<(String, Vec<Span>)> {
             Item::Function(f) if f.sides().is_none() => {
                 let mut header = f.clone();
                 header.body.exprs.clear();
-                crate::formatter::emit_item(&Item::Function(header))
+                crate::emit::emit_item(&Item::Function(header))
             }
-            item => crate::formatter::emit_item(item),
+            item => crate::emit::emit_item(item),
         };
         let mut spans = Vec::new();
         each_item(item, &mut |span| spans.push(*span));

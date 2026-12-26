@@ -144,7 +144,7 @@ impl Planner<'_> {
         if head(&built) == head(&wanted) && !self.stands_for(&found, declared) {
             self.error(
                 format!(
-                    "declared to return `{}`, and this is a `{}`",
+                    "the passage gives a `{}`, and this is a `{}`",
                     self.shown(declared),
                     self.shown(&found)
                 ),
@@ -207,7 +207,7 @@ impl Planner<'_> {
             } => {
                 if self.in_lambda {
                     self.error(
-                        "`?` cannot leave a lambda: dispatch on the value instead".to_string(),
+                        "this may be refused, and a passage written here has nowhere to say it: say what it gives then".to_string(),
                         *span,
                     );
                 } else if let Some((planned, through)) = self.decide(inner, &next, ret, *span) {
@@ -297,10 +297,7 @@ impl Planner<'_> {
                 .as_ref()
                 .map(type_expr_canonical)
                 .unwrap_or_else(|| expr_type_name_in_scope(inner, self.symbols));
-            self.error(
-                format!("`?` dispatches on a union, and `{shown}` is not one"),
-                span,
-            );
+            self.error(format!("`{shown}` cannot be refused"), span);
             return None;
         };
         let receiving = self.variants_of(ret).unwrap_or_default();
@@ -348,9 +345,7 @@ impl Planner<'_> {
                     _ => {
                         self.error(
                             format!(
-                                "`?` cannot tell which variant continues: `{ret_shown}` can \
-                                 receive every variant of `{}`, and what follows doesn't \
-                                 single one out — dispatch on the value instead",
+                                "which answer goes on is not said: the passage gives `{ret_shown}`, and this `{}`",
                                 type_expr_canonical(ty.as_ref()?)
                             ),
                             span,
@@ -369,17 +364,12 @@ impl Planner<'_> {
                         let p = type_expr_canonical(v.payload.as_ref()?);
                         let r = receiving.iter().find(|r| r.name == v.name)?;
                         let q = type_expr_canonical(r.payload.as_ref()?);
-                        Some(format!(
-                            "declare `{p} => {q}` to let `{}<{p}>` leave as `{}<{q}>`, or \
-                             dispatch on the value instead",
-                            v.name, v.name
-                        ))
+                        Some("write `{p} => {q}`, or say what it gives then".to_string())
                     })
                     .unwrap_or_else(|| "dispatch on the value instead".to_string());
                 self.error(
                     format!(
-                        "`?` on `{}` lets exactly one variant continue, but `{ret_shown}` can \
-                         receive none of {}: {remedy}",
+                        "this may be refused, `{}`, and the passage gives `{ret_shown}`, none of {}: {remedy}",
                         type_expr_canonical(ty.as_ref()?),
                         names.join(", ")
                     ),

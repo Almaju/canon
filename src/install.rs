@@ -554,7 +554,7 @@ fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult
     for file in emitted {
         // Skip interfaces the bindgen couldn't represent (resources,
         // async-only fns, …) — mirrors the `canon bindgen` CLI behavior.
-        if has_no_decls(&file.content) {
+        if file.content.is_empty() {
             skipped.extend(file.skipped);
             continue;
         }
@@ -568,12 +568,7 @@ fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult
             })?;
         }
 
-        // Run the emitted source through the canonical formatter, same as
-        // `canon bindgen` does. Keeps the on-disk artifact stable across
-        // future bindgen whitespace tweaks.
-        let content =
-            crate::formatter::format(&file.content).unwrap_or_else(|_| file.content.clone());
-        fs::write(&target, content.as_bytes())
+        fs::write(&target, &file.content)
             .map_err(|e| InstallError(format!("could not write `{}`: {e}", target.display())))?;
 
         index_entries.push((rel.clone(), file.urn.clone()));
@@ -586,17 +581,4 @@ fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult
         skipped,
         index_entries,
     })
-}
-
-/// True when a generated file has no real Canon declarations — only
-/// blank lines and `use` directives. Same predicate `canon bindgen`
-/// uses when deciding whether to skip writing a file; duplicated here
-/// because the bindgen module marks it private. If a future refactor
-/// promotes it, we'll switch to that.
-pub(crate) fn has_no_decls(content: &str) -> bool {
-    content
-        .lines()
-        .map(|l| l.trim())
-        .filter(|l| !l.is_empty())
-        .all(|l| l.starts_with("use "))
 }

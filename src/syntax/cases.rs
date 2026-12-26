@@ -1592,9 +1592,7 @@ fn merged(arms: Vec<ast::MatchArm>) -> Vec<ast::MatchArm> {
     let mut out: Vec<ast::MatchArm> = Vec::new();
     let body = |arm: &ast::MatchArm| {
         let exprs = arm.body.exprs.iter();
-        exprs
-            .map(|e| crate::formatter::emit_expr(e, 0))
-            .collect::<Vec<_>>()
+        exprs.map(|e| crate::emit::emit_expr(e)).collect::<Vec<_>>()
     };
     for arm in arms {
         let same = out.iter_mut().find(|other| {

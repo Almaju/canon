@@ -70,7 +70,7 @@ pub extern "C" fn canon_format(ptr: *const u8, len: usize) {
     let Some(source) = source_of(ptr, len) else {
         return;
     };
-    match crate::formatter::format(source) {
+    match crate::syntax::format(source) {
         Ok(canonical) => set_result(TAG_PAYLOAD, canonical.as_bytes()),
         Err(err) => set_result(TAG_DIAGNOSTICS, render(&[err]).as_bytes()),
     }

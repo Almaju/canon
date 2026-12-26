@@ -6,7 +6,7 @@ use crate::ast::{
     Block, Expr, FormatLitPart, FunctionDef, GenericParam, HtmlLitPart, Ident, Item, JsonLitPart,
     Module, Param, TypeExpr,
 };
-use crate::formatter::{emit_item, emit_type_expr};
+use crate::emit::{emit_item, emit_type_expr};
 use crate::lexer::{Scanner, TokenKind};
 use crate::parser::Parser;
 use crate::synthesis;
@@ -39,9 +39,7 @@ impl Term {
         Ok(match e {
             Expr::Ident(name) => Name(name.name.clone()),
             Expr::IntLit { value, .. } => Number(*value),
-            Expr::FloatLit { .. } | Expr::StringLit { .. } => {
-                Literal(crate::formatter::emit_expr(e, 0))
-            }
+            Expr::FloatLit { .. } | Expr::StringLit { .. } => Literal(crate::emit::emit_expr(e)),
             Expr::Constructor { name, args, .. } => Call(name.name.clone(), all(args)?),
             Expr::MethodCall {
                 receiver,
@@ -73,7 +71,7 @@ impl Term {
                 let arms = arms.iter().map(arm).collect::<Result<_, String>>()?;
                 Case(Box::new(Term::new(scrutinee)?), arms)
             }
-            e => Text(crate::formatter::emit_expr(e, 0)),
+            e => Text(crate::emit::emit_expr(e)),
         })
     }
 
@@ -644,7 +642,7 @@ pub fn canonical(items: &[String]) -> Result<String, String> {
             text.replace_range(start..start + name.len(), &crate::ast::lowercased(name));
         }
     }
-    crate::formatter::format(&text).map_err(|e| e.to_string())
+    crate::emit::rewritten(&text).map_err(|e| e.to_string())
 }
 
 // The file with the bodies its laws ask for, or the names that they take
@@ -4223,7 +4221,7 @@ pub fn types_of(source: &str) -> Vec<(String, Known)> {
 }
 
 fn emit(e: &Expr) -> String {
-    crate::formatter::emit_expr(e, 0)
+    crate::emit::emit_expr(e)
 }
 
 // To compare it, wherever its lines were broken.

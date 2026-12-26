@@ -8,6 +8,7 @@ mod given;
 mod layout;
 pub mod parser;
 pub mod printer;
+mod shown;
 mod spans;
 pub mod tree;
 pub mod types;
@@ -16,6 +17,8 @@ pub mod types;
 pub use self::core::{name as core_name, written};
 #[allow(unused_imports)]
 pub use layout::{format, format_error, format_with_imports};
+#[allow(unused_imports)]
+pub use shown::{quoted, shown};
 
 use crate::ast;
 use crate::error::{Result, Span, SOURCE};
@@ -39,7 +42,7 @@ pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<C
     };
     let env = types::Env::new(find);
     let mut module = elaborate::elaborate(&tree, &env)?;
-    let text = crate::formatter::emit_module(&module);
+    let text = crate::emit::emit_module(&module);
     let spans = spans::pairs(&text, &mut module);
     Ok(Core { text, spans })
 }

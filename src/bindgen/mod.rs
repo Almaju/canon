@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use wit_parser::{Resolve, UnresolvedPackageGroup};
 
-pub(crate) use emit::spelling;
+pub(crate) use emit::render_type;
 pub use emit::EmittedFile;
 pub use naming::camel_to_kebab;
 
@@ -185,17 +185,8 @@ pub fn run(input: &Path, out_dir: Option<&Path>) -> Result<RunOutcome, BindgenEr
     let mut written = Vec::new();
     let mut skipped = Vec::new();
     for file in emitted {
-        // Skip interfaces that produced no real Canon output. Two cases
-        // count as "no output":
-        //   * Truly empty content (everything was filtered).
-        //   * Content that is *only* `use` lines — those get accumulated
-        //     from `use types.{…}` annotations on the WIT interface, but
-        //     if every type/fn that would have referenced them was
-        //     filtered (resources, list returns, …), the file ends up
-        //     just importing a sibling and declaring nothing of its own.
-        //     Writing such a file would produce a dead import that the
-        //     checker would (rightly) complain about.
-        if has_no_decls(&file.content) {
+        // An interface whose every item was skipped is no file.
+        if file.content.is_empty() {
             skipped.extend(file.skipped);
             continue;
         }
@@ -205,29 +196,10 @@ pub fn run(input: &Path, out_dir: Option<&Path>) -> Result<RunOutcome, BindgenEr
                 BindgenError(format!("could not create `{}`: {e}", parent.display()))
             })?;
         }
-        // Run the emitted Canon source through the same formatter the
-        // compiler enforces on every build. Keeps regenerated bindings
-        // canonical even when the emitter's whitespace heuristics drift.
-        // If the emitted source somehow fails to parse, fall back to the
-        // raw content rather than refusing to write — the user will see
-        // the failure on the next `canon check`.
-        let content =
-            crate::formatter::format(&file.content).unwrap_or_else(|_| file.content.clone());
-        fs::write(&path, content.as_bytes())
+        fs::write(&path, file.content)
             .map_err(|e| BindgenError(format!("could not write `{}`: {e}", path.display())))?;
         written.push(path);
         skipped.extend(file.skipped);
     }
     Ok(RunOutcome { written, skipped })
-}
-
-/// True when the given file contents have no top-level declarations —
-/// only blank lines and `use` directives. See the caller's comment for
-/// why those files are treated as empty.
-fn has_no_decls(content: &str) -> bool {
-    content
-        .lines()
-        .map(|l| l.trim())
-        .filter(|l| !l.is_empty())
-        .all(|l| l.starts_with("use "))
 }
