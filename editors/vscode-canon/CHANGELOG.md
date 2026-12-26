@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Highlight a number with its unit: `10 $`, `0.5 kg`, `90 %`, `2 s`
+
 ## 0.3.0
 
 - Highlight the new syntax: `A -> B | C ! Output`, laws with `when`, `new`

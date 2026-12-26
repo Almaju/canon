@@ -52,6 +52,10 @@
         {
           "type": "SYMBOL",
           "name": "type"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "unit"
         }
       ]
     },
@@ -189,6 +193,31 @@
     "number": {
       "type": "PATTERN",
       "value": "[0-9]+(\\.[0-9]+)?(e-?[0-9]+)?"
+    },
+    "unit": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "$"
+        },
+        {
+          "type": "STRING",
+          "value": "%"
+        },
+        {
+          "type": "STRING",
+          "value": "kg"
+        },
+        {
+          "type": "STRING",
+          "value": "min"
+        },
+        {
+          "type": "STRING",
+          "value": "s"
+        }
+      ]
     },
     "text": {
       "type": "SEQ",
