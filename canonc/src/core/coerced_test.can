@@ -1,0 +1,42 @@
+Coined & Glossary & Kind & Simple & Title & Vocabulary & Wanted from kinds
+Node & Parsed & Source & Unread & Word from written
+
+Packing = Text
+
+Source & Title -> Packing | Unread
+  Packing = Packed(
+    Expr(
+      Coerced(
+        Expr = Worded(Title = "Given")
+        & Kind = Simple(Title = "Given")
+        & Node(Word = "Given")
+        & Setting
+        & Wanted = Simple(Title)
+      )
+    )
+  )
+  Setting = Setting(
+    Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+    & Goal = List()
+    & IsLaw = False
+    & IsProperty = False
+    & Title = ""
+  )
+
+Packing(Source = "Given = (Int | Nothing)" & Title = "Int") = "w5:Given?;"
+Packing(Source = "Given = Int" & Title = "Int") = "w5:Given;"
+Packing(Source = "Given = Int\nAge = Given" & Title = "Age") = "w5:Given>1:3:Age;;;"
+
+Packing(Source = "Given = Int\nPercent = Int where Percent <= 100" & Title = "Percent")
+  = "w5:Given>1:7:Percent;;;"
+
+Packing(Source = "Given = Int\nPick = (Int | Nothing)" & Title = "Pick")
+  = "w5:Given>1:4:Some;;>1:4:Pick;;;"
+
+Packing(Source = "Given = Int\nPick = Given | Text" & Title = "Pick") = "w5:Given>1:4:Pick;;;"
+
+Packing(
+  Source = "Late = Text\nEarly = Text\nGiven = Late\nPick = (Int | Late | Early)"
+  & Title = "Pick"
+)
+  = "w5:Given>1:4:Pick;;;"

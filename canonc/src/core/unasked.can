@@ -1,0 +1,102 @@
+Chain & Entrances & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Simple & Title from kinds
+Declared & Fault & Flat & Message & Node & Passage from written
+Expr from canonc
+
+Among = Kinds
+
+Among & Chain & Needed & Passage -> IsAsked
+  Entrance = Foremost(Kinds = Entrances(Passage))
+  IsAsked
+    = (Length(Entrances(Passage)) = 1
+         & Length(Answers(Passage)) >= Needed
+         & Contains(Contained = Kind(Entrance) & Kinds = Skipped(Chain & 1)) = True
+         & (Length(Among) = 0 | Contains(Contained = Kind(Entrance) & Among) = True))
+
+Among & Glossary & Needed & Title -> IsAsking
+  Chain = Chain(Glossary & Kind = Simple(Title))
+  IsAsking = (Contains(
+     Contained = True
+     & List(
+         Passes(Known(Title & Vocabulary(Glossary)))
+         & (Pass -> Bool = IsAsked(Among & Chain & Needed & Passage(Pass)) = True)
+       )
+   ) = True)
+
+Chains = List(Kind)
+Doubt = Traces
+Doubts = Traces
+Entrance = Kind
+
+Expr & Kinds & Node & Offered & Setting -> Doubts
+  Doubt = Doubt(Expr & Node & Offered & Setting & Title(Head(Kind)))
+    when First(Kinds) = Kind & Head(Kind) != ""
+  Doubt = List() when First(Kinds) = Kind & Head(Kind) = ""
+  Doubt = List() when First(Kinds) = Nothing
+  Doubts = Doubt when Length(Doubt) != 0
+  Doubts = Doubts(Expr & Kinds = Skipped(Kinds & 1) & Node & Offered & Setting)
+    when Length(Doubt) = 0 & Length(Kinds) != 0
+  Doubts = List() when Length(Doubt) = 0 & Length(Kinds) = 0
+
+Expr & Kinds & Node & Setting & Title -> Unasked
+  Unasked = Doubts(
+    Expr
+    & Kinds = Chain(Glossary(Setting) & Kind = Simple(Title))
+    & Node
+    & Offered = Kinds
+    & Setting
+  )
+    when IsLaw(Setting) = False
+  Unasked = List() when IsLaw(Setting) = True
+
+Expr & Node & Offered & Setting & Title -> Doubt
+  Doubt = Hushed(Node & Setting & Title)
+    when Ground = Nothing & IsDue(Glossary(Setting) & Offered & Title) = True
+  Doubt = Hushed(Node & Setting & Title) when Ground = Subject & First(Literals) = Nothing
+  Doubt = Judging(Literal & Node & Setting & Subject & Title)
+    when Ground = Subject & First(Literals) = Literal
+  Doubt = List() when Ground = Nothing & IsDue(Glossary(Setting) & Offered & Title) = False
+  Ground = Ground(Known(Title & Vocabulary(Glossary(Setting))))
+  Literals = Literals(Nature(Expr))
+
+Glossary & Offered & Title -> IsDue
+  Chains = Chain(Glossary & Kind = Foremost(Kinds = Offered))
+  IsDue
+    = (Length(Offered) != 0
+         & Contains(Contained = Kind(Simple(Title)) & Kinds = Chains) = False
+         & IsAsking(Among = Chains & Glossary & Needed = 2 & Title) = True)
+
+Ground = Node | Nothing
+Hushed = Traces
+IsAsked = Bool
+IsAsking = Bool
+IsDue = Bool
+IsKept = Bool
+Judging = Traces
+
+Known -> Ground
+  Ground = Condition(Declared) when Stated(Known) = Declared
+  Ground = Nothing when Stated(Known) = Nothing
+
+Literal & Node & Setting & Subject & Title -> Judging
+  Judging = List() when Satisfied = Met
+  Judging = List(Fault(Message = "`{Flat(Node = Literal)}` is no `{Title}`: `{Flat(Node = Subject)}`" & Node))
+    when Satisfied = Unmet
+  Judging = Query(Node & Setting & Title) when Satisfied = Unclear
+  Satisfied = Satisfied(Literal & Node = Subject & Title)
+
+Needed = Int
+
+Node & Setting & Title -> Hushed
+  Hushed = List() when Title(Setting) = Title
+  Hushed = Query(Node & Setting & Title) when Title(Setting) != Title
+
+Node & Setting & Title -> Query
+  IsKept = IsAsking(Among = List() & Glossary(Setting) & Needed = 1 & Title)
+  Query = List() when IsKept = False
+  Query = List(Fault(Message = "whether this is a `{Title}` is asked: write `{Title}(…)`" & Node))
+    when IsKept = True
+
+Offered = Kinds
+Query = Traces
+Subject = Node
+Unasked = Traces

@@ -1,0 +1,52 @@
+Chain & Entrances & Fill & Fills & Form & Glossary & Head & IsPrimitive & Kind & Kinds & Known & Manner & Pass & Root & Taker & Takers & Title & Wanted & Within from kinds
+
+Elected = Kind
+
+Glossary & Kind & Title -> IsAnswering
+  IsAnswering
+    = (Length(Manners) != 0
+         & Length(Filtered(Manners & Test = (Manner -> Bool = Manner = Naming))) = 0)
+  Manners = Manners(Takers(Glossary & Kinds = List(Kind) & Title))
+
+Glossary & Kind & Title -> IsTelling
+  IsTelling
+    = (Head(Kind) != ""
+         & IsPrimitive(Title = Title(Head(Kind))) = False
+         & Contains(
+             Contained = List(Kind)
+             & List(
+                 Passes(Known(Title & Vocabulary(Glossary)))
+                 & (Pass -> Kinds = Entrances(Passage(Pass)))
+               )
+           ) = True)
+
+IsAnswering = Bool
+IsCase = Bool
+IsChoosing = Bool
+IsTelling = Bool
+
+Kind & Setting & Wanted -> IsCase
+  Elected = Root(Glossary(Setting) & Kind = Wanted)
+  IsCase
+    = (IsLaw(Setting) = False
+         & Form(Kind = Elected) = "cases"
+         & (Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True
+              | Form(Kind = Outset) != "cases"
+              | Head(Within(Kind = Outset)) != Head(Within(Kind = Elected))))
+  Outset = Root(Glossary(Setting) & Kind)
+
+Kind & Setting & Wanted -> IsChoosing
+  Elected = Root(Glossary(Setting) & Kind = Wanted)
+  IsChoosing
+    = (IsLaw(Setting) = False
+         & Form(Kind = Elected) = "cases"
+         & Head(Kind) != Head(Kind = Wanted)
+         & Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True
+         & Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind))) = True)
+
+Manners = List(Manner)
+Outset = Kind
+
+Takers -> Manners
+  Manners = List() when Takers = Nobody
+  Manners = List(Taken(Fills(Taker) & 1) & (Fill -> Manner = Manner(Fill))) when Takers = Taker

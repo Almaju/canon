@@ -3350,6 +3350,24 @@ impl LoadCtx {
                 SyntaxItem::Passage(_) | SyntaxItem::Example(..) => None,
             })
         };
+        // The folders whose types, imported by name, hold a `name`.
+        let holders: Vec<&String> = { file.imports.iter() }
+            .filter(|import| {
+                import.names.iter().any(|(holder, _)| {
+                    let core = crate::syntax::core_name(holder);
+                    let found = self.module_declarers(&core, &import.path, home);
+                    { found.unwrap_or_default().iter() }.any(|found| {
+                        let items = tree_of(found).map(|t| crate::syntax::declaring(&t, holder));
+                        let mut holds = false;
+                        if let Some(body) = body_of(&items.unwrap_or_default()) {
+                            body.each(&mut |n| holds |= n.head() == Some(name));
+                        }
+                        holds
+                    })
+                })
+            })
+            .map(|import| &import.path)
+            .collect();
         let is_near = |found: &Found| match found {
             // A dependency sees nothing of the package that uses it.
             Found::Local(path) => {
@@ -3383,8 +3401,12 @@ impl LoadCtx {
                 let path = self.import_path(home, at);
                 file.imports.iter().any(|import| import.path == path)
             };
-            let mut near = types.iter().filter(|(at, _)| is_it(at));
-            near.next().filter(|_| near.next().is_none())
+            let near: Vec<_> = types.iter().filter(|(at, _)| is_it(at)).collect();
+            match &near[..] {
+                [one] => Some(*one),
+                near => { near.iter().copied() }
+                    .find(|(at, _)| holders.contains(&&self.import_path(home, at))),
+            }
         };
         let mine = sees(home, file).or_else(|| beside().map(|(_, body)| body));
         let mut seen: HashSet<String> = HashSet::new();

@@ -1,0 +1,24 @@
+Declared & Example & Item & Node & Parsed & Passage & Source & Unread & Whole from written
+
+Satisfied -> Told
+  Told = "met" when Satisfied = Met
+  Told = "unclear" when Satisfied = Unclear
+  Told = "unmet" when Satisfied = Unmet
+
+Source -> Verdict | Unread
+  Verdict = "no condition"
+    when First(Items(Parsed(Source))) = Item & Item = Declared & Condition(Declared) = Nothing
+  Verdict = "no type" when First(Items(Parsed(Source))) = Item & Item = (Example | Passage)
+  Verdict = "no type" when First(Items(Parsed(Source))) = Nothing
+  Verdict = Told(Satisfied = Satisfied(Literal = Node(Whole = 5) & Node & Title = "Age"))
+    when First(Items(Parsed(Source))) = Item & Item = Declared & Condition(Declared) = Node
+
+Told = Text
+Verdict = Text
+
+Verdict(Source = "Age = Int where 0 <= Age <= 4") = "unmet"
+Verdict(Source = "Age = Int where Age = 5 | Age = Fee") = "met"
+Verdict(Source = "Age = Int where Age = Fee") = "unclear"
+Verdict(Source = "Age = Int where Age > 3 & Fee(Age) = 3") = "unclear"
+Verdict(Source = "Age = Int where Age > 3") = "met"
+Verdict(Source = "Age = Int where Length(Age) = 5") = "unclear"
