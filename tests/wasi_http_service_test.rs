@@ -615,9 +615,9 @@ fn addresses_sell_no_more_than_the_shop_has() {
 #[test]
 fn addresses_keep_a_number_a_text_or_a_price() {
     let places = [
-        ("clicks.json", "3"),
-        ("motto.json", r#""é""#),
-        ("tariff.json", "5.5"),
+        ("clicks.json", "3\n"),
+        ("motto.json", "\"é\"\n"),
+        ("tariff.json", " 5.5\n"),
     ];
     answering("values", &places, |addr, folder| {
         let kept = |place: &str| std::fs::read_to_string(folder.join(place)).unwrap();
