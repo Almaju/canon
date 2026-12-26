@@ -18,6 +18,11 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
+    // An expression of the core is built one step at a time.
+    "canonc/src/core/built.can: Arguments & Expr & Title -> Piped",
+    "canonc/src/core/built.can: Expr & Step -> Built",
+    "canonc/src/core/built.can: Expr & Title -> Parted",
+    "canonc/src/core/built.can: Expr -> Raised",
     // What a type is a name for, what it holds and what it becomes with its
     // letters told are other types, and how far a value is from one grows
     // as it is looked for.

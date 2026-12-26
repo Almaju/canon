@@ -1,0 +1,9 @@
+Arguments & Number from canonc
+
+Packed(Expr = Counted(Number = -5)) = "i0:>1:10:difference;i5:;;;"
+
+Packed(Expr = Counted(Number = 0 - 9223372036854775807 - 1))
+  = "i0:>1:10:difference;i9223372036854775807:;;>1:10:difference;i1:;;;"
+
+Packed(Expr = Parted(Expr = Worded(Title = "Fee") & Title = "Int")) = "w3:Fee.3:Int;"
+Packed(Expr = Raised(Built(Arguments = List() & Title = "List"))) = "c1:4:List;;?;"
