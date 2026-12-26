@@ -1,0 +1,7 @@
+Exponent & Mangled & Named & Type & Types from canonc
+Title from kinds
+
+Plain = Type
+
+Title & Types -> Plain
+  Plain = Type(Exponent = 1 & Named = Mangled(Named = Title & Types) & Types)

@@ -235,6 +235,21 @@ fn a_vendored_type_named_like_a_prelude_one_needs_an_import() {
     assert_eq!(out.stdout, "k=q\np\n");
 }
 
+// A name that a dependency's file does not write, the one its call gives, is
+// the dependency's before the library's.
+#[test]
+fn a_name_unsaid_is_the_packages_own() {
+    let out = run_canon_subcommand("run", &entry("ok_unsaid"), &[]);
+    assert_eq!(out.stdout, "a\n", "{}", out.stderr);
+}
+
+// Both the package and the program say how their own name reads as Html.
+#[test]
+fn a_passage_from_two_modules_is_kept_once() {
+    let out = run_canon_subcommand("run", &entry("ok_named_twice"), &[]);
+    assert_eq!(out.stdout, "<b>x</b><i>b</i>\n", "{}", out.stderr);
+}
+
 // Moving a file changes no file's date, only its folder's.
 #[test]
 fn a_file_moved_in_a_dependency_is_seen() {

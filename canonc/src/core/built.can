@@ -1,0 +1,49 @@
+Arguments & Arms & Call & Expr & Field & Match & Number & Operand & Step & Steps & Types & Word from canonc
+Title from kinds
+
+Arguments & Expr & Title -> Piped
+  Piped = Built(Expr & Step = Call(Arguments & Type = Plain(Title & Types = List())))
+
+Arguments & Title -> Built
+  Built = Expr(Operand = Call(Arguments & Type = Plain(Title & Types = List())) & Steps = List())
+
+Arms & Expr -> Told
+  Told = Built(Expr & Step(Match = Arms))
+
+Built = Expr
+Counted = Expr
+
+Expr & Step -> Built
+  Built = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step))
+
+Expr & Title -> Parted
+  Parted = Built(Expr & Step(Field = Title))
+
+Expr -> Raised
+  Raised = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Try)))
+
+Number -> Counted
+  Counted = Expr(Operand = Number & Steps = List()) when Number >= 0
+  Counted = Piped(
+    Arguments = List(Counted(Number = 0 - Number))
+    & Expr = Counted(Number = 0)
+    & Title = "difference"
+  )
+    when Number < 0 & Number != Least
+  Counted = Piped(
+    Arguments = List(Counted(Number = 1))
+    & Expr = Counted(Number = Number + 1)
+    & Title = "difference"
+  )
+    when Number < 0 & Number = Least
+  Least = 0 - 9223372036854775807 - 1
+
+Parted = Expr
+Piped = Expr
+Raised = Expr
+
+Title -> Worded
+  Worded = Expr(Operand(Word = Title) & Steps = List())
+
+Told = Expr
+Worded = Expr

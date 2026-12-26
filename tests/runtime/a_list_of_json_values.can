@@ -1,0 +1,28 @@
+Block = Json
+
+Block -> Said
+  Said = "" when Field(Block & "text") = Field & Decoded(Field) = MalformedJson
+  Said = "" when Field(Block & "text") = MalformedJson
+  Said = Decoded when Field(Block & "text") = Field & Decoded(Field) = Decoded
+
+Content = List(Block)
+
+Content -> Said
+  Said = Folded(Content & Said = "" & (Block & Said -> Said = "{Said}{Said(Block)}"))
+
+Id = Text
+Prompt = Content & Id
+
+Prompt -> Said
+  Said = "{Id(Prompt)}: {Said(Content(Prompt))}"
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Said(Prompt({"content":[{"text":"look "},{"text":"here"}],"id":"p"}))
+        then Said(Block("said"))
+
+Said = Text
+
+Text -> Block
+  Block = {"text":Text}

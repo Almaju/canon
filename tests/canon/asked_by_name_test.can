@@ -1,0 +1,7 @@
+Framed = Label
+Label = Text
+
+Text -> Framed
+  Framed = "<{Text}>"
+
+Text(Framed(Label = "a")) = "<a>"

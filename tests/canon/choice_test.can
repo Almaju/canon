@@ -1,0 +1,32 @@
+Asked = Invocation | Noise
+
+Asked 1 & Asked 2 -> Verdict
+  Verdict = "one" when Asked 1 = Asked 2
+  Verdict = "two" when Asked 1 != Asked 2
+
+Count = Int
+
+Int -> Asked
+  Asked = Invocation("a" & 2) when Int = 1
+  Asked = Noise(Text(Int)) when Int = 2
+  Asked = Rumble(Text(Int)) when Int != (1 | 2)
+
+Invocation = Count & Name
+
+Invocation & Text -> Returned
+  Returned = "{Name(Invocation)}{Text}"
+
+Name = Text
+Noise = Text
+Returned = Text
+Rumble = Noise
+Verdict = Text
+
+Asked(1) = Invocation("a" & 2)
+Asked(2) = Noise("2")
+Asked(3) = Noise("3")
+Returned(Invocation("a" & 2) & "!") = "a!"
+Verdict(Asked(1) & Invocation("a" & 2)) = "one"
+Verdict(Invocation("a" & 1) & Asked(1)) = "two"
+Verdict(Noise("a") & Noise("a")) = "one"
+Verdict(Noise("a") & Noise("b")) = "two"

@@ -45,8 +45,30 @@ fn prelude_test_files() {
 /// `canon test` compiles with `canonc`; the reference must agree.
 #[test]
 fn canon_test_files_on_the_reference() {
-    run_dir(Path::new("tests/canon"), REFERENCE);
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("on_the_reference");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for file in std::fs::read_dir("tests/canon").unwrap() {
+        let file = file.unwrap();
+        if !BEYOND_THE_REFERENCE
+            .iter()
+            .any(|name| file.file_name() == *name)
+        {
+            std::fs::copy(file.path(), dir.join(file.file_name())).unwrap();
+        }
+    }
+    run_dir(&dir, REFERENCE);
 }
+
+/// What `canonc` alone compiles: the reference, which is on its way out,
+/// writes a wrong module for a list compared where it may be refused, and
+/// for a case that is a name for another.
+const BEYOND_THE_REFERENCE: &[&str] = &[
+    "case_named_test.can",
+    "choice_in_json_test.can",
+    "items_refused_test.can",
+    "refused_two_ways_test.can",
+];
 
 #[test]
 fn prelude_test_files_on_the_reference() {

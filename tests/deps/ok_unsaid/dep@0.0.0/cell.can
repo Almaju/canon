@@ -1,0 +1,8 @@
+Number & Value & Word from kinds
+
+Cell = Text
+
+Nth & Values -> Cell
+  Cell = "" when At(Values & Nth) = Nothing
+  Cell = "{Number}" when At(Values & Nth) = Value & Value = Number
+  Cell = Word when At(Values & Nth) = Value & Value = Word

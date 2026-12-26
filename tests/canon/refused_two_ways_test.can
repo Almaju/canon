@@ -1,0 +1,15 @@
+Doubled = Int
+Exchanged = Bool
+
+Int -> Doubled
+  Doubled = Int * 2
+
+Refusal = Text
+
+Text -> Exchanged | MalformedInt | Refusal
+  Exchanged = (Doubled(Int(Text)) = 6) when Text != "x"
+  Refusal = "no" when Text = "x"
+
+Exchanged("3") = True
+Exchanged("a") = MalformedInt
+Exchanged("x") = Refusal("no")

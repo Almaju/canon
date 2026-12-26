@@ -1,0 +1,31 @@
+All = Text
+Pa = Text
+
+Pa & Pb & Pc & Pd & Pe & Pf & Pg & Ph & Pi & Pj -> All
+  All = "{Pa}{Pb}{Pc}{Pd}{Pe}{Pf}{Pg}{Ph}{Pi}{Pj}"
+
+Pb = Text
+Pc = Text
+Pd = Text
+Pe = Text
+Pf = Text
+Pg = Text
+Ph = Text
+Pi = Text
+Pj = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then All(
+               Pa = "Pa"
+               & Pb = "Pb"
+               & Pc = "Pc"
+               & Pd = "Pd"
+               & Pe = "Pe"
+               & Pf = "Pf"
+               & Pg = "Pg"
+               & Ph = "Ph"
+               & Pi = "Pi"
+               & Pj = "Pj"
+             )
