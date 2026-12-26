@@ -1,0 +1,17 @@
+Asked & Items & Node & Nodes & Word from written
+Title from kinds
+
+Status & Title & Trip -> Tested
+  Proven = Proven(Glossary(View(Trip)) & Items(Trip) & Stack = List() & Title)
+  Tested = Trip(
+    Finds(Trip)
+    & Items = Proven
+    & Steps = (Steps(Trip)
+         then Proof(Status & Query = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}")))
+    & View(Trip)
+  )
+    when IsProven(Items = Proven & Title) = True
+  Tested = Trip(Finds(Trip) & Items = Proven & Steps(Trip) & View(Trip))
+    when IsProven(Items = Proven & Title) = False
+
+Tested = Trip

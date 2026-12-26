@@ -1,0 +1,102 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Passage & Piece & Quoted & Sequence & Snake & Table & Together & Whole & Word & Words from written
+Components & Foremost & Head & Kind & Kinds & Simple & Title from kinds
+IsType & Key & Row from tables
+
+Borne = Trip
+Carried = Trip
+IsOpened = Bool
+
+Kinds & Title & Trip -> Related | Fault
+  Named = Head(Kind = Foremost(Kinds))
+  Related = Related(
+    Kinds = Skipped(Kinds & 1)
+    & Title
+    & Trip = Sought(
+        Key = Substring(Text(Named) & From = 1 & To = SplitAt(Separator = "0" & Text(Named)) - 1)
+        & Node = Word(Title)
+        & Row = Substring(
+            Text(Named)
+            & From = SplitAt(Separator = "0" & Text(Named)) + 1
+            & To = Length(Named)
+          )
+        & Trip
+        & Query = Asked(Nodes = List(Word(Title)) & Word = Named)
+      )
+  )
+    when First(Kinds) = Kind & Contains(Named & "0") = True
+  Related = Related(Kinds = Skipped(Kinds & 1) & Title & Trip)
+    when First(Kinds) = Kind & Contains(Named & "0") = False
+  Related = Trip when First(Kinds) = Nothing
+
+Kinds & Title -> Payload
+  Payload = Asked(
+    Nodes = (Asked(Nodes = List(Word("RouteBody")) & Word = "Json")
+       then Quoted(List(Piece(Words = Snake(Named = Title)))))
+    & Word = "Field"
+  )
+    when Length(Kinds) = 0
+  Payload = Asked(Nodes = List(Word("RouteBody")) & Word = "Json") when Length(Kinds) != 0
+
+Node & Trip -> Borne | Fault
+  Borne = Borne(Title = Title(Word) & Trip = Opened(Trip))
+    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
+  Fault = Fault(Message = "`{Word}` is not known here" & Node)
+    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
+  Fault = Fault(Message = "a request carries things by their names" & Node)
+    when Node = (Node without Word)
+
+Nodes & Trip -> Carried | Fault
+  Carried = Carried(Nodes = Skipped(Nodes & 1) & Trip = Borne(Node & Trip)) when First(Nodes) = Node
+  Carried = Trip when First(Nodes) = Nothing
+
+Opened = Trip
+Payload = Node
+Related = Trip
+
+Steps -> IsOpened
+  IsOpened = (Length(
+     Filtered(
+       Steps
+       & Test = (Step -> Bool
+           Bool = (Title(Reading) = "RouteBody") when Step = Reading
+           Bool = False when Step = Proof
+         )
+     )
+   ) != 0)
+
+Title & Trip -> Borne | Fault
+  Borne = Related(
+    Kinds
+    & Title
+    & Trip = Tested(
+        Status = 400
+        & Title
+        & Trip = Lengthened(
+            Reading(
+              Status = 400
+              & Title
+              & Query = Perused(Glossary(View(Trip)) & Node = Payload(Kinds & Title) & Title)
+            )
+            & Trip
+          )
+      )
+  )
+  Kinds = Components(Glossary(View(Trip)) & Kind = Simple(Title))
+
+Trip -> Opened
+  Opened = Trip when IsOpened(Steps(Trip)) = True
+  Opened = Trip(
+    Finds(Trip)
+    & Items(Trip)
+    & Steps = (Steps(Trip)
+         then Reading(
+                Query = Asked(
+                  Nodes = List(Asked(Nodes = List(Word("Request")) & Word = "Chunks"))
+                  & Word = "Text"
+                )
+                & Status = 400
+                & Title = "RouteBody"
+              ))
+    & View(Trip)
+  )
+    when IsOpened(Steps(Trip)) = False

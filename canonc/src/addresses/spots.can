@@ -1,0 +1,76 @@
+Answering & Components & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Hole & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Table & Together & Whole & Word & Words & World from written
+IsType & Ledger from tables
+
+Entered = Text
+
+Glossary & Node & Spots -> Settled | Fault
+  Places = Places(Glossary & Title = Title(Head(Node)))
+  Settled
+    = Spots
+        then Spot(
+               Path = Path(Passage(Pass))
+               & Shelved(Glossary & Title = Title(Head(Node)))
+               & Title = Title(Head(Node))
+             )
+    when First(Places) = Pass
+  Settled = Spots when First(Places) = Nothing
+
+Glossary & Passage -> IsPlaced
+  IsPlaced
+    = (Answering(Passage) = "Place"
+         & Length(Inputs(Passage)) = 1
+         & IsType(Glossary & Title = "Place") = False)
+
+Glossary & Spots & World -> Settled | Fault
+  Settled = Settled(Glossary & Spots = Settled(Glossary & Node & Spots) & World = Skipped(World & 1))
+    when First(World) = Node
+  Settled = Spots when First(World) = Nothing
+
+Glossary & Title -> Places
+  Places = Filtered(
+    Passes(Known(Title = "Place" & Vocabulary(Glossary)))
+    & Test = (Pass -> Bool = IsPlaced(Glossary & Passage(Pass)) = True & Entered(Passage(Pass)) = Title)
+  )
+
+Glossary & Title -> Shelved
+  Shelved = Ledger when Ledger(Glossary & Title) = Ledger
+  Shelved = Ledger(Glossary & Kinds = Components(Glossary & Kind = Simple(Title)))
+    when Ledger(Glossary & Title) = Nothing
+
+Glossary & World -> Spots | Fault
+  Spots = Settled(Glossary & Spots = List() & World)
+
+IsPlaced = Bool
+
+Law & Passage -> Path | Fault
+  Fault = Unplaced(Passage)
+    when Condition(Law) = Nothing & Meaning(Law) = Node & Node = (Node without Quoted)
+  Fault = Unplaced(Passage) when Condition(Law) = Node
+  Fault = Unplaced(Passage) when Condition(Law) = Nothing & Meaning(Law) = Nothing
+  Path = Path(Passage & Pieces = Quoted)
+    when Condition(Law) = Nothing & Meaning(Law) = Node & Node = Quoted
+
+Passage & Pieces -> Path | Fault
+  Fault = Unplaced(Passage) when Length(Pieces) != 1
+  Fault = Unplaced(Passage) when Length(Pieces) = 1 & First(Pieces) = Nothing
+  Fault = Unplaced(Passage) when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Hole
+  Path = Text(Words) when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Words
+
+Passage -> Entered
+  Entered = Head(Kind = Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
+
+Passage -> Path | Fault
+  Fault = Unplaced(Passage) when Length(Laws(Passage)) != 1
+  Fault = Unplaced(Passage) when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
+  Path = Path(Law & Passage) when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law
+
+Passage -> Unplaced
+  Unplaced = Fault(Message = "a place is one text: `Place = \"todos.json\"`" & Node = Passage)
+
+Places = Passes
+Settled = List(Spot)
+Shelved = Ledger | Nothing
+Spot = Path & Shelved & Title
+Spots = List(Spot)
+Unplaced = Fault

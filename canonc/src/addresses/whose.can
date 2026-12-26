@@ -1,0 +1,67 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Joint & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Texts & Together & Whole & Word from written
+Kind & Portion & Simple & Title from kinds
+Ledger from tables
+
+Asked & View -> Whose | Fault
+  Fault = Timeless(Node = Asked) when Length(Nodes(Asked)) != 1
+  Fault = Timeless(Node = Asked) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
+  Whose = Whose(Node & View) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node
+
+IsHost = Bool
+IsKnown = Bool
+IsShelf = Bool
+
+Moment -> IsHost
+  IsHost = (Word = ("Errors" | "Output")) when Given(Moment) = Word
+  IsHost = False when Given(Moment) = (Node without Word)
+
+Node & View -> Whose | Fault
+  Fault = Timeless(Node) when Node = (Node without (Asked | Moment | Word))
+  Whose = Whose(Asked & View) when Node = Asked
+  Whose = Whose(Node = Given(Moment) & View) when Node = Moment
+  Whose = Whose(View & Word) when Node = Word
+
+Node -> Timeless
+  Timeless = Fault(Message = "this has no before and after" & Node)
+
+Rivals = List(Title)
+
+Rivals & Word -> Whose | Fault
+  Fault = Fault(
+    Message = "whose `{Word}` is not said: {
+      Joint(Mark = " or " & Texts = List(Taken(Rivals & 2) & (Title -> Text = "`{Word}({Title})`")))
+    }"
+    & Node = Word
+  )
+    when Length(Rivals) > 1
+  Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word)
+    when Length(Rivals) = 1 & First(Rivals) = Nothing
+  Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word) when Length(Rivals) = 0
+  Whose = Text(Title) when Length(Rivals) = 1 & First(Rivals) = Title
+
+Spot & Title -> IsShelf
+  IsShelf = (Row(Ledger) = Title) when Shelved(Spot) = Ledger
+  IsShelf = False when Shelved(Spot) = Nothing
+
+Timeless = Fault
+
+Title & View -> IsKnown
+  IsKnown
+    = (Contains(Titles(View) & Contained = Title) = True
+         | Length(Filtered(Spots(View) & Test = (Spot -> Bool = IsShelf(Spot & Title)))) != 0)
+
+View & Word -> Rivals
+  Rivals = Sorted(
+    Filtered(
+      Titles(View)
+      & Test = (Title -> Bool
+          = (Length(Portion(Glossary(View) & Kind = Simple(Title) & Title = Title(Word))) != 0)
+        )
+    )
+  )
+
+View & Word -> Whose | Fault
+  Whose = Whose(Rivals(View & Word) & Word) when IsKnown(Title = Title(Word) & View) = False
+  Whose = Word when IsKnown(Title = Title(Word) & View) = True
+
+Whose = Text
