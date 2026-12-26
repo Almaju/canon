@@ -1760,12 +1760,12 @@ impl<'m> WasmGen<'m> {
                     .dispatch_candidates(variant)
                     .into_iter()
                     .any(|c| self.func_table.contains_key(&(Some(c), method.to_string())));
-                let member = self
-                    .union_variants
-                    .get(&union)
-                    .is_some_and(|vs| vs.iter().any(|v| v == variant));
-                if !owned && member {
-                    let variant = variant.to_string();
+                // A name for a case (`Recalled = Call`) is that case.
+                let member = self.union_variants.get(&union).and_then(|vs| {
+                    let names = self.collect_alias_chain(variant);
+                    names.into_iter().find(|name| vs.contains(name))
+                });
+                if let (false, Some(variant)) = (owned, member) {
                     return self.inject_union_variant(&union, &variant, receiver, scope, f);
                 }
             }
@@ -1917,7 +1917,19 @@ impl<'m> WasmGen<'m> {
                 _ => args,
             };
             if !replacements.is_empty() {
-                return self.rebuild_product(method, receiver, replacements, scope, f);
+                self.rebuild_product(method, receiver, replacements, scope, f);
+                return self.built_product(method, scope, f);
+            }
+        }
+        // A product under another name (`Owner = Fetch`) is that product.
+        let product = matches!(self.type_defs.get(method), Some(TypeExpr::Product { .. }));
+        if product && args.is_empty() {
+            let named = self.infer_ctor_arg_type_name(receiver);
+            if named.is_some_and(|n| {
+                n != method && self.collect_alias_chain(&n).iter().any(|a| a == method)
+            }) {
+                self.compile_expr(receiver, scope, f);
+                return self.built_product(method, scope, f);
             }
         }
         if is_ctor_name {
@@ -2206,7 +2218,12 @@ impl<'m> WasmGen<'m> {
         // *conversion* (`5 -> Json`, resolved above or a type error)
         // never silently becomes an identity wrap.
         if args.is_empty() {
-            if let Some(wrapped) = self.newtype_relabel(method, &recv_ty) {
+            let held = match syntactic_type_name(receiver) {
+                Some(case) if self.builds(&recv_ty, case, method) => self.resolve_repr(case),
+                _ => recv_ty.clone(),
+            };
+            if let Some(wrapped) = self.newtype_relabel(method, &held) {
+                self.unwrap_named(&recv_ty, receiver, method, scope, f);
                 return wrapped;
             }
         }
@@ -2262,6 +2279,28 @@ impl<'m> WasmGen<'m> {
             || (wrapped.is_str_like() && recv_ty.is_str_like())
             || (pointer(&wrapped) && pointer(recv_ty));
         compatible.then_some(wrapped)
+    }
+
+    /// Whether a value of type `ty`, just written as the case `case`, is its
+    /// union's struct where `name` names what the case holds.
+    fn builds(&self, ty: &Ty, case: &str, name: &str) -> bool {
+        matches!(ty, Ty::NamedPtr(union) if self.variant_parent.get(case) == Some(union)
+            && !self.collect_alias_chain(name).contains(union))
+    }
+
+    /// `list -> Factors -> Inputs`, with `Factors` a case: the name is for
+    /// what the case holds.
+    pub(super) fn unwrap_named(
+        &self,
+        ty: &Ty,
+        value: &Expr,
+        name: &str,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) {
+        if let Some(case) = syntactic_type_name(value).filter(|case| self.builds(ty, case, name)) {
+            self.unwrap_case(ty, Some(&case.to_string()), scope, f);
+        }
     }
 
     /// A case just built (`Note("slow")`, `Fault = Lost + Note`) is its

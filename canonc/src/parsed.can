@@ -94,7 +94,7 @@ Cursor & Source -> ItemAt | Failure
 
 Cursor & Source -> Items | Failure
   Items = Items(ItemAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != ""
-  Items = Items(List()) when Spelled(Cursor & Source) = ""
+  Items = List() when Spelled(Cursor & Source) = ""
 
 Cursor & Source -> Lowly
   Lowly
