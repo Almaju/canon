@@ -1,0 +1,40 @@
+ErrorCode
+  = Access
+      | Already
+      | BadDescriptor
+      | Busy
+      | CrossDevice
+      | Deadlock
+      | Exist
+      | FileTooLarge
+      | IllegalByteSequence
+      | InProgress
+      | InsufficientMemory
+      | InsufficientSpace
+      | Interrupted
+      | Invalid
+      | InvalidSeek
+      | Io
+      | IsDirectory
+      | Loop
+      | MessageSize
+      | NameTooLong
+      | NoDevice
+      | NoEntry
+      | NoLock
+      | NoSuchDevice
+      | NoTty
+      | NotDirectory
+      | NotEmpty
+      | NotPermitted
+      | NotRecoverable
+      | Other
+      | Overflow
+      | Pipe
+      | Quota
+      | ReadOnly
+      | TextFileBusy
+      | TooManyLinks
+      | Unsupported
+
+Other = Nothing | Text

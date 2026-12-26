@@ -431,11 +431,14 @@ impl<'a> Env<'a> {
             if best.as_ref().is_some_and(|(least, _)| *least <= far) {
                 continue;
             }
-            let answers = passage.answers.iter().map(|a| match ty(a) {
-                Ty::Named(name, mut of) if name == "Future" => of.remove(0).filled(&vars),
-                ty => ty.filled(&vars),
+            let answers = passage.answers.iter().flat_map(|a| match ty(a) {
+                Ty::Named(name, mut of) if name == "Future" => match of.remove(0) {
+                    Ty::Or(answers) => answers,
+                    answer => vec![answer],
+                },
+                ty => vec![ty],
             });
-            let mut answers: Vec<Ty> = answers.collect();
+            let mut answers: Vec<Ty> = answers.map(|ty| ty.filled(&vars)).collect();
             if let Some(is) = self.done(passage) {
                 answers[0] = is.filled(&vars);
             }

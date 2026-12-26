@@ -18,6 +18,9 @@ pub(super) fn parse_extern_path(path: &str) -> Option<(String, String)> {
     Some((iface.to_string(), fn_name.to_string()))
 }
 
+/// What the canonical ABI's async lower passes flat.
+const MAX_FLAT_ASYNC_PARAMS: usize = 4;
+
 pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decode::Decoders) {
     let type_defs = build_type_defs_map(ast);
     let resolve = component::program_resolve(ast);
@@ -202,6 +205,7 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
         // computed, undo any *sync* indirect-return push (the async lower
         // adds its own ret-ptr), then append one i32 ret-ptr if a result
         // is present, and set results to the single i32 status word.
+        let mut spilled = 0;
         if ext.is_async {
             // Recompute flat params from scratch so we don't carry over a
             // sync indirect-return pointer added by the block above.
@@ -211,6 +215,14 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             // the async lower appends a single i32 ret-ptr to params.
             let has_result =
                 !func_wasm_results_for(func, &type_defs).is_empty() || indirect_return.is_some();
+            // More than four go through memory, words one after the other.
+            if flat_params.len() > MAX_FLAT_ASYNC_PARAMS {
+                if flat_params.iter().any(|p| *p != ValType::I32) {
+                    continue;
+                }
+                spilled = flat_params.len() as u32;
+                flat_params = vec![ValType::I32];
+            }
             if has_result {
                 flat_params.push(ValType::I32);
             }
@@ -267,6 +279,7 @@ pub(super) fn collect_extern_imports(ast: &OModule) -> (Vec<ExternImport>, decod
             indirect_return,
             bare_result,
             is_async,
+            spilled,
             func_idx: 0, // filled in below after sorting
             stream_read_fn: None,
             stream_drop_readable_fn: None,
@@ -1052,6 +1065,9 @@ pub(super) struct ExternImport {
     /// signature to `(i32, i32) -> i32` regardless of the original flat
     /// shape — see the async-rewrite branch in `collect_extern_imports`.
     pub(super) is_async: bool,
+    /// How many words of its inputs go through memory; 0 when they are
+    /// passed flat.
+    pub(super) spilled: u32,
     /// Final function index assigned inside the core module's function index
     /// space (after the stdout canonical-builtin imports but before any
     /// compiled function).

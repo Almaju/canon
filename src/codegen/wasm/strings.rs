@@ -351,6 +351,9 @@ pub(super) struct FuncInfo {
     /// is read out of the ret-area after the call. See
     /// `emit_async_call` for the full sequence.
     pub(super) is_async: bool,
+    /// How many words of its inputs go through memory: see
+    /// `ExternImport::spilled`.
+    pub(super) spilled: u32,
     /// The stream builtins a `ByteStream` extern drains through — see
     /// `ExternImport`. `None` for everything else.
     pub(super) stream_read_fn: Option<u32>,

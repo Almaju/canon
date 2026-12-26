@@ -1,0 +1,16 @@
+HttpAnswer = Body & Mime & PlaceText & Status
+
+HttpAnswer -> HttpSent
+  HttpSent = Response(
+    Body(HttpAnswer)
+    & Headers(Headers() & "content-type" & Mime(HttpAnswer))
+    & Status(HttpAnswer)
+  )
+    when Mime(HttpAnswer) != ""
+  HttpSent = Response(Body(HttpAnswer) & Headers() & Status(HttpAnswer)) when Mime(HttpAnswer) = ""
+
+HttpSent = Response
+Mime = Text
+
+Status -> HttpAnswer
+  HttpAnswer = HttpAnswer(Body = "" & Mime = "" & PlaceText = "" & Status)

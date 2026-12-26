@@ -154,7 +154,10 @@ impl Passage {
     /// The name of what it answers: `Slept`, for `Future(Slept)` too.
     pub fn gives(&self) -> Option<&str> {
         match &self.answers[0].kind {
-            Kind::Of(name, of) if name == "Future" => of[0].head(),
+            Kind::Of(name, of) if name == "Future" => match &of[0].kind {
+                Kind::Or(answers) => answers[0].head(),
+                _ => of[0].head(),
+            },
             _ => self.answers[0].head(),
         }
     }

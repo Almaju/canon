@@ -901,9 +901,17 @@ impl Elaborator<'_> {
                     }
                     return Ok(flip(ask.unwrap_or(Told::No)));
                 }
-                Kind::Without(..) if self.is_gone(a, &of, st) => return Ok(flip(Told::No)),
-                Kind::Without(_, except) => {
-                    return Ok(flip(not(self.compared(a, Sign::Equal, except, st)?)));
+                Kind::Without(whole, except) => {
+                    // `Text without "a"` is of the type asked about, or not.
+                    let is = match self.case(a, &of, whole, st) {
+                        Some(is) => is,
+                        None => told(!self.is_gone(a, &of, st)),
+                    };
+                    let is = match is {
+                        Told::Yes => not(self.compared(a, Sign::Equal, except, st)?),
+                        is => is,
+                    };
+                    return Ok(flip(is));
                 }
                 _ if is_type(b, st) => {
                     if let Some(it) = self.case(a, &of, b, st) {

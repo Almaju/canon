@@ -1308,6 +1308,7 @@ impl<'m> WasmGen<'m> {
         f: &mut Function,
     ) -> Ty {
         let has_result = !matches!(info.result_ty, Ty::Unit);
+        self.emit_spilled(info, scope, f);
         if has_result {
             // Allocate ret-area, save its ptr, and push it as the last arg.
             let size = match &info.indirect_return {
@@ -1357,6 +1358,23 @@ impl<'m> WasmGen<'m> {
                 info.result_ty.clone()
             }
         }
+    }
+
+    /// The words on the stack that go through memory, and where they are.
+    fn emit_spilled(&self, info: &FuncInfo, scope: &LocalScope, f: &mut Function) {
+        if info.spilled == 0 {
+            return;
+        }
+        f.instruction(&Instruction::I32Const(info.spilled as i32 * 4));
+        f.instruction(&Instruction::Call(self.fn_alloc));
+        f.instruction(&Instruction::LocalSet(scope.addr_scratch()));
+        for word in (0..info.spilled as u64).rev() {
+            f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
+            f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
+            f.instruction(&Instruction::LocalGet(scope.tmp_i32()));
+            f.instruction(&Instruction::I32Store(mem_arg(word * 4, 2)));
+        }
+        f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
     }
 
     // ── Concurrency combinators ─────────────────────────────────────
@@ -1464,6 +1482,7 @@ impl<'m> WasmGen<'m> {
         for a in args_to_push {
             let _ = self.compile_expr(&a, scope, f);
         }
+        self.emit_spilled(&info, scope, f);
 
         // Allocate the ret-area and tee into `retarea_local` (leaving the
         // ptr on the stack as the last param to the import).

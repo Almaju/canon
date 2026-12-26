@@ -326,22 +326,32 @@ impl Walk<'_> {
                 })
             }
             // A `tuple` whose parts share one type is a named `T^N`, its
-            // components `1` … `N` laid out like a record's fields.
+            // components `1` … `N` laid out like a record's fields; one of
+            // different types is a product, each part the field that takes it.
             TypeDefKind::Tuple(t) => {
                 let product = resolve_alias_terminal_name(&named_type_name(canon)?, self.type_defs);
-                let TypeExpr::Repeat { ty, count, .. } = self.type_defs.get(&product)? else {
-                    return None;
+                let mut fields: Vec<(String, TypeExpr)> = match self.type_defs.get(&product)? {
+                    TypeExpr::Repeat { ty, count, .. } => {
+                        let each = (1..=*count as usize).map(|i| (i.to_string(), (**ty).clone()));
+                        each.collect()
+                    }
+                    TypeExpr::Product { fields, .. } => {
+                        let named = |f: &TypeExpr| Some((named_type_name(f)?, f.clone()));
+                        fields.iter().filter_map(named).collect()
+                    }
+                    _ => return None,
                 };
-                if *count as usize != t.types.len() {
+                if fields.len() != t.types.len() {
                     return None;
                 }
-                let ty = (**ty).clone();
                 let offsets = self.sizes.field_offsets(t.types.iter());
                 let mut out = Vec::new();
-                for (i, (offset, wit)) in offsets.into_iter().enumerate() {
-                    let value = self.value(wit, &ty)?;
+                for (offset, wit) in offsets {
+                    let taken = (0..fields.len())
+                        .find_map(|i| Some((i, self.value(wit, &fields[i].1)?)));
+                    let (i, value) = taken?;
                     let offset = offset.size_wasm32() as u32;
-                    out.push(((i + 1).to_string(), Field { offset, value }));
+                    out.push((fields.remove(i).0, Field { offset, value }));
                 }
                 Some(Decoder::Record {
                     product,
