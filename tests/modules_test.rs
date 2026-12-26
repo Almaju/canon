@@ -256,12 +256,12 @@ fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
 /// of the type that holds it.
 #[test]
 fn a_part_is_what_its_own_folder_says() {
-    let main = "Rate from bank\nOrder from shop\n\nOrder -> Told\n  Told = \"none\" when Given(Order) = Missing\n  Told = \"{Paid}\" when Given(Order) = Paid\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Order(Text = \"a\"))}{Rate(4)}\"\n\nTold = Text\n";
+    let main = "Order from shop\n\nOrder -> Told\n  Told = \"none\" when Given(Order) = Missing\n  Told = \"{Paid}\" when Given(Order) = Paid\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\"))\n\nTold = Text\n";
     let order = "Given = Missing | Paid\nOrder = Given & Owner\nOwner = Text\nPaid = Int\n\nText -> Order\n  Order = Order(Given = Given(Paid = 3) & Owner = Text)\n";
     let root = package(
         "part_of_its_folder",
         &[
-            ("bank/given.can", "Given = Text\n\nRate = Int\n"),
+            ("bank/given.can", "Given = Text\n"),
             ("main.can", main),
             ("shop/order.can", order),
         ],
@@ -274,7 +274,32 @@ fn a_part_is_what_its_own_folder_says() {
         .output()
         .expect("canon run spawns");
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(out.stdout, b"34\n", "stderr:\n{stderr}");
+    assert_eq!(out.stdout, b"3\n", "stderr:\n{stderr}");
+}
+
+/// The same where the file imports from both folders.
+#[test]
+fn a_part_is_what_the_folder_of_its_holder_says() {
+    let main = "Order from shop\nTeller from till\n\nOrder & Teller -> Told\n  Told = \"{Paid} to {Teller}\" when Given(Order) = Paid\n  Told = \"{Teller} waits\" when Given(Order) = Missing\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\") & Teller(\"Ann\"))\n\nTold = Text\n";
+    let order = "Given = Missing | Paid\nOrder = Given & Owner\nOwner = Text\nPaid = Int\n\nText -> Order\n  Order = Order(Given = Given(Paid = 3) & Owner = Text)\n";
+    let root = package(
+        "part_of_its_holder",
+        &[
+            ("till/given.can", "Given = Text\n"),
+            ("till/teller.can", "Teller = Text\n"),
+            ("main.can", main),
+            ("shop/order.can", order),
+        ],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"3 to Ann\n", "stderr:\n{stderr}");
 }
 
 /// A name that a law gives a value to is no type of another folder.

@@ -195,7 +195,36 @@ const PINNED: &[&str] = &[
     "canonc/src/written/expanded.can: Node & Swaps -> Replaced",
     "canonc/src/written/swap.can: Law & Swaps -> Rule",
     "canonc/src/written/swap.can: Node & Swaps -> Swapped",
-    "canonc/src/written/swap.can: Node & Swaps -> Within",
+    "canonc/src/written/swap.can: Node & Swaps -> Rebuilt",
+    // What is asked of a table is said by the passages the table stands for.
+    "canonc/src/tables/tabled.can: Glossary & Law & Passage & Scope -> Broadened",
+    "canonc/src/tables/tabled.can: Glossary & Passage & Scope -> Tabled",
+    "canonc/src/tables/told.can: Glossary & Node & Scope -> Reread",
+    "canonc/src/tables/told.can: Glossary & Node & Scope -> Told",
+    // What an address asks for is gathered on the way: each of these takes
+    // it one step further, or gives an expression as the address reads it.
+    "canonc/src/addresses/carried.can: Kinds & Title & Trip -> Related",
+    "canonc/src/addresses/carried.can: Node & Trip -> Borne",
+    "canonc/src/addresses/carried.can: Nodes & Trip -> Carried",
+    "canonc/src/addresses/carried.can: Title & Trip -> Borne",
+    "canonc/src/addresses/carried.can: Trip -> Opened",
+    "canonc/src/addresses/enquiry.can: Spots & Trip -> Fetched",
+    "canonc/src/addresses/enquiry.can: View -> Rounded",
+    "canonc/src/addresses/enquiry_test.can: Expanded & Items & Tale -> Gone",
+    "canonc/src/addresses/enquiry_test.can: Glossary & Item & Tale -> Added",
+    "canonc/src/addresses/enquiry_test.can: Glossary & Passage & Tale -> Enquired",
+    "canonc/src/addresses/step.can: Glossary & Node & Title -> Perused",
+    "canonc/src/addresses/tested.can: Status & Title & Trip -> Tested",
+    "canonc/src/addresses/timed.can: Node & View -> Timed",
+    "canonc/src/addresses/trip.can: Key & Node & Query & Row & Trip -> Sought",
+    "canonc/src/addresses/trip.can: Ledger & Query & Row & Spot & Trip -> Sought",
+    "canonc/src/addresses/trip.can: Query & Row & Spot & Trip -> Sought",
+    "canonc/src/addresses/trip.can: Reading & Trip -> Lengthened",
+    "canonc/src/addresses/trip.can: Title & View -> Broader",
+    "canonc/src/addresses/walked.can: Asked & Trip & Turn -> Keyed",
+    "canonc/src/addresses/walked.can: Key & Row & Trip -> Declaring",
+    "canonc/src/addresses/walked.can: Node & Trip & Turn -> Crossed",
+    "canonc/src/addresses/walked.can: Segments & Trip & Turn -> Walked",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];

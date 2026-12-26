@@ -193,6 +193,10 @@ jobs:
   release:
     name: publish release
     needs: [build, vsix]
+    # A nightly publishes the targets that were built, and keeps the last
+    # build of one that is missing: a macOS runner GitHub does not give holds
+    # nobody else back. A stable release has them all.
+    if: ${{ !cancelled() && needs.vsix.result == 'success' && (needs.build.result == 'success' || inputs.prerelease) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

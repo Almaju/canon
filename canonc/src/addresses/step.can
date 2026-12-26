@@ -1,0 +1,28 @@
+Asked & Node & Nodes & Word from written
+Glossary & Head & Kind & Root & Simple & Sized & Title from kinds
+
+Gauge = Text
+
+Glossary & Node & Title -> Perused
+  Perused = Asked(Nodes = List(Asked(Nodes = List(Node) & Word = Reader(Glossary & Title))) & Word = Title)
+    when Reader(Glossary & Title) != ""
+  Perused = Asked(Nodes = List(Node) & Word = Title) when Reader(Glossary & Title) = ""
+
+Glossary & Title -> Reader
+  Gauge = Head(Kind = Sized(Glossary & Kind = Simple(Title)))
+  Reader = "" when Gauge = "" & Scalar = (Text without ("Bool" | "Int" | "Text"))
+  Reader = "Bool" when Gauge = "" & Scalar = "Bool"
+  Reader = "Decoded" when Gauge = "" & Scalar = "Text"
+  Reader = "Number" when Gauge = "" & Scalar = "Int"
+  Reader = Gauge when Gauge != ""
+  Scalar = Head(Kind = Root(Glossary & Kind = Simple(Title)))
+
+Perused = Node
+Proof = Query & Status
+Query = Node
+Reader = Text
+Reading = Query & Status & Title
+Scalar = Text
+Status = Int
+Step = Proof | Reading
+Steps = List(Step)

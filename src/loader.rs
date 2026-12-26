@@ -9,7 +9,7 @@ use crate::packed::unpacked;
 use crate::parser::Parser;
 use crate::settled::settled;
 use crate::syntax::spans::numbered;
-use crate::syntax::tree::{File, Item as SyntaxItem};
+use crate::syntax::tree::{File, Item as SyntaxItem, Kind as SyntaxKind};
 use crate::syntax::types::names_interface;
 use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -3350,24 +3350,6 @@ impl LoadCtx {
                 SyntaxItem::Passage(_) | SyntaxItem::Example(..) => None,
             })
         };
-        // The folders whose types, imported by name, hold a `name`.
-        let holders: Vec<&String> = { file.imports.iter() }
-            .filter(|import| {
-                import.names.iter().any(|(holder, _)| {
-                    let core = crate::syntax::core_name(holder);
-                    let found = self.module_declarers(&core, &import.path, home);
-                    { found.unwrap_or_default().iter() }.any(|found| {
-                        let items = tree_of(found).map(|t| crate::syntax::declaring(&t, holder));
-                        let mut holds = false;
-                        if let Some(body) = body_of(&items.unwrap_or_default()) {
-                            body.each(&mut |n| holds |= n.head() == Some(name));
-                        }
-                        holds
-                    })
-                })
-            })
-            .map(|import| &import.path)
-            .collect();
         let is_near = |found: &Found| match found {
             // A dependency sees nothing of the package that uses it.
             Found::Local(path) => {
@@ -3385,6 +3367,35 @@ impl LoadCtx {
             (home.origin == Origin::Local).then_some((home, body))
         });
         let types: Vec<_> = types.collect();
+        // A name that is not imported is of a part, and of the folder that
+        // the type which holds it comes from.
+        let mut beside: Vec<_> = Vec::new();
+        for (at, body) in &types {
+            let path = self.import_path(home, at);
+            let of = file.imports.iter().filter(|import| import.path == path);
+            let names: Vec<&String> = of.flat_map(|i| &i.names).map(|(of, _)| of).collect();
+            if !names.is_empty() {
+                beside.push((path, names, body));
+            }
+        }
+        if import.is_none() && beside.len() > 1 {
+            beside.retain(|(path, names, _)| {
+                names.iter().any(|of| {
+                    let found = self.module_declarers(of, path, home).unwrap_or_default();
+                    found.iter().filter_map(tree_of).any(|tree| {
+                        let body = body_of(&crate::syntax::declaring(&tree, of));
+                        body.is_some_and(|body| match &body.kind {
+                            SyntaxKind::And(parts) => parts.iter().any(|p| p.head() == Some(name)),
+                            _ => false,
+                        })
+                    })
+                })
+            });
+        }
+        let beside = match beside[..] {
+            [(.., body)] => Some(body),
+            _ => None,
+        };
         let sees = |home: &Home, file: &File| {
             let imports = file.imports.iter();
             let import = { imports }.find(|i| i.names.iter().any(|(n, _)| n == name));
@@ -3394,21 +3405,7 @@ impl LoadCtx {
             };
             types.iter().find(|(at, _)| is_it(at)).map(|(_, body)| body)
         };
-        // A name that is not imported is of a part, and of the folder that
-        // the type which holds it comes from.
-        let beside = || {
-            let is_it = |at: &Home| {
-                let path = self.import_path(home, at);
-                file.imports.iter().any(|import| import.path == path)
-            };
-            let near: Vec<_> = types.iter().filter(|(at, _)| is_it(at)).collect();
-            match &near[..] {
-                [one] => Some(*one),
-                near => { near.iter().copied() }
-                    .find(|(at, _)| holders.contains(&&self.import_path(home, at))),
-            }
-        };
-        let mine = sees(home, file).or_else(|| beside().map(|(_, body)| body));
+        let mine = sees(home, file).or(beside);
         let mut seen: HashSet<String> = HashSet::new();
         let mut own = body_of(&crate::syntax::declaring(file, name));
         let mut out = Vec::new();
