@@ -1,0 +1,8 @@
+Expr from canonc
+Glossary & Kind & Kinds & Title from kinds
+
+Goal = Kinds
+IsLaw = Bool
+IsProperty = Bool
+Setting = Glossary & Goal & IsLaw & IsProperty & Title
+Valued = Expr & Kind & Traces

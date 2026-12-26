@@ -1,0 +1,105 @@
+Arguments & Arm & Arrow & Bound & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Number & Operand & Parameter & Parameters & Pattern & Piece & Pieces & Quoted & Shape & Signature & Stem & Step & Template & Type & Typedef & Types & Variant & Variants & Word & Words from canonc
+Title from kinds
+
+Arguments -> Ended
+  Ended = "{Strung(Texts = List(Arguments & (Expr -> Text = Packed(Expr))))};"
+
+Arm -> Packed
+  Packed = "{Strung(Texts = List(Patterns(Arm) & (Pattern -> Text = Packed(Pattern))))};{
+    Perhaps(Bound = Returned(Arm))
+  }{Ended(Arguments = Body(Arm))}"
+
+Arrow -> Packed
+  Packed = "{Ended(Types = Inputs(Arrow))}{Packed(Type(Arrow))}{Ended(Arguments = Body(Arrow))}"
+
+Bound -> Perhaps
+  Perhaps = "+{Packed(Type)}" when Bound = Type
+  Perhaps = "-" when Bound = Nothing
+
+Call -> Packed
+  Packed = "{Packed(Type(Call))}{Ended(Arguments(Call))}"
+
+Ended = Text
+
+Expr -> Packed
+  Packed = "{Packed(Operand(Expr))}{Strung(Texts = List(Steps(Expr) & (Step -> Text = Packed(Step))))};"
+
+Item -> Packed
+  Packed = "a0:;{Packed(Arrow)}" when Item = Arrow
+  Packed = "d{Sized(Title = Named(Signature))}{Lettered(Parameters(Arrow(Signature)))}{
+    Packed(Arrow(Signature))
+  }"
+    when Item = Signature & Operation(Signature) = True
+  Packed = "s{Sized(Title = Named(Signature))};{Packed(Arrow(Signature))}"
+    when Item = Signature & Operation(Signature) = False
+  Packed = "t{Sized(Title = Stem(Named(Type(Typedef))))}{
+    Strung(Texts = List(Types(Type(Typedef)) & (Type -> Text = "{Sized(Title = Named(Type))}-")))
+  };{Packed(Shape(Typedef))}"
+    when Item = Typedef
+
+Lettered = Text
+
+Operand -> Packed
+  Packed = "b{Ended(Pieces = Template)}" when Operand = Template
+  Packed = "c{Packed(Call)}" when Operand = Call
+  Packed = "h{Ended(Pieces = Markup)}" when Operand = Markup
+  Packed = "i{Number}:" when Operand = Number
+  Packed = "j{Ended(Pieces = Datum)}" when Operand = Datum
+  Packed = "l{Packed(Arrow)}" when Operand = Arrow
+  Packed = "q{Sized(Title = Quoted)}" when Operand = Quoted
+  Packed = "w{Sized(Title = Word)}" when Operand = Word
+  Packed = "x{Sized(Title = Decimal)}" when Operand = Decimal
+
+Packed = Text
+
+Parameters -> Lettered
+  Lettered = "{
+    Strung(
+      Texts = List(
+        Parameters
+        & (Parameter -> Text = "{Sized(Title = Named(Parameter))}{Perhaps(Bound(Parameter))}")
+      )
+    )
+  };"
+
+Pattern -> Packed
+  Packed = "i{Number}:" when Pattern = Number
+  Packed = "q{Sized(Title = Quoted)}" when Pattern = Quoted
+  Packed = "t{Packed(Type = Variant)}" when Pattern = Variant
+
+Perhaps = Text
+
+Piece -> Packed
+  Packed = "e{Packed(Expr = Hole)}" when Piece = Hole
+  Packed = "s{Sized(Title = Words)}" when Piece = Words
+
+Pieces -> Ended
+  Ended = "{Strung(Texts = List(Pieces & (Piece -> Text = Packed(Piece))))};"
+
+Shape -> Packed
+  Packed = "f{Ended(Types = Factors)}" when Shape = Factors
+  Packed = "v{Ended(Types = Variants)}" when Shape = Variants
+
+Sized = Text
+
+Step -> Packed
+  Packed = ".{Sized(Title = Field)}" when Step = Field
+  Packed = ">{Packed(Call)}" when Step = Call
+  Packed = "?" when Step = Try
+  Packed = "m{Sized(Title = Named(Method))}{Ended(Arguments(Method))}" when Step = Method
+  Packed = "|{Strung(Texts = List(Match & (Arm -> Text = Packed(Arm))))};" when Step = Match
+
+Strung = Text
+Texts = List(Text)
+
+Texts -> Strung
+  Strung = Folded(Texts & Strung = "" & (Strung & Text -> Strung = "{Strung}{Text}"))
+
+Title -> Sized
+  Sized = "{Length(Title)}:{Title}"
+
+Type -> Packed
+  Packed = "{Exponent(Type)}:{Sized(Title = Stem(Named(Type)))}{Ended(Types(Type))}"
+
+Types -> Ended
+  Ended = "{Strung(Texts = List(Types & (Type -> Text = Packed(Type))))};"

@@ -1,0 +1,7 @@
+Fault & Node from written
+Kinds from kinds
+
+Escaping = Kinds
+Touching = Node
+Trace = Escaping | Fault | Touching
+Traces = List(Trace)
