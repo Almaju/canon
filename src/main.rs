@@ -1,8 +1,11 @@
-use canon::ast::{is_test_constructor, is_test_newtype, resolve_new_syntax, Expr, Item};
+use canon::ast::{
+    is_test_constructor, is_test_newtype, resolve_new_syntax, Expr, Item, Module, TypeExpr,
+};
 use canon::checker;
 use canon::codegen;
-use canon::error::CanonError;
+use canon::error::{CanonError, Span};
 use canon::loader::{self, LoadResult};
+use canon::made;
 use std::collections::HashSet;
 use std::env;
 use std::fs;
@@ -1589,45 +1592,40 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         return None;
     }
 
-    // Synthesise a `main` that runs each test, parse it, and splice the
-    // resulting items into the loaded module. Parsing the synthesised
-    // source (rather than building AST by hand) keeps this code small
-    // and means the runtime sees ordinary Canon expressions.
+    // Make a `main` that runs each test, and splice it into the loaded
+    // module: the runtime sees ordinary expressions.
     let received: std::collections::BTreeSet<&str> = tests
         .iter()
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
-    let received = received.into_iter().collect::<Vec<_>>().join(" * ");
-    let body = synthesise_test_body(&tests, &equations);
-    let synthesised = format!("main = ({received}) => Result<Unit, String> {body}");
-    let input = if received.is_empty() {
-        "Unit"
-    } else {
-        &received
-    };
-    let harness = canon::parser::Parser::read(&format!("{input} => Run {body}"), 0);
-    let mut synth_items = match harness.and_then(|harness| {
-        loaded.harness = harness.items;
-        parse_synthesised(&synthesised)
-    }) {
-        Ok(items) => items,
-        Err(err) => {
-            eprintln!(
-                "internal error: synthesised test harness failed to parse: {}",
-                err.message()
-            );
-            eprintln!("---\n{}\n---", synthesised);
-            return None;
-        }
-    };
-    for item in &mut synth_items {
-        if let Item::Function(f) = item {
-            if f.name.name == "main" {
-                f.body.exprs.iter_mut().for_each(call_equations);
-            }
+    let received: Vec<_> = received.into_iter().map(made::ty).collect();
+    let body = test_body(&tests, &equations);
+    // `canonc` is handed the equation numbered `=1` as `Equation1`.
+    let mut harness = made::passage(received.clone(), made::ty("Run"), body.clone());
+    canon::ast::each_name(&mut harness, &mut |name| {
+        *name = name.replace(canon::ast::EQUATION, "Equation");
+    });
+    loaded.harness = vec![harness];
+    let fails = made::of("Result", vec![made::ty("Unit"), made::ty("String")]);
+    let mut main = made::passage(received.clone(), fails, body);
+    if let Item::Function(f) = &mut main {
+        f.name.name = "main".to_string();
+        f.anonymous = false;
+        if received.is_empty() {
+            f.params.clear();
         }
     }
-    loaded.module.items.extend(synth_items);
+    let mut main = canon::settled::settled(canon::syntax::spans::numbered(
+        Module {
+            imports: vec![],
+            items: vec![main],
+            span: Span::default(),
+            wit: None,
+        },
+        0,
+    ));
+    resolve_new_syntax(&mut main);
+    loaded.module.items.extend(main.items);
 
     let errors = checker::check_loaded(&loaded);
     if !errors.is_empty() {
@@ -1641,81 +1639,42 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }
 
-fn synthesise_test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> String {
-    // ASCII markers keep the generated source clean of multi-byte escapes.
-    //
-    // The harness receives every capability a test takes, like any entry
-    // (`MonotonicClock => Unit`), and hands each test its own. Each test's
-    // result is dispatched on: the `Err` arm prints a
-    // `[FAIL] testName: message` line (the assertion message is the
-    // `String` payload of `TestResult = Result<Unit, String>`) and
-    // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
-    // summed, and any failure ends the run with an empty
-    // error: exit code 1.
+/// Runs each test and says how it went. The harness receives every
+/// capability a test takes, like any entry, and hands each test its own.
+/// A test prints `[ ok ] name` and yields 0, or `[FAIL] name: message`
+/// (the message is what its `TestResult` refuses) and yields 1. Any
+/// failure ends the run with an empty error: exit code 1.
+fn test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> Expr {
+    use made::{arm, int, make, of, text, ty, var};
+    let yields = |ty: TypeExpr, said: Expr, value: i64| {
+        let printed = said.with("print", vec![var("Unit")]);
+        let mut arm = arm(ty, printed);
+        arm.body.exprs.push(int(value));
+        arm.return_ty = made::ty("Int");
+        arm
+    };
+    let failed = |label: &str| text(format!("[FAIL] {label}"));
+    let passed = |label: &str| text(format!("[ ok ] {label}"));
     let probes = tests.iter().map(|(name, caps)| {
-        format!(
-            "{name}({}) -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \" -> joined(String) -> print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\" -> print(Unit) 0 }}\n    )",
-            caps.join(" * ")
-        )
+        let why = failed(&format!("{name}: ")).with("joined", vec![var("String")]);
+        make(name, caps.iter().map(|cap| var(cap)).collect()).told(vec![
+            yields(of("Err", vec![ty("String")]), why, 1),
+            yields(of("Ok", vec![ty("Unit")]), passed(name), 0),
+        ])
     });
-    //
-    // An equation is dispatched on its comparison: `Equation1()` is
-    // where the harness calls the equation numbered `=1`.
+    // The equation numbered `=1`, a name no source can spell.
     let checks = equations.iter().enumerate().map(|(i, label)| {
-        let label: String = label
-            .chars()
-            .flat_map(|c| match c {
-                '"' => vec!['\\', '"'],
-                '\\' => vec!['\\', '\\'],
-                '\n' => vec!['\\', 'n'],
-                c => vec![c],
-            })
-            .collect();
-        format!(
-            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\" -> print(Unit) 1 }}\n        * True => Int {{ \"[ ok ] {label}\" -> print(Unit) 0 }}\n    )",
-            i + 1
-        )
+        make(&format!("{}{}", canon::ast::EQUATION, i + 1), vec![]).told(vec![
+            yields(ty("False"), failed(label), 1),
+            yields(ty("True"), passed(label), 0),
+        ])
     });
-    let mut src = "{\n    ".to_string();
-    for (i, probe) in probes.chain(checks).enumerate() {
-        if i > 0 {
-            src.push_str(" -> sum(");
-        }
-        src.push_str(&probe);
-        if i > 0 {
-            src.push(')');
-        }
-    }
-    src.push_str(" -> eq(0) -> (\n");
-    src.push_str("        * False { Err(\"\") }\n");
-    src.push_str("        * True { Ok() }\n");
-    src.push_str("    )\n");
-    src.push_str("}\n");
-    src
-}
-
-/// Points each `EquationN()` of the harness at the equation numbered
-/// `=N`, a name no source can spell.
-fn call_equations(expr: &mut Expr) {
-    match expr {
-        Expr::Constructor { name, .. } => {
-            if let Some(n) = name.name.strip_prefix("Equation") {
-                name.name = format!("{}{n}", canon::ast::EQUATION);
-            }
-        }
-        Expr::MethodCall { receiver, args, .. } => {
-            call_equations(receiver);
-            args.iter_mut().for_each(call_equations);
-        }
-        Expr::Match { scrutinee, .. } => call_equations(scrutinee),
-        _ => {}
-    }
-}
-
-fn parse_synthesised(source: &str) -> Result<Vec<Item>, CanonError> {
-    let mut module = canon::settled::read(source, 0)?;
-    resolve_new_syntax(&mut module);
-    Ok(module.items)
+    let failures = probes.chain(checks).reduce(|a, b| a.with("sum", vec![b]));
+    let failures = failures.expect("a test to run");
+    failures.with("eq", vec![int(0)]).told(vec![
+        arm(ty("False"), make("Err", vec![text("")])),
+        arm(ty("True"), make("Ok", vec![])),
+    ])
 }
 
 /// `canon run [target] [-p name] [--addr <ip:port>] [args...]`

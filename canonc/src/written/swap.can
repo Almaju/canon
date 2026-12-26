@@ -1,0 +1,89 @@
+Condition & Swaps -> Revised
+  Revised = Nothing when Condition = Nothing
+  Revised = Swapped(Node & Swaps) when Condition = Node
+
+Law & Swaps -> Rule
+  Rule = Law(
+    Acts(Law)
+    & Condition = Revised(Condition(Law) & Swaps)
+    & Fact = Swapped(Node = Fact(Law) & Swaps)
+    & Meaning = Purpose(Meaning(Law) & Swaps)
+  )
+
+Meaning & Swaps -> Purpose
+  Purpose = Nothing when Meaning = Nothing
+  Purpose = Swapped(Node & Swaps) when Meaning = Node
+
+Node & Swaps -> Swap | Nothing
+  Swap = First(Filtered(Swaps & Test = (Swap -> Bool = Left(Swap) = Node)))
+
+Node & Swaps -> Swapped
+  Swapped = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
+  Swapped = Within(Node & Swaps) when Swap(Node & Swaps) = Nothing
+
+Node & Swaps -> Within
+  Within = Arithmetic(
+    Left = Swapped(Node = Left(Arithmetic) & Swaps)
+    & Operator(Arithmetic)
+    & Right = Swapped(Node = Right(Arithmetic) & Swaps)
+  )
+    when Node = Arithmetic
+  Within = Asked(Nodes = Renewed(Nodes(Asked) & Swaps) & Word(Asked)) when Node = Asked
+  Within = Called(Given = Swapped(Node = Given(Called) & Swaps) & Word(Called)) when Node = Called
+  Within = Change(
+    Left = Swapped(Node = Left(Change) & Swaps)
+    & Operator(Change)
+    & Right = Swapped(Node = Right(Change) & Swaps)
+  )
+    when Node = Change
+  Within = Choice(Renewed(Nodes = Choice & Swaps)) when Node = Choice
+  Within = Comparison(
+    Sides = List(
+      Sides(Comparison)
+      & (Side -> Side = Side(Node = Swapped(Node(Side) & Swaps) & Operator(Side)))
+    )
+    & Subject = Swapped(Node = Subject(Comparison) & Swaps)
+  )
+    when Node = Comparison
+  Within = Datum(Refilled(Pieces = Datum & Swaps)) when Node = Datum
+  Within = Emptied(Nodes = Renewed(Nodes(Emptied) & Swaps) & Word(Emptied)) when Node = Emptied
+  Within = Markup(Refilled(Pieces = Markup & Swaps)) when Node = Markup
+  Within = Moment(Given = Swapped(Node = Given(Moment) & Swaps) & Word(Moment)) when Node = Moment
+  Within = Node when Node = (Decimal | Measure | Whole | Word)
+  Within = Numbered(Given = Swapped(Node = Given(Numbered) & Swaps) & Which(Numbered))
+    when Node = Numbered
+  Within = Passage(
+    Answers(Passage)
+    & Bounds(Passage)
+    & Inputs(Passage)
+    & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps)))
+    & World(Passage)
+  )
+    when Node = Passage
+  Within = Quoted(Refilled(Pieces = Quoted & Swaps)) when Node = Quoted
+  Within = Sequence(Renewed(Nodes = Sequence & Swaps)) when Node = Sequence
+  Within = Table(Left = Swapped(Node = Left(Table) & Swaps) & Right = Swapped(Node = Right(Table) & Swaps))
+    when Node = Table
+  Within = Together(Renewed(Nodes = Together & Swaps)) when Node = Together
+
+Nodes & Swaps -> Renewed
+  Renewed = List(Nodes & (Node -> Node = Swapped(Node & Swaps)))
+
+Pieces & Swaps -> Refilled
+  Refilled = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Hole(Swapped(Node = Hole & Swaps)) when Piece = Hole
+        Piece = Words when Piece = Words
+      )
+  )
+
+Purpose = Node | Nothing
+Refilled = List(Piece)
+Renewed = List(Node)
+Revised = Node | Nothing
+Rule = Law
+Swap = Left & Right
+Swapped = Node
+Swaps = List(Swap)
+Within = Node

@@ -1020,10 +1020,12 @@ impl<'a> Elaborator<'a> {
                 self.same_items(&from, want, node.span)?;
                 Ok((value, from))
             }
-            (Kind::Of(name, one), Some(_)) if name == "List" && one.len() == 1 => {
+            (Kind::Of(name, one), Some(item)) if name == "List" && one.len() == 1 => {
                 let of = self.env.infer(&one[0], &st.scope());
-                match self.env.item(&of) {
-                    None if self.env.taken(name, &[of]).is_none() => {
+                // A list can be an item: a case of a choice that holds one.
+                let is_item = self.is_a(&of, &item) && !self.is_a(&of, want);
+                match is_item || self.env.item(&of).is_none() {
+                    true if self.env.taken(name, &[of]).is_none() => {
                         self.then(one, Some(want), node.span, st)
                     }
                     _ => self.value(node, st),

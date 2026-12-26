@@ -3,7 +3,7 @@
 
 mod addresses;
 mod cases;
-mod core;
+pub mod core;
 pub mod elaborate;
 mod given;
 mod layout;

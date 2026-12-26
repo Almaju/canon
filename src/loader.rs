@@ -955,13 +955,13 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
 /// any declaration the program did not write.
 fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
     let before = ctx.items.len();
-    if let Some((model, source)) = crate::ast::web_message_reader(&ctx.items) {
+    if let Some((model, update)) = crate::ast::web_message_reader(&ctx.items) {
         let index = ctx
             .items
             .iter()
             .position(|item| matches!(item, Item::TypeDef(td) if td.name.name == model));
         if let Some(index) = index {
-            derived_items(ctx, index, "update", &source)?;
+            derived_items(ctx, index, "update", vec![update]);
         }
         // The update reads a product message through `Field`, which
         // has to be known as `Json` before the readers are derived.
@@ -993,16 +993,17 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
             crate::ast::rename_item(item, names);
         }
     }
+    let names = spellings.into_iter().map(|spelling| {
+        let name = crate::ast::plain_name(&spelling).to_string();
+        (spelling, name)
+    });
+    let names: HashMap<String, String> = names.collect();
     let plain = |mut derived: Vec<crate::derive::Derived>| {
-        for d in &mut derived {
-            for spelling in spellings.iter().rev() {
-                let name = crate::ast::plain_name(spelling);
-                d.source = d.source.replace(spelling.as_str(), name);
-            }
-        }
+        let items = derived.iter_mut().flat_map(|d| &mut d.items);
+        items.for_each(|item| crate::ast::rename_item(item, &names));
         derived
     };
-    let derived = plain(crate::derive::json_codecs(&spelled, written));
+    let mut derived = plain(crate::derive::json_codecs(&spelled, written));
     let shown = plain(crate::derive::shown(&spelled, written));
     let equalities = plain(crate::derive::equalities(&spelled, written));
     let json = ctx.items.len() != before || !derived.is_empty();
@@ -1012,26 +1013,25 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         return Ok(());
     }
     for (k, equality) in equalities.into_iter().enumerate() {
-        derived_items(
-            ctx,
-            equality.type_index,
-            &format!("eq {k}"),
-            &equality.source,
-        )?;
+        derived_items(ctx, equality.type_index, &format!("eq {k}"), equality.items);
     }
     for (k, display) in shown.into_iter().enumerate() {
         derived_items(
             ctx,
             display.type_index,
             &format!("shown {k}"),
-            &display.source,
-        )?;
+            display.items,
+        );
     }
-    if derived.iter().any(|d| d.source.contains("Required(")) {
+    let mut is_required = false;
+    for item in derived.iter_mut().flat_map(|d| &mut d.items) {
+        crate::ast::each_name(item, &mut |name| is_required |= name == "Required");
+    }
+    if is_required {
         load_bundled_once(ctx, "canon/Required")?;
     }
     for (k, reader) in derived.into_iter().enumerate() {
-        derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
+        derived_items(ctx, reader.type_index, &k.to_string(), reader.items);
     }
     if json {
         for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
@@ -1069,17 +1069,22 @@ fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     Ok(())
 }
 
-/// Loads `source`, written by the compiler, as if declared beside the
-/// type at `type_index`.
-fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
+/// Loads `items`, made by the compiler, as if declared beside the type at
+/// `type_index`.
+fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, items: Vec<Item>) {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();
     let path = crate::error::file_path(file).unwrap_or_default();
     let text = crate::error::file_id(&format!("{path} (derived {label})"));
-    let mut module = ctx.kept(numbered(Parser::read(source, text)?, text));
+    let module = Module {
+        imports: vec![],
+        items,
+        span: crate::packed::NOWHERE,
+        wit: None,
+    };
+    let mut module = ctx.kept(numbered(module, text));
     resolve_new_syntax(&mut module);
     ctx.extend_items(module.items, home, file);
-    Ok(())
 }
 
 /// Int prelude: the fallible parse constructor `Int(String) ->
@@ -3350,6 +3355,25 @@ impl LoadCtx {
             }
             Found::Bundled(..) => true,
         };
+        // Two folders may each declare a type of this name: what the others
+        // say is of the one that they see.
+        let homes: Vec<Home> = found.iter().map(|found| self.home_of(found)).collect();
+        let trees: Vec<_> = found.iter().map(tree_of).collect();
+        let types = homes.iter().zip(&trees).filter_map(|(home, tree)| {
+            let body = body_of(&crate::syntax::declaring(tree.as_ref()?, name))?;
+            (home.origin == Origin::Local).then_some((home, body))
+        });
+        let types: Vec<_> = types.collect();
+        let sees = |home: &Home, file: &File| {
+            let imports = file.imports.iter();
+            let import = { imports }.find(|i| i.names.iter().any(|(n, _)| n == name));
+            let is_it = |at: &Home| match import {
+                Some(import) => self.import_path(home, at) == import.path,
+                None => home == at,
+            };
+            types.iter().find(|(at, _)| is_it(at)).map(|(_, body)| body)
+        };
+        let mine = sees(home, file);
         let mut seen: HashSet<String> = HashSet::new();
         let mut own = body_of(&crate::syntax::declaring(file, name));
         let mut out = Vec::new();
@@ -3358,8 +3382,12 @@ impl LoadCtx {
             if !seen.insert(found.label()) || (i >= named && !is_near(found)) {
                 continue;
             }
-            let Some(tree) = tree_of(found) else { continue };
-            let items = crate::syntax::declaring(&tree, name);
+            let Some(tree) = &trees[i] else { continue };
+            let theirs = sees(&homes[i], tree);
+            if mine.is_some() && theirs.is_some() && mine != theirs {
+                continue;
+            }
+            let items = crate::syntax::declaring(tree, name);
             if matches!(found, Found::Bundled(..)) && !matches!(home.origin, Origin::Bundled(_)) {
                 prelude.extend(items);
             } else {
@@ -3540,6 +3568,71 @@ fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String
             }
         }
     }
+    let target = |ids: &[(Vec<Home>, String)], file: u32, home: &Home, name: &str| {
+        let imported = ctx.file_imports.get(&file).and_then(|m| m.get(name));
+        if let Some(hs) = imported {
+            if let Some(i) = ids
+                .iter()
+                .position(|(ih, _)| ih.iter().any(|h| hs.contains(h)))
+            {
+                return Some(i);
+            }
+        }
+        if let Some(i) = ids.iter().position(|(ih, _)| ih.contains(home)) {
+            return Some(i);
+        }
+        let prelude = |binding: bool| {
+            ids.iter().position(|(ih, _)| {
+                ih.iter()
+                    .any(|h| h.origin == Origin::Bundled(PRELUDE) && h.binding == binding)
+            })
+        };
+        prelude(home.binding).or_else(|| prelude(!home.binding))
+    };
+    // One body in two modules is two types where a name in it is: each
+    // time some are told apart, those that name them may be.
+    let written_in = |home: &Home, name: &str| {
+        let of = |item: &Item| matches!(item, Item::TypeDef(td) if td.name.name == name);
+        let mut all = items.iter().zip(homes).zip(files);
+        all.find(|((item, at), _)| *at == home && of(item))
+            .map(|(_, &file)| file)
+    };
+    loop {
+        let mut apart: Vec<(String, usize, Vec<Home>)> = Vec::new();
+        for (name, ids) in &declared {
+            for (i, (at, body)) in ids.iter().enumerate().filter(|(_, (at, _))| at.len() > 1) {
+                let words = body.split(|c: char| !c.is_ascii_alphanumeric());
+                let words: Vec<_> = words
+                    .filter_map(|word| {
+                        declared
+                            .get_key_value(word)
+                            .filter(|(_, ids)| ids.len() > 1)
+                    })
+                    .collect();
+                let means = |home: &Home| {
+                    let file = written_in(home, name).unwrap_or_default();
+                    let means = words
+                        .iter()
+                        .map(|(word, ids)| target(ids, file, home, word));
+                    means.collect::<Vec<_>>()
+                };
+                let first = means(&at[0]);
+                let others: Vec<_> = at.iter().filter(|h| means(h) != first).cloned().collect();
+                if !others.is_empty() {
+                    apart.push((name.clone(), i, others));
+                }
+            }
+        }
+        if apart.is_empty() {
+            break;
+        }
+        for (name, i, others) in apart {
+            let ids = declared.get_mut(&name).unwrap();
+            ids[i].0.retain(|home| !others.contains(home));
+            let body = ids[i].1.clone();
+            ids.push((others, body));
+        }
+    }
     // The spelling of each declaration under a contested name: the
     // local package's own keeps the plain name when it is the only one
     // there, so diagnostics about the user's types read as written.
@@ -3569,28 +3662,6 @@ fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String
         return HashMap::new();
     }
     let spelling = |name: &str, i: usize| spelled[name][i].clone();
-    let target = |file: u32, home: &Home, name: &str| -> Option<usize> {
-        let ids = &declared[name];
-        let imported = ctx.file_imports.get(&file).and_then(|m| m.get(name));
-        if let Some(hs) = imported {
-            if let Some(i) = ids
-                .iter()
-                .position(|(ih, _)| ih.iter().any(|h| hs.contains(h)))
-            {
-                return Some(i);
-            }
-        }
-        if let Some(i) = ids.iter().position(|(ih, _)| ih.contains(home)) {
-            return Some(i);
-        }
-        let prelude = |binding: bool| {
-            ids.iter().position(|(ih, _)| {
-                ih.iter()
-                    .any(|h| h.origin == Origin::Bundled(PRELUDE) && h.binding == binding)
-            })
-        };
-        prelude(home.binding).or_else(|| prelude(!home.binding))
-    };
     let mut names: Vec<&String> = spelled.keys().collect();
     names.sort();
     let mut maps: HashMap<u32, HashMap<String, String>> = HashMap::new();
@@ -3599,7 +3670,10 @@ fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String
             names
                 .iter()
                 .filter_map(|name| {
-                    Some(((*name).clone(), spelling(name, target(file, home, name)?)))
+                    Some((
+                        (*name).clone(),
+                        spelling(name, target(&declared[*name], file, home, name)?),
+                    ))
                 })
                 .collect()
         });

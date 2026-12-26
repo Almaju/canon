@@ -253,6 +253,11 @@ impl<'a> Env<'a> {
         }
         let known = self.known(name);
         let declared = known.ty.as_ref()?;
+        // `Node(K & V)`, a case of the prelude's `Map`, is no `Node` of
+        // a program that takes nothing.
+        if !args.is_empty() && args.len() != declared.params.len() {
+            return None;
+        }
         let vars = declared.params.iter().cloned().zip(args.iter().cloned());
         let body = declared.is();
         let body = body.filled(&vars.collect());

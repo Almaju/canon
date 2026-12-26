@@ -2213,6 +2213,7 @@ Filled = Code
 Fits = Bool
 Fitting = Bindings
 Formed = Lowered
+Found = Arrow & Index
 Frontal = Found
 Fused = Steps
 

@@ -1,0 +1,8 @@
+Answer = Text
+Memory = Text
+
+Nothing -> Answer
+  Answer = Text(Memory("abc"))
+
+Text -> Memory
+  Memory = "{Text}d"

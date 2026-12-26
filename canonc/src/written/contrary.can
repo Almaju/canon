@@ -1,0 +1,46 @@
+Comparison -> Opposed
+  Opposed = Opposed(
+    Folded(
+      Sides(Comparison)
+      & Walk(Opposed = List() & Subject(Comparison))
+      & (Side & Walk -> Walk
+          = Walk(
+              Opposed = (Opposed(Walk) then Flipped(Side & Subject(Walk)))
+              & Subject = Node(Side)
+            )
+        )
+    )
+  )
+
+Contraries = List(Node)
+Contrary = Node
+Flipped = Node
+
+Node -> Contrary
+  Contrary = Choice(Contraries(Nodes = Together)) when Node = Together
+  Contrary = Choice(Opposed(Comparison))
+    when Node = Comparison & (Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing)
+  Contrary = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject = Node)
+    when Node = (Node without (Choice | Comparison | Together))
+  Contrary = Flipped(Side & Subject(Comparison))
+    when Node = Comparison & Length(Sides(Comparison)) = 1 & First(Sides(Comparison)) = Side
+  Contrary = Together(Contraries(Nodes = Choice)) when Node = Choice
+
+Nodes -> Contraries
+  Contraries = List(Nodes & (Node -> Node = Contrary(Node)))
+
+Operator -> Reverse
+  Reverse = "!=" when Operator = "="
+  Reverse = "<" when Operator = ">="
+  Reverse = "<=" when Operator = ">"
+  Reverse = "=" when Operator = "!="
+  Reverse = ">" when Operator = "<="
+  Reverse = ">=" when Operator = (Text without ("!=" | "<=" | "=" | ">" | ">="))
+
+Opposed = List(Node)
+Reverse = Text
+
+Side & Subject -> Flipped
+  Flipped = Comparison(Sides = List(Side(Node(Side) & Operator = Reverse(Operator(Side)))) & Subject)
+
+Walk = Opposed & Subject

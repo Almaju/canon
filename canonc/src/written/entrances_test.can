@@ -1,0 +1,35 @@
+Node -> Spoken
+  Spoken = Laid(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
+
+Routed = Text
+
+Source -> Routed | Unread
+  Routed = "{Message(Fault)}: {Spoken(Node(Fault))}" when Entrances(Parsed(Source)) = Fault
+  Routed = Folded(Entrances & "" & (Entrance & Text -> Text = "{Text}{Route(Entrance)};"))
+    when Entrances(Parsed(Source)) = Entrances
+
+Spoken = Text
+
+Routed(Source = "Fetch(\"/\") -> 200") = ""
+
+Routed(Source = "Get(\"/a/{{Id}}\") -> 200\n\nGet(\"/a/{{Name}}\") -> 200")
+  = Joint(
+      Mark = "\n"
+      & Texts = ("`Get(\"/a/{{Name}}\")` is answered twice: (Get(\"/a/{{Name}}\") -> 200"
+           then ") = True"
+           then "")
+    )
+
+Routed(Source = "Get(\"/a{{Id}}\") -> 200")
+  = "a part of an address is all that stands between two `/`: Id = True\n"
+
+Routed(
+  Source = "Get(\"/todos/{{Id(Todo)}}/done\") -> 200\n\nPut(\"/\") & Todo -> 200\n\nTodo -> Id"
+)
+  = "GET /todos/*/done;PUT /;"
+
+Routed(Source = "Get(\"/{{Id}}a\") -> 200")
+  = "an address starts with `/`, and a part of it is all that stands between two: Get(\"/{{Id}}a\") = True\n"
+
+Routed(Source = "Get(\"a\") -> 200")
+  = "an address starts with `/`, and a part of it is all that stands between two: Get(\"a\") = True\n"

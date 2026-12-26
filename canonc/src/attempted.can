@@ -31,6 +31,20 @@ Arrow & Catalog & Gathered & Items & Shelf -> Attempted
           )
       ) = Lowered
       & Hexed(Code = Valtypes) != Hexed
+  Attempted = Lowered(Code = List(0) & Locals = List() & Named = "!{Failure}")
+    when Lowered(
+        Body = Tailed(Body(Arrow))
+        & Scope(
+            Bindings
+            & Catalog
+            & Items
+            & Locals = List(127)
+            & Params = Breadth
+            & Shelf
+            & Yields = Named(Type(Arrow))
+          )
+      ) = Failure
+      & Substring(Failure & From = 1 & To = 1) = "~"
   Attempted = Lowered(Code = List(0) & Locals = List() & Named = "!{Named(Type(Arrow))}: {Failure}")
     when Lowered(
         Body = Tailed(Body(Arrow))
@@ -45,20 +59,6 @@ Arrow & Catalog & Gathered & Items & Shelf -> Attempted
           )
       ) = Failure
       & Substring(Failure & From = 1 & To = 1) != "~"
-  Attempted = Lowered(Code = List(0) & Locals = List() & Named = Failure)
-    when Lowered(
-        Body = Tailed(Body(Arrow))
-        & Scope(
-            Bindings
-            & Catalog
-            & Items
-            & Locals = List(127)
-            & Params = Breadth
-            & Shelf
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Failure
-      & Substring(Failure & From = 1 & To = 1) = "~"
   Bindings = Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
   Breadth = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
   Hexed = Hexed(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))

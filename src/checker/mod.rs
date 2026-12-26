@@ -2079,23 +2079,18 @@ fn check_literal_form_ceremony(name: &str, args: &[Expr], errors: &mut Vec<Canon
     let [Expr::StringLit { value, span }] = args else {
         return;
     };
-    let probe = format!("Unit => Probe {{\n    {}\n}}\n", value);
-    let Ok(module) = crate::parser::Parser::read(&probe, 0) else {
+    use crate::syntax::tree::{Item, Kind, Piece};
+    let probe = format!("Nothing -> Probe\n  Probe = {value}\n");
+    let Ok(file) = crate::syntax::parser::parse(&probe, 0) else {
         return;
     };
-    let [Item::Function(f)] = &module.items[..] else {
+    let [Item::Passage(probe)] = &file.items[..] else {
         return;
     };
-    let [expr] = &f.body.exprs[..] else {
-        return;
-    };
-    let expressible = match (name, expr) {
-        ("Json", Expr::JsonLit { parts, .. }) => {
-            parts.iter().all(|p| matches!(p, LitPart::Static(_)))
-        }
-        ("Html", Expr::HtmlLit { parts, .. }) => {
-            parts.iter().all(|p| matches!(p, LitPart::Static(_)))
-        }
+    let is_raw = |pieces: &[Piece]| pieces.iter().all(|p| matches!(p, Piece::Raw(_)));
+    let said = probe.laws.first().and_then(|law| law.right.as_ref());
+    let expressible = match (name, said.map(|value| &value.kind)) {
+        ("Json", Some(Kind::Json(pieces))) | ("Html", Some(Kind::Html(pieces))) => is_raw(pieces),
         _ => false,
     };
     if expressible {

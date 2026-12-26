@@ -10,24 +10,28 @@
 //! spell is declared beside the type, `FooBar => JsonKey { "fooBar" }`.
 //! For every such type a program reads (`json -> Message?`) or writes
 //! (`message -> Encoded`, a `{"m":Message}` hole) without a `Json =>
-//! Message` or `Message => Encoded` of its own, the loader writes that
-//! constructor in Canon over the prelude's `Field`, `Elements`,
+//! Message` or `Message => Encoded` of its own, the loader makes that
+//! constructor over the prelude's `Field`, `Elements`,
 //! `Decoded`, `Number`, `Bool` and `Encoded`, and loads it beside the
 //! type as if the type's file had declared it.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    constructed_type_expr, substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item,
-    LitPart, TypeDef, TypeExpr,
+    constructed_type_expr, plain_name, substitute_type_params, type_expr_canonical, Expr,
+    FunctionDef, Item, LitPart, MatchArm, TypeDef, TypeExpr,
+};
+use crate::made::{
+    arm, arm_of, hole, int, make, named as declared_as, object, of, passage, phrase, raw, text,
+    twice, ty, var,
 };
 use crate::syntax::{written as written_name, NAMELESS};
 
 /// One derived reader or writer: the index of the type's declaration
-/// among `items`, and the Canon source of its constructors.
+/// among `items`, and what is declared beside it.
 pub struct Derived {
     pub type_index: usize,
-    pub source: String,
+    pub items: Vec<Item>,
 }
 
 /// The readers and writers `items` need: one per type a declaration
@@ -89,7 +93,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
                 }
             }
             _ if input == "Json" => {
-                readers_declared.insert(built, left.unwrap_or_default());
+                readers_declared.insert(built, left);
             }
             // A reader of its own may take a newtype of `Json` (`Trial
             // => Result<Votes, MalformedJson>`, `Trial = Json`), which a
@@ -122,7 +126,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             }
         }
     }
-    let mut derived: BTreeMap<(&str, bool), String> = BTreeMap::new();
+    let mut derived: BTreeMap<(&str, bool), Vec<Item>> = BTreeMap::new();
     let mut queue: Vec<(&str, bool)> = targets
         .read
         .iter()
@@ -146,35 +150,51 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         if declared || derived.contains_key(&(name, writes)) {
             continue;
         }
-        let (source, reached) = match writes {
+        let (made, reached) = match writes {
             true => shapes.writer(name),
             false => shapes.reader(name),
         };
-        derived.insert((name, writes), source);
+        derived.insert((name, writes), made);
         queue.extend(reached.into_iter().map(|r| (r, writes)));
     }
     derived
         .into_iter()
-        .map(|((name, _), source)| Derived {
+        .map(|((name, _), items)| Derived {
             type_index: defs[name].0,
-            source,
+            items,
         })
         .collect()
 }
 
 /// How the value of a constructor that may refuse its input is taken out
-/// of its result, the refusal leaving: `?`, after `None` is given a
-/// reason. `None` for one that always builds its type.
-fn leaving(f: &FunctionDef) -> Option<String> {
+/// of its result, the refusal leaving.
+#[derive(Clone)]
+enum Leaving {
+    Refused,
+    /// `None` of this type is given a reason first.
+    Missing(String),
+}
+
+impl Leaving {
+    fn out(&self, value: Expr) -> Expr {
+        match self {
+            Leaving::Refused => value.climbing(),
+            Leaving::Missing(of) => {
+                let why = text(format!("not a {}", plain_name(of)));
+                value.with("Required", vec![why]).climbing()
+            }
+        }
+    }
+}
+
+/// `None` for a constructor that always builds its type.
+fn leaving(f: &FunctionDef) -> Option<Leaving> {
     match &f.return_ty {
         TypeExpr::Named { name, generics, .. } if name == "Result" && generics.len() == 2 => {
-            Some("?".to_string())
+            Some(Leaving::Refused)
         }
         TypeExpr::Named { name, generics, .. } if name == "Option" && generics.len() == 1 => {
-            Some(format!(
-                " -> Required(\"not a {}\")?",
-                crate::ast::plain_name(&type_expr_canonical(&generics[0]))
-            ))
+            Some(Leaving::Missing(type_expr_canonical(&generics[0])))
         }
         _ => None,
     }
@@ -209,7 +229,7 @@ struct Shapes<'a> {
     writers_declared: &'a BTreeSet<&'a str>,
     /// The types with a `Json => T` of their own, and how its value is
     /// taken out of its result ([`leaving`]).
-    readers_declared: &'a HashMap<&'a str, String>,
+    readers_declared: &'a HashMap<&'a str, Option<Leaving>>,
     /// The types with a `String => T` of their own, which a JSON is not
     /// given to.
     texts_declared: &'a BTreeSet<&'a str>,
@@ -318,7 +338,7 @@ impl<'a> Shapes<'a> {
     }
 
     fn part_reads(&self, ty: &TypeExpr, writing: bool, seen: &mut Vec<String>) -> bool {
-        if !writing && self.checked(ty).is_some() {
+        if !writing && self.checked(ty, var("Json")).is_some() {
             return true;
         }
         match self.part(ty) {
@@ -383,52 +403,65 @@ impl<'a> Shapes<'a> {
         }
     }
 
-    /// The end of a reader of `name`, a list or an option, once the value
-    /// it is a newtype of is built: `-> Ok`, or what a constructor from
-    /// that value that may refuse answers.
-    fn end(&self, name: &str) -> String {
-        let Some(TypeExpr::Named { generics, .. }) = self
-            .checks
-            .get(&(name, type_expr_canonical(self.defs[name].1)))
-            .map(|f| &f.return_ty)
-        else {
-            return " -> Ok".to_string();
-        };
-        let (left, why, held) = match generics.get(1).map(type_expr_canonical) {
-            None => {
-                let why = format!("MalformedJson(\"not a {}\")", crate::ast::plain_name(name));
-                ("None".to_string(), why, "Some")
-            }
-            Some(error) => {
-                let why = format!("MalformedJson(`{{{error}}}`)");
-                (format!("Err<{error}>"), why, "Ok")
-            }
-        };
-        format!(
-            " -> (\n* {left} {{ {why} -> Err }}\n\
-             * {held}<{name}> {{ {name} -> Ok }}\n)"
-        )
+    /// Whether the constructor of `name`, a list or an option, from the
+    /// value it is a newtype of may refuse it.
+    fn is_refused(&self, name: &str) -> bool {
+        self.check_of(name).is_some()
     }
 
-    /// The steps from a JSON value to a newtype of a primitive when one of
-    /// them is a constructor the program declares and that may refuse: a
-    /// `Json => T`, or one from a type it is a newtype of.
-    fn checked(&self, ty: &TypeExpr) -> Option<String> {
+    fn check_of(&self, name: &str) -> Option<&'a [TypeExpr]> {
+        let key = (name, type_expr_canonical(self.defs[name].1));
+        match &self.checks.get(&key)?.return_ty {
+            TypeExpr::Named { generics, .. } => Some(generics),
+            _ => None,
+        }
+    }
+
+    /// The end of a reader of `name`, a list or an option, `value` being
+    /// what it is a newtype of: it is read, or what a constructor from it
+    /// that may refuse answers.
+    fn ended(&self, name: &str, value: Expr) -> Expr {
+        let Some(answers) = self.check_of(name) else {
+            return value.to("Ok");
+        };
+        let (left, why, held) = match answers.get(1).map(type_expr_canonical) {
+            None => {
+                let why = text(format!("not a {}", plain_name(name)));
+                (ty("None"), why, "Some")
+            }
+            Some(error) => (
+                of("Err", vec![ty(&error)]),
+                phrase(vec![hole(var(&error))]),
+                "Ok",
+            ),
+        };
+        value.to(name).told(vec![
+            arm(left, make("MalformedJson", vec![why]).to("Err")),
+            arm(of(held, vec![ty(name)]), var(name).to("Ok")),
+        ])
+    }
+
+    /// `json` read as a newtype of a primitive, when one of the steps is a
+    /// constructor the program declares and that may refuse: a `Json => T`,
+    /// or one from a type it is a newtype of.
+    fn checked(&self, ty: &TypeExpr, json: Expr) -> Option<Expr> {
         let TypeExpr::Named { name, generics, .. } = ty else {
             return None;
         };
         if let [given] = generics.as_slice() {
-            let given = self.checked(given)?;
-            return self
-                .wrappers
-                .contains(name.as_str())
-                .then(|| format!("{given} -> {name}"));
+            let given = self.checked(given, json)?;
+            let is_wrapper = self.wrappers.contains(name.as_str());
+            return is_wrapper.then(|| given.to(name));
         }
         if matches!(name.as_str(), "Bool" | "Int" | "Json" | "String") {
             return None;
         }
-        if let Some(mark) = self.readers_declared.get(name.as_str()) {
-            return Some(format!(" -> {name}{mark}"));
+        let taken = |left: &Option<Leaving>, value: Expr| match left {
+            Some(left) => left.out(value),
+            None => value,
+        };
+        if let Some(left) = self.readers_declared.get(name.as_str()) {
+            return Some(taken(left, json.to(name)));
         }
         let mut below = Vec::new();
         let mut current = ty;
@@ -446,159 +479,131 @@ impl<'a> Shapes<'a> {
             below.push(*next);
             current = next;
         }
-        let steps = |to: &TypeExpr| -> Option<String> {
-            self.checked(to).or_else(|| {
-                Some(match self.part(to)? {
-                    Part::Raw => String::new(),
-                    Part::Text => " -> Decoded?".to_string(),
-                    Part::Number => " -> Number?".to_string(),
-                    Part::Truth => " -> Bool?".to_string(),
-                    Part::Shape(_) | Part::Optional(_) => return None,
-                })
-            })
-        };
         for from in &below {
             let key = (name.as_str(), type_expr_canonical(from));
-            if let Some(mark) = self.checks.get(&key).and_then(|f| leaving(f)) {
-                return Some(format!("{} -> {name}{mark}", steps(from)?));
+            if let Some(left) = self.checks.get(&key).and_then(|f| leaving(f)) {
+                let value = self.checked(from, json.clone());
+                let value = value.or_else(|| unquoted(self.part(from)?, json))?;
+                return Some(left.out(value.to(name)));
             }
         }
-        Some(format!("{} -> {name}", self.checked(below.first()?)?))
+        Some(self.checked(below.first()?, json)?.to(name))
     }
 
-    /// The Canon source of `name`'s reader, and the shapes it reaches.
-    fn reader(&self, name: &'a str) -> (String, Vec<&'a str>) {
+    /// The reader of `name`, and the shapes it reaches.
+    fn reader(&self, name: &'a str) -> (Vec<Item>, Vec<&'a str>) {
         let mut reached = Vec::new();
         let mut naming = BTreeSet::new();
-        let mut read = |ty: &'a TypeExpr, from: String| -> String {
-            if let Some(steps) = self.checked(ty) {
-                return format!("{from}{steps}");
+        let mut read = |ty: &'a TypeExpr, from: Expr| -> Expr {
+            if let Some(read) = self.checked(ty, from.clone()) {
+                return read;
             }
-            let part = self.part(ty).expect("a reading shape's parts read");
-            let TypeExpr::Named { name: ty_name, .. } = ty else {
-                unreachable!("parts are named")
-            };
-            match part {
-                Part::Raw if self.texts_declared.contains(ty_name.as_str()) => {
+            let ty_name = name_of(ty);
+            match self.part(ty).expect("a reading shape's parts read") {
+                Part::Raw if self.texts_declared.contains(ty_name) => {
                     naming.insert(ty_name);
-                    format!("{NAMELESS}(0) -> {ty_name}({from})")
+                    make(NAMELESS, vec![int(0)]).with(ty_name, vec![from])
                 }
-                Part::Raw => format!("{from} -> {ty_name}"),
-                Part::Text => format!("{from} -> Decoded? -> {ty_name}"),
-                Part::Number => format!("{from} -> Number? -> {ty_name}"),
-                Part::Truth => format!("{from} -> Bool? -> {ty_name}"),
                 Part::Shape(shape) => {
                     reached.push(shape);
-                    format!("{from} -> {shape}?")
+                    from.to(shape).climbing()
                 }
                 Part::Optional(shape) => {
                     reached.push(shape);
-                    format!("Json -> {shape}?")
+                    var("Json").to(shape).climbing()
                 }
+                part => unquoted(part, from).expect("a primitive").to(ty_name),
             }
         };
-        let source = match self.defs[name].1 {
+        let field = |key: &str| var("Json").with("Field", vec![text(self.key(key))]);
+        let malformed = || of("Err", vec![ty("MalformedJson")]);
+        let answer = |name: &str| of("Result", vec![ty(name), ty("MalformedJson")]);
+        let reads = |body: Expr| passage(vec![ty("Json")], answer(name), body);
+        let mut items = match self.defs[name].1 {
             TypeExpr::Product { fields, .. } => {
-                let parts: Vec<String> = fields
-                    .iter()
-                    .map(|f| {
-                        let TypeExpr::Named { name: key, .. } = f else {
-                            unreachable!("parts are named")
-                        };
-                        read(
-                            f,
-                            format!("Json -> Field(\"{}\")?", escaped(&self.key(key))),
-                        )
-                    })
-                    .collect();
-                format!(
-                    "Json => Result<{name}, MalformedJson> {{\n    {name}({}) -> Ok\n}}\n",
-                    parts.join(" * ")
-                )
+                let parts = fields.iter().map(|f| read(f, field(name_of(f)).climbing()));
+                vec![reads(make(name, parts.collect()).to("Ok"))]
             }
             TypeExpr::Named {
                 name: option,
                 generics,
                 ..
             } if option == "Option" => {
-                let value = read(&generics[0], "Field".to_string());
-                let end = match self.end(name) {
-                    end if end == " -> Ok" => end,
-                    end => format!(" -> {name}{end}"),
-                };
-                format!(
-                    "Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Field(\"{}\") -> (\n        \
-                     * Err<MalformedJson> {{ None(){end} }}\n        \
-                     * Ok<Field> {{\n            Field -> Eq(\"null\") -> (\n                \
-                     * False {{ {value} -> Some{end} }}\n                \
-                     * True {{ None(){end} }}\n            )\n        }}\n    )\n}}\n",
-                    escaped(&self.key(name))
-                )
+                let value = read(&generics[0], var("Field")).to("Some");
+                let none = || self.ended(name, make("None", vec![]));
+                let is_null = var("Field").with("Eq", vec![text("null")]).told(vec![
+                    arm(ty("False"), self.ended(name, value)),
+                    arm(ty("True"), none()),
+                ]);
+                vec![reads(field(name).told(vec![
+                    arm(malformed(), none()),
+                    arm(of("Ok", vec![ty("Field")]), is_null),
+                ]))]
             }
             body @ TypeExpr::Named { generics, .. } if generics.is_empty() => {
-                let value = read(body, "Json".to_string());
-                let end = self.end(name);
-                format!(
-                    "Json => Result<{name}, MalformedJson> {{\n    {value} -> {name}{end}\n}}\n"
-                )
+                let value = read(body, var("Json"));
+                let value = match self.check_of(name) {
+                    Some(_) => value,
+                    None => value.to(name),
+                };
+                vec![reads(self.ended(name, value))]
             }
             TypeExpr::Named { generics, .. } => {
-                let element = read(&generics[0], "Json".to_string());
+                let element = read(&generics[0], var("Json"));
+                let mut items = Vec::new();
+                let elements = var("Json").to("Elements").climbing();
+                let elements = elements.to("Reverse").to("Elements");
                 // A constructor that may refuse the list is given the whole
                 // of it, gathered as a list of a name of its own.
-                let end = self.end(name);
                 let mut each = name.to_string();
-                let (mut gathered, mut whole) = (String::new(), String::new());
-                if end != " -> Ok" {
-                    each = format!("{}Elements", crate::ast::plain_name(name));
-                    while self.defs.contains_key(each.as_str()) {
-                        each.push('s');
+                let whole = match self.is_refused(name) {
+                    false => elements.to(&each),
+                    true => {
+                        each = format!("{}Elements", plain_name(name));
+                        while self.defs.contains_key(each.as_str()) {
+                            each.push('s');
+                        }
+                        items.push(declared_as(&each, self.defs[name].1.clone()));
+                        self.ended(name, elements.to(&each).climbing())
                     }
-                    let list = type_expr_canonical(self.defs[name].1);
-                    gathered = format!("{each} = {list}\n\n");
-                    whole = format!("? -> {name}{end}");
-                }
-                format!(
-                    "{gathered}Json => Result<{name}, MalformedJson> {{\n    \
-                     Json -> Elements? -> Reverse -> Elements -> {each}{whole}\n}}\n\n\
-                     Elements => Result<{each}, MalformedJson> {{\n    \
-                     Elements -> First -> (\n        \
-                     * None {{ List() -> {each} -> Ok }}\n        \
-                     * Some<Json> {{ Elements -> Skip(1) -> Elements -> {each}? \
-                     -> Append({element}) -> {each} -> Ok }}\n    )\n}}\n"
-                )
+                };
+                items.push(reads(whole));
+                let rest = var("Elements").with("Skip", vec![int(1)]);
+                let rest = rest.to("Elements").to(&each).climbing();
+                let body = var("Elements").to("First").told(vec![
+                    arm(ty("None"), make("List", vec![]).to(&each).to("Ok")),
+                    arm(
+                        of("Some", vec![ty("Json")]),
+                        rest.with("Append", vec![element]).to(&each).to("Ok"),
+                    ),
+                ]);
+                items.push(passage(vec![ty("Elements")], answer(&each), body));
+                items
             }
             TypeExpr::Union { variants, .. } => {
-                let named = |v: &'a TypeExpr| match v {
-                    TypeExpr::Named { name, .. } => name.as_str(),
-                    _ => unreachable!("variants are named"),
-                };
-                let empty: Vec<&str> = variants
+                let empty = variants
                     .iter()
                     .filter(|v| matches!(self.variant(v), Some(None)))
-                    .map(named)
-                    .collect();
+                    .map(name_of);
                 // A variant carrying a value is an object of one key: each
                 // is tried in turn, and a value that is none of them is the
                 // string of a variant carrying nothing.
-                let none = format!("MalformedJson(`no {name} is {{Json}}`) -> Err");
-                let unread = match empty.as_slice() {
-                    [] => none,
-                    _ => {
-                        let arms: String = empty
-                            .iter()
-                            .map(|v| {
-                                format!(
-                                    "* \"{}\" {{ {v}() -> {name} -> Ok }}\n",
-                                    escaped(&self.key(v))
-                                )
-                            })
-                            .collect();
-                        format!(
-                            "Json -> Decoded -> (\n* Err<MalformedJson> {{ {none} }}\n\
-                             * Ok<Decoded> {{\nDecoded -> (\n{arms}* String {{ {none} }}\n)\n}}\n)"
-                        )
+                let none = || {
+                    let why = format!("no {} is ", plain_name(name));
+                    let why = phrase(vec![raw(&why), hole(var("Json"))]);
+                    make("MalformedJson", vec![why]).to("Err")
+                };
+                let mut arms: Vec<MatchArm> = empty
+                    .map(|v| arm_of(&self.key(v), make(v, vec![]).to(name).to("Ok")))
+                    .collect();
+                let unread = match arms.is_empty() {
+                    true => none(),
+                    false => {
+                        arms.push(arm(ty("String"), none()));
+                        var("Json").to("Decoded").told(vec![
+                            arm(malformed(), none()),
+                            arm(of("Ok", vec![ty("Decoded")]), var("Decoded").told(arms)),
+                        ])
                     }
                 };
                 let body = variants
@@ -606,21 +611,43 @@ impl<'a> Shapes<'a> {
                     .filter(|v| !matches!(self.variant(v), Some(None)))
                     .rev()
                     .fold(unread, |rest, v| {
-                        let value = read(v, "Field".to_string());
-                        format!(
-                            "Json -> Field(\"{}\") -> (\n* Err<MalformedJson> {{\n{rest}\n}}\n\
-                             * Ok<Field> {{ {value} -> {name} -> Ok }}\n)",
-                            escaped(&self.key(named(v)))
-                        )
+                        let value = read(v, var("Field"));
+                        field(name_of(v)).told(vec![
+                            arm(malformed(), rest),
+                            arm(of("Ok", vec![ty("Field")]), value.to(name).to("Ok")),
+                        ])
                     });
-                format!("Json => Result<{name}, MalformedJson> {{\n{body}\n}}\n")
+                vec![reads(body)]
             }
             _ => unreachable!("only reading shapes get a reader"),
         };
-        let named = naming.into_iter().map(|name| {
-            format!("\n{NAMELESS} = Int\n\n{NAMELESS} * Json => {name} {{\n    Json\n}}\n")
-        });
-        (source + &named.collect::<String>(), reached)
+        for name in naming {
+            items.push(declared_as(NAMELESS, ty("Int")));
+            items.push(passage(
+                vec![ty(NAMELESS), ty("Json")],
+                ty(name),
+                var("Json"),
+            ));
+        }
+        (items, reached)
+    }
+}
+
+fn name_of(ty: &TypeExpr) -> &str {
+    match ty {
+        TypeExpr::Named { name, .. } => name,
+        _ => unreachable!("parts are named"),
+    }
+}
+
+/// The primitive that `part` reads from `json`.
+fn unquoted(part: Part, json: Expr) -> Option<Expr> {
+    match part {
+        Part::Raw => Some(json),
+        Part::Text => Some(json.to("Decoded").climbing()),
+        Part::Number => Some(json.to("Number").climbing()),
+        Part::Truth => Some(json.to("Bool").climbing()),
+        Part::Shape(_) | Part::Optional(_) => None,
     }
 }
 
@@ -639,11 +666,6 @@ pub(crate) fn snake_case(name: &str) -> String {
         }
     }
     out
-}
-
-/// `text` inside a string literal, Canon's or JSON's.
-fn escaped(text: &str) -> String {
-    text.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 impl<'a> Shapes<'a> {
@@ -684,8 +706,8 @@ impl<'a> Shapes<'a> {
             .is_some_and(|name| json_rooted(name, self.defs))
     }
 
-    /// The Canon source of `name`'s writer, and the shapes it reaches.
-    fn writer(&self, name: &'a str) -> (String, Vec<&'a str>) {
+    /// The writer of `name`, and the shapes it reaches.
+    fn writer(&self, name: &'a str) -> (Vec<Item>, Vec<&'a str>) {
         let mut reached = Vec::new();
         let mut reach = |ty: &'a TypeExpr| {
             if let Some(Part::Shape(shape) | Part::Optional(shape)) = self.part(ty) {
@@ -694,17 +716,11 @@ impl<'a> Shapes<'a> {
         };
         let body = match self.defs[name].1 {
             TypeExpr::Product { fields, .. } => {
-                let members: Vec<String> = fields
-                    .iter()
-                    .map(|f| {
-                        reach(f);
-                        let TypeExpr::Named { name: field, .. } = f else {
-                            unreachable!("parts are named")
-                        };
-                        format!("\"{}\":{name}.{field}", escaped(&self.key(field)))
-                    })
-                    .collect();
-                format!("{{{}}}", members.join(","))
+                let member = |f| {
+                    reach(f);
+                    (self.key(name_of(f)), var(name).part(name_of(f)))
+                };
+                object(fields.iter().map(member).collect())
             }
             TypeExpr::Named {
                 name: option,
@@ -712,43 +728,33 @@ impl<'a> Shapes<'a> {
                 ..
             } if option == "Option" => {
                 reach(&generics[0]);
-                let TypeExpr::Named { name: value, .. } = &generics[0] else {
-                    unreachable!("parts are named")
-                };
-                format!(
-                    "{name} -> (\n        * None {{ \"null\" }}\n        \
-                     * Some<{value}> {{ {value} -> Encoded }}\n    )"
-                )
+                let value = name_of(&generics[0]);
+                var(name).told(vec![
+                    arm(ty("None"), text("null")),
+                    arm(of("Some", vec![ty(value)]), var(value).to("Encoded")),
+                ])
             }
             TypeExpr::Named { generics, .. } => {
                 reach(&generics[0]);
-                format!("{name} -> Json")
+                var(name).to("Json")
             }
             TypeExpr::Union { variants, .. } => {
-                let arms: String = variants
-                    .iter()
-                    .map(|v| {
-                        let TypeExpr::Named { name: v_name, .. } = v else {
-                            unreachable!("variants are named")
-                        };
-                        let key = escaped(&self.key(v_name));
-                        match self.variant(v) {
-                            Some(None) => {
-                                let key = escaped(&key);
-                                format!("        * {v_name} {{ \"\\\"{key}\\\"\" }}\n")
-                            }
-                            _ => {
-                                reach(v);
-                                format!("        * {v_name} {{ {{\"{key}\":{v_name}}} }}\n")
-                            }
+                let case = |v| {
+                    let key = self.key(name_of(v));
+                    let written = match self.variant(v) {
+                        Some(None) => text(crate::settled::json_encode_string(&key)),
+                        _ => {
+                            reach(v);
+                            object(vec![(key, var(name_of(v)))])
                         }
-                    })
-                    .collect();
-                format!("{name} -> (\n{arms}    )")
+                    };
+                    arm(ty(name_of(v)), written)
+                };
+                var(name).told(variants.iter().map(case).collect())
             }
             _ => unreachable!("only writing shapes get a writer"),
         };
-        (format!("{name} => Encoded {{\n    {body}\n}}\n"), reached)
+        (vec![passage(vec![ty(name)], ty("Encoded"), body)], reached)
     }
 }
 
@@ -900,13 +906,19 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
         }
         None
     };
-    let written_as = |name: &str, value: &str| -> Option<String> {
+    let called = |name: &str, parts: Vec<LitPart>| {
+        let mut out = vec![raw(&format!("{}(", written_name(plain_name(name))))];
+        out.extend(parts);
+        out.push(raw(")"));
+        out
+    };
+    let quoted = |value: Expr| vec![raw("\""), hole(value), raw("\"")];
+    let written_as = |name: &str, value: Expr| -> Option<Vec<LitPart>> {
         Some(match part(name)? {
-            Shown::Quoted if name == "String" => format!("\"{{{value}}}\""),
-            Shown::Quoted => format!("{}(\"{{{value}}}\")", written_name(name)),
-            Shown::Bare if matches!(name, "Int" | "Float") => format!("{{{value}}}"),
-            Shown::Bare => format!("{}({{{value}}})", written_name(name)),
-            Shown::Shape(_) => format!("{{{value}}}"),
+            Shown::Quoted if name == "String" => quoted(value),
+            Shown::Quoted => called(name, quoted(value)),
+            Shown::Bare if !matches!(name, "Int" | "Float") => called(name, vec![hole(value)]),
+            Shown::Bare | Shown::Shape(_) => vec![hole(value)],
         })
     };
     fn named(t: &TypeExpr) -> Option<&str> {
@@ -915,7 +927,7 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
             _ => None,
         }
     }
-    let mut derived: BTreeMap<&'a str, (Option<String>, Vec<&'a str>)> = BTreeMap::new();
+    let mut derived: BTreeMap<&'a str, (Option<Expr>, Vec<&'a str>)> = BTreeMap::new();
     let mut queue = errors;
     while let Some(name) = queue.pop() {
         let Some((name, (_, body))) = defs.get_key_value(name) else {
@@ -930,65 +942,65 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
         // out in place even as a union's variant, whose own `-> String`
         // would be the union's.
         let built = |product: &str, fields: &[TypeExpr], reached: &mut Vec<&'a str>| {
-            fields
-                .iter()
-                .map(|f| {
-                    let f = named(f)?;
-                    if let Some(Shown::Shape(s)) = part(f) {
-                        reached.push(s);
+            let mut parts = Vec::new();
+            for f in fields {
+                let f = named(f)?;
+                if let Some(Shown::Shape(s)) = part(f) {
+                    reached.push(s);
+                }
+                if !parts.is_empty() {
+                    parts.push(raw(" & "));
+                }
+                let value = var(product).part(f);
+                // Among others, a part is told by its name.
+                let label = raw(&format!("{} = ", written_name(plain_name(f))));
+                match part(f)? {
+                    Shown::Quoted if f != "String" => {
+                        parts.push(label);
+                        parts.extend(quoted(value));
                     }
-                    let value = format!("{product}.{f}");
-                    Some(match part(f)? {
-                        // Among others, a part is told by its name.
-                        Shown::Quoted if f != "String" => {
-                            format!("{} = \"{{{value}}}\"", written_name(f))
-                        }
-                        Shown::Bare if !matches!(f, "Int" | "Float") => {
-                            format!("{} = {{{value}}}", written_name(f))
-                        }
-                        _ => written_as(f, &value)?,
-                    })
-                })
-                .collect::<Option<Vec<String>>>()
-                .map(|parts| format!("{}({})", written_name(product), parts.join(" & ")))
+                    Shown::Bare if !matches!(f, "Int" | "Float") => {
+                        parts.push(label);
+                        parts.push(hole(value));
+                    }
+                    _ => parts.extend(written_as(f, value)?),
+                }
+            }
+            Some(called(product, parts))
         };
         let body = match body {
             TypeExpr::Union { variants, .. } => variants
                 .iter()
                 .map(|v| {
                     let v = named(v)?;
-                    let text = match defs.get(v).map(|(_, b)| *b) {
-                        None => written_name(v).to_string(),
-                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => {
-                            written_name(v).to_string()
-                        }
+                    let bare = || vec![raw(written_name(plain_name(v)))];
+                    let parts = match defs.get(v).map(|(_, b)| *b) {
+                        None => bare(),
+                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => bare(),
                         Some(TypeExpr::Product { fields, .. }) => built(v, fields, &mut reached)?,
                         Some(_) => {
                             if let Some(Shown::Shape(s)) = part(v) {
                                 reached.push(s);
                             }
-                            written_as(v, v)?
+                            written_as(v, var(v))?
                         }
                     };
-                    Some(format!("        * {v} {{ `{text}` }}\n"))
+                    Some(arm(ty(v), phrase(parts)))
                 })
-                .collect::<Option<String>>()
-                .map(|arms| format!("{name} -> (\n{arms}    )")),
-            TypeExpr::Product { fields, .. } => {
-                built(name, fields, &mut reached).map(|text| format!("`{text}`"))
-            }
+                .collect::<Option<Vec<_>>>()
+                .map(|arms| var(name).told(arms)),
+            TypeExpr::Product { fields, .. } => built(name, fields, &mut reached).map(phrase),
             _ => None,
         };
         queue.extend(reached.iter().copied());
-        let source = body.map(|b| format!("{name} => String {{\n    {b}\n}}\n"));
-        derived.insert(name, (source, reached));
+        derived.insert(name, (body, reached));
     }
     // A shape shows only when every shape it reaches does.
     loop {
         let unshown: Vec<&str> = derived
             .iter()
-            .filter(|(_, (source, reached))| {
-                source.is_some()
+            .filter(|(_, (body, reached))| {
+                body.is_some()
                     && reached.iter().any(|r| {
                         !declared.contains(r) && derived.get(r).is_none_or(|(s, _)| s.is_none())
                     })
@@ -1004,10 +1016,10 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
     }
     derived
         .into_iter()
-        .filter_map(|(name, (source, _))| {
+        .filter_map(|(name, (body, _))| {
             Some(Derived {
                 type_index: defs[name].0,
-                source: source?,
+                items: vec![passage(vec![ty(name)], ty("String"), body?)],
             })
         })
         .collect()
@@ -1157,7 +1169,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         None => true,
         Some(b) => b.simple_name() == Some("Unit"),
     };
-    let mut derived: BTreeMap<&str, (Option<String>, Vec<&str>)> = BTreeMap::new();
+    let mut derived: BTreeMap<&str, (Option<Expr>, Vec<&str>)> = BTreeMap::new();
     let mut queue: Vec<&str> = targets
         .compared
         .iter()
@@ -1172,6 +1184,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             reached.extend(shape?);
             Some(())
         };
+        let side = |n: &str| var(name).part(n);
         let body = match defs[name].1 {
             TypeExpr::Product { fields, .. } => fields
                 .iter()
@@ -1192,15 +1205,16 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                     }
                 })
                 .collect::<Option<Vec<&str>>>()
-                .map(|fields| {
-                    fields.iter().rev().fold(String::new(), |rest, f| {
-                        let compare = format!("{name}.1.{f} -> Eq({name}.2.{f})");
-                        match rest.is_empty() {
-                            true => compare,
-                            false => format!(
-                                "{compare} -> (\n* False {{ False() }}\n* True {{ {rest} }}\n)"
-                            ),
-                        }
+                .and_then(|fields| {
+                    fields.iter().rev().fold(None, |rest, f| {
+                        let same = side("1").part(f).with("Eq", vec![side("2").part(f)]);
+                        Some(match rest {
+                            None => same,
+                            Some(rest) => same.told(vec![
+                                arm(ty("False"), make("False", vec![])),
+                                arm(ty("True"), rest),
+                            ]),
+                        })
                     })
                 }),
             TypeExpr::Union { variants, .. } => variants
@@ -1211,46 +1225,41 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                     vs.iter()
                         .map(|v| {
                             if payload_less(v) {
-                                let arms = vs
-                                    .iter()
-                                    .map(|o| {
-                                        format!(
-                                            "* {o} {{ {}() }}\n",
-                                            if o == v { "True" } else { "False" }
-                                        )
-                                    })
-                                    .collect::<String>();
-                                return Some(format!("* {v} {{ {name}.2 -> (\n{arms}) }}\n"));
+                                let is = |o: &&str| {
+                                    let same = if o == v { "True" } else { "False" };
+                                    arm(ty(o), make(same, vec![]))
+                                };
+                                let arms = vs.iter().map(is).collect();
+                                return Some(arm(ty(v), side("2").told(arms)));
                             }
                             reach(by_name(v, &defs, &newtypes, &mut vec![]))?;
-                            let arms = vs
-                                .iter()
-                                .map(|o| match (o == v, payload_less(o)) {
-                                    (true, _) => {
-                                        format!("* {o} => Option<{v}> {{ {o} -> Some }}\n")
-                                    }
-                                    _ => format!("* {o} => Option<{v}> {{ None() }}\n"),
-                                })
-                                .collect::<String>();
-                            Some(format!(
-                                "* {v} {{ {v} -> Some -> Eq({name}.2 -> (\n{arms})) }}\n"
-                            ))
+                            let held = |o: &&str| MatchArm {
+                                return_ty: of("Option", vec![ty(v)]),
+                                ..arm(
+                                    ty(o),
+                                    match o == v {
+                                        true => var(o).to("Some"),
+                                        false => make("None", vec![]),
+                                    },
+                                )
+                            };
+                            let other = side("2").told(vs.iter().map(held).collect());
+                            Some(arm(ty(v), var(v).to("Some").with("Eq", vec![other])))
                         })
-                        .collect::<Option<String>>()
+                        .collect::<Option<Vec<_>>>()
                 })
-                .map(|arms| format!("{name}.1 -> (\n{arms})")),
+                .map(|arms| side("1").told(arms)),
             _ => None,
         };
         queue.extend(reached.iter().copied());
-        let source = body.map(|b| format!("{name}^2 => Eq {{\n{b}\n}}\n"));
-        derived.insert(name, (source, reached));
+        derived.insert(name, (body, reached));
     }
     // A shape compares only when every shape it reaches does.
     loop {
         let unequal: Vec<&str> = derived
             .iter()
-            .filter(|(_, (source, reached))| {
-                source.is_some()
+            .filter(|(_, (body, reached))| {
+                body.is_some()
                     && reached.iter().any(|r| {
                         !declared.contains(r) && derived.get(r).is_none_or(|(s, _)| s.is_none())
                     })
@@ -1266,10 +1275,10 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
     }
     derived
         .into_iter()
-        .filter_map(|(name, (source, _))| {
+        .filter_map(|(name, (body, _))| {
             Some(Derived {
                 type_index: defs[name].0,
-                source: source?,
+                items: vec![passage(vec![twice(ty(name))], ty("Eq"), body?)],
             })
         })
         .collect()

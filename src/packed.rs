@@ -6,7 +6,7 @@
 use crate::ast::*;
 use crate::error::Span;
 
-const NOWHERE: Span = Span {
+pub const NOWHERE: Span = Span {
     file: 0,
     piece: 0,
     start: 0,

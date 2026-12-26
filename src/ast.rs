@@ -1,4 +1,5 @@
 use crate::error::Span;
+use crate::made;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -521,7 +522,7 @@ pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
 /// The loader writes the update the host calls, `Model * Json => Model`,
 /// which reads the message and applies it, leaving the model as it was
 /// when the JSON is no message.
-pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
+pub fn web_message_reader(items: &[Item]) -> Option<(String, Item)> {
     if find_web_entry(items).is_some() {
         return None;
     }
@@ -538,22 +539,31 @@ pub fn web_message_reader(items: &[Item]) -> Option<(String, String)> {
         .collect();
     let entry = web_entry_by(items, |message| shapes.contains_key(message))?;
     let (model, message) = (entry.model, entry.update);
-    let read = format!(
-        "{message} -> (\n        \
-         * Err<MalformedJson> {{ {model} }}\n        \
-         * Ok<{message}> {{ {model} -> {message}({message}) }}\n    )"
-    );
-    let body = match shapes[message.as_str()] {
-        true => format!("Json -> {read}"),
-        false => format!(
-            "Json -> Field(\"{}\") -> (\n        \
-             * Err<MalformedJson> {{ {model} }}\n        \
-             * Ok<Field> {{ Field -> {read} }}\n    )",
-            crate::derive::snake_case(&message)
-        ),
+    let same = || made::var(&model);
+    let malformed = || made::of("Err", vec![made::ty("MalformedJson")]);
+    let applied = same().with(&message, vec![made::var(&message)]);
+    let read = |json: Expr| {
+        json.to(&message).told(vec![
+            made::arm(malformed(), same()),
+            made::arm(made::of("Ok", vec![made::ty(&message)]), applied),
+        ])
     };
-    let source = format!("{model} * Json => {model} {{\n    {body}\n}}\n");
-    Some((model, source))
+    let body = match shapes[message.as_str()] {
+        true => read(made::var("Json")),
+        false => {
+            let key = made::text(crate::derive::snake_case(&message));
+            made::var("Json").with("Field", vec![key]).told(vec![
+                made::arm(malformed(), same()),
+                made::arm(
+                    made::of("Ok", vec![made::ty("Field")]),
+                    read(made::var("Field")),
+                ),
+            ])
+        }
+    };
+    let inputs = vec![made::ty(&model), made::ty("Json")];
+    let update = made::passage(inputs, made::ty(&model), body);
+    Some((model, update))
 }
 
 /// Whether `items` hold a web app's triple, its update taking any
