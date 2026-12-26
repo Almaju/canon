@@ -37,7 +37,7 @@ pub fn file_path(id: u32) -> Option<String> {
 }
 
 /// Represents a location span in source code.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Span {
     pub start: usize,
     pub end: usize,

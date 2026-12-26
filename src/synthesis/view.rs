@@ -1,26 +1,24 @@
-//! What a datatype denotes and what an operation promises. A block
-//! without an arrow gives the word of each variant and the invariants of
-//! the type, once for all of its operations. A law is read as a function
-//! on words, so that it can be run on an argument as well as on a goal.
+//! What a datatype denotes and what an operation promises. A view gives
+//! the word of each variant and the invariants of the type, once for all of
+//! its operations. A law is read as a function on words, so that it can be
+//! run on an argument as well as on a goal.
 use super::induct::{Plan, Size};
-use super::{induct, proof, trial};
+use super::{held, induct, proof, stem, trial, Defs};
+use crate::ast::{self, Expr, FunctionDef, TypeDef, TypeExpr};
+use crate::made::{int, make, named, parts, passage, ty, var};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) const FAR: i32 = 1 << 20;
-
-pub(super) fn stem(ty: &str) -> &str {
-    ty.split('<').next().unwrap()
-}
+pub const FAR: i32 = 1 << 20;
 
 /// Exposed entry (one letter per field) or an opaque nonempty block.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(super) enum Item {
+pub enum Item {
     One(Vec<usize>),
     Many(usize),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Same {
+pub enum Same {
     No,
     Yes,
     Any,
@@ -28,14 +26,14 @@ pub(super) enum Same {
 
 /// `same` is equality with the query when only equality is available.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) struct Letter {
+pub struct Letter {
     pub rank: i64,
     pub span: i64,
     pub same: Same,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Val {
+pub enum Val {
     Atom(usize),
     Entry(Vec<usize>),
     Flag(bool),
@@ -50,15 +48,15 @@ use Val::*;
 
 /// The first entry of a block and what follows it, the last entry and
 /// what precedes it. The rest may be empty.
-pub(super) const FRONT: usize = 1 << (usize::BITS - 2);
-pub(super) const BACK: usize = 1 << (usize::BITS - 3);
+pub const FRONT: usize = 1 << (usize::BITS - 2);
+pub const BACK: usize = 1 << (usize::BITS - 3);
 
-pub(super) fn plain(id: usize) -> usize {
+pub fn plain(id: usize) -> usize {
     id & !(FRONT | BACK)
 }
 
 /// Put a block back together where its two parts meet.
-pub(super) fn glue(word: Vec<Item>) -> Vec<Item> {
+pub fn glue(word: Vec<Item>) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::new();
     for item in word {
         let same = |one: &[usize], b: &usize| one.iter().all(|a| a == b);
@@ -200,229 +198,208 @@ impl Val {
     }
 }
 
-// A variant, its size as written, and as a chain of folds.
-type Step = (String, String, Vec<(Fold, Part)>);
-
 /// A size computed from the sizes of the children, one step per variant.
 /// Both operations are monotone, so bounds map to bounds.
-pub(super) struct Measure {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Measure {
     pub name: String,
     pub base: i32,
-    steps: Vec<Step>,
+    /// A variant, and its size as a chain of folds.
+    pub steps: Vec<(String, Vec<(Fold, Part)>)>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum Fold {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Fold {
     Maximum,
     Sum,
 }
 
-pub(super) enum Part {
+#[derive(Clone, Debug, PartialEq)]
+pub enum Part {
+    /// One of the children, in the order of the word.
     Child(usize),
     Number(i32),
 }
 
 impl Measure {
-    pub fn folds(&self, tag: &str) -> &[(Fold, Part)] {
-        let step = self.steps.iter().find(|(t, ..)| t == tag);
-        step.map_or(&[], |(_, _, folds)| folds)
-    }
-
-    fn step(text: &str, children: &[&str]) -> Option<Vec<(Fold, Part)>> {
-        let part = |s: &str| {
-            if let Ok(n) = s.parse::<u16>() {
-                return Some(Part::Number(n.into()));
-            }
-            let name = s.strip_prefix("F(")?.strip_suffix(')')?;
-            children.iter().position(|c| *c == name).map(Part::Child)
-        };
-        let mut parts = text.split(" -> ");
-        let mut out = vec![(Fold::Sum, part(parts.next()?)?)];
-        for step in parts {
-            let (name, arg) = step.strip_suffix(')')?.split_once('(')?;
-            let fold = match name {
-                "Maximum" => Fold::Maximum,
-                "Sum" => Fold::Sum,
-                _ => return None,
-            };
-            out.push((fold, part(arg)?));
-        }
-        Some(out)
+    pub fn folds(&self, tag: &str) -> Option<&[(Fold, Part)]> {
+        let step = self.steps.iter().find(|(t, _)| t == tag);
+        step.map(|(_, folds)| &folds[..])
     }
 }
 
-type View = (String, Option<Vec<Option<String>>>);
+/// What a carrier denotes: the word of each variant, the field that orders
+/// the entries and how far apart the sizes of two children may be.
+#[derive(Clone)]
+pub struct View {
+    pub carrier: String,
+    pub words: Vec<(String, Vec<Factor>)>,
+    pub ascending: Option<String>,
+    pub gap: Option<i32>,
+}
+
+type Word = (String, Option<Vec<Option<TypeExpr>>>);
 
 /// Where a variant keeps the factors of its word: a child, or the
 /// fields of an entry.
-pub(super) enum Place {
+pub enum Place {
     Child(usize),
     Entry(Vec<usize>),
 }
 
-pub(super) struct Types {
-    defs: Vec<(String, String)>,
+pub struct Types {
+    defs: Defs,
     pub carrier: String,
     // Variants in declared order. A factor is a child or the entry.
-    pub views: Vec<View>,
-    pub entry: Vec<String>,
+    pub views: Vec<Word>,
+    pub entry: Vec<TypeExpr>,
     pub sort: Option<usize>,
     pub gap: Option<i32>,
     pub measure: Option<Measure>,
 }
 
 impl Types {
-    pub fn new(
-        defs: &BTreeMap<&str, &str>,
-        carrier: &str,
-        laws: &[(&str, &str)],
-    ) -> Result<Self, String> {
+    pub fn new(defs: &Defs, view: &View) -> Result<Self, String> {
         let mut t = Types {
-            defs: defs
-                .iter()
-                .map(|(a, b)| (a.to_string(), b.to_string()))
-                .collect(),
-            carrier: stem(carrier).into(),
+            defs: defs.clone(),
+            carrier: view.carrier.clone(),
             views: vec![],
             entry: vec![],
             sort: None,
-            gap: None,
+            gap: view.gap,
             measure: None,
         };
-        let mut laws: BTreeMap<_, _> = laws.iter().copied().collect();
-        let sum = defs[carrier];
-        for variant in sum.split(" + ") {
-            let tag = stem(variant);
-            let word = laws.remove(tag).ok_or(format!("{tag} denotes no word"))?;
-            let mut fields = t.fields(variant).unwrap_or_default();
-            if word == "[]" {
+        for (tag, word) in &view.words {
+            let mut fields = t.fields(tag).unwrap_or_default().to_vec();
+            if word.is_empty() {
                 if !fields.is_empty() {
                     return Err(format!("{tag} would forget its fields"));
                 }
-                t.views.push((tag.into(), None));
+                t.views.push((tag.clone(), None));
                 continue;
             }
-            let mut take = |name: &str| {
+            let mut take = |name: &String| {
                 let i = fields.iter().position(|f| stem(f) == name);
                 i.map(|i| fields.remove(i))
                     .ok_or(format!("{tag} has no unused field {name}"))
             };
             let mut factors = Vec::new();
-            for factor in word.split(" ++ ") {
-                let inner = factor.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
-                let Some(names) = inner else {
-                    let child = take(factor)?;
-                    if t.root(&child) != t.carrier {
-                        return Err(format!("{factor} is not a child"));
+            for factor in word {
+                let names = match factor {
+                    Factor::Entry(names) => names,
+                    Factor::Name(name) => {
+                        let child = take(name)?;
+                        if !t.is_open(stem(&child)) {
+                            return Err(format!("{name} is not a child"));
+                        }
+                        factors.push(Some(child));
+                        continue;
                     }
-                    factors.push(Some(child));
-                    continue;
                 };
-                let entry = names
-                    .split(" * ")
-                    .map(&mut take)
-                    .collect::<Result<Vec<_>, _>>()?;
+                let entry = names.iter().map(&mut take).collect::<Result<Vec<_>, _>>()?;
                 if !t.entry.is_empty() && t.entry != entry {
                     return Err("variants disagree on the entry".into());
                 }
                 t.entry = entry;
                 factors.push(None);
             }
-            t.views.push((tag.into(), Some(factors)));
+            t.views.push((tag.clone(), Some(factors)));
         }
         if t.entry.is_empty() {
             return Err("no variant holds an entry".into());
         }
-        if let Some(key) = laws.remove("Ascending") {
+        if let Some(key) = &view.ascending {
             let i = t.entry.iter().position(|f| stem(f) == key);
             t.sort = Some(i.ok_or("the order needs a field of the entry")?);
         }
-        if let Some(gap) = laws.remove("MaxGap") {
-            t.gap = Some(
-                gap.parse()
-                    .ok()
-                    .filter(|g| *g > 0)
-                    .ok_or("expected a positive gap")?,
-            );
-        }
-        match laws.first_key_value() {
-            Some((law, _)) => Err(format!("unknown invariant {law}")),
-            None => Ok(t),
-        }
+        Ok(t)
     }
 
-    fn def(&self, name: &str) -> Option<&str> {
-        let def = self.defs.iter().find(|(full, _)| stem(full) == name);
-        def.map(|(_, body)| body.as_str())
+    /// The type `name` with its own letters.
+    pub fn full(&self, name: &str) -> TypeExpr {
+        self.defs.get(name).map_or(ty(name), super::full)
     }
 
-    pub fn full(&self, name: &str) -> String {
-        let def = self.defs.iter().find(|(full, _)| stem(full) == name);
-        def.map_or(name, |(full, _)| full).into()
-    }
-
-    pub fn root(&self, ty: &str) -> String {
-        if ty.starts_with("List<") || ty.starts_with("Option<") {
-            return ty.into();
-        }
-        match self.def(stem(ty)) {
-            Some(body) if body.contains(" + ") || body.contains(" * ") => stem(ty).into(),
-            Some(body) => self.root(body),
-            None => ty.into(),
+    // The choice or the product that `name` stands for.
+    fn shape(&self, name: &str) -> Option<&TypeDef> {
+        let mut name = name;
+        loop {
+            let def = self
+                .defs
+                .get(name)
+                .filter(|_| !matches!(name, "List" | "Option"))?;
+            match &def.body {
+                TypeExpr::Union { .. } | TypeExpr::Product { .. } => return Some(def),
+                body => name = stem(body),
+            }
         }
     }
 
-    pub fn same(&self, a: &str, b: &str) -> bool {
+    pub fn root(&self, of: &TypeExpr) -> TypeExpr {
+        let mut of = of;
+        loop {
+            match self.defs.get(stem(of)).map(|def| &def.body) {
+                _ if matches!(stem(of), "List" | "Option") => return of.clone(),
+                Some(TypeExpr::Union { .. } | TypeExpr::Product { .. }) => return ty(stem(of)),
+                Some(body) => of = body,
+                None => return of.clone(),
+            }
+        }
+    }
+
+    pub fn same(&self, a: &TypeExpr, b: &TypeExpr) -> bool {
         self.root(a) == self.root(b)
     }
 
-    pub fn fields(&self, ty: &str) -> Option<Vec<String>> {
-        let body = self.def(&self.root(ty))?;
-        body.contains(" * ")
-            .then(|| body.split(" * ").map(String::from).collect())
+    pub fn fields(&self, name: &str) -> Option<&[TypeExpr]> {
+        match &self.shape(name)?.body {
+            TypeExpr::Product { fields, .. } => Some(fields),
+            _ => None,
+        }
     }
 
-    pub fn is_open(&self, ty: &str) -> bool {
-        self.root(ty) == self.carrier
+    pub fn is_open(&self, name: &str) -> bool {
+        self.shape(name)
+            .is_some_and(|def| def.name.name == self.carrier)
     }
 
-    pub fn variant(&self, ty: &str) -> Option<&[Option<String>]> {
-        let root = self.root(ty);
-        let view = self.views.iter().find(|(tag, _)| *tag == root)?;
+    pub fn variant(&self, name: &str) -> Option<&[Option<TypeExpr>]> {
+        let root = &self.shape(name)?.name.name;
+        let view = self.views.iter().find(|(tag, _)| tag == root)?;
         view.1.as_deref()
     }
 
-    pub fn is_carrier(&self, ty: &str) -> bool {
-        self.is_open(ty) || self.variant(ty).is_some()
+    pub fn is_carrier(&self, name: &str) -> bool {
+        self.is_open(name) || self.variant(name).is_some()
     }
 
-    pub fn is_atom(&self, ty: &str) -> bool {
+    pub fn is_atom(&self, ty: &TypeExpr) -> bool {
         self.entry.iter().any(|e| self.same(e, ty))
     }
 
-    pub fn sort_type(&self) -> String {
-        self.entry[self.sort.unwrap_or(0)].clone()
+    pub fn sort_type(&self) -> &TypeExpr {
+        &self.entry[self.sort.unwrap_or(0)]
     }
 
-    pub fn fresh(&self, ty: &str, id: usize) -> Option<Val> {
+    pub fn fresh(&self, ty: &TypeExpr, id: usize) -> Option<Val> {
         if self.is_atom(ty) {
             return Some(Atom(id));
         }
-        let fields = self.fields(ty)?;
+        let fields = self.fields(stem(ty))?;
         fields
             .iter()
             .all(|f| self.is_atom(f))
             .then(|| Record(vec![Atom(id); fields.len()]))
     }
 
-    fn is_measure(&self, ty: &str) -> bool {
+    fn is_measure(&self, ty: &TypeExpr) -> bool {
         self.measure.as_ref().is_some_and(|m| m.name == stem(ty))
     }
 
     // Fields the author of a construction has to supply. A field typed
     // as the measure caches it and follows from the others.
-    pub fn given(&self, name: &str) -> Vec<String> {
-        let mut fields = self.fields(name).unwrap_or_default();
+    pub fn given(&self, name: &str) -> Vec<TypeExpr> {
+        let mut fields = self.fields(name).unwrap_or_default().to_vec();
         if self.variant(name).is_some() {
             fields.retain(|f| !self.is_measure(f));
         }
@@ -431,8 +408,8 @@ impl Types {
 
     pub fn places(&self, tag: &str) -> Vec<Place> {
         let fields = self.fields(tag).unwrap_or_default();
-        let at = |ty: &String| fields.iter().position(|f| f == ty).expect("a field");
-        let place = |factor: &Option<String>| match factor {
+        let at = |ty: &TypeExpr| fields.iter().position(|f| f == ty).expect("a field");
+        let place = |factor: &Option<TypeExpr>| match factor {
             Some(child) => Place::Child(at(child)),
             None => Place::Entry(self.entry.iter().map(at).collect()),
         };
@@ -445,20 +422,23 @@ impl Types {
         self.fields(name)?.iter().position(|f| self.is_measure(f))
     }
 
-    pub fn cached(
-        &self,
-        name: &str,
-        inputs: &[String],
-        args: &[String],
-    ) -> Option<(usize, String)> {
+    pub fn cached(&self, name: &str, inputs: &[TypeExpr], args: &[Expr]) -> Option<(usize, Expr)> {
         let m = self.measure.as_ref()?;
-        let (_, text, _) = m.steps.iter().find(|(tag, ..)| tag == stem(name))?;
         let at = self.cache(name)?;
-        let mut text = text.clone();
-        for (ty, arg) in inputs.iter().zip(args) {
-            text = text.replace(&format!("F({})", stem(ty)), &format!("{arg} -> {}", m.name));
-        }
-        Some((at, format!("{text} -> {}", m.name)))
+        let children = self.variant(name)?.iter().flatten().collect::<Vec<_>>();
+        let part = |part: &Part| match part {
+            Part::Number(n) => int(i64::from(*n)),
+            Part::Child(i) => {
+                let at = inputs.iter().position(|ty| ty == children[*i]);
+                args[at.expect("a child is given")].clone().to(&m.name)
+            }
+        };
+        let mut folds = m.folds(name)?.iter();
+        let first = part(&folds.next()?.1);
+        let size = folds.fold(first, |size, (fold, with)| {
+            size.with(&format!("{fold:?}"), [part(with)])
+        });
+        Some((at, size.to(&m.name)))
     }
 
     // Bounds on a node from those of its children, in the order of the
@@ -478,8 +458,7 @@ impl Types {
                 return None;
             }
         }
-        let steps = &self.measure.as_ref()?.steps;
-        let (_, _, folds) = steps.iter().find(|(t, ..)| t == tag)?;
+        let folds = self.measure.as_ref()?.folds(tag)?;
         let mut acc = (0, 0);
         for (fold, part) in folds {
             let arg = match part {
@@ -499,7 +478,7 @@ impl Types {
     pub fn assemble(
         &self,
         tag: &str,
-        factors: &[Option<String>],
+        factors: &[Option<TypeExpr>],
         parts: &[Val],
         h: Option<(i32, i32)>,
     ) -> Vec<Val> {
@@ -522,7 +501,7 @@ impl Types {
         }
         let fields = self.fields(tag).unwrap();
         let build = |sizes: Vec<(i32, i32)>| {
-            let value = |field: &String| {
+            let value = |field: &TypeExpr| {
                 if self.is_measure(field) {
                     let (lo, hi) = h.unwrap();
                     return Num(lo, hi, vec![]);
@@ -556,7 +535,7 @@ impl Types {
             return Some(Record(args.to_vec()));
         };
         let given = self.given(name);
-        let arg = |ty: &String| given.iter().position(|g| g == ty).map(|i| &args[i]);
+        let arg = |ty: &TypeExpr| given.iter().position(|g| g == ty).map(|i| &args[i]);
         let mut word = Vec::new();
         let mut sizes = Vec::new();
         for factor in factors {
@@ -579,7 +558,7 @@ impl Types {
         }
         let h = match self.measure {
             // Without sizes only the word is wanted.
-            Some(_) if !sizes.is_empty() => Some(self.step(stem(name), &sizes)?),
+            Some(_) if !sizes.is_empty() => Some(self.step(name, &sizes)?),
             _ => None,
         };
         Some(Word(glue(word), h))
@@ -602,14 +581,14 @@ impl Types {
     }
 
     // The word denoted by an argument, given open or whole.
-    pub fn whole(&self, ty: &str, value: &Val) -> Val {
+    pub fn whole(&self, name: &str, value: &Val) -> Val {
         match value {
-            Record(fields) if self.variant(ty).is_some() => {
-                let names = self.fields(ty).unwrap();
-                let given = self.given(ty);
+            Record(fields) if self.variant(name).is_some() => {
+                let names = self.fields(name).unwrap();
+                let given = self.given(name);
                 let kept = names.iter().zip(fields).filter(|(n, _)| given.contains(n));
                 let args = kept.map(|(_, v)| v.clone()).collect::<Vec<_>>();
-                self.make(ty, &args).expect("an open value is valid")
+                self.make(name, &args).expect("an open value is valid")
             }
             v => v.clone(),
         }
@@ -626,40 +605,36 @@ impl Types {
         word.windows(2).all(|w| rank(&w[0]) < rank(&w[1]))
     }
 
-    pub fn literals(&self, out: &str, law: &Law) -> Vec<String> {
+    pub fn literals(&self, out: &TypeExpr, law: &Law) -> Vec<Lit> {
         let root = self.root(out);
-        if root == self.carrier {
+        if stem(&root) == self.carrier {
             let empty = self.views.iter().filter(|(_, v)| v.is_none());
-            return empty.map(|(tag, _)| format!("{tag}()")).collect();
+            return empty.map(|(tag, _)| Lit::Empty(tag.clone())).collect();
         }
-        match (root.as_str(), law) {
-            ("Bool", _) => vec!["False()".into(), "True()".into()],
-            ("Int", Law::Weight(n)) if *n > 0 => vec!["0".into(), n.to_string()],
-            ("Int", Law::Weight(_)) => vec!["0".into()],
-            ("Int", _) => self.measure.iter().map(|m| m.base.to_string()).collect(),
-            (s, _) if s.starts_with("List<") => vec!["List()".into()],
-            (s, _) if s.starts_with("Option<") => vec!["None()".into()],
+        match (stem(&root), law) {
+            ("Bool", _) => vec![Lit::Flag(false), Lit::Flag(true)],
+            ("Int", Law::Count) => vec![Lit::Number(0), Lit::Number(1)],
+            ("Int", _) => self.measure.iter().map(|m| Lit::Number(m.base)).collect(),
+            ("List", _) => vec![Lit::List],
+            ("Option", _) => vec![Lit::Nothing],
             _ => vec![],
         }
     }
 
-    pub fn literal(&self, s: &str, out: &str) -> Val {
-        match s {
-            "False()" => Flag(false),
-            "True()" => Flag(true),
-            "List()" => List(vec![]),
-            "None()" => Maybe(None),
-            _ if self.is_open(out) => self.unsized_word(vec![]),
-            n => {
-                let n = n.parse().expect("a numeral");
-                Num(n, n, vec![])
-            }
+    pub fn literal(&self, lit: &Lit) -> Val {
+        match lit {
+            Lit::Flag(b) => Flag(*b),
+            Lit::Number(n) => Num(*n, *n, vec![]),
+            Lit::List => List(vec![]),
+            Lit::Nothing => Maybe(None),
+            Lit::Empty(_) => self.unsized_word(vec![]),
         }
     }
 
     // Constructors that yield a result of this type.
-    pub fn makers(&self, out: &str, ops: &[Op]) -> Vec<(String, Vec<String>, String)> {
-        if self.is_open(out) {
+    pub fn makers(&self, out: &TypeExpr, ops: &[Op]) -> Vec<(String, Vec<TypeExpr>, TypeExpr)> {
+        let name = stem(out);
+        if self.is_open(name) {
             // A derived constructor already fills the cache.
             let filled = |tag: &str| {
                 let fills = |op: &Op| matches!(&op.law, Law::Whole(Rhs::Make(t)) if t == tag);
@@ -668,56 +643,77 @@ impl Types {
             let full = self.views.iter();
             let full = full.filter(|(tag, v)| v.is_some() && !filled(tag));
             return full
-                .map(|(tag, _)| (self.full(tag), self.given(tag), self.full(&self.carrier)))
+                .map(|(tag, _)| (tag.clone(), self.given(tag), self.full(&self.carrier)))
                 .collect();
         }
-        match self.fields(out) {
-            Some(fields) if self.variant(out).is_none() => vec![(out.into(), fields, out.into())],
+        match self.fields(name) {
+            Some(fields) if self.variant(name).is_none() => {
+                vec![(name.into(), fields.to_vec(), out.clone())]
+            }
             _ => vec![],
         }
     }
 
     // Types a value can travel under, its own first.
-    pub fn aliases(&self, ty: &str) -> Vec<String> {
-        let mut out = vec![ty.to_string()];
-        if self.is_open(ty) {
+    pub fn aliases(&self, ty: &TypeExpr) -> Vec<TypeExpr> {
+        let mut out = vec![ty.clone()];
+        if self.is_open(stem(ty)) {
             out.push(self.full(&self.carrier));
         }
-        out.extend(
-            self.defs
-                .iter()
-                .map(|(t, _)| t.clone())
-                .filter(|t| self.same(t, ty)),
-        );
+        let all = self.defs.values().map(super::full);
+        out.extend(all.filter(|t| self.same(t, ty)));
         out
     }
 
-    pub fn products(&self) -> Vec<(String, Vec<String>)> {
-        let all = self.defs.iter().filter_map(|(ty, _)| {
-            let fields = self.fields(ty)?;
+    pub fn products(&self) -> Vec<(TypeExpr, Vec<TypeExpr>)> {
+        let all = self.defs.iter().filter_map(|(name, def)| {
+            let fields = self.fields(name)?;
             let atoms = fields.iter().all(|f| self.is_atom(f));
-            atoms.then(|| (ty.clone(), fields))
+            atoms.then(|| (super::full(def), fields.to_vec()))
         });
         all.collect()
     }
 
     // The carrier itself and a bare parameter accept their aliases.
-    pub fn loose<'a>(&self, ty: &'a str) -> &'a str {
-        if self.def(stem(ty)).is_none() || stem(ty) == self.carrier {
-            ""
-        } else {
-            ty
+    pub fn loose<'a>(&self, ty: &'a TypeExpr) -> Option<&'a str> {
+        let name = stem(ty);
+        (self.defs.contains_key(name) && name != self.carrier).then_some(name)
+    }
+}
+
+/// A value that asks for nothing.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Lit {
+    /// A variant that denotes no entry.
+    Empty(String),
+    Flag(bool),
+    List,
+    Nothing,
+    Number(i32),
+}
+
+impl Lit {
+    pub fn expr(&self) -> Expr {
+        match self {
+            Lit::Empty(tag) => make(tag, []),
+            Lit::Flag(true) => make("True", []),
+            Lit::Flag(false) => make("False", []),
+            Lit::List => make("List", []),
+            Lit::Nothing => make("None", []),
+            Lit::Number(n) => int(i64::from(*n)),
         }
     }
 }
 
-#[derive(Clone, Debug)]
-pub(super) enum Factor {
+/// A factor of a word: any entries, or one entry by its parts.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Factor {
     Name(String),
     Entry(Vec<String>),
 }
 
-pub(super) enum Rhs {
+#[derive(Clone, Debug, PartialEq)]
+pub enum Rhs {
     Flag(bool),
     Just(String, String),
     Make(String),
@@ -725,64 +721,24 @@ pub(super) enum Rhs {
     Word(Vec<Factor>),
 }
 
-pub(super) enum Law {
+#[derive(Clone, Debug, PartialEq)]
+pub enum Law {
     Whole(Rhs),
     Cases(Vec<(Vec<Factor>, Rhs)>),
     // A homomorphism, by the image of an entry: one of its fields, or
     // all of it.
-    List { flip: bool, field: Option<usize> },
-    // By the weight of an entry.
-    Weight(usize),
-    Measure,
+    List(Option<usize>),
+    // How many entries there are.
+    Count,
+    Measure(Measure),
 }
 
-pub(super) struct Op {
-    generics: String,
-    pub inputs: Vec<String>,
-    pub output: String,
+pub struct Op {
+    head: FunctionDef,
+    pub inputs: Vec<TypeExpr>,
+    pub output: TypeExpr,
     pub ordered: bool,
     pub law: Law,
-}
-
-fn factors(s: &str) -> Result<Vec<Factor>, String> {
-    if s == "[]" {
-        return Ok(vec![]);
-    }
-    s.split(" ++ ")
-        .map(|part| {
-            let inner = part.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
-            let names = inner.unwrap_or(part).split(" * ").map(String::from);
-            let names = names.collect::<Vec<_>>();
-            if !names.iter().all(|n| super::identifier(n)) || inner.is_none() && names.len() != 1 {
-                return Err(format!("expected a word, found {part}"));
-            }
-            Ok(match inner {
-                Some(_) => Factor::Entry(names),
-                None => Factor::Name(names[0].clone()),
-            })
-        })
-        .collect()
-}
-
-fn rhs(s: &str) -> Result<Rhs, String> {
-    Ok(match s {
-        "False()" => Rhs::Flag(false),
-        "True()" => Rhs::Flag(true),
-        "None()" => Rhs::Nothing,
-        _ => {
-            if let Some((entry, field)) = s
-                .strip_prefix("Some(")
-                .and_then(|s| s.strip_suffix(')'))
-                .and_then(|s| s.split_once('.'))
-            {
-                Rhs::Just(entry.into(), field.into())
-            } else if let Some((tag, _)) = s.split_once('(') {
-                Rhs::Make(tag.into())
-            } else {
-                Rhs::Word(factors(s)?)
-            }
-        }
-    })
 }
 
 enum Bound {
@@ -792,135 +748,73 @@ enum Bound {
 type Bounds = BTreeMap<String, Bound>;
 
 impl Op {
-    pub fn parse(
-        types: &mut Types,
-        input: &str,
-        output: &str,
-        laws: &[(&str, &str)],
-    ) -> Result<Self, String> {
-        let (generics, inputs) = input
-            .split_once(">(")
-            .and_then(|(g, i)| Some((g, i.strip_suffix(')')?)))
-            .ok_or("expected a generic constructor")?;
-        let inputs = match inputs {
-            "Unit" => vec![],
-            s => s.split(" * ").map(String::from).collect(),
-        };
-        let get = |lhs: &str| {
-            let mut found = laws.iter().filter(|(l, _)| *l == lhs);
-            match (found.next(), found.next()) {
-                (Some((_, r)), None) => Some(*r),
-                _ => None,
-            }
-        };
-        let entry = types
-            .entry
-            .iter()
-            .map(|e| stem(e))
-            .collect::<Vec<_>>()
-            .join(" * ");
-        let steps = types
-            .views
-            .iter()
-            .map(|(tag, view)| Some((tag, view, get(&format!("F({tag})"))?)));
-        let steps = steps.collect::<Option<Vec<_>>>();
-        let law = if let Some(steps) = steps.filter(|s| s.len() == laws.len()) {
-            let mut measure = Measure {
-                name: stem(output).into(),
-                base: 0,
-                steps: vec![],
-            };
-            for (tag, view, text) in steps {
-                let Some(factors) = view else {
-                    measure.base = text
-                        .parse()
-                        .map_err(|_| "expected the size of an empty value")?;
-                    continue;
-                };
-                let children = factors
-                    .iter()
-                    .flatten()
-                    .map(|c| stem(c))
-                    .collect::<Vec<_>>();
-                let step = Measure::step(text, &children).ok_or(format!("{text} is not a size"))?;
-                if !types.fields(tag).unwrap().iter().any(|f| f == output) {
-                    return Err("a measure must be cached by its type".into());
-                }
-                measure.steps.push((tag.clone(), text.into(), step));
-            }
-            if types.measure.replace(measure).is_some() {
-                return Err("two measures of one type".into());
-            }
-            Law::Measure
-        } else if let (Some(point), Some(join), 2) =
-            (get(&format!("F([{entry}])")), get("F(A ++ B)"), laws.len())
-        {
-            let (list, flip) = match join {
-                "F(A) ++ F(B)" => (true, false),
-                "F(B) ++ F(A)" => (true, true),
-                "F(A) + F(B)" => (false, false),
-                _ => return Err("expected both factors exactly once".into()),
-            };
-            if list {
-                let image = point.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
-                let field = types.entry.iter().position(|e| Some(stem(e)) == image);
-                let root = types.root(output);
-                let element = root.strip_prefix("List<").and_then(|s| s.strip_suffix('>'));
-                let element = element.ok_or("expected a list")?;
-                let fits = match field {
-                    Some(i) => element == types.entry[i],
-                    None => {
-                        let fields = types.fields(element);
-                        image == Some(&entry) && fields.as_ref() == Some(&types.entry)
+    fn new(types: &mut Types, spec: &Spec) -> Result<Self, String> {
+        let head = spec.head.clone();
+        let output = head.return_ty.clone();
+        match &spec.law {
+            Law::Measure(measure) => {
+                for (tag, _) in &measure.steps {
+                    if !types.fields(tag).unwrap_or_default().contains(&output) {
+                        return Err("a measure must be cached by its type".into());
                     }
+                }
+                if types.measure.replace(measure.clone()).is_some() {
+                    return Err("two measures of one type".into());
+                }
+            }
+            Law::List(field) => {
+                let root = types.root(&output);
+                let [element] = held(&root) else {
+                    return Err("expected a list".into());
+                };
+                let fits = match field {
+                    Some(i) => *element == types.entry[*i],
+                    None => types.fields(stem(element)) == Some(&types.entry),
                 };
                 if !fits {
                     return Err("the image must match the element type".into());
                 }
-                Law::List { flip, field }
-            } else {
-                if types.root(output) != "Int" {
-                    return Err("a weight needs an integer".into());
-                }
-                Law::Weight(point.parse().map_err(|_| "expected a natural weight")?)
             }
-        } else if let [("F", r)] = laws {
-            Law::Whole(rhs(r)?)
-        } else {
-            let cases = laws.iter().map(|(l, r)| {
-                let pattern = l.strip_prefix("F(").and_then(|s| s.strip_suffix(')'));
-                Ok((factors(pattern.ok_or("expected F(word)")?)?, rhs(r)?))
-            });
-            Law::Cases(cases.collect::<Result<_, String>>()?)
+            Law::Count if stem(&types.root(&output)) != "Int" => {
+                return Err("a count needs an integer".into());
+            }
+            _ => {}
+        }
+        let ordered = types.sort.is_some() && {
+            let key = types.root(types.sort_type());
+            let letters = &mut head.generic_params.iter();
+            letters.any(|p| p.name.name == stem(&key) && p.bound.is_some())
         };
         Ok(Op {
-            generics: format!("{generics}>"),
-            ordered: types.sort.is_some() && {
-                let key = types.root(&types.sort_type());
-                generics.contains(&format!("{key}: Ord"))
-            },
-            inputs,
-            output: output.into(),
-            law,
+            inputs: ast::inputs(&head),
+            output,
+            ordered,
+            law: spec.law.clone(),
+            head,
         })
     }
 
     pub fn name(&self) -> &str {
-        let out = self.output.strip_prefix("Option<").unwrap_or(&self.output);
-        stem(out)
+        match (stem(&self.output), held(&self.output)) {
+            ("Option", [held]) => stem(held),
+            (name, _) => name,
+        }
     }
 
-    pub fn head(&self, inputs: &[String]) -> String {
-        let inputs = if inputs.is_empty() {
-            "Unit".into()
-        } else {
-            inputs.join(" * ")
-        };
-        format!("{}({inputs}) => {}", self.generics, self.output)
+    /// The same passage from other inputs.
+    pub fn of(&self, inputs: Vec<TypeExpr>) -> FunctionDef {
+        let params = crate::syntax::core::params(inputs, crate::packed::NOWHERE);
+        FunctionDef {
+            params,
+            ..self.head.clone()
+        }
     }
 
     pub fn carriers(&self, types: &Types) -> usize {
-        self.inputs.iter().filter(|t| types.is_carrier(t)).count()
+        self.inputs
+            .iter()
+            .filter(|t| types.is_carrier(stem(t)))
+            .count()
     }
 
     fn brackets(&self) -> impl Iterator<Item = &str> {
@@ -954,7 +848,7 @@ impl Law {
         let mut size = None;
         let mut key = None;
         for (ty, arg) in op.inputs.iter().zip(args) {
-            let bound = match types.whole(ty, arg) {
+            let bound = match types.whole(stem(ty), arg) {
                 Word(w, h) => {
                     word = Some(w.clone());
                     size = h;
@@ -984,27 +878,24 @@ impl Law {
                 types.make(tag, &args).ok_or("outside the invariant".into())
             }
             Law::Whole(rhs) => rhs.image(types, op, &names),
-            Law::Measure => {
+            Law::Measure(_) => {
                 let (lo, hi) = size.ok_or("nothing to measure")?;
                 Ok(Num(lo, hi, vec![]))
             }
-            Law::List { flip, field } => {
-                let mut word = word.ok_or("nothing to fold")?;
-                if *flip {
-                    word.reverse();
-                }
+            Law::List(field) => {
+                let word = word.ok_or("nothing to fold")?;
                 let point = |item| match (item, field) {
                     (Item::One(atoms), Some(i)) => Item::One(vec![atoms[*i]]),
                     (item, _) => item,
                 };
                 Ok(List(word.into_iter().map(point).collect()))
             }
-            Law::Weight(n) => {
+            Law::Count => {
                 let mut total = Num(0, 0, vec![]);
                 for item in word.ok_or("nothing to fold")? {
                     let part = match item {
-                        Item::One(_) => Num(*n as i32, *n as i32, vec![]),
-                        Item::Many(b) => Num(0, 0, vec![b; *n]),
+                        Item::One(_) => Num(1, 1, vec![]),
+                        Item::Many(b) => Num(0, 0, vec![b]),
                     };
                     total = total.join(&part).unwrap();
                 }
@@ -1125,14 +1016,14 @@ impl Rhs {
         let out = &op.output;
         let root = types.root(out);
         let word = match self {
-            Rhs::Flag(b) if root == "Bool" => return Ok(Flag(*b)),
-            Rhs::Nothing if root.starts_with("Option<") => return Ok(Maybe(None)),
-            Rhs::Just(name, field) if root.starts_with("Option<") => {
+            Rhs::Flag(b) if stem(&root) == "Bool" => return Ok(Flag(*b)),
+            Rhs::Nothing if stem(&root) == "Option" => return Ok(Maybe(None)),
+            Rhs::Just(name, field) if stem(&root) == "Option" => {
                 let i = types.entry.iter().position(|e| stem(e) == field);
                 let (Some(i), Some(Bound::Entry(atoms))) = (i, names.get(name)) else {
                     return Err(format!("no field {field} of {name}"));
                 };
-                if root != format!("Option<{}>", types.entry[i]) {
+                if held(&root) != &types.entry[i..=i] {
                     return Err("the field must match the result".into());
                 }
                 return Ok(Maybe(Some(Box::new(Atom(atoms[i])))));
@@ -1140,9 +1031,11 @@ impl Rhs {
             Rhs::Word(word) => word,
             _ => return Err("the image does not fit the result".into()),
         };
-        if let ([Factor::Name(name)], Some(fields), false) =
-            (word.as_slice(), types.fields(out), types.is_open(out))
-        {
+        if let ([Factor::Name(name)], Some(fields), false) = (
+            word.as_slice(),
+            types.fields(stem(out)),
+            types.is_open(stem(out)),
+        ) {
             let Some(Bound::Entry(atoms)) = names.get(name) else {
                 return Err(format!("{name} is not an entry"));
             };
@@ -1151,7 +1044,7 @@ impl Rhs {
             }
             return Ok(Record(atoms.iter().map(|a| Atom(*a)).collect()));
         }
-        if !types.is_open(out) {
+        if !types.is_open(stem(out)) {
             return Err("the image does not fit the result".into());
         }
         let mut items = Vec::new();
@@ -1180,38 +1073,49 @@ impl Rhs {
     }
 }
 
-/// Head, inputs, output and laws.
-pub(super) type Spec<'a> = (&'a str, &'a str, &'a str, Vec<(&'a str, &'a str)>);
+/// An operation and its law.
+#[derive(Clone)]
+pub struct Spec {
+    pub head: FunctionDef,
+    /// What a refusal calls it.
+    pub label: String,
+    pub law: Law,
+}
 
-/// The operations derived from their laws, each with its plan, its text
+/// The operations derived from their laws, each with its plan, its bodies
 /// and what it adds to the size of its tallest input.
 #[derive(Default)]
-pub(super) struct Library {
+pub struct Library {
     pub ops: Vec<Op>,
     pub plans: Vec<Plan>,
     pub lifts: Vec<Vec<Size>>,
-    code: Vec<Vec<String>>,
+    code: Vec<Vec<ast::Item>>,
 }
 
-pub(super) fn derive(
-    defs: &BTreeMap<&str, &str>,
-    carrier: &str,
-    view: &[(&str, &str)],
-    specs: &[Spec],
-) -> Result<Vec<String>, String> {
-    let (_, library, lemmas) = library(defs, carrier, view, specs)?;
+#[cfg(test)]
+pub type Asked = (Defs, View, Vec<Spec>);
+
+#[cfg(test)]
+thread_local! {
+    /// What the last laws read ask for.
+    pub static ASKED: std::cell::RefCell<Option<Asked>> = const { std::cell::RefCell::new(None) };
+}
+
+pub fn derive(defs: &Defs, view: &View, specs: &[Spec]) -> Result<Vec<ast::Item>, String> {
+    #[cfg(test)]
+    ASKED.set(Some((defs.clone(), view.clone(), specs.to_vec())));
+    let (_, library, lemmas) = library(defs, view, specs)?;
     Ok(library.serving(&lemmas))
 }
 
 const STUCK: &str = "no derivation within the search bounds";
 
-pub(super) fn library(
-    defs: &BTreeMap<&str, &str>,
-    carrier: &str,
-    view: &[(&str, &str)],
+pub fn library(
+    defs: &Defs,
+    view: &View,
     specs: &[Spec],
 ) -> Result<(Types, Library, Vec<Lemma>), String> {
-    let (types, pending) = read(defs, carrier, view, specs)?;
+    let (types, pending) = read(defs, view, specs.iter())?;
     // A node keeps its parts in order, and they are named for their place.
     // Nothing orders other inputs.
     let placed = |word: &[Factor]| {
@@ -1240,8 +1144,10 @@ pub(super) fn library(
     let restores = |(_, op): &(&str, Op)| {
         matches!(op.law, Law::Whole(Rhs::Word(_))) && op.carriers(&types) == 2
     };
-    let lemmas = invent(&types, carrier);
-    let clash = lemmas.iter().any(|(name, ..)| defs.contains_key(&name[..]));
+    let lemmas = invent(&types);
+    let clash = lemmas
+        .iter()
+        .any(|(def, _)| defs.contains_key(&def.name.name));
     if clash || types.gap.is_none() || pending.iter().any(restores) {
         match Library::find(&types, pending) {
             Err(e) if !clash && e.ends_with(STUCK) => {}
@@ -1249,103 +1155,89 @@ pub(super) fn library(
         }
     }
     let mut defs = defs.clone();
-    let mut all = specs.to_vec();
-    for (name, body, (input, laws)) in &lemmas {
-        defs.insert(name, body);
-        let laws = laws.lines().filter_map(|l| l.split_once(" = "));
-        all.push((name, input, name, laws.collect()));
-    }
-    let (types, pending) = read(&defs, carrier, view, &all)?;
+    let named = lemmas
+        .iter()
+        .map(|(def, _)| (def.name.name.clone(), def.clone()));
+    defs.extend(named);
+    let all = specs.iter().chain(lemmas.iter().map(|(_, spec)| spec));
+    let (types, pending) = read(&defs, view, all)?;
     let library = Library::find(&types, pending)?;
     Ok((types, library, lemmas))
 }
 
-fn mentions(text: &str, name: &str) -> bool {
-    let mut words = text.split(|c: char| !c.is_alphanumeric());
-    words.any(|word| word == name)
-}
-
 /// Operations nobody asked for, from the view alone: fill a variant, join
 /// its factors whatever their sizes, join two collections, and take the
-/// first entry apart. Name, type, inputs and laws.
-fn invent(types: &Types, carrier: &str) -> Vec<Lemma> {
-    let generics = carrier.strip_prefix(&types.carrier).unwrap_or_default();
+/// first entry apart.
+fn invent(types: &Types) -> Vec<Lemma> {
+    let carrier = types.full(&types.carrier);
+    let letters = &types.defs[&types.carrier].generic_params;
     let mut out = Vec::new();
-    let mut add = |name: String, body: &str, inputs: &[String], laws: String| {
-        let input = format!("{generics}({})", inputs.join(" * "));
-        out.push((format!("{name}{generics}"), body.to_string(), (input, laws)));
+    let mut add = |name: String, body: TypeExpr, inputs: Vec<TypeExpr>, law: Law| {
+        let ast::Item::TypeDef(mut def) = named(&name, body) else {
+            unreachable!("a type")
+        };
+        def.generic_params = letters.clone();
+        let passage = passage(inputs, super::full(&def), var(&name));
+        let ast::Item::Function(mut head) = passage else {
+            unreachable!("a passage")
+        };
+        head.generic_params = letters.clone();
+        let label = name;
+        out.push((def, Spec { head, label, law }));
     };
-    let entry = types
-        .entry
-        .iter()
-        .map(|e| stem(e))
-        .collect::<Vec<_>>()
-        .join(" * ");
+    let name = |ty: &TypeExpr| stem(ty).to_string();
+    let entry = types.entry.iter().map(name).collect::<Vec<_>>();
+    let word = |word| Law::Whole(Rhs::Word(word));
     for (tag, view) in &types.views {
         let Some(factors) = view else { continue };
         let given = types.given(tag);
-        let names = given
-            .iter()
-            .map(|g| stem(g))
-            .collect::<Vec<_>>()
-            .join(" * ");
-        let word = factors.iter().map(|f| match f {
-            Some(child) => stem(child).to_string(),
-            None => format!("[{entry}]"),
-        });
-        let word = word.collect::<Vec<_>>().join(" ++ ");
         let children = factors.iter().flatten().cloned().collect::<Vec<_>>();
         if types.gap.is_some() && children.len() > 1 {
-            add(
-                format!("{tag}Built"),
-                carrier,
-                &given,
-                format!("F = {tag}({names})"),
-            );
-            add(
-                format!("{tag}Balanced"),
-                carrier,
-                &given,
-                format!("F = {word}"),
-            );
+            let make = Law::Whole(Rhs::Make(tag.clone()));
+            add(format!("{tag}Built"), carrier.clone(), given.clone(), make);
+            let all = factors.iter().map(|f| match f {
+                Some(child) => Factor::Name(name(child)),
+                None => Factor::Entry(entry.clone()),
+            });
+            let all = word(all.collect());
+            add(format!("{tag}Balanced"), carrier.clone(), given, all);
         }
-        if let [a, b] = &children[..] {
+        if let ([a, b], 3..) = (&children[..], factors.len()) {
+            let both = word(vec![Factor::Name(name(a)), Factor::Name(name(b))]);
             let join = format!("{}Joined", types.carrier);
-            if factors.len() > 2 {
-                add(
-                    join,
-                    carrier,
-                    &children,
-                    format!("F = {} ++ {}", stem(a), stem(b)),
-                );
-            }
+            add(join, carrier.clone(), children, both);
         }
         if factors.len() > 1 && factors.contains(&None) {
-            let (first, rest) = (format!("{tag}First"), format!("{tag}Rest"));
-            let fields = types.entry.join(" * ");
-            add(first, &fields, &[types.full(tag)], "F([A] ++ B) = A".into());
-            let rests = "F([]) = []\nF([A] ++ B) = B".to_string();
-            add(rest, carrier, &[carrier.to_string()], rests);
+            let (a, b) = (|| "A".to_string(), || Factor::Name("B".into()));
+            let cut = vec![Factor::Entry(vec![a()]), b()];
+            let first = Rhs::Word(vec![Factor::Name(a())]);
+            let first = Law::Cases(vec![(cut.clone(), first)]);
+            let fields = parts(types.entry.clone());
+            add(format!("{tag}First"), fields, vec![types.full(tag)], first);
+            let rest = Rhs::Word(vec![b()]);
+            let rest = Law::Cases(vec![(vec![], Rhs::Word(vec![])), (cut, rest)]);
+            let from = vec![carrier.clone()];
+            add(format!("{tag}Rest"), carrier.clone(), from, rest);
         }
     }
     out
 }
 
-pub(super) type Lemma = (String, String, (String, String));
+/// A type of the solver's own and what it promises.
+pub type Lemma = (TypeDef, Spec);
 
 type Pending<'a> = Vec<(&'a str, Op)>;
 
 fn read<'a>(
-    defs: &BTreeMap<&str, &str>,
-    carrier: &str,
-    view: &[(&str, &str)],
-    specs: &[Spec<'a>],
+    defs: &Defs,
+    view: &View,
+    specs: impl Iterator<Item = &'a Spec>,
 ) -> Result<(Types, Pending<'a>), String> {
-    let mut types = Types::new(defs, carrier, view)?;
+    let mut types = Types::new(defs, view)?;
     let mut pending = Vec::new();
-    for (head, input, output, laws) in specs {
-        let op = Op::parse(&mut types, input, output, laws).map_err(|e| format!("{head}: {e}"))?;
-        pending.push((*head, op));
+    for spec in specs {
+        let op = Op::new(&mut types, spec).map_err(|e| format!("{}: {e}", spec.label))?;
+        pending.push((&spec.label[..], op));
     }
     if types.gap.is_some() && types.measure.is_none() {
         return Err("a gap needs a measure".into());
@@ -1360,9 +1252,13 @@ fn read<'a>(
 }
 
 impl Library {
-    // The text of what was asked and of the lemmas it rests on.
-    fn serving(self, lemmas: &[Lemma]) -> Vec<String> {
-        let invented = |op: &Op| lemmas.iter().any(|(name, ..)| *name == op.output);
+    // The bodies of what was asked and of the lemmas it rests on.
+    fn serving(self, lemmas: &[Lemma]) -> Vec<ast::Item> {
+        let invented = |op: &Op| {
+            lemmas
+                .iter()
+                .any(|(def, _)| def.name.name == stem(&op.output))
+        };
         let ops = &self.ops;
         let mut used = (0..ops.len())
             .filter(|&i| !invented(&ops[i]))
@@ -1381,10 +1277,9 @@ impl Library {
         }
         // The name of one that does not serve may still tell two arguments
         // of a type apart.
-        for (name, body, _) in lemmas {
-            let named = |text: &String| mentions(text, stem(name));
-            if out.iter().any(named) {
-                out.push(format!("{name} = {body}\n\n"));
+        for (def, _) in lemmas {
+            if out.iter().any(|item| ast::speaks_of(item, &def.name.name)) {
+                out.push(ast::Item::TypeDef(def.clone()));
             }
         }
         out

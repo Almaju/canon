@@ -27,19 +27,25 @@ pub fn pieces(mut item: Item) -> Vec<u32> {
     out
 }
 
-/// Gives the pieces of `found`, the bodies that the laws of `module` ask
+/// `item` with no place.
+pub fn bare(item: &Item) -> Item {
+    let mut item = item.clone();
+    each_item(&mut item, &mut |span| *span = crate::packed::NOWHERE);
+    item
+}
+
+/// Gives the pieces of `found`, the bodies that the laws of `given` ask
 /// for, the places they come from. What has no place of its own is where
 /// the declaration before it is, or the first one.
-pub fn placed(found: &mut Module, module: &Module) {
-    let mut module = module.clone();
-    let places = module.items.iter_mut().map(|item| {
+pub fn placed(found: &mut [Item], given: &[Item]) {
+    let places = given.iter().map(|item| {
         let mut spans = Vec::new();
-        each_item(item, &mut |span| spans.push(*span));
+        each_item(&mut item.clone(), &mut |span| spans.push(*span));
         (key(item), spans)
     });
     let mut places: Vec<_> = places.collect();
-    let mut last = module.items[0].span();
-    for item in &mut found.items {
+    let mut last = given[0].span();
+    for item in found {
         let this = key(item);
         let at = places.iter().position(|(key, _)| *key == this);
         let mut spans = at.map_or(vec![], |at| places.remove(at).1);
@@ -53,18 +59,15 @@ pub fn placed(found: &mut Module, module: &Module) {
     }
 }
 
-/// What an item is: a function by its header. The solver writes an
-/// operation as a type.
-fn key(item: &Item) -> String {
-    let text = match item {
-        Item::Function(f) if f.sides().is_none() => {
-            let mut header = f.clone();
-            header.body.exprs.clear();
-            crate::emit::emit_item(&Item::Function(header))
+/// What an item is: a function by its header.
+fn key(item: &Item) -> Item {
+    let mut item = bare(item);
+    if let Item::Function(f) = &mut item {
+        if f.sides().is_none() {
+            f.body.exprs.clear();
         }
-        item => crate::emit::emit_item(item),
-    };
-    text.to_lowercase()
+    }
+    item
 }
 
 fn each_item(item: &mut Item, see: &mut dyn FnMut(&mut Span)) {

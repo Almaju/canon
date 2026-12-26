@@ -3,7 +3,9 @@
 //! flaw in the symbolic argument shows here, and the steps taken decide
 //! between two plans that are both right.
 use super::induct::{Fun, Plan, Probe, Term};
-use super::view::{stem, Item, Law, Letter, Op, Place, Rhs, Same, Types, Val};
+use super::stem;
+use super::view::{Item, Law, Letter, Lit, Op, Place, Rhs, Same, Types, Val};
+use crate::ast::TypeExpr;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -21,7 +23,7 @@ const FUEL: usize = 100_000;
 
 /// Real collections of a viewed type, and where each variant keeps its
 /// parts.
-pub(super) struct Samples<'a> {
+pub struct Samples<'a> {
     types: &'a Types,
     // The cache and the factors of each variant.
     places: BTreeMap<&'a str, (Option<usize>, Vec<Place>)>,
@@ -38,7 +40,7 @@ struct Trial<'a> {
 }
 
 /// Steps over all samples, or why the plan is wrong.
-pub(super) fn run(
+pub fn run(
     samples: &Samples,
     ops: &[Op],
     plans: &[Plan],
@@ -48,17 +50,18 @@ pub(super) fn run(
     let types = samples.types;
     let mut inputs = vec![vec![]];
     for ty in &op.inputs {
-        let slot = if types.is_carrier(ty) {
-            let open = types.variant(ty).map(|_| stem(ty));
+        let name = stem(ty);
+        let slot = if types.is_carrier(name) {
+            let open = types.variant(name).map(|_| name);
             let fits = |t: &&Real| matches!(t, Record(tag, _) if open.is_none_or(|o| o == &**tag));
             samples.trees.iter().filter(fits).cloned().collect()
         } else {
             let atom = Leaf(Val::Atom(0));
-            let fields = types.fields(ty).unwrap_or_default();
+            let fields = types.fields(name).unwrap_or_default();
             if types.is_atom(ty) {
                 vec![atom]
             } else {
-                vec![Record(stem(ty).into(), Rc::new(vec![atom; fields.len()]))]
+                vec![Record(name.into(), Rc::new(vec![atom; fields.len()]))]
             }
         };
         inputs = inputs
@@ -155,8 +158,7 @@ impl<'a> Samples<'a> {
 
     // Build a record or a variant, whose cache follows from its children.
     // None when they break the invariant.
-    fn make(&self, name: &str, mut args: Vec<Real>) -> Option<Real> {
-        let tag = stem(name);
+    fn make(&self, tag: &str, mut args: Vec<Real>) -> Option<Real> {
         if let Some((Some(cache), places)) = self.places.get(tag) {
             // The cache is the one field not given.
             let given = |at: usize| if at < *cache { at } else { at - 1 };
@@ -251,7 +253,7 @@ impl Trial<'_> {
         let mut query = None;
         let mut real = Vec::new();
         for (ty, arg) in op.inputs.iter().zip(&args) {
-            if !self.types.is_carrier(ty) {
+            if !self.types.is_carrier(stem(ty)) {
                 query.get_or_insert(self.letters.len());
             }
             real.push(self.label(arg));
@@ -312,9 +314,9 @@ impl Trial<'_> {
     }
 
     // A record brings its fields into scope.
-    fn push(&self, env: &mut Vec<Real>, ty: &str, value: Real) {
+    fn push(&self, env: &mut Vec<Real>, ty: &TypeExpr, value: Real) {
         env.push(value.clone());
-        if let (Some(_), Record(_, fields)) = (self.types.fields(ty), value) {
+        if let (Some(_), Record(_, fields)) = (self.types.fields(stem(ty)), value) {
             env.extend(fields.iter().cloned());
         }
     }
@@ -389,10 +391,8 @@ impl Trial<'_> {
         };
         Ok(match &term.fun {
             Fun::Var(_) => unreachable!("handled above"),
-            Fun::Lit(s) if self.types.is_open(&op.output) => {
-                Record(s.trim_end_matches("()").into(), Rc::new(vec![]))
-            }
-            Fun::Lit(s) => Leaf(self.types.literal(s, &op.output)),
+            Fun::Lit(Lit::Empty(tag)) => Record(tag.as_str().into(), Rc::new(vec![])),
+            Fun::Lit(lit) => Leaf(self.types.literal(lit)),
             Fun::Some => Leaf(Val::Maybe(Some(Box::new(leaf(0))))),
             Fun::One => {
                 let atoms = self.denoted(&args[0]).atoms().ok_or("not an entry")?;

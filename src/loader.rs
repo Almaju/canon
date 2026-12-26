@@ -3340,12 +3340,8 @@ impl LoadCtx {
                 Found::Bundled(..) => None,
             })
         };
-        match crate::laws::expand_in(module, &near) {
-            Ok(None) => None,
-            Ok(Some(mut found)) => {
-                crate::syntax::spans::placed(&mut found, module);
-                Some(numbered(found, file))
-            }
+        match crate::laws::expand(module, &near) {
+            Ok(found) => found.map(|found| numbered(found, file)),
             Err(error) => {
                 self.refusal.get_or_insert(error);
                 Some(module.clone())
