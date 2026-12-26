@@ -1,4 +1,4 @@
 Slug -> Visit
-  Visit = Message(Nav(Slug))
+  Visit = Msg(Message = Nav(Slug))
 
 Visit = Msg
