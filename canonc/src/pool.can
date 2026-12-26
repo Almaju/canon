@@ -13,10 +13,11 @@ Address & Gathered & Pool & Shelf -> Stocked
 Address & Literal & Shelf -> Placed
   Placed = Shelf(Nook(Address & Literal & Lower = Bare & Upper = Bare)) when Shelf = Bare
   Placed = Shelf(Nook(Nook & Lower = Placed(Address & Literal & Shelf = Lower(Nook))))
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Lesser
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Less
   Placed = Shelf(Nook(Nook & Upper = Placed(Address & Literal & Shelf = Upper(Nook))))
     when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater
-  Placed = Shelf(Nook) when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Same
+  Placed = Shelf(Nook)
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Equal
 
 Arguments -> Pool
   Pool = List() when First(Arguments) = Nothing
@@ -79,9 +80,9 @@ Shelf = Bare | Nook
 Shelf & Sought -> Address
   Address = 8 when Shelf = Bare
   Address = Address(Nook)
-    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Same
+    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Equal
   Address = Address(Shelf = Lower(Nook) & Sought)
-    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Lesser
+    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Less
   Address = Address(Shelf = Upper(Nook) & Sought)
     when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Greater
 

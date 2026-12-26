@@ -3,16 +3,15 @@ Lead = Int
 Lead & Literal & Pivot & Place -> Order
   Order = Greater when ByteAt(Pivot & Place) = Byte & Lead >= Byte & Lead > Byte
   Order = Greater when ByteAt(Pivot & Place) = Nothing
-  Order = Lesser when ByteAt(Pivot & Place) = Byte & Lead < Byte
+  Order = Less when ByteAt(Pivot & Place) = Byte & Lead < Byte
   Order = Order(Literal & Pivot & Place = Place + 1)
     when ByteAt(Pivot & Place) = Byte & Lead >= Byte & Lead <= Byte
 
 Literal = Text
 
 Literal & Pivot & Place -> Order
-  Order = Lesser when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Byte
+  Order = Equal when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Nothing
+  Order = Less when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Byte
   Order = Order(Lead = Byte & Literal & Pivot & Place) when ByteAt(Literal & Place) = Byte
-  Order = Same when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Nothing
 
-Order = Greater | Lesser | Same
 Pivot = Text

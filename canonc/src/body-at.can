@@ -77,16 +77,12 @@ Cursor & Source -> OperandAt | Failure
   Failure = Failure(Cursor & Source & Wanted = "an operand")
     when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = End
   Failure = Unexpected when Lexed(Offset = Cursor & Source) = Unexpected
-  OperandAt = ArrowAt(Cursor & Parameters = List() & Source)
+  OperandAt = OperandAt(ArrowAt(Cursor & Parameters = List() & Source))
     when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = "("
-  OperandAt = CallAt(Cursor & Source)
+  OperandAt = OperandAt(CallAt(Cursor & Source))
     when Lexed(Offset = Cursor & Source) = Lexeme
       & Token(Lexeme) = Word
       & Glued(Cursor(Lexeme) & Source) = ("(" | "<")
-  OperandAt = DatumAt(Cursor & Source)
-    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = ("[" | "{{")
-  OperandAt = MarkupAt(Cursor = Start(Cursor & Source) & Depth = 0 & Quote = 0 & Source & Tagged = 0)
-    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = "<"
   OperandAt = OperandAt(Cursor(Lexeme) & Operand = Decimal)
     when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Decimal
   OperandAt = OperandAt(Cursor(Lexeme) & Operand = Number)
@@ -102,6 +98,10 @@ Cursor & Source -> OperandAt | Failure
       & Token(Lexeme) = Punct
       & Punct = "`"
       & PiecesAt(Cursor(Lexeme) & Source) = PiecesAt
+  OperandAt = OperandAt(DatumAt(Cursor & Source))
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = ("[" | "{{")
+  OperandAt = OperandAt(MarkupAt(Cursor = Start(Cursor & Source) & Depth = 0 & Quote = 0 & Source & Tagged = 0))
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = "<"
 
 Cursor & Source -> PatternAt | Failure
   Failure = Failure(Cursor & Source & Wanted = "a pattern")
@@ -146,11 +146,12 @@ Cursor & Source -> StepAt | Failure
   Glued = Glued(Cursor = Next & Source)
   Next = Next(Cursor = Next(Cursor & Source) & Source)
   Spelled = Spelled(Cursor = Next(Cursor & Source) & Source)
-  StepAt = ArmsAt(Cursor = Next & Source) when Spelled(Cursor & Source) = "->" & Spelled = "("
-  StepAt = CallAt(Cursor = Next(Cursor & Source) & Source)
-    when Spelled(Cursor & Source) = "->" & Spelled != "("
   StepAt = StepAt(ArgumentsAt(Cursor = Next(Cursor = Next & Source) & Source) & Named = Spelled)
     when Spelled(Cursor & Source) = "." & Glued = "("
+  StepAt = StepAt(ArmsAt(Cursor = Next & Source))
+    when Spelled(Cursor & Source) = "->" & Spelled = "("
+  StepAt = StepAt(CallAt(Cursor = Next(Cursor & Source) & Source))
+    when Spelled(Cursor & Source) = "->" & Spelled != "("
   StepAt = StepAt(Cursor = Next & Step(Field = Spelled))
     when Spelled(Cursor & Source) = "." & Glued != "("
   StepAt = StepAt(Cursor = Next(Cursor & Source) & Step = Try) when Spelled(Cursor & Source) = "?"

@@ -9,7 +9,8 @@ Cursor & Source -> ArrayAt | Failure
   ArrayAt = ArrayAt(DatumAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != "]"
 
 Cursor & Source -> DatumAt | Failure
-  DatumAt = ArrayAt(Cursor = Next(Cursor & Source) & Source) when Spelled(Cursor & Source) = "["
+  DatumAt = DatumAt(ArrayAt(Cursor = Next(Cursor & Source) & Source))
+    when Spelled(Cursor & Source) = "["
   DatumAt = DatumAt(Cursor = Next(Cursor & Source) & Datum = Keyword("false"))
     when Spelled(Cursor & Source) = "false"
   DatumAt = DatumAt(Cursor = Next(Cursor & Source) & Datum = Keyword("null"))
@@ -18,9 +19,10 @@ Cursor & Source -> DatumAt | Failure
     when Spelled(Cursor & Source) = "true"
   DatumAt = DatumAt(Cursor(ExprAt) & Datum(Negative = Expr(ExprAt)))
     when Spelled(Cursor & Source) = "-" & ExprAt(Cursor = Next(Cursor & Source) & Source) = ExprAt
-  DatumAt = ExprAt(Cursor & Source)
+  DatumAt = DatumAt(ExprAt(Cursor & Source))
     when Spelled(Cursor & Source) = (Text without ("-" | "[" | "false" | "null" | "true" | "{{"))
-  DatumAt = ObjectAt(Cursor = Next(Cursor & Source) & Source) when Spelled(Cursor & Source) = "{{"
+  DatumAt = DatumAt(ObjectAt(Cursor = Next(Cursor & Source) & Source))
+    when Spelled(Cursor & Source) = "{{"
 
 Cursor & Source -> MemberAt | Failure
   Failure = Failure(Cursor & Source & Wanted = "a key")

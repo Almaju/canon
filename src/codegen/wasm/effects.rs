@@ -835,9 +835,9 @@ impl<'m> WasmGen<'m> {
         let mem8 = |offset: u64| mem_arg(offset, 0);
         // The inputs, top of stack first.
         let scheme = scope.str_scratch_ptr();
-        let headers = scope.lit_scrut_ptr();
+        let headers = scope.pair_ptr();
         let path = scope.map_elem_ptr();
-        let method = scope.bind_scrut_ptr();
+        let method = scope.pair_ptr_b();
         let body = scope.fold_acc_ptr();
         let authority = scope.arm_payload_ptr();
         for base in [scheme, headers, path, method, body, authority] {

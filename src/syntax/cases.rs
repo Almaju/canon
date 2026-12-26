@@ -109,6 +109,7 @@ impl State {
     pub fn enter(&mut self, p: &Passage) {
         for input in inputs(p).iter().chain(&p.world) {
             let Some(head) = input.head() else { continue };
+            self.forget(head);
             self.bind(head, ty(input));
             if let Kind::Nth(_, n) = &input.kind {
                 let one = part(
@@ -121,6 +122,25 @@ impl State {
         }
         let world = p.world.iter().filter_map(Node::head);
         self.world.extend(world.map(str::to_string));
+    }
+
+    /// What is known of the `name` that another one hides.
+    fn forget(&mut self, name: &str) {
+        if self.names.remove(name).is_none() {
+            return;
+        }
+        let core = core::name(name);
+        let other = |node: &Node| {
+            let mut other = true;
+            each_name(node, &mut |said| other &= said != name);
+            other
+        };
+        self.told
+            .retain(|(node, value, _)| other(node) && !starts(value, &core));
+        self.facts.retain(|(node, _)| other(node));
+        self.numbers.retain(|(node, _)| other(node));
+        self.pairs.retain(|(a, b, _)| other(a) && other(b));
+        self.texts.retain(|(node, _)| other(node));
     }
 
     pub fn bind(&mut self, name: &str, ty: Ty) {
@@ -201,6 +221,15 @@ impl State {
             true => String::new(),
             false => format!(" when `{}`", said.join(" & ")),
         }
+    }
+}
+
+/// Whether `value` is read from the name `core`.
+fn starts(value: &Expr, core: &str) -> bool {
+    match value {
+        Expr::Ident(i) => i.name == core,
+        Expr::FieldAccess { receiver, .. } => starts(receiver, core),
+        _ => false,
     }
 }
 

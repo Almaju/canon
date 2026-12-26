@@ -1620,6 +1620,9 @@ pub(crate) fn type_name(ty: &TypeExpr) -> Option<String> {
 
 /// What a body calls an input: a `List<Int>` is also a `List`.
 pub(crate) fn names(ty: &TypeExpr) -> Vec<String> {
+    if let TypeExpr::Product { fields, .. } = ty {
+        return fields.iter().flat_map(names).collect();
+    }
     let head = match ty {
         TypeExpr::Named { name, .. } => Some(name.clone()),
         _ => None,

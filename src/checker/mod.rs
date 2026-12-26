@@ -4266,8 +4266,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 if let Some((product, field_types)) = product_fields_of(&method.name, symbols) {
                     // `tables -> Outer` with `Outer = Tables` is a relabel
                     // of the product, not a construction.
-                    let relabel = product != method.name
-                        && args.is_empty()
+                    let relabel = args.is_empty()
+                        && (product != method.name || product != recv_ty)
                         && widens_to(&recv_ty, &product, symbols);
                     if !relabel && !is_product_rebuild(&recv_ty, &method.name, args, symbols) {
                         check_product_construction_arity(
@@ -4632,14 +4632,16 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     ..
                 } = &arm.param_ty
                 {
-                    if arm.literals.is_empty()
-                        && !symbols.variant_of.contains_key(pattern_name.as_str())
-                    {
+                    let is_known = !scrutinee_ty.is_empty() && scrutinee_ty != "<unknown>";
+                    let is_case = symbols.variant_of.contains_key(pattern_name.as_str())
+                        && (!is_known
+                            || resolve_dispatch_union(&scrutinee_ty, symbols)
+                                .is_some_and(|union| is_member(symbols, pattern_name, union)));
+                    if arm.literals.is_empty() && !is_case {
                         let generic_scope: HashSet<String> = HashSet::new();
                         check_type_expr(&arm.param_ty, symbols, &generic_scope, errors);
                         check_type_expr(&arm.return_ty, symbols, &generic_scope, errors);
-                        let scrut_known = !scrutinee_ty.is_empty() && scrutinee_ty != "<unknown>";
-                        if scrut_known
+                        if is_known
                             && *pattern_name != scrutinee_ty
                             && symbols.resolve_alias(pattern_name.as_str())
                                 != symbols.resolve_alias(&scrutinee_ty)
@@ -4658,7 +4660,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             repeated: scope.repeated.clone(),
                         };
                         inner_scope.names.push(pattern_name.clone());
-                        if scrut_known {
+                        if is_known {
                             inner_scope.names.push(scrutinee_ty.clone());
                             let base = symbols.resolve_alias(&scrutinee_ty);
                             if base != scrutinee_ty {

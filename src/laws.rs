@@ -1083,19 +1083,18 @@ impl Laws {
                 continue;
             };
             let said = emit(l);
-            let again = |value: &String| {
-                value.match_indices(&said).any(|(at, _)| {
-                    let next = value[at + said.len()..].chars().next();
-                    !value[..at].trim_end().ends_with("->")
-                        && !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
-                })
-            };
+            let (value, mark) = (marked(r, &said), marked(l, &said));
+            let again = value.match_indices(&mark).any(|(at, _)| {
+                let next = value[at + mark.len()..].chars().next();
+                !value[..at].trim_end().ends_with("->")
+                    && !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
+            });
             // A hole is converted by the same constructor.
             let itself = op.name == "String"
                 && matches!(r, Expr::FormatLit { parts, .. } if parts.iter().any(|p| {
                     matches!(p, FormatLitPart::Interp(e) if said == format!("{} -> String", emit(e)))
                 }));
-            if itself || in_scope(r, &said).iter().any(again) {
+            if itself || again {
                 return Err(format!("{}: {said} = {} says nothing", op.head, emit(r)));
             }
             used[at] = true;
@@ -4506,30 +4505,20 @@ fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
     Some(again)
 }
 
-// What a value says of the inputs `said` names: an arm that binds one of
-// them speaks of another.
-fn in_scope(e: &Expr, said: &str) -> Vec<String> {
-    let Expr::Match {
-        scrutinee, arms, ..
-    } = e
-    else {
-        return vec![emit(e)];
-    };
-    let is_bound = |arm: &&crate::ast::MatchArm| {
-        let bound = arm
-            .param_ty
-            .simple_name()
-            .filter(|_| arm.literals.is_empty());
-        bound.is_some_and(|name| {
-            said.split(|c: char| !c.is_alphanumeric())
-                .any(|w| w == name)
-        })
-    };
-    let bodies = arms.iter().filter(|arm| !is_bound(arm));
-    let told = bodies.flat_map(|arm| &arm.body.exprs);
-    let mut out: Vec<_> = told.flat_map(|e| in_scope(e, said)).collect();
-    out.push(emit(scrutinee));
-    out
+// `e` with the inputs that `said` names marked, but not another value of the
+// same name that an arm or a lambda binds.
+fn marked(e: &Expr, said: &str) -> String {
+    let names = said.split(|c: char| !c.is_alphanumeric());
+    let marks = names.map(|name| {
+        let mark = Ident {
+            name: format!("@{name}"),
+            span: crate::error::Span::default(),
+        };
+        (name.to_string(), Expr::Ident(mark))
+    });
+    let mut e = e.clone();
+    crate::ast::replace_in(&mut e, &marks.collect(), &Default::default());
+    emit(&e)
 }
 
 // Whether a constructor is called anywhere in a value.

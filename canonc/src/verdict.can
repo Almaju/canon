@@ -112,14 +112,14 @@ Couple & Items -> Misread
 
 Couple & Series -> Misplaced
   Misplaced = ""
-    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Same
+    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Equal
       & Series != "union variant"
   Misplaced = "" when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Greater
   Misplaced = "union variant `{Latter(Couple)}` is listed twice\n"
-    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Same
+    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Equal
       & Series = "union variant"
   Misplaced = "{Series}s must be in alphabetical order: `{Latter(Couple)}` should come before `{Former(Couple)}`\n"
-    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Lesser
+    when Order(Literal = Latter(Couple) & Pivot = Former(Couple) & Place = 1) = Less
 
 Coupled = Pairs
 Couples = Pairs

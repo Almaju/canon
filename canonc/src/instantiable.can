@@ -136,7 +136,6 @@ Fitted = Actuals
 
 Gathered & Instance & Items -> Offered | Nothing
   Nothing when Instance = Arrow & Present = True
-  Nothing when Instance = Nothing
   Offered = Found(Arrow & Index = 0 - Gathered) when Instance = Arrow & Present = False
   Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
