@@ -500,9 +500,9 @@ impl Elaborator<'_> {
         // The same answers, just as they come.
         if rank == 0 && goal.len() > 1 {
             // The solver reads what a law answers as it is written.
-            let as_is = self.in_law.get() && self.env.may(&from).is_none();
-            if as_is && from != Ty::Nothing {
+            if self.in_law.get() && self.env.may(&from).is_none() && from != Ty::Nothing {
                 let side = goal.iter().position(|w| *w == from).unwrap_or(0);
+                let value = self.named_as(value, &from, &goal[side], span);
                 out.push(self.wrapped(value, goal, side, span));
                 return Ok(out);
             }
@@ -519,7 +519,7 @@ impl Elaborator<'_> {
                     _ => self.coerce(climbed, &answers[0], &goal[rank], span),
                 }
             }
-            (None, 0) => value,
+            (None, 0) => self.named_as(value, &from, &goal[0], span),
             (None, _) => self.coerce(value, &from, &goal[rank], span),
         };
         out.push(match rank {
@@ -527,6 +527,16 @@ impl Elaborator<'_> {
             _ => self.wrapped(value, goal, rank, span),
         });
         Ok(out)
+    }
+
+    /// An answer called as the header does, where it has another name.
+    fn named_as(&self, value: Expr, from: &Ty, goal: &Ty, span: Span) -> Expr {
+        let mut names = self.env.chain(goal).into_iter();
+        let is_goal = from.head().is_none() || names.any(|t| t.head() == from.head());
+        match is_goal || self.in_property.get() {
+            true => value,
+            false => self.coerce(value, from, goal, span),
+        }
     }
 
     /// What an acting law does.

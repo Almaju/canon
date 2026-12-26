@@ -19,6 +19,8 @@ pub struct Elaborator<'a> {
     operations: HashSet<String>,
     /// Whether what is read now is a law for the solver.
     pub in_law: Cell<bool>,
+    /// Whether that law is about an answer, and does not give it.
+    pub in_property: Cell<bool>,
 }
 
 pub fn wrong<T>(message: String, span: Span) -> Result<T> {
@@ -89,6 +91,7 @@ impl<'a> Elaborator<'a> {
             minted: RefCell::default(),
             operations: HashSet::new(),
             in_law: Cell::new(false),
+            in_property: Cell::new(false),
         }
     }
 
@@ -110,11 +113,13 @@ impl<'a> Elaborator<'a> {
                 continue;
             };
             let gives_back = inputs(p).iter().any(|i| ty(i) == body);
-            let alone = known.passages.len() == 1 && p.answers.len() == 1;
-            let taken = file.items.iter().any(|item| match item {
-                Item::Passage(p) => inputs(p).iter().any(|i| i.head() == Some(name)),
-                _ => false,
+            let passages = || file.items.iter().filter_map(|item| match item {
+                Item::Passage(p) => Some(p),
+                _ => None,
             });
+            let answering = passages().filter(|p| p.answers[0].head() == Some(name));
+            let alone = answering.count() == 1 && p.answers.len() == 1;
+            let taken = passages().any(|p| inputs(p).iter().any(|i| i.head() == Some(name)));
             let is_vocabulary = ast::is_builtin_pipe_vocabulary(&core::name(name));
             if is_vocabulary || gives_back && alone && !taken && self.has_properties(p) {
                 out.insert(name.to_string());
@@ -212,7 +217,7 @@ impl<'a> Elaborator<'a> {
     ) -> Result<()> {
         p.answers[1..].iter().for_each(|a| self.mint_case(a));
         let name = p.answers[0].head().unwrap_or("Run").to_string();
-        let ordered = name == "Order" && matches!(p.inputs[0].kind, Kind::Nth(..));
+        let ordered = is_ordered(p);
         let way = match ordered || self.operations.contains(&name) {
             true => Way::Operation,
             false => Way::Constructor,
@@ -369,6 +374,7 @@ impl<'a> Elaborator<'a> {
         for (left, laws) in told {
             let span = laws[0].span;
             let property = self.is_property(p, laws[0]);
+            self.in_property.set(property);
             if let ([law], true) = (&laws[..], property) {
                 if law.right.is_none() && law.when.is_none() {
                     let (l, r) = self.stated(&law.left, &any)?;
@@ -398,6 +404,7 @@ impl<'a> Elaborator<'a> {
             let right = body.pop().expect("a law says something");
             out.push(ast::Item::Function(ast::equation(l, right, span, span)));
         }
+        self.in_property.set(false);
         Ok(())
     }
 
@@ -891,7 +898,7 @@ impl<'a> Elaborator<'a> {
                 let given = match given {
                     // `Put = "a"`, or `Clear`.
                     Expr::Constructor { name: of, args, .. }
-                        if !self.in_law.get()
+                        if !self.in_property.get()
                             && (args.is_empty() || of.name == core::name(name)) =>
                     {
                         args
@@ -901,7 +908,7 @@ impl<'a> Elaborator<'a> {
                         method,
                         args,
                         ..
-                    } if method.name == core::name(name) && !args.is_empty() => {
+                    } if !self.in_property.get() && method.name == core::name(name) => {
                         let mut all = vec![*receiver];
                         all.extend(args);
                         all
@@ -910,7 +917,7 @@ impl<'a> Elaborator<'a> {
                 };
                 return Ok((pipe(state, &core::name(name), given, span), is));
             }
-            let own = match name == "Order" && matches!(p.inputs[0].kind, Kind::Nth(..)) {
+            let own = match is_ordered(p) {
                 true => "Ord".to_string(),
                 false => core::method(name),
             };
@@ -1141,6 +1148,11 @@ pub fn goal(p: &Passage) -> Vec<Ty> {
 }
 
 /// A passage over any type, which each type gives: `T 1 & T 2 -> Order`.
+/// Whether `p` says how two things of one type compare.
+pub fn is_ordered(p: &Passage) -> bool {
+    p.answers[0].head() == Some("Order") && matches!(p.inputs[0].kind, Kind::Nth(..))
+}
+
 pub fn is_trait(p: &Passage) -> bool {
     let any = |i: &Node| match &i.kind {
         Kind::Nth(of, _) => of.is_any(),

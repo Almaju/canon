@@ -95,6 +95,8 @@ pub fn names(file: &File) -> Vec<String> {
     for item in &file.items {
         let name = match item {
             Item::Type(t) => Some(&t.name[..]),
+            // How two things compare is the order's, not the type's.
+            Item::Passage(p) if elaborate::is_ordered(p) => Some("Ord"),
             Item::Passage(p) => p.answers[0].head(),
             Item::Example(..) => None,
         };
@@ -106,7 +108,12 @@ pub fn names(file: &File) -> Vec<String> {
 /// How `file` declares the type or the passages that the core calls
 /// `name`: the bodies of its types, or `None` where it has neither.
 pub fn bodies(file: &File, name: &str) -> Option<Vec<String>> {
-    let found = declaring(file, written(name));
+    let mut found = declaring(file, written(name));
+    let ordered = |item: &Item| matches!(item, Item::Passage(p) if elaborate::is_ordered(p));
+    match name {
+        "Ord" => found = declaring(file, "Order").into_iter().filter(ordered).collect(),
+        _ => found.retain(|item| !ordered(item)),
+    }
     let env = types::Env::new(|_| vec![]);
     let elaborator = elaborate::Elaborator::new(&env);
     let types = found.iter().filter_map(|item| match item {
