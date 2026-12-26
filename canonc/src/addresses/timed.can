@@ -1,0 +1,50 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Inner & Left & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Right & Sequence & Swap & Swapped & Swaps & Table & Together & Whole & Word from written
+
+After = Text
+Dated = List(Swap)
+
+Moment & View -> Then | Fault
+  After = "New0{Whose}" when Word(Moment) = "new"
+  After = Whose when Word(Moment) != "new"
+  Then = Asked(Nodes = List(Word(After)) & Word) when Given(Moment) = Word & Word != Whose
+  Then = Swapped(Node = Given(Moment) & Swaps = List(Swap(Left = Word(Whose) & Right = Word(After))))
+    when Given(Moment) = (Node without Word)
+  Then = Word(After) when Given(Moment) = Word & Word = Whose
+  Whose = Whose(Node = Given(Moment) & View)
+
+Moments = List(Moment)
+
+Moments & Swaps & View -> Dated | Fault
+  Dated = Dated(
+    Moments = Skipped(Moments & 1)
+    & Swaps = (Swaps then Swap(Left = Moment & Right = Then(Moment & View)))
+    & View
+  )
+    when First(Moments) = Moment
+  Dated = Swaps when First(Moments) = Nothing
+
+Node & View -> Timed | Fault
+  Timed = Swapped(Node & Swaps = Dated(Moments(Node) & Swaps = List() & View))
+
+Node -> Moments
+  Moments = List(Moment) when Node = Moment & IsHost(Moment) = False
+  Moments = Moments(Nodes = Inner(Node)) when Node = (Node without Moment)
+  Moments = Moments(Nodes = Inner(Node)) when Node = Moment & IsHost(Moment) = True
+
+Nodes -> Moments
+  Moments = Folded(
+    Nodes
+    & List(Moment)()
+    & (List(Moment) & Node -> List(Moment)
+        List = Folded(
+          Moments(Node)
+          & List
+          & (List(Moment) & Moment -> List(Moment)
+              List = List then Moment
+            )
+        )
+      )
+  )
+
+Then = Node
+Timed = Node

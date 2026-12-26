@@ -1,0 +1,66 @@
+Holes = List(Node)
+Inner = List(Node)
+
+Law -> Phrases
+  Phrases = Fact(Law) then Node then Reason(Law) when Meaning(Law) = Node
+  Phrases = Fact(Law) then Reason(Law) when Meaning(Law) = Nothing
+
+Law -> Reason
+  Reason = List() when Condition(Law) = Nothing
+  Reason = List(Node) when Condition(Law) = Node
+
+Laws -> Uttered
+  Uttered = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = Folded(
+          Phrases(Law)
+          & List
+          & (List(Node) & Node -> List(Node)
+              List = List then Node
+            )
+        )
+      )
+  )
+
+Node -> Inner
+  Inner = Choice when Node = Choice
+  Inner = Folded(
+    Sides(Comparison)
+    & List(Node(Subject(Comparison)))
+    & (List(Node) & Side -> List(Node)
+        List = List then Node(Side)
+      )
+  )
+    when Node = Comparison
+  Inner = Holes(Pieces = Datum) when Node = Datum
+  Inner = Holes(Pieces = Markup) when Node = Markup
+  Inner = Holes(Pieces = Quoted) when Node = Quoted
+  Inner = Left(Arithmetic) then Right(Arithmetic) when Node = Arithmetic
+  Inner = Left(Change) then Right(Change) when Node = Change
+  Inner = Left(Table) then Right(Table) when Node = Table
+  Inner = List() when Node = (Decimal | Measure | Whole | Word)
+  Inner = List(Node(Given(Called))) when Node = Called
+  Inner = List(Node(Given(Moment))) when Node = Moment
+  Inner = List(Node(Given(Numbered))) when Node = Numbered
+  Inner = Nodes(Asked) when Node = Asked
+  Inner = Nodes(Emptied) when Node = Emptied
+  Inner = Sequence when Node = Sequence
+  Inner = Together when Node = Together
+  Inner = Uttered(Laws(Passage)) when Node = Passage
+
+Phrases = List(Node)
+
+Pieces -> Holes
+  Holes = Folded(
+    Pieces
+    & List(Node)()
+    & (List(Node) & Piece -> List(Node)
+        List = List then Node(Hole) when Piece = Hole
+        List = List when Piece = Words
+      )
+  )
+
+Reason = List(Node)
+Uttered = List(Node)

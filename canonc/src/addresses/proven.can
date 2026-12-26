@@ -1,0 +1,190 @@
+Acts & Answers & Asked & Bounds & Condition & Contrary & Declared & Example & Fact & Inputs & Item & Items & Law & Laws & Left & Meaning & Named & Node & Nodes & Parameters & Passage & Right & Word & World from written
+Answering & Applied & Cases & Glossary & Head & IsListed & Kind & Known & Meant & Member & Outcomes & Parts & Passing & Title & Within from kinds
+
+Bearer = Text
+
+Bearer & Meant & Title -> Claim
+  Claim = Equated(
+    Left = Asked(
+      Nodes = List(
+        Asked(
+          Nodes = (Word(Bearer)
+             then Passage(
+                    Answers = List(Word("Bool"))
+                    & Bounds = List()
+                    & Inputs = List(Word(Title))
+                    & Laws = List(
+                        Law(
+                          Acts = False
+                          & Condition = Nothing
+                          & Fact = Word("Bool")
+                          & Meaning = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}")
+                        )
+                      )
+                    & World = List()
+                  ))
+          & Word = "Filtered"
+        )
+      )
+      & Word = "Length"
+    )
+    & Right = Asked(Nodes = List(Word(Bearer)) & Word = "Length")
+  )
+    when Head(Kind = Meant) = "List"
+  Claim = Equated(
+    Left = Asked(Nodes = List(Asked(Nodes = List(Word(Bearer)) & Word(Title))) & Word = "Holds0{Title}")
+    & Right = Word("True")
+  )
+    when Head(Kind = Meant) != "List"
+
+Cases & Items & Title -> Told
+  Told = List(
+    Cases
+    & (Kind -> Law
+        = Law(
+            Acts = False
+            & Condition = Equated(Left = Word(Title) & Right = Word(Head(Kind)))
+            & Fact = Word("Holds0{Title}")
+            & Meaning = Verdict(Items & Title = Title(Head(Kind)))
+          )
+      )
+  )
+
+Claim = Node
+Claims = List(Node)
+
+Claims & Title -> Told
+  Told
+    = Law(
+          Acts = False
+          & Condition = Contrary(Node)
+          & Fact = Word("Holds0{Title}")
+          & Meaning = Word("False")
+        )
+        then Law(
+               Acts = False
+               & Condition = Node
+               & Fact = Word("Holds0{Title}")
+               & Meaning = Word("True")
+             )
+    when Every(Nodes = Claims) = Node
+  Told = List() when Every(Nodes = Claims) = Nothing
+
+Constituents = List(Title)
+
+Constituents & Glossary & Items & Stack -> Deepened
+  Deepened = Folded(
+    Constituents
+    & Deepened = Items
+    & (Deepened & Title -> Deepened = Proven(Glossary & Items = Deepened & Stack & Title))
+  )
+
+Constituents & Items -> Upheld
+  Upheld = Filtered(Constituents & Test = (Title -> Bool = IsProven(Items & Title)))
+
+Declared & Glossary & Items -> Proven
+  Meant = Meant(Declared)
+  Proven = Items when Meant = Cases & (Length(Upheld) = 0 | Length(Vow) != 0)
+  Proven = Sealed(
+    Items
+    & Told = Told(
+        Claims = (Vow then List(Upheld & (Title -> Node = Claim(Meant & Bearer = Named(Declared) & Title))))
+        & Title
+      )
+    & Title
+  )
+    when Meant = (Kind without Cases)
+  Proven = Sealed(Items & Told = Told(Cases & Items & Title) & Title)
+    when Meant = Cases & Length(Upheld) != 0 & Length(Vow) = 0
+  Title = Title(Named(Declared))
+  Upheld = Upheld(Constituents(Glossary & Kind = Meant) & Items)
+  Vow = Vow(Declared & Glossary)
+
+Declared & Glossary -> Vow
+  Vow = List()
+    when Condition(Declared) = Node
+      & Length(Passes(Known(Title = Title(Named(Declared)) & Vocabulary(Glossary)))) != 0
+  Vow = List() when Condition(Declared) = Nothing
+  Vow = List(Node)
+    when Condition(Declared) = Node
+      & Length(Passes(Known(Title = Title(Named(Declared)) & Vocabulary(Glossary)))) = 0
+
+Deepened = List(Item)
+
+Glossary & Items & Stack & Title -> Proven
+  IsAsked = (IsProven(Items & Title) = True | Contains(Stack & Contained = Title) = True)
+  Known = Known(Title & Vocabulary(Glossary))
+  Proven = Items when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) != 0
+  Proven = Items when IsAsked = False & Stated(Known) = Nothing
+  Proven = Items when IsAsked = True
+  Proven = Proven(
+    Declared
+    & Glossary
+    & Items = Deepened(
+        Constituents(Glossary & Kind = Meant(Declared))
+        & Glossary
+        & Items
+        & Stack = (Stack then Title)
+      )
+  )
+    when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) = 0
+
+Glossary & Kind -> Constituents
+  Constituents = List()
+    when Kind = Applied & IsListed(Glossary & Kind) = True & Title(Applied) != "List"
+  Constituents = List() when Kind = (Nil | Outcomes | Passing | Untold)
+  Constituents = List(Title(Head(Kind = Member(Glossary & Kind))))
+    when Kind = Applied & IsListed(Glossary & Kind) = True & Title(Applied) = "List"
+  Constituents = List(Title(Title(Applied))) when Kind = Applied & IsListed(Glossary & Kind) = False
+  Constituents = List(Within(Kind) & (Kind -> Title = Title(Head(Kind))))
+    when Kind = (Cases | Parts)
+
+IsAsked = Bool
+IsProven = Bool
+
+Items & Title & Told -> Sealed
+  Sealed
+    = Items
+        then Item(
+               Declared(
+                 Condition = Nothing
+                 & Named = "Holds0{Title}"
+                 & Node = Word("Bool")
+                 & Parameters = List()
+               )
+             )
+        then Item(
+               Passage(
+                 Answers = List(Word("Holds0{Title}"))
+                 & Bounds = List()
+                 & Inputs = List(Word(Title))
+                 & Laws = Told
+                 & World = List()
+               )
+             )
+    when Length(Told) != 0
+  Sealed = Items when Length(Told) = 0
+
+Items & Title -> IsProven
+  IsProven = (Length(
+     Filtered(
+       Items
+       & Test = (Item -> Bool
+           Bool = (Answering(Passage) = "Holds0{Title}") when Item = Passage
+           Bool = False when Item = (Declared | Example)
+         )
+     )
+   ) != 0)
+
+Items & Title -> Verdict
+  Verdict = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}")
+    when IsProven(Items & Title) = True
+  Verdict = Word("True") when IsProven(Items & Title) = False
+
+Proven = List(Item)
+Sealed = List(Item)
+Stack = List(Title)
+Told = List(Law)
+Upheld = List(Title)
+Verdict = Node
+Vow = List(Node)

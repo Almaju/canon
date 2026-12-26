@@ -1,0 +1,143 @@
+Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Inner & Law & Laws & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Parted & Passage & Quoted & Rebuilt & Right & Sequence & Swap & Table & Together & Whole & Word & World from written
+Binding & Bindings & Chain & Components & Foremost & Glossary & Head & Inferred & IsListed & Kind & Kinds & Known & Member & Owner & Pass & Passes & Scope & Title from kinds
+
+Asked & Glossary & Kinds & Scope -> Looked
+  Looked = Asked when Shelf(Bindings(Scope) & Glossary & Kinds & Row = Text(Word(Asked))) = Nothing
+  Looked = Asked(Nodes = (Only(Asked) then Word(Owner(Shelf))) & Word = "Found0{Title(Shelf)}")
+    when Shelf(Bindings(Scope) & Glossary & Kinds & Row = Text(Word(Asked))) = Shelf
+
+Asked & Glossary & Scope -> Sifted
+  Kind = Inferred(Glossary & Node = Only(Asked) & Scope)
+  Sifted = Asked when Length(Nodes(Asked)) != 1
+  Sifted = Asked when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
+  Sifted = Asked(Nodes = (Node then Node(Sort)) & Word = "Filtered")
+    when Length(Nodes(Asked)) = 1
+      & First(Nodes(Asked)) = Node
+      & Sort(Glossary & Kind & Title = Title(Word(Asked))) = Sort
+  Sifted = Looked(Asked & Glossary & Kinds = Chain(Glossary & Kind) & Scope)
+    when Length(Nodes(Asked)) = 1
+      & First(Nodes(Asked)) = Node
+      & Sort(Glossary & Kind & Title = Title(Word(Asked))) = Nothing
+
+Asked -> Only
+  Only = Node when First(Nodes(Asked)) = Node
+  Only = Word("Nothing") when First(Nodes(Asked)) = Nothing
+
+Bindings & Glossary & Kinds & Row -> Shelf | Nothing
+  Shelf = Shelf(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
+    when First(Bindings) = Binding
+      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
+      & IsFiled(Kinds & Ledger & Row) = False
+  Shelf = Shelf(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
+    when First(Bindings) = Binding & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Nothing
+  Shelf = Shelf(Owner = Title(Binding) & Title(Ledger))
+    when First(Bindings) = Binding
+      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
+      & IsFiled(Kinds & Ledger & Row) = True
+
+Change & Glossary & Kind & Scope -> Remade
+  Remade = Asked(
+    Nodes = Altered(
+      Glossary
+      & Kinds = Components(Glossary & Kind)
+      & Nodes = Parted(Right(Change))
+      & Owned = Left(Change)
+      & Scope
+    )
+    & Word = Head(Kind)
+  )
+    when Length(Components(Glossary & Kind)) != 0
+  Remade = Change when Length(Components(Glossary & Kind)) = 0
+
+Change & Glossary & Scope -> Moved
+  Kinds = Chain(Glossary & Kind = Inferred(Glossary & Node = Left(Change) & Scope))
+  Moved = Asked(
+    Nodes = (Asked(Nodes = List(Right(Change)) & Word = Word(Key(Ledger)))
+       then Right(Change)
+       then Left(Change))
+    & Word = "Put0{Title(Ledger)}"
+  )
+    when Operator(Change) = "with" & Ledger(Glossary & Kinds) = Ledger
+  Moved = Asked(
+    Nodes = (Asked(Nodes = List(Right(Change)) & Word = Word(Key(Ledger))) then Left(Change))
+    & Word = "Cut0{Title(Ledger)}"
+  )
+    when Operator(Change) != "with" & Ledger(Glossary & Kinds) = Ledger
+  Moved = Change when Operator(Change) != "with" & Ledger(Glossary & Kinds) = Nothing
+  Moved = Remade(Change & Glossary & Kind = Lowest(Kinds) & Scope)
+    when Operator(Change) = "with" & Ledger(Glossary & Kinds) = Nothing
+
+Glossary & Kind & Passage -> IsOne
+  IsOne = Contains(
+    Chain(Glossary & Kind = Member(Glossary & Kind))
+    & Contained = Kind(Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
+  )
+
+Glossary & Kind & Title -> Sort | Nothing
+  Nothing
+    when Length(Sorts) = 1
+      & IsListed(Glossary & Kind) = True
+      & First(Sorts) = Pass
+      & IsOne(Glossary & Kind & Passage(Pass)) = False
+  Nothing when Length(Sorts) != 1 | IsListed(Glossary & Kind) = False
+  Sort = Sort(Passage(Pass) & Title)
+    when Length(Sorts) = 1
+      & IsListed(Glossary & Kind) = True
+      & First(Sorts) = Pass
+      & IsOne(Glossary & Kind & Passage(Pass)) = True
+  Sorts = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
+
+Glossary & Node & Scope -> Reread
+  Reread = Moved(Change & Glossary & Scope) when Node = Change
+  Reread = Node when Node = (Node without (Asked | Change))
+  Reread = Sifted(Asked & Glossary & Scope) when Node = Asked
+
+Glossary & Node & Scope -> Told
+  Told = Reread(
+    Glossary
+    & Node = Rebuilt(Node & Swaps = Swaps(Glossary & Nodes = Inner(Node) & Scope))
+    & Scope
+  )
+
+Glossary & Nodes & Scope -> Swaps
+  Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = Told(Glossary & Node & Scope))))
+
+IsFiled = Bool
+IsOne = Bool
+
+Kinds & Ledger & Row -> IsFiled
+  IsFiled
+    = (Row(Ledger) = Row
+         & Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) = Key(Ledger)))) != 0)
+
+Kinds -> Lowest
+  Lowest = Foremost(Kinds = Reversed(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) != ""))))
+
+Looked = Node
+Lowest = Kind
+Moved = Node
+Only = Node
+
+Passage & Title -> Sort
+  Sort = Passage(
+    Answers = List(Word("Bool"))
+    & Bounds = List()
+    & Inputs = Inputs(Passage)
+    & Laws = List(
+        Law(
+          Acts = False
+          & Condition = Nothing
+          & Fact = Word("Bool")
+          & Meaning = Asked(Nodes = Inputs(Passage) & Word = "Is0{Title}")
+        )
+      )
+    & World = List()
+  )
+
+Remade = Node
+Reread = Node
+Shelf = Owner & Title
+Sifted = Node
+Sort = Node
+Sorts = Passes
+Told = Node

@@ -1,0 +1,93 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Expanded & Imports & Item & Items & Joint & Laid & Listing & Mark & Markup & Measure & Moment & Node & Numbered & Parsed & Passage & Quoted & Sequence & Source & Table & Texts & Together & Unread & Whole & Word from written
+Binding & Bindings & Coined & Glossary & Head & IsLoose & Kind & Notes & Scope & Title & Vocabulary from kinds
+
+Glossary & Items -> Shown
+  Shown = "" when At(Items & Length(Items)) = Item & Item = (Declared | Example)
+  Shown = "" when At(Items & Length(Items)) = Nothing
+  Shown = Laid(
+    Listing(
+      Imports = List()
+      & Items = List(Item(Tabled(Glossary & Passage & Scope = Heading(Passage))))
+    )
+  )
+    when At(Items & Length(Items)) = Item & Item = Passage
+
+Heading = Scope
+
+Passage -> Heading
+  Heading = Scope(
+    Bindings = Folded(
+      (Inputs(Passage) then World(Passage))
+      & List(Binding)()
+      & (List(Binding) & Node -> List(Binding)
+          List
+            = Binding(Kind(Node) & Title = Title(Head(Node)))
+                then Binding(Kind(Node) & Title = "{Head(Node)} {Which(Numbered)}")
+                then List
+            when Node = Numbered
+          List = Binding(Kind(Node) & Title = Title(Head(Node))) then List
+            when Node = (Node without Numbered)
+        )
+    )
+    & IsLoose = False
+    & Notes = List()
+  )
+
+Rewritten = Text
+Shown = Text
+
+Source -> Rewritten | Unread
+  Rewritten = Shown(
+    Glossary = Glossary(
+      Coined = Map(Title & Cases)()
+      & Vocabulary(Items = (Items(Expanded(Parsed(Source))) then Made(Expanded(Parsed(Source)))))
+    )
+    & Items = Items(Expanded(Parsed(Source)))
+  )
+
+Rewritten(
+  Source = "Id = Text\n\nTitle = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nClosed = Todo\n\nLate = Todo\n\nTodo -> Closed | Late\n  Closed = Todo when Title = \"\"\n  Late = Todo when Title != \"\"\n\nTodos -> Text\n  Text = \"{{Length(Late(Todos))}}\""
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Todos -> Text"
+           then "  Text = \"{{Length(Filtered(Todos & (Todo -> Bool = Is0Late(Todo))))}}\""
+           then "")
+    )
+
+Rewritten(
+  Source = "Id = Text\n\nTitle = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nShelf = Todos\n\nTodo & Todos -> Text\n  Shelf = Todos with Todo\n  Text = Title(Todo(Id = \"a\"))"
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Todo & Todos -> Text"
+           then "  Shelf = Put0Todos(Id(Todo) & Todo & Todos)"
+           then "  Text = Title(Found0Todos(Id = \"a\" & Todos))"
+           then "")
+    )
+
+Rewritten(
+  Source = "Id = Text\n\nTitle = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTitle & Todo & Todos -> Todos\n  Todos = old Todos with (Todo with Title)"
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Title & Todo & Todos -> Todos"
+           then "  Todos = Put0Todos(Id(Todo(Title & Title(Todo))) & Todo(Title & Title(Todo)) & old Todos)"
+           then "")
+    )
+
+Rewritten(
+  Source = "Id = Text\n\nTitle = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTodo & Todos -> Todos\n  Todos = Todos without Todo"
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Todo & Todos -> Todos" then "  Todos = Cut0Todos(Id(Todo) & Todos)" then "")
+    )
+
+Rewritten(
+  Source = "Id = Text\n\nTitle = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTodos & Id -> Title | Nothing\n  Title = Title(Todo(Id))"
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Id & Todos -> Title | Nothing" then "  Title = Title(Found0Todos(Id & Todos))" then "")
+    )

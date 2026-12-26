@@ -1,0 +1,75 @@
+Asked & Fault & Items & Message & Node & Nodes & Word from written
+Chain & Head & Kind & Kinds & Simple & Title from kinds
+Key & Ledger & Row from tables
+
+Broader = View
+Finds = List(Step)
+IsFit = Bool
+
+Key & Kinds & Spot -> IsFit
+  IsFit
+    = (Key(Ledger) = Key
+         & Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) = Row(Ledger)))) != 0)
+    when Shelved(Spot) = Ledger
+  IsFit = False when Shelved(Spot) = Nothing
+
+Key & Node & Query & Row & Trip -> Sought | Fault
+  Fault = Fault(
+    Message = "`{Key}({Row})` is looked for in a table, and the header names none after `!`"
+    & Node
+  )
+    when First(Spots) = Nothing
+  Sought = Sought(Row & Spot & Trip & Query) when First(Spots) = Spot
+  Spots = Filtered(
+    Spots(View(Trip))
+    & Test = (Spot -> Bool
+        = IsFit(Key & Kinds = Chain(Glossary(View(Trip)) & Kind = Simple(Title(Row))) & Spot)
+      )
+  )
+
+Ledger & Query & Row & Spot & Trip -> Sought
+  Sought = Trip(
+    Finds = (Finds(Trip)
+       then Reading(
+              Status = 404
+              & Title = Title(Row)
+              & Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
+            ))
+    & Items(Trip)
+    & Steps(Trip)
+    & View = View(
+        Founds = (Founds(View(Trip)) then Found(Row = Row(Ledger) & Title = Title(Row)))
+        & Glossary(View(Trip))
+        & Spots(View(Trip))
+        & Titles(View(Trip))
+      )
+  )
+
+Ledger & Spot -> Rows
+  Rows = Asked(Nodes = List(Word(Title(Spot))) & Word = Title(Ledger))
+    when Title(Spot) != Title(Ledger)
+  Rows = Word(Title(Spot)) when Title(Spot) = Title(Ledger)
+
+Lengthened = Trip
+
+Query & Row & Spot & Trip -> Sought
+  Sought = Sought(Ledger & Row & Spot & Trip & Query) when Shelved(Spot) = Ledger
+  Sought = Trip when Shelved(Spot) = Nothing
+
+Reading & Trip -> Lengthened
+  Lengthened = Trip(
+    Finds(Trip)
+    & Items(Trip)
+    & Steps = (Steps(Trip) then Step(Reading))
+    & View = Broader(Title(Reading) & View(Trip))
+  )
+
+Rows = Node
+Sought = Trip
+
+Title & View -> Broader
+  Broader = View when Contains(Titles(View) & Contained = Title) = True
+  Broader = View(Founds(View) & Glossary(View) & Spots(View) & Titles = (Titles(View) then Title))
+    when Contains(Titles(View) & Contained = Title) = False
+
+Trip = Finds & Items & Steps & View

@@ -1,0 +1,7 @@
+Glossary & Title from kinds
+Row from tables
+
+Found = Row & Title
+Founds = List(Found)
+Titles = List(Title)
+View = Founds & Glossary & Spots & Titles
