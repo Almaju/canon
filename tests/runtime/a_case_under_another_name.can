@@ -1,0 +1,23 @@
+Factors = List(Kind)
+
+Factors & Int -> Shown
+  Shown = Shown(Inputs = Taken(Factors & Int))
+
+Inputs = List(Kind)
+
+Inputs -> Shown
+  Shown = "{Length(Inputs)}"
+
+Kind = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Factors = (Kind(1) then Kind(2) then Kind(3)) & 2)
+
+Shape = Factors | Variants
+
+Shape -> Shown
+  Shown = "v" when Shape = Variants
+  Shown = Shown(Factors & 2) when Shape = Factors
+
+Shown = Text
+Variants = List(Kind)

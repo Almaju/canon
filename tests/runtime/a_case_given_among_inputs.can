@@ -1,0 +1,23 @@
+Caught = Text
+
+Caught & Int -> Shown
+  Shown = Shown(Field = Caught & Int & Number = 2)
+
+Field = Text
+
+Field & Int & Number -> Shown
+  Shown = "{Field}{Int}{Number}"
+
+Number = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Caught("a") & 1)
+  ! new Output = old Output then Shown(Step(Field(Text(Caught("c")))))
+  ! new Output = old Output then Shown(Step(Number(3)))
+
+Shown = Text
+Step = Field | Number
+
+Step -> Shown
+  Shown = "{Number}" when Step = Number
+  Shown = Field when Step = Field
