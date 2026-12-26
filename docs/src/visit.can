@@ -1,4 +1,4 @@
 Slug -> Visit
-  Visit = Msg(Message = Nav(Slug))
+  Visit = Encoded(Message = Nav(Slug))
 
 Visit = Msg

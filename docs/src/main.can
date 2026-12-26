@@ -49,7 +49,7 @@ Excerpt & Source -> Pane
   Pane = Pane(
     Editing = Source
     & Slot = "source_edit"
-    & Reset = Msg(Message = SourceEdit(Code(Excerpt)))
+    & Reset = Encoded(Message = SourceEdit(Code(Excerpt)))
     & Runnable = Contains(Info(Excerpt) & "run")
   )
 
@@ -125,7 +125,7 @@ Model -> Play
     Pane(
       Editing = Draft(Model)
       & Slot = "draft_edit"
-      & Reset = Msg(Message = DraftEdit(Draft()))
+      & Reset = Encoded(Message = DraftEdit(Draft()))
       & Runnable = True
     )
   }
@@ -480,7 +480,7 @@ Pick = Html
 Play = Html
 Prev = Html
 Query = Text
-Reset = Html
+Reset = Msg
 RunControl = Html
 Runnable = Bool
 Section = Text

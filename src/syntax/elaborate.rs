@@ -1502,6 +1502,22 @@ impl<'a> Elaborator<'a> {
                 Some(of) => inputs(p).iter().position(|i| i.head() == Some(of)),
                 None => first,
             };
+            // Another passage may take these too: what it has no input for
+            // tells them apart, by coming first.
+            let is_rival = |other: &&Passage| {
+                let inputs: Vec<Ty> = inputs(other).iter().map(ty).collect();
+                inputs != wanted && env.filling(&inputs, &tys).is_some()
+            };
+            let is_asked = tys.len() > 1 && !self.in_law.get() && self.message(p).is_none();
+            let rivals = taken.passage.passages.iter().filter(|_| is_asked);
+            let rivals: Vec<&Passage> = rivals.filter(is_rival).collect();
+            let is_own = |i: &Node| {
+                let mut theirs = rivals.iter().flat_map(|other| inputs(other));
+                theirs.all(|other| other.head() != i.head())
+            };
+            let own = inputs(p).iter().position(is_own);
+            let own = own.filter(|_| !rivals.is_empty() && of.is_none());
+            let first = own.or(first);
             // What another input is a name for is told apart by coming first.
             let is_named = |i: &Node| {
                 let mut others = inputs(p).iter().filter(|other| *other != i);
@@ -1555,6 +1571,14 @@ impl<'a> Elaborator<'a> {
                         && env.known(wanted.head().unwrap_or_default()).ty.is_some() =>
                     {
                         self.relabel(value, wanted.head().unwrap_or_default(), args[*i].span)
+                    }
+                    // Another passage takes it for what it is a name for.
+                    Fit::Whole
+                        if !rivals.is_empty()
+                            && from.head() != wanted.head()
+                            && matches!(&wanted, Ty::Named(name, of) if of.is_empty() && !is_any(name)) =>
+                    {
+                        part(value, &core::name(wanted.head().unwrap_or_default()), args[*i].span)
                     }
                     // The letters of the header are whatever is given.
                     Fit::Whole

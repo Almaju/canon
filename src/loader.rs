@@ -3334,8 +3334,10 @@ impl LoadCtx {
         let core = self.cores.get(&file).and_then(|c| c.solved(&found));
         core.map(|core| self.cores.insert(text, core));
         let names = crate::laws::names_found(source, &found);
+        // By the order of the program, not of what the process read before.
+        let nth = self.found.len() + 1;
         let names = names.into_iter().map(|name| {
-            let spelling = format!("{FOUND}{text}.{name}");
+            let spelling = format!("{FOUND}{nth}.{name}");
             (name, spelling)
         });
         self.found.insert(text, (file, names.collect()));
@@ -3395,7 +3397,7 @@ impl LoadCtx {
 }
 
 /// The module segment of a declaration the laws of a file ask for, before
-/// the number of its text.
+/// the number of that file among those with laws.
 pub const FOUND: &str = "found-";
 
 /// The spelling of each contested name and of each name found, by the text

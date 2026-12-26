@@ -1,4 +1,1 @@
 Message = DraftEdit | Find | Nav | Opened | SourceEdit
-
-Message -> Msg
-  Msg = Escaped(Encoded = Message)
