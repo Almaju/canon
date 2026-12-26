@@ -1,0 +1,55 @@
+Asked & Node & Nodes & Word from written
+Bindings & Far & Fit & Fitted & Foremost & Glossary & Head & Index & Inferred & Kind & Kinds & Scope & Wanted from kinds
+
+Altered = List(Node)
+Closest = Far & Index & Turn
+
+Glossary & Kind & Node & Scope -> Strays
+  Fit = Fit(Bindings = List() & Glossary & Kind = Inferred(Glossary & Node & Scope) & Wanted = Kind)
+  Strays = 1000000000 when Fit = Unfit
+  Strays = Far(Fitted) when Fit = Fitted
+
+Glossary & Kind & Nodes & Scope -> Nearby
+  Closest = Folded(
+    Nodes
+    & Closest(Far = 1000000000 & Index = 0 & Turn = 1)
+    & (Closest & Node -> Closest
+        Closest = Closest(
+          Far = Strays(Glossary & Kind & Node & Scope)
+          & Index = Turn(Closest)
+          & Turn = Turn(Closest) + 1
+        )
+          when Strays(Glossary & Kind & Node & Scope) < Far(Closest)
+        Closest = Closest(Far(Closest) & Index(Closest) & Turn = Turn(Closest) + 1)
+          when Strays(Glossary & Kind & Node & Scope) >= Far(Closest)
+      )
+  )
+  Nearby = Index(Closest)
+
+Glossary & Kinds & Nodes & Owned & Scope -> Altered
+  Altered
+    = Asked(Nodes = List(Owned) & Word = Head(Kind))
+        then Altered(Glossary & Kinds = Skipped(Kinds & 1) & Nodes & Owned & Scope)
+    when First(Kinds) = Kind & At(Nodes & Nearby) = Nothing
+  Altered
+    = Node
+        then Altered(
+               Glossary
+               & Kinds = Skipped(Kinds & 1)
+               & Nodes = Spared(Nodes & Nearby)
+               & Owned
+               & Scope
+             )
+    when First(Kinds) = Kind & At(Nodes & Nearby) = Node
+  Altered = Nodes when First(Kinds) = Nothing
+  Nearby = Nearby(Glossary & Kind = Foremost(Kinds) & Nodes & Scope)
+
+Nearby = Int
+
+Nearby & Nodes -> Spared
+  Spared = Taken(Nodes & Nearby - 1) then Skipped(Nodes & Nearby)
+
+Owned = Node
+Spared = List(Node)
+Strays = Int
+Turn = Int

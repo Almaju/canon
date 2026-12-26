@@ -1,0 +1,113 @@
+Address & Asked & Called & Fault & Given & Items & Node & Nodes & Passage & Piece & Quoted & Segments & Word & Words & World from written
+Glossary & Head & Title from kinds
+Ledger from tables
+
+Address & Glossary & Items & Passage -> Enquiry | Fault
+  Enquiry = Asking(
+    Passage
+    & Trip = Carried(
+        Nodes = Filtered(Inputs(Passage) & Test = (Node -> Bool = Node != Node(Address)))
+        & Trip = Walked(Segments(Address) & Trip = Opening & Turn = 2)
+      )
+  )
+  Opening = Opening(Glossary & Items & Spots(Glossary & World(Passage)))
+
+Asking = Enquiry
+Blank = List(Piece)
+Enquiry = Changed & Outer & Reads & Trip
+Fetch = Step
+Fetched = Trip
+
+Glossary & Items & Spots -> Opening
+  Opening = Trip(
+    Finds = List()
+    & Items
+    & Steps = List()
+    & View = View(
+        Founds = List()
+        & Glossary
+        & Spots
+        & Titles = List(Spots & (Spot -> Title = Title(Spot)))
+      )
+  )
+
+Glossary & Spot -> Fetch
+  Fetch = Reading(
+    Status = 500
+    & Title(Spot)
+    & Query = Perused(
+        Glossary
+        & Node = Asked(
+            Nodes = List(
+              Asked(
+                Nodes = (Called(Given = Quoted(Spelt(Path(Spot))) & Word = "PlacePath")
+                   then Called(Given = Quoted(Blank(Spot)) & Word = "PlaceText"))
+                & Word = "PlaceRead"
+              )
+            )
+            & Word = "Json"
+          )
+        & Title(Spot)
+      )
+  )
+
+Opening = Trip
+Outer = List(Text)
+
+Passage & Trip -> Asking | Fault
+  Asking = Enquiry(
+    Changed
+    & Outer = Outer(View(Trip) & World(Passage))
+    & Reads = Reads(Steps(Fetched))
+    & Trip = Trip(Finds(Trip) & Items(Fetched) & Steps(Trip) & View(Fetched))
+  )
+  Changed = Changed(Laws(Passage) & View = Rounded(View(Trip)))
+  Fetched = Fetched(
+    Spots(View(Trip))
+    & Trip = Trip(Finds(Trip) & Items(Trip) & Steps = List() & View = Rounded(View(Trip)))
+  )
+
+Path -> Spelt
+  Spelt = List() when Path = ""
+  Spelt = List(Piece(Words = Path)) when Path != ""
+
+Reads = List(Step)
+Rounded = View
+Spelt = List(Piece)
+
+Spot -> Blank
+  Blank = List() when Shelved(Spot) = Ledger & Title(Ledger) != Title(Spot)
+  Blank = List() when Shelved(Spot) = Nothing
+  Blank = List(Piece(Words = "[]")) when Shelved(Spot) = Ledger & Title(Ledger) = Title(Spot)
+
+Spots & Trip -> Fetched
+  Fetched = Folded(
+    Spots
+    & Trip
+    & (Spot & Trip -> Trip
+        = Tested(
+            Status = 500
+            & Title(Spot)
+            & Trip = Trip(
+                Finds(Trip)
+                & Items(Trip)
+                & Steps = (Steps(Trip) then Fetch(Glossary(View(Trip)) & Spot))
+                & View(Trip)
+              )
+          )
+      )
+  )
+
+View & World -> Outer
+  Outer = Folded(
+    World
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List then Head(Node)
+          when Contains(Titles(View) & Contained = Title(Head(Node))) = False
+        List = List when Contains(Titles(View) & Contained = Title(Head(Node))) = True
+      )
+  )
+
+View -> Rounded
+  Rounded = Folded(Founds(View) & View & (Found & View -> View = Broader(Title(Found) & View)))

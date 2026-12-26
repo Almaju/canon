@@ -1,0 +1,75 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Joint & Law & Laws & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Texts & Together & Whole & Word from written
+Title from kinds
+
+Changed = List(Spot)
+
+Changed & Law & Spot -> Turned | Fault
+  Fault = Fault(
+    Message = "{Paired(Spots = (Changed then Spot))} change together, and only one place changes in one go: put them in one"
+    & Node = Fact(Law)
+  )
+    when IsSplit(Changed & Title(Spot)) = True
+  Fault = Fault(Message = "this line changes the world: it starts with `!`" & Node = Fact(Law))
+    when IsSplit(Changed & Title(Spot)) = False & Acts(Law) = False
+  Turned = List(Spot) when IsSplit(Changed & Title(Spot)) = False & Acts(Law) = True
+
+Changed & Laws & View -> Changing | Fault
+  Changing = Changed when First(Laws) = Nothing
+  Changing = Changing(
+    Changed = Turned(Changed & Law & Spot = Host(Law & View))
+    & Laws = Skipped(Laws & 1)
+    & View
+  )
+    when First(Laws) = Law & IsTurning(Law) = True
+  Changing = Changing(Changed & Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsTurning(Law) = False
+
+Changed & Title -> IsSplit
+  IsSplit = (Length(Filtered(Changed & Test = (Spot -> Bool = Title(Spot) != Title))) != 0)
+
+Changing = List(Spot)
+
+Founds & Title -> Origin
+  Origin = Title
+    when First(Filtered(Founds & Test = (Found -> Bool = Title(Found) = Title))) = Nothing
+  Origin = Title(Row(Found))
+    when First(Filtered(Founds & Test = (Found -> Bool = Title(Found) = Title))) = Found
+
+Holders = List(Spot)
+Host = Spot
+Hosts = List(Spot)
+IsSplit = Bool
+IsTurning = Bool
+
+Law & View -> Host | Fault
+  Fault = Fault(
+    Message = "`{Whose}` changes here, and the header names no place that holds it after `!`"
+    & Node = Fact(Law)
+  )
+    when First(Hosts) = Nothing & First(Holders) = Nothing
+  Holders = Holders(Spots(View) & Title = Origin(Founds(View) & Title = Title(Whose)))
+  Host = Spot when First(Hosts) = Nothing & First(Holders) = Spot
+  Host = Spot when First(Hosts) = Spot
+  Hosts = Hosts(Spots(View) & Title = Title(Whose))
+  Whose = Whose(Node = Fact(Law) & View)
+
+Law -> IsTurning
+  IsTurning = (Word(Moment) = "new" & IsHost(Moment) = False) when Fact(Law) = Moment
+  IsTurning = False when Fact(Law) = (Node without Moment)
+
+Laws & View -> Changed | Fault
+  Changed = Changing(Changed = List() & Laws & View)
+
+Origin = Title
+Paired = Text
+
+Spots & Title -> Holders
+  Holders = Filtered(Spots & Test = (Spot -> Bool = IsShelf(Spot & Title)))
+
+Spots & Title -> Hosts
+  Hosts = Filtered(Spots & Test = (Spot -> Bool = Title(Spot) = Title))
+
+Spots -> Paired
+  Paired = Joint(Mark = " and " & Texts = List(Spots & (Spot -> Text = "`{Title(Spot)}`")))
+
+Turned = List(Spot)

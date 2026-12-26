@@ -1,0 +1,110 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Declared & Emptied & Fault & Flat & Given & Hole & Item & Items & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Piece & Quoted & Segments & Sequence & Table & Together & Whole & Word & Words from written
+Glossary & Head & Title from kinds
+IsType & Key & Row from tables
+
+Aimed = Text
+
+Asked & Trip & Turn -> Keyed | Fault
+  Fault = Astray(Node = Asked) when Row = ""
+  Key = Text(Word(Asked))
+  Keyed = Lengthened(
+    Reading(
+      Status = 404
+      & Title = Title("{Key}0{Row}")
+      & Query = Passed(Glossary(View(Trip)) & Title = Title(Key) & Turn)
+    )
+    & Trip = Declaring(Key & Row & Trip)
+  )
+    when Row != ""
+  Row = Text(Aimed(Asked))
+
+Asked -> Aimed
+  Aimed = "" when Length(Nodes(Asked)) != 1
+  Aimed = "" when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
+  Aimed = Head(Node) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node
+
+Astray = Fault
+Crossed = Trip
+Declaring = Trip
+
+Glossary & Title & Turn -> Passed
+  Part = Asked(
+    Nodes = (Word("RouteAsked") then Called(Given = Whole(Turn) & Word = "WordAt"))
+    & Word = "RoutePart"
+  )
+  Passed = Asked(
+    Nodes = List(
+      Asked(
+        Nodes = List(Asked(Nodes = List(Called(Given = Part & Word = "Text")) & Word = "Json"))
+        & Word = Reader
+      )
+    )
+    & Word = Title
+  )
+    when Reader = (Text without ("" | "Decoded" | "Number"))
+  Passed = Asked(
+    Nodes = List(Asked(Nodes = List(Called(Given = Part & Word = "Text")) & Word = "Int"))
+    & Word = Title
+  )
+    when Reader = "Number"
+  Passed = Asked(Nodes = List(Called(Given = Part & Word = "Text")) & Word = Title)
+    when Reader = ("" | "Decoded")
+  Reader = Reader(Glossary & Title)
+
+Key & Row & Trip -> Declaring | Fault
+  Declaring = Sought(
+    Key
+    & Node = Asked(Nodes = List(Word(Row)) & Word = Key)
+    & Row
+    & Trip = Trip(
+        Finds(Trip)
+        & Items = (Items(Trip)
+             then Item(
+                    Declared(
+                      Condition = Nothing
+                      & Named = "{Key}0{Row}"
+                      & Node = Word(Key)
+                      & Parameters = List()
+                    )
+                  ))
+        & Steps(Trip)
+        & View(Trip)
+      )
+    & Query = Word("{Key}0{Row}")
+  )
+
+Keyed = Trip
+
+Node & Trip & Turn -> Crossed | Fault
+  Crossed = Keyed(Asked & Trip & Turn) when Node = Asked
+  Crossed = Lengthened(
+    Reading(
+      Status = 404
+      & Title = Title(Word)
+      & Query = Passed(Glossary(View(Trip)) & Title = Title(Word) & Turn)
+    )
+    & Trip
+  )
+    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
+  Fault = Astray(Node) when Node = (Node without (Asked | Word))
+  Fault = Astray(Node) when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
+
+Node -> Astray
+  Astray = Fault(Message = "`{Flat(Node)}` is no part of an address: it is a type, or `Id(Todo)`" & Node)
+
+Part = Node
+Passed = Node
+
+Segments & Trip & Turn -> Walked | Fault
+  Walked = Trip when First(Segments) = Nothing
+  Walked = Walked(
+    Segments = Skipped(Segments & 1)
+    & Trip = Crossed(Node = Hole & Trip & Turn)
+    & Turn = Turn + 1
+  )
+    when First(Segments) = Piece & Piece = Hole
+  Walked = Walked(Segments = Skipped(Segments & 1) & Trip & Turn = Turn + 1)
+    when First(Segments) = Piece & Piece = Words
+
+Turn = Int
+Walked = Trip
