@@ -1,0 +1,32 @@
+Coined & Glossary & Kind & Simple & Title & Vocabulary & Wanted from kinds
+Fault & Node & Parsed & Source & Unread & Word from written
+
+Kind & Source -> Protest | Unread
+  Becoming = Becoming(
+    Expr = Worded(Title = "Given")
+    & Kind
+    & Node(Word = "Given")
+    & Setting
+    & Wanted = Simple(Title = "Asked")
+  )
+  Protest = "" when First(Traces(Becoming)) = Trace & Trace = (Escaping | Touching)
+  Protest = Message(Fault) when First(Traces(Becoming)) = Trace & Trace = Fault
+  Protest = Packed(Expr(Becoming)) when First(Traces(Becoming)) = Nothing
+  Setting = Setting(
+    Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+    & Goal = List()
+    & IsLaw = False
+    & IsProperty = False
+    & Title = ""
+  )
+
+Protest = Text
+
+Protest(Kind = Nil & Source = "Asked = Int")
+  = "a `Asked` is never missing: this asks for a `Asked | Nothing`"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = Given")
+  = "w5:Given>1:5:Asked;;;"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = List(Int)")
+  = "a `Asked` is a list: one `Given` goes in a `List(…)`"

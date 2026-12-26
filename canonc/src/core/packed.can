@@ -76,11 +76,11 @@ Piece -> Packed
 Pieces -> Ended
   Ended = "{Strung(Texts = List(Pieces & (Piece -> Text = Packed(Piece))))};"
 
+Prefixed = Text
+
 Shape -> Packed
   Packed = "f{Ended(Types = Factors)}" when Shape = Factors
   Packed = "v{Ended(Types = Variants)}" when Shape = Variants
-
-Prefixed = Text
 
 Step -> Packed
   Packed = ".{Prefixed(Title = Field)}" when Step = Field
