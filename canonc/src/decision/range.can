@@ -1,0 +1,106 @@
+Operator from written
+
+Allowed = List(Range)
+
+Allowed & Range -> Crossing
+  Crossing = Filtered(
+    List(
+      Allowed
+      & (Range -> Range
+          = Range(High = Minimum(High & High(Range)) & Low = Maximum(Low & Low(Range)))
+        )
+    )
+    & Test = (Range -> Bool = Low(Range) <= High(Range))
+  )
+  High = High(Range)
+  Low = Low(Range)
+
+Beyond = List(Range)
+Crossing = List(Range)
+Exact = List(Range)
+High = Int
+Highest = Int
+Kept = List(Range)
+Latest = Range
+Low = Int
+Lowest = Int
+Merging = List(Range)
+
+Nothing -> Highest
+  Highest = 9223372036854775807
+
+Nothing -> Lowest
+  Lowest = 0 - 9223372036854775807 - 1
+
+Operator -> Stance
+  Stance = 1 when Operator = "<"
+  Stance = 2 when Operator = "="
+  Stance = 3 when Operator = "<="
+  Stance = 4 when Operator = ">"
+  Stance = 5 when Operator = (Text without ("<" | "<=" | "=" | ">" | ">="))
+  Stance = 6 when Operator = ">="
+
+Pivot = Int
+
+Pivot & Ranges & Stance -> Kept
+  Kept = Folded(
+    Folded(
+      Ranges
+      & List(Range)()
+      & (List(Range) & Range -> List(Range)
+          List = List then Crossing(Allowed(Pivot & Stance) & Range)
+        )
+    )
+    & List(Range)()
+    & (List(Range) & Range -> List(Range)
+        List = Merging(Range & Ranges = List)
+      )
+  )
+
+Pivot & Stance -> Allowed
+  Allowed = Short(Pivot & Stance) then Exact(Pivot & Stance) then Beyond(Pivot & Stance)
+
+Pivot & Stance -> Beyond
+  Beyond = List() when BitAnd(Stance & 4) = 0 | Pivot = Highest()
+  Beyond = List(Range(High = Highest() & Low = Pivot + 1))
+    when BitAnd(Stance & 4) != 0 & Pivot != Highest()
+
+Pivot & Stance -> Exact
+  Exact = List() when BitAnd(Stance & 2) = 0
+  Exact = List(Range(High = Pivot & Low = Pivot)) when BitAnd(Stance & 2) != 0
+
+Pivot & Stance -> Short
+  Short = List() when BitAnd(Stance & 1) = 0 | Pivot = Lowest()
+  Short = List(Range(High = Pivot - 1 & Low = Lowest()))
+    when BitAnd(Stance & 1) != 0 & Pivot != Lowest()
+
+Range = High & Low
+
+Range & Ranges -> Merging
+  Merging = Ranges then Range
+    when At(Ranges & Length(Ranges)) = Latest
+      & (High(Latest) = Highest() | High(Latest) + 1 != Low(Range))
+  Merging = Ranges then Range when At(Ranges & Length(Ranges)) = Nothing
+  Merging = Taken(Ranges & Length(Ranges) - 1) then Range(High(Range) & Low(Latest))
+    when At(Ranges & Length(Ranges)) = Latest & High(Latest) != Highest() & High(Latest) + 1 = Low(Range)
+
+Ranges = List(Range)
+Short = List(Range)
+Stance = Int
+
+Stance -> Operator
+  Operator = "!=" when Stance = (Int without (1 | 2 | 3 | 4 | 6))
+  Operator = "<" when Stance = 1
+  Operator = "<=" when Stance = 3
+  Operator = "=" when Stance = 2
+  Operator = ">" when Stance = 4
+  Operator = ">=" when Stance = 6
+
+Stance -> Turned
+  Turned = 1 when Stance = 4
+  Turned = 3 when Stance = 6
+  Turned = 4 when Stance = 1
+  Turned = 6 when Stance = 3
+  Turned = Stance when Stance = (Int without (1 | 3 | 4 | 6))
+
+Turned = Int

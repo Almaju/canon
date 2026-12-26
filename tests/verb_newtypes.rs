@@ -23,6 +23,15 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Expr & Step -> Built",
     "canonc/src/core/built.can: Expr & Title -> Parted",
     "canonc/src/core/built.can: Expr -> Raised",
+    // What is known at one point of a decision grows as it is asked.
+    "canonc/src/decision/state.can: Kind & State & Title -> Bound",
+    "canonc/src/decision/state.can: Like & Node & Ranges & State -> Narrowed",
+    "canonc/src/decision/state.can: Node & State & Title -> Recalled",
+    "canonc/src/decision/state.can: Node & State -> Introduced",
+    "canonc/src/decision/state.can: Passage & State -> Entered",
+    "canonc/src/decision/state.can: Reading & State -> Noted",
+    "canonc/src/decision/state.can: State & Text -> Steered",
+    "canonc/src/decision/state.can: State & Title -> Forgotten",
     // What a type is a name for, what it holds and what it becomes with its
     // letters told are other types, and how far a value is from one grows
     // as it is looked for.

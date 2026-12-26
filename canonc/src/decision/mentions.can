@@ -1,0 +1,15 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Title from kinds
+
+Mentions = List(Title)
+
+Node -> Mentions
+  Mentions = Folded(
+    Nested(Node)
+    & List(Title)()
+    & (List(Title) & Node -> List(Title)
+        List = List then Title(Word(Asked)) when Node = Asked
+        List = List then Title(Word) when Node = Word
+        List = List when Node = (Node without (Asked | Word))
+      )
+  )
