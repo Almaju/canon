@@ -565,7 +565,8 @@ impl Elaborator<'_> {
             return self.name_it(&other, laws, st, goal);
         }
         let span = law.span;
-        let made = match self.env.is_type(name) {
+        let is_declared = self.env.names_type(name, span);
+        let made = match is_declared {
             true => self.made(right, &named(name), st)?,
             false => None,
         };
@@ -580,7 +581,7 @@ impl Elaborator<'_> {
                 .is_some()
         };
         let fits = fits(&from) || self.env.may(&from).is_some_and(|answers| fits(&answers[0]));
-        if self.env.is_type(name) && is_known && !fits && !self.in_law.get() {
+        if is_declared && is_known && !fits && !self.in_law.get() {
             let (is, from) = (self.env.root(&named(name)), spelled(&from));
             return wrong(
                 format!(
@@ -599,7 +600,7 @@ impl Elaborator<'_> {
         // A stream is made where it is read, and may have no end.
         if said.len() == 1 && !self.in_law.get() && self.unfolds(right, st) {
             let mut inner = st.clone();
-            let is = match self.env.is_type(name) {
+            let is = match is_declared {
                 true => named(name),
                 false => from,
             };
@@ -607,7 +608,6 @@ impl Elaborator<'_> {
             return self.decide(rest, &inner, goal);
         }
         let mut own = name.to_string();
-        let is_declared = self.env.is_type(name);
         let (value, is) = match is_declared {
             true => {
                 // `Map = Inserted(…)` is of what the value is of.

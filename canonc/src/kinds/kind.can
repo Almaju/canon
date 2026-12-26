@@ -1,0 +1,130 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+
+Actual = List(Kind)
+Applied = Kinds & Title
+Asking = Kind
+Binding = Kind & Title
+Bindings = List(Binding)
+
+Bindings & Kind -> Filled
+  Filled = Kind
+    when Kind = Applied & Length(Kinds(Applied)) = 0 & Standing(Bindings & Title(Applied)) = Nothing
+  Filled = Kind when Kind = (Nil | Untold)
+  Filled = Kind(
+    Applied(
+      Kinds = List(Kinds(Applied) & (Kind -> Kind = Filled(Kind & Bindings)))
+      & Title(Applied)
+    )
+  )
+    when Kind = Applied & Length(Kinds(Applied)) != 0
+  Filled = Kind(
+    Passing(
+      Entering = Filled(Kind = Entering(Passing) & Bindings)
+      & Leaving = Filled(Kind = Leaving(Passing) & Bindings)
+    )
+  )
+    when Kind = Passing
+  Filled = Kind(Cases = List(Cases & (Kind -> Kind = Filled(Kind & Bindings)))) when Kind = Cases
+  Filled = Kind(Outcomes = List(Outcomes & (Kind -> Kind = Filled(Kind & Bindings))))
+    when Kind = Outcomes
+  Filled = Kind(Parts = List(Parts & (Kind -> Kind = Filled(Kind & Bindings)))) when Kind = Parts
+  Filled = Standing
+    when Kind = Applied & Length(Kinds(Applied)) = 0 & Standing(Bindings & Title(Applied)) = Standing
+
+Bindings & Title -> Standing | Nothing
+  Standing = Kind(Binding) when First(Bindings) = Binding & Title(Binding) = Title
+  Standing = Standing(Bindings = Skipped(Bindings & 1) & Title)
+    when First(Bindings) = Binding & Title(Binding) != Title
+
+Cases = List(Kind)
+
+Declared -> Meant
+  Kinds = Kind(Nodes = Choice) when Node(Declared) = Choice
+  Meant = Kind(Cases = Cases(Kinds))
+    when Node(Declared) = Choice & (Length(Actual(Kinds)) = Length(Kinds) | Length(Kinds) > 2)
+  Meant = Kind(Node(Declared)) when Node(Declared) = (Node without Choice)
+  Meant = Kind(Outcomes = Outcomes(Actual(Kinds) then Kind(Nil)))
+    when Node(Declared) = Choice & Length(Actual(Kinds)) != Length(Kinds) & Length(Kinds) <= 2
+
+Entering = Kind
+Filled = Kind
+Foremost = Kind
+Form = Text
+Head = Text
+IsAny = Bool
+Kind = Applied | Cases | Nil | Outcomes | Parts | Passing | Untold
+
+Kind -> Asking
+  Asking = Foremost(Kinds = Outcomes) when Kind = Outcomes
+  Asking = Kind when Kind = (Kind without Outcomes)
+
+Kind -> Form
+  Form = "called {Title(Applied)}" when Kind = Applied
+  Form = "cases" when Kind = Cases
+  Form = "nothing" when Kind = Nil
+  Form = "outcomes" when Kind = Outcomes
+  Form = "parts" when Kind = Parts
+  Form = "passing" when Kind = Passing
+  Form = "unsaid" when Kind = Untold
+
+Kind -> Head
+  Head = "" when Kind = (Kind without Applied)
+  Head = Title(Applied) when Kind = Applied
+
+Kind -> Within
+  Within = Cases when Kind = Cases
+  Within = Entering(Passing) then Leaving(Passing) when Kind = Passing
+  Within = Kinds(Applied) when Kind = Applied
+  Within = List() when Kind = (Nil | Untold)
+  Within = Outcomes when Kind = Outcomes
+  Within = Parts when Kind = Parts
+
+Kinds = List(Kind)
+
+Kinds -> Actual
+  Actual = Filtered(Kinds & Test = (Kind -> Bool = Kind != Nil))
+
+Kinds -> Foremost
+  Foremost = Kind when First(Kinds) = Kind
+  Foremost = Untold when First(Kinds) = Nothing
+
+Leaving = Kind
+Meant = Kind
+
+Node -> Kind
+  Kind = Applied(Kinds = Kind(Nodes(Asked)) & Title = Word(Asked)) when Node = Asked
+  Kind = Applied(Kinds = List() & Title = "Int") when Node = Whole
+  Kind = Applied(Kinds = List() & Title = "Text") when Node = Quoted
+  Kind = Applied(Kinds = List() & Title = Word) when Node = Word & Word != "Nothing"
+  Kind = Kind(Node = Given(Numbered)) when Node = Numbered
+  Kind = Kind(Node = Left(Change)) when Node = Change & Operator(Change) = "without"
+  Kind = Nil when Node = Word & Word = "Nothing"
+  Kind = Outcomes(Kind(Nodes = Choice)) when Node = Choice
+  Kind = Parts(Kind(Nodes = Together)) when Node = Together
+  Kind = Passing(Entering = Kind(Node = Left(Table)) & Leaving = Kind(Node = Right(Table)))
+    when Node = Table
+  Kind = Untold
+    when Node
+      = (Arithmetic
+            | Called
+            | Comparison
+            | Datum
+            | Decimal
+            | Emptied
+            | Markup
+            | Measure
+            | Moment
+            | Passage
+            | Sequence)
+  Kind = Untold when Node = Change & Operator(Change) != "without"
+
+Outcomes = List(Kind)
+Parts = List(Kind)
+Passing = Entering & Leaving
+Standing = Kind
+Title = Text
+
+Title -> IsAny
+  IsAny = (Length(Title) = 1)
+
+Within = List(Kind)

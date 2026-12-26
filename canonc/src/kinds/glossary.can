@@ -1,0 +1,159 @@
+Declared & Example & Item & Items & Named & Node & Nodes & Parameters & Passage from written
+
+Answered = Kind
+Answering = Text
+
+Applied & Glossary -> Coinage
+  Coinage = Applied
+    when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
+      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Declared
+      & Length(Kinds(Applied)) != 0
+      & Length(Kinds(Applied)) != Length(Parameters(Declared))
+  Coinage = Applied
+    when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
+      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Nothing
+  Coinage = Cases when Value(Key = Title(Applied) & Coined(Glossary)) = Cases
+  Coinage = Filled(Kind = Meant(Declared) & Bindings(Kinds(Applied) & Parameters(Declared)))
+    when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
+      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Declared
+      & (Length(Kinds(Applied)) = 0 | Length(Kinds(Applied)) = Length(Parameters(Declared)))
+
+Applied -> Inborn
+  Inborn = Applied
+    when Title(Applied) = (Text without ("Byte" | "False" | "Option" | "Result" | "True"))
+  Inborn = Applied when Title(Applied) = "Option" & Length(Kinds(Applied)) != 1
+  Inborn = Applied when Title(Applied) = "Result" & Length(Kinds(Applied)) != 2
+  Inborn = Applied(Kinds = List() & Title = "Bool") when Title(Applied) = ("False" | "True")
+  Inborn = Applied(Kinds = List() & Title = "Int") when Title(Applied) = "Byte"
+  Inborn = Outcomes(Kinds(Applied) then Kind(Nil))
+    when Title(Applied) = "Option" & Length(Kinds(Applied)) = 1
+  Inborn = Outcomes(Kinds(Applied)) when Title(Applied) = "Result" & Length(Kinds(Applied)) = 2
+
+Beneath = Kind
+Chain = List(Kind)
+
+Chain & Glossary -> Chained
+  Beneath = Beneath(Glossary & Kind = Root(Chain))
+  Chained = Chain when Length(Chain) > 50 | Contains(Contained = Kind(Beneath) & Chain) = True
+  Chained = Chained(Chain = (Chain then Kind(Beneath)) & Glossary)
+    when Length(Chain) <= 50 & Contains(Contained = Kind(Beneath) & Chain) = False
+
+Chain -> Root
+  Root = Kind when At(Chain & Length(Chain)) = Kind
+  Root = Untold when At(Chain & Length(Chain)) = Nothing
+
+Chained = List(Kind)
+Coinage = Kind
+Coined = Map(Title & Cases)
+Components = List(Kind)
+
+Declared & Known & Vocabulary -> Learned
+  Learned = Inserted(
+    Key = Title(Named(Declared))
+    & Vocabulary
+    & Value = Known(Passes(Known) & Stated = Declared)
+  )
+
+Enlarged = Map(Title & Known)
+Glossary = Coined & Vocabulary
+
+Glossary & Kind & Title -> IsRead
+  IsRead
+    = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True
+         & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
+              | IsListed(Glossary & Kind = Simple(Title)) = True))
+
+Glossary & Kind -> Beneath
+  Beneath = Coinage(Applied & Glossary)
+    when Kind = Applied & Inborn(Applied) = Kind & IsPrimitive(Title(Applied)) = False
+  Beneath = Inborn(Applied)
+    when Kind = Applied & (Inborn(Applied) != Kind | IsPrimitive(Title(Applied)) = True)
+  Beneath = Kind when Kind = (Kind without Applied)
+
+Glossary & Kind -> Chain
+  Chain = Chained(Chain = List(Kind) & Glossary)
+
+Glossary & Kind -> Components
+  Components = List() when Form(Kind = Root(Glossary & Kind)) != "parts"
+  Components = Within(Kind = Root(Glossary & Kind))
+    when Form(Kind = Root(Glossary & Kind)) = "parts"
+
+Glossary & Kind -> IsListed
+  IsListed
+    = (Head(Kind = Root(Glossary & Kind)) = "List"
+         & Length(Within(Kind = Root(Glossary & Kind))) <= 1)
+
+Glossary & Kind -> Member
+  Member = Foremost(Kinds = Within(Kind = Root(Glossary & Kind)))
+    when IsListed(Glossary & Kind) = True
+  Member = Untold when IsListed(Glossary & Kind) = False
+
+Glossary & Kind -> Root
+  Root = Root(Chain(Glossary & Kind))
+
+Inborn = Kind
+IsListed = Bool
+IsPrimitive = Bool
+IsRead = Bool
+
+Item & Vocabulary -> Enlarged
+  Enlarged = Learned(Declared & Known = Known(Title = Title(Named(Declared)) & Vocabulary) & Vocabulary)
+    when Item = Declared
+  Enlarged = Recorded(Known = Known(Title = Answering(Passage) & Vocabulary) & Passage & Vocabulary)
+    when Item = Passage
+  Enlarged = Vocabulary when Item = Example
+
+Items -> Vocabulary
+  Vocabulary = Folded(
+    Items
+    & Vocabulary = Map(Title & Known)()
+    & (Item & Vocabulary -> Vocabulary = Enlarged(Item & Vocabulary))
+  )
+
+Kinds & Parameters -> Bindings
+  Bindings
+    = Binding(Kind & Title = Named)
+        then Bindings(Kinds = Skipped(Kinds & 1) & Parameters = Skipped(Parameters & 1))
+    when First(Kinds) = Kind & First(Parameters) = Named
+  Bindings = List() when First(Kinds) = Nothing
+  Bindings = List() when First(Parameters) = Nothing
+
+Known = Passes & Stated
+
+Known & Passage & Vocabulary -> Recorded
+  Recorded = Inserted(
+    Key = Title(Answering(Passage))
+    & Vocabulary
+    & Value = Known(Passes = (Passes(Known) then Pass(Operation = Nothing & Passage)) & Stated(Known))
+  )
+
+Learned = Map(Title & Known)
+Member = Kind
+Operation = Kind | Nothing
+Pass = Operation & Passage
+
+Passage -> Answered
+  Answered = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
+
+Passage -> Answering
+  Answering = Head(Kind = Answered(Passage)) when Head(Kind = Answered(Passage)) != "Future"
+  Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))
+    when Head(Kind = Answered(Passage)) = "Future"
+
+Passes = List(Pass)
+Recorded = Map(Title & Known)
+Root = Kind
+Simple = Kind
+Stated = Declared | Nothing
+
+Title & Vocabulary -> Known
+  Known = Known(Passes = List() & Stated = Nothing) when Value(Key = Title & Vocabulary) = Nothing
+  Known = Value when Value(Key = Title & Vocabulary) = Value
+
+Title -> IsPrimitive
+  IsPrimitive = (Title = ("Bool" | "Byte" | "Float" | "Future" | "Int" | "List" | "Result" | "Stream" | "Text"))
+
+Title -> Simple
+  Simple = Applied(Kinds = List() & Title)
+
+Vocabulary = Map(Title & Known)

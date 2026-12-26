@@ -1,0 +1,98 @@
+Builtin = List(Kind)
+Elements = List(Kind)
+Final = Kind
+Givings = List(Kind)
+
+Glossary & Kinds & Title -> Builtin
+  Builtin = Elements(Glossary & Kinds) when Title = ("At" | "First")
+  Builtin = List()
+    when Length(Kinds) = 0
+      & Title = ("Parallel" | "Quotient" | "Race" | "Remainder" | "Skipped" | "Taken")
+  Builtin = List()
+    when Title
+      = (Text
+            without ("At"
+                       | "BitAnd"
+                       | "BitOr"
+                       | "BitXor"
+                       | "ByteAt"
+                       | "First"
+                       | "Folded"
+                       | "Length"
+                       | "List"
+                       | "Mapped"
+                       | "Parallel"
+                       | "Quotient"
+                       | "Race"
+                       | "Remainder"
+                       | "ShiftedLeft"
+                       | "ShiftedRight"
+                       | "Skipped"
+                       | "Substring"
+                       | "Taken"
+                       | "Unfolded"))
+  Builtin = List() when Length(Kinds) != 1 & Title = "Length"
+  Builtin = List(Foremost(Kinds = (Lists(Glossary & Kinds) then Streams(Glossary & Kinds) then Final(Kinds))))
+    when Length(Kinds) != 0 & Title = ("Skipped" | "Taken")
+  Builtin = List(Foremost(Kinds)) when Length(Kinds) != 0 & Title = "Race"
+  Builtin = List(Kind(Applied(Kinds = List(Kind(Untold)) & Title = "Stream")))
+    when Title = ("Mapped" | "Unfolded")
+  Builtin = List(Listed(Kind = Foremost(Kinds = (Givings(Glossary & Kinds) then Foremost(Kinds)))))
+    when Length(Kinds) = 2 & Title = "List"
+  Builtin = List(Listed(Kind = Foremost(Kinds))) when Length(Kinds) != 0 & Title = "Parallel"
+  Builtin = List(Listed(Kind = Foremost(Kinds))) when Length(Kinds) != 2 & Title = "List"
+  Builtin = List(Measuring(Glossary & Kinds & Title))
+    when Length(Kinds) != 0 & Title = ("Quotient" | "Remainder")
+  Builtin = List(Possibly(Kind = Simple(Title = "Byte"))) when Title = "ByteAt"
+  Builtin = List(Simple(Title = "Int"))
+    when Title = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight")
+  Builtin = List(Simple(Title = "Int")) when Length(Kinds) = 1 & Title = "Length"
+  Builtin = List(Simple(Title = "Text")) when Title = "Substring"
+  Builtin = Taken(Givings(Glossary & Kinds) & 1) when Title = "Folded"
+
+Glossary & Kinds & Title -> Measuring
+  Measuring = Figure(Glossary & Kind = Foremost(Kinds))
+    when Title != "Quotient" | Length(Kinds) != 2 | Sized(Glossary & Kind = Final(Kinds)) = Untold
+  Measuring = Simple(Title = "Int")
+    when Title = "Quotient" & Length(Kinds) = 2 & Sized(Glossary & Kind = Final(Kinds)) != Untold
+
+Glossary & Kinds -> Elements
+  Elements = List(
+    Possibly(
+      Kind = Foremost(Kinds = Within(Kind = Root(Glossary & Kind = Foremost(Kinds = Streams))))
+    )
+  )
+    when Length(Streams) != 0
+  Elements = List() when Length(Streams) = 0 & Length(Lists) = 0
+  Elements = List(Possibly(Kind = Member(Glossary & Kind = Foremost(Kinds = Lists))))
+    when Length(Streams) = 0 & Length(Lists) != 0
+  Lists = Lists(Glossary & Kinds)
+  Streams = Streams(Glossary & Kinds)
+
+Glossary & Kinds -> Givings
+  Givings = List() when First(Kinds) = Nothing
+  Givings = Outlet(Root(Glossary & Kind)) then Givings(Glossary & Kinds = Skipped(Kinds & 1))
+    when First(Kinds) = Kind
+
+Glossary & Kinds -> Lists
+  Lists = Filtered(Kinds & Test = (Kind -> Bool = IsListed(Glossary & Kind) = True))
+
+Glossary & Kinds -> Streams
+  Streams = Filtered(
+    Kinds
+    & Test = (Kind -> Bool
+        = (Head(Kind = Root(Glossary & Kind)) = "Stream"
+             & Length(Within(Kind = Root(Glossary & Kind))) != 0)
+      )
+  )
+
+Kind -> Possibly
+  Possibly = Outcomes(Kind then Kind(Nil))
+
+Kinds -> Final
+  Final = Root(Chain = Kinds)
+
+Lists = List(Kind)
+Measuring = Kind
+Possibly = Kind
+Streams = List(Kind)

@@ -1,0 +1,23 @@
+Kind -> Spelled
+  Spelled = "?" when Kind = Untold
+  Spelled = "Nothing" when Kind = Nil
+  Spelled = "{Spelled(Kind = Entering(Passing))} -> {Spelled(Kind = Leaving(Passing))}"
+    when Kind = Passing
+  Spelled = "{Title(Applied)}({Strung(Kinds(Applied) & Sign = " & ")})"
+    when Kind = Applied & Length(Kinds(Applied)) != 0
+  Spelled = Strung(Kinds = Within(Kind) & Sign = " & ") when Kind = Parts
+  Spelled = Strung(Kinds = Within(Kind) & Sign = " | ") when Kind = (Cases | Outcomes)
+  Spelled = Title(Applied) when Kind = Applied & Length(Kinds(Applied)) = 0
+
+Kinds & Sign -> Strung
+  Strung = "" when First(Kinds) = Nothing
+  Strung = Folded(
+    Skipped(Kinds & 1)
+    & Strung = Spelled(Kind)
+    & (Kind & Strung -> Strung = "{Strung}{Sign}{Spelled(Kind)}")
+  )
+    when First(Kinds) = Kind
+
+Sign = Text
+Spelled = Text
+Strung = Text

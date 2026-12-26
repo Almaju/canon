@@ -1,0 +1,190 @@
+Added = Reach
+Alike = Reach
+All = Reach
+
+Bindings & Chain & Choosing & Far & Glossary & Wanted -> Stepped
+  Stepped = Added(Far & Reach = Widened)
+    when First(Chain) = Kind & Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Widened
+  Stepped = Stepped(Chain = Skipped(Chain & 1) & Choosing & Far = Far + 1 & Glossary & Bindings & Wanted)
+    when First(Chain) = Kind & Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Unreached
+  Stepped = Unreached when First(Chain) = Nothing
+
+Bindings & Choosing & Glossary & Kind & Title -> Bound
+  Bound = Restored(
+    Bindings
+    & Reach = Turned(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing)
+  )
+    when Standing(Bindings & Title) = Standing & Standing != Applied(Kinds = List() & Title)
+  Bound = Widened(
+    Far = 5
+    & Bindings = (Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
+         then Binding(Kind & Title))
+  )
+    when Standing(Bindings & Title) = Nothing
+  Bound = Widened(
+    Far = 5
+    & Bindings = (Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
+         then Binding(Kind & Title))
+  )
+    when Standing(Bindings & Title) = Standing & Standing = Applied(Kinds = List() & Title)
+
+Bindings & Choosing & Glossary & Kind & Wanted -> Alike
+  Alike = Pairs
+    when Form(Kind) = Form(Kind = Wanted) & Length(Within(Kind)) = Length(Within(Kind = Wanted))
+  Alike = Unreached
+    when Form(Kind) != Form(Kind = Wanted) & Form(Kind) != "unsaid" & Form(Kind = Wanted) != "unsaid"
+  Alike = Unreached
+    when Form(Kind) = Form(Kind = Wanted)
+      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
+      & Kind = (Kind without Applied)
+  Alike = Widened(Far = 1 & Bindings)
+    when Form(Kind) = Form(Kind = Wanted)
+      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
+      & Kind = Applied
+  Alike = Widened(Far = 3 & Bindings)
+    when Form(Kind) != Form(Kind = Wanted) & (Form(Kind) = "unsaid" | Form(Kind = Wanted) = "unsaid")
+  Pairs = All(Choosing & Glossary & Kinds = Within(Kind) & Bindings & Wanteds = Within(Kind = Wanted))
+    when Kind = (Kind without Passing)
+  Pairs = Through(
+    Choosing
+    & Entered = Turned(
+        Choosing
+        & Glossary
+        & Kind = Entering(Passing)
+        & Bindings
+        & Wanted = Foremost(Kinds = Within(Kind = Wanted))
+      )
+    & Glossary
+    & Kind = Leaving(Passing)
+    & Wanted = Root(Chain = Within(Kind = Wanted))
+  )
+    when Kind = Passing
+
+Bindings & Choosing & Glossary & Kind & Wanted -> Paired
+  Paired = Added(Far = 1 & Reach = Pairs)
+    when Form(Kind) = "outcomes"
+      & Form(Kind = Wanted) = "outcomes"
+      & Length(Within(Kind)) = Length(Within(Kind = Wanted))
+  Paired = Unreached
+    when Form(Kind) != "outcomes"
+      | Form(Kind = Wanted) != "outcomes"
+      | Length(Within(Kind)) != Length(Within(Kind = Wanted))
+  Pairs = All(Choosing & Glossary & Kinds = Within(Kind) & Bindings & Wanteds = Within(Kind = Wanted))
+
+Bindings & Choosing & Glossary & Kind & Wanted -> Turned
+  Turned = Widened when Widening(Choosing & Glossary & Kind & Bindings & Wanted) = Widened
+  Turned = Widening(Choosing & Glossary & Kind = Wanted & Bindings & Wanted = Kind)
+    when Widening(Choosing & Glossary & Kind & Bindings & Wanted) = Unreached
+
+Bindings & Choosing & Glossary & Kind & Wanted -> Widening
+  Paired = Paired(
+    Choosing
+    & Glossary
+    & Kind = Root(Glossary & Kind)
+    & Bindings
+    & Wanted = Root(Glossary & Kind = Wanted)
+  )
+  Stepped = Stepped(Chain = Chain(Glossary & Kind) & Choosing & Far = 0 & Glossary & Bindings & Wanted)
+  Widening = Bound(Choosing & Glossary & Kind & Bindings & Title = Head(Kind = Wanted))
+    when IsOpen(Kind = Wanted) = True
+  Widening = Chosen(
+    Choosing = (Choosing then Wanted)
+    & Glossary
+    & Kind
+    & Bindings
+    & Wanteds = Options(Glossary & Wanted)
+  )
+    when IsOpen(Kind = Wanted) = False
+      & Stepped = Unreached
+      & Paired = Unreached
+      & Contains(Contained = Kind(Wanted) & Choosing) = False
+  Widening = Paired when IsOpen(Kind = Wanted) = False & Stepped = Unreached & Paired = Widened
+  Widening = Stepped when IsOpen(Kind = Wanted) = False & Stepped = Widened
+  Widening = Unreached
+    when IsOpen(Kind = Wanted) = False
+      & Stepped = Unreached
+      & Paired = Unreached
+      & Contains(Contained = Kind(Wanted) & Choosing) = True
+
+Bindings & Choosing & Glossary & Kind & Wanteds -> Chosen
+  Chosen = Chosen(Choosing & Glossary & Kind & Bindings & Wanteds = Skipped(Wanteds & 1))
+    when First(Wanteds) = Wanted & Widening(Choosing & Glossary & Kind & Bindings & Wanted) = Unreached
+  Chosen = Nearer(
+    Far = 10 + Far(Widened)
+    & Bindings(Widened)
+    & Rest = Chosen(Choosing & Glossary & Kind & Bindings(Widened) & Wanteds = Skipped(Wanteds & 1))
+  )
+    when First(Wanteds) = Wanted & Widening(Choosing & Glossary & Kind & Bindings & Wanted) = Widened
+  Chosen = Unreached when First(Wanteds) = Nothing
+
+Bindings & Choosing & Glossary & Kinds & Wanteds -> All
+  All = Rest(
+    Choosing
+    & Entered = Widening(Choosing & Glossary & Kind & Bindings & Wanted = Foremost(Kinds = Wanteds))
+    & Glossary
+    & Kinds = Skipped(Kinds & 1)
+    & Wanteds = Skipped(Wanteds & 1)
+  )
+    when First(Kinds) = Kind
+  All = Widened(Far = 0 & Bindings) when First(Kinds) = Nothing
+
+Bindings & Far & Rest -> Nearer
+  Nearer = Widened(Far & Bindings) when Rest = Unreached
+  Nearer = Widened(Far = Minimum(Far & Far(Widened)) & Bindings(Widened)) when Rest = Widened
+
+Bindings & Glossary & Kind & Wanted -> Reach
+  Reach = Widening(Choosing = List() & Glossary & Kind & Bindings & Wanted)
+
+Bindings & Reach -> Restored
+  Restored = Unreached when Reach = Unreached
+  Restored = Widened(Far(Widened) & Bindings) when Reach = Widened
+
+Bound = Reach
+Choosing = List(Kind)
+
+Choosing & Entered & Glossary & Kind & Wanted -> Through
+  Through = Added(Far(Widened) & Reach = Widening(Choosing & Glossary & Kind & Bindings(Widened) & Wanted))
+    when Entered = Widened
+  Through = Unreached when Entered = Unreached
+
+Choosing & Entered & Glossary & Kinds & Wanteds -> Rest
+  Rest = Added(Far(Widened) & Reach = All(Choosing & Glossary & Kinds & Bindings(Widened) & Wanteds))
+    when Entered = Widened
+  Rest = Unreached when Entered = Unreached
+
+Chosen = Reach
+Entered = Reach
+Far = Int
+
+Far & Reach -> Added
+  Added = Unreached when Reach = Unreached
+  Added = Widened(Far = Far + Far(Widened) & Bindings(Widened)) when Reach = Widened
+
+Glossary & Wanted -> Options
+  Options = List()
+    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = True
+  Options = List() when Root = (Root without (Cases | Outcomes))
+  Options = Within(Kind = Root)
+    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = False
+  Root = Root(Glossary & Kind = Wanted)
+
+IsOpen = Bool
+
+Kind -> IsOpen
+  IsOpen = (Length(Kinds(Applied)) = 0 & IsAny(Title(Applied)) = True) when Kind = Applied
+  IsOpen = False when Kind = (Kind without Applied)
+
+Nearer = Reach
+Options = List(Kind)
+Paired = Reach
+Pairs = Reach
+Reach = Unreached | Widened
+Rest = Reach
+Restored = Reach
+Stepped = Reach
+Through = Reach
+Turned = Reach
+Wanted = Kind
+Wanteds = List(Kind)
+Widened = Bindings & Far
+Widening = Reach

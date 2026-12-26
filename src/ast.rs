@@ -1132,33 +1132,53 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
 /// builtin's spelling (`-> Length` on a string) names no declaration,
 /// whichever module also declares the name.
 pub fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
-    names_in(item, &mut |name, is_method| {
-        if is_method && is_builtin_pipe_vocabulary(name) {
-            return;
-        }
-        if let Some(to) = map.get(name) {
-            *name = to.clone();
+    rename_by(item, &|name, _| map.get(name).cloned());
+}
+
+/// `rename_item`, by the new name that `to` gives. A part is asked for
+/// with the file that says what it is.
+pub fn rename_by(item: &mut Item, to: &dyn Fn(&str, Option<u32>) -> Option<String>) {
+    names_in(item, &mut |name, place| {
+        let of = match place {
+            Place::Arrow if is_builtin_pipe_vocabulary(name) => return,
+            Place::Part(file) => Some(file),
+            Place::Arrow | Place::Plain => None,
+        };
+        if let Some(to) = to(name, of) {
+            *name = to;
         }
     });
 }
 
-/// Hands `see` every name `item` declares or uses.
-pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
-    names_in(item, &mut |name, _| see(name));
+/// Hands `see` every name `item` declares or uses. A part is asked for
+/// with the file that says what it is.
+pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String, Option<u32>)) {
+    names_in(item, &mut |name, place| match place {
+        Place::Part(file) => see(name, Some(file)),
+        Place::Arrow | Place::Plain => see(name, None),
+    });
 }
 
-/// Hands `see` every name of `item`, and whether an arrow leads to it.
-fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
+/// Where a name stands: behind an arrow, as the part asked of a value that
+/// a type of some file holds, or anywhere else.
+enum Place {
+    Arrow,
+    Part(u32),
+    Plain,
+}
+
+/// Hands `see` every name of `item`, and where it stands.
+fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, Place)) {
     match item {
         Item::TypeDef(td) => {
-            see(&mut td.name.name, false);
+            see(&mut td.name.name, Place::Plain);
             names_in_ty(&mut td.body, see);
         }
         Item::Function(f) => {
             if let Some(r) = &mut f.receiver {
-                see(&mut r.name, false);
+                see(&mut r.name, Place::Plain);
             }
-            see(&mut f.name.name, false);
+            see(&mut f.name.name, Place::Plain);
             for bound in f.generic_params.iter_mut().flat_map(|g| &mut g.bound) {
                 names_in_ty(bound, see);
             }
@@ -1173,10 +1193,10 @@ fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
     }
 }
 
-fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
+fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, Place)) {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
-            see(name, false);
+            see(name, Place::Plain);
             for g in generics {
                 names_in_ty(g, see);
             }
@@ -1198,16 +1218,16 @@ fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
     }
 }
 
-fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
+fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, Place)) {
     match expr {
-        Expr::Ident(id) => see(&mut id.name, false),
+        Expr::Ident(id) => see(&mut id.name, Place::Plain),
         Expr::Constructor {
             name,
             type_args,
             args,
             ..
         } => {
-            see(&mut name.name, false);
+            see(&mut name.name, Place::Plain);
             for t in type_args {
                 names_in_ty(t, see);
             }
@@ -1223,7 +1243,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
             ..
         } => {
             names_in_expr(receiver, see);
-            see(&mut method.name, true);
+            see(&mut method.name, Place::Arrow);
             for t in type_args {
                 names_in_ty(t, see);
             }
@@ -1267,7 +1287,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
             receiver, field, ..
         } => {
             names_in_expr(receiver, see);
-            see(&mut field.name, false);
+            see(&mut field.name, Place::Part(field.span.file));
         }
         Expr::JsonLit { parts, .. }
         | Expr::HtmlLit { parts, .. }

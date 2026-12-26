@@ -1,0 +1,28 @@
+Declared & Example & Item & Items & Node & Parsed & Passage & Source & Unread from written
+
+Guess = Text
+Guessed = Text
+
+Items -> Guessed
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items))
+  Guessed = "no example" when At(Items & Length(Items)) = Item & Item = (Item without Example)
+  Guessed = "nothing" when At(Items & Length(Items)) = Nothing
+  Guessed = Spelled(
+    Kind = Inferred(
+      Glossary
+      & Node = Left(Example)
+      & Scope(Bindings = List() & IsLoose = True & Notes = List())
+    )
+  )
+    when At(Items & Length(Items)) = Item & Item = Example
+
+Source -> Guess | Unread
+  Guess = Guessed(Items(Parsed(Source)))
+
+Guess(Source = "1 + 2 = 3") = "Int"
+Guess(Source = "2 s = 3 s") = "Duration"
+Guess(Source = "Age = Int\nInt -> Age | TooFar\n  Age = Int\nAge(3) = 3") = "Age | TooFar"
+Guess(Source = "Age = Int\nInt -> Age\n  Age = Int\nAge(3 then 4) = 3") = "List(Age)"
+Guess(Source = "First(1 then 2) = 1") = "Int | Nothing"
+Guess(Source = "Length(\"a\") = 3") = "Int"
+Guess(Source = "User = Age & Name\nAge = Int\nName = Text\nAge(User(3 & \"a\")) = 3") = "Age"

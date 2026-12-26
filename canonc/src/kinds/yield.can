@@ -1,0 +1,139 @@
+Calling = List(Kind)
+
+Chain & Pass -> IsNearer
+  IsNearer
+    = (Length(Entrances(Passage(Pass))) = 1
+         & Head(Kind = Foremost(Kinds = Entrances(Passage(Pass)))) != ""
+         & Contains(
+             Contained = Head(Kind = Foremost(Kinds = Entrances(Passage(Pass))))
+             & Head(Chain)
+           ) = True)
+
+Each = List(Kind)
+Early = List(Kind)
+Gathering = Kind
+
+Glossary & Kind & Title -> Each
+  Each = List()
+    when IsListed(Glossary & Kind) = False
+      | IsOwn = True
+      | Title = ("Encoded" | "List")
+      | (IsStated(Known(Title & Vocabulary(Glossary))) = False & IsPrimitive(Title) = False)
+  Each = Taking(Glossary & Kind = Member(Glossary & Kind) & Title)
+    when IsListed(Glossary & Kind) = True
+      & IsOwn = False
+      & Title = (Text without ("Encoded" | "List"))
+      & (IsStated(Known(Title & Vocabulary(Glossary))) = True | IsPrimitive(Title) = True)
+  IsOwn
+    = (Form(Kind = Root(Glossary & Kind = Simple(Title))) = "cases"
+         & Contains(
+             Contained = Head(Kind)
+             & Head(Within(Kind = Root(Glossary & Kind = Simple(Title))))
+           ) = True)
+
+Glossary & Kind & Title -> Taking
+  Taking = List()
+    when Length(Portion(Glossary & Kind & Title)) = 0
+      & Remoteness(Takers(Glossary & Kinds = List(Kind) & Title)) = 1000000000
+  Taking = List(Kind)
+    when Length(Portion(Glossary & Kind & Title)) != 0
+      | Remoteness(Takers(Glossary & Kinds = List(Kind) & Title)) != 1000000000
+
+Glossary & Kinds & Scope & Title -> Early
+  Calling = Calling(Glossary & Scope & Title)
+  Early = Calling when Length(Calling) != 0
+  Early = List()
+    when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title) = False
+  Early = List(Simple(Title))
+    when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title) = True
+  Early = Portion when Length(Calling) = 0 & Length(Portion) != 0
+  Portion = List() when Length(Kinds) != 1
+  Portion = Portion(Glossary & Kind = Asking(Foremost(Kinds)) & Title) when Length(Kinds) = 1
+
+Glossary & Kinds & Scope & Title -> Late
+  Builtin = Builtin(Glossary & Kinds & Title)
+  Each = Each(Glossary & Kind = Asking(Foremost(Kinds)) & Title)
+  Late = Foremost(Kinds = Builtin) when Length(Builtin) != 0
+  Late = Gathering(Kind = Yield(Glossary & Kinds = Each & Scope & Title))
+    when Length(Builtin) = 0 & Length(Kinds) = 1 & Title != "Option" & Length(Each) != 0
+  Late = Outcomes(Asking(Foremost(Kinds)) then Kind(Nil))
+    when Length(Builtin) = 0 & Length(Kinds) = 1 & Title = "Option"
+  Late = Outcomes(Simple(Title) then Simple(Title = "MalformedJson"))
+    when Length(Builtin) = 0
+      & Length(Kinds) = 1
+      & Title != "Option"
+      & Length(Each) = 0
+      & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = True
+  Late = Simple(Title)
+    when Length(Builtin) = 0
+      & Length(Kinds) = 1
+      & Title != "Option"
+      & Length(Each) = 0
+      & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = False
+  Late = Simple(Title) when Length(Builtin) = 0 & Length(Kinds) != 1
+
+Glossary & Kinds & Scope & Title -> Yield
+  Early = Early(Glossary & Kinds & Scope & Title)
+  Takers = Takers(Glossary & Kinds & Title)
+  Yield = Foremost(Kinds = Early) when Length(Early) != 0
+  Yield = Foremost(Kinds = Outcomes(Taker))
+    when Length(Early) = 0 & Takers = Taker & Length(Outcomes(Taker)) = 1
+  Yield = Kind(Outcomes(Taker))
+    when Length(Early) = 0 & Takers = Taker & Length(Outcomes(Taker)) != 1
+  Yield = Late(Glossary & Kinds & Scope & Title) when Length(Early) = 0 & Takers = Nobody
+
+Glossary & Kinds & Title -> IsAlready
+  Chain = Chain(Glossary & Kind = Foremost(Kinds))
+  Far = Depth(Chain = Skipped(Chain & 1) & Far = 0 & Title)
+  IsAlready
+    = (Contains(
+           Contained = True
+           & List(Passes(Known) & (Pass -> Bool = IsNearer(Chain = Taken(Chain & Far + 1) & Pass)))
+         ) = False
+         & (Length(Passes(Known)) != 0
+              | Form(Kind = Root(Glossary & Kind = Simple(Title))) = "parts"))
+    when Length(Kinds) = 1 & Title != "List" & Far != 1000000000
+  IsAlready = False when Length(Kinds) != 1 | Title = "List" | Far = 1000000000
+  Known = Known(Title & Vocabulary(Glossary))
+
+Glossary & Scope & Title -> Calling
+  Calling = List()
+    when Standing(Bindings(Scope) & Title) = Nothing
+      & (IsLoose(Scope) = False | IsPrimitive(Title) = True)
+  Calling = Outlet(Root(Glossary & Kind = Simple(Title)))
+    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = True & IsPrimitive(Title) = False
+  Calling = Outlet(Root(Glossary & Kind = Standing))
+    when Standing(Bindings(Scope) & Title) = Standing
+
+IsAlready = Bool
+IsNearer = Bool
+IsOwn = Bool
+
+Kind -> Gathering
+  Gathering = Listed(Kind = Lacking) when Kind = Outcomes & Length(Refusals(Outcomes)) = 0
+  Gathering = Listed(Kind) when Kind = (Kind without Outcomes)
+  Gathering = Outcomes(Listed(Kind = Lacking) then Refusals(Outcomes))
+    when Kind = Outcomes & Length(Refusals(Outcomes)) != 0
+  Lacking = Asking(Kind) when Length(Actual(Kinds = Within(Kind))) = Length(Within(Kind))
+  Lacking = Possibly(Kind = Asking(Kind))
+    when Length(Actual(Kinds = Within(Kind))) != Length(Within(Kind))
+
+Kind -> Listed
+  Listed = Applied(Kinds = List(Kind) & Title = "List")
+
+Lacking = Kind
+Late = Kind
+Listed = Kind
+
+Outcomes -> Refusals
+  Refusals = Actual(Kinds = Skipped(Outcomes & 1))
+
+Outlet = List(Kind)
+Refusals = List(Kind)
+
+Root -> Outlet
+  Outlet = List() when Form(Kind = Root) != "passing"
+  Outlet = Skipped(Within(Kind = Root) & 1) when Form(Kind = Root) = "passing"
+
+Taking = List(Kind)
+Yield = Kind

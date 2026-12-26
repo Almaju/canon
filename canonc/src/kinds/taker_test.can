@@ -1,0 +1,25 @@
+Parsed & Source & Unread from written
+
+Outlined = Text
+Response = Text
+
+Source -> Response | Unread
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Response = Outlined(Takers(Glossary & Kinds = List(Kind(Simple(Title = "From"))) & Title = "Into"))
+
+Takers -> Outlined
+  Outlined = "nobody" when Takers = Nobody
+  Outlined = "{Far(Taker)} {Spelled(Kind = Kind(Outcomes(Taker)))}" when Takers = Taker
+
+Response(Source = "From = Int\nInt -> Future(Into | Late)\n  \"wait\"\nInto = Text")
+  = "1 Into | Late"
+
+Response(Source = "From = Int\nInt -> Into | TooFar\n  Into = \"a\"\nInto = Text")
+  = "1 Into | TooFar"
+
+Response(Source = "From = Int\nInt -> Into\n  Into = \"a\"\nInto = Text") = "1 Into"
+Response(Source = "From = Int\nText -> Into\n  Into = \"a\"\nInto = Text") = "nobody"
+Response(Source = "From = Into\nText -> Into\n  Into = \"a\"\nInto = Text") = "nobody"
+
+Response(Source = "From = List(Int)\nList(T) -> Into(T)\n  Into = List\nInto(T) = List(T)")
+  = "6 Into(Int)"
