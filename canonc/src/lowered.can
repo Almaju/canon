@@ -415,6 +415,11 @@ Arguments & Found & Named & Scope & Type -> Itemized
              & Snug(Inputs(Arrow(Found)) & Vouched = Labels(Arguments)) = False)
     when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
       & Shape(Typedef) = Factors
+      & Length(Factors) > 1
+  Itemized = False
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) <= 1
   Itemized = False
     when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
       & Shape(Typedef) = Variants
@@ -737,6 +742,7 @@ Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Nearest | Nothing
 Arity & Catalog & Items & Named & Sought & Vouched -> Complete
   Complete
     = (Alike(Inputs = Factors & Named) > 0
+         & Arity > 1
          & Length(Factors) = Arity
          & Snug(Inputs = Factors & Vouched))
     when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Factors
