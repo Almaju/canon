@@ -1148,14 +1148,19 @@ impl<'a> Elaborator<'a> {
     }
 
     /// `value` in a list of `want`, whose items all go by that name.
-    fn item(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+    fn item(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Result<Expr> {
+        self.same_items(&list(from.clone()), &list(want.clone()), span)?;
         let value = self.coerce(value, from, want, span);
-        match want.head().filter(|name| self.env.is_type(name)) {
-            Some(name) if self.is_a(from, want) && !self.is_case(from, want) && from != want => {
+        Ok(match want.head().filter(|name| self.env.is_type(name)) {
+            Some(name)
+                if from.head() != Some(name)
+                    && self.is_a(from, want)
+                    && !self.is_case(from, want) =>
+            {
                 self.relabel(value, name, span)
             }
             _ => value,
-        }
+        })
     }
 
     /// `A then B`: texts and lists one after the other, a value on its own
@@ -1191,7 +1196,7 @@ impl<'a> Elaborator<'a> {
                 if name == "List" && is_one && self.env.taken(name, &of).is_none() {
                     let (value, from) = self.main(&one[0], st)?;
                     let is = want.unwrap_or(&from);
-                    let value = self.item(value, &from, is, item.span);
+                    let value = self.item(value, &from, is, item.span)?;
                     values.push((value, is.clone(), true));
                     continue;
                 }
@@ -1207,7 +1212,7 @@ impl<'a> Elaborator<'a> {
                     let is_one = is_one(&from);
                     match want.filter(|_| is_one || self.env.item(&from).is_none()) {
                         Some(want) => {
-                            let value = self.item(value, &from, want, item.span);
+                            let value = self.item(value, &from, want, item.span)?;
                             (value, want.clone(), is_one)
                         }
                         None => (value, from, false),
@@ -1322,7 +1327,8 @@ impl<'a> Elaborator<'a> {
             let list = inputs(p).iter().position(|i| i.head() == Some("List"));
             let list = list.filter(|_| self.in_law.get());
             let changed = inputs(p).iter().position(changed);
-            let first = list.or(changed.filter(|at| self.starts_one(p, *at)));
+            let is_told = |at: &usize| self.message(p).is_some() || self.starts_one(p, *at);
+            let first = list.or(changed.filter(is_told));
             let first = first.or_else(|| self.leading(p));
             // The host's own method is asked of what it is a method of.
             let of = binding(p).and_then(method).map(|(of, _)| of);

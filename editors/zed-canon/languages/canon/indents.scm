@@ -1,4 +1,3 @@
-(block "{" @indent "}" @outdent)
-(dispatch "(" @indent ")" @outdent)
-(json_object "{" @indent "}" @outdent)
+(group "(" @indent ")" @outdent)
 (json_array "[" @indent "]" @outdent)
+(json_object "{" @indent "}" @outdent)

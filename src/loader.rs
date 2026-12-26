@@ -2671,6 +2671,8 @@ fn markdown_asset_source(path: &Path, content: &str) -> String {
             '\n' => lit.push_str("\\n"),
             '\r' => lit.push_str("\\r"),
             '\t' => lit.push_str("\\t"),
+            '{' => lit.push_str("{{"),
+            '}' => lit.push_str("}}"),
             c if (c as u32) < 0x20 => lit.push_str(&format!("\\x{:02x}", c as u32)),
             c => lit.push(c),
         }

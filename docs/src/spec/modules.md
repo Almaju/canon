@@ -4,17 +4,14 @@
 
 - Source files are named in **kebab-case**: `note.can`,
   `http-server.can`, `io-error.can`.
-- A file **must declare the type or function it is named after**:
-  `http-server.can` declares `HttpServer`, `ends-with.can` declares
-  `endsWith`. The conversion to kebab-case is mechanical.
+- A file **must declare the type it is named after**: `http-server.can`
+  declares `HttpServer`. The conversion to kebab-case is mechanical.
 - A **module is a folder**. There is no `mod` declaration; directory
   structure is the module structure, and a package is the root folder
   of its tree of modules. Two modules may declare the same name.
 - A package's entry point is found by **shape, not filename**: the
-  `src/` file that declares a world-shaped entry
-  ([Functions](./functions.md)) is the entry file, whatever it is
-  called. No filename is reserved — entry declarations are anonymous
-  in the language, and the filesystem follows the same rule.
+  `src/` file that declares [an entry](./passages.md#the-entry) is the
+  entry file, whatever it is called. No filename is reserved.
 
 ## Imports
 
@@ -23,23 +20,18 @@ reaches by the name -> file convention: mentioning `User` loads the
 `user.can` beside it. The **prelude's** (`canon`) are global. Every
 other one -- from another folder of its package, a dependency, or the
 project's bindings -- it **imports**, one line per module at the top
-of the file, the names it takes from there joined by `*`:
+of the file, the names it takes from there joined by `&`:
 
 ```text
-Shouted <- greet
-Id * Name <- user
+Shouted from greet
+Id & Name from user
 
-Stdout => Run {
-    Id("ada") -> print(Stdout)
-    Name("Ada") -> print(Stdout)
-    Shouted("hello") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Id("ada") then Name("Ada") then Shouted("hello")
 ```
 
-`Id * Name <- user` reads "`Id` and `Name` come from `user`" -- the
-`*` of a product, read as *and*. The path names a
-folder from its package's root: folder names as written, in
+The line reads as it is meant: `Id` and `Name` come from `user`. The path
+names a folder from its package's root: folder names as written, in
 kebab-case and without their `@version`, joined by dots (`north.user`,
 `wasi.clocks.monotonic-clock`), and the root itself by the package's
 name. In another package the path starts with that package's name --
@@ -59,8 +51,8 @@ import is ambiguous -- only the author can pick, so the error lists
 the imports that would. After its import a name is written bare
 throughout the file, so a file names one declaration per name: to use
 two `Id`s, split the file.
-A field read needs no import: it is reached through its record, so
-`Row.Value` reads the `Value` that `Row` declares, whichever module
+A part needs no import: it is reached through what it is a part of, so
+`Value(Row)` reads the `Value` that `Row` declares, whichever module
 that is from.
 
 A type the file's own package declares shadows the prelude's -- in the
@@ -68,18 +60,15 @@ file's own folder bare, in another folder through its import: a project
 is free to name its types without consulting the standard library's
 list. A dependency's type does not shadow it: where a dependency and the
 prelude both declare a name, the name is ambiguous in the local package
-until a file imports the one it means (`Key <- redis` or `Key <- canon`),
+until a file imports the one it means (`Key from redis` or `Key from canon`),
 so a package may use the prelude's names and a program never takes the
 wrong one silently. Two declarations with the same body in one package are one type
-wherever they sit (`Length = Int` in two files). Constructor families
-span files: a file's `Model => Html` constructs whichever `Html` the
-file names, and an import brings the name with its constructors and,
-for a union, its variants -- no wildcards, no aliasing. A name that
+wherever they sit (`Length = Int` in two files). Passages to one type may stand in several files: a file's `Model -> Html`
+gives whichever `Html` the file names, and an import brings the name with
+its passages and, for a choice, its cases -- no wildcards, no aliasing. A name that
 resolves nowhere is left for the checker, which reports the undefined
-name with full type context -- unless a file in the folder *declares*
-that name without being named after it, which the loader reports
-directly: the fix is the file's name, not the call site the checker
-would point at.
+name -- unless a file in the folder *declares* that name without being named
+after it, which the loader reports directly: the fix is the file's name.
 
 Version pins live in the filesystem, never in source: a dependency is
 the entry `<name>@<version>` of `src/`, its name is the pin, and an
@@ -89,9 +78,8 @@ import of `Decoder` carries no `@version`.
 
 Everything is **public**. There is no `pub`, no private modifier.
 Encapsulation matters in one place, protecting a type's invariants, and
-that is handled by [validated constructors](./types.md#validated-constructors):
-declaring a constructor replaces the implicit total one, and only
-functions in the type's own file can touch the raw representation.
+that is handled by [conditions](./types.md#conditions): a value that does
+not satisfy its type cannot be made.
 
 ## No Manifest
 
@@ -103,7 +91,7 @@ entirely by its layout:
 
 | Path | Meaning |
 |---|---|
-| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring a world-shaped entry is the program; a file declaring an HTTP entry beside a file declaring the web triple is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries is a **library**, whose files at the top of `src/` `canon build` makes a component exporting their constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)); two of the same world is an error |
+| `src/` | the package's sources — a `src/` tree of `.can` files makes the directory a package; the directory's name is the package's name. Entry files are discovered by shape: one file declaring an entry is the program; a file declaring an HTTP entry beside a file declaring a page is a **fullstack package** (`canon run` serves both on one address, `canon build` writes both artifacts into `build/`); zero entries is a **library**, whose files at the top of `src/` `canon build` makes a component exporting their passages ([Publishing a library](../reference/deploying.md#publishing-a-library)); two of the same world is an error |
 | `wit/` | external imports: every immediate entry is a WIT source — a `.wit` file, a directory of them, or a `.wasm` component |
 | `bindgen/` | bindings `canon install` materialized from `wit/` (derived; conventionally gitignored) |
 | `components/` | components the package ships, `.wasm` files exporting interfaces its `wit/` declares; linked into every program built with the package |
@@ -143,7 +131,7 @@ A dependency is an entry of `src/` named `<name>@<version>`, the name
 being the pin — there is no `canon.lock`. The entry is either a
 directory, the other package's sources in place, or a **pin**: a file
 whose one line is the git repository the package comes from. The two
-are the same to a program — `Shouted <- greet` either way — as a
+are the same to a program — `Shouted from greet` either way — as a
 folder of one's own sources and a module are; a version in the name is
 what makes it another package, whose imports start from its own root.
 

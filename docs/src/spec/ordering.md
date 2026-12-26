@@ -7,73 +7,46 @@ writing the same program produce the same bytes.
 
 ## Where It Applies
 
-| Construct | Required order |
+| What | Required order |
 |---|---|
-| Components of a product type | alphabetical |
-| Variants of a union type | alphabetical |
-| Function components `(A * B)` | alphabetical |
-| Type definitions within a file | alphabetical |
-| Function declarations within a file | one alphabetical sequence, whatever the case: a constructor by the type it constructs, a function by its name |
-| Error unions in `Result<T, A + B>` | alphabetical |
-| Dispatch arms | the union's variant order (itself alphabetical) |
-| Literal dispatch arms | alphabetical for strings, ascending for ints; catch-all last |
+| Imports, and the names of each | alphabetical, by module, then by name |
+| Declarations of a file | alphabetical: a type, then the passages whose first input it is |
+| Parts and cases of a type | alphabetical |
+| Inputs of a header, what it touches, its bounds | alphabetical |
+| Answers of a header | the one asked for, then its refusals, alphabetical |
+| Laws of a passage | those that touch the world, then the others, each alphabetical |
+| Examples of a test file | alphabetical, after the declarations |
 
-One deliberate non-rule: **call operands are never reordered**. The
-piped value is the first operand and literal arguments keep their
-written order — operand position is meaning (`0 -> difference(5)` is
-not `5 -> difference(0)`, and repeated components `T^N` bind
-positionally), and where position carries meaning, order is not
-discretionary, so the alphabetical rule does not apply. Where position
-would otherwise *silently* carry meaning — untagged values competing
-for product fields that share an underlying type — the construction is
-a compile error requiring the field tags
-([Types § Products](./types.md#products)).
+One deliberate non-rule: **what is given, and what `then` joins, keep the
+order written**. In `Order(3 & 5)` and `1 then 2 then 3` the order is
+meaning. Where it would silently decide which value is which, the program
+is refused and asks for [names](./expressions.md#naming-what-is-given).
 
 ## The Exact Comparison
 
 "Alphabetical" means **byte-wise lexicographic comparison of the UTF-8
-names**: the compiler compares the raw strings, case-sensitively. In
-ASCII terms, digits sort before uppercase letters, and all uppercase
-letters sort before all lowercase letters.
+text**, case-sensitively: digits come before uppercase letters, and
+uppercase letters before lowercase ones. So `HTTPStatus` comes before
+`Header` (`T` < `e` byte-wise), even though a dictionary would order them
+the other way.
 
-One consequence:
-
-- `notFound` sorts before `noteOneBody` (`F` < `e` byte-wise), even
-  though a dictionary would order them the other way.
-
-When in doubt, do not compute it: `canon check --fix` and the checker's error
-message (``` `x` should come before `y` ```) will tell you.
-
-## Exemptions
-
-- **The entry point** (`main`, the HTTP handler, or a synthesised test
-  entry) is exempt from the function-declaration rule and keeps its
-  position: it is a distinguished role, not a regular free function.
-- **Dispatch arms** are not free to be alphabetical on their own: they
-  must follow the scrutinee union's variant order. Since variant order
-  is alphabetical, these coincide; the arm rule is still "match the
-  union", not "sort your arms".
+When in doubt, do not compute it: `canon check --fix` does it for you.
 
 ## Auto-Fixing
 
-The canonical order is mechanical, so you never sort by hand:
-
 ```sh
-canon check file.can        # sort order + types, no codegen
-canon check --fix file.can  # same, sorting everything into canonical order first
+canon check file.can        # form, order and types, no code generated
+canon check --fix file.can  # same, writing the canonical form first
 ```
 
-`canon check --fix` sorts type definitions, union variants, product
-fields, function declarations, and dispatch arms into canonical order
-before checking; since `canon check` and `canon run` refuse files that
-are not canonically formatted (showing the lines `--fix` would write),
-violations surface immediately rather than in review.
+`canon check` and `canon run` refuse files that are not in canonical form
+(showing the lines `--fix` would write), so violations surface
+immediately rather than in review.
 
 ## Source-Level Only, Never a Wire Format
 
-Alphabetical order is a *source-level* canon. Union variants are
-numbered by their alphabetical position internally, so adding a variant
-renumbers everything after it. Serialized values must therefore always
-carry variant **names**, not indices. At the Component Model boundary
-the WIT file's declared order governs the ABI, and the compiler maps
-between the two.
+Alphabetical order is a *source-level* rule. Cases are numbered by their
+alphabetical position internally, so adding one renumbers everything
+after it. Serialized values must therefore always carry case **names**,
+not numbers. At the Component Model boundary the WIT file's declared order
+governs the ABI, and the compiler maps between the two.

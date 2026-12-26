@@ -2,7 +2,7 @@
 
 Canon is a new programming language. The reference compiler emits **WebAssembly components** directly — every Canon program is a standard [WASI Preview 3](https://github.com/WebAssembly/WASI) component, runnable on any compliant host and automatically bound to the component-model ecosystem. The language itself presents a deliberately small surface area.
 
-The guiding rule: wherever ordering is discretionary, the compiler enforces alphabetical order. Components of product types, variants of unions, function declarations, dispatch arms, imports — all alphabetical. Ordering is never a meaningful change.
+The guiding rule: wherever ordering is discretionary, the compiler enforces alphabetical order. The parts and cases of a type, the declarations of a file, the laws under a header, imports — all alphabetical. Ordering is never a meaningful change.
 
 **Try it without installing anything:** the [guided tour](https://almaju.github.io/canon/doc/#hello) compiles and runs every example in your browser, and the [playground](https://almaju.github.io/canon/doc/#play) takes your own programs. The [docs site](https://almaju.github.io/canon/doc/) and the [language specification](https://almaju.github.io/canon/doc/#overview) (source under [`docs/src/spec/`](docs/src/spec/)) cover the rest.
 
@@ -10,74 +10,73 @@ The guiding rule: wherever ordering is discretionary, the compiler enforces alph
 
 ## What It Looks Like
 
-A capital names a type, a lowercase name a function. Types compose with `+` (union) and `*`
-(product) — `Bool = False + True`, `User = Birthday * Username`. A
-declaration is an arrow between types (`=>`); a program is a pipeline that
-pushes a value through them (`->`):
+You write what is **true**, one line at a time: what things are, what goes
+from one to another, and what is true of the result.
 
 ```canon
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> product(2) })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Fee = Int
+Order = Total & Weight
+
+Order -> Fee | TooHeavy
+  Fee = 0 when Total(Order) >= 100 & Weight(Order) <= 30
+  Fee = 10 when Total(Order) < 100 & Weight(Order) <= 30
+  TooHeavy = "{Weight(Order)} kg is too heavy" when Weight(Order) > 30
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Fee(Order(Total = 80 & Weight = 3))
+
+TooHeavy = Text
+Total = Int
+Weight = Int
 ```
 
-There is no `main` keyword — the CLI entry is selected by its shape: the
-anonymous arrow returning `Run`, whose inputs are the capabilities it
-receives (`Stdout`, `SystemClock`, … — one per WASI interface it
-reaches). An HTTP service is just as anonymous
-— a `Request => Response` function — and the compiler emits a standard
-`wasi:http/service` component from it:
+`&` puts together and `|` chooses. `Order -> Fee | TooHeavy` has no name,
+because its types say what it does: it gives the fee of an order, or refuses it.
+Each line under it is a law, true alone, and every order must have exactly
+one answer. Change `<= 30` to `<= 20` in the second law and the file is
+refused, with the orders nobody answers.
+
+There is no `if`/`else`, no loop, no local variable, no function to name
+and no comment. There is no `main` keyword either: a program is what answers
+`Run`, and lists after `!` what it touches (`Output`, `Clock`, … — one per
+WASI interface it reaches). An HTTP service is a `Request -> Response`, and
+the compiler emits a standard `wasi:http/service` component from it:
 
 ```canon
-Greeting = Body
-
-Unit => Greeting {
-    Body("hello")
-}
-
-Request => Response {
-    Status(200) -> Response(Greeting() * Headers())
-}
+Request -> Response
+  Response = Response(Body = "hello" & Headers() & Status = 200)
 ```
 
-Functions are defined over compositions of types — there is no privileged receiver. There is no `let`, no `if`/`else`, no comments, no local variables. Branching is dispatch on a union. Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a dependency (a `name@version` entry of `src/`) gets one line, `Foo <- folder`, which `canon check --fix` writes.
+Imports are file-based and written by the compiler: a sibling's or the standard library's `Foo` needs nothing, and a name from another folder or a dependency (a `name@version` entry of `src/`) gets one line, `Foo from folder`, which `canon check --fix` writes.
 
 ### Say what, not how
 
-A constructor or a function may leave its body out and state its **laws**,
-equations in which a type name stands for any value of that type. The compiler finds a
-body that obeys them, or refuses the file:
+A law need not give the answer. It may say something true of it, and the
+compiler finds a program that obeys, or refuses the file:
 
 ```canon
 Major = Int
-
 Minor = Int
-
 Patch = Int
 
-Version = Major * Minor * Patch
+Text -> Version | Nothing
+  Version(Text(Version)) = Version
 
-Version => String
+Version = Major & Minor & Patch
 
-String => Option<Version>
-
-Version -> String -> Version = Version -> Some
-Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`
+Version -> Text
+  Text = "{Major(Version)}.{Minor(Version)}.{Patch(Version)}"
 ```
 
 One law says how a `Version` is written, the other that reading it back
 gives the same version. Nobody wrote the parser, and `Version("01.2.3")` is
-`None()`. Nothing in the standard library has a body: about half of it is
+`Nothing`. The whole standard library is written this way: about half of it is
 found from laws like these, such as sorting, balanced maps and the JSON
-reader, and the rest are definitions written as equations. The
+reader, and the rest are definitions. The
 [Laws page](docs/src/reference/laws.md) lists what the compiler can find,
 what it proves and what it trusts.
 
-An equation without a type name is a test, and `canon test` runs it.
+An equation about one value is a test, and `canon test` runs it.
 
 ---
 
@@ -85,7 +84,7 @@ An equation without a type name is a test, and `canon test` runs it.
 
 Canon's design is human work. The language — its philosophy, its type
 algebra, the "wherever ordering is discretionary, enforce it" rule, the
-types-first naming, capabilities-as-values, the whole small opinionated
+types-first naming, capabilities, the whole small opinionated
 surface — comes from one person's head. Those ideas are not
 AI-generated.
 
@@ -126,7 +125,7 @@ canon use nightly            # this directory (and below) now uses nightly —
 cd ~ && canon use nightly    # run it in your home directory and it's global
 canon use                    # show the active toolchain and why
 
-canon nightly run app.can    # one command with nightly, like a dispatch arm
+canon nightly run app.can    # one command with nightly
 canon stable test suite.can  # one command with stable
 ```
 
@@ -166,10 +165,8 @@ A first program:
 
 ```sh
 cat > hello.can <<'EOF'
-Stdout => Run {
-    "hello" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello"
 EOF
 canon run hello.can
 ```
@@ -223,4 +220,4 @@ and publishes the tarballs.
 
 ## Status
 
-Experimental: programs the checker accepts run correctly; HTTP handlers compile to standard `wasi:http/service` components (see [`examples/notes-api`](examples/notes-api)); browser frontends compile from the `init`/`update`/`view` triple (see [the web target](docs/src/reference/web-target.md), [`examples/tic-tac-toe`](examples/tic-tac-toe), and [`examples/todo-fullstack`](examples/todo-fullstack) — one language, both sides of the stack, shared types, one `canon run` serving frontend and backend together); the packages beside the prelude (`canon add`: [canon-packages](https://github.com/Almaju/canon-packages), prose on the [Packages page](docs/src/reference/packages.md)) cover styling a terminal, encodings, Markdown, HTML elements, request routing, and seeded randomness; the stdlib rides real `wasi:cli` / `wasi:clocks` / `wasi:random` interfaces; `canon test` reports honestly.
+Experimental: programs the checker accepts run correctly; HTTP handlers compile to standard `wasi:http/service` components (see [`examples/notes-api`](examples/notes-api)); browser frontends compile from a model, its view and its messages (see [the web target](docs/src/reference/web-target.md), [`examples/tic-tac-toe`](examples/tic-tac-toe), and [`examples/todo-fullstack`](examples/todo-fullstack) — one language, both sides of the stack, shared types, one `canon run` serving frontend and backend together); the packages beside the prelude (`canon add`: [canon-packages](https://github.com/Almaju/canon-packages), prose on the [Packages page](docs/src/reference/packages.md)) cover styling a terminal, encodings, Markdown, HTML elements, request routing, and seeded randomness; the stdlib rides real `wasi:cli` / `wasi:clocks` / `wasi:random` interfaces; `canon test` reports honestly.

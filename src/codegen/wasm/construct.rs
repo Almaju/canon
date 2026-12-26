@@ -1192,7 +1192,7 @@ impl<'m> WasmGen<'m> {
     /// Order a call's inputs to match the callee's declared components.
     ///
     /// Commutative calling lets any component pipe in on the left of
-    /// `->` (`docs/src/spec/functions.md`), so written order is not slot
+    /// `->` (`docs/src/spec/passages.md`), so written order is not slot
     /// order: `Sep(124) -> Tail(text)` and `text -> Tail(Sep(124))` are
     /// the same call. Binding is by type, so the caller can compile the
     /// inputs in parameter order.
