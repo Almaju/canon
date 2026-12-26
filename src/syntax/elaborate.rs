@@ -2003,8 +2003,24 @@ impl<'a> Elaborator<'a> {
             _ => true,
         };
         let starts = |i: &&Node| !matches!(self.env.root(&ty(i)), Ty::To(..) | Ty::Nothing);
-        let first = inputs(p).iter().take_while(starts).position(holds)?;
-        self.starts_one(p, first).then_some(first)
+        let first = inputs(p).iter().take_while(starts).position(holds);
+        let first = first.filter(|at| self.starts_one(p, *at));
+        first.or_else(|| self.telling(p))
+    }
+
+    /// The input that no other passage of the name takes, where what comes
+    /// first does not tell them apart.
+    fn telling(&self, p: &Passage) -> Option<usize> {
+        if inputs(p).len() < 2 || self.starts_one(p, 0) {
+            return None;
+        }
+        let known = self.env.known(p.gives().unwrap_or_default());
+        let others = || known.passages.iter().filter(|other| *other != p);
+        let is_own = |i: &Node| {
+            let mut theirs = others().flat_map(inputs);
+            theirs.all(|other| other.head() != i.head())
+        };
+        inputs(p).iter().position(is_own)
     }
 
     /// Whether no other passage of the name starts from what `p` takes at

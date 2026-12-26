@@ -1,0 +1,26 @@
+Address = Text
+
+Address & Html -> Button
+  Button = <a href="{Address}">{Html}</a>
+
+Button = Html
+
+Html & Msg -> Button
+  Button = <button data-msg="{Msg}">{Html}</button>
+
+Html & Named -> Button
+  Button = <button name="{Named}">{Html}</button>
+
+Html -> Button
+  Button = <button disabled>{Html}</button>
+
+Msg = Text
+Named = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Button(Address = "/" & <b>Home</b>)
+        then Button(Msg = "buy" & <b>Buy</b>)
+        then Button(Named = "ok" & <b>Ok</b>)
+        then Button(<b>Off</b>)

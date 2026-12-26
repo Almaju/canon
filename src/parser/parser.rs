@@ -309,6 +309,8 @@ impl Parser {
             | TokenKind::StringLit
             | TokenKind::FmtText
             | TokenKind::FmtEnd
+            | TokenKind::HtmlText
+            | TokenKind::HtmlEnd
             | TokenKind::Minus
             | TokenKind::LBracket
             | TokenKind::LBrace => true,

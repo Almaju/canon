@@ -1,0 +1,14 @@
+Boxed = Html
+
+Html -> Boxed
+  Boxed = <b>{Html}</b>
+
+Nothing -> Ruled
+  Ruled = <i data-msg="{{x}}">{{y}}</i>
+
+Ruled = Html
+
+Boxed(<i>a</i>) = <b><i>a</i></b>
+Boxed(Html = "a") = <b>a</b>
+Ruled() = <i data-msg="{{x}}">{{y}}</i>
+Text(Ruled()) = "<i data-msg=\"{{x}}\">{{y}}</i>"
