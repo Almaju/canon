@@ -1,0 +1,122 @@
+Declared & Node & Nodes & Passage from written
+
+Bindings & Glossary & Kind -> Lending
+  Lending = List()
+    when Standing(Bindings & Title = Title(Head(Kind))) = Standing
+      & Reach(Bindings = List() & Glossary & Kind = Standing & Wanted = Kind) = Unreached
+  Lending = List() when Standing(Bindings & Title = Title(Head(Kind))) = Nothing
+  Lending = List(Owner(Head(Kind)))
+    when Standing(Bindings & Title = Title(Head(Kind))) = Standing
+      & Reach(Bindings = List() & Glossary & Kind = Standing & Wanted = Kind) = Widened
+
+Bindings & Glossary & Kinds -> Owners
+  Owners
+    = Lending(Bindings & Glossary & Kind)
+        then Owners(Bindings & Glossary & Kinds = Skipped(Kinds & 1))
+    when First(Kinds) = Kind
+  Owners = List() when First(Kinds) = Nothing
+
+Bindings & Glossary & Passes -> Replies
+  Entrances = Entrances(Passage(Pass)) when First(Passes) = Pass
+  Owners = Owners(Bindings & Glossary & Kinds = Entrances)
+  Replies
+    = Reply(Kind = Several(Passage(Pass)) & Owners)
+        then Replies(Bindings & Glossary & Passes = Skipped(Passes & 1))
+    when First(Passes) = Pass & Length(Entrances) != 0 & Length(Owners) = Length(Entrances)
+  Replies = List() when First(Passes) = Nothing
+  Replies = Replies(Bindings & Glossary & Passes = Skipped(Passes & 1))
+    when First(Passes) = Pass & (Length(Entrances) = 0 | Length(Owners) != Length(Entrances))
+
+Bindings & Glossary & Title -> Lenders
+  Lenders
+    = List(
+          Portion(Glossary & Kind(Binding) & Title)
+          & (Kind -> Lender = Lender(Kind & Title = Title(Binding)))
+        )
+        then Lenders(Bindings = Skipped(Bindings & 1) & Glossary & Title)
+    when First(Bindings) = Binding
+  Lenders = List() when First(Bindings) = Nothing
+
+Bounded = Kind
+Broad = Said
+
+Glossary & Kind & Title -> Portion
+  Portion = Taken(
+    Filtered(Components(Glossary & Kind) & Test = (Kind -> Bool = Head(Kind) = Head(Title)))
+    & 1
+  )
+
+Glossary & Lenders & Scope & Title -> Narrow
+  Known = Known(Title & Vocabulary(Glossary))
+  Narrow = Constant
+    when Length(Lenders) != 1
+      & Length(Passes(Known)) = 0
+      & IsHolding(Known) = False
+      & IsAny(Title) = False
+  Narrow = Lent(Kind(Lender) & Owner = Title(Lender))
+    when Length(Lenders) = 1 & First(Lenders) = Lender
+  Narrow = Loose
+    when Length(Lenders) != 1
+      & Length(Passes(Known)) = 0
+      & (IsHolding(Known) = True | IsAny(Title) = True)
+  Narrow = Loose when Length(Lenders) = 1 & First(Lenders) = Nothing
+  Narrow = Unique(Replies = Replies(Bindings(Scope) & Glossary & Passes(Known)))
+    when Length(Lenders) != 1 & Length(Passes(Known)) != 0
+
+Glossary & Scope & Title -> Said
+  Said = Bounded(Standing) when Standing(Bindings(Scope) & Title) = Standing
+  Said = Broad(Glossary & Title)
+    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = True
+  Said = Narrow(Glossary & Lenders = Lenders(Bindings(Scope) & Glossary & Title) & Scope & Title)
+    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = False
+
+Glossary & Title -> Broad
+  Broad = Constant when IsHeld = False
+  Broad = Loose when IsHeld = True
+  IsHeld
+    = (IsAny(Title) = True
+         | IsPrimitive(Title) = True
+         | (IsStated(Known(Title & Vocabulary(Glossary))) = True
+              & Root(Glossary & Kind = Simple(Title)) != Nil))
+
+IsHeld = Bool
+IsHolding = Bool
+IsLoose = Bool
+IsStated = Bool
+
+Known -> IsHolding
+  IsHolding = (Kind(Node(Declared)) != Nil) when Stated(Known) = Declared
+  IsHolding = False when Stated(Known) = Nothing
+
+Known -> IsStated
+  IsStated = False when Stated(Known) = Nothing
+  IsStated = True when Stated(Known) = Declared
+
+Lender = Kind & Title
+Lenders = List(Lender)
+Lending = List(Owner)
+Lent = Kind & Owner
+Narrow = Said
+Note = Kind & Node
+Notes = List(Note)
+Owner = Text
+Owners = List(Owner)
+
+Passage -> Several
+  Several = Answered(Passage) when Length(Answers(Passage)) = 1
+  Several = Outcomes(Kind(Nodes = Answers(Passage))) when Length(Answers(Passage)) != 1
+
+Portion = List(Kind)
+Replied = Kind & Owners
+Replies = List(Reply)
+
+Replies -> Unique
+  Unique = Loose when Length(Replies) != 1
+  Unique = Loose when Length(Replies) = 1 & First(Replies) = Nothing
+  Unique = Replied(Reply) when Length(Replies) = 1 & First(Replies) = Reply
+
+Reply = Replied
+Said = Bounded | Constant | Lent | Loose | Replied
+Scope = Bindings & IsLoose & Notes
+Several = Kind
+Unique = Said

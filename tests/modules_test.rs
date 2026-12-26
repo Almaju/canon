@@ -202,3 +202,89 @@ Run -> 0 ! Output
     let said = String::from_utf8_lossy(&run.stdout);
     assert_eq!(said.trim_end(), "1 on 2, one on 3", "{run:?}");
 }
+
+/// A test beside what it tests is one of its package's, and reaches the
+/// folders its package does.
+#[test]
+fn a_test_in_a_folder_reads_the_other_folders() {
+    let test = "Id from user\n\nTold(Id(41)) = 42\n";
+    let told = "Id from user\n\nId -> Told\n  Told = Id + 1\n\nTold = Int\n";
+    let root = package(
+        "test_in_a_folder",
+        &[
+            ("billing/told.can", told),
+            ("billing/told_test.can", test),
+            ("main.can", "Run -> 0\n"),
+            ("user/id.can", "Id = Int\n"),
+        ],
+    );
+    let out = Command::new(canon_bin())
+        .arg("test")
+        .arg(root.join("src"))
+        .output()
+        .expect("canon test spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "stderr:\n{stderr}");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("[ ok ] Told(Id(41)) = 42"), "{stdout}");
+}
+
+/// `Items`, a part of a type of another folder, is not the prelude's.
+#[test]
+fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
+    let main = "Listing from shop\n\nListing -> Told\n  Told = Length(Items(Listing))\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Listing(Items = (\"a\" then \"b\") & Owner = \"me\"))}\"\n\nTold = Int\n";
+    let listing = "Items = List(Text)\nListing = Items & Owner\nOwner = Text\n";
+    let root = package(
+        "part_of_the_prelude",
+        &[("main.can", main), ("shop/listing.can", listing)],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    for reference in ["0", "1"] {
+        let out = Command::new(canon_bin())
+            .arg("run")
+            .arg(&root)
+            .env("CANON_REFERENCE", reference)
+            .output()
+            .expect("canon run spawns");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.stdout, b"2\n", "stderr:\n{stderr}");
+    }
+}
+
+/// What a part is, where two folders name one so: what it is in the folder
+/// of the type that holds it.
+#[test]
+fn a_part_is_what_its_own_folder_says() {
+    let main = "Order from shop\n\nOrder -> Told\n  Told = \"none\" when Given(Order) = Missing\n  Told = \"{Paid}\" when Given(Order) = Paid\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\"))\n\nTold = Text\n";
+    let order = "Given = Missing | Paid\nOrder = Given & Owner\nOwner = Text\nPaid = Int\n\nText -> Order\n  Order = Order(Given = Given(Paid = 3) & Owner = Text)\n";
+    let root = package(
+        "part_of_its_folder",
+        &[
+            ("bank/given.can", "Given = Text\n"),
+            ("main.can", main),
+            ("shop/order.can", order),
+        ],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"3\n", "stderr:\n{stderr}");
+}
+
+/// A name that a law gives a value to is no type of another folder.
+#[test]
+fn a_type_of_a_folder_nobody_imports_leaves_its_name_free() {
+    let main = "Int -> Told\n  Later = Int + 1\n  Told = \"{Later}\"\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(41)\n\nTold = Text\n";
+    let root = package(
+        "free_name",
+        &[("main.can", main), ("shop/later.can", "Later = Text\n")],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+}

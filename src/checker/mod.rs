@@ -1210,7 +1210,7 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
                 kept.name.name = f.name.name.clone();
             }
         }
-        crate::ast::each_name(&mut kept, &mut |name| {
+        crate::ast::each_name(&mut kept, &mut |name, _| {
             names.insert(name.clone());
         });
         written.push(kept);
@@ -1230,7 +1230,10 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
     let mut items = Vec::new();
     for mut item in written {
         if let Some(spellings) = loaded.spellings.get(&item.span().file) {
-            crate::ast::each_name(&mut item, &mut |name| respell(name, spellings, &word));
+            crate::ast::each_name(&mut item, &mut |name, of| {
+                let theirs = of.and_then(|of| loaded.spellings.get(&of));
+                respell(name, theirs.unwrap_or(spellings), &word);
+            });
         }
         match item {
             Item::Function(f) if f.sides().is_some() => items.extend(called(f)),

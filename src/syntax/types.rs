@@ -40,6 +40,8 @@ pub struct Env<'a> {
     /// The choices whose cases are being looked at: one may hold itself.
     choices: RefCell<Vec<Ty>>,
     minted: RefCell<HashMap<String, Vec<Ty>>>,
+    /// The names the file imports.
+    pub imported: Vec<String>,
 }
 
 /// The names an expression may speak of, and what is known of an
@@ -200,6 +202,7 @@ impl<'a> Env<'a> {
             known: RefCell::default(),
             choices: RefCell::default(),
             minted: RefCell::default(),
+            imported: vec![],
         }
     }
 
@@ -798,6 +801,24 @@ impl<'a> Env<'a> {
         let is_bare = |t: &&Type| t.is() == Ty::Nothing;
         let ty = known.ty.as_ref().filter(is_bare);
         ty.is_some_and(|t| names_interface(&core::name(name), t.span))
+    }
+
+    /// Whether `name`, written at `at`, is a type: one of another folder
+    /// that the file does not import leaves the name free.
+    pub fn names_type(&self, name: &str, at: Span) -> bool {
+        let known = self.known(name);
+        let folder = |span: Span| {
+            let path = crate::error::file_path(span.file)?;
+            // The library's own files are of no folder here.
+            let is_local = std::path::Path::new(&path).is_absolute();
+            let folder = path.rsplit_once(['/', '\\'])?.0;
+            is_local.then(|| folder.to_string())
+        };
+        let is_far = known.ty.as_ref().is_some_and(|t| {
+            let (of, here) = (folder(t.span), folder(at));
+            of.is_some() && here.is_some() && of != here && !self.imported.iter().any(|n| n == name)
+        });
+        self.is_type(name) && !is_far
     }
 
     pub fn is_type(&self, name: &str) -> bool {

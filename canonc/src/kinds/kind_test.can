@@ -1,0 +1,15 @@
+Declared & Example & Item & Parsed & Passage & Source & Unread from written
+
+Source -> Told | Unread
+  Told = Spelled(Kind = Meant(Declared)) when First(Items(Parsed(Source))) = Item & Item = Declared
+  Told = Spelled(Kind = Untold)
+    when First(Items(Parsed(Source))) = Item & Item = (Item without Declared)
+  Told = Spelled(Kind = Untold) when First(Items(Parsed(Source))) = Nothing
+
+Told = Text
+
+Told(Source = "Age = Int") = "Int"
+Told(Source = "Ages = List(Age)") = "List(Age)"
+Told(Source = "Maybe = (Nothing | Int)") = "Int | Nothing"
+Told(Source = "Pick = (Nothing | Int | Text)") = "Nothing | Int | Text"
+Told(Source = "Test = (Int & Text -> Bool)") = "Int & Text -> Bool"

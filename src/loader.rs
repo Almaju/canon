@@ -869,7 +869,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         })?;
         sources.push((path, source));
     }
-    load(LoadCtx::rooted(dir, deps_of(dir)?), sources, dir, library)
+    load(LoadCtx::within(dir)?, sources, dir, library)
 }
 
 fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
@@ -1024,7 +1024,7 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     }
     let mut is_required = false;
     for item in derived.iter_mut().flat_map(|d| &mut d.items) {
-        crate::ast::each_name(item, &mut |name| is_required |= name == "Required");
+        crate::ast::each_name(item, &mut |name, _| is_required |= name == "Required");
     }
     if is_required {
         load_bundled_once(ctx, "canon/Required")?;
@@ -3247,7 +3247,10 @@ impl LoadCtx {
             None => implicit_candidates(&core, dir),
         };
         let named = found.len();
-        found.extend(self.declarers(&core).unwrap_or_default());
+        // The declaration of the folder before the same one of another.
+        let mut others = self.declarers(&core).unwrap_or_default();
+        others.sort_by_key(|found| self.home_of(found) != *home);
+        found.extend(others);
         let body_of = |items: &[SyntaxItem]| {
             items.iter().find_map(|item| match item {
                 SyntaxItem::Type(t) => Some(t.body.clone()),
@@ -3280,7 +3283,17 @@ impl LoadCtx {
             };
             types.iter().find(|(at, _)| is_it(at)).map(|(_, body)| body)
         };
-        let mine = sees(home, file);
+        // A name that is not imported is of a part, and of the folder that
+        // the type which holds it comes from.
+        let beside = || {
+            let is_it = |at: &Home| {
+                let path = self.import_path(home, at);
+                file.imports.iter().any(|import| import.path == path)
+            };
+            let mut near = types.iter().filter(|(at, _)| is_it(at));
+            near.next().filter(|_| near.next().is_none())
+        };
+        let mine = sees(home, file).or_else(|| beside().map(|(_, body)| body));
         let mut seen: HashSet<String> = HashSet::new();
         let mut own = body_of(&crate::syntax::declaring(file, name));
         let mut out = Vec::new();
@@ -3397,7 +3410,10 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     ctx.homes.clear();
     for (item, file) in items.iter_mut().zip(std::mem::take(&mut ctx.files)) {
         if let Some(names) = maps.get(&file).cloned() {
-            crate::ast::rename_item(item, &names);
+            crate::ast::rename_by(item, &|name, of| {
+                let theirs = of.and_then(|of| maps.get(&of));
+                theirs.unwrap_or(&names).get(name).cloned()
+            });
             // What is written beside a type is another text.
             let text = match item {
                 Item::Function(f) => f.span.file,
