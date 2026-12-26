@@ -1,0 +1,39 @@
+EscapedParts = List(Text)
+
+EscapedParts -> UnescapedParts
+  UnescapedParts = "" when First(EscapedParts) = Nothing
+  UnescapedParts = "{UnescapedPart(Text)}{UnescapedParts(Skipped(EscapedParts & 1))}"
+    when First(EscapedParts) = Text
+
+HexByte = Byte
+
+Int -> Nibble | Nothing
+  Nibble = Int - 48 when 48 <= Int <= 57
+  Nibble = Int - 55 when 65 <= Int <= 70
+  Nibble = Int - 87 when 97 <= Int <= 102
+  Nothing when Int < 48 | 57 < Int < 65 | 70 < Int < 97 | Int > 102
+
+Nibble = Int
+
+RouteAsked & WordAt -> RoutePart
+  RoutePart = "" when At(Split(Separator = "/" & Text = RouteAsked) & WordAt) = Nothing
+  RoutePart = Substring(
+    UnescapedParts(EscapedParts = Split(Separator = "%" & Text = "00{Text}"))
+    & From = 2
+    & To = Length(UnescapedParts(EscapedParts = Split(Separator = "%" & Text = "00{Text}")))
+  )
+    when At(Split(Separator = "/" & Text = RouteAsked) & WordAt) = Text
+
+RoutePart = Text
+
+Text -> HexByte | Nothing
+  HexByte = Nibble(ByteAt(Text & 1)) * 16 + Nibble(ByteAt(Text & 2))
+
+Text -> UnescapedPart
+  UnescapedPart = "%{Text}" when HexByte(Text) = Nothing
+  UnescapedPart = "{Text(Byte = HexByte)}{Substring(Text & From = 3 & To = Length(Text))}"
+    when HexByte(Text) = HexByte
+
+UnescapedPart = Text
+UnescapedParts = Text
+WordAt = Int

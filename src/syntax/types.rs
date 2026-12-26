@@ -226,6 +226,11 @@ impl<'a> Env<'a> {
         known
     }
 
+    /// Look `name` up again: more is declared of it by now.
+    pub fn forget(&self, name: &str) {
+        self.known.borrow_mut().remove(name);
+    }
+
     /// What a type is declared to be, one step down.
     pub fn body(&self, of: &Ty) -> Option<Ty> {
         let Ty::Named(name, args) = of else {
@@ -450,11 +455,14 @@ impl<'a> Env<'a> {
             if best.as_ref().is_some_and(|(least, _)| *least <= far) {
                 continue;
             }
-            let answers = passage.answers.iter().map(|a| match ty(a) {
-                Ty::Named(name, mut of) if name == "Future" => of.remove(0).filled(&vars),
-                ty => ty.filled(&vars),
+            let answers = passage.answers.iter().flat_map(|a| match ty(a) {
+                Ty::Named(name, mut of) if name == "Future" => match of.remove(0) {
+                    Ty::Or(answers) => answers,
+                    answer => vec![answer],
+                },
+                ty => vec![ty],
             });
-            let mut answers: Vec<Ty> = answers.collect();
+            let mut answers: Vec<Ty> = answers.map(|ty| ty.filled(&vars)).collect();
             if let Some(is) = self.done(passage) {
                 answers[0] = is.filled(&vars);
             }
@@ -555,11 +563,12 @@ impl<'a> Env<'a> {
         };
         let streamed = args.iter().find_map(stream_of);
         let is_open = |a: &Ty| *a == Ty::Unknown || a.head().is_some_and(is_any);
-        let scalar = || args.first().map(|a| self.root(a.asked()));
         let maybe = |ty: Ty| Ty::Or(vec![ty, Ty::Nothing]);
         Some(match name {
             "BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight" => named("Int"),
-            "Quotient" | "Remainder" => scalar()?,
+            // How many times 3 kg goes into 10 kg has no unit.
+            "Quotient" if args.len() == 2 && self.measure(&args[1]).is_some() => named("Int"),
+            "Quotient" | "Remainder" => self.number(args.first()?),
             "Length" if args.len() == 1 => named("Int"),
             "ByteAt" => maybe(named("Byte")),
             "Substring" => named("Text"),
@@ -610,7 +619,7 @@ impl<'a> Env<'a> {
             },
             Kind::Int(_) => named("Int"),
             Kind::Float(_) => named("Float"),
-            Kind::Measure(..) => Ty::Unknown,
+            Kind::Measure(_, unit) => super::units::measured(unit),
             Kind::Text(_) => named("Text"),
             Kind::Json(_) => named("Json"),
             Kind::Html(_) => named("Html"),
@@ -640,9 +649,8 @@ impl<'a> Env<'a> {
             }
             Kind::With(a, _) | Kind::Without(a, _) => self.infer(a, scope),
             Kind::Compare(..) => named("Bool"),
-            Kind::Math(_, a, _) => {
-                let of = self.infer(a, scope);
-                self.root(&self.may(&of).map_or(of, |mut answers| answers.remove(0)))
+            Kind::Math(sign, a, b) => {
+                self.reckoned(*sign, &self.infer(a, scope), &self.infer(b, scope))
             }
             Kind::Old(of) | Kind::New(of) => self.infer(of, scope),
             Kind::Arrow(..) => ty(node),

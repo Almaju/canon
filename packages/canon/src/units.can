@@ -1,0 +1,51 @@
+Counted = Int
+
+Counted & Places -> Decimal
+  Decimal = "-{Decimal(Counted = 0 - Counted & Places)}" when Counted < 0
+  Decimal = "{Counted}" when Counted >= 0 & Places = 0
+  Decimal = "{Quotient(Counted & Scale(Places))}.{
+    Padded(Remainder(Counted & Scale(Places)) & Width = Places)
+  }"
+    when Counted >= 0 & Places != 0
+
+Counted & Places -> Shortest
+  Shortest = Decimal(Counted & Places) when Places != 0 & Remainder(Counted & 10) != 0
+  Shortest = Decimal(Counted & Places) when Places = 0
+  Shortest = Shortest(Counted = Quotient(Counted & 10) & Places = Places - 1)
+    when Places != 0 & Remainder(Counted & 10) = 0
+
+Decimal = Text
+Dollars = Int
+
+Dollars -> Money
+  Money = Decimal(Counted = Dollars & Places = 2) when Remainder(Dollars & 1 $) != 0 $
+  Money = Decimal(Counted = Quotient(Dollars & 1 $) & Places = 0)
+    when Remainder(Dollars & 1 $) = 0 $
+
+Dollars -> Text
+  Text = "{Money(Dollars)} $"
+
+Int & Share -> Portion
+  Portion = Quotient(Int * Counted(Share) + 5000 & 10000) when Int >= 0
+  Portion = Quotient(Int * Counted(Share) - 5000 & 10000) when Int < 0
+
+Mass = Int
+
+Mass -> Text
+  Text = "{Shortest(Counted = Mass & Places = 3)} kg"
+
+Money = Text
+Places = Int
+
+Places -> Scale
+  Scale = 1 when Places <= 0
+  Scale = 10 * Scale(Places = Places - 1) when Places > 0
+
+Portion = Int
+Scale = Int
+Share = Int
+
+Share -> Text
+  Text = "{Shortest(Counted = Share & Places = 2)} %"
+
+Shortest = Text

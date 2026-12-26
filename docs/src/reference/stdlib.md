@@ -213,6 +213,11 @@ closed.
 
 ## HTTP Server: `Request`, `Response`
 
+A service is usually written as its
+[addresses](../spec/effects-and-async.md#addresses), such as
+`Get("/todos") -> (200 & Todos) | 500 ! Todos`. `Request -> Response` is the
+form below them, where a program reads and sends everything itself:
+
 ```canon
 Request -> Response
   Response = Response(

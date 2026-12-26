@@ -265,6 +265,7 @@ A program starts at the one passage whose header is a kind of program:
 |---|---|---|
 | `Run -> 0 ! …` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request -> Response` | `wasi:http/service` | `wasi:http/handler.handle` |
+| `Get("/…") -> 200 & …` | the same | the same |
 
 ```canon
 Run -> 0 ! Environment & Output
@@ -278,7 +279,9 @@ Run -> 0 ! Environment & Output
 - A [page in the browser](../reference/web-target.md) is three passages:
   `Model -> Html` draws it, `Nothing -> Init` starts it, and
   `Message & Model -> Model` changes it.
-- Two entries in one module are refused, and so are two kinds of program:
+- The [addresses](./effects-and-async.md#addresses) of a module make one
+  service together.
+- Two other entries in one module are refused, and so are two kinds of program:
   a component is one of them.
 - Without an entry the module is a library: built, it is a component
   [exporting its passages](../reference/deploying.md#publishing-a-library).

@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_answered_twice.can:3:1]: `Get("/todos")` is answered twice

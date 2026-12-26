@@ -1,0 +1,25 @@
+Fee = Dollars
+Order = Total & Weight
+
+Order -> Fee | TooHeavy
+  Fee = 0 $ when Total >= 100 $ & Weight <= 20 kg
+  Fee = 10 $ when Total < 100 $ & Weight <= 20 kg
+  TooHeavy when Weight > 20 kg
+
+Order -> Told
+  Told = "too heavy" when Fee(Order) = TooHeavy
+  Told = "{Total(Order)}, sent for {Fee}" when Fee(Order) = Fee
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Order(Total = 99.99 $ & Weight = 20 kg))
+        then Told(Order(Total = 120 $ & Weight = 0.5 kg))
+        then Told(Order(Total = 1 $ & Weight = 20.001 kg))
+        then Encoded(Order(Total = 90 % * 10.05 $ & Weight = 0.5 kg))
+        then 90 % * 10.05 $
+        then 20 kg
+
+Told = Text
+Total = Dollars
+Weight = Mass

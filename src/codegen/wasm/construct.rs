@@ -326,6 +326,17 @@ impl<'m> WasmGen<'m> {
                             Ty::Unit
                         }
                         _ => {
+                            // A name for a product, given all its fields.
+                            let fields = match args {
+                                [Expr::ProductValue { fields, .. }] => fields.clone(),
+                                _ => args.to_vec(),
+                            };
+                            let product = { self.collect_alias_chain(name).into_iter() }
+                                .find(|of| self.fills_product(of, &fields));
+                            if let Some(product) = product {
+                                self.build_product_value(&product, &fields, scope, f);
+                                return Ty::NamedPtr(name.to_string());
+                            }
                             // Newtype alias: transparent — compile the arg and re-wrap.
                             let repr = self.resolve_repr(name);
                             if !args.is_empty() {

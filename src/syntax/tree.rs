@@ -154,7 +154,10 @@ impl Passage {
     /// The name of what it answers: `Slept`, for `Future(Slept)` too.
     pub fn gives(&self) -> Option<&str> {
         match &self.answers[0].kind {
-            Kind::Of(name, of) if name == "Future" => of[0].head(),
+            Kind::Of(name, of) if name == "Future" => match &of[0].kind {
+                Kind::Or(answers) => answers[0].head(),
+                _ => of[0].head(),
+            },
             _ => self.answers[0].head(),
         }
     }
@@ -179,6 +182,18 @@ impl Passage {
                 t.is().filled(&vars.collect())
             }
             _ => answer,
+        }
+    }
+}
+
+impl Law {
+    pub fn mapped(&self, node: &dyn Fn(&Node) -> Node, span: Span) -> Law {
+        Law {
+            acts: self.acts,
+            left: node(&self.left),
+            right: self.right.as_ref().map(node),
+            when: self.when.as_ref().map(node),
+            span,
         }
     }
 }
@@ -258,6 +273,8 @@ pub struct Import {
 pub struct File {
     pub imports: Vec<Import>,
     pub items: Vec<Item>,
+    /// The declarations that others stand for: how a table is read.
+    pub made: Vec<Item>,
 }
 
 impl Node {
@@ -290,6 +307,59 @@ impl Node {
                 }
             }
             Kind::Name(_) | Kind::Int(_) | Kind::Float(_) | Kind::Measure(..) => {}
+        }
+    }
+
+    /// This node, `with` applied to each of those right inside it.
+    pub fn inside(&self, with: &dyn Fn(&Node) -> Node) -> Node {
+        let all = |of: &[Node]| of.iter().map(with).collect::<Vec<_>>();
+        let one = |of: &Node| Box::new(with(of));
+        let pieces = |of: &[Piece]| {
+            let each = of.iter().map(|piece| match piece {
+                Piece::Raw(text) => Piece::Raw(text.clone()),
+                Piece::Hole(node) => Piece::Hole(with(node)),
+            });
+            each.collect::<Vec<_>>()
+        };
+        let kind = match &self.kind {
+            Kind::Nth(of, n) => Kind::Nth(one(of), *n),
+            Kind::Of(name, of) => Kind::Of(name.clone(), all(of)),
+            Kind::Empty(of) => Kind::Empty(one(of)),
+            Kind::Text(of) => Kind::Text(pieces(of)),
+            Kind::Json(of) => Kind::Json(pieces(of)),
+            Kind::Html(of) => Kind::Html(pieces(of)),
+            Kind::Called(name, of) => Kind::Called(name.clone(), one(of)),
+            Kind::And(of) => Kind::And(all(of)),
+            Kind::Or(of) => Kind::Or(all(of)),
+            Kind::Then(of) => Kind::Then(all(of)),
+            Kind::With(a, b) => Kind::With(one(a), one(b)),
+            Kind::Without(a, b) => Kind::Without(one(a), one(b)),
+            Kind::Compare(sides, signs) => Kind::Compare(all(sides), signs.clone()),
+            Kind::Math(sign, a, b) => Kind::Math(*sign, one(a), one(b)),
+            Kind::Old(of) => Kind::Old(one(of)),
+            Kind::New(of) => Kind::New(one(of)),
+            Kind::Arrow(a, b) => Kind::Arrow(one(a), one(b)),
+            Kind::Passage(p) => Kind::Passage(Box::new(Passage {
+                laws: { p.laws.iter() }
+                    .map(|law| law.mapped(with, law.span))
+                    .collect(),
+                ..(**p).clone()
+            })),
+            kind => kind.clone(),
+        };
+        Node::new(kind, self.span)
+    }
+
+    /// This node, each one that `fill` knows replaced.
+    pub fn mapped(&self, fill: &dyn Fn(&Node) -> Option<Node>) -> Node {
+        fill(self).unwrap_or_else(|| self.inside(&|n| n.mapped(fill)))
+    }
+
+    /// This node as if it stood at `span`.
+    pub fn placed(&self, span: Span) -> Node {
+        Node {
+            span,
+            ..self.inside(&|n| n.placed(span))
         }
     }
 

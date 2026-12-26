@@ -1,0 +1,50 @@
+Draw = Id
+Fresh = Id
+Id = Text
+Kept = Order
+
+List(Order) -> Pieces
+  Pieces = Folded(List & Pieces = 0 & (Order & Pieces -> Pieces = Pieces + Quantity(Order)))
+
+Natural = Int where Natural >= 0
+Order = Id & Quantity & State
+
+Order -> Kept | Released
+  Kept = Order when State = (Placed | Refunded | Shipped)
+  Released = Order when State = Cancelled
+
+Orders = (Id -> Order)
+
+Orders -> Fresh | Known ! Random
+  ! Draw = Id(Random)
+  Fresh = Draw when Order(Draw) = Nothing
+  Known when Order(Draw) = Order
+
+Pieces = Int
+
+Post("/orders") & Quantity -> (201 & new Order) | 400 | 409 | 500 ! Random & Shop
+  ! new Order = Fresh(old Orders) & Placed & Quantity when Quantity <= Stock(old Shop)
+  409 when Quantity > Stock(old Shop)
+
+Post("/orders/{Id(Order)}/refund") -> (200 & new Order) | 404 | 409 | 500 ! Shop
+  ! new Order = old Order with Refunded when old State = (Placed | Shipped)
+  409 when old State = (Cancelled | Refunded)
+
+Price = Dollars
+Quantity = Natural where Quantity >= 1
+
+Random -> Id
+  ! Id = "{GetRandomU64(Random)}"
+
+Released = Order
+Shop = (Orders & Price & Supply) where Pieces(Kept(Orders)) <= Supply
+
+Shop -> Place
+  Place = "shop.json"
+
+Shop -> Stock
+  Stock = Supply - Pieces(Kept(Orders))
+
+State = Cancelled | Placed | Refunded | Shipped
+Stock = Natural
+Supply = Natural

@@ -2,6 +2,7 @@
 //! right than the law it follows continues it.
 
 use super::tree::*;
+use super::units;
 use crate::error::{CanonError, Result, Span};
 
 /// Past this many groups inside one another, reading stops with an error
@@ -33,8 +34,6 @@ enum Token<'a> {
 const WORDS: [&str; 8] = [
     "from", "new", "old", "then", "when", "where", "with", "without",
 ];
-
-pub const UNITS: [&str; 5] = ["$", "%", "kg", "min", "s"];
 
 const SIGNS: [&str; 22] = [
     "->", "<=", ">=", "!=", "=", "<", ">", "(", ")", "!", "+", "-", "*", "{", "}", "[", "]", ":",
@@ -678,11 +677,11 @@ impl<'a> Parser<'a> {
 
     fn number(&mut self, digits: &str, from: Span) -> Result<Node> {
         let after = self.rest().strip_prefix(' ').unwrap_or("");
-        let word = |u: &&&str| {
-            let next = after.strip_prefix(**u).map(|r| r.chars().next());
+        let word = |u: &&str| {
+            let next = after.strip_prefix(*u).map(|r| r.chars().next());
             next.is_some_and(|c| !c.is_some_and(char::is_alphanumeric))
         };
-        if let Some(unit) = UNITS.iter().find(word) {
+        if let Some(unit) = units::words().find(word) {
             self.at += 1 + unit.len();
             let kind = Kind::Measure(digits.to_string(), unit.to_string());
             return Ok(Node::new(kind, self.since(from)));

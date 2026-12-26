@@ -1,0 +1,23 @@
+Account = Balance & Id
+Accounts = (Id -> Account)
+
+Accounts -> Place
+  Place = "accounts.json"
+
+Accounts -> Worth
+  Worth = Folded(Accounts & Worth = 0 $ & (Account & Worth -> Worth = Worth + Balance(Account)))
+
+Amount = Dollars where Amount > 0 $
+Balance = Dollars where Balance >= 0 $
+Destination = Account
+Id = Text
+Origin = Account
+
+Post("/transfers") & Transfer -> 200 | 400 | 404 | 409 | 500 ! Accounts
+  ! new Balance(Destination) = old Balance(Destination) + Amount when Amount <= old Balance(Origin)
+  ! new Balance(Origin) = old Balance(Origin) - Amount when Amount <= old Balance(Origin)
+  409 when Amount > old Balance(Origin)
+  Worth(new Accounts) = Worth(old Accounts)
+
+Transfer = (Amount & Id(Destination) & Id(Origin)) where Id(Destination) = (Id without Id(Origin))
+Worth = Dollars

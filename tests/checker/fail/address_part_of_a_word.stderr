@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_part_of_a_word.can:1:19]: a part of an address is all that stands between two `/`

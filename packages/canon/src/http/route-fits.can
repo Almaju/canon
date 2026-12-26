@@ -1,0 +1,39 @@
+AskedWord = Text
+
+AskedWord & RouteWord -> WordFits
+  WordFits = False when RouteWord != "*" & RouteWord != AskedWord
+  WordFits = True when RouteWord = "*" | RouteWord = AskedWord
+
+AskedWords = List(Text)
+
+AskedWords & RouteWords -> RouteMatched
+  RouteMatched = False
+    when First(AskedWords) = AskedWord
+      & First(RouteWords) = RouteWord
+      & WordFits(AskedWord & RouteWord) = False
+  RouteMatched = False when First(AskedWords) != Nothing & First(RouteWords) = Nothing
+  RouteMatched = False when First(AskedWords) = Nothing & First(RouteWords) != Nothing
+  RouteMatched = RouteMatched(AskedWords = Skipped(AskedWords & 1) & RouteWords = Skipped(RouteWords & 1))
+    when First(AskedWords) = AskedWord
+      & First(RouteWords) = RouteWord
+      & WordFits(AskedWord & RouteWord) = True
+  RouteMatched = True when First(AskedWords) = Nothing & First(RouteWords) = Nothing
+
+Method & Path -> RouteAsked
+  RouteAsked = "{Method} " when First(Split(Separator = "?" & Text = Path)) = Nothing
+  RouteAsked = "{Method} {Text}" when First(Split(Separator = "?" & Text = Path)) = Text
+
+Route = Text
+
+Route & RouteAsked -> RouteFits
+  RouteFits = RouteMatched(
+    AskedWords = Split(Separator = "/" & Text = RouteAsked)
+    & RouteWords = Split(Separator = "/" & Text = Route)
+  )
+
+RouteAsked = Text
+RouteFits = Bool
+RouteMatched = Bool
+RouteWord = Text
+RouteWords = List(Text)
+WordFits = Bool

@@ -49,6 +49,8 @@ const PINNED: &[&str] = &[
     // what is left to divide.
     "packages/canon/src/float/magnitude.can: DecimalDivided & LimbsDivisor & LimbsFloor -> DecimalTaken",
     "packages/canon/src/float/magnitude.can: DecimalDivided & LimbsDivisor -> DecimalStep",
+    // Who waits for a place looks again, knowing who had it and since when.
+    "packages/canon/src/fs/place-lock.can: LockTurn -> LockTurned",
     // canonc's generics: an instance is a new tree with formals replaced
     // (types, expressions, arms, a dispatch's patterns specialized), and
     // inference folds the arguments found so far into the next guess.

@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_finer_than_counted.can:2:39]: `0.001 $` is finer than what is counted

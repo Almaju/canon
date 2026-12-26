@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_multiplied.can:2:39]: a `Dollars` times a `Dollars` is not counted

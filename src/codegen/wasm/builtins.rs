@@ -771,7 +771,7 @@ impl<'m> WasmGen<'m> {
                 }
                 f.instruction(&Instruction::LocalGet(scope.map_elem_ptr()));
                 f.instruction(&Instruction::LocalGet(scope.addr_scratch()));
-                Ty::Str
+                Ty::NamedStr("Method".to_string())
             }
             // `headers.set(name, value)` — `[method]fields.append`. The
             // stdlib binds `set` to `append`: on a freshly-constructed

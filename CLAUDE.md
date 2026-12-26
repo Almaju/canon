@@ -101,7 +101,7 @@ same PR; never open standalone docs-sync PRs.
 | `.github/` | CI workflows (docs deploy, release pipeline) |
 | `docs/` | Documentation site. `src/main.can` + `src/styles.can` are a Canon web app rendering `src/*.md` via the `markdown` renderer (`src/markdown@0.3.2`) in the `kit` shell (`src/kit@…`, the one the packages site uses); `canon build docs` → `docs/build/` (wasm + `canon-web.js` host + `index.html`). The view also renders the tour's editor and the playground (a textarea over a `<pre>`, typed into through `data-msg-input`); code is colored by the `highlight` package (pinned `src/highlight@…`), through `markdown` for the pages. `assets/canon-play.js` (the compiler in the tab, and a host that runs what it emits) and `assets/docs-enhance.js` (run buttons) are injected by the deploy: running a program is the one thing left to page JavaScript. `landing/index.html` is the marketing page, its code windows written plain and colored at deploy by `colored/` (a Canon program over `highlight`, which also puts kit's `Theme` and highlight's `Palette` in front of its stylesheet). Deploy puts landing at root, app under `/doc/`. The prelude's `canon doc` reference is published by the packages site, as the package `canon` (`packages/canon/README.md` is its page). |
 | `src/` | Compiler source (Rust) |
-| `src/syntax/` | The source as a person writes it: its parser, its one layout (`printer.rs`, `layout.rs`), what each expression is (`types.rs`), the laws of a passage as one decision (`cases.rs`), and its translation (`elaborate.rs`) into the **core**, a small language of dispatches and pipes that the solver, the checker and the generators read. `core.rs` holds the names the core gives the library's (`Text` is its `String`). Messages come back in the words of the source (`shown.rs`, `spans.rs`). |
+| `src/syntax/` | The source as a person writes it: its parser, its one layout (`printer.rs`, `layout.rs`), what each expression is (`types.rs`), the laws of a passage as one decision (`cases.rs`), measures (`units.rs`), what HTTP addresses with their places (`addresses.rs`) and tables (`tables.rs`) stand for, and its translation (`elaborate.rs`) into the **core**, a small language of dispatches and pipes that the solver, the checker and the generators read. `core.rs` holds the names the core gives the library's (`Text` is its `String`). Messages come back in the words of the source (`shown.rs`, `spans.rs`). |
 | `src/lexer/`, `src/parser/` | Tokens and tree of the core |
 | `src/checker/` | Type checker + sort-order validation |
 | `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs`, a library's exported constructors in `library.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
@@ -284,7 +284,8 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **Capabilities.** The zero-data type a WASI binding names after its interface
   (`Clock`, `Output`, `Environment`) comes from the entry alone. A line that
   touches one starts with `!`; `new Output = old Output then X` prints X.
-- **Entries are selected by header**: `Run -> 0 | 1`, `Request -> Response`, or
+- **Entries are selected by header**: `Run -> 0 | 1`, `Request -> Response`,
+  addresses (`Get("/todos") -> (200 & Todos) | 500 ! Todos`, every status in the header), or
   a page (`Model -> Html`, `Nothing -> Init`, `Message & Model -> Model`).
 - **A name for `Int`, `Text`, … is that type at run time**: a binding declares
   the primitive, not the name.
@@ -396,6 +397,15 @@ Run -> 0 | 1 ! Clock & Output                  the entry, and what it touches
 
 Int(Text) = MalformedInt                       in a `when`: which answer it was
 At(List & 1) = Nothing                         in a `when`: it is missing
+
+Todos = (Id -> Todo)                           a table, kept in a place
+Todos -> Place
+  Place = "todos.json"
+
+Delete("/todos/{Id(Todo)}") -> 204 | 404 | 500 ! Todos
+  ! new Todos = old Todos without old Todo     the place after, from the one before
+
+10 $        20 kg        90 %        2 s       measures, never mixed
 
 1 then 2 then 3        List()                  lists
 Doubled(List)                                  the Doubled of each element

@@ -43,6 +43,36 @@ minus infinity, where `Quotient` by the same power of two truncates
 toward zero. Both shifts take the distance modulo 64, as wasm does.
 `Float` has none of them.
 
+## Units
+
+A number with its unit is a type of its own, counted in whole numbers of
+the smallest thing it holds:
+
+| Unit | Type | Counted in |
+|---|---|---|
+| `$` | `Dollars` | cents |
+| `kg` | `Mass` | grams |
+| `%` | `Share` | hundredths of a percent |
+| `s`, `min` | `Duration` | nanoseconds |
+
+```canon
+Fee = Dollars
+
+Mass -> Fee | TooHeavy
+  Fee = 10 $ when Mass <= 0.5 kg
+  Fee = 90 % * 25.50 $ when 0.5 kg < Mass <= 20 kg
+  TooHeavy when Mass > 20 kg
+```
+
+- Only values of one kind are added or compared. `10 $ + 5 kg` is refused,
+  and so is `Mass > 20`, which forgets the unit.
+- A share of a measure is that measure, rounded to the nearest it counts:
+  `90 % * 10.05 $` is `9.05 $`. Two measures are not multiplied, and the
+  quotient of two is a plain number.
+- `0.001 $` is refused: it is finer than a cent.
+- A text shows the unit (`99.99 $`), but a `Duration` as its nanoseconds.
+  JSON holds the number alone (`99.99`).
+
 ## Overflow and Division
 
 `Int` arithmetic **wraps** on overflow, silently, exactly as the wasm

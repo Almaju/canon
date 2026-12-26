@@ -1,0 +1,10 @@
+Get("/todos/{Id(Todo)}") -> (200 & Todo) | 404
+
+Id = Text
+State = Archived | Done | Open
+Title = Text
+Todo = Id & State & Title
+Todos = (Id -> Todo)
+
+Todos -> Place
+  Place = "todos.json"

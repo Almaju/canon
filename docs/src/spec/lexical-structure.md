@@ -21,9 +21,8 @@ operation, such as `Length` or `Sorted`, is taken.
 | `then` | one after the other, for texts and lists |
 | `without` | a type less some of its values |
 | `old`, `new` | the world before and after |
+| `with` | a value with some of its parts changed |
 | `from` | the module an import takes its names from |
-
-`with` is reserved.
 
 The signs:
 
@@ -46,6 +45,7 @@ There is no `if`, `else`, `match`, `while`, `for`, `return`, `async`,
 |---|---|---|
 | Integer | `123`, `-7` | `Int` |
 | Float | `1.5`, `1e-6` | `Float` |
+| [Measure](./numerics.md#units) | `10 $`, `0.5 kg`, `90 %`, `2 s` | `Dollars`, `Mass`, `Share`, `Duration` |
 | Text | `"abc"`, `"{Name} is {Age}"` | `Text` |
 | JSON object or array | `{"a":1}`, `[1,2]` | `Json` |
 | HTML element | `<div>{X}</div>` | `Html` |

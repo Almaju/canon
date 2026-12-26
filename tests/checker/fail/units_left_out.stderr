@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_left_out.can:4:55]: a `Price` is counted in `$`, and this is a number with no unit

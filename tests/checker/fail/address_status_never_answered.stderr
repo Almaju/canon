@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_status_never_answered.can:1:1]: nothing here answers `404`

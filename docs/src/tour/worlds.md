@@ -15,14 +15,40 @@ And the **header says what kind of program it is**:
 | You write | You get |
 |---|---|
 | `Run -> 0 ! Output & …` | a command |
-| `Request -> Response` | an HTTP service |
+| `Get("/hello/{Name}") -> 200 & Greeting` | an HTTP service |
 | `Model -> Html` + `Nothing -> Init` + `Message & Model -> Model` | a page in the browser |
 
 A command's `!` lists what it receives from the system. One that touches
-nothing is `Run -> 0`. Next:
-[install the compiler](../getting-started/installation.md).
+nothing is `Run -> 0`.
 
 ```canon,run
 Run -> 0 ! Output
   ! new Output = old Output then "one language, three worlds"
 ```
+
+A service is its addresses. The header of each says what can come back,
+and what is kept from one request to the next is a
+[place](../spec/effects-and-async.md#places), written before and after:
+
+```canon
+Clicks = Int
+
+Clicks -> Place
+  Place = "clicks.json"
+
+Get("/hello/{Name}") -> 200 & Greeting
+  Greeting = "Hello, {Name}!"
+
+Greeting = Text
+Name = Text
+
+Post("/clicks") & Step -> (200 & new Clicks) | 400 | 409 | 500 ! Clicks
+  ! new Clicks = old Clicks + Step when Step > 0
+  409 when Step <= 0
+
+Step = Int
+```
+
+Take `409` out of the header or out of the laws, and the file is refused.
+To try it, put `0` in `clicks.json` first. Next:
+[install the compiler](../getting-started/installation.md).

@@ -1,0 +1,20 @@
+HttpAnswer = HttpBody & HttpMime & HttpStatus & PlaceText
+
+HttpAnswer -> HttpSent
+  HttpSent = Response(
+    Body = HttpBody(HttpAnswer)
+    & Headers(Headers() & "content-type" & HttpMime(HttpAnswer))
+    & Status = HttpStatus(HttpAnswer)
+  )
+    when HttpMime(HttpAnswer) != ""
+  HttpSent = Response(Body = HttpBody(HttpAnswer) & Headers() & Status = HttpStatus(HttpAnswer))
+    when HttpMime(HttpAnswer) = ""
+
+HttpBody = Text
+HttpMime = Text
+HttpRefused = HttpAnswer
+HttpSent = Response
+HttpStatus = Int
+
+HttpStatus -> HttpRefused
+  HttpRefused = HttpAnswer(HttpBody = "" & HttpMime = "" & HttpStatus & PlaceText = "")
