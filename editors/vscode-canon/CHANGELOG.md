@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Highlight the new syntax: `A -> B | C ! Output`, laws with `when`, `new`
+  and `old`, texts with holes, JSON and HTML. Files in the old syntax are no
+  longer highlighted as code
+- A line typed under a header is indented
+
 ## 0.2.0
 
 - The `use` keyword was removed from Canon (imports are automatic:

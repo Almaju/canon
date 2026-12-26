@@ -27,25 +27,20 @@ location: /notes
 
 ## What it demonstrates
 
-- **The entry-point rule**: the one free function returning `Response`
-  is the handler — no `main`, no server boilerplate, no port wiring in
-  the program itself.
-- **Request introspection**: `Request.path()` returns
-  `Option<String>`; dispatch on `(None, Some<String>)` extracts the
-  live path.
-- **Routing as dispatch**: no router DSL — `router` (vendored
-  under `deps/`, see `canon add`) turns the path into `Segments`, and
-  a route is literal dispatch on `first` with its parameter at `at(2)`.
-  The parameter parses with the prelude's `String -> Int`, and a bad
-  id is the `Err` arm.
-- **Response composition**: `JsonResponse`, `NotFound()`, and
-  `Redirect` from `router` are ordinary constructors over the
-  prelude's `Response(Body * Headers * Status)` — the body rides a real
-  `wasi:http` contents stream, the status and content type are set
-  per helper.
-- **Helpers return values, not worlds**: only the entry is `Request =>
-  Response`; the routing lives in `RoutePath => Routed` and the note
-  lookup in `Int => Shown`, both `= Response`.
+- **The entry**: `Request -> Response` makes the program a service — no
+  `main`, no server boilerplate, no port wiring.
+- **Reading a request**: `Path(Request)` is the path, or `Nothing`, and a law
+  says what each gives.
+- **Routing is a law per path**: no router DSL — `router`, a dependency
+  (`canon add`), turns the path into `Segments`, and a route is a condition
+  on the first one, with its parameter at the second. The parameter is read
+  by the prelude's `Text -> Int | MalformedInt`, and a bad id is a case like
+  another.
+- **Making a response**: `JsonResponse`, `NotFound()` and `Redirect` from
+  `router` are ordinary passages over the prelude's `Response`, which set the
+  status and the content type.
+- **Only the entry speaks HTTP**: the routing lives in `RoutePath -> Routed`
+  and the note lookup in `Int -> Shown`.
 
 ## Compiled shape
 
