@@ -2333,11 +2333,16 @@ Named & Op & Scope -> Titled
     when Named(Op) != ""
 
 Named & Scope & Type -> Voiced
-  Voiced = (Taker(Arrow(Found)) != Rooted(Catalog(Scope) & Items(Scope) & Named))
-    when Named(Type) = "String" & Direct(Arguments = List() & Named & Scope & Type) = Found
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+  Voiced = (Taker(Arrow(Found)) != Rooted)
+    when Named(Type) = "String"
+      & Rooted != "Byte"
+      & Direct(Arguments = List() & Named & Scope & Type) = Found
   Voiced = False
-    when Named(Type) = "String" & Direct(Arguments = List() & Named & Scope & Type) = Nothing
-  Voiced = False when Named(Type) != "String"
+    when Named(Type) = "String"
+      & Rooted != "Byte"
+      & Direct(Arguments = List() & Named & Scope & Type) = Nothing
+  Voiced = False when Named(Type) != "String" | Rooted = "Byte"
 
 Named & Scope -> Exits
   Exits = (Tag(Gathered = 1 & Named & Variants) >= 0)

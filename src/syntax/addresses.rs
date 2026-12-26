@@ -136,7 +136,7 @@ pub fn declare(file: &File, env: &Env, made: &RefCell<Vec<Item>>) -> Result<()> 
             true => format!("Routed0At{}(Request & RouteAsked)", i + 1),
             false => "HttpRefused(HttpStatus = 404)".to_string(),
         };
-        let route = route.join("/").replacen(" /", " /", 1);
+        let route = route.join("/");
         text += &format!(
             "Routed0At{i} = HttpAnswer\n
 Request & RouteAsked -> Routed0At{i}{touched}
@@ -525,7 +525,7 @@ impl<'a> Address<'a> {
             [Some(step), held].into_iter().flatten()
         });
         let read: Vec<Step> = kept.collect();
-        let refused = self.settled(changed.as_deref(), &mut world)?;
+        let refused = self.settled(changed.as_deref(), &world)?;
         world.sort();
         world.dedup();
         let looks = |status| -> Result<bool> {
@@ -781,7 +781,7 @@ impl<'a> Address<'a> {
 
     /// The passage that settles the reply once all is read; whether a line of
     /// it may be refused.
-    fn settled(&mut self, changed: Option<&str>, world: &mut Vec<String>) -> Result<bool> {
+    fn settled(&mut self, changed: Option<&str>, world: &[String]) -> Result<bool> {
         let statuses = self.statuses()?;
         let mut names: Vec<(String, Node, Option<Node>)> = Vec::new();
         let mut checks: Vec<Node> = Vec::new();
@@ -1042,7 +1042,7 @@ impl<'a> Address<'a> {
         acting: Vec<Option<Node>>,
         effects: Vec<Law>,
         changed: Option<&str>,
-        world: &mut Vec<String>,
+        world: &[String],
     ) -> Result<bool> {
         let settled = format!("Settled0At{}", self.at);
         let mut scope = self.scope();

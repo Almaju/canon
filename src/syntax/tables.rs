@@ -291,8 +291,8 @@ impl Elaborator<'_> {
                 }
                 None => {
                     let is = self.env.infer(whole, scope);
-                    let chain = self.env.chain(&is).into_iter();
-                    let named = chain.filter(|t| t.head().is_some()).last();
+                    let mut chain = self.env.chain(&is).into_iter();
+                    let named = chain.rfind(|t| t.head().is_some());
                     match &named.filter(|t| !self.env.parts(t).is_empty()) {
                         Some(is @ Ty::Named(name, _)) => {
                             let given = match &part.kind {
