@@ -1,0 +1,4 @@
+<a href="/"><b>Home</b></a>
+<button data-msg="buy"><b>Buy</b></button>
+<button name="ok"><b>Ok</b></button>
+<button disabled><b>Off</b></button>

@@ -311,7 +311,7 @@ impl<'a> Parser<'a> {
         self.wants("=")?;
         let named = match &left.kind {
             Kind::Name(name) => Some((name.clone(), vec![])),
-            Kind::Of(name, args) if args.iter().all(Node::is_any) => {
+            Kind::Of(name, args) if !args.is_empty() && args.iter().all(Node::is_any) => {
                 let params = args.iter().filter_map(|a| a.head()).map(str::to_string);
                 Some((name.clone(), params.collect()))
             }
@@ -925,9 +925,9 @@ impl<'a> Parser<'a> {
             if rest.is_empty() {
                 return self.unended("element", from);
             }
-            if let Some(brace) = ["{{", "}}"].iter().find(|b| rest.starts_with(**b)) {
+            if let Some(brace) = brace(rest) {
                 self.at += 2;
-                text.push_str(&brace[..1]);
+                text.push_str(brace);
             } else if rest.starts_with('{') {
                 self.at += 1;
                 if !text.is_empty() {
@@ -972,6 +972,11 @@ impl<'a> Parser<'a> {
         let mut quoted = false;
         loop {
             let rest = self.rest();
+            if let Some(brace) = brace(rest) {
+                self.at += 2;
+                text.push_str(brace);
+                continue;
+            }
             if rest.starts_with('{') {
                 self.at += 1;
                 pieces.push(Piece::Raw(std::mem::take(text)));
@@ -996,6 +1001,14 @@ const VOID: [&str; 14] = [
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
     "track", "wbr",
 ];
+
+/// The brace that `{{` or `}}` stands for, at the start of `rest`.
+fn brace(rest: &str) -> Option<&str> {
+    ["{{", "}}"]
+        .iter()
+        .any(|two| rest.starts_with(two))
+        .then(|| &rest[..1])
+}
 
 fn raw(pieces: &mut Vec<Piece>, text: &str) {
     match pieces.last_mut() {
