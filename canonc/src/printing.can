@@ -1,6 +1,17 @@
-Expr -> Printing
-  Printing = Expr(Operand(Expr) & Steps = (Steps(Expr) then Call))
-    when Encoder(Named = "String") = Call
-  Printing = Expr(Operand(Expr) & Steps(Expr)) when Encoder(Named = "String") = Nothing
+Expr & Named -> Printing
+  Printing = Expr(
+    Operand(Expr)
+    & Steps = (Steps(Expr) then Call(Arguments = List() & Type(Exponent = 1 & Named & Types = List())))
+  )
 
+Named & Pieces -> Printed
+  Printed = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece(Hole = Printing(Expr = Hole & Named)) when Piece = Hole
+        Piece = Words when Piece = Words
+      )
+  )
+
+Printed = Pieces
 Printing = Expr

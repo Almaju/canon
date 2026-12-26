@@ -62,7 +62,7 @@ fn canon_laws_say_what_the_internal_notation_says() {
         };
         let file = pkg.files.iter().find(|f| f.path == path).unwrap();
         let laws = file.equations.expect("the laws of the file");
-        let laws = canon::parser::Parser::read(laws, 0).unwrap();
+        let laws = canon::syntax::spans::numbered(canon::packed::unpacked(laws), 0);
         let found = canon::laws::expand(&laws, &|_| None).unwrap().unwrap();
         let same = derive(spec).unwrap();
         // `Test` is what the file calls its lambda: no body needs the name.
@@ -130,7 +130,8 @@ fn map_with(operations: &[&str], more: &str) -> String {
 fn beyond_map(spec: &str) -> String {
     let pkg = canon::loader::bundled_package("canon").unwrap();
     let map = pkg.files.iter().find(|f| f.path == "map.can").unwrap();
-    let known = map.source.trim().split("\n\n").collect::<Vec<_>>();
+    let known = canon::emit::emit_module(&canon::packed::unpacked(map.tree));
+    let known = known.trim().split("\n\n").collect::<Vec<_>>();
     let source = derive(spec).unwrap();
     let new = source.trim().split("\n\n").filter(|b| !known.contains(b));
     new.collect::<Vec<_>>().join("\n\n") + "\n\n"

@@ -32,7 +32,7 @@ Expr -> Dozing
   Dozing = Dozing(Operand = Call & Steps = Skipped(Steps(Expr) & 1))
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Call & Named(Type(Call)) = "Slept"
   Dozing = Dozing(Operand(Expr) & Steps(Expr))
-    when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
   Dozing = Dozing(Operand(Expr) & Steps(Expr))
     when Operand(Expr) = Word & First(Steps(Expr)) = Nothing
   Dozing = Dozing(Operand(Expr) & Steps(Expr))
@@ -56,7 +56,7 @@ Operand -> Slumber
   Slumber = Arguments(Call)
     when Operand = Call & Named(Type(Call)) = "Slept" & Length(Arguments(Call)) = 1
   Slumber = List()
-    when Operand = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+    when Operand = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
   Slumber = List()
     when Operand = Call & (Named(Type(Call)) != "Slept" | Length(Arguments(Call)) != 1)
 

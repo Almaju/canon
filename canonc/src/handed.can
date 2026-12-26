@@ -2,12 +2,11 @@ Arguments -> Handed
   Handed = List(
     Arguments
     & (Expr -> Named
-        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Array
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Arrow
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Datum
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Decimal
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Markup
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Number
-        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Object
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Quoted
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Template
         Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
@@ -21,17 +20,31 @@ Arguments -> Handed
       )
   )
 
+Arguments -> Labels
+  Labels = List(
+    Arguments
+    & (Expr -> Named
+        Named = ""
+          when First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Match | Method | Try)
+        Named = Field when First(Reversed(Steps(Expr))) = Step & Step = Field
+        Named = Named(Type(Call)) when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+        Named = Named(Type(Call)) when First(Reversed(Steps(Expr))) = Step & Step = Call
+        Named = Word when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
+      )
+  )
+
 Arguments -> Vouched
   Vouched = List(
     Arguments
     & (Expr -> Named
         Named = "" when Length(Steps(Expr)) != 0 & First(Handed(Arguments = List(Expr))) = Nothing
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Array
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Object
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
         Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
         Named = Container(Type(Call))
@@ -63,6 +76,7 @@ Handed & Inputs -> Welcome
          & Crowded(Handed & Inputs & Stem = "Result") = False)
 
 Holder = Named
+Labels = List(Named)
 
 Named & Stem -> Suitable
   Suitable = (Stem(Named) = Stem | Stem(Named) = (Text without ("List" | "Option" | "Result")))

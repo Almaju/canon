@@ -15,7 +15,7 @@ Gathered & Index & Items & Numbering & Roster -> Cataloged
   )
     when At(Items & Gathered) = Item
   Later = Index + 1 when Item = Arrow & Length(Parameters(Arrow)) = 0
-  Later = Index when Item = (Import | Signature | Typedef)
+  Later = Index when Item = (Signature | Typedef)
   Later = Index when Item = Arrow & Length(Parameters(Arrow)) != 0
 
 Gathered & Item & Roster -> Registered
@@ -38,7 +38,7 @@ Gathered & Item & Roster -> Registered
     when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
   Registered = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Commanding)
     when Item = Arrow & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
-  Registered = Roster when Item = (Import | Signature)
+  Registered = Roster when Item = Signature
 
 Gathered & Key & Roster -> Filed
   Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))

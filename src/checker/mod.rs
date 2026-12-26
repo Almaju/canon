@@ -1150,10 +1150,10 @@ pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
     }
 }
 
-/// What `canonc` compiles for a loaded program: the text of every
-/// declaration the entry reaches, as written, in load order, each once.
+/// What `canonc` compiles for a loaded program: every declaration the
+/// entry reaches, as written, in load order, each once.
 /// A type the program declares hides a dependency's of the same name.
-pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
+pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
     // A prelude declaration taking a function type (`Filter`, `List`
     // over a lambda) is one `canonc` lowers itself, as a loop; the
     // program's own it specializes per lambda.
@@ -1227,27 +1227,50 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
     while is_taken(&word) {
         word.push('d');
     }
-    let mut out = String::new();
+    let mut items = Vec::new();
     for mut item in written {
         if let Some(spellings) = loaded.spellings.get(&item.span().file) {
             crate::ast::each_name(&mut item, &mut |name| respell(name, spellings, &word));
         }
-        let text = match &item {
-            Item::Function(f) => match f.sides() {
-                Some((left, right)) => format!(
-                    "{name} = Bool\n\nUnit => {name} {{ {} -> eq({}) }}",
-                    crate::emit::emit_expr(left),
-                    crate::emit::emit_expr(right),
-                    name = f.name.name.replace(crate::ast::EQUATION, "Equation"),
-                ),
-                None => crate::emit::emit_item(&item),
-            },
-            _ => crate::emit::emit_item(&item),
-        };
-        out.push_str(&text);
-        out.push_str("\n\n");
+        match item {
+            Item::Function(f) if f.sides().is_some() => items.extend(called(f)),
+            item => items.push(item),
+        }
     }
-    out + &loaded.harness
+    items.extend(loaded.harness.iter().cloned());
+    Module {
+        imports: Vec::new(),
+        items,
+        span: module.span,
+        wit: None,
+    }
+}
+
+/// The example `example`, numbered `=7`, as the passage `Nothing ->
+/// Equation7` that the harness calls.
+fn called(mut example: FunctionDef) -> [Item; 2] {
+    let name = example.name.name.replace(crate::ast::EQUATION, "Equation");
+    let bool = std::mem::replace(
+        &mut example.return_ty,
+        TypeExpr::Named {
+            name: name.clone(),
+            generics: Vec::new(),
+            span: example.span,
+        },
+    );
+    example.name.name = name;
+    example.anonymous = true;
+    if let [Expr::MethodCall { method, .. }] = &mut example.body.exprs[..] {
+        method.name = "eq".to_string();
+    }
+    let is = TypeDef {
+        name: example.name.clone(),
+        generic_params: Vec::new(),
+        body: bool,
+        function: false,
+        span: example.span,
+    };
+    [Item::TypeDef(is), Item::Function(example)]
 }
 
 /// Writes `name`, when two modules declare it, as one type name of its

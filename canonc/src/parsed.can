@@ -1,320 +1,235 @@
-After & Source -> ParametersAt | Failure
-  ParametersAt = ParametersAt(Cursor = After & Parameters = List())
-    when Glued(Cursor = After & Source) != "<"
-  ParametersAt = ParametersAt(Cursor = Next(Cursor = After & Source) & Source)
-    when Glued(Cursor = After & Source) = "<"
+ArmAt = Arm & Cursor
 
-Arrow & Named -> Misnomer
-  Misnomer = ""
-    when Stem(Named) = (Text without ("Self" | "main"))
-      & Lowly(Named) = False
-      & Stem(Named) = Heft(Type(Arrow))
-  Misnomer = "`main` is not a name: entries are anonymous and selected by their world-shaped return — write `Stdout => Run {{ … }}`"
-    when Stem(Named) = "main"
-  Misnomer = "`{Stem(Named)} = (…) => …` binds a host function: write the input of a function without parentheses (`{
-    Stem(Named)
-  } = Input => Output`)"
-    when Stem(Named) = (Text without ("Self" | "main")) & Lowly(Named) = True
-  Misnomer = "`{Stem(Named)}` is not the type this declaration constructs: mint a result newtype (`{
-    Stem(Named)
-  } = {Heft(Type(Arrow))}`) and construct it with an anonymous arrow — a name carries no information the types don't"
-    when Stem(Named) = (Text without ("Self" | "main"))
-      & Lowly(Named) = False
-      & Stem(Named) != Heft(Type(Arrow))
-      & First(Inputs(Arrow)) = Type
-  Misnomer = "a bodied declaration is named after the type it constructs: `{Stem(Named)}` returns `{
-    Heft(Type(Arrow))
-  }`"
-    when Stem(Named) = (Text without ("Self" | "main"))
-      & Lowly(Named) = False
-      & Stem(Named) != Heft(Type(Arrow))
-      & First(Inputs(Arrow)) = Nothing
-  Misnomer = "the name `Self` is reserved for the compiler's constructor normalization — pick another type name"
-    when Stem(Named) = "Self"
+Arms & Cursor & Source -> ArmsAt
+  ArmAt = ArmAt(Cursor & Source)
+  ArmsAt = ArmsAt(Arms & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  ArmsAt = ArmsAt(Arms = (Arms then Arm(ArmAt)) & Cursor(ArmAt) & Source)
+    when Kind(Cursor & Source) != ";"
 
+ArmsAt = Arms & Cursor
 ArrowAt = Arrow & Cursor
 
-ArrowAt -> ItemAt | Failure
-  ItemAt = ItemAt(Cursor(ArrowAt) & Item = Arrow(ArrowAt))
+Body & Cursor & Source -> BodyAt
+  BodyAt = BodyAt(Body & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  BodyAt = BodyAt(Body = (Body then Expr(ExprAt)) & Cursor(ExprAt) & Source)
+    when Kind(Cursor & Source) != ";"
+  ExprAt = ExprAt(Cursor & Source)
 
-Body & Cursor -> ItemAt | Failure
+BodyAt = Body & Cursor
+CallAt = Call & Cursor
+
+Cursor & Items & Source -> ItemsAt
+  ItemAt = ItemAt(Cursor & Source)
+  ItemsAt = ItemsAt(Items & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  ItemsAt = ItemsAt(Items = (Items then Item(ItemAt)) & Cursor(ItemAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Kind & Source -> OperandAt
+  ArrowAt = ArrowAt(Cursor & Parameters = List() & Source)
+  CallAt = CallAt(Cursor & Source)
+  NumberAt = NumberAt(Cursor & Number = 0 & Source)
+  OperandAt = OperandAt(Cursor(ArrowAt) & Operand = Arrow(ArrowAt)) when Kind = "l"
+  OperandAt = OperandAt(Cursor(CallAt) & Operand = Call(CallAt)) when Kind = "c"
+  OperandAt = OperandAt(Cursor(NumberAt) & Operand = Number(NumberAt)) when Kind = "i"
+  OperandAt = OperandAt(Cursor(PiecesAt) & Operand(Datum = Pieces(PiecesAt))) when Kind = "j"
+  OperandAt = OperandAt(Cursor(PiecesAt) & Operand(Markup = Pieces(PiecesAt))) when Kind = "h"
+  OperandAt = OperandAt(Cursor(PiecesAt) & Operand(Template = Pieces(PiecesAt))) when Kind = "b"
+  OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Decimal = Spelled(SpelledAt))) when Kind = "x"
+  OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Quoted = Spelled(SpelledAt))) when Kind = "q"
+  OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Word = Spelled(SpelledAt)))
+    when Kind = (Text without ("b" | "c" | "h" | "i" | "j" | "l" | "q" | "x"))
+  PiecesAt = PiecesAt(Cursor & Pieces = List() & Source)
+  SpelledAt = SpelledAt(Cursor & Source)
+
+Cursor & Number & Source -> NumberAt
+  NumberAt = NumberAt(Cursor & Number) when ByteAt(Source & Cursor) = Nothing
+  NumberAt = NumberAt(Cursor = Cursor + 1 & Number = Number * 10 + (Byte - 48) & Source)
+    when ByteAt(Source & Cursor) = Byte & Byte != 58
+  NumberAt = NumberAt(Cursor = Cursor + 1 & Number) when ByteAt(Source & Cursor) = Byte & Byte = 58
+
+Cursor & Parameters & Source -> ArrowAt
+  ArrowAt = ArrowAt(
+    Arrow(Body(BodyAt) & Inputs = Types(TypesAt) & Parameters & Type(TypeAt))
+    & Cursor(BodyAt)
+  )
+  BodyAt = BodyAt(Body = List() & Cursor(TypeAt) & Source)
+  TypeAt = TypeAt(Cursor(TypesAt) & Source)
+  TypesAt = TypesAt(Cursor & Source & Types = List())
+
+Cursor & Parameters & Source -> ParametersAt
+  ParameterAt = ParameterAt(Cursor & Source)
+  ParametersAt = ParametersAt(Parameters & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  ParametersAt = ParametersAt(Parameters = (Parameters then Parameter(ParameterAt)) & Cursor(ParameterAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Patterns & Source -> PatternsAt
+  PatternAt = PatternAt(Cursor & Source)
+  PatternsAt = PatternsAt(Patterns & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  PatternsAt = PatternsAt(Patterns = (Patterns then Pattern(PatternAt)) & Cursor(PatternAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Pieces & Source -> PiecesAt
+  PieceAt = PieceAt(Cursor & Source)
+  PiecesAt = PiecesAt(Pieces & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  PiecesAt = PiecesAt(Pieces = (Pieces then Piece(PieceAt)) & Cursor(PieceAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Source & Steps -> StepsAt
+  StepAt = StepAt(Cursor & Source)
+  StepsAt = StepsAt(Steps & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  StepsAt = StepsAt(Steps = (Steps then Step(StepAt)) & Cursor(StepAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Source & Types -> TypesAt
+  TypeAt = TypeAt(Cursor & Source)
+  TypesAt = TypesAt(Types & Cursor = Cursor + 1) when Kind(Cursor & Source) = ";"
+  TypesAt = TypesAt(Types = (Types then Type(TypeAt)) & Cursor(TypeAt) & Source)
+    when Kind(Cursor & Source) != ";"
+
+Cursor & Source -> ArmAt
+  ArmAt = ArmAt(Arm(Body(BodyAt) & Patterns(PatternsAt) & Returned(ReturnedAt)) & Cursor(BodyAt))
+  BodyAt = BodyAt(Body = List() & Cursor(ReturnedAt) & Source)
+  PatternsAt = PatternsAt(Cursor & Patterns = List() & Source)
+  ReturnedAt = ReturnedAt(Cursor(PatternsAt) & Source)
+
+Cursor & Source -> CallAt
+  BodyAt = BodyAt(Body = List() & Cursor(TypeAt) & Source)
+  CallAt = CallAt(Call(Arguments = Body(BodyAt) & Type(TypeAt)) & Cursor(BodyAt))
+  TypeAt = TypeAt(Cursor & Source)
+
+Cursor & Source -> ExprAt
+  ExprAt = ExprAt(Cursor(StepsAt) & Expr(Operand(OperandAt) & Steps(StepsAt)))
+  OperandAt = OperandAt(Cursor = Cursor + 1 & Source & Kind(Cursor & Source))
+  StepsAt = StepsAt(Cursor(OperandAt) & Source & Steps = List())
+
+Cursor & Source -> HeadAt
+  HeadAt = HeadAt(Cursor(ParametersAt) & Named = Spelled(SpelledAt) & Parameters(ParametersAt))
+  ParametersAt = ParametersAt(Cursor(SpelledAt) & Parameters = List() & Source)
+  SpelledAt = SpelledAt(Cursor & Source)
+
+Cursor & Source -> ItemAt
+  ArrowAt = ArrowAt(Cursor(HeadAt) & Parameters(HeadAt) & Source)
+  HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
   ItemAt = ItemAt(
-    Cursor
-    & Item = Arrow(
-        Body
-        & Inputs = List()
-        & Parameters = List()
-        & Type(Exponent = 1 & Named = "=" & Types = List())
-      )
-  )
-
-Cursor & Parameters & Source -> ArrowAt | Failure
-  ArrowAt = ArrowAt(Inputs = Names(NamesAt) & Parameters & Source & Start = Cursor(NamesAt))
-    when Spelled(Cursor & Source) != "(" & NamesAt(Cursor & Source) = NamesAt
-  ArrowAt = ArrowAt(Inputs = Names(NamesAt) & Parameters & Source & Start = Past)
-    when Spelled(Cursor & Source) = "("
-      & NamesAt(Cursor = Next(Cursor & Source) & Source) = NamesAt
-      & Past(Cursor(NamesAt) & Source & Wanted = ")") = Past
-
-Cursor & Source & Wanted -> Failure
-  Failure = "expected {Wanted} at byte {Cursor}, found {Spelled(Cursor & Source)}"
-
-Cursor & Source & Wanted -> Past | Failure
-  Failure = Failure(Cursor & Source & Wanted) when Spelled(Cursor & Source) != Wanted
-  Past = Next(Cursor & Source) when Spelled(Cursor & Source) = Wanted
-
-Cursor & Source -> Ended
-  Ended = Cursor when ByteAt(Source & Cursor) = Byte & Byte <= 32
-  Ended = Cursor when ByteAt(Source & Cursor) = Nothing
-  Ended = Ended(Cursor = Cursor + 1 & Source) when ByteAt(Source & Cursor) = Byte & Byte > 32
-
-Cursor & Source -> IsName
-  IsName = False
-    when Lexed(Offset = Cursor & Source) = Lexeme
-      & Token(Lexeme) = (Decimal | End | Number | Punct | Quoted)
-  IsName = False when Lexed(Offset = Cursor & Source) = Unexpected
-  IsName = True when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Word
-
-Cursor & Source -> ItemAt | Failure
-  ItemAt = ItemAt(ArrowAt(Cursor & Parameters = List() & Source))
-    when Spelled(Cursor & Source) = "("
-  ItemAt = ItemAt(ExprAt(Cursor & Source) & Source)
-    when Spelled(Cursor & Source) = (Text without ("(" | "<")) & Opens(Cursor & Source) = True
-  ItemAt = ItemAt(Head = Cursor & Source)
-    when Spelled(Cursor & Source) = (Text without ("(" | "<"))
-      & Opens(Cursor & Source) = False
-      & Lowly(Cursor & Source) = False
-  ItemAt = ItemAt(Named = Spelled(Cursor & Source) & ParametersAt & Source)
-    when Spelled(Cursor & Source) = (Text without ("(" | "<"))
-      & Opens(Cursor & Source) = False
-      & Lowly(Cursor & Source) = True
-      & ParametersAt(After = Next(Cursor & Source) & Source) = ParametersAt
-  ItemAt = ItemAt(ParametersAt(Cursor = Next(Cursor & Source) & Source) & Source)
-    when Spelled(Cursor & Source) = "<"
-
-Cursor & Source -> Items | Failure
-  Items = Items(ItemAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != ""
-  Items = List() when Spelled(Cursor & Source) = ""
-
-Cursor & Source -> Lowly
-  Lowly
-    = (Lowly(Named = Spelled(Cursor & Source)) = True
-         & (Spelled(Cursor = Next(Cursor & Source) & Source) != "="
-              | Spelled(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) != "("))
-
-Cursor & Source -> NamesAt | Failure
-  NamesAt = NamesAt(Cursor(TypeAt) & Names = List(Type(TypeAt)) & Separator = "")
-    when TypeAt(Cursor & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = (Text without ("*" | "+"))
-  NamesAt = NamesAt(Separator = "*" & Source & TypeAt)
-    when TypeAt(Cursor & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = "*"
-  NamesAt = NamesAt(Separator = "+" & Source & TypeAt)
-    when TypeAt(Cursor & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = "+"
-
-Cursor & Source -> Next
-  Next = Cursor when Lexed(Offset = Cursor & Source) = Unexpected
-  Next = Cursor(Lexeme) when Lexed(Offset = Cursor & Source) = Lexeme
-
-Cursor & Source -> Opens
-  Opens = False
-    when IsName(Cursor & Source) = True
-      & TypeAt(Cursor & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) = (Text without ("(" | "->" | "."))
-  Opens = False when IsName(Cursor & Source) = True & TypeAt(Cursor & Source) = Failure
-  Opens = True
-    when IsName(Cursor & Source) = True
-      & TypeAt(Cursor & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) = ("(" | "->" | ".")
-  Opens = True when IsName(Cursor & Source) = False
-
-Cursor & Source -> ParametersAt | Failure
-  Failure = Failure(Cursor & Source & Wanted = "a parameter") when IsName(Cursor & Source) = False
-  ParametersAt = ParametersAt(
-    ParameterAt(
-      Cursor = Next(Cursor & Source)
-      & Parameter(Bound = Nothing & Named = Spelled(Cursor & Source))
-    )
-    & Source
-  )
-    when IsName(Cursor & Source) = True & Spelled != ":"
-  ParametersAt = ParametersAt(
-    ParameterAt(Cursor(TypeAt) & Parameter(Bound = Type(TypeAt) & Named = Spelled(Cursor & Source)))
-    & Source
-  )
-    when IsName(Cursor & Source) = True
-      & Spelled = ":"
-      & TypeAt(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) = TypeAt
-  Spelled = Spelled(Cursor = Next(Cursor & Source) & Source)
-
-Cursor & Source -> Spelled
-  Spelled = "" when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = End
-  Spelled = "\"{Quoted}\"" when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Quoted
-  Spelled = Decimal when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Decimal
-  Spelled = Punct when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct
-  Spelled = Text(Number) when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Number
-  Spelled = Unexpected when Lexed(Offset = Cursor & Source) = Unexpected
-  Spelled = Word when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Word
-
-Ended = Int
-
-Expr & ExprAt -> ItemAt | Failure
-  ItemAt = ItemAt(
-    Body = List(
-      Expr(
-        Operand(Expr)
-        & Steps = (Steps(Expr)
-             then Call(
-                    Arguments = List(Expr(ExprAt))
-                    & Type(Exponent = 1 & Named = "Eq" & Types = List())
-                  ))
-      )
-    )
-    & Cursor(ExprAt)
-  )
-
-ExprAt & Source -> ItemAt | Failure
-  ItemAt = ItemAt(Expr(ExprAt) & ExprAt(Cursor = Past & Source))
-    when Past(Cursor(ExprAt) & Source & Wanted = "=") = Past
-
-Failure = Text
-Head = Int
-
-Head & Source -> ItemAt | Failure
-  ItemAt = ItemAt(ArrowAt(Cursor = Head & Parameters = List() & Source))
-    when TypeAt(Cursor = Head & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) != "="
-      & NamesAt(Cursor = Head & Source) = NamesAt
-      & Spelled(Cursor(NamesAt) & Source) != "<-"
-  ItemAt = ItemAt(NamesAt & Source)
-    when TypeAt(Cursor = Head & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) != "="
-      & NamesAt(Cursor = Head & Source) = NamesAt
-      & Spelled(Cursor(NamesAt) & Source) = "<-"
-  ItemAt = ItemAt(Source & TypeAt)
-    when TypeAt(Cursor = Head & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = "="
-
-Inputs & Named & Source & Start -> ItemAt | Failure
-  ArrowAt = ArrowAt(Inputs & Parameters = List() & Source & Start)
-  Failure = Misnomer(Arrow(ArrowAt) & Named)
-    when TypeAt(Cursor = Past & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) = "{{"
-      & Misnomer(Arrow(ArrowAt) & Named) != ""
-  ItemAt = ItemAt(
-    Cursor(TypeAt)
+    Cursor(ArrowAt)
     & Item = Signature(
-        Arrow(Body = List() & Inputs & Parameters = List() & Type(TypeAt))
-        & Named
+        Arrow(Arrow(ArrowAt) & Parameters = List())
+        & Named(Headed(HeadAt))
         & Operation = False
       )
   )
-    when TypeAt(Cursor = Past & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) != "{{"
-  ItemAt = ItemAt(ArrowAt)
-    when TypeAt(Cursor = Past & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) = "{{"
-      & Misnomer(Arrow(ArrowAt) & Named) = ""
-  Past = Past(Cursor = Start & Source & Wanted = "=>")
+    when Kind(Cursor & Source) = "s"
+  ItemAt = ItemAt(Cursor(ArrowAt) & Item = Arrow(ArrowAt))
+    when Kind(Cursor & Source) = (Text without ("d" | "s" | "t"))
+  ItemAt = ItemAt(Cursor(ArrowAt) & Item = Signature(Arrow(ArrowAt) & Named(HeadAt) & Operation = True))
+    when Kind(Cursor & Source) = "d"
+  ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Factors(Types(TypesAt)) & Type = Headed(HeadAt)))
+    when Kind(Cursor & Source) = "t" & Kind(Cursor(HeadAt) & Source) != "v"
+  ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Variants(Types(TypesAt)) & Type = Headed(HeadAt)))
+    when Kind(Cursor & Source) = "t" & Kind(Cursor(HeadAt) & Source) = "v"
+  TypesAt = TypesAt(Cursor = Cursor(HeadAt) + 1 & Source & Types = List())
 
-Inputs & Parameters & Source & Start -> ArrowAt | Failure
-  ArrowAt = ArrowAt(Arrow(Body = List() & Inputs & Parameters & Type(TypeAt)) & Cursor(TypeAt))
-    when TypeAt(Cursor = Past & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) != "{{"
-  ArrowAt = ArrowAt(Arrow(Body(BodyAt) & Inputs & Parameters & Type(TypeAt)) & Cursor(BodyAt))
-    when TypeAt(Cursor = Past & Source) = TypeAt
-      & Spelled(Cursor(TypeAt) & Source) = "{{"
-      & BodyAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = BodyAt
-  Past = Past(Cursor = Start & Source & Wanted = "=>")
+Cursor & Source -> Kind
+  Kind = Substring(Source & From = Cursor & To = Cursor)
 
-IsName = Bool
-ItemAt = Cursor & Item
+Cursor & Source -> ParameterAt
+  ParameterAt = ParameterAt(
+    Cursor(ReturnedAt)
+    & Parameter(Bound = Returned(ReturnedAt) & Named = Spelled(SpelledAt))
+  )
+  ReturnedAt = ReturnedAt(Cursor(SpelledAt) & Source)
+  SpelledAt = SpelledAt(Cursor & Source)
 
-ItemAt & Source -> Items | Failure
-  Items = Items(Item(ItemAt) then Items) when Items(Cursor(ItemAt) & Source) = Items
+Cursor & Source -> PatternAt
+  NumberAt = NumberAt(Cursor = Cursor + 1 & Number = 0 & Source)
+  PatternAt = PatternAt(Cursor(NumberAt) & Pattern = Number(NumberAt))
+    when Kind(Cursor & Source) = "i"
+  PatternAt = PatternAt(Cursor(SpelledAt) & Pattern(Quoted = Spelled(SpelledAt)))
+    when Kind(Cursor & Source) = "q"
+  PatternAt = PatternAt(Cursor(TypeAt) & Pattern(Variant = Type(TypeAt)))
+    when Kind(Cursor & Source) = (Text without ("i" | "q"))
+  SpelledAt = SpelledAt(Cursor = Cursor + 1 & Source)
+  TypeAt = TypeAt(Cursor = Cursor + 1 & Source)
 
-Lowly = Bool
-Misnomer = Text
+Cursor & Source -> PieceAt
+  ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
+  PieceAt = PieceAt(Cursor(ExprAt) & Piece(Hole = Expr(ExprAt))) when Kind(Cursor & Source) = "e"
+  PieceAt = PieceAt(Cursor(SpelledAt) & Piece(Words = Spelled(SpelledAt)))
+    when Kind(Cursor & Source) != "e"
+  SpelledAt = SpelledAt(Cursor = Cursor + 1 & Source)
 
-Named & ParametersAt & Source -> ItemAt | Failure
-  Failure = "a lowercase name is a function, declared by an arrow (`take<T> = Int * List<T> => List<T>`): a type is capitalised"
-    when ArrowAt(Cursor = Past & Parameters(ParametersAt) & Source) = Failure
-      & Substring(Failure & From = 1 & To = 11) = "expected =>"
-  ItemAt = ItemAt(Cursor(ArrowAt) & Item = Signature(Arrow(ArrowAt) & Named & Operation = True))
-    when ArrowAt(Cursor = Past & Parameters(ParametersAt) & Source) = ArrowAt
-  Past = Past(Cursor(ParametersAt) & Source & Wanted = "=")
+Cursor & Source -> ReturnedAt
+  ReturnedAt = ReturnedAt(Cursor = Cursor + 1 & Returned = Nothing)
+    when Kind(Cursor & Source) != "+"
+  ReturnedAt = ReturnedAt(Cursor(TypeAt) & Returned = Type(TypeAt)) when Kind(Cursor & Source) = "+"
+  TypeAt = TypeAt(Cursor = Cursor + 1 & Source)
 
-Named -> Lowly
-  Lowly = (Byte >= 97 & Byte < 123) when ByteAt(Text = Named & 1) = Byte
-  Lowly = False when ByteAt(Text = Named & 1) = Nothing
+Cursor & Source -> SpelledAt
+  NumberAt = NumberAt(Cursor & Number = 0 & Source)
+  SpelledAt = SpelledAt(
+    Cursor = Cursor(NumberAt) + Number(NumberAt)
+    & Spelled = Substring(Source & From = Cursor(NumberAt) & To = Cursor(NumberAt) + Number(NumberAt) - 1)
+  )
 
-Names = List(Type)
-NamesAt = Cursor & Names & Separator
+Cursor & Source -> StepAt
+  ArmsAt = ArmsAt(Arms = List() & Cursor = Cursor + 1 & Source)
+  BodyAt = BodyAt(Body = List() & Cursor(SpelledAt) & Source)
+  CallAt = CallAt(Cursor = Cursor + 1 & Source)
+  SpelledAt = SpelledAt(Cursor = Cursor + 1 & Source)
+  StepAt = StepAt(Cursor = Cursor + 1 & Step = Try)
+    when Kind(Cursor & Source) = (Text without ("." | ">" | "m" | "|"))
+  StepAt = StepAt(Cursor(ArmsAt) & Step(Match = Arms(ArmsAt))) when Kind(Cursor & Source) = "|"
+  StepAt = StepAt(Cursor(BodyAt) & Step = Method(Arguments = Body(BodyAt) & Named = Spelled(SpelledAt)))
+    when Kind(Cursor & Source) = "m"
+  StepAt = StepAt(Cursor(CallAt) & Step = Call(CallAt)) when Kind(Cursor & Source) = ">"
+  StepAt = StepAt(Cursor(SpelledAt) & Step(Field = Spelled(SpelledAt)))
+    when Kind(Cursor & Source) = "."
 
-NamesAt & Source -> ItemAt | Failure
-  ItemAt = ItemAt(
-    Cursor = Ended(Cursor = Start(Cursor = Next(Cursor(NamesAt) & Source) & Source) & Source)
-    & Item = Import(
-        Names(NamesAt)
-        & Path(Source & Start(Cursor = Next(Cursor(NamesAt) & Source) & Source))
+Cursor & Source -> TypeAt
+  NumberAt = NumberAt(Cursor & Number = 0 & Source)
+  SpelledAt = SpelledAt(Cursor(NumberAt) & Source)
+  TypeAt = TypeAt(
+    Cursor(TypesAt)
+    & Type(
+        Exponent = Number(NumberAt)
+        & Named = Mangled(Named = Spelled(SpelledAt) & Types(TypesAt))
+        & Types(TypesAt)
       )
   )
+  TypesAt = TypesAt(Cursor(SpelledAt) & Source & Types = List())
 
-Next = Int
-Opens = Bool
-ParameterAt = Cursor & Parameter
+ExprAt = Cursor & Expr
+HeadAt = Cursor & Named & Parameters
 
-ParameterAt & Source -> ParametersAt | Failure
-  Failure = Failure(Cursor(ParameterAt) & Source & Wanted = ", or >")
-    when Spelled = (Text without ("," | ">"))
-  Next = Next(Cursor(ParameterAt) & Source)
-  ParametersAt = ParametersAt(
-    Cursor(ParametersAt)
-    & Parameters = (Parameter(ParameterAt) then Parameters(ParametersAt))
+HeadAt -> Headed
+  Headed = Type(Exponent = 1 & Named = Mangled(Named(HeadAt) & Types) & Types)
+  Types = List(
+    Parameters(HeadAt)
+    & (Parameter -> Type = Type(Exponent = 1 & Named(Parameter) & Types = List()))
   )
-    when Spelled = "," & ParametersAt(Cursor = Next & Source) = ParametersAt
-  ParametersAt = ParametersAt(Cursor = Next & Parameters = List(Parameter(ParameterAt)))
-    when Spelled = ">"
-  Spelled = Spelled(Cursor(ParameterAt) & Source)
 
+Headed = Type
+ItemAt = Cursor & Item
+ItemsAt = Cursor & Items
+Kind = Text
+NumberAt = Cursor & Number
+OperandAt = Cursor & Operand
+ParameterAt = Cursor & Parameter
 ParametersAt = Cursor & Parameters
-
-ParametersAt & Source -> ItemAt | Failure
-  ItemAt = ItemAt(ArrowAt(Cursor(ParametersAt) & Parameters(ParametersAt) & Source))
-
 Parsed = Items
-Past = Int
-Separator = Text
+PatternAt = Cursor & Pattern
+PatternsAt = Cursor & Patterns
+PieceAt = Cursor & Piece
+PiecesAt = Cursor & Pieces
+ReturnedAt = Cursor & Returned
+Source = Text
 
-Separator & Source & TypeAt -> NamesAt | Failure
-  NamesAt = NamesAt(Cursor(NamesAt) & Names = (Type(TypeAt) then Names(NamesAt)) & Separator)
-    when NamesAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = NamesAt
-
-Source & Start -> Path
-  Path = Substring(Source & From = Start & To = Ended(Cursor = Start & Source) - 1)
-
-Source & TypeAt -> ItemAt | Failure
-  Failure = "`{Stem(Named(Type(TypeAt)))}` is declared by an arrow: a function is written in lowercase"
-    when Spelled(Cursor = Next(Cursor(TypeAt) & Source) & Source) != "("
-      & NamesAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = NamesAt
-      & Spelled(Cursor(NamesAt) & Source) = "=>"
-  ItemAt = ItemAt(Cursor(NamesAt) & Item = Typedef(Shape = Factors(Names(NamesAt)) & Type(TypeAt)))
-    when Spelled(Cursor = Next(Cursor(TypeAt) & Source) & Source) != "("
-      & NamesAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = NamesAt
-      & Spelled(Cursor(NamesAt) & Source) != "=>"
-      & Separator(NamesAt) != "+"
-  ItemAt = ItemAt(Cursor(NamesAt) & Item = Typedef(Shape = Variants(Names(NamesAt)) & Type(TypeAt)))
-    when Spelled(Cursor = Next(Cursor(TypeAt) & Source) & Source) != "("
-      & NamesAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = NamesAt
-      & Spelled(Cursor(NamesAt) & Source) != "=>"
-      & Separator(NamesAt) = "+"
-  ItemAt = ItemAt(Inputs = List() & Named(Type(TypeAt)) & Source & Start = Next(Cursor = Next & Source))
-    when Spelled(Cursor = Next(Cursor(TypeAt) & Source) & Source) = "(" & Spelled = ")"
-  ItemAt = ItemAt(Inputs = Names(NamesAt) & Named(Type(TypeAt)) & Source & Start = Past)
-    when Spelled(Cursor = Next(Cursor(TypeAt) & Source) & Source) = "("
-      & Spelled != ")"
-      & NamesAt(Cursor = Next & Source) = NamesAt
-      & Past(Cursor(NamesAt) & Source & Wanted = ")") = Past
-  Next = Next(Cursor = Next(Cursor(TypeAt) & Source) & Source)
-  Spelled = Spelled(Cursor = Next & Source)
-
-Source -> Parsed | Failure
-  Parsed = Items(Cursor = 1 & Source)
+Source -> Parsed
+  Parsed = Items(ItemsAt(Cursor = 1 & Items = List() & Source))
 
 Spelled = Text
-Wanted = Text
+SpelledAt = Cursor & Spelled
+StepAt = Cursor & Step
+StepsAt = Cursor & Steps
+TypeAt = Cursor & Type
+TypesAt = Cursor & Types

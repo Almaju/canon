@@ -8,7 +8,6 @@ Items -> Spread
     Items
     & (Item -> Item
         Item = Arrow(Arrow & Inputs = Unrolled(Inputs(Arrow))) when Item = Arrow
-        Item = Import when Item = Import
         Item = Signature when Item = Signature
         Item = Typedef when Item = Typedef & Shape(Typedef) = Variants
         Item = Typedef(Shape = Factors(Unrolled(Inputs = Factors)) & Type(Typedef))

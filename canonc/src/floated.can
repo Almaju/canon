@@ -13,6 +13,7 @@ Decimal -> Floated
 
 Exact = Bool
 Floated = Code
+Magnitude = Int
 Mantissa = Int
 
 Mantissa & Places -> Floated
@@ -37,6 +38,18 @@ Mantissa -> Exact
     when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) = 0
   Exact = False when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) != 0
   Exact = True when Mantissa <= 9007199254740992
+
+Numeral = Text
+
+Numeral & Place & Running -> Magnitude | Nothing
+  Magnitude = Magnitude(Numeral & Place = Place + 1 & Running = Running * 10 + (Byte - 48))
+    when ByteAt(Numeral & Place) = Byte
+      & Running <= 922337203685477580
+      & (Running != 922337203685477580 | Byte <= 55)
+  Magnitude = Running when ByteAt(Numeral & Place) = Nothing
+  Nothing
+    when ByteAt(Numeral & Place) = Byte
+      & (Running > 922337203685477580 | (Running = 922337203685477580 & Byte > 55))
 
 Numeral & Places -> Floated
   Floated = Floated(Mantissa = Int & Places)
@@ -70,4 +83,5 @@ Places -> Powered
 
 Point = Int
 Powered = Code
+Running = Int
 Tens = Int

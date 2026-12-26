@@ -1,9 +1,23 @@
-Named & Source -> Root | Failure
+Named & Source -> Root
   Items = Parsed(Source)
   Root = Rooted(Catalog(Items) & Items & Named)
 
 Root = Text
 
-Root(Named = "Area" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Int"
-Root(Named = "Rect" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Product"
-Root(Named = "Shape" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Union"
+Root(
+  Named = "Area"
+  & Source = "t4:Area;f1:3:Int;;t4:Rect;f1:4:Area;1:4:Area;;t5:Shape;v1:4:Rect;1:4:Area;;;"
+)
+  = "Int"
+
+Root(
+  Named = "Rect"
+  & Source = "t4:Area;f1:3:Int;;t4:Rect;f1:4:Area;1:4:Area;;t5:Shape;v1:4:Rect;1:4:Area;;;"
+)
+  = "Product"
+
+Root(
+  Named = "Shape"
+  & Source = "t4:Area;f1:3:Int;;t4:Rect;f1:4:Area;1:4:Area;;t5:Shape;v1:4:Rect;1:4:Area;;;"
+)
+  = "Union"

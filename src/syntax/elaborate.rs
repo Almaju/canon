@@ -7,8 +7,9 @@ use super::core::{self, *};
 use super::printer;
 use super::tree::*;
 use super::types::*;
-use crate::ast::{self, Expr, FunctionDef, TypeDef, TypeExpr};
+use crate::ast::{self, Expr, FunctionDef, LitPart, TypeDef, TypeExpr};
 use crate::error::{CanonError, Result, Span};
+use crate::settled::filled;
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
@@ -1147,14 +1148,6 @@ impl<'a> Elaborator<'a> {
             Kind::Int(_) | Kind::Measure(..) => self.literal(node)?,
             Kind::Float(value) => float(*value, span),
             Kind::Text(pieces) => match &pieces[..] {
-                [] => Expr::StringLit {
-                    value: String::new(),
-                    span,
-                },
-                [Piece::Raw(text)] => Expr::StringLit {
-                    value: text.clone(),
-                    span,
-                },
                 // Any two texts, one after the other.
                 pieces
                     if self.in_law.get()
@@ -1172,28 +1165,19 @@ impl<'a> Elaborator<'a> {
                     }
                     whole.expect("a text has a piece")
                 }
-                pieces => Expr::FormatLit {
-                    parts: self.pieces(pieces, st, |p| match p {
-                        Ok(text) => ast::LitPart::Static(text),
-                        Err(hole) => ast::LitPart::Interp(Box::new(hole)),
-                    })?,
+                pieces => filled(Expr::FormatLit {
+                    parts: self.pieces(pieces, st)?,
                     span,
-                },
+                }),
             },
-            Kind::Json(pieces) => Expr::JsonLit {
-                parts: self.pieces(pieces, st, |p| match p {
-                    Ok(text) => ast::LitPart::Static(text),
-                    Err(hole) => ast::LitPart::Interp(Box::new(hole)),
-                })?,
+            Kind::Json(pieces) => filled(Expr::JsonLit {
+                parts: self.pieces(pieces, st)?,
                 span,
-            },
-            Kind::Html(pieces) => Expr::HtmlLit {
-                parts: self.pieces(pieces, st, |p| match p {
-                    Ok(text) => ast::LitPart::Static(text),
-                    Err(hole) => ast::LitPart::Interp(Box::new(hole)),
-                })?,
+            }),
+            Kind::Html(pieces) => filled(Expr::HtmlLit {
+                parts: self.pieces(pieces, st)?,
                 span,
-            },
+            }),
             Kind::Called(name, value) => self.called(value, &named(name), span, st)?,
             Kind::And(items) if items.iter().all(|i| self.is_fact(i, st)) => {
                 return Ok((self.fact(node, st)?, named("Bool")))
@@ -1331,20 +1315,12 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn pieces<T>(
-        &self,
-        pieces: &[Piece],
-        st: &State,
-        make: impl Fn(std::result::Result<String, Expr>) -> T,
-    ) -> Result<Vec<T>> {
-        let mut out = Vec::new();
-        for piece in pieces {
-            out.push(make(match piece {
-                Piece::Raw(text) => Ok(text.clone()),
-                Piece::Hole(node) => Err(self.hole(node, st)?),
-            }));
-        }
-        Ok(out)
+    fn pieces(&self, pieces: &[Piece], st: &State) -> Result<Vec<LitPart>> {
+        let parts = pieces.iter().map(|piece| match piece {
+            Piece::Raw(text) => Ok(LitPart::Static(text.clone())),
+            Piece::Hole(node) => Ok(LitPart::Interp(Box::new(self.hole(node, st)?))),
+        });
+        parts.collect()
     }
 
     /// What stands between braces: a price is told with its unit, whatever
@@ -2281,12 +2257,10 @@ fn in_pieces(value: Expr) -> Expr {
             ..
         } if method.name == "joined" => {
             let parts = vec![*receiver, args.remove(0)].into_iter();
-            Expr::FormatLit {
-                parts: parts
-                    .map(|part| ast::LitPart::Interp(Box::new(part)))
-                    .collect(),
+            filled(Expr::FormatLit {
+                parts: parts.map(|part| LitPart::Interp(Box::new(part))).collect(),
                 span,
-            }
+            })
         }
         value => value,
     }

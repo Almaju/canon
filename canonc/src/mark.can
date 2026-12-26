@@ -1,3 +1,5 @@
+Cursor = Int
+
 Cursor & Raw & Sign -> Mark
   Mark = Cursor when ByteAt(Raw & Cursor) = Byte & Byte = Sign
   Mark = Cursor when ByteAt(Raw & Cursor) = Nothing

@@ -107,7 +107,7 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
     let sources: Vec<(String, Vec<u8>)> = pkg
         .files
         .iter()
-        .map(|f| (f.path.to_string(), f.source.as_bytes().to_vec()))
+        .map(|f| (f.path.to_string(), f.written.as_bytes().to_vec()))
         .chain(
             pkg.assets
                 .iter()

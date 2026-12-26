@@ -1,0 +1,13 @@
+Answer = Text
+Cursor = Int
+
+Cursor & Source -> SpelledAt
+  SpelledAt = SpelledAt(Cursor = Cursor + 1 & Spelled = Substring(Source & From = Cursor & To = Cursor))
+
+Nothing -> Answer
+  Answer = "{Cursor(SpelledAt)} {Spelled(SpelledAt)}"
+  SpelledAt = SpelledAt(Cursor = 2 & Source = "abc")
+
+Source = Text
+Spelled = Text
+SpelledAt = Cursor & Spelled

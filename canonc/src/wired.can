@@ -1,10 +1,15 @@
+Arguments & Expr & Inputs & Named -> Native
+  Native = Native(Body = List(Expr(Expr & Steps = List(Piped(Arguments & Named)))) & Inputs)
+
+Arguments & Named -> Piped
+  Piped = Step(Call(Arguments & Type = Plain(Named)))
+
 Arrow -> Fragment
   Fragment = ""
     when Length(Body(Arrow)) = 1
       & First(Body(Arrow)) = Expr
       & Length(Steps(Expr)) = 0
-      & Operand(Expr)
-          = (Array | Arrow | Call | Decimal | Markup | Number | Object | Template | Word)
+      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
   Fragment = "" when Length(Body(Arrow)) != 1
   Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
   Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
@@ -15,43 +20,202 @@ Arrow -> Fragment
       & Operand(Expr) = Quoted
 
 Arrow -> Native | Nothing
-  Native = "(Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme) => Unit {{ Authority -> Sent(Body * Method * PathWithQuery * RequestHeaders * Scheme) }}"
-    when Fragment(Arrow) = "send"
-  Native = "(Bytes * Socket) => Unit {{ Bytes -> Conveyed(\"closed\" * Socket) }}"
+  Native = Native(
+    Arguments = (Expr(Operand(Quoted = "closed") & Steps = List()) then Said("Socket"))
+    & Expr = Said("Bytes")
+    & Inputs = (Plain("Bytes") then Plain("Socket"))
+    & Named = "[method]tcp-socket.send"
+  )
     when Fragment(Arrow) = "[method]tcp-socket.send"
-  Native = "(Contents * Path) => Unit {{ Contents -> Filed(Path) }}"
-    when Fragment(Arrow) = "[method]descriptor.write-via-stream"
-  Native = "(Descriptor * FromPath * Into * ToPath) => Unit {{ FromPath -> Renamed(Descriptor * 4 * ToPath * Into * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
-    when Fragment(Arrow) = "[method]descriptor.rename-at"
-  Native = "(Descriptor * Path) => Unit {{ Path -> Founded(Descriptor * 1 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+  Native = Native(
+    Arguments = (Said("Body")
+       then Said("Method")
+       then Said("PathWithQuery")
+       then Said("RequestHeaders")
+       then Said("Scheme"))
+    & Expr = Said("Authority")
+    & Inputs = (Plain("Authority")
+         then Plain("Body")
+         then Plain("Client")
+         then Plain("Method")
+         then Plain("PathWithQuery")
+         then Plain("RequestHeaders")
+         then Plain("Scheme"))
+    & Named = "send"
+  )
+    when Fragment(Arrow) = "send"
+  Native = Native(
+    Arguments = (Said("Descriptor")
+       then Expr(Operand(Number = 1) & Steps = List())
+       then Said("Path")
+       then Said("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = Said("Path")
+    & Inputs = (Plain("Descriptor") then Plain("Path"))
+    & Named = "[method]descriptor.create-directory-at"
+  )
     when Fragment(Arrow) = "[method]descriptor.create-directory-at"
-  Native = "(Descriptor * Path) => Unit {{ Path -> Razed(Descriptor * 2 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+  Native = Native(
+    Arguments = (Said("Descriptor")
+       then Expr(Operand(Number = 2) & Steps = List())
+       then Said("Path")
+       then Said("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = Said("Path")
+    & Inputs = (Plain("Descriptor") then Plain("Path"))
+    & Named = "[method]descriptor.remove-directory-at"
+  )
     when Fragment(Arrow) = "[method]descriptor.remove-directory-at"
-  Native = "(Descriptor * Path) => Unit {{ Path -> Unlinked(Descriptor * 3 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+  Native = Native(
+    Arguments = (Said("Descriptor")
+       then Expr(Operand(Number = 3) & Steps = List())
+       then Said("Path")
+       then Said("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = Said("Path")
+    & Inputs = (Plain("Descriptor") then Plain("Path"))
+    & Named = "[method]descriptor.unlink-file-at"
+  )
     when Fragment(Arrow) = "[method]descriptor.unlink-file-at"
-  Native = "(Environment) => Unit {{ Unit -> Environed }}" when Fragment(Arrow) = "get-environment"
-  Native = "(Environment) => Unit {{ Unit -> Gotten }}" when Fragment(Arrow) = "get-arguments"
-  Native = "(Environment) => Unit {{ Unit -> Homed }}" when Fragment(Arrow) = "get-initial-cwd"
-  Native = "(Host * Port) => Unit {{ Host -> Dialed(Port * \"access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other\" * \"access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other\") }}"
+  Native = Native(
+    Arguments = (Said("Descriptor")
+       then Expr(Operand(Number = 4) & Steps = List())
+       then Said("ToPath")
+       then Said("Into")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = Said("FromPath")
+    & Inputs = (Plain("Descriptor") then Plain("FromPath") then Plain("Into") then Plain("ToPath"))
+    & Named = "[method]descriptor.rename-at"
+  )
+    when Fragment(Arrow) = "[method]descriptor.rename-at"
+  Native = Native(
+    Arguments = (Said("Port")
+       then Expr(
+              Operand(
+                Quoted = "access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other"
+              )
+              & Steps = List()
+            )
+       then Expr(
+              Operand(
+                Quoted = "access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other"
+              )
+              & Steps = List()
+            ))
+    & Expr = Said("Host")
+    & Inputs = (Plain("Host") then Plain("Port"))
+    & Named = "[method]tcp-socket.connect"
+  )
     when Fragment(Arrow) = "[method]tcp-socket.connect"
-  Native = "(Int * MonotonicClock) => Unit {{ Int -> Waited }}" when Fragment(Arrow) = "wait-for"
-  Native = "(MonotonicClock) => Unit {{ MonotonicClock -> Clocked }}"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Int")
+    & Inputs = (Plain("Int") then Plain("MonotonicClock"))
+    & Named = "wait-for"
+  )
+    when Fragment(Arrow) = "wait-for"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Int")
+    & Inputs = (Plain("Random") then Plain("Int"))
+    & Named = "get-random-bytes"
+  )
+    when Fragment(Arrow) = "get-random-bytes"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("MonotonicClock")
+    & Inputs = List(Plain("MonotonicClock"))
+    & Named = "now"
+  )
     when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Nothing
-  Native = "(MonotonicClock) => Unit {{ MonotonicClock -> Clocked }}"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("MonotonicClock")
+    & Inputs = List(Plain("MonotonicClock"))
+    & Named = "now"
+  )
     when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) != "SystemClock"
-  Native = "(Preopens) => Unit {{ Unit -> Rooming }}" when Fragment(Arrow) = "get-directories"
-  Native = "(Random * Int) => Unit {{ Int -> Drawn }}" when Fragment(Arrow) = "get-random-bytes"
-  Native = "(Random) => Unit {{ Unit -> Rolled }}" when Fragment(Arrow) = "get-random-u64"
-  Native = "(Socket) => Unit {{ \"closed\" -> Drained(Socket) }}"
-    when Fragment(Arrow) = "[method]tcp-socket.receive"
-  Native = "(Stdout * Stream<String>) => Unit {{ Stream -> String -> Wrote Ok() }}"
-    when Fragment(Arrow) = "write-via-stream"
-  Native = "(String) => Unit {{ String -> Listing }}"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("String")
+    & Inputs = List(Plain("String"))
+    & Named = "[method]descriptor.read-directory"
+  )
     when Fragment(Arrow) = "[method]descriptor.read-directory"
-  Native = "(String) => Unit {{ String -> Slurped }}"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("String")
+    & Inputs = List(Plain("String"))
+    & Named = "[method]descriptor.read-via-stream"
+  )
     when Fragment(Arrow) = "[method]descriptor.read-via-stream"
-  Native = "(SystemClock) => Unit {{ SystemClock -> Dated }}"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("SystemClock")
+    & Inputs = List(Plain("SystemClock"))
+    & Named = "system-now"
+  )
     when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) = "SystemClock"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Environment"))
+    & Named = "get-arguments"
+  )
+    when Fragment(Arrow) = "get-arguments"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Environment"))
+    & Named = "get-environment"
+  )
+    when Fragment(Arrow) = "get-environment"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Environment"))
+    & Named = "get-initial-cwd"
+  )
+    when Fragment(Arrow) = "get-initial-cwd"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Preopens"))
+    & Named = "get-directories"
+  )
+    when Fragment(Arrow) = "get-directories"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Random"))
+    & Named = "get-random-u64"
+  )
+    when Fragment(Arrow) = "get-random-u64"
+  Native = Native(
+    Arguments = List(Said("Path"))
+    & Expr = Said("Contents")
+    & Inputs = (Plain("Contents") then Plain("Path"))
+    & Named = "[method]descriptor.write-via-stream"
+  )
+    when Fragment(Arrow) = "[method]descriptor.write-via-stream"
+  Native = Native(
+    Arguments = List(Said("Socket"))
+    & Expr = Expr(Operand(Quoted = "closed") & Steps = List())
+    & Inputs = List(Plain("Socket"))
+    & Named = "[method]tcp-socket.receive"
+  )
+    when Fragment(Arrow) = "[method]tcp-socket.receive"
+  Native = Native(
+    Body = (Expr(
+         Operand(Word = "Stream")
+         & Steps = (Piped(Arguments = List() & Named = "String")
+              then Piped(Arguments = List() & Named = "write-via-stream"))
+       )
+       then Expr(Operand = Call(Arguments = List() & Type = Plain("Ok")) & Steps = List()))
+    & Inputs = (Plain("Stdout")
+         then Type(Exponent = 1 & Named = "Stream<String>" & Types = List(Plain("String"))))
+  )
+    when Fragment(Arrow) = "write-via-stream"
   Nothing
     when Fragment(Arrow)
       = (Text
@@ -90,7 +254,6 @@ Items -> Wired
     Items
     & (Item -> Item
         Item = Arrow when Item = Arrow & Native(Arrow) = Nothing
-        Item = Import when Item = Import
         Item = Rewired(Native & Unfutured = Type(Arrow(Signature)))
           when Item = Signature & Native(Signature) = Native
         Item = Rewired(Native & Unfutured(Arrow)) when Item = Arrow & Native(Arrow) = Native
@@ -99,90 +262,36 @@ Items -> Wired
       )
   )
 
-Native = Text
+Native = Body & Inputs
 
 Native & Unfutured -> Rewired
-  Rewired = Item(
-    Arrow(
-      Arrow
-      & Body = List(
-          Body(Arrow)
-          & (Expr -> Expr
-              = Recast(
-                  Actuals = ("[constructor]fields"
-                     then "[method]descriptor.create-directory-at"
-                     then "[method]descriptor.remove-directory-at"
-                     then "[method]descriptor.unlink-file-at"
-                     then "[method]descriptor.rename-at"
-                     then "get-directories"
-                     then "[static]response.new"
-                     then "[method]descriptor.read-directory"
-                     then "[method]descriptor.read-via-stream"
-                     then "[method]descriptor.write-via-stream"
-                     then "[method]tcp-socket.connect"
-                     then "[method]tcp-socket.receive"
-                     then "[method]tcp-socket.send"
-                     then "get-arguments"
-                     then "get-environment"
-                     then "get-initial-cwd"
-                     then "get-random-bytes"
-                     then "get-random-u64"
-                     then "now"
-                     then "send"
-                     then "system-now"
-                     then "wait-for"
-                     then "write-via-stream")
-                  & Expr
-                  & Formals = ("Fielded"
-                       then "Founded"
-                       then "Razed"
-                       then "Unlinked"
-                       then "Renamed"
-                       then "Rooming"
-                       then "Responded"
-                       then "Listing"
-                       then "Slurped"
-                       then "Filed"
-                       then "Dialed"
-                       then "Drained"
-                       then "Conveyed"
-                       then "Gotten"
-                       then "Environed"
-                       then "Homed"
-                       then "Drawn"
-                       then "Rolled"
-                       then "Clocked"
-                       then "Sent"
-                       then "Dated"
-                       then "Waited"
-                       then "Wrote")
-                  & Items = List()
-                )
-            )
-        )
-      & Unfutured
-    )
-  )
-    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Arrow
-  Rewired = Item(Arrow(Body = List() & Inputs = List() & Parameters = List() & Unfutured))
-    when Parsed(Source = Native) = Failure
-  Rewired = Item(Arrow(Body = List() & Inputs = List() & Parameters = List() & Unfutured))
-    when Parsed(Source = Native) = Items & First(Items) = Nothing
-  Rewired = Item(Import) when Parsed(Source = Native) = Items & First(Items) = Item & Item = Import
-  Rewired = Item(Signature)
-    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Signature
-  Rewired = Item(Typedef)
-    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Typedef
+  Rewired = Item(Arrow(Body(Native) & Inputs(Native) & Parameters = List() & Type = Unfutured))
 
+Piped = Step
 Rewired = Item
+Said = Expr
 
 Signature -> Native | Nothing
-  Native = "(Body * Headers * Status) => Unit {{ Body -> Responded(Headers * Status) }}"
+  Native = Native(
+    Arguments = (Said("Headers") then Said("Status"))
+    & Expr = Said("Body")
+    & Inputs = (Plain("Body") then Plain("Headers") then Plain("Status"))
+    & Named = "[static]response.new"
+  )
     when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) = "Body"
-  Native = "Unit => Unit {{ Unit -> Fielded }}" when Named(Signature) = "Headers"
+  Native = Native(
+    Arguments = List()
+    & Expr = Said("Unit")
+    & Inputs = List(Plain("Unit"))
+    & Named = "[constructor]fields"
+  )
+    when Named(Signature) = "Headers"
   Nothing
     when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) != "Body"
   Nothing when Named(Signature) = (Text without ("Headers" | "Response"))
+
+Text -> Said
+  Said = Expr(Operand(Word = Text) & Steps = List())
 
 Unfutured = Type
 Wired = Items

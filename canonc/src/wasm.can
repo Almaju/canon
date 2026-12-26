@@ -5,7 +5,7 @@ Arity & Gathered & Items & Named & Upto -> Outranked
          | Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
     when At(Items & Gathered) = Item & Item = Arrow
   Outranked = (Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
-    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Outranked = False when At(Items & Gathered) = Nothing
 
 Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
@@ -62,7 +62,7 @@ Assembly & Catalog & Data & Entry & Items & Served -> Sealed
   Sealed = Launched(Assembly & Data & Index = Int) when Entry = Int & Served = False
 
 Assembly & Catalog & Gathered & Item & Items & Shelf -> Grafted | Failure
-  Grafted = Assembly when Item = (Import | Signature | Typedef)
+  Grafted = Assembly when Item = (Signature | Typedef)
   Grafted = Assembly when Item = Arrow & Length(Parameters(Arrow)) != 0
   Grafted = Grafted(
     Arrow
@@ -345,7 +345,7 @@ Gathered & Index & Items -> Entry
       & Handles(Arrow) = False
       & Length(Parameters(Arrow)) != 0
   Entry = Entry(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Entry = Entry(Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
@@ -495,7 +495,6 @@ Items -> Served
     & False
     & (Bool & Item -> Bool
         Bool = (Handles(Arrow) = True | Bool = True) when Item = Arrow
-        Bool = Bool when Item = Import
         Bool = Bool when Item = Signature
         Bool = Bool when Item = Typedef
       )

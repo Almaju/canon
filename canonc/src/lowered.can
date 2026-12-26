@@ -405,8 +405,29 @@ Arguments & Code & Named & Scope & Type -> Told | Failure
     when Bidden(Arguments & Named & Scope & Type) = Nothing
       & Direct(Arguments & Handed & Named & Scope & Type) = Nothing
 
+Arguments & Found & Named & Scope & Type -> Itemized
+  Itemized
+    = (Length(Factors) = Length(Labels)
+         & Length(Strangers(Labels & Types = Factors)) = 0
+         & Length(Strangers(Labels = Named(Factors) & Types = Inputs(Arrow(Found)))) != 0)
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
+      & Shape(Typedef) = Factors
+  Itemized = False
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
+      & Shape(Typedef) = Variants
+  Itemized = False when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Nothing
+  Labels = Labels(Arguments) then Named
+
 Arguments & Handed & Named & Scope & Type -> Direct | Nothing
-  Direct = Callee(
+  Direct = Found
+    when Plausible(Arguments & Handed & Named & Scope & Type) = Found
+      & Itemized(Arguments & Found & Named & Scope & Type) = False
+  Nothing
+    when Plausible(Arguments & Handed & Named & Scope & Type) = Found
+      & Itemized(Arguments & Found & Named & Scope & Type) = True
+
+Arguments & Handed & Named & Scope & Type -> Plausible | Nothing
+  Plausible = Callee(
     Arity = Length(Arguments) + 1
     & Catalog(Scope)
     & Handed
@@ -497,7 +518,7 @@ Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vo
          & Snug(Inputs(Arrow) & Vouched)
          & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
     when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = True
-  Suited = False when Item = (Import | Signature | Typedef)
+  Suited = False when Item = (Signature | Typedef)
   Suited = False when Item = Arrow & Meant(Arity & Arrow & Sought) = False
 
 Arity & Catalog & Handed & Items & Led & Named & Sought & Vouched -> Frontal | Nothing
@@ -569,7 +590,7 @@ Arity & Catalog & Handed & Items & Named & Precise & Seating & Sought & Strict &
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
       & Suited = True
-      & (Injects = True | Item = (Import | Signature | Typedef))
+      & (Injects = True | Item = (Signature | Typedef))
   Suited = Suited(Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vouched)
 
 Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Callee | Nothing
@@ -1414,7 +1435,7 @@ Catalog & Items & Named & Seating -> Heeded | Nothing
       & Item = Arrow
       & Bid(Arrow & Catalog & Gathered & Items & Named) = Nothing
   Heeded = Heeded(Catalog & Items & Named & Seating = Skipped(Seating & 1))
-    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Signature | Typedef)
 
 Catalog & Items & Named & Seating -> Owner | Nothing
   Owner = Declared(Catalog & Items & Named = "Option")
@@ -1433,7 +1454,7 @@ Catalog & Items & Named & Seating -> Owner | Nothing
       & Shape(Typedef) = Variants
       & Tag < 0
   Owner = Owner(Catalog & Items & Named & Seating = Skipped(Seating & 1))
-    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Import | Signature)
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Signature)
   Owner = Typedef
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
@@ -2054,7 +2075,7 @@ Expr & Scope -> Operated | Failure
 
 Expr & Scope -> Repeated | Nothing
   Nothing
-    when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
   Nothing
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
   Repeated = Repeated(
@@ -2088,7 +2109,7 @@ Expr & Scope -> Repeated | Nothing
 
 Expr & Scope -> Shared | Nothing
   Nothing
-    when Operand(Expr) = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+    when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
   Nothing when Operand(Expr) = Call & Length(Arguments(Call)) != 0
   Shared = Shared(Scope & Steps(Expr) & Type(Call))
     when Operand(Expr) = Call & Length(Arguments(Call)) = 0
@@ -2228,6 +2249,7 @@ Inputs & Vouched -> Snug
      = 0)
 
 Invoked = Lowered
+Itemized = Bool
 
 Items & Led -> Contested
   Contested = (Length(
@@ -2235,7 +2257,7 @@ Items & Led -> Contested
        Led
        & Test = (Gathered -> Bool
            Bool = (Length(Parameters(Arrow)) != 0) when At(Items & Gathered) = Item & Item = Arrow
-           Bool = False when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+           Bool = False when At(Items & Gathered) = Item & Item = (Signature | Typedef)
            Bool = False when At(Items & Gathered) = Nothing
          )
      )
@@ -2283,7 +2305,6 @@ Items & Named & Seating -> Led
           when At(Items & Gathered) = Item & Item = Arrow & First(Inputs(Arrow)) = Type
         Bool = False
           when At(Items & Gathered) = Item & Item = Arrow & First(Inputs(Arrow)) = Nothing
-        Bool = False when At(Items & Gathered) = Item & Item = Import
         Bool = False when At(Items & Gathered) = Item & Item = Signature
         Bool = False when At(Items & Gathered) = Item & Item = Typedef
         Bool = False when At(Items & Gathered) = Nothing
@@ -2291,6 +2312,13 @@ Items & Named & Seating -> Led
   )
 
 Kept = Code
+
+Labels & Types -> Strangers
+  Strangers = Filtered(
+    Types
+    & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals = Labels & Gathered = 1) = 0)
+  )
+
 Leading = Bool
 Leaving = Lowered
 Led = List(Gathered)
@@ -2301,7 +2329,7 @@ Loaded = Code
 Local = Int
 
 Local & Patterns & Shelf -> Tested
-  Sleb = Sleb(Address(Shelf & Sought = Unescaped(Quoted)))
+  Sleb = Sleb(Address(Shelf & Sought = Quoted))
   Tested
     = 32
         then Leb(Local)
@@ -2310,7 +2338,7 @@ Local & Patterns & Shelf -> Tested
         then 65
         then Sleb
         then 65
-        then Sleb(Length(Unescaped(Quoted)))
+        then Sleb(Length(Quoted))
         then 16
         then 11
         then List()
@@ -2323,7 +2351,7 @@ Local & Patterns & Shelf -> Tested
         then 65
         then Sleb
         then 65
-        then Sleb(Length(Unescaped(Quoted)))
+        then Sleb(Length(Quoted))
         then 16
         then 11
         then Tested(Local & Patterns = Skipped(Patterns & 1) & Shelf)
@@ -2421,6 +2449,7 @@ Named -> Converter
   Converter = Call(Arguments = List() & Type(Exponent = 1 & Named & Types = List()))
 
 Nearest = Found
+Offset = Int
 Onward = Lowered
 Op = Code & Named
 
@@ -2469,10 +2498,7 @@ Operand & Scope -> Lowered | Failure
       & Named(Type(Call)) != "List"
       & Lowered(Expr & Scope) = Lowered
   Lowered = Lowered(
-    Code = (65
-       then Sleb(Address(Shelf(Scope) & Sought = Unescaped(Quoted)))
-       then 65
-       then Sleb(Length(Unescaped(Quoted))))
+    Code = (65 then Sleb(Address(Shelf(Scope) & Sought = Quoted)) then 65 then Sleb(Length(Quoted)))
     & Locals(Scope)
     & Named = "String"
   )
@@ -2523,13 +2549,19 @@ Operand & Scope -> Lowered | Failure
     when Operand = Word
       & Looked(Bindings = Reversed(Bindings(Scope)) & Gathered = 1 & Named = Word) = Binding
   Lowered = Lowered(Lowered & Named = "Html")
-    when Operand = Markup & Lowered(Pieces = Marked(Markup) & Prefix = (16 then 14) & Scope) = Lowered
+    when Operand = Markup
+      & Lowered(
+          Pieces = Printed(Named = "Escaped" & Pieces = Markup)
+          & Prefix = (16 then 14)
+          & Scope
+        ) = Lowered
   Lowered = Lowered(Lowered & Named = "Json")
-    when Operand = Array
-      & Lowered(Pieces = Spliced(Datum = Array) & Prefix = (16 then 14) & Scope) = Lowered
-  Lowered = Lowered(Lowered & Named = "Json")
-    when Operand = Object
-      & Lowered(Pieces = Spliced(Datum = Object) & Prefix = (16 then 14) & Scope) = Lowered
+    when Operand = Datum
+      & Lowered(
+          Pieces = Printed(Named = "Encoded" & Pieces = Datum)
+          & Prefix = (16 then 14)
+          & Scope
+        ) = Lowered
   Lowered = Lowered(Pieces = Template & Prefix = (16 then 14) & Scope) when Operand = Template
   Lowered = Uncased(Named(Type(Call)) & Scope)
     when Operand = Call
@@ -2661,15 +2693,12 @@ Picked = Binding
 
 Piece & Scope -> Pieced | Failure
   Pieced = Lowered(
-    Code = (65
-       then Sleb(Address(Shelf(Scope) & Sought = Unslashed(Cursor = 1 & Raw = Braced(Words))))
-       then 65
-       then Sleb(Length(Unslashed(Cursor = 1 & Raw = Braced(Words)))))
+    Code = (65 then Sleb(Address(Shelf(Scope) & Sought = Words)) then 65 then Sleb(Length(Words)))
     & Locals(Scope)
     & Named = "String"
   )
     when Piece = Words
-  Pieced = Lowered(Printing(Hole) & Scope) when Piece = Hole
+  Pieced = Lowered(Printing(Expr = Hole & Named = "String") & Scope) when Piece = Hole
 
 Pieced = Lowered
 
@@ -2682,6 +2711,7 @@ Pieces & Prefix & Scope -> Lowered | Failure
     when First(Pieces) = Piece & Pieced(Piece & Scope) = Pieced
   Lowered = Lowered(Code = Prefix & Locals(Scope) & Named = "String") when First(Pieces) = Nothing
 
+Plausible = Found
 Polled = Code
 
 Polled & Subtask & Waitables -> Awaiting
@@ -3300,6 +3330,7 @@ Steps -> Fused
   Fused = Steps when First(Steps) = Step & Step = (Field | Match | Method | Try)
 
 Stored = Code
+Strangers = Types
 Strict = Bool
 Stridden = Lowered
 Subtask = Code

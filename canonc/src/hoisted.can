@@ -92,13 +92,12 @@ Arrow -> Captures
             & Word != "Unit"
             & Position(Expected = Word & Formals = Binders(Arrow) & Gathered = 1) <= 0
             & Position(Expected = Word & Formals = Captures & Gathered = 1) <= 0
-        Captures = Captures when Operand(Expr) = Array
         Captures = Captures when Operand(Expr) = Arrow
         Captures = Captures when Operand(Expr) = Call
+        Captures = Captures when Operand(Expr) = Datum
         Captures = Captures when Operand(Expr) = Decimal
         Captures = Captures when Operand(Expr) = Markup
         Captures = Captures when Operand(Expr) = Number
-        Captures = Captures when Operand(Expr) = Object
         Captures = Captures when Operand(Expr) = Quoted
         Captures = Captures when Operand(Expr) = Template
       )
@@ -143,12 +142,11 @@ Call & Rewrite -> Swapped | Nothing
           Expr = Carrying(Captures(Arrow) & Lettered(Site & Sites(Hoisting)))
             when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
           Expr = Expr when Length(Steps(Expr)) != 0
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Array
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Object
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
           Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
@@ -179,12 +177,11 @@ Call -> Lambdas
     & (Expr & Lambdas -> Lambdas
         Lambdas = Lambdas then Arrow when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
         Lambdas = Lambdas when Length(Steps(Expr)) != 0
-        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Array
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
-        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Object
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
         Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
@@ -253,45 +250,7 @@ Carrying = Expr
 Constructing = Call
 Copied = Item
 
-Datum & Rewrite -> Redrawn
-  Redrawn = Datum(
-    Object(
-      List(Object & (Member -> Member = Member(Member & Datum = Redrawn(Datum(Member) & Rewrite))))
-    )
-  )
-    when Datum = Object
-  Redrawn = Datum(Array(List(Array & (Datum -> Datum = Redrawn(Datum & Rewrite)))))
-    when Datum = Array
-  Redrawn = Datum(Hole = Rewritten(Hole & Rewrite)) when Datum = Hole
-  Redrawn = Datum(Keyword) when Datum = Keyword
-  Redrawn = Datum(Negative = Rewritten(Negative & Rewrite)) when Datum = Negative
-
-Datum -> Flattened
-  Flattened = Flattened(Hole) when Datum = Hole
-  Flattened = Flattened(Negative) when Datum = Negative
-  Flattened = Folded(
-    Array
-    & Flattened = List()
-    & (Datum & Flattened -> Flattened = Flattened then Flattened(Datum))
-  )
-    when Datum = Array
-  Flattened = Folded(
-    Object
-    & Flattened = List()
-    & (Flattened & Member -> Flattened = Flattened then Flattened(Datum(Member)))
-  )
-    when Datum = Object
-  Flattened = List() when Datum = Keyword
-
 Expr & Rewrite -> Rewritten
-  Rewritten = Unveiled(
-    Expr(
-      Operand = Array(List(Array & (Datum -> Datum = Redrawn(Datum & Rewrite))))
-      & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step)))
-    )
-    & Rewrite
-  )
-    when Operand(Expr) = Array
   Rewritten = Unveiled(
     Expr(
       Operand = Arrow(Arrow & Body = Rebodied(Body(Arrow) & Rewrite))
@@ -302,25 +261,20 @@ Expr & Rewrite -> Rewritten
     when Operand(Expr) = Arrow
   Rewritten = Unveiled(
     Expr(
-      Operand = Object(
-        List(
-          Object
-          & (Member -> Member = Member(Member & Datum = Redrawn(Datum(Member) & Rewrite)))
-        )
-      )
-      & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step)))
-    )
-    & Rewrite
-  )
-    when Operand(Expr) = Object
-  Rewritten = Unveiled(
-    Expr(
       Operand = Swapped(Call & Rewrite)
       & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step)))
     )
     & Rewrite
   )
     when Operand(Expr) = Call & Swapped(Call & Rewrite) = Call
+  Rewritten = Unveiled(
+    Expr(
+      Operand(Datum = Respooled(Pieces = Datum & Rewrite))
+      & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Datum
   Rewritten = Unveiled(
     Expr(
       Operand(Markup = Respooled(Pieces = Markup & Rewrite))
@@ -366,7 +320,7 @@ Expr & Rewrite -> Rewritten
 Expr & Rewrite -> Unveiled
   Position = Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1)
   Unveiled = Expr
-    when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
   Unveiled = Expr when Operand(Expr) = Word & Rewrite = (Applying | Hoisting)
   Unveiled = Expr when Operand(Expr) = Word & Rewrite = Unveiling & Position = 0
   Unveiled = Expr(Operand(Word = Carrier(Unveiling)) & Steps = (Field(Word) then Steps(Expr)))
@@ -393,24 +347,6 @@ Expr -> Flattened
     when Operand(Expr) = Call
   Flattened
     = Expr
-        then Flattened(Datum = Array)
-        then Folded(
-               Steps(Expr)
-               & Flattened = List()
-               & (Flattened & Step -> Flattened = Flattened then Flattened(Step))
-             )
-    when Operand(Expr) = Array
-  Flattened
-    = Expr
-        then Flattened(Datum = Object)
-        then Folded(
-               Steps(Expr)
-               & Flattened = List()
-               & (Flattened & Step -> Flattened = Flattened then Flattened(Step))
-             )
-    when Operand(Expr) = Object
-  Flattened
-    = Expr
         then List()
         then Folded(
                Steps(Expr)
@@ -418,6 +354,15 @@ Expr -> Flattened
                & (Flattened & Step -> Flattened = Flattened then Flattened(Step))
              )
     when Operand(Expr) = (Decimal | Number | Quoted | Word)
+  Flattened
+    = Expr
+        then Spilled(Pieces = Datum)
+        then Folded(
+               Steps(Expr)
+               & Flattened = List()
+               & (Flattened & Step -> Flattened = Flattened then Flattened(Step))
+             )
+    when Operand(Expr) = Datum
   Flattened
     = Expr
         then Spilled(Pieces = Markup)
@@ -453,7 +398,7 @@ Expr -> Invocations
                & Invocations = List()
                & (Invocations & Step -> Invocations = Invocations then Invocations(Step))
              )
-    when Operand(Expr) = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+    when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
 
 Expr -> Patterned
   Patterned
@@ -463,7 +408,7 @@ Expr -> Patterned
                & Patterned = List()
                & (Patterned & Step -> Patterned = Patterned then Patterned(Step))
              )
-    when Operand(Expr) = (Array | Call | Decimal | Markup | Number | Object | Quoted | Template | Word)
+    when Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
   Patterned
     = Stemmed(Types = Inputs(Arrow))
         then Folded(
@@ -497,17 +442,16 @@ Invocations = List(Call)
 
 Item & Items -> Retained
   Retained = (Taking(Facet(Arrow & Items)) = False) when Item = Arrow
-  Retained = True when Item = (Import | Signature | Typedef)
+  Retained = True when Item = (Signature | Typedef)
 
 Item & Rewrite -> Rewritten
   Rewritten = Item(Arrow(Arrow & Body = Rebodied(Body(Arrow) & Rewrite))) when Item = Arrow
-  Rewritten = Item(Import) when Item = Import
   Rewritten = Item(Signature) when Item = Signature
   Rewritten = Item(Typedef) when Item = Typedef
 
 Item -> Flattened
   Flattened = Flattened(Arrow) when Item = Arrow
-  Flattened = List() when Item = (Import | Signature | Typedef)
+  Flattened = List() when Item = (Signature | Typedef)
 
 Items & Named -> Shaped
   Shaped = Folded(
@@ -517,7 +461,6 @@ Items & Named -> Shaped
         Shaped = Contour(Arrow(Signature))
           when Item = Signature & Stem(Named(Signature)) = Stem(Named)
         Shaped = Shaped when Item = Arrow
-        Shaped = Shaped when Item = Import
         Shaped = Shaped when Item = Signature & Stem(Named(Signature)) != Stem(Named)
         Shaped = Shaped when Item = Typedef
       )
@@ -532,7 +475,6 @@ Items & Named -> Signing
          & (Item & Signed -> Signed
              Signed = Signed then Stem(Named(Signature)) when Item = Signature
              Signed = Signed when Item = Arrow
-             Signed = Signed when Item = Import
              Signed = Signed when Item = Typedef
            )
        )
@@ -552,7 +494,6 @@ Items & Named -> Takers
           when Item = Arrow
             & Taking(Facet(Arrow & Items)) = True
             & (Signing(Items & Named) = True | Yielding(Named & Type(Arrow)) = True)
-        Takers = Takers when Item = Import
         Takers = Takers when Item = Signature
         Takers = Takers when Item = Typedef
       )
@@ -600,7 +541,6 @@ Items -> Signatures
       Items
       & Test = (Item -> Bool
           Bool = False when Item = Arrow
-          Bool = False when Item = Import
           Bool = False when Item = Typedef
           Bool = True when Item = Signature
         )
@@ -645,7 +585,6 @@ Pieces -> Spilled
 Planted = Items
 Rearm = Arm
 Rebodied = Body
-Redrawn = Datum
 Respooled = Pieces
 Retained = Bool
 Rewrite = Applying | Hoisting | Unveiling

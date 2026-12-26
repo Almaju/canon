@@ -16,6 +16,7 @@ pub mod lexer;
 pub mod loader;
 pub mod lsp;
 pub mod monomorph;
+pub mod packed;
 pub mod parser;
 #[cfg(target_arch = "wasm32")]
 pub mod playground;

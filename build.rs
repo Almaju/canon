@@ -19,7 +19,7 @@
 //! `cargo build` picks it up automatically. There is no hand-maintained
 //! `STDLIB`-style array.
 
-// Use Canon's own parser and canonical printer for the generated modules.
+// Canon's own reader, for what the bundled files declare.
 #[allow(dead_code)]
 #[path = "src/ast.rs"]
 mod ast;
@@ -39,6 +39,9 @@ mod laws;
 #[allow(dead_code)]
 #[path = "src/lexer/mod.rs"]
 mod lexer;
+#[allow(dead_code)]
+#[path = "src/packed.rs"]
+mod packed;
 #[allow(dead_code)]
 #[path = "src/parser/mod.rs"]
 mod parser;
@@ -75,6 +78,7 @@ fn main() {
         "emit.rs",
         "laws.rs",
         "lexer",
+        "packed.rs",
         "parser",
         "settled.rs",
         "synthesis",
@@ -110,10 +114,14 @@ fn main() {
             ));
             let generated = laws::expand(module, &|name| types.get(name).cloned())
                 .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
-            let equations = generated.is_some().then(|| emit::emit_module(module));
+            let packed = |module| {
+                packed::packed(module)
+                    .unwrap_or_else(|| panic!("{}: not packed", file.abs_path.display()))
+            };
+            let equations = generated.is_some().then(|| packed(module));
             code.push_str(&format!("                equations: {equations:?},\n"));
-            let source = emit::emit_module(generated.as_ref().unwrap_or(module));
-            code.push_str(&format!("                source: {source:?},\n"));
+            let tree = packed(generated.as_ref().unwrap_or(module));
+            code.push_str(&format!("                tree: {tree:?},\n"));
             // Build-time absolute path. Used by the LSP for go-to-definition
             // when running against a source tree; for an installed binary
             // these paths won't exist, which is the same caveat the previous

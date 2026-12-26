@@ -15,3 +15,4 @@ Literal & Pivot & Place -> Order
   Order = Order(Lead = Byte & Literal & Pivot & Place) when ByteAt(Literal & Place) = Byte
 
 Pivot = Text
+Place = Int

@@ -31,7 +31,6 @@ Items & Named -> Known
        & Test = (Item -> Bool
            Bool = (Stem(Named(Type(Typedef))) = Named) when Item = Typedef
            Bool = False when Item = Arrow
-           Bool = False when Item = Import
            Bool = False when Item = Signature
          )
      )
@@ -50,7 +49,6 @@ Items -> Parted
         Parted = Halved(Items = Parted & Signature)
           when Item = Signature & Operation(Signature) = True
         Parted = Parted then Item when Item = Arrow
-        Parted = Parted then Item when Item = Import
         Parted = Parted then Item when Item = Signature & Operation(Signature) = False
         Parted = Parted then Item when Item = Typedef
       )
@@ -60,7 +58,6 @@ Items -> Typed
   Typed = List(
     Parted(Items)
     & (Item -> Item
-        Item = Item when Item = Import
         Item = Item when Item = Signature
         Item = Item when Item = Typedef
         Item = Renamed(Arrow & Items) when Item = Arrow

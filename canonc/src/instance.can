@@ -41,24 +41,6 @@ Actuals & Call & Formals & Items -> Recalled | Nothing
     & Generalized(Actuals & Formals & Items & Type(Call))
   )
 
-Actuals & Datum & Formals & Items -> Recut
-  Recut = Datum(
-    Object(
-      List(
-        Object
-        & (Member -> Member
-            = Member(Member & Datum = Recut(Actuals & Datum(Member) & Formals & Items))
-          )
-      )
-    )
-  )
-    when Datum = Object
-  Recut = Datum(Array(List(Array & (Datum -> Datum = Recut(Actuals & Datum & Formals & Items)))))
-    when Datum = Array
-  Recut = Datum(Hole = Recast(Actuals & Hole & Formals & Items)) when Datum = Hole
-  Recut = Datum(Keyword) when Datum = Keyword
-  Recut = Datum(Negative = Recast(Actuals & Negative & Formals & Items)) when Datum = Negative
-
 Actuals & Expr & Formals & Items -> Recast
   Recast = Expr(
     Operand = Reworded(Actuals & Formals & Items & Operand(Expr))
@@ -66,19 +48,8 @@ Actuals & Expr & Formals & Items -> Recast
   )
 
 Actuals & Formals & Items & Operand -> Reworded
-  Reworded = Operand(
-    Object(
-      List(
-        Object
-        & (Member -> Member
-            = Member(Member & Datum = Recut(Actuals & Datum(Member) & Formals & Items))
-          )
-      )
-    )
-  )
-    when Operand = Object
-  Reworded = Operand(Array(List(Array & (Datum -> Datum = Recut(Actuals & Datum & Formals & Items)))))
-    when Operand = Array
+  Reworded = Operand(Datum = Repieced(Actuals & Formals & Items & Pieces = Datum))
+    when Operand = Datum
   Reworded = Operand(Decimal) when Operand = Decimal
   Reworded = Operand(Instance(Actuals & Arrow & Formals & Items))
     when Operand = Arrow & Instance(Actuals & Arrow & Formals & Items) = Arrow
@@ -155,6 +126,8 @@ Cursor & Named & Tally -> Ordinal
     when ByteAt(Named & Cursor) = Byte
   Ordinal = Tally when ByteAt(Named & Cursor) = Nothing
 
+Failure = Text
+
 Formals & Types -> Covers
   Covers = (Length(
      Filtered(
@@ -173,7 +146,6 @@ Inputs & Items & Named -> Present
         Bool
           = ((Named(Type(Arrow)) = Named & Spelled(Inputs(Arrow)) = Spelled(Inputs)) | Bool = True)
           when Item = Arrow
-        Bool = (Bool = True) when Item = Import
         Bool = (Bool = True) when Item = Signature
         Bool = (Bool = True) when Item = Typedef
       )
@@ -191,7 +163,7 @@ Instance & Items & Named -> Admitted | Failure
   Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
 Items & Named -> Widened | Failure
-  Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Import | Signature | Typedef)
+  Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Signature | Typedef)
   Failure = "{Named}" when At(Items & Ordinal) = Nothing
   Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
   Widened = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
@@ -203,7 +175,6 @@ Rearmed = Arm
 Recalled = Call
 Recast = Expr
 Recovered = Actuals
-Recut = Datum
 Repieced = Pieces
 Restepped = Step
 Reworded = Operand
