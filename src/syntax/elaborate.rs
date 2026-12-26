@@ -842,12 +842,16 @@ impl<'a> Elaborator<'a> {
                     (.., value) => Ok((value, is)),
                 }
             }
-            (Kind::Then(items), Some(item)) => self.then(items, Some(&item), node.span, st),
-            (Kind::Of(name, one), Some(item)) if name == "List" && one.len() == 1 => {
+            (Kind::Then(items), Some(_)) => {
+                let (value, from) = self.then(items, Some(want), node.span, st)?;
+                self.same_items(&from, want, node.span)?;
+                Ok((value, from))
+            }
+            (Kind::Of(name, one), Some(_)) if name == "List" && one.len() == 1 => {
                 let of = self.env.infer(&one[0], &st.scope());
                 match self.env.item(&of) {
                     None if self.env.taken(name, &[of]).is_none() => {
-                        self.then(one, Some(&item), node.span, st)
+                        self.then(one, Some(want), node.span, st)
                     }
                     _ => self.value(node, st),
                 }
@@ -1158,7 +1162,13 @@ impl<'a> Elaborator<'a> {
             .map(|i| self.env.infer(i, &st.scope()))
             .collect();
         let mixed = self.env.mixed(&tys);
-        let want = want.or(mixed.as_ref());
+        let item = want.and_then(|list| self.env.item(list)).or(mixed);
+        // `Line then Line` where a list of lines is asked for.
+        let is_one = |from: &Ty| match (want, &item) {
+            (Some(list), Some(item)) => self.is_a(from, item) && !self.is_a(from, list),
+            _ => false,
+        };
+        let want = item.as_ref();
         for item in items {
             // `List(X)` among others is an item of its own: a list of lists.
             if let Kind::Of(name, one) = &item.kind {
@@ -1172,20 +1182,25 @@ impl<'a> Elaborator<'a> {
                     continue;
                 }
             }
-            let (value, ty) = match want {
+            values.push(match want {
                 Some(want) if self.env.may(want).is_some() => {
                     let (value, from) = self.value(item, st)?;
-                    (self.coerce(value, &from, want, item.span), want.clone())
+                    let value = self.coerce(value, &from, want, item.span);
+                    (value, want.clone(), false)
                 }
                 want => {
                     let (value, from) = self.main(item, st)?;
-                    match want.filter(|want| self.is_case(&from, want)) {
-                        Some(want) => (self.chosen(value, &from, want, item.span), want.clone()),
-                        None => (value, from),
+                    let is_one = is_one(&from);
+                    let is_list = !is_one && self.env.item(&from).is_some();
+                    match want.filter(|want| !is_list && self.is_case(&from, want)) {
+                        Some(want) => {
+                            let value = self.chosen(value, &from, want, item.span);
+                            (value, want.clone(), false)
+                        }
+                        None => (value, from, is_one),
                     }
                 }
-            };
-            values.push((value, ty, false));
+            });
         }
         let listed = values
             .iter()
@@ -1513,7 +1528,7 @@ impl<'a> Elaborator<'a> {
             let value = pipe(first, &core::method(name), values, span);
             // What is left of `Numbers` is `Numbers`.
             let kept = match &is {
-                Ty::Named(kept, of) if of.is_empty() && !self.in_law.get() => Some(kept),
+                Ty::Named(kept, of) if of.is_empty() && !self.in_property.get() => Some(kept),
                 _ => None,
             };
             let kept = kept.filter(|_| matches!(name, "Skipped" | "Taken"));
@@ -1589,8 +1604,10 @@ impl<'a> Elaborator<'a> {
         let (mut whole, mut values) = (None, Vec::new());
         for (arg, given) in args.iter().zip(tys) {
             let same = parts.iter().find(|p| p.head() == given.head());
-            let wanted = same.or_else(|| parts.iter().find(|p| self.is_a(given, p)));
-            if wanted.is_none() && self.env.chain(given).iter().all(|t| *t != named(name)) {
+            let is_whole = same.is_none() && self.env.chain(given).contains(&named(name));
+            let fits = |p: &&Ty| !is_whole && self.is_a(given, p);
+            let wanted = same.or_else(|| parts.iter().find(fits));
+            if wanted.is_none() && !is_whole {
                 let wanted: Vec<String> =
                     parts.iter().map(|p| format!("`{}`", spelled(p))).collect();
                 return wrong(

@@ -35,11 +35,11 @@ Gathered & Item & Roster -> Registered
 
 Gathered & Key & Roster -> Filed
   Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Lesser
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
   Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
     when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
   Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Same
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
   Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
     when Roster = Bare
 
@@ -63,11 +63,11 @@ Key = Text
 Key & Roster -> Seating
   Seating = List() when Roster = Bare
   Seating = Seating(Key & Roster = Left(Folio))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Lesser
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
   Seating = Seating(Key & Roster = Right(Folio))
     when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
   Seating = Seats(Folio)
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Same
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
 
 Left = Roster
 Numbering = List(Index)

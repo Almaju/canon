@@ -45,6 +45,14 @@ impl LocalScope {
             arm_depth: 0,
         }
     }
+    /// The scope one dispatch deeper: what is bound there takes the next
+    /// slots down and leaves the names around it intact.
+    pub(super) fn deeper(&self) -> Self {
+        LocalScope {
+            arm_depth: self.arm_depth + 1,
+            ..self.clone()
+        }
+    }
     pub(super) fn rptr(&self) -> u32 {
         self.param_count
     }
@@ -82,7 +90,7 @@ impl LocalScope {
     pub(super) fn arm_payload_ptr(&self) -> u32 {
         match self.arm_depth {
             0 => self.param_count + 7,
-            d => self.param_count + 39 + 4 * (d - 1),
+            d => self.param_count + 36 + 4 * (d - 1),
         }
     }
     /// i64 holding an `Int` payload bound inside a match arm. Dedicated
@@ -91,15 +99,15 @@ impl LocalScope {
     /// name the arm bound.
     pub(super) fn arm_payload_i64(&self) -> u32 {
         match self.arm_depth {
-            0 => self.param_count + 37,
-            d => self.param_count + 41 + 4 * (d - 1),
+            0 => self.param_count + 34,
+            d => self.param_count + 38 + 4 * (d - 1),
         }
     }
     /// f64 sibling of `arm_payload_i64` for a `Float` payload.
     pub(super) fn arm_payload_f64(&self) -> u32 {
         match self.arm_depth {
-            0 => self.param_count + 38,
-            d => self.param_count + 42 + 4 * (d - 1),
+            0 => self.param_count + 35,
+            d => self.param_count + 39 + 4 * (d - 1),
         }
     }
     /// Adjacent pair of i32s reserved as scratch for string-shaped
@@ -179,54 +187,27 @@ impl LocalScope {
         self.param_count + 22
     }
 
-    /// Adjacent i32 pair holding the scrutinee `(ptr, len)` across a
-    /// string literal-dispatch compare chain (`* ("/notes") -> …`).
-    /// Kept distinct from `arm_payload_ptr` and the eq-compare scratch
-    /// (`rptr`/`rbool`/`tmp_i32`/`tmp_i32_b`) so each successive
-    /// compare — and the scrutinee binding inside arm bodies — reads
-    /// an unclobbered value. Still one pair per function, though: a
-    /// literal dispatch nested inside another literal dispatch's arm
-    /// body reuses it. `arm_payload_ptr` shed that caveat by taking a
-    /// pair per depth; this one has not needed to yet.
-    pub(super) fn lit_scrut_ptr(&self) -> u32 {
+    /// Adjacent i32 pair for a host call that holds several strings at
+    /// once; `pair_ptr_b` is another.
+    pub(super) fn pair_ptr(&self) -> u32 {
         self.param_count + 24
-    }
-
-    /// i64 sibling of `lit_scrut_ptr` for `Int` literal dispatch.
-    pub(super) fn lit_scrut_i64(&self) -> u32 {
-        self.param_count + 26
     }
 
     /// Second f64 scratch. `Float.rem` needs both operands available
     /// twice (`a - trunc(a/b) * b`), and wasm has no stack dup — the
     /// pair of f64 locals holds `a`/`b` across the sequence.
     pub(super) fn tmp_f64_b(&self) -> u32 {
+        self.param_count + 26
+    }
+
+    /// See `pair_ptr`.
+    pub(super) fn pair_ptr_b(&self) -> u32 {
         self.param_count + 27
-    }
-
-    /// Adjacent i32 pair holding a binding dispatch's scrutinee — a
-    /// heap pointer in the first slot, or a `(ptr, len)` string/list
-    /// pair across both. Dedicated (not shared with `lit_scrut_ptr`)
-    /// so a binding dispatch inside a literal-dispatch arm body can't
-    /// clobber the outer scrutinee. Same single-slot nesting caveat as
-    /// `lit_scrut_ptr` for binding-inside-binding.
-    pub(super) fn bind_scrut_ptr(&self) -> u32 {
-        self.param_count + 28
-    }
-
-    /// i64 sibling of `bind_scrut_ptr` for `Int` scrutinees.
-    pub(super) fn bind_scrut_i64(&self) -> u32 {
-        self.param_count + 30
-    }
-
-    /// f64 sibling of `bind_scrut_ptr` for `Float` scrutinees.
-    pub(super) fn bind_scrut_f64(&self) -> u32 {
-        self.param_count + 31
     }
 
     /// f64 sibling of `map_elem_i64` for a `Float` element.
     pub(super) fn map_elem_f64(&self) -> u32 {
-        self.param_count + 32
+        self.param_count + 29
     }
 
     /// The `list.fold` accumulator across iterations: an i64, an f64,
@@ -234,13 +215,13 @@ impl LocalScope {
     /// string / list), by the accumulator's repr. Same nesting caveat as
     /// `map_elem_i64`: a fold inside a fold's lambda reuses the slots.
     pub(super) fn fold_acc_i64(&self) -> u32 {
-        self.param_count + 33
+        self.param_count + 30
     }
     pub(super) fn fold_acc_f64(&self) -> u32 {
-        self.param_count + 34
+        self.param_count + 31
     }
     pub(super) fn fold_acc_ptr(&self) -> u32 {
-        self.param_count + 35
+        self.param_count + 32
     }
 }
 
@@ -315,12 +296,9 @@ pub(super) fn extra_locals_decl(arm_depth: u32) -> Vec<(u32, ValType)> {
         (1, ValType::F64), // tmp_f64
         (1, ValType::I64), // map_elem_i64 (list.map current element)
         (2, ValType::I32), // map_elem_ptr, map_elem_ptr + 1 (len)
-        (2, ValType::I32), // lit_scrut_ptr, lit_scrut_ptr + 1 (len)
-        (1, ValType::I64), // lit_scrut_i64 (Int literal-dispatch scrutinee)
+        (2, ValType::I32), // pair_ptr, pair_ptr + 1 (len)
         (1, ValType::F64), // tmp_f64_b (Float.rem second operand)
-        (2, ValType::I32), // bind_scrut_ptr, bind_scrut_ptr + 1 (len)
-        (1, ValType::I64), // bind_scrut_i64 (Int binding-dispatch scrutinee)
-        (1, ValType::F64), // bind_scrut_f64 (Float binding-dispatch scrutinee)
+        (2, ValType::I32), // pair_ptr_b, pair_ptr_b + 1 (len)
         (1, ValType::F64), // map_elem_f64 (list.map current Float element)
         (1, ValType::I64), // fold_acc_i64 (list.fold accumulator)
         (1, ValType::F64), // fold_acc_f64

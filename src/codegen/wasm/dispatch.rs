@@ -162,13 +162,11 @@ impl<'m> WasmGen<'m> {
     }
 
     /// Compile a binding dispatch: the single arm always runs, so no
-    /// comparison is emitted — the scrutinee is stashed in the dedicated
-    /// `bind_scrut_*` locals and bound inside the arm body under the
+    /// comparison is emitted — the scrutinee is stashed in the depth's
+    /// `arm_payload_*` locals and bound inside the arm body under the
     /// arm's pattern name, the scrutinee's own type name, and (for a
     /// bare primitive) the primitive's name, mirroring the
-    /// literal-dispatch catch-all. Same single-slot nesting caveat as
-    /// `lit_scrut_ptr`: a binding dispatch nested inside another binding
-    /// dispatch's arm body reuses the slots.
+    /// literal-dispatch catch-all.
     pub(super) fn emit_binding_dispatch(
         &mut self,
         scrut_ty: Ty,
@@ -194,24 +192,24 @@ impl<'m> WasmGen<'m> {
         let slot = match &scrut_ty {
             Ty::Unit => None,
             Ty::I64 => {
-                f.instruction(&Instruction::LocalSet(scope.bind_scrut_i64()));
-                Some(scope.bind_scrut_i64())
+                f.instruction(&Instruction::LocalSet(scope.arm_payload_i64()));
+                Some(scope.arm_payload_i64())
             }
             Ty::F64 => {
-                f.instruction(&Instruction::LocalSet(scope.bind_scrut_f64()));
-                Some(scope.bind_scrut_f64())
+                f.instruction(&Instruction::LocalSet(scope.arm_payload_f64()));
+                Some(scope.arm_payload_f64())
             }
             Ty::Str | Ty::NamedStr(_) | Ty::List => {
-                f.instruction(&Instruction::LocalSet(scope.bind_scrut_ptr() + 1));
-                f.instruction(&Instruction::LocalSet(scope.bind_scrut_ptr()));
-                Some(scope.bind_scrut_ptr())
+                f.instruction(&Instruction::LocalSet(scope.arm_payload_ptr() + 1));
+                f.instruction(&Instruction::LocalSet(scope.arm_payload_ptr()));
+                Some(scope.arm_payload_ptr())
             }
             Ty::I32 | Ty::Ptr | Ty::NamedPtr(_) | Ty::NamedPtrOf(_, _, _) => {
-                f.instruction(&Instruction::LocalSet(scope.bind_scrut_ptr()));
-                Some(scope.bind_scrut_ptr())
+                f.instruction(&Instruction::LocalSet(scope.arm_payload_ptr()));
+                Some(scope.arm_payload_ptr())
             }
         };
-        let mut arm_scope = scope.clone();
+        let mut arm_scope = scope.deeper();
         if let Some(idx) = slot {
             for n in &bound_names {
                 arm_scope.vars.insert(n.clone(), (idx, scrut_ty.clone()));
@@ -347,7 +345,7 @@ impl<'m> WasmGen<'m> {
     /// expression — the newtype unwrap is a static-type retype
     /// (`newtype_unwrap_ty`), and `.print()` is the built-in.
     /// Compile a literal-pattern dispatch: the scrutinee is stashed in
-    /// the dedicated `lit_scrut_*` locals, each literal arm becomes one
+    /// the depth's `arm_payload_*` locals, each literal arm becomes one
     /// link of an equality if/else chain (string compare via
     /// `emit_str_eq`, int compare via `i64.eq`), and the mandatory
     /// catch-all arm sits in the innermost `else`. Inside every arm
@@ -385,13 +383,13 @@ impl<'m> WasmGen<'m> {
             }
             // Stash the scrutinee (ptr, len) where neither the compare
             // scratch nor arm bodies' builtins will clobber it.
-            f.instruction(&Instruction::LocalSet(scope.lit_scrut_ptr() + 1));
-            f.instruction(&Instruction::LocalSet(scope.lit_scrut_ptr()));
-            let mut arm_scope = scope.clone();
+            f.instruction(&Instruction::LocalSet(scope.arm_payload_ptr() + 1));
+            f.instruction(&Instruction::LocalSet(scope.arm_payload_ptr()));
+            let mut arm_scope = scope.deeper();
             for n in &bound_names {
                 arm_scope
                     .vars
-                    .insert(n.clone(), (scope.lit_scrut_ptr(), scrut_ty.clone()));
+                    .insert(n.clone(), (scope.arm_payload_ptr(), scrut_ty.clone()));
             }
             // A literal binds nothing: its arm sees what is around it.
             let mut lit_scope = arm_scope.clone();
@@ -401,8 +399,8 @@ impl<'m> WasmGen<'m> {
                     match literal {
                         ArmLiteral::Str(value) => {
                             let (lptr, llen) = self.strings.intern(value);
-                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr()));
-                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_ptr() + 1));
+                            f.instruction(&Instruction::LocalGet(scope.arm_payload_ptr()));
+                            f.instruction(&Instruction::LocalGet(scope.arm_payload_ptr() + 1));
                             f.instruction(&Instruction::I32Const(lptr as i32));
                             f.instruction(&Instruction::I32Const(llen as i32));
                             self.emit_str_eq(scope, f);
@@ -436,12 +434,12 @@ impl<'m> WasmGen<'m> {
             if bound_names.iter().all(|n| n == "Int") {
                 bound_names.push("Int".to_string());
             }
-            f.instruction(&Instruction::LocalSet(scope.lit_scrut_i64()));
-            let mut arm_scope = scope.clone();
+            f.instruction(&Instruction::LocalSet(scope.arm_payload_i64()));
+            let mut arm_scope = scope.deeper();
             for n in &bound_names {
                 arm_scope
                     .vars
-                    .insert(n.clone(), (scope.lit_scrut_i64(), scrut_ty.clone()));
+                    .insert(n.clone(), (scope.arm_payload_i64(), scrut_ty.clone()));
             }
             // A literal binds nothing: its arm sees what is around it.
             let mut lit_scope = arm_scope.clone();
@@ -450,7 +448,7 @@ impl<'m> WasmGen<'m> {
                 for (i, literal) in arm.literals.iter().enumerate() {
                     match literal {
                         ArmLiteral::Int(v) => {
-                            f.instruction(&Instruction::LocalGet(scope.lit_scrut_i64()));
+                            f.instruction(&Instruction::LocalGet(scope.arm_payload_i64()));
                             f.instruction(&Instruction::I64Const(*v));
                             f.instruction(&Instruction::I64Eq);
                         }
@@ -630,10 +628,7 @@ impl<'m> WasmGen<'m> {
         base_scope: &LocalScope,
         f: &mut Function,
     ) -> LocalScope {
-        let mut scope = base_scope.clone();
-        // The arm body is one dispatch deeper, so anything it binds
-        // takes the next pair down and leaves this arm's name intact.
-        scope.arm_depth = base_scope.arm_depth + 1;
+        let mut scope = base_scope.deeper();
         let (bound_name, payload_ty) = self.arm_payload_binding(param_ty);
         if bound_name.is_empty() {
             return scope;
