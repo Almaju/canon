@@ -20,10 +20,7 @@
 use super::{
     effective_call_arity, expr_type_name_in_scope, list_elem_type, method_return_type, SymbolTable,
 };
-use crate::ast::{
-    type_expr_canonical, Block, Expr, FormatLitPart, HtmlLitPart, Item, JsonLitPart, Module,
-    TypeExpr,
-};
+use crate::ast::{type_expr_canonical, Block, Expr, Item, LitPart, Module, TypeExpr};
 use crate::error::{CanonError, Span};
 use std::collections::HashMap;
 
@@ -263,21 +260,21 @@ impl Planner<'_> {
             Expr::Await { inner, .. } => self.expr(inner, next, ret),
             Expr::FormatLit { parts, .. } => {
                 for p in parts {
-                    if let FormatLitPart::Interp(e) = p {
+                    if let LitPart::Interp(e) = p {
                         self.expr(e, Next::Step("String".to_string()), ret);
                     }
                 }
             }
             Expr::HtmlLit { parts, .. } => {
                 for p in parts {
-                    if let HtmlLitPart::Interp(e) = p {
+                    if let LitPart::Interp(e) = p {
                         self.expr(e, Next::Step("Escaped".to_string()), ret);
                     }
                 }
             }
             Expr::JsonLit { parts, .. } => {
                 for p in parts {
-                    if let JsonLitPart::Interp(e) = p {
+                    if let LitPart::Interp(e) = p {
                         self.expr(e, Next::Step("Encoded".to_string()), ret);
                     }
                 }

@@ -18,8 +18,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    substitute_type_params, type_expr_canonical, Expr, FormatLitPart, FunctionDef, HtmlLitPart,
-    Item, JsonLitPart, TypeDef, TypeExpr,
+    substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item, LitPart, TypeDef,
+    TypeExpr,
 };
 use crate::syntax::written as written_name;
 
@@ -768,22 +768,15 @@ impl Targets {
             Expr::FieldAccess { receiver, .. } => self.collect(receiver, shapes),
             Expr::JsonLit { parts, .. } => {
                 for p in parts {
-                    if let JsonLitPart::Interp(e) = p {
+                    if let LitPart::Interp(e) = p {
                         self.written.extend(shapes.spelled(e).map(str::to_string));
                         self.collect(e, shapes);
                     }
                 }
             }
-            Expr::HtmlLit { parts, .. } => {
+            Expr::HtmlLit { parts, .. } | Expr::FormatLit { parts, .. } => {
                 for p in parts {
-                    if let HtmlLitPart::Interp(e) = p {
-                        self.collect(e, shapes);
-                    }
-                }
-            }
-            Expr::FormatLit { parts, .. } => {
-                for p in parts {
-                    if let FormatLitPart::Interp(e) = p {
+                    if let LitPart::Interp(e) = p {
                         self.collect(e, shapes);
                     }
                 }

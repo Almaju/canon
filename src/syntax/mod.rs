@@ -10,7 +10,7 @@ mod layout;
 pub mod parser;
 pub mod printer;
 mod shown;
-mod spans;
+pub mod spans;
 mod tables;
 pub mod tree;
 pub mod types;
@@ -27,16 +27,9 @@ use crate::ast;
 use crate::error::{Result, Span, SOURCE};
 use tree::{File, Item};
 
-/// A source as the core writes it, and where each piece comes from.
-#[derive(Clone)]
-pub struct Core {
-    pub text: String,
-    spans: Vec<(usize, usize, Span)>,
-}
-
-/// The core of the source `text`, the declarations of a name being those
-/// `find` gives.
-pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<Core> {
+/// The program the source `text` declares, the declarations of a name
+/// being those `find` gives.
+pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<ast::Module> {
     let mut tree = parsed(text, file)?;
     let made = std::cell::RefCell::new(vec![]);
     let read = tree.clone();
@@ -50,44 +43,13 @@ pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<C
     let plain = |error: crate::error::CanonError| error.reworded(addresses::plain);
     addresses::declare(&tree, &env, &made).map_err(plain)?;
     tree.made.extend(made.borrow().iter().cloned());
-    let mut module = elaborate::elaborate(&tree, &env).map_err(plain)?;
-    let text = crate::emit::emit_module(&module);
-    let spans = spans::pairs(&text, &mut module);
-    Ok(Core { text, spans })
-}
-
-impl Core {
-    /// The source of the smallest piece around `span`, or of the one that
-    /// starts nearest before it.
-    pub fn at(&self, span: &Span) -> Span {
-        let around = { self.spans.iter() }.filter(|(a, b, _)| *a <= span.start && span.end <= *b);
-        let nearest = around.min_by_key(|(a, b, _)| b - a);
-        let nearest = nearest.or_else(|| {
-            let before = self.spans.iter().filter(|(a, ..)| *a <= span.start);
-            before.max_by_key(|(a, ..)| *a)
-        });
-        nearest.map_or(Span::default(), |(_, _, span)| *span)
-    }
-
-    /// This core with the bodies the solver found: `text`, whose pieces come
-    /// from where they came from.
-    pub fn solved(&self, text: &str) -> Option<Core> {
-        let tokens = crate::lexer::Scanner::new(&self.text).scan_tokens().ok()?;
-        let mut module = crate::parser::Parser::surface(tokens).parse().ok()?;
-        let pieces = spans::pairs(text, &mut module).into_iter();
-        Some(Core {
-            text: text.to_string(),
-            spans: pieces.map(|(a, b, span)| (a, b, self.at(&span))).collect(),
-        })
-    }
+    elaborate::elaborate(&tree, &env).map_err(plain)
 }
 
 /// `text`, a source or a package still written as the core is.
 pub fn read(text: &str, file: u32, is_core: bool) -> Result<File> {
     if is_core {
-        let tokens = crate::lexer::Scanner::in_file(text, file).scan_tokens()?;
-        let module = crate::parser::Parser::new(tokens).parse()?;
-        return Ok(given(&module.items));
+        return Ok(given(&crate::settled::read(text, file)?.items));
     }
     parsed(text, file)
 }

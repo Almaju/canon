@@ -3,12 +3,12 @@
 //! equations are read as statements about sequences and handed to the
 //! solver, which returns ordinary Canon.
 use crate::ast::{
-    Block, Expr, FormatLitPart, FunctionDef, GenericParam, HtmlLitPart, Ident, Item, JsonLitPart,
-    Module, Param, TypeExpr,
+    Block, Expr, FunctionDef, GenericParam, Ident, Item, LitPart, Module, Param, TypeExpr,
 };
 use crate::emit::{emit_expr, emit_item, emit_type_expr};
 use crate::lexer::{Scanner, TokenKind};
 use crate::parser::Parser;
+use crate::settled::settled;
 use crate::syntax::written;
 use crate::synthesis;
 use std::cell::RefCell;
@@ -214,18 +214,15 @@ fn needed(mut blocks: Vec<&str>) -> Vec<&str> {
 }
 
 /// The types of a file that were found from its laws.
-pub fn names_found(source: &str, found: &str) -> Vec<String> {
-    let declared = |text: &str| {
-        let tokens = Scanner::new(text).scan_tokens().ok();
-        let module = tokens.and_then(|t| Parser::new(t).parse().ok());
-        let items = module.map_or(vec![], |m| m.items);
-        let names = items.into_iter().filter_map(|item| match item {
-            Item::TypeDef(def) => Some(def.name.name),
+pub fn names_found(given: &Module, found: &Module) -> Vec<String> {
+    let declared = |module: &Module| {
+        let names = module.items.iter().filter_map(|item| match item {
+            Item::TypeDef(def) => Some(def.name.name.clone()),
             Item::Function(_) => None,
         });
         names.collect::<BTreeSet<_>>()
     };
-    let given = declared(source);
+    let given = declared(given);
     declared(found).difference(&given).cloned().collect()
 }
 
@@ -258,8 +255,7 @@ fn bound(l: &Term, r: &Term, name: &str) -> Option<Bound> {
 /// a declaration over the types it names, which the checker reads like
 /// any other. A generic law is read twice, at different types, so that
 /// it leans on no type in particular.
-pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Result<()> {
-    let written = Parser::new(Scanner::in_file(source, file).scan_tokens()?).parse()?;
+pub fn state(module: &mut Module, written: &Module) {
     let mut ordered = BTreeMap::new();
     // The types a bound is known to hold for, when the file says which.
     let mut held = BTreeMap::new();
@@ -406,17 +402,16 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
         }
     }
     let texts = laws.iter().filter_map(|item| match item {
-        Item::Function(f) => Some((f.span.start, f.span.end)),
+        Item::Function(f) => Some(f.span.piece),
         _ => None,
     });
     let texts = texts.collect::<Vec<_>>();
     // Refused laws leave the file as written: its equations are here.
     module.items.retain(|item| match item {
-        Item::Function(f) if f.sides().is_some() => !texts.contains(&(f.span.start, f.span.end)),
+        Item::Function(f) if f.sides().is_some() => !texts.contains(&f.span.piece),
         _ => true,
     });
     module.items.extend(laws);
-    Ok(())
 }
 
 // The names an expression leaves free, and how many of each it speaks
@@ -515,19 +510,19 @@ fn holes(e: &mut Expr) -> Vec<&mut Expr> {
     match e {
         Expr::FormatLit { parts, .. } => (parts.iter_mut())
             .filter_map(|p| match p {
-                FormatLitPart::Interp(e) => Some(&mut **e),
+                LitPart::Interp(e) => Some(&mut **e),
                 _ => None,
             })
             .collect(),
         Expr::JsonLit { parts, .. } => (parts.iter_mut())
             .filter_map(|p| match p {
-                JsonLitPart::Interp(e) => Some(&mut **e),
+                LitPart::Interp(e) => Some(&mut **e),
                 _ => None,
             })
             .collect(),
         Expr::HtmlLit { parts, .. } => (parts.iter_mut())
             .filter_map(|p| match p {
-                HtmlLitPart::Interp(e) => Some(&mut **e),
+                LitPart::Interp(e) => Some(&mut **e),
                 _ => None,
             })
             .collect(),
@@ -538,18 +533,11 @@ fn holes(e: &mut Expr) -> Vec<&mut Expr> {
 /// The same for a file being loaded: a refusal points at the arrow or the
 /// law it names.
 pub fn expand_in(
-    source: &str,
-    file: u32,
+    module: &Module,
     outside: &dyn Fn(&str) -> Option<Known>,
-) -> crate::error::Result<Option<String>> {
-    expand(source, outside).map_err(|refusal| {
-        let mut parser = Parser::new(
-            Scanner::in_file(source, file)
-                .scan_tokens()
-                .unwrap_or_default(),
-        );
-        let (module, _) = parser.parse_recover();
-        let (message, span) = reported(refusal, &module.items);
+) -> crate::error::Result<Option<Module>> {
+    expand(module, outside).map_err(|refusal| {
+        let (message, span) = reported(refusal, &settled(module.clone()).items);
         crate::error::CanonError::CheckError { message, span }
     })
 }
@@ -594,23 +582,21 @@ fn reported(refusal: String, items: &[Item]) -> (String, crate::error::Span) {
 /// The module with every body found, or none if it has no law to solve.
 /// `outside` is the body of a type declared elsewhere.
 pub fn expand(
-    source: &str,
+    module: &Module,
     outside: &dyn Fn(&str) -> Option<Known>,
-) -> Result<Option<String>, String> {
-    // The loader reports a source that does not parse.
-    let tokens = Scanner::new(source).scan_tokens();
-    let Some(mut module) = tokens.ok().and_then(|t| Parser::new(t).parse().ok()) else {
-        return Ok(None);
-    };
+) -> Result<Option<Module>, String> {
+    let read = |text: String| Parser::read(&text, 0).map_err(|e| e.to_string());
+    let source = crate::emit::emit_module(module);
+    let mut module = settled(module.clone());
     let named: BTreeSet<String> = source
         .split(|c: char| !c.is_ascii_alphanumeric())
         .map(str::to_string)
         .collect();
     let taken = loop {
-        match bodies(&module, source, &named, outside) {
-            Ok(Ok(found)) => return Ok(found),
+        match bodies(&module, &named, outside) {
+            Ok(Ok(found)) => return found.map(read).transpose(),
             Ok(Err(taken)) => break taken,
-            Err(refusal) if !computed(&mut module, source, &refusal) => return Err(refusal),
+            Err(refusal) if !computed(&mut module, &refusal) => return Err(refusal),
             Err(_) => {}
         }
     };
@@ -635,15 +621,12 @@ pub fn expand(
         let whole = |text: String, (a, b): (&String, &String)| text.replace(a, b);
         given.iter().fold(error, whole)
     };
-    let found = bodies(&module, source, &named.collect(), &known).map_err(back)?;
+    let found = bodies(&module, &named.collect(), &known).map_err(back)?;
     let Ok(Some(found)) = found else {
         let taken = taken.into_iter().collect::<Vec<_>>().join(", ");
         return Err(format!("the bodies found need the name {taken}"));
     };
-    let tokens = Scanner::new(&found).scan_tokens();
-    let mut module = tokens
-        .and_then(|t| Parser::new(t).parse())
-        .map_err(|e| e.to_string())?;
+    let mut module = settled(read(found)?);
     let found = taken.iter().map(|n| (n.clone(), fresh(n, "Found")));
     let names: HashMap<_, _> = given.into_iter().chain(found).collect();
     let imports = module.imports.iter().map(|i| {
@@ -655,19 +638,18 @@ pub fn expand(
         crate::ast::rename_item(item, &names);
         out.push(emit_item(item).trim().into());
     }
-    let text = canonical(&out)?;
-    Ok(Some(text))
+    read(canonical(&out)?).map(Some)
 }
 
 /// Whether one law alone speaks of the constructor that `refusal` is about,
 /// and says what it gives for any input: that is its body then.
-fn computed(module: &mut Module, source: &str, refusal: &str) -> bool {
+fn computed(module: &mut Module, refusal: &str) -> bool {
     let ops = module
         .items
         .iter()
         .enumerate()
         .filter_map(|(at, item)| match item {
-            Item::Function(f) if is_bare(f, source) => Some((at, Operation::new(f))),
+            Item::Function(f) if is_bare(f) => Some((at, Operation::new(f))),
             _ => None,
         });
     let found = { ops }.find_map(|(at, op)| {
@@ -718,24 +700,19 @@ pub fn canonical(items: &[String]) -> Result<String, String> {
 // The file with the bodies its laws ask for, or the names that they take
 // from it.
 /// Whether a constructor has no body: its laws define it.
-pub fn is_bare(f: &FunctionDef, source: &str) -> bool {
-    let braces = source
-        .get(f.body.span.start..)
-        .is_some_and(|s| s.starts_with('{'));
-    f.body.exprs.is_empty() && !braces && f.extern_wasm.is_none()
+fn is_bare(f: &FunctionDef) -> bool {
+    f.body.exprs.is_empty() && f.extern_wasm.is_none()
 }
 
 fn bodies(
     module: &Module,
-    source: &str,
     named: &BTreeSet<String>,
     outside: &dyn Fn(&str) -> Option<Known>,
 ) -> Result<Result<Option<String>, BTreeSet<String>>, String> {
-    let bare = |f: &FunctionDef| is_bare(f, source);
     if !module
         .items
         .iter()
-        .any(|item| matches!(item, Item::Function(f) if bare(f)))
+        .any(|item| matches!(item, Item::Function(f) if is_bare(f)))
     {
         return Ok(Ok(None));
     }
@@ -770,7 +747,7 @@ fn bodies(
                 all.raw.push(((**receiver).clone(), args[0].clone()));
                 equations.push(emit_item(item));
             }
-            Item::Function(f) if bare(f) => {
+            Item::Function(f) if is_bare(f) => {
                 all.ops.push(Operation::new(f));
                 all.generics
                     .extend(f.generic_params.iter().map(|p| p.name.name.clone()));
@@ -1092,7 +1069,7 @@ impl Laws {
             // A hole is converted by the same constructor.
             let itself = op.name == "String"
                 && matches!(r, Expr::FormatLit { parts, .. } if parts.iter().any(|p| {
-                    matches!(p, FormatLitPart::Interp(e) if said == format!("{} -> String", emit(e)))
+                    matches!(p, LitPart::Interp(e) if said == format!("{} -> String", emit(e)))
                 }));
             if itself || again {
                 return Err(format!("{}: {said} = {} says nothing", op.head, emit(r)));
@@ -2025,7 +2002,7 @@ String => {name}Start {{ {begin} }}
             }
             let value = match r {
                 Expr::FormatLit { parts, span } => match &parts[..] {
-                    [parts @ .., FormatLitPart::Interp(last)] if itself(last) => Expr::FormatLit {
+                    [parts @ .., LitPart::Interp(last)] if itself(last) => Expr::FormatLit {
                         parts: parts.to_vec(),
                         span: *span,
                     },
@@ -2264,18 +2241,18 @@ String => {name}Start {{ {begin} }}
         let part = format!("{}{part}", op.name);
         let parts = match value {
             Expr::FormatLit { parts, .. } => parts.clone(),
-            Expr::StringLit { value, .. } => vec![FormatLitPart::Static(value.clone())],
-            value => vec![FormatLitPart::Interp(Box::new(value.clone()))],
+            Expr::StringLit { value, .. } => vec![LitPart::Static(value.clone())],
+            value => vec![LitPart::Interp(Box::new(value.clone()))],
         };
         let mut left = shape.iter();
         let (mut sets, mut texts) = (Vec::new(), Vec::new());
         for piece in parts {
             let value = match piece {
-                FormatLitPart::Static(text) => {
+                LitPart::Static(text) => {
                     sets.extend(text.bytes().map(|b| vec![b]));
                     continue;
                 }
-                FormatLitPart::Interp(value) => Term::new(&value)?,
+                LitPart::Interp(value) => Term::new(&value)?,
             };
             let wrong = || format!("{head}: nothing reads back what a hole says");
             let Call(writer, args) = &value else {
@@ -3524,11 +3501,11 @@ String => {name}Start {{ {begin} }}
         let (mut text, mut fields) = (Vec::new(), Vec::new());
         for part in parts {
             match part {
-                FormatLitPart::Static(fixed) if fixed.is_empty() => {}
-                FormatLitPart::Static(fixed) => {
+                LitPart::Static(fixed) if fixed.is_empty() => {}
+                LitPart::Static(fixed) => {
                     text.extend(fixed.bytes().map(|b| b.to_string()));
                 }
-                FormatLitPart::Interp(hole) => {
+                LitPart::Interp(hole) => {
                     let field = match Term::new(hole)? {
                         Field(of, f) if product && *of == Name(name.clone()) => f,
                         Call(to, of)
@@ -3891,7 +3868,7 @@ String => {name}Start {{ {begin} }}
         let mut sized = false;
         for part in parts {
             let hole = match part {
-                FormatLitPart::Static(fixed) => {
+                LitPart::Static(fixed) => {
                     match (&mut row.kind, &row.held) {
                         (Kind::Measured(end), _) => end.extend(fixed.bytes()),
                         (_, None) => row.before.extend(fixed.bytes()),
@@ -3899,7 +3876,7 @@ String => {name}Start {{ {begin} }}
                     }
                     continue;
                 }
-                FormatLitPart::Interp(hole) => Term::new(hole)?,
+                LitPart::Interp(hole) => Term::new(hole)?,
             };
             let root = self.root(tag);
             let itself = hole == me || hole == Call("String".into(), vec![me.clone()]);
@@ -4232,10 +4209,8 @@ fn one(image: &Term, entry: &Term) -> Option<String> {
 }
 
 /// What each type of a file without parameters stands for.
-pub fn types_of(source: &str) -> Vec<(String, Known)> {
-    let tokens = Scanner::new(source).scan_tokens();
-    let module = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
-    let items = module.map_or(vec![], |m| m.items);
+pub fn types_of(module: Module) -> Vec<(String, Known)> {
+    let items = settled(module).items;
     let laws = items.iter().filter_map(|item| match item {
         Item::Function(f) => {
             let (l, r) = f.sides()?;
@@ -4786,8 +4761,8 @@ fn pieces(text: &Expr, head: &str) -> Result<Vec<Shape>, String> {
     let mut out = Vec::new();
     for part in parts {
         match part {
-            FormatLitPart::Static(fixed) => out.extend(bytes(fixed)),
-            FormatLitPart::Interp(hole) => {
+            LitPart::Static(fixed) => out.extend(bytes(fixed)),
+            LitPart::Interp(hole) => {
                 let hole = match Term::new(hole)? {
                     Name(n) => Shape::Hole(n, None),
                     Field(of, i) if matches!(*of, Name(_)) => Shape::Hole(of.to_string(), Some(i)),

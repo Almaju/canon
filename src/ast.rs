@@ -25,6 +25,15 @@ pub enum Item {
     TypeDef(TypeDef),
 }
 
+impl Item {
+    pub fn span(&self) -> Span {
+        match self {
+            Item::Function(f) => f.span,
+            Item::TypeDef(t) => t.span,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct TypeDef {
     pub name: Ident,
@@ -128,41 +137,15 @@ pub struct Block {
     pub span: Span,
 }
 
-/// One piece of a JSON literal expression — see `Expr::JsonLit`.
+/// One piece of a literal with holes: a JSON, HTML or format literal.
 #[derive(Debug, Clone)]
-pub enum JsonLitPart {
-    /// A pre-encoded chunk of JSON text (e.g. `{"k":` or `,"k2":"hi"}`).
-    /// Inlined verbatim into the output.
+pub enum LitPart {
+    /// Text of the literal's own language (`{"k":`, `<div>`), inlined
+    /// verbatim into the output.
     Static(String),
-    /// An interpolated Canon expression. Its runtime value is converted
-    /// to JSON via `-> Encoded` and concatenated into the surrounding
-    /// JSON text.
-    Interp(Box<Expr>),
-}
-
-/// One piece of a backtick format-string expression — see
-/// `Expr::FormatLit`.
-#[derive(Debug, Clone)]
-pub enum FormatLitPart {
-    /// A raw chunk of the string text (escapes and `{{` / `}}` already
-    /// resolved by the scanner). Inlined verbatim into the output.
-    Static(String),
-    /// An interpolated Canon expression (`{expr}` in the literal). Its
-    /// runtime value is converted to `String` via `-> String` and
-    /// concatenated into the surrounding text.
-    Interp(Box<Expr>),
-}
-
-/// One piece of an HTML literal expression — see `Expr::HtmlLit`.
-#[derive(Debug, Clone)]
-pub enum HtmlLitPart {
-    /// A raw chunk of HTML text (e.g. `<div>` or `</li></ul>`).
-    /// Inlined verbatim into the output.
-    Static(String),
-    /// An interpolated Canon expression (`{expr}` in the literal). Its
-    /// runtime value is converted to HTML via `-> Escaped` — escaping
-    /// for `String`/`Int`, identity for `Html` — and concatenated into
-    /// the surrounding HTML text.
+    /// An interpolated Canon expression, whose value is converted at run
+    /// time (`-> Encoded`, `-> Escaped`, `-> String`) and concatenated
+    /// into the surrounding text.
     Interp(Box<Expr>),
 }
 
@@ -251,7 +234,7 @@ pub enum Expr {
     /// codegen lowers it to a single string-literal load; otherwise it
     /// emits a `String.concat` chain over the parts.
     JsonLit {
-        parts: Vec<JsonLitPart>,
+        parts: Vec<LitPart>,
         span: Span,
     },
     /// An HTML element literal: `<div>hello {Model}</div>`.
@@ -266,7 +249,7 @@ pub enum Expr {
     /// constant and codegen lowers it to one string-literal load;
     /// otherwise it emits a `String.concat` chain over the parts.
     HtmlLit {
-        parts: Vec<HtmlLitPart>,
+        parts: Vec<LitPart>,
         span: Span,
     },
     /// A backtick format string: `` `count: {n}` ``.
@@ -280,7 +263,7 @@ pub enum Expr {
     /// plain `StringLit` by the parser, so `FormatLit` always carries at
     /// least one `Interp` part.
     FormatLit {
-        parts: Vec<FormatLitPart>,
+        parts: Vec<LitPart>,
         span: Span,
     },
     /// Inserted by the checker when a `Future<T>` expression is used in a position
@@ -1135,81 +1118,91 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
     }
 }
 
-/// Every name of an item that has another in `map`, by that one.
-pub fn rename_item(item: &mut Item, map: &std::collections::HashMap<String, String>) {
-    let rename = |id: &mut Ident| {
-        if let Some(to) = map.get(&id.name) {
-            id.name = to.clone();
+/// Every name of an item that has another in `map`, by that one. A
+/// builtin's spelling (`-> Length` on a string) names no declaration,
+/// whichever module also declares the name.
+pub fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
+    names_in(item, &mut |name, is_method| {
+        if is_method && is_builtin_pipe_vocabulary(name) {
+            return;
         }
-    };
+        if let Some(to) = map.get(name) {
+            *name = to.clone();
+        }
+    });
+}
+
+/// Hands `see` every name `item` declares or uses.
+pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
+    names_in(item, &mut |name, _| see(name));
+}
+
+/// Hands `see` every name of `item`, and whether an arrow leads to it.
+fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
     match item {
         Item::TypeDef(td) => {
-            rename(&mut td.name);
-            rename_ty(&mut td.body, map);
+            see(&mut td.name.name, false);
+            names_in_ty(&mut td.body, see);
         }
         Item::Function(f) => {
             if let Some(r) = &mut f.receiver {
-                rename(r);
+                see(&mut r.name, false);
             }
-            rename(&mut f.name);
+            see(&mut f.name.name, false);
+            for bound in f.generic_params.iter_mut().flat_map(|g| &mut g.bound) {
+                names_in_ty(bound, see);
+            }
             for p in &mut f.params {
-                rename_ty(&mut p.ty, map);
+                names_in_ty(&mut p.ty, see);
             }
-            rename_ty(&mut f.return_ty, map);
+            names_in_ty(&mut f.return_ty, see);
             for e in &mut f.body.exprs {
-                rename_expr(e, map);
+                names_in_expr(e, see);
             }
         }
     }
 }
 
-fn rename_ty(ty: &mut TypeExpr, map: &std::collections::HashMap<String, String>) {
+fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
-            if let Some(to) = map.get(name) {
-                *name = to.clone();
-            }
+            see(name, false);
             for g in generics {
-                rename_ty(g, map);
+                names_in_ty(g, see);
             }
         }
         TypeExpr::Union { variants: tys, .. } | TypeExpr::Product { fields: tys, .. } => {
             for t in tys {
-                rename_ty(t, map);
+                names_in_ty(t, see);
             }
         }
-        TypeExpr::Repeat { ty, .. } => rename_ty(ty, map),
+        TypeExpr::Repeat { ty, .. } => names_in_ty(ty, see),
         TypeExpr::Function {
             params, return_ty, ..
         } => {
             for p in params {
-                rename_ty(p, map);
+                names_in_ty(p, see);
             }
-            rename_ty(return_ty, map);
+            names_in_ty(return_ty, see);
         }
     }
 }
 
-fn rename_expr(expr: &mut Expr, map: &std::collections::HashMap<String, String>) {
-    let rename = |id: &mut Ident| {
-        if let Some(to) = map.get(&id.name) {
-            id.name = to.clone();
-        }
-    };
+fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
     match expr {
-        Expr::Ident(id) => rename(id),
+        Expr::Ident(id) => see(&mut id.name, false),
         Expr::Constructor {
             name,
             type_args,
             args,
             ..
         } => {
-            rename(name);
+            see(&mut name.name, false);
             for t in type_args {
-                rename_ty(t, map);
+                names_in_ty(t, see);
             }
             for a in args {
-                rename_expr(a, map);
+                names_in_expr(a, see);
             }
         }
         Expr::MethodCall {
@@ -1219,32 +1212,28 @@ fn rename_expr(expr: &mut Expr, map: &std::collections::HashMap<String, String>)
             args,
             ..
         } => {
-            rename_expr(receiver, map);
-            // A builtin's spelling (`-> Length` on a string) names no
-            // declaration, whichever module also declares the name.
-            if !is_builtin_pipe_vocabulary(&method.name) {
-                rename(method);
-            }
+            names_in_expr(receiver, see);
+            see(&mut method.name, true);
             for t in type_args {
-                rename_ty(t, map);
+                names_in_ty(t, see);
             }
             for a in args {
-                rename_expr(a, map);
+                names_in_expr(a, see);
             }
         }
         Expr::Match {
             scrutinee, arms, ..
         } => {
-            rename_expr(scrutinee, map);
+            names_in_expr(scrutinee, see);
             for arm in arms {
-                rename_ty(&mut arm.param_ty, map);
-                rename_ty(&mut arm.return_ty, map);
+                names_in_ty(&mut arm.param_ty, see);
+                names_in_ty(&mut arm.return_ty, see);
                 for e in &mut arm.body.exprs {
-                    rename_expr(e, map);
+                    names_in_expr(e, see);
                 }
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => rename_expr(inner, map),
+        Expr::Try { inner, .. } | Expr::Await { inner, .. } => names_in_expr(inner, see),
         Expr::Lambda {
             params,
             return_ty,
@@ -1252,42 +1241,30 @@ fn rename_expr(expr: &mut Expr, map: &std::collections::HashMap<String, String>)
             ..
         } => {
             for p in params {
-                rename_ty(&mut p.ty, map);
+                names_in_ty(&mut p.ty, see);
             }
-            rename_ty(return_ty, map);
+            names_in_ty(return_ty, see);
             for e in &mut body.exprs {
-                rename_expr(e, map);
+                names_in_expr(e, see);
             }
         }
         Expr::ProductValue { fields, .. } => {
             for f in fields {
-                rename_expr(f, map);
+                names_in_expr(f, see);
             }
         }
         Expr::FieldAccess {
             receiver, field, ..
         } => {
-            rename_expr(receiver, map);
-            rename(field);
+            names_in_expr(receiver, see);
+            see(&mut field.name, false);
         }
-        Expr::JsonLit { parts, .. } => {
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(e) = p {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
-                    rename_expr(e, map);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(e) = p {
-                    rename_expr(e, map);
+                if let LitPart::Interp(e) = p {
+                    names_in_expr(e, see);
                 }
             }
         }
@@ -1544,23 +1521,11 @@ fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>) {
                 arm_ty_expr(f, None);
             }
         }
-        Expr::JsonLit { parts, .. } => {
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(e) = p {
-                    arm_ty_expr(e, None);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
-                    arm_ty_expr(e, None);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     arm_ty_expr(e, None);
                 }
             }
@@ -1656,23 +1621,11 @@ pub(crate) fn replace_in(
             }
         }
         Expr::FieldAccess { receiver, .. } => replace_in(receiver, reads, shadowed),
-        Expr::JsonLit { parts, .. } => {
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(x) = p {
+                if let LitPart::Interp(x) = p {
                     replace_in(x, reads, shadowed);
                 }
             }

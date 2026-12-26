@@ -1506,11 +1506,11 @@ impl<'m> WasmGen<'m> {
             Expr::JsonLit { parts, span } => {
                 let all_static = parts
                     .iter()
-                    .all(|p| matches!(p, crate::ast::JsonLitPart::Static(_)));
+                    .all(|p| matches!(p, crate::ast::LitPart::Static(_)));
                 if all_static {
                     let mut merged = String::new();
                     for p in parts {
-                        if let crate::ast::JsonLitPart::Static(s) = p {
+                        if let crate::ast::LitPart::Static(s) = p {
                             merged.push_str(s);
                         }
                     }
@@ -1538,11 +1538,11 @@ impl<'m> WasmGen<'m> {
             Expr::HtmlLit { parts, span } => {
                 let all_static = parts
                     .iter()
-                    .all(|p| matches!(p, crate::ast::HtmlLitPart::Static(_)));
+                    .all(|p| matches!(p, crate::ast::LitPart::Static(_)));
                 if all_static {
                     let mut merged = String::new();
                     for p in parts {
-                        if let crate::ast::HtmlLitPart::Static(s) = p {
+                        if let crate::ast::LitPart::Static(s) = p {
                             merged.push_str(s);
                         }
                     }

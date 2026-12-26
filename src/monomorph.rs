@@ -81,7 +81,7 @@ struct Expander {
     /// The result type of each call inference resolved to a family
     /// member, by the call name's span — what the member returns, which
     /// may wrap the name the call spells (`Option<Value<String>>`).
-    call_results: HashMap<(u32, usize, usize), TypeExpr>,
+    call_results: HashMap<u32, TypeExpr>,
     /// Instantiations already minted (by mangled name, or by member key
     /// for a member reached only through inference).
     done: HashSet<String>,
@@ -1147,23 +1147,11 @@ impl Expander {
                     }
                 }
             }
-            Expr::JsonLit { parts, .. } => {
+            Expr::JsonLit { parts, .. }
+            | Expr::HtmlLit { parts, .. }
+            | Expr::FormatLit { parts, .. } => {
                 for p in parts {
-                    if let crate::ast::JsonLitPart::Interp(inner) = p {
-                        self.rewrite_expr(inner, binding);
-                    }
-                }
-            }
-            Expr::HtmlLit { parts, .. } => {
-                for p in parts {
-                    if let crate::ast::HtmlLitPart::Interp(inner) = p {
-                        self.rewrite_expr(inner, binding);
-                    }
-                }
-            }
-            Expr::FormatLit { parts, .. } => {
-                for p in parts {
-                    if let crate::ast::FormatLitPart::Interp(inner) = p {
+                    if let crate::ast::LitPart::Interp(inner) = p {
                         self.rewrite_expr(inner, binding);
                     }
                 }
@@ -1645,14 +1633,9 @@ impl Expander {
                 _ => None,
             },
             Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. }
-                if self.call_results.contains_key(&(
-                    name.span.file,
-                    name.span.start,
-                    name.span.end,
-                )) =>
+                if self.call_results.contains_key(&name.span.piece) =>
             {
-                let s = name.span;
-                Some(self.call_results[&(s.file, s.start, s.end)].clone())
+                Some(self.call_results[&name.span.piece].clone())
             }
             Expr::Constructor { name, args, .. } if name.name == "Some" && args.len() == 1 => {
                 Some(named("Option", vec![self.static_type(&args[0])?]))
@@ -2239,8 +2222,7 @@ impl Expander {
         });
         if let Some((resolved, result)) = member {
             *name = resolved;
-            self.call_results
-                .insert((span.file, span.start, span.end), result);
+            self.call_results.insert(span.piece, result);
             return;
         }
         if handed.len() == given.len() && self.clashes(name, &handed) {

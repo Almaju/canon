@@ -22,8 +22,8 @@
 //! codegen compiles those inline.
 
 use crate::ast::{
-    arm_bindings, names, replace_in, type_expr_canonical, type_name, Block, Expr, FormatLitPart,
-    FunctionDef, HtmlLitPart, Ident, Item, JsonLitPart, Module, Param, TypeDef, TypeExpr,
+    arm_bindings, names, replace_in, type_expr_canonical, type_name, Block, Expr, FunctionDef,
+    Ident, Item, LitPart, Module, Param, TypeDef, TypeExpr,
 };
 use crate::error::Span;
 use std::collections::{HashMap, HashSet};
@@ -337,23 +337,11 @@ impl Specializer {
                 }
             }
             Expr::FieldAccess { receiver, .. } => self.expr(receiver, renamed),
-            Expr::JsonLit { parts, .. } => {
+            Expr::JsonLit { parts, .. }
+            | Expr::HtmlLit { parts, .. }
+            | Expr::FormatLit { parts, .. } => {
                 for p in parts {
-                    if let JsonLitPart::Interp(x) = p {
-                        self.expr(x, renamed);
-                    }
-                }
-            }
-            Expr::HtmlLit { parts, .. } => {
-                for p in parts {
-                    if let HtmlLitPart::Interp(x) = p {
-                        self.expr(x, renamed);
-                    }
-                }
-            }
-            Expr::FormatLit { parts, .. } => {
-                for p in parts {
-                    if let FormatLitPart::Interp(x) = p {
+                    if let LitPart::Interp(x) = p {
                         self.expr(x, renamed);
                     }
                 }
@@ -693,23 +681,11 @@ fn free_in(e: &Expr, bound: &mut HashSet<String>, out: &mut Vec<String>) {
             }
         }
         Expr::FieldAccess { receiver, .. } => free_in(receiver, bound, out),
-        Expr::JsonLit { parts, .. } => {
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(x) = p {
-                    free_in(x, bound, out);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(x) = p {
-                    free_in(x, bound, out);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(x) = p {
+                if let LitPart::Interp(x) = p {
                     free_in(x, bound, out);
                 }
             }

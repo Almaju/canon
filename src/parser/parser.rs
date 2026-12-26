@@ -1,8 +1,8 @@
 use crate::ast::extract_receiver_from_params;
 use crate::ast::*;
 use crate::error::{CanonError, Result, Span};
-use crate::lexer::{Token, TokenKind};
-use std::collections::{HashMap, HashSet};
+use crate::lexer::{Scanner, Token, TokenKind};
+use crate::settled::{filled, json_encode_string};
 
 /// Recursive-descent expressions and types both bottom out through
 /// `parse_expr` / `parse_type_expr`, so a pathologically nested input
@@ -23,14 +23,6 @@ pub struct Parser {
     errors: Vec<CanonError>,
     /// Current expression/type nesting depth; see `MAX_NEST_DEPTH`.
     nest_depth: u32,
-    /// The functions the source names, by the name the tree gives them
-    /// (`take` is `Take`), each with where it is written.
-    functions: Vec<Ident>,
-    /// Those it declares.
-    declared: HashSet<String>,
-    /// Keep the names as written and a function's declaration in one
-    /// piece, for `emit`.
-    surface: bool,
 }
 
 impl Parser {
@@ -40,45 +32,12 @@ impl Parser {
             pos: 0,
             errors: Vec::new(),
             nest_depth: 0,
-            functions: Vec::new(),
-            declared: HashSet::new(),
-            surface: false,
         }
     }
 
-    /// A parser whose tree keeps the names and declarations as written.
-    pub fn surface(tokens: Vec<Token>) -> Self {
-        Self {
-            surface: true,
-            ..Self::new(tokens)
-        }
-    }
-
-    /// The functions the parsed source names, then those it declares.
-    pub fn functions(&self) -> (&[Ident], &HashSet<String>) {
-        (&self.functions, &self.declared)
-    }
-
-    /// The name the tree gives what `token` names. A function is written
-    /// in lowercase and builds a type of its own that no source can
-    /// write, so every later pass sees a constructor.
-    fn named(&mut self, token: &Token) -> Ident {
-        let written = token.lexeme.clone();
-        let mut name = written.clone();
-        if written.starts_with(char::is_lowercase) && written != "main" {
-            name = crate::ast::capitalised(&written);
-            self.functions.push(Ident {
-                name: name.clone(),
-                span: token.span,
-            });
-            if self.surface {
-                name = written;
-            }
-        }
-        Ident {
-            name,
-            span: token.span,
-        }
+    /// The declarations of `text`, as it writes them.
+    pub fn read(text: &str, file: u32) -> Result<Module> {
+        Self::new(Scanner::in_file(text, file).scan_tokens()?).parse()
     }
 
     /// Bumps the nesting depth and errors cleanly once it passes
@@ -171,9 +130,6 @@ impl Parser {
             self.skip_newlines();
         }
 
-        if !self.surface {
-            items = self.split_functions(items);
-        }
         let end = self.previous_span();
         let module = Module {
             imports,
@@ -182,101 +138,6 @@ impl Parser {
             wit: None,
         };
         (module, std::mem::take(&mut self.errors))
-    }
-
-    /// `take<T> = Int * List<T> => List<T>` as the type and the
-    /// constructor it stands for: `Take<T> = List<T>` and
-    /// `<T>(Int * List<T>) => Take<T>`. A function of any `T` that no
-    /// equation of the file defines, or that the file also declares for
-    /// one type, is a trait: the type alone, for each type to give its
-    /// constructor. A function giving back one of its inputs changed is
-    /// the message its other inputs make (`as_message`).
-    fn split_functions(&self, mut items: Vec<Item>) -> Vec<Item> {
-        for item in items.clone() {
-            match item {
-                Item::Function(f) if !f.anonymous && self.declared.contains(&f.name.name) => {
-                    items = as_message(&f, &items).unwrap_or(items);
-                }
-                _ => {}
-            }
-        }
-        let defined: HashSet<String> = items
-            .iter()
-            .filter_map(|item| match item {
-                Item::Function(f) => f.sides(),
-                Item::TypeDef(_) => None,
-            })
-            .flat_map(|(left, _)| calls(left))
-            .collect();
-        let given = |name: &str| {
-            items
-                .iter()
-                .filter(
-                    |item| matches!(item, Item::Function(f) if !f.anonymous && f.name.name == name),
-                )
-                .count()
-        };
-        let given: HashSet<String> = self
-            .declared
-            .iter()
-            .filter(|name| given(name) > 1)
-            .cloned()
-            .collect();
-        let mut out = Vec::new();
-        for item in items {
-            let func = match item {
-                Item::Function(f) if !f.anonymous && self.declared.contains(&f.name.name) => f,
-                other => {
-                    out.push(other);
-                    continue;
-                }
-            };
-            let any = |ty: &TypeExpr| {
-                let ty = match ty {
-                    TypeExpr::Repeat { ty, .. } => ty,
-                    ty => ty,
-                };
-                ty.simple_name()
-                    .is_some_and(|n| func.generic_params.iter().any(|g| g.name.name == n))
-            };
-            let mut inputs = func.params.iter().flat_map(|p| match &p.ty {
-                TypeExpr::Product { fields, .. } => &fields[..],
-                ty => std::slice::from_ref(ty),
-            });
-            // `contains<T> = Set<T> * T => Bool` is about sets.
-            let of_any = |ty: &TypeExpr| {
-                any(ty) || matches!(ty, TypeExpr::Named { generics, .. } if generics.is_empty())
-            };
-            let is_trait = func.body.exprs.is_empty()
-                && (given.contains(&func.name.name) || !defined.contains(&func.name.name))
-                && inputs.clone().any(any)
-                && inputs.all(of_any);
-            let built = constructed_type_expr(&func.return_ty)
-                .cloned()
-                .unwrap_or_else(|| func.return_ty.clone());
-            let text = type_expr_canonical(&built);
-            let (carried, generics) = carried(&func, &text);
-            let own = TypeExpr::Named {
-                name: func.name.name.clone(),
-                generics,
-                span: func.name.span,
-            };
-            out.push(Item::TypeDef(TypeDef {
-                name: func.name.clone(),
-                generic_params: carried,
-                body: built,
-                function: true,
-                span: func.span,
-            }));
-            if !is_trait {
-                out.push(Item::Function(FunctionDef {
-                    return_ty: rebuilt(&func.return_ty, &own),
-                    anonymous: true,
-                    ..func
-                }));
-            }
-        }
-        out
     }
 
     pub fn parse(&mut self) -> Result<Module> {
@@ -317,7 +178,7 @@ impl Parser {
                 span: first.span,
             });
         }
-        let mut first_ident = Ident {
+        let first_ident = Ident {
             name: first.lexeme.clone(),
             span: first.span,
         };
@@ -363,7 +224,6 @@ impl Parser {
             && !self.check(TokenKind::LParen)
             && !self.check(TokenKind::Lt)
         {
-            first_ident = self.named(&first);
             return self.parse_function(first_ident, pre_eq_generics, start_span);
         }
 
@@ -430,7 +290,6 @@ impl Parser {
         else {
             unreachable!("an arrow declares a function");
         };
-        self.declared.insert(name.name.clone());
         Ok(Item::Function(FunctionDef {
             name,
             anonymous: false,
@@ -685,7 +544,7 @@ impl Parser {
                     if token.lexeme.starts_with(char::is_lowercase) {
                         self.advance();
                         Some(TypeExpr::Named {
-                            name: self.named(&token).name,
+                            name: token.lexeme.clone(),
                             generics: Vec::new(),
                             span: token.span,
                         })
@@ -1046,7 +905,10 @@ impl Parser {
                     continue;
                 }
                 let name_tok = self.expect(TokenKind::Ident, "expected a type name after `->`")?;
-                let method = self.named(&name_tok);
+                let method = Ident {
+                    name: name_tok.lexeme.clone(),
+                    span: name_tok.span,
+                };
                 let type_args = self.parse_expr_type_args(&method.name)?;
                 let mut args = vec![expr];
                 let mut end_span = name_tok.span;
@@ -1105,7 +967,10 @@ impl Parser {
                     let rparen =
                         self.expect(TokenKind::RParen, "expected `)` to close constructor")?;
                     return Ok(Expr::Constructor {
-                        name: self.named(&tok),
+                        name: Ident {
+                            name: tok.lexeme,
+                            span: tok.span,
+                        },
                         type_args,
                         args,
                         span: span_join(tok.span, rparen.span),
@@ -1154,31 +1019,35 @@ impl Parser {
             TokenKind::LBrace => {
                 let open = tok.span;
                 self.advance();
-                let mut builder = JsonPartBuilder::new();
-                builder.push_char('{');
-                self.parse_json_object_body(open, &mut builder)?;
-                builder.push_char('}');
+                let mut parts = Vec::new();
+                parts.push(LitPart::Static("{".to_string()));
+                self.parse_json_object_body(&mut parts)?;
+                parts.push(LitPart::Static("}".to_string()));
                 let end = self.previous_span();
-                Ok(Expr::JsonLit {
-                    parts: builder.finish(),
-                    span: span_join(open, end),
-                })
+                let span = span_join(open, end);
+                Ok(filled(Expr::JsonLit { parts, span }))
             }
             TokenKind::LBracket => {
                 let open = tok.span;
                 self.advance();
-                let mut builder = JsonPartBuilder::new();
-                builder.push_char('[');
-                self.parse_json_array_body(open, &mut builder)?;
-                builder.push_char(']');
+                let mut parts = Vec::new();
+                parts.push(LitPart::Static("[".to_string()));
+                self.parse_json_array_body(&mut parts)?;
+                parts.push(LitPart::Static("]".to_string()));
                 let end = self.previous_span();
-                Ok(Expr::JsonLit {
-                    parts: builder.finish(),
-                    span: span_join(open, end),
-                })
+                let span = span_join(open, end);
+                Ok(filled(Expr::JsonLit { parts, span }))
             }
-            TokenKind::HtmlText | TokenKind::HtmlEnd => self.parse_html_literal(),
-            TokenKind::FmtText | TokenKind::FmtEnd => self.parse_format_literal(),
+            TokenKind::HtmlText | TokenKind::HtmlEnd => {
+                let parts = self.parse_raw_literal(TokenKind::HtmlEnd)?;
+                let span = span_join(tok.span, self.previous_span());
+                Ok(filled(Expr::HtmlLit { parts, span }))
+            }
+            TokenKind::FmtText | TokenKind::FmtEnd => {
+                let parts = self.parse_raw_literal(TokenKind::FmtEnd)?;
+                let span = span_join(tok.span, self.previous_span());
+                Ok(filled(Expr::FormatLit { parts, span }))
+            }
             _ => Err(CanonError::ParseError {
                 message: format!("expected an expression (got {})", tok.kind),
                 span: tok.span,
@@ -1186,165 +1055,33 @@ impl Parser {
         }
     }
 
-    /// Parse an HTML literal from the raw-fragment tokens the scanner
-    /// emits: zero or more `HtmlText` fragments (each followed by an
-    /// interpolated expression — the scanner already consumed the
-    /// hole's braces) and a final `HtmlEnd` fragment.
-    ///
-    /// Pure-literal interpolations fold to Static text so an
-    /// all-constant literal stays zero-runtime-cost: strings are
-    /// HTML-escaped at parse time, ints/floats render as digits, and a
-    /// nested HTML literal splices its parts verbatim (it is already
-    /// HTML). Anything with runtime content becomes an `Interp` part,
-    /// which the codegen `-> Escaped`-converts and concats into the
-    /// surrounding markup.
-    fn parse_html_literal(&mut self) -> Result<Expr> {
-        let start = self.peek().span;
-        let mut parts: Vec<HtmlLitPart> = Vec::new();
+    /// Parse an HTML literal or a backtick format string from the
+    /// raw-fragment tokens the scanner emits: zero or more fragments each
+    /// followed by an interpolated expression (the scanner already
+    /// consumed the hole's braces) and a final one.
+    fn parse_raw_literal(&mut self, end: TokenKind) -> Result<Vec<LitPart>> {
+        let mut parts = Vec::new();
         loop {
             let tok = self.peek().clone();
-            let is_end = match tok.kind {
-                TokenKind::HtmlText => false,
-                TokenKind::HtmlEnd => true,
-                _ => {
-                    return Err(CanonError::ParseError {
-                        message: format!(
-                            "expected `}}` to close HTML interpolation (got {})",
-                            tok.kind
-                        ),
-                        span: tok.span,
-                    });
-                }
-            };
+            let is_text = matches!(tok.kind, TokenKind::HtmlText | TokenKind::FmtText);
+            if !is_text && tok.kind != end {
+                return Err(CanonError::ParseError {
+                    message: format!("expected `}}` to close an interpolation (got {})", tok.kind),
+                    span: tok.span,
+                });
+            }
             self.advance();
-            push_html_static(&mut parts, &tok.lexeme);
-            if is_end {
-                break;
+            parts.push(LitPart::Static(tok.lexeme));
+            if tok.kind == end {
+                return Ok(parts);
             }
             self.skip_newlines();
-            let expr = self.parse_expr()?;
+            parts.push(LitPart::Interp(Box::new(self.parse_expr()?)));
             self.skip_newlines();
-            match expr {
-                Expr::StringLit { value, .. } => {
-                    push_html_static(&mut parts, &html_encode_text(&value));
-                }
-                Expr::IntLit { value, .. } => {
-                    push_html_static(&mut parts, &value.to_string());
-                }
-                Expr::FloatLit { value, .. } => {
-                    push_html_static(&mut parts, &value.to_string());
-                }
-                Expr::HtmlLit {
-                    parts: inner_parts, ..
-                } => {
-                    // Splice the nested literal's parts directly so
-                    // static chunks merge into the outer accumulator.
-                    for p in inner_parts {
-                        match p {
-                            HtmlLitPart::Static(s) => push_html_static(&mut parts, &s),
-                            HtmlLitPart::Interp(e) => parts.push(HtmlLitPart::Interp(e)),
-                        }
-                    }
-                }
-                other => {
-                    parts.push(HtmlLitPart::Interp(Box::new(other)));
-                }
-            }
         }
-        let end = self.previous_span();
-        Ok(Expr::HtmlLit {
-            parts,
-            span: span_join(start, end),
-        })
     }
 
-    /// Parse a backtick format string from the raw-fragment tokens the
-    /// scanner emits: zero or more `FmtText` fragments (each followed by
-    /// an interpolated expression — the scanner already consumed the
-    /// hole's braces) and a final `FmtEnd` fragment.
-    ///
-    /// Pure-literal interpolations fold to Static text (a string splices
-    /// verbatim — no HTML escaping, unlike `parse_html_literal` — and
-    /// ints/floats render as digits), so a fully constant backtick string
-    /// collapses to a single `StringLit`, making `` `hi` `` identical to
-    /// `"hi"` and keeping `canon check --fix`'s canonical plain-quote form.
-    /// Anything with runtime content becomes an `Interp` part, which the
-    /// codegen `-> String`-converts and concats into the surrounding text.
-    fn parse_format_literal(&mut self) -> Result<Expr> {
-        let start = self.peek().span;
-        let mut parts: Vec<FormatLitPart> = Vec::new();
-        loop {
-            let tok = self.peek().clone();
-            let is_end = match tok.kind {
-                TokenKind::FmtText => false,
-                TokenKind::FmtEnd => true,
-                _ => {
-                    return Err(CanonError::ParseError {
-                        message: format!(
-                            "expected `}}` to close format-string interpolation (got {})",
-                            tok.kind
-                        ),
-                        span: tok.span,
-                    });
-                }
-            };
-            self.advance();
-            push_fmt_static(&mut parts, &tok.lexeme);
-            if is_end {
-                break;
-            }
-            self.skip_newlines();
-            let expr = self.parse_expr()?;
-            self.skip_newlines();
-            match expr {
-                Expr::StringLit { value, .. } => {
-                    push_fmt_static(&mut parts, &value);
-                }
-                Expr::IntLit { value, .. } => {
-                    push_fmt_static(&mut parts, &value.to_string());
-                }
-                Expr::FloatLit { value, .. } => {
-                    push_fmt_static(&mut parts, &value.to_string());
-                }
-                Expr::FormatLit {
-                    parts: inner_parts, ..
-                } => {
-                    // Splice a nested backtick string's parts directly so
-                    // static chunks merge into the outer accumulator.
-                    for p in inner_parts {
-                        match p {
-                            FormatLitPart::Static(s) => push_fmt_static(&mut parts, &s),
-                            FormatLitPart::Interp(e) => parts.push(FormatLitPart::Interp(e)),
-                        }
-                    }
-                }
-                other => {
-                    parts.push(FormatLitPart::Interp(Box::new(other)));
-                }
-            }
-        }
-        let end = self.previous_span();
-        let span = span_join(start, end);
-        // A backtick string with no interpolation is just a string
-        // constant — fold it so canonical form stays plain-quoted.
-        if !parts.iter().any(|p| matches!(p, FormatLitPart::Interp(_))) {
-            let value = parts
-                .into_iter()
-                .map(|p| match p {
-                    FormatLitPart::Static(s) => s,
-                    FormatLitPart::Interp(_) => unreachable!("checked no Interp above"),
-                })
-                .collect::<String>();
-            return Ok(Expr::StringLit { value, span });
-        }
-        Ok(Expr::FormatLit { parts, span })
-    }
-
-    fn parse_json_object_body(
-        &mut self,
-        open_span: Span,
-        builder: &mut JsonPartBuilder,
-    ) -> Result<()> {
+    fn parse_json_object_body(&mut self, parts: &mut Vec<LitPart>) -> Result<()> {
         self.skip_newlines();
         let mut first = true;
         while !self.check(TokenKind::RBrace) && !self.is_at_end() {
@@ -1354,28 +1091,24 @@ impl Parser {
                 if self.check(TokenKind::RBrace) {
                     break; // trailing comma
                 }
-                builder.push_char(',');
+                parts.push(LitPart::Static(",".to_string()));
             }
             first = false;
             let key_tok =
                 self.expect(TokenKind::StringLit, "expected string key in JSON object")?;
-            builder.push_text(&json_encode_string(&key_tok.lexeme));
+            parts.push(LitPart::Static(json_encode_string(&key_tok.lexeme)));
             self.skip_newlines();
             self.expect(TokenKind::Colon, "expected `:` after JSON key")?;
             self.skip_newlines();
-            builder.push_char(':');
-            self.parse_json_value(open_span, builder)?;
+            parts.push(LitPart::Static(":".to_string()));
+            self.parse_json_value(parts)?;
             self.skip_newlines();
         }
         self.expect(TokenKind::RBrace, "expected `}` to close JSON object")?;
         Ok(())
     }
 
-    fn parse_json_array_body(
-        &mut self,
-        open_span: Span,
-        builder: &mut JsonPartBuilder,
-    ) -> Result<()> {
+    fn parse_json_array_body(&mut self, parts: &mut Vec<LitPart>) -> Result<()> {
         self.skip_newlines();
         let mut first = true;
         while !self.check(TokenKind::RBracket) && !self.is_at_end() {
@@ -1385,10 +1118,10 @@ impl Parser {
                 if self.check(TokenKind::RBracket) {
                     break; // trailing comma
                 }
-                builder.push_char(',');
+                parts.push(LitPart::Static(",".to_string()));
             }
             first = false;
-            self.parse_json_value(open_span, builder)?;
+            self.parse_json_value(parts)?;
             self.skip_newlines();
         }
         self.expect(TokenKind::RBracket, "expected `]` to close JSON array")?;
@@ -1401,44 +1134,31 @@ impl Parser {
     ///    `null`, and `-IntLit` / `-FloatLit` since Canon has no unary
     ///    minus at expression level) are consumed directly and emitted
     ///    as Static text.
-    /// 2. Everything else is parsed as a full Canon expression. If the
-    ///    resulting expression is itself a pure literal
-    ///    (`StringLit` / `IntLit` / `FloatLit` / `JsonLit`), it's still
-    ///    emitted as Static — so `{"k": 42}` stays fully constant. Any
-    ///    expression with runtime content (`Ident`, `MethodCall`, etc.)
-    ///    becomes an `Interp` part, which the codegen later
-    ///    `-> Encoded`-converts and concats into the surrounding
-    ///    scaffolding.
-    ///
-    /// This two-tier approach lets `{"x": foo.bar()}` parse as a JSON
-    /// literal *with* an interpolated expression, without committing
-    /// eagerly to the literal-shaped path on bare `IntLit`s.
-    fn parse_json_value(&mut self, _open_span: Span, builder: &mut JsonPartBuilder) -> Result<()> {
+    /// 2. Everything else is parsed as a full Canon expression, an
+    ///    `Interp` part that `filled` folds when it is a pure literal: so
+    ///    `{"k": 42}` stays fully constant.
+    fn parse_json_value(&mut self, parts: &mut Vec<LitPart>) -> Result<()> {
         let saved = self.enter_nest()?;
-        let result = self.parse_json_value_impl(_open_span, builder);
+        let result = self.parse_json_value_impl(parts);
         self.nest_depth = saved;
         result
     }
 
-    fn parse_json_value_impl(
-        &mut self,
-        _open_span: Span,
-        builder: &mut JsonPartBuilder,
-    ) -> Result<()> {
+    fn parse_json_value_impl(&mut self, parts: &mut Vec<LitPart>) -> Result<()> {
         let tok = self.peek().clone();
         match tok.kind {
             TokenKind::LBrace => {
                 self.advance();
-                builder.push_char('{');
-                self.parse_json_object_body(tok.span, builder)?;
-                builder.push_char('}');
+                parts.push(LitPart::Static("{".to_string()));
+                self.parse_json_object_body(parts)?;
+                parts.push(LitPart::Static("}".to_string()));
                 return Ok(());
             }
             TokenKind::LBracket => {
                 self.advance();
-                builder.push_char('[');
-                self.parse_json_array_body(tok.span, builder)?;
-                builder.push_char(']');
+                parts.push(LitPart::Static("[".to_string()));
+                self.parse_json_array_body(parts)?;
+                parts.push(LitPart::Static("]".to_string()));
                 return Ok(());
             }
             TokenKind::Minus => {
@@ -1450,8 +1170,8 @@ impl Parser {
                 match num.kind {
                     TokenKind::IntLit | TokenKind::FloatLit => {
                         self.advance();
-                        builder.push_char('-');
-                        builder.push_text(&num.lexeme);
+                        parts.push(LitPart::Static("-".to_string()));
+                        parts.push(LitPart::Static(num.lexeme.clone()));
                         return Ok(());
                     }
                     _ => {
@@ -1467,7 +1187,7 @@ impl Parser {
                 // to handle them before `parse_expr` would choke. (Canon
                 // booleans are capitalised: `True()` / `False()`.)
                 self.advance();
-                builder.push_text(&tok.lexeme);
+                parts.push(LitPart::Static(tok.lexeme.clone()));
                 return Ok(());
             }
             _ => {}
@@ -1477,34 +1197,7 @@ impl Parser {
         // bare literals (`42`, `"hi"`), method chains (`x.foo()`,
         // `1.add(2)`), constructors (`Email("a")`), field access
         // (`User.Email`), `?` on Results, etc.
-        let expr = self.parse_expr()?;
-        // Fold pure-literal exprs into Static text so all-constant JSON
-        // literals stay zero-runtime-cost. Anything with runtime content
-        // becomes an Interp.
-        match expr {
-            Expr::StringLit { value, .. } => {
-                builder.push_text(&json_encode_string(&value));
-            }
-            Expr::IntLit { value, .. } => {
-                builder.push_text(&value.to_string());
-            }
-            Expr::FloatLit { value, .. } => {
-                builder.push_text(&value.to_string());
-            }
-            Expr::JsonLit { parts, .. } => {
-                // Inline the nested literal's parts directly so static
-                // chunks merge into the outer accumulator.
-                for p in parts {
-                    match p {
-                        JsonLitPart::Static(s) => builder.push_text(&s),
-                        JsonLitPart::Interp(e) => builder.push_interp(*e),
-                    }
-                }
-            }
-            other => {
-                builder.push_interp(other);
-            }
-        }
+        parts.push(LitPart::Interp(Box::new(self.parse_expr()?)));
         Ok(())
     }
 
@@ -1859,330 +1552,6 @@ impl Parser {
     }
 }
 
-/// Every function called inside `expr`, by its name in the tree.
-fn calls(expr: &Expr) -> Vec<String> {
-    match expr {
-        Expr::MethodCall {
-            receiver, method, ..
-        } => {
-            let mut out = calls(receiver);
-            out.push(method.name.clone());
-            out
-        }
-        Expr::Constructor { name, .. } => vec![name.name.clone()],
-        _ => Vec::new(),
-    }
-}
-
-/// Whether `left` applies `name` to names alone, `Int -> rest(String)`: its
-/// equation gives the body.
-fn is_definition(left: &Expr, name: &str) -> bool {
-    let Expr::MethodCall {
-        receiver,
-        method,
-        args,
-        ..
-    } = left
-    else {
-        return false;
-    };
-    let is_name = |e: &Expr| matches!(e, Expr::Ident(_));
-    method.name == name
-        && is_name(receiver)
-        && args.iter().all(|arg| match arg {
-            Expr::ProductValue { fields, .. } => fields.iter().all(is_name),
-            arg => is_name(arg),
-        })
-}
-
-/// `items` with `insert = Key * Map * Value => Map` told as the message
-/// `Insert = Key * Value` and the command `Insert * Map => Map`, each
-/// input read from the message: what the solver reads a law on a view as.
-/// `None` when the function gives back none of its inputs, or when it has
-/// a body or an equation that is one.
-fn as_message(func: &FunctionDef, items: &[Item]) -> Option<Vec<Item>> {
-    let written = |item: &Item| match item {
-        Item::Function(f) => f
-            .sides()
-            .is_some_and(|(left, _)| is_definition(left, &func.name.name)),
-        Item::TypeDef(_) => false,
-    };
-    if !func.body.exprs.is_empty() || items.iter().any(written) {
-        return None;
-    }
-    let [Param {
-        ty: TypeExpr::Product { fields, span },
-        ..
-    }] = &func.params[..]
-    else {
-        return None;
-    };
-    let built = type_expr_canonical(&func.return_ty);
-    let (own, rest): (Vec<_>, Vec<_>) = fields
-        .iter()
-        .cloned()
-        .partition(|f| type_expr_canonical(f) == built);
-    let names: Option<Vec<&str>> = rest.iter().map(head).collect();
-    let (names, [own]) = (names?, &own[..]) else {
-        return None;
-    };
-    let returned = head(own)?;
-    if names.contains(&returned) {
-        return None;
-    }
-    let ident = |name: &str| Ident {
-        name: name.to_string(),
-        span: func.name.span,
-    };
-    let message = Expr::Ident(func.name.clone());
-    // `Test<T> = (T) => Bool` alone is the message itself.
-    let applied = items.iter().find_map(|item| match item {
-        Item::TypeDef(td) if names == [td.name.name.as_str()] => {
-            matches!(td.body, TypeExpr::Function { .. }).then(|| td.body.clone())
-        }
-        _ => None,
-    });
-    let is_function = applied.is_some();
-    let body = match (applied, &rest[..]) {
-        (Some(body), _) => body,
-        (None, [one]) => one.clone(),
-        (None, _) => TypeExpr::Product {
-            fields: rest.clone(),
-            span: *span,
-        },
-    };
-    let text = type_expr_canonical(&body);
-    let (carried, generics) = carried(func, &text);
-    let named = TypeExpr::Named {
-        name: func.name.name.clone(),
-        generics,
-        span: func.name.span,
-    };
-    let mut inputs = vec![named, own.clone()];
-    inputs.sort_by_key(|i| head(i).map(str::to_string));
-    let read = |name: &&str| match rest.len() {
-        1 => message.clone(),
-        _ => Expr::FieldAccess {
-            receiver: Box::new(message.clone()),
-            field: ident(name),
-            span: func.name.span,
-        },
-    };
-    let reads: HashMap<String, Expr> = names.iter().map(|n| (n.to_string(), read(n))).collect();
-    let renamed = names
-        .iter()
-        .map(|n| (n.to_string(), func.name.name.clone()));
-    let renamed: HashMap<_, _> = renamed.collect();
-    let command = FunctionDef {
-        name: ident(returned),
-        params: vec![Param {
-            ty: TypeExpr::Product {
-                fields: inputs,
-                span: *span,
-            },
-            span: *span,
-        }],
-        anonymous: true,
-        ..func.clone()
-    };
-    let mut out = Vec::new();
-    for mut item in items.iter().cloned() {
-        let own = matches!(&item, Item::Function(f) if f.span == func.span);
-        if own {
-            out.push(Item::TypeDef(TypeDef {
-                name: func.name.clone(),
-                generic_params: carried.clone(),
-                body: body.clone(),
-                function: true,
-                span: func.span,
-            }));
-            item = Item::Function(command.clone());
-        }
-        let says = match &item {
-            Item::Function(f) => f
-                .sides()
-                .is_some_and(|(left, _)| calls(left).contains(&func.name.name)),
-            Item::TypeDef(_) => false,
-        };
-        if own || says {
-            if is_function {
-                crate::ast::rename_item(&mut item, &renamed);
-            } else if let Item::Function(f) = &mut item {
-                for expr in &mut f.body.exprs {
-                    crate::ast::replace_in(expr, &reads, &HashSet::new());
-                }
-            }
-        }
-        out.push(item);
-    }
-    Some(out)
-}
-
-/// The name `ty` is read by: `List` for a `List<T>`.
-fn head(ty: &TypeExpr) -> Option<&str> {
-    match ty {
-        TypeExpr::Named { name, .. } => Some(name),
-        _ => None,
-    }
-}
-
-/// The type parameters of `func` that `text` names, declared and applied.
-fn carried(func: &FunctionDef, text: &str) -> (Vec<GenericParam>, Vec<TypeExpr>) {
-    let named = |g: &&GenericParam| {
-        text.split(|c: char| !c.is_alphanumeric())
-            .any(|word| word == g.name.name)
-    };
-    let carried: Vec<GenericParam> = func
-        .generic_params
-        .iter()
-        .filter(named)
-        .map(|g| GenericParam {
-            bound: None,
-            ..g.clone()
-        })
-        .collect();
-    let applied = carried
-        .iter()
-        .map(|g| TypeExpr::Named {
-            name: g.name.name.clone(),
-            generics: Vec::new(),
-            span: g.span,
-        })
-        .collect();
-    (carried, applied)
-}
-
-/// `ty` with the type it constructs replaced by `own`, its `Result`,
-/// `Option` or `Future` kept.
-fn rebuilt(ty: &TypeExpr, own: &TypeExpr) -> TypeExpr {
-    match ty {
-        TypeExpr::Named {
-            name,
-            generics,
-            span,
-        } if matches!(name.as_str(), "Result" | "Option" | "Future") && !generics.is_empty() => {
-            let mut generics = generics.clone();
-            generics[0] = rebuilt(&generics[0], own);
-            TypeExpr::Named {
-                name: name.clone(),
-                generics,
-                span: *span,
-            }
-        }
-        _ => own.clone(),
-    }
-}
-
 fn span_join(a: Span, b: Span) -> Span {
     Span::new(a.start.min(b.start), a.end.max(b.end), a.line, a.column).with_file(a.file)
-}
-
-/// Accumulator used while parsing a JSON literal: collects pre-encoded
-/// JSON text fragments into a flat list of `JsonLitPart`s, merging
-/// consecutive static text so the final `parts` always alternates
-/// `Static` ↔ `Interp` (starting and ending with `Static` when not
-/// empty). See `Expr::JsonLit`.
-struct JsonPartBuilder {
-    parts: Vec<JsonLitPart>,
-    current: String,
-}
-
-impl JsonPartBuilder {
-    fn new() -> Self {
-        Self {
-            parts: Vec::new(),
-            current: String::new(),
-        }
-    }
-
-    fn push_text(&mut self, s: &str) {
-        self.current.push_str(s);
-    }
-
-    fn push_char(&mut self, c: char) {
-        self.current.push(c);
-    }
-
-    fn push_interp(&mut self, expr: Expr) {
-        if !self.current.is_empty() {
-            self.parts
-                .push(JsonLitPart::Static(std::mem::take(&mut self.current)));
-        }
-        self.parts.push(JsonLitPart::Interp(Box::new(expr)));
-    }
-
-    fn finish(mut self) -> Vec<JsonLitPart> {
-        if !self.current.is_empty() {
-            self.parts.push(JsonLitPart::Static(self.current));
-        }
-        self.parts
-    }
-}
-
-/// Re-encode a Canon string value (already unescaped by the scanner) as a
-/// JSON string literal, including the surrounding double-quote characters.
-/// Append a static HTML fragment, merging into a preceding `Static`
-/// part so all-constant literals collapse to a single part (which is
-/// what triggers the codegen's zero-cost fast path). Empty fragments
-/// (e.g. two adjacent interpolation holes) are dropped.
-fn push_html_static(parts: &mut Vec<HtmlLitPart>, s: &str) {
-    if s.is_empty() {
-        return;
-    }
-    if let Some(HtmlLitPart::Static(last)) = parts.last_mut() {
-        last.push_str(s);
-    } else {
-        parts.push(HtmlLitPart::Static(s.to_string()));
-    }
-}
-
-/// Append a static fragment to a backtick format string, merging into a
-/// preceding `Static` part (the format-string analogue of
-/// `push_html_static`). Empty fragments are dropped.
-fn push_fmt_static(parts: &mut Vec<FormatLitPart>, s: &str) {
-    if s.is_empty() {
-        return;
-    }
-    if let Some(FormatLitPart::Static(last)) = parts.last_mut() {
-        last.push_str(s);
-    } else {
-        parts.push(FormatLitPart::Static(s.to_string()));
-    }
-}
-
-/// HTML-escape a string for element text content — the parse-time
-/// equivalent of the stdlib's `text()` (`packages/canon/src/web/
-/// html.can`), applied when a string-literal interpolation is folded
-/// statically.
-fn html_encode_text(s: &str) -> String {
-    let mut out = String::new();
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("&quot;"),
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-fn json_encode_string(s: &str) -> String {
-    let mut out = String::from('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                out.push_str(&format!("\\u{:04x}", c as u32));
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }

@@ -11,14 +11,9 @@
 
 use canon::ast::{ExternWasm, Item, Module};
 use canon::checker::{self, CODEGEN_GAPS};
-use canon::lexer::Scanner;
-use canon::parser::Parser;
 
 fn parse(source: &str) -> Module {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner.scan_tokens().expect("lexer failed");
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse().expect("parser failed");
+    let mut module = canon::settled::read(source, 0).expect("the source reads");
     canon::ast::resolve_new_syntax(&mut module);
     module
 }

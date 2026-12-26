@@ -619,10 +619,10 @@ impl<'m> WasmGen<'m> {
                 // expressions so their strings are also interned.
                 for p in parts {
                     match p {
-                        crate::ast::JsonLitPart::Static(s) => {
+                        crate::ast::LitPart::Static(s) => {
                             self.strings.intern(s);
                         }
-                        crate::ast::JsonLitPart::Interp(e) => self.collect_strings_expr(e),
+                        crate::ast::LitPart::Interp(e) => self.collect_strings_expr(e),
                     }
                 }
             }
@@ -631,10 +631,10 @@ impl<'m> WasmGen<'m> {
                 // concat-chain lowering, recurse into interpolations.
                 for p in parts {
                     match p {
-                        crate::ast::HtmlLitPart::Static(s) => {
+                        crate::ast::LitPart::Static(s) => {
                             self.strings.intern(s);
                         }
-                        crate::ast::HtmlLitPart::Interp(e) => self.collect_strings_expr(e),
+                        crate::ast::LitPart::Interp(e) => self.collect_strings_expr(e),
                     }
                 }
             }
@@ -643,10 +643,10 @@ impl<'m> WasmGen<'m> {
                 // lowering; recurse into interpolation holes.
                 for p in parts {
                     match p {
-                        crate::ast::FormatLitPart::Static(s) => {
+                        crate::ast::LitPart::Static(s) => {
                             self.strings.intern(s);
                         }
-                        crate::ast::FormatLitPart::Interp(e) => self.collect_strings_expr(e),
+                        crate::ast::LitPart::Interp(e) => self.collect_strings_expr(e),
                     }
                 }
             }

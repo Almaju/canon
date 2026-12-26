@@ -255,7 +255,7 @@ fn expr_arm_depth(expr: &Expr) -> u32 {
         Expr::JsonLit { parts, .. } => parts
             .iter()
             .map(|p| match p {
-                crate::ast::JsonLitPart::Interp(e) => expr_arm_depth(e),
+                crate::ast::LitPart::Interp(e) => expr_arm_depth(e),
                 _ => 0,
             })
             .max()
@@ -263,7 +263,7 @@ fn expr_arm_depth(expr: &Expr) -> u32 {
         Expr::HtmlLit { parts, .. } => parts
             .iter()
             .map(|p| match p {
-                crate::ast::HtmlLitPart::Interp(e) => expr_arm_depth(e),
+                crate::ast::LitPart::Interp(e) => expr_arm_depth(e),
                 _ => 0,
             })
             .max()
@@ -271,7 +271,7 @@ fn expr_arm_depth(expr: &Expr) -> u32 {
         Expr::FormatLit { parts, .. } => parts
             .iter()
             .map(|p| match p {
-                crate::ast::FormatLitPart::Interp(e) => expr_arm_depth(e),
+                crate::ast::LitPart::Interp(e) => expr_arm_depth(e),
                 _ => 0,
             })
             .max()

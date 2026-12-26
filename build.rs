@@ -42,6 +42,9 @@ mod lexer;
 #[allow(dead_code)]
 #[path = "src/parser/mod.rs"]
 mod parser;
+#[allow(dead_code)]
+#[path = "src/settled.rs"]
+mod settled;
 
 #[allow(dead_code)]
 #[path = "src/syntax/mod.rs"]
@@ -73,6 +76,7 @@ fn main() {
         "laws.rs",
         "lexer",
         "parser",
+        "settled.rs",
         "synthesis",
         "syntax",
     ] {
@@ -91,23 +95,24 @@ fn main() {
         code.push_str("    BundledPackage {\n");
         code.push_str(&format!("        name: {:?},\n", pkg.name));
         code.push_str("        files: &[\n");
-        let cores = cores(pkg);
+        let modules = modules(pkg);
         // The bindings speak of the host: only what is written by hand.
-        let written = cores.iter().filter(|(path, _)| !path.contains('@'));
-        let types: BTreeMap<String, laws::Known> =
-            written.flat_map(|(_, core)| laws::types_of(core)).collect();
-        for (file, (_, core)) in pkg.files.iter().zip(&cores) {
+        let written = modules.iter().filter(|(path, _)| !path.contains('@'));
+        let types: BTreeMap<String, laws::Known> = written
+            .flat_map(|(_, module)| laws::types_of(module.clone()))
+            .collect();
+        for (file, (_, module)) in pkg.files.iter().zip(&modules) {
             code.push_str("            BundledFile {\n");
             code.push_str(&format!("                path: {:?},\n", file.rel_path));
             code.push_str(&format!(
                 "                written: include_str!({:?}),\n",
                 file.abs_path
             ));
-            let generated = laws::expand(core, &|name| types.get(name).cloned())
+            let generated = laws::expand(module, &|name| types.get(name).cloned())
                 .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
-            let equations = generated.is_some().then_some(core);
+            let equations = generated.is_some().then(|| emit::emit_module(module));
             code.push_str(&format!("                equations: {equations:?},\n"));
-            let source = generated.as_ref().unwrap_or(core);
+            let source = emit::emit_module(generated.as_ref().unwrap_or(module));
             code.push_str(&format!("                source: {source:?},\n"));
             // Build-time absolute path. Used by the LSP for go-to-definition
             // when running against a source tree; for an installed binary
@@ -138,9 +143,9 @@ fn main() {
     fs::write(&out_path, code).expect("failed to write bundled_packages.rs");
 }
 
-/// The path and the core of each file of `pkg`, which its other files help
-/// to read.
-fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
+/// The path of each file of `pkg` and what it declares, which its other
+/// files help to read.
+fn modules(pkg: &DiscoveredPackage) -> Vec<(String, ast::Module)> {
     let trees = pkg.files.iter().map(|file| {
         let text = fs::read_to_string(&file.abs_path).expect("read a bundled file");
         let path = file.abs_path.to_string_lossy();
@@ -149,7 +154,7 @@ fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
         (file, text, tree)
     });
     let trees: Vec<_> = trees.collect();
-    let cores = trees.iter().map(|(file, text, tree)| {
+    let modules = trees.iter().map(|(file, text, tree)| {
         let own = file.rel_path.contains('@');
         let find = |name: &str| {
             let import = tree
@@ -177,11 +182,11 @@ fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
                 }
             }
         };
-        let core = syntax::core(text, 0, &find)
+        let module = syntax::module(text, 0, &find)
             .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
-        (file.rel_path.clone(), core.text)
+        (file.rel_path.clone(), module)
     });
-    cores.collect()
+    modules.collect()
 }
 
 #[derive(Debug)]
