@@ -39,7 +39,9 @@ pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result
         own.extend(find(name));
         own
     };
-    let env = types::Env::new(find);
+    let mut env = types::Env::new(find);
+    let imports = read.imports.iter().flat_map(|import| &import.names);
+    env.imported = imports.map(|(name, _)| name.clone()).collect();
     let plain = |error: crate::error::CanonError| error.reworded(addresses::plain);
     addresses::declare(&tree, &env, &made).map_err(plain)?;
     tree.made.extend(made.borrow().iter().cloned());

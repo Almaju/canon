@@ -1302,8 +1302,9 @@ impl<'a> Elaborator<'a> {
             Said::Bound(ty) => Ok((st.value(name, span), ty)),
             Said::Constant => Ok((make(&core::name(name), vec![], span), named(name))),
             Said::Part(owner, ty) => {
+                let is = self.env.infer(&Node::name(&owner, span), &st.scope());
                 let of = st.value(&owner, span);
-                Ok((part(of, &core::name(name), span), ty))
+                Ok((self.part(of, &is, name, span), ty))
             }
             Said::Answer(from, _) => {
                 let args: Vec<Node> = from.iter().map(|n| Node::name(n, span)).collect();
@@ -1444,6 +1445,19 @@ impl<'a> Elaborator<'a> {
         Ok((out.expect("something then something"), whole))
     }
 
+    /// The `name` that `of`, the type of `value`, holds. The file which
+    /// declares that type says what `name` is, not the one read now.
+    fn part(&self, value: Expr, of: &Ty, name: &str, span: Span) -> Expr {
+        let mut part = part(value, &core::name(name), span);
+        let chain = self.env.chain(of);
+        let owner = chain.iter().rev().find_map(Ty::head);
+        let owner = owner.and_then(|owner| self.env.known(owner).ty.clone());
+        if let (Expr::FieldAccess { field, .. }, Some(owner)) = (&mut part, owner) {
+            field.span.file = owner.span.file;
+        }
+        part
+    }
+
     /// `X(…)`.
     pub fn call(&self, name: &str, args: &[Node], span: Span, st: &State) -> Result<(Expr, Ty)> {
         let env = self.env;
@@ -1473,7 +1487,7 @@ impl<'a> Elaborator<'a> {
                     }
                     _ => value,
                 };
-                return Ok((part(value, &core::name(name), span), is));
+                return Ok((self.part(value, &of, name, span), is));
             }
         }
         self.answered(name, args, span, st)

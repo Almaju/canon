@@ -1,0 +1,48 @@
+Operator & Unit from written
+
+Addend = Kind
+
+Addend & Augend & Glossary & Operator -> Reckoned
+  IsScaled
+    = (Operator = "*"
+         & Sized(Glossary & Kind = Addend) != Untold
+         & Head(Kind = Sized(Glossary & Kind = Augend)) = ("" | "Share"))
+  Reckoned = Figure(Glossary & Kind = Addend) when IsScaled = True
+  Reckoned = Figure(Glossary & Kind = Augend) when IsScaled = False
+
+Augend = Kind
+Figure = Kind
+
+Glossary & Kind -> Figure
+  Figure = Root(Glossary & Kind = Prime(Glossary & Kind)) when Sized(Glossary & Kind) = Untold
+  Figure = Simple(Title = Title(Head(Kind = Sized(Glossary & Kind))))
+    when Sized(Glossary & Kind) != Untold
+
+Glossary & Kind -> Prime
+  Prime = Asking(Root(Glossary & Kind)) when Form(Kind = Root(Glossary & Kind)) = "outcomes"
+  Prime = Kind when Form(Kind = Root(Glossary & Kind)) != "outcomes"
+
+Glossary & Kind -> Sized
+  Sized = Foremost(
+    Kinds = Filtered(
+      Chain(Glossary & Kind = Prime(Glossary & Kind))
+      & Test = (Kind -> Bool = IsMeasure(Head(Kind)) = True)
+    )
+  )
+
+Head -> IsMeasure
+  IsMeasure = (Head = ("Dollars" | "Duration" | "Mass" | "Share"))
+
+IsMeasure = Bool
+IsScaled = Bool
+Measured = Kind
+Prime = Kind
+Reckoned = Kind
+Sized = Kind
+
+Unit -> Measured
+  Measured = Simple(Title = "Dollars") when Unit = "$"
+  Measured = Simple(Title = "Duration") when Unit = ("min" | "s")
+  Measured = Simple(Title = "Mass") when Unit = "kg"
+  Measured = Simple(Title = "Share") when Unit = "%"
+  Measured = Untold when Unit = (Text without ("$" | "%" | "kg" | "min" | "s"))
