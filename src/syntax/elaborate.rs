@@ -7,6 +7,7 @@ use super::core::{self, *};
 use super::printer;
 use super::tree::*;
 use super::types::*;
+use super::NAMELESS;
 use crate::ast::{self, Expr, FunctionDef, LitPart, TypeDef, TypeExpr};
 use crate::error::{CanonError, Result, Span};
 use crate::settled::filled;
@@ -788,7 +789,7 @@ impl<'a> Elaborator<'a> {
 
     /// A value of type `from` where a `want` is expected.
     pub fn coerce(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
-        let (given, wanted) = (self.env.may(from), self.env.may(want));
+        let (given, wanted) = (self.climbing_to(from, want), self.env.may(want));
         match (given, wanted) {
             (_, None) if *want == Ty::Unknown || from == want => value,
             (Some(answers), None) => {
@@ -812,9 +813,15 @@ impl<'a> Elaborator<'a> {
                             let parts = names.map(|name| part(value.clone(), &name, span));
                             return make(&core::name(name), parts.collect(), span);
                         }
-                        let root = self.core_ty(&self.env.root(from), span);
-                        let root = root.simple_name().unwrap_or_default().to_string();
-                        self.relabel(part(value, &root, span), name, span)
+                        match &value {
+                            // A list put together goes by no name yet.
+                            Expr::MethodCall { method, .. }
+                                if matches!(&method.name[..], "append" | "joined") =>
+                            {
+                                value
+                            }
+                            _ => self.relabel(self.bared(value, from, span), name, span),
+                        }
                     }
                     // A text in a law is the value itself, and a passage by
                     // the name would answer instead of naming it.
@@ -851,9 +858,7 @@ impl<'a> Elaborator<'a> {
                 }
             }
             (Some(given), Some(wanted)) => {
-                if given.len() == wanted.len()
-                    && given.iter().zip(&wanted).all(|(a, b)| self.is_a(a, b))
-                {
+                if self.is_as_is(&given, &wanted) {
                     return self.renamed_as(value, from, want, span);
                 }
                 let climbed = climbing(value, span);
@@ -874,6 +879,24 @@ impl<'a> Elaborator<'a> {
                 self.renamed_as(value, from, want, span)
             }
         }
+    }
+
+    /// The answers of a `from` that may be refused or missing, which climbs
+    /// where a `want` is expected, unless it is a case of it by its name.
+    pub fn climbing_to(&self, from: &Ty, want: &Ty) -> Option<Vec<Ty>> {
+        let wanted = self.env.may(want).unwrap_or_else(|| vec![want.clone()]);
+        let is_choice = |of: &Ty| matches!(self.env.root(of), Ty::Choice(_));
+        let is_case = |of: &Ty| is_choice(of) && self.is_a(from, of);
+        let is_named = from.head().is_some_and(|name| self.env.is_type(name));
+        let answers = self.env.may(from)?;
+        (!is_named || !wanted.iter().any(is_case)).then_some(answers)
+    }
+
+    /// Whether what a passage answers is, side by side, what is expected.
+    pub fn is_as_is(&self, answers: &[Ty], wanted: &[Ty]) -> bool {
+        let is_optional = |of: &Ty| self.env.may(of).is_some();
+        let is_one = |(a, b)| self.is_a(a, b) && is_optional(a) == is_optional(b);
+        answers.len() == wanted.len() && answers.iter().zip(wanted).all(is_one)
     }
 
     /// What may be missing, by the name `want` has for it.
@@ -916,6 +939,11 @@ impl<'a> Elaborator<'a> {
         if let (Ty::And(_), Some(name), true) = (self.env.root(want), want.head(), is_named) {
             return part(value, &core::name(name), span);
         }
+        // A case of a choice that is itself a case: one, then the other.
+        if let Some(between) = self.between(from, want) {
+            let value = self.chosen(value, from, &between, span);
+            return self.chosen(value, &between, want, span);
+        }
         let names = self.env.chain(want);
         let mut names: Vec<&str> = names.iter().filter_map(Ty::head).collect();
         if !self.is_case(from, want) {
@@ -929,6 +957,20 @@ impl<'a> Elaborator<'a> {
         let from = (1..names.len()).rev().find(|at| asks(*at)).unwrap_or(0);
         let name = |value, name: &&str| self.relabel(value, name, span);
         names[from..].iter().rev().fold(value, name)
+    }
+
+    /// The case of `want` that a `from`, which is none of them, is a case of.
+    fn between(&self, from: &Ty, want: &Ty) -> Option<Ty> {
+        let Ty::Choice(cases) = self.env.root(want) else {
+            return None;
+        };
+        let names = self.env.chain(from);
+        let is_one = |case: &&Ty| names.iter().any(|name| name.head() == case.head());
+        if self.in_law.get() || cases.iter().any(|case| is_one(&case)) || names.contains(want) {
+            return None;
+        }
+        let is_choice = |case: &Ty| matches!(self.env.root(case), Ty::Choice(_));
+        { cases.into_iter() }.find(|case| is_choice(case) && self.is_a(from, case))
     }
 
     /// Whether a `from` is one of the cases of `want`, and not yet a `want`.
@@ -1166,16 +1208,16 @@ impl<'a> Elaborator<'a> {
                     whole.expect("a text has a piece")
                 }
                 pieces => filled(Expr::FormatLit {
-                    parts: self.pieces(pieces, st)?,
+                    parts: self.pieces(pieces, |of| self.hole(of, st))?,
                     span,
                 }),
             },
             Kind::Json(pieces) => filled(Expr::JsonLit {
-                parts: self.pieces(pieces, st)?,
+                parts: self.pieces(pieces, |of| self.written(of, st))?,
                 span,
             }),
             Kind::Html(pieces) => filled(Expr::HtmlLit {
-                parts: self.pieces(pieces, st)?,
+                parts: self.pieces(pieces, |of| self.hole(of, st))?,
                 span,
             }),
             Kind::Called(name, value) => self.called(value, &named(name), span, st)?,
@@ -1228,9 +1270,12 @@ impl<'a> Elaborator<'a> {
         let (mut value, mut from) = self.valued(node, want, st)?;
         self.has_unit(&from, want, node.span)?;
         let may = self.env.may(want).is_some();
-        if let (Some(answers), false) = (self.env.may(&from), may) {
+        if let (Some(answers), false) = (self.climbing_to(&from, want), may) {
             value = self.climbing(value, &answers, span);
             from = answers[0].clone();
+        }
+        if self.has_passage(&from, want) {
+            return Ok(self.unasked_as(value, &from, want, span));
         }
         let as_is = matches!(value, Expr::Lambda { .. }) || self.is_written(&value);
         // `Big = (Int then Big)`: the core puts together a list.
@@ -1243,6 +1288,51 @@ impl<'a> Elaborator<'a> {
             false if may => self.coerce(value, &from, want, span),
             false => self.becoming(value, &from, want, span)?,
         })
+    }
+
+    /// Whether a passage answers a `want` from a `from`, both one thing under
+    /// two names: `Shout = "hi"` names the text, `Shout("hi")` asks.
+    fn has_passage(&self, from: &Ty, want: &Ty) -> bool {
+        let (Ty::Named(is, of), Some(name)) = (from, want.head()) else {
+            return false;
+        };
+        let is_same = is != name && of.is_empty() && self.env.root(from) == self.env.root(want);
+        let taken = self.env.taken(name, std::slice::from_ref(from));
+        !self.in_law.get() && is_same && taken.is_some_and(|taken| taken.answers.len() == 1)
+    }
+
+    /// `value`, a `from`, without its name.
+    fn bared(&self, value: Expr, from: &Ty, span: Span) -> Expr {
+        let root = self.env.root(from);
+        match root.head().filter(|_| *from != root) {
+            Some(root) => part(value, &core::name(root), span),
+            None => value,
+        }
+    }
+
+    /// `value`, a `from`, under the name `want`: a passage of its own says
+    /// so, from a mark that tells it from the one that asks.
+    fn unasked_as(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+        self.mint(NAMELESS, vec![], &named("Int"), span);
+        let (is, name) = (spelled(from), spelled(want));
+        let inputs = [&named(NAMELESS), from].map(|ty| self.core_ty(ty, span));
+        let itself = var(&core::name(&is), span);
+        let def = FunctionDef {
+            receiver: None,
+            name: ident(&core::name(&name), span),
+            generic_params: vec![],
+            params: params(inputs.to_vec(), span),
+            return_ty: self.core_ty(want, span),
+            body: block(vec![self.bared(itself, from, span)], span),
+            extern_wasm: None,
+            anonymous: true,
+            span,
+        };
+        let key = (format!("{NAMELESS} & {is}"), name.clone());
+        self.carried.borrow_mut().insert(key, def);
+        let mark = Expr::IntLit { value: 0, span };
+        let mark = make(NAMELESS, vec![mark], span);
+        pipe(mark, &core::name(&name), vec![value], span)
     }
 
     /// `value` as a `want`, when something can be one.
@@ -1315,10 +1405,14 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn pieces(&self, pieces: &[Piece], st: &State) -> Result<Vec<LitPart>> {
+    fn pieces(
+        &self,
+        pieces: &[Piece],
+        hole: impl Fn(&Node) -> Result<Expr>,
+    ) -> Result<Vec<LitPart>> {
         let parts = pieces.iter().map(|piece| match piece {
             Piece::Raw(text) => Ok(LitPart::Static(text.clone())),
-            Piece::Hole(node) => Ok(LitPart::Interp(Box::new(self.hole(node, st)?))),
+            Piece::Hole(node) => Ok(LitPart::Interp(Box::new(hole(node)?))),
         });
         parts.collect()
     }
@@ -1331,6 +1425,18 @@ impl<'a> Elaborator<'a> {
             Some(of) if from.head() != Some(of) => self.relabel(value, of, node.span),
             _ => value,
         })
+    }
+
+    /// What stands between braces in a JSON: what a type says may be missing
+    /// is written too, as `null`.
+    fn written(&self, node: &Node, st: &State) -> Result<Expr> {
+        let is = self.env.infer(node, &st.scope());
+        let is_optional = is.head().is_some_and(|name| self.env.is_type(name))
+            && matches!(self.env.may(&is).as_deref(), Some([_, Ty::Nothing]));
+        match is_optional {
+            true => Ok(self.value(node, st)?.0),
+            false => self.hole(node, st),
+        }
     }
 
     /// `value` in a list of `want`, whose items all go by that name.
@@ -1919,11 +2025,13 @@ impl<'a> Elaborator<'a> {
                     arg.span,
                 );
             }
-            let value = self.main(arg, st)?.0;
-            match wanted.map(|part| part.head().filter(|_| same.is_none())) {
-                Some(Some(part)) => values.push(self.relabel(value, part, arg.span)),
-                Some(None) => values.push(value),
-                None => whole = Some(value),
+            match (wanted, same) {
+                (Some(part), None) if self.env.may(part).is_none() => {
+                    let value = self.main(arg, st)?.0;
+                    values.push(self.relabel(value, part.head().unwrap_or_default(), arg.span));
+                }
+                (Some(part), _) => values.push(self.given(arg, part, st)?),
+                (None, _) => whole = Some(self.main(arg, st)?.0),
             }
         }
         let own = core::name(name);

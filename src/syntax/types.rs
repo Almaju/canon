@@ -449,7 +449,8 @@ impl<'a> Env<'a> {
                 continue;
             };
             // A JSON is read, rather than taken for any text.
-            if far > 0 && matches!(args, [one] if self.is_read(name, one)) {
+            let reads = inputs.iter().any(|input| self.is_json(input));
+            if far > 0 && !reads && matches!(args, [one] if self.is_read(name, one)) {
                 continue;
             }
             if best.as_ref().is_some_and(|(least, _)| *least <= far) {
@@ -531,7 +532,9 @@ impl<'a> Env<'a> {
         }
         let mut best: Option<Filling> = None;
         for i in 0..args.len() {
-            if used.contains(&i) {
+            // Two values of one type go in the order they are written.
+            let is_twin = |j: usize| !used.contains(&j) && args[j] == args[i];
+            if used.contains(&i) || (0..i).any(is_twin) {
                 continue;
             }
             let mut vars = vars.clone();
@@ -544,7 +547,6 @@ impl<'a> Env<'a> {
             let Some((more, mut fills, vars)) = rest else {
                 continue;
             };
-            // Two values of one type go in the order they are written.
             if best.as_ref().is_none_or(|(least, ..)| far + more < *least) {
                 fills.insert(0, (i, fit));
                 best = Some((far + more, fills, vars));
@@ -801,15 +803,15 @@ impl<'a> Env<'a> {
 
     /// Whether `X(Json)` reads an X, which the text may not hold.
     pub fn is_read(&self, name: &str, from: &Ty) -> bool {
-        let is_json = self
-            .chain(from.asked())
-            .iter()
-            .any(|t| t.head() == Some("Json"));
         let is_made = matches!(
             self.root(&named(name)),
             Ty::And(_) | Ty::Choice(_) | Ty::Or(_)
         );
-        is_json && (is_made || self.item(&named(name)).is_some())
+        self.is_json(from) && (is_made || self.item(&named(name)).is_some())
+    }
+
+    fn is_json(&self, of: &Ty) -> bool {
+        { self.chain(of.asked()).iter() }.any(|t| t.head() == Some("Json"))
     }
 
     /// The item of a list that `X(Y)` gives the X of each item of: not the

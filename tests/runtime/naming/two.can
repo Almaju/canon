@@ -1,0 +1,7 @@
+Nothing -> Two
+  Two = Two(Whisper = "two")
+
+Two = Text
+
+Whisper -> Two
+  Two = "{Whisper} {Whisper("three")}"

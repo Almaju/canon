@@ -1,0 +1,1 @@
+error[tests/checker/fail/a_text_is_no_choice.can:5:14]: an `Incoming` is asked for here, and this is a `Text`: say which case, `Rejected(…)`

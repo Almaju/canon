@@ -27,6 +27,9 @@ use crate::ast;
 use crate::error::{Result, Span, SOURCE};
 use tree::{File, Item};
 
+/// The mark on a passage that gives a value a name, and no more.
+pub const NAMELESS: &str = "Nameless";
+
 /// The program the source `text` declares, the declarations of a name
 /// being those `find` gives.
 pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<ast::Module> {

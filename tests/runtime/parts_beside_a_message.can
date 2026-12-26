@@ -1,0 +1,19 @@
+Constant = Int
+
+Constant & Rounds -> Rounds
+  Rounds = Rounds(Digest(Rounds) & Window(Rounds))
+
+Digest = Int 1 & Int 2
+
+Digest & Rounds -> Digest
+  Digest = Digest(Rounds)
+
+Rounds = Digest & Window
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Int(Window(Rounds(Digest(1 & 2) & Window(1 & 2 & 3)))) 1
+        then Int(Window(Rounds(Constant = 1 & Rounds(Digest(1 & 2) & Window(1 & 2 & 3))))) 3
+
+Window = Int 1 & Int 2 & Int 3

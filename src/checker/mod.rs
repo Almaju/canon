@@ -3866,13 +3866,15 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             if name.name == "List" {
                 check_list_literal_elements(args, symbols, *span, errors);
             }
+            let has_zero_arg_ctor = args.is_empty() && {
+                symbols
+                    .methods
+                    .get(&(name.name.clone(), "Self".to_string()))
+            }
+            .is_some_and(|sig| sig.arity == 0);
             if args.is_empty() && !is_variant && !matches_free_func {
                 let is_zero_data_builtin = ZERO_DATA_BUILTINS.contains(&name.name.as_str())
                     || symbols.resolve_alias(&name.name) == "Unit";
-                let has_zero_arg_ctor = symbols
-                    .methods
-                    .get(&(name.name.clone(), "Self".to_string()))
-                    .is_some_and(|sig| sig.arity == 0);
                 if !is_zero_data_builtin && !has_zero_arg_ctor {
                     errors.push(CanonError::CheckError {
                         message: format!("nothing gives a `{0}` from `Unit`", name.name),
@@ -3892,12 +3894,13 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     );
                 // `Span("checkout")` with a `String => Span` is a call of
                 // that member, not a construction from fields.
-                let member_call = args.len() == 1
-                    && member_takes(
-                        &expr_type_name_in_scope(&args[0], symbols),
-                        &name.name,
-                        symbols,
-                    );
+                let member_call = has_zero_arg_ctor
+                    || args.len() == 1
+                        && member_takes(
+                            &expr_type_name_in_scope(&args[0], symbols),
+                            &name.name,
+                            symbols,
+                        );
                 if !relabel && !member_call {
                     check_product_construction_arity(
                         &name.name,
@@ -5030,7 +5033,11 @@ fn check_branch_value(
     symbols: &SymbolTable,
     errors: &mut Vec<CanonError>,
 ) {
-    let found = expr_type_name_in_scope(last, symbols);
+    // A case of a choice, built where the case is asked for, is that case.
+    let found = match last.built_by() == name {
+        true => name.to_string(),
+        false => expr_type_name_in_scope(last, symbols),
+    };
     // A `Unit` leaves nothing where a value is due: an arm of a `Run`
     // ends `Ok()`, as the body would. Nor does a value end a `Unit`.
     let unit = |name: &str| symbols.resolve_alias(name) == "Unit";
@@ -5061,10 +5068,12 @@ fn check_branch_value(
                 });
             }
         }
-        _ if other_union(last, name, symbols) => errors.push(CanonError::CheckError {
-            message: format!("a `{name}` is asked for here, and this is a `{found}`"),
-            span: last.span(),
-        }),
+        _ if found != name && other_union(last, name, symbols) => {
+            errors.push(CanonError::CheckError {
+                message: format!("a `{name}` is asked for here, and this is a `{found}`"),
+                span: last.span(),
+            })
+        }
         _ => {}
     }
     // Nor does a value of one representation stand for another: it would
@@ -5083,6 +5092,21 @@ fn check_branch_value(
                 spelt(name, declared),
                 spelt(&found, given).trim_end_matches(',')
             ),
+            span: last.span(),
+        });
+    }
+    // A text is a case of a choice by the name of the case only.
+    let cases = symbols.union_members.get(declared);
+    let is_choice = !is_primitive_type_name(declared) && held(given);
+    if let Some(cases) = cases.filter(|_| is_choice && !injects_into(&found, declared, symbols)) {
+        let is_same = |case: &&String| symbols.resolve_alias(case) == given;
+        let which = match cases.iter().filter(is_same).collect::<Vec<_>>()[..] {
+            [] => String::new(),
+            [case] => format!(": say which case, `{case}(…)`"),
+            _ => ": say which case".to_string(),
+        };
+        errors.push(CanonError::CheckError {
+            message: format!("a `{name}` is asked for here, and this is a `{found}`{which}"),
             span: last.span(),
         });
     }

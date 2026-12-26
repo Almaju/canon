@@ -11,6 +11,7 @@ use crate::settled::settled;
 use crate::syntax::spans::numbered;
 use crate::syntax::tree::{File, Item as SyntaxItem};
 use crate::syntax::types::names_interface;
+use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -2194,11 +2195,14 @@ impl LoadCtx {
     }
 
     fn extend_items(&mut self, mut items: Vec<Item>, home: Home, file: u32) {
-        // Each file writes the passages its refusals climb by.
+        // Each file writes the passages its refusals climb by, and those
+        // that give a name.
         let cases: Vec<_> = items.iter().filter_map(refusals_of).collect();
         items.retain(|item| match item {
             Item::Function(f) => match crate::ast::type_expr_canonical(&f.return_ty) {
-                into if cases.contains(&into) => self.carried.insert((carried_from(f), into)),
+                into if cases.contains(&into) || carried_from(f).contains(NAMELESS) => {
+                    self.carried.insert((carried_from(f), into))
+                }
                 _ => true,
             },
             _ => true,

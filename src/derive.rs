@@ -21,7 +21,7 @@ use crate::ast::{
     substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item, LitPart, TypeDef,
     TypeExpr,
 };
-use crate::syntax::written as written_name;
+use crate::syntax::{written as written_name, NAMELESS};
 
 /// One derived reader or writer: the index of the type's declaration
 /// among `items`, and the Canon source of its constructors.
@@ -59,6 +59,8 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         })
         .collect();
     let mut readers_declared = HashMap::new();
+    let mut readers_named = BTreeSet::new();
+    let mut texts_declared = BTreeSet::new();
     let mut checks = HashMap::new();
     let mut writers_declared = BTreeSet::new();
     let mut keys = HashMap::new();
@@ -86,10 +88,17 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
                     keys.insert(input, value.clone());
                 }
             }
-            // A reader of its own may take a newtype of `Json` (`Trial
-            // => Result<Votes, MalformedJson>`, `Trial = Json`).
-            _ if json_rooted(input, &defs) => {
+            _ if input == "Json" => {
                 readers_declared.insert(built, left.unwrap_or_default());
+            }
+            // A reader of its own may take a newtype of `Json` (`Trial
+            // => Result<Votes, MalformedJson>`, `Trial = Json`), which a
+            // part is not read from.
+            _ if json_rooted(input, &defs) => {
+                readers_named.insert(built);
+            }
+            _ if input == "String" => {
+                texts_declared.insert(built);
             }
             _ => {}
         }
@@ -100,6 +109,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         wrappers: &wrappers,
         writers_declared: &writers_declared,
         readers_declared: &readers_declared,
+        texts_declared: &texts_declared,
         checks: &checks,
     };
     let mut targets = Targets::default();
@@ -116,7 +126,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
     let mut queue: Vec<(&str, bool)> = targets
         .read
         .iter()
-        .filter(|t| shapes.reads(t))
+        .filter(|t| shapes.reads(t) && !readers_named.contains(t.as_str()))
         .map(|t| (t.as_str(), false))
         .chain(
             targets
@@ -200,6 +210,9 @@ struct Shapes<'a> {
     /// The types with a `Json => T` of their own, and how its value is
     /// taken out of its result ([`leaving`]).
     readers_declared: &'a HashMap<&'a str, String>,
+    /// The types with a `String => T` of their own, which a JSON is not
+    /// given to.
+    texts_declared: &'a BTreeSet<&'a str>,
     /// The one-input constructors that may refuse, by the type they build
     /// and their input: a value read for the type goes through them.
     checks: &'a HashMap<(&'a str, String), &'a FunctionDef>,
@@ -451,6 +464,7 @@ impl<'a> Shapes<'a> {
     /// The Canon source of `name`'s reader, and the shapes it reaches.
     fn reader(&self, name: &'a str) -> (String, Vec<&'a str>) {
         let mut reached = Vec::new();
+        let mut naming = BTreeSet::new();
         let mut read = |ty: &'a TypeExpr, from: String| -> String {
             if let Some(steps) = self.checked(ty) {
                 return format!("{from}{steps}");
@@ -460,6 +474,10 @@ impl<'a> Shapes<'a> {
                 unreachable!("parts are named")
             };
             match part {
+                Part::Raw if self.texts_declared.contains(ty_name.as_str()) => {
+                    naming.insert(ty_name);
+                    format!("{NAMELESS}(0) -> {ty_name}({from})")
+                }
                 Part::Raw => format!("{from} -> {ty_name}"),
                 Part::Text => format!("{from} -> Decoded? -> {ty_name}"),
                 Part::Number => format!("{from} -> Number? -> {ty_name}"),
@@ -587,7 +605,10 @@ impl<'a> Shapes<'a> {
             }
             _ => unreachable!("only reading shapes get a reader"),
         };
-        (source, reached)
+        let named = naming.into_iter().map(|name| {
+            format!("\n{NAMELESS} = Int\n\n{NAMELESS} * Json => {name} {{\n    Json\n}}\n")
+        });
+        (source + &named.collect::<String>(), reached)
     }
 }
 
@@ -1031,6 +1052,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         wrappers: &wrappers,
         writers_declared: &writers,
         readers_declared: &HashMap::new(),
+        texts_declared: &BTreeSet::new(),
         checks: &HashMap::new(),
     };
     let mut targets = Targets::default();

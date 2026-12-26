@@ -439,8 +439,17 @@ Arguments & Handed & Named & Scope & Type -> Plausible | Nothing
 
 Arguments & Named & Scope & Type -> Bidden | Nothing
   Bidden = Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
-    when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit")
-  Nothing when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit")
+    when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit") & Complete = False
+  Complete = Complete(
+    Arity = Length(Arguments) + 1
+    & Catalog(Scope)
+    & Items(Scope)
+    & Named
+    & Sought = Named(Type)
+    & Vouched(Arguments)
+  )
+  Nothing
+    when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit") | Complete = True
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
 
 Arguments & Named & Scope & Type -> Gauged | Failure
@@ -510,6 +519,8 @@ Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vo
   Suited
     = (Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict)
          & Length(Refused) = 0
+         & (Complete(Arity & Catalog & Items & Named & Sought & Vouched) = False
+              | Snug(Inputs(Arrow) & Vouched) = True)
          & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
     when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = False
   Suited
@@ -719,6 +730,16 @@ Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Nearest | Nothing
       & Bared(Catalog & Items & Named) != ""
       & Injects(Catalog & Items & Named & Sought) = False
   Seating = Seating(Key = Stem(Named = Sought) & Roster(Catalog))
+
+Arity & Catalog & Items & Named & Sought & Vouched -> Complete
+  Complete
+    = (Alike(Inputs = Factors & Named) > 0
+         & Length(Factors) = Arity
+         & Snug(Inputs = Factors & Vouched))
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Factors
+  Complete = False
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Variants
+  Complete = False when Declared(Catalog & Items & Named = Sought) = Nothing
 
 Arms & Binding & Gathered & Scope -> Lowerings | Failure
   Lowerings = List() when At(Arms & Gathered) = Nothing
@@ -2028,6 +2049,7 @@ Code & Named & Scope -> Tried | Failure
     when Stem(Named) = "Result" & Exits(Named = "Err" & Scope) = False
 
 Commanded = Found
+Complete = Bool
 Concatenated = Code
 Concrete = Variant
 Constructed = Lowered

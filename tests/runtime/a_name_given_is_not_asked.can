@@ -1,0 +1,25 @@
+One & Two from naming
+
+Json -> Params
+  Params = Field when Field(Json & "params") = Field
+  Params = Json when Field(Json & "params") = MalformedJson
+
+Params = Json
+
+Params & Shout -> Told
+  Told = "{Params} {Shout}"
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then One()
+        then Told(Params = {"params":1} & Shout = "hi")
+        then Told(Params({"params":1}) & Shout("hi"))
+        then Two()
+
+Shout = Text
+
+Text -> Shout
+  Shout = "{Text}!"
+
+Told = Text

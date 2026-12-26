@@ -760,9 +760,8 @@ impl Elaborator<'_> {
                 out.push(self.wrapped(value, goal, side, span));
                 return Ok(out);
             }
-            let answers = self.env.may(&from).filter(|a| a.len() == goal.len());
-            let is_same = |a: &Ty, b: &Ty| self.is_a(a, b) && !self.is_case(a, b);
-            if answers.is_some_and(|a| a.iter().zip(goal).all(|(a, b)| is_same(a, b))) {
+            let answers = self.env.may(&from).filter(|a| self.is_as_is(a, goal));
+            if answers.is_some_and(|a| !a.iter().zip(goal).any(|(a, b)| self.is_case(a, b))) {
                 out.push(value);
                 return Ok(out);
             }
@@ -770,7 +769,7 @@ impl Elaborator<'_> {
             out.push(self.wrapped(value, goal, 0, span));
             return Ok(out);
         }
-        let value = match (self.env.may(&from), rank) {
+        let value = match (self.climbing_to(&from, &goal[rank]), rank) {
             (Some(_), _) if self.env.may(&goal[rank]).is_some() => value,
             (Some(answers), _) => {
                 let climbed = self.climbing(value, &answers, span);
