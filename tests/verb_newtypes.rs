@@ -153,6 +153,14 @@ const PINNED: &[&str] = &[
     "canonc/src/written/parsed.can: Node -> Settled",
     // The parts of a type are laid out in order.
     "canonc/src/written/laid.can: Node -> Neat",
+    // What a declaration stands for is a new tree beside the one read: a
+    // condition where it does not hold, some nodes exchanged for others.
+    "canonc/src/written/contrary.can: Node -> Contrary",
+    "canonc/src/written/expanded.can: Item & Registry -> Restated",
+    "canonc/src/written/expanded.can: Node & Swaps -> Replaced",
+    "canonc/src/written/swap.can: Law & Swaps -> Rule",
+    "canonc/src/written/swap.can: Node & Swaps -> Swapped",
+    "canonc/src/written/swap.can: Node & Swaps -> Within",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];
