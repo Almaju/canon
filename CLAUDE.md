@@ -39,7 +39,7 @@ alphabetical order.**
 
 The full specification lives under `docs/src/spec/` — the canonical design doc.
 
-**The docs site is itself a Canon program.** `docs/src/main.can` is an
+**The docs site is itself a Canon program.** `docs/src/main.can` is a
 web app that renders the `docs/src/*.md` pages via the
 `markdown` renderer (pinned from canon-packages), compiled by `canon build docs` to wasm (dogfoods the web
 target: see `docs/src/reference/web-target.md`). Page content stays plain

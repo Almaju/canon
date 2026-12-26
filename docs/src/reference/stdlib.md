@@ -215,7 +215,11 @@ closed.
 
 ```canon
 Request -> Response
-  Response = Response(Body = "hello {Header(Request & "authorization")}" & Headers() & Status = 200)
+  Response = Response(
+    Body = "hello {Header(Request & "authorization")}"
+    & Headers(Headers() & "content-type" & "text/plain")
+    & Status = 200
+  )
     when Header(Request & "authorization") != Nothing
   Response = Response(Body = "who?" & Headers() & Status = 401)
     when Header(Request & "authorization") = Nothing
@@ -223,10 +227,22 @@ Request -> Response
 
 `Request -> Response` makes the program a service. `Method(Request)` is the
 method (`"GET"`, …), `Path(Request)` the path with its query, or `Nothing`,
-and `Header(Request & "…")` the first value of that header, or `Nothing`. A
-response is made of a `Body`, `Headers` and a `Status`; `Headers()` is none.
-`Chunks`, a `Stream(Text)`, in place of the `Body` sends the response
-piece by piece as it is made.
+and `Header(Request & "…")` the first value of that header, or `Nothing`.
+`Text(Chunks(Request))` is the whole body. A response is made of a `Body`,
+`Headers` and a `Status`: `Headers()` is none, and
+`Headers(Headers() & "content-type" & "text/plain")` adds one.
+
+`Chunks` is a `Stream(Text)`: the body of a request as it arrives, and in
+place of the `Body`, a response sent piece by piece as it is made:
+
+```canon
+Request -> Response
+  Response = Response(
+    Chunks = Mapped(Chunks(Request) & (Text -> Text = Uppercased(Text)))
+    & Headers()
+    & Status = 200
+  )
+```
 
 ## `Json`
 
