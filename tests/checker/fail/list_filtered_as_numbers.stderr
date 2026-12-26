@@ -1,1 +1,1 @@
-error[tests/checker/fail/list_filtered_as_numbers.can:2:41]: nothing gives a `Filtered` from `List(Text)` and `Int -> Bool`
+error[tests/checker/fail/list_filtered_as_numbers.can:2:41]: nothing gives a `Filtered` from `List(Text)` and `Int -> Bool`: there is `List(T) & Test(T) -> Filtered(T)`

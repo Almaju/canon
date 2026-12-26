@@ -185,7 +185,12 @@ impl State {
     /// The numbers that `node` may still be.
     fn known(&self, node: &Node) -> Vec<(i64, i64)> {
         let known = self.numbers.iter().find(|(of, _)| of == node);
-        known.map_or(vec![(i64::MIN, i64::MAX)], |(_, known)| known.clone())
+        // A length is never negative.
+        let least = match node.head() {
+            Some("Length") => 0,
+            _ => i64::MIN,
+        };
+        known.map_or(vec![(least, i64::MAX)], |(_, known)| known.clone())
     }
 
     /// With `node` known to be one of `known`.
@@ -553,18 +558,56 @@ impl Elaborator<'_> {
             return self.name_it(&other, laws, st, goal);
         }
         let span = law.span;
-        let (value, from) = self.value(right, st)?;
+        let made = match self.env.is_type(name) {
+            true => self.made(right, &named(name), st)?,
+            false => None,
+        };
+        let (value, from) = match made {
+            Some(value) => (value, named(name)),
+            None => self.value(right, st)?,
+        };
+        let is_known = from != Ty::Unknown && from.head().is_none_or(|of| !is_any(of));
+        let fits = |of: &Ty| {
+            self.env
+                .fit(of, &named(name), &mut HashMap::new())
+                .is_some()
+        };
+        let fits = fits(&from) || self.env.may(&from).is_some_and(|answers| fits(&answers[0]));
+        if self.env.is_type(name) && is_known && !fits && !self.in_law.get() {
+            let (is, from) = (self.env.root(&named(name)), spelled(&from));
+            return wrong(
+                format!(
+                    "`{name}` is already a type, a `{}`, and this is a `{from}`: give this value another name",
+                    spelled(&is)
+                ),
+                span,
+            );
+        }
         if let Some(again) = said.get(1) {
             return wrong(
                 format!("`{name}` already stands for something"),
                 again.law.span,
             );
         }
+        // A stream is made where it is read, and may have no end.
+        if said.len() == 1 && !self.in_law.get() && self.unfolds(right, st) {
+            let mut inner = st.clone();
+            let is = match self.env.is_type(name) {
+                true => named(name),
+                false => from,
+            };
+            inner.names.insert(name.to_string(), (is, value));
+            return self.decide(rest, &inner, goal);
+        }
         let mut own = name.to_string();
         let is_declared = self.env.is_type(name);
         let (value, is) = match is_declared {
             true => {
-                let is = named(name);
+                // `Map = Inserted(…)` is of what the value is of.
+                let is = match from.head() == Some(name) {
+                    true => from.clone(),
+                    false => named(name),
+                };
                 (self.coerce(value, &from, &is, span), is)
             }
             false => {
@@ -578,11 +621,29 @@ impl Elaborator<'_> {
         };
         let mut inner = st.clone();
         let core = var(&core::name(&own), Span::default());
+        let pattern = match is_declared {
+            true => self.core_ty(&is, span),
+            false => plain(&core::name(&own), vec![], span),
+        };
         inner.names.insert(name.to_string(), (is, core));
         let body = self.decide(rest, &inner, goal)?;
-        let pattern = plain(&core::name(&own), vec![], span);
         let arms = vec![arm(pattern, &self.answers(goal, span), body, span)];
         Ok(vec![dispatch(value, arms, span)])
+    }
+
+    /// Whether `node` is a stream that a passage unfolds.
+    fn unfolds(&self, node: &Node, st: &State) -> bool {
+        match &node.kind {
+            Kind::Of(name, _) if name == "Unfolded" => true,
+            Kind::Of(name, of) if matches!(&name[..], "Mapped" | "Skipped" | "Taken") => {
+                of.iter().any(|n| self.unfolds(n, st))
+            }
+            Kind::Name(name) => { st.names.get(name) }.is_some_and(|(of, value)| {
+                let is_stream = self.env.root(of).head() == Some("Stream");
+                is_stream && matches!(value, Expr::MethodCall { .. })
+            }),
+            _ => false,
+        }
     }
 
     /// The core type of the answers.
@@ -614,7 +675,18 @@ impl Elaborator<'_> {
             }
         }
         let mut out = Vec::new();
-        for act in &acts {
+        for (at, act) in acts.iter().enumerate() {
+            let before = acts[..at].iter().map(|act| &act.law.left);
+            if let (true, Kind::New(place)) = (
+                before.clone().any(|l| *l == act.law.left),
+                &act.law.left.kind,
+            ) {
+                let place = printer::line(place);
+                return wrong(
+                    format!("two lines change `{place}`, and nothing says which is first: write `new {place} = old {place} then … then …`"),
+                    act.law.span,
+                );
+            }
             self.act(&act.law, st, &mut out)?;
         }
         let Some(Cased { law, role }) = answer else {
@@ -667,6 +739,12 @@ impl Elaborator<'_> {
             // The solver reads what a law answers as it is written.
             if self.in_law.get() && self.env.may(&from).is_none() && from != Ty::Nothing {
                 let side = goal.iter().position(|w| *w == from);
+                // Any type at all is what no other answer is.
+                let known = |w: &&Ty| !w.head().is_some_and(is_any);
+                let is_one = |w: &Ty| known(&w) && self.is_a(&from, w);
+                let side = side.or_else(|| goal.iter().position(is_one));
+                let fits = self.env.fit(&from, &goal[0], &mut HashMap::new()).is_some();
+                let side = side.or(fits.then_some(0));
                 let side = side.or_else(|| goal.iter().position(|w| self.is_a(&from, w)));
                 let side = side.unwrap_or(0);
                 let value = self.named_as(value, &from, &goal[side], span);
@@ -1047,6 +1125,10 @@ impl Elaborator<'_> {
                 if !several {
                     return Some(told(same_case(is, &wanted)));
                 }
+            } else if !same_case(is, &wanted)
+                && self.env.chain(is).iter().any(|t| same_case(t, &wanted))
+            {
+                return Some(Told::Yes);
             }
         }
         let below = self.cases_below(of);
@@ -1368,8 +1450,7 @@ impl Elaborator<'_> {
             Question::Number(of, mask, n) => {
                 let span = of.span;
                 let (op, _) = operation(*mask);
-                let n = Expr::IntLit { value: *n, span };
-                Ok(pipe(self.main(of, st)?.0, op, vec![n], span))
+                Ok(pipe(self.main(of, st)?.0, op, vec![number(*n, span)], span))
             }
             Question::Pair(a, b, mask) => {
                 let (op, _) = operation(*mask);
@@ -1475,6 +1556,8 @@ impl Elaborator<'_> {
         let equality = mask == EQUAL || mask == LESS | GREATER;
         // What it takes to know the number is done once, for the arms too.
         let several = numbers.len() > 1 || !matches!(node.kind, Kind::Name(_));
+        // An arm holds no number below zero.
+        let several = several && numbers.iter().all(|n| *n >= 0);
         match equality && several && !left.is_empty() {
             true => Question::Numbers(node, numbers),
             false => Question::Number(node, mask, n),

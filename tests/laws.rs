@@ -53,7 +53,7 @@ fn random(seed: &mut u32, below: u32) -> u32 {
 // The program that prints each of `texts`.
 fn main_of(texts: &[String]) -> String {
     let all = texts.join(" then ");
-    format!("Run -> 0 ! Output\n  ! new Output = old Output then {all}\n")
+    format!("Run -> 0 | 1 ! Output\n  ! new Output = old Output then {all}\n")
 }
 
 fn json<T: std::fmt::Display>(all: impl IntoIterator<Item = T>) -> String {
@@ -305,7 +305,7 @@ fn a_law_speaks_of_an_imported_type() {
     std::fs::write(src.join("hue.can"), "Letter from dye\n\nHue = Text\n\nText -> Hue | Nothing\n  Hue(\"#{Letter}\") = \"#{Letter}\"\n").unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Run -> 0 ! Output
+        "Run -> 0 | 1 ! Output
   ! new Output = old Output then Shown(\"#b\") then Shown(\"#g\")
 
 Shown = Text

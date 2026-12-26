@@ -428,7 +428,7 @@ Nothing -> Line | Text
       )
   )
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output = old Output then Line()
 
 Shown = Text

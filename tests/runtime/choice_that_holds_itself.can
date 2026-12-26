@@ -1,0 +1,12 @@
+Chain = Link | Stop
+
+Chain -> Len
+  Len = 0 when Chain = Next
+  Len = 1 when Chain = Stop
+
+Len = Int
+Link = Next
+Next = Chain
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Len(Stop)}"

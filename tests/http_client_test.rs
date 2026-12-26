@@ -55,7 +55,7 @@ fn fetched_talks_to_a_wasi_http_service() {
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
-        r#"Run -> 0 ! Client & Output
+        r#"Run -> 0 | 1 ! Client & Output
   ! new Output
     = old Output
         then Fetched(Url("http://{address}/hello?x=1"))

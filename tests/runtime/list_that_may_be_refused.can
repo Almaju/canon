@@ -1,0 +1,29 @@
+Bad = Int
+BadPage = Text
+FirstLine = Text
+Kept = List(Page | BadPage)
+
+Kept -> Bad
+  Bad = Length(Kept)
+
+List(Text) -> Pages | BadPage
+  Pages = Page(List)
+
+Nothing -> FirstLine
+  FirstLine = "{Length(Pages)}" when Pages("a" then "") = Pages
+  FirstLine = BadPage when Pages("a" then "") = BadPage
+
+Page = Text
+Pages = List(Page)
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then "{Length(Pages("a" then "b"))}"
+        then "{Length(Int("1" then "2"))}"
+        then "{Bad(Kept = Page("a" then ""))}"
+        then FirstLine()
+
+Text -> Page | BadPage
+  BadPage = "empty" when Text = ""
+  Page = Text when Text != ""

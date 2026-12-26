@@ -128,8 +128,8 @@ JsonItems = Text
 
 JsonItems -> JsonValues
   JsonValues(JsonItems = "{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}")
-    = List(Json = JsonValue) then JsonValues(JsonItems)
-  JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(Json = JsonValue)
+    = List(JsonValue) then JsonValues(JsonItems)
+  JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(JsonValue)
 
 JsonKey = Text
 JsonMembers = Text
@@ -147,7 +147,7 @@ JsonObject = Text
 JsonSign = Text
 JsonSpaces = Text
 JsonString = Text
-JsonValue = Text
+JsonValue = Json
 JsonValues = List(Json)
 
 List(JsonCharacter) -> SpokenText

@@ -6,5 +6,5 @@ Nothing -> Cat | Text
 
 Pet = Cat | Dog
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output = old Output then Cat()

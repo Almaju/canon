@@ -1,0 +1,1 @@
+error[tests/checker/fail/refusal_the_entry_leaves_out.can:5:34]: this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`

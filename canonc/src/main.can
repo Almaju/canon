@@ -1,4 +1,4 @@
-Run -> 0 ! Environment & Output
+Run -> 0 | 1 ! Environment & Output
   ! new Output
     = old Output
         then Emitted(Source = Text(Read(File = Required(At(Args(Environment) & 1) & "a file"))))

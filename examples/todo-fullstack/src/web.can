@@ -1,4 +1,4 @@
-Button & Div & Endpoint & Form & Href & Input & NavLink & P & Placeholder from ui
+Button & Div & Endpoint & Form & Href & Input & NavLink & P & Placeholder & Ul from ui
 
 AddForm = Form
 ClearButton = Button
@@ -16,7 +16,7 @@ Message & Model -> Model
 
 Model -> Html
   Html = Div(
-    "<h1>Canon Todos</h1>{AddForm()}{Filters()}{RenderedItems(1 & Shown(Model) & Todos(Model))}{
+    "<h1>Canon Todos</h1>{AddForm()}{Filters()}{Ul(RenderedItems(1 & Shown(Model) & Todos(Model)))}{
       ClearButton()
     }{LoadButton()}"
   )
