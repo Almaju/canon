@@ -1,0 +1,10 @@
+Cheaper = Prices
+Price = Int
+
+Price & Prices -> Cheaper
+  Cheaper = Filtered(Prices & Test = (Price -> Bool = Price < 10)) then Price
+
+Prices = List(Price)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Cheaper(Price = 50 & Prices = (5 then 20 then 7)))

@@ -1,0 +1,9 @@
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Step = Lost)
+
+Shown = Text
+Step = Length | Lost
+
+Step -> Shown
+  Shown = "lost" when Step = Lost
+  Shown = "length" when Step = Length

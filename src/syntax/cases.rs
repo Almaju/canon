@@ -725,7 +725,7 @@ impl Elaborator<'_> {
             },
         };
         self.same_items(&from, &goal[rank], span)?;
-        let other = goal[1..].iter().any(|other| *other == from);
+        let other = goal[1..].contains(&from);
         let other = other && self.env.fit(&from, &goal[0], &mut HashMap::new()).is_none();
         if rank == 0 && other && !self.in_law.get() {
             let name = spelled(&from);
@@ -887,7 +887,7 @@ impl Elaborator<'_> {
             let Some(answers) = self.env.may(of) else {
                 continue;
             };
-            let is_taken = |t: &Taken| !t.fills.iter().any(|fill| *fill == (i, Fit::Climbs));
+            let is_taken = |t: &Taken| !t.fills.contains(&(i, Fit::Climbs));
             if taken.as_ref().is_some_and(is_taken) {
                 continue;
             }
@@ -1865,7 +1865,7 @@ fn merged(arms: Vec<ast::MatchArm>) -> Vec<ast::MatchArm> {
     let mut out: Vec<ast::MatchArm> = Vec::new();
     let body = |arm: &ast::MatchArm| {
         let exprs = arm.body.exprs.iter();
-        exprs.map(|e| crate::emit::emit_expr(e)).collect::<Vec<_>>()
+        exprs.map(crate::emit::emit_expr).collect::<Vec<_>>()
     };
     for arm in arms {
         let same = out.iter_mut().find(|other| {

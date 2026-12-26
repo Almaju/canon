@@ -472,7 +472,11 @@ impl<'a> Elaborator<'a> {
         };
         for (at, law) in p.laws.iter().enumerate() {
             let is_refusal = |name| p.answers[1..].iter().any(|a| a.head() == Some(name));
-            if law.right.is_some() || law.when.is_none() || !law.left.head().is_some_and(is_refusal)
+            let itself = printer::line(&law.left);
+            let is_another = |right| printer::line(right) != itself;
+            if law.right.as_ref().is_some_and(is_another)
+                || law.when.is_none()
+                || !law.left.head().is_some_and(is_refusal)
             {
                 continue;
             }
@@ -480,9 +484,8 @@ impl<'a> Elaborator<'a> {
             others.remove(at);
             let without = self.decide(others, st, &self.goal(p));
             if without.is_ok_and(|without| emitted(&without) == emitted(body)) {
-                let name = printer::line(&law.left);
                 return wrong(
-                    format!("`{name}` climbs by itself: this line is not written"),
+                    format!("`{itself}` climbs by itself: this line is not written"),
                     law.span,
                 );
             }

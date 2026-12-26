@@ -30,9 +30,12 @@ pub struct Known {
     pub passages: Vec<Passage>,
 }
 
+/// What finds the declarations of a name.
+type Find<'a> = Box<dyn Fn(&str) -> Vec<Item> + 'a>;
+
 /// The declarations a file sees, found by name.
 pub struct Env<'a> {
-    find: Box<dyn Fn(&str) -> Vec<Item> + 'a>,
+    find: Find<'a>,
     known: RefCell<HashMap<String, Rc<Known>>>,
     /// The choices whose cases are being looked at: one may hold itself.
     choices: RefCell<Vec<Ty>>,

@@ -770,11 +770,15 @@ fn load(
 
 type Spellings = HashMap<u32, HashMap<String, String>>;
 
+/// The whole program, where the entry's items start, how each file spells
+/// its names, what is wrong in it and the laws the checker tries.
+type Program = (Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>);
+
 fn load_program(
     ctx: &mut LoadCtx,
     sources: &[(String, u32)],
     dir: &Path,
-) -> Result<(Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>)> {
+) -> Result<Program> {
     let mut entry_items_start = load_entry_sources(sources, dir, ctx)?;
     derive_from_shapes(ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);

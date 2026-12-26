@@ -299,7 +299,7 @@ fn rendered(bytes: &[u8], messages: &[&str]) -> Result<Vec<String>, String> {
         .call(&mut store, ())
         .map_err(|e| format!("init: {e}"))?;
     let mut pages = vec![];
-    for msg in messages.iter().copied() {
+    for msg in messages {
         if !msg.is_empty() {
             let ptr = alloc
                 .call(&mut store, msg.len() as i32)
