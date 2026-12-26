@@ -53,9 +53,8 @@ fn every_stdlib_type_gets_a_page() {
         api.modules.len()
     );
 
-    // A spread of shapes: an alias, a recursive union, a product, a
-    // result newtype, a validated constructor's error, a binding-backed
-    // type.
+    // A spread of shapes: a name for a type, a recursive choice, a
+    // product, an operation, a refusal, a type of the host.
     for expected in [
         "Contents",
         "File",
@@ -65,10 +64,10 @@ fn every_stdlib_type_gets_a_page() {
         "MalformedInt",
         "Node",
         "Now",
-        "Ord",
+        "Order",
         "Run",
         "Set",
-        "Sort",
+        "Sorted",
         "TestResult",
         "Unix",
         "Url",
@@ -76,19 +75,16 @@ fn every_stdlib_type_gets_a_page() {
         assert!(names.contains(expected), "no page for `{}`", expected);
     }
 
-    // Tag-only union variants (`Map = Empty + Node` with no `Empty = …`
-    // anywhere) are types you dispatch on, but they have no declaration
-    // line — the blind spot that let them go missing from the appendix
-    // the old guard checked.
+    // A case that holds nothing (`Map = Empty | Node`) has no declaration
+    // line of its own.
     for variant in ["Absent", "Empty"] {
         assert!(
             names.contains(variant),
-            "tag-only union variant `{}` has no page",
+            "the case `{}` has no page",
             variant
         );
     }
 
-    // camelCase binding aliases are the FFI boundary, not types.
     for name in &names {
         assert!(
             name.starts_with(|c: char| c.is_ascii_uppercase()),
@@ -98,42 +94,89 @@ fn every_stdlib_type_gets_a_page() {
     }
 }
 
-#[test]
-fn a_type_page_carries_its_definition_constructors_and_pipe_menu() {
-    let out = tmpdir("pages");
-    let api = api();
-    doc::render(&api, &out).expect("render");
+fn page(out: &Path, path: &str) -> String {
+    fs::read_to_string(out.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
 
-    let map = fs::read_to_string(out.join("type/Map.html")).expect("Map page");
-    assert!(
-        map.contains("Map&lt;K, V&gt; = <a href=\"../type/Empty.html\">Empty</a> + "),
-        "Map's definition is missing"
-    );
-    assert!(map.contains("Variants"), "Map's variants are missing");
-    // The payload: what a `Map` pipes into, in call form. No
-    // hand-written page can keep this list honest.
-    assert!(map.contains("Pipes into"), "Map has no pipe menu");
-    for piped in ["insert", "Keys", "length", "remove", "Values"] {
-        assert!(
-            map.contains(&format!(">{}</a>(", piped)) || map.contains(&format!(">{}</a>", piped)),
-            "`Map -> {}` missing from Map's pipe menu",
-            piped
-        );
+/// `html` as a reader sees it: the links and the escapes read through.
+fn text(html: &str) -> String {
+    let mut out = String::new();
+    for (i, piece) in html.split('<').enumerate() {
+        let shown = piece.split_once('>').map_or(piece, |(_, shown)| shown);
+        out.push_str(if i == 0 { piece } else { shown });
     }
+    [
+        ("&lt;", "<"),
+        ("&gt;", ">"),
+        ("&quot;", "\""),
+        ("&amp;", "&"),
+    ]
+    .iter()
+    .fold(out, |out, (escaped, c)| out.replace(escaped, c))
+}
 
-    // A fallible constructor renders in both directions: declaration
-    // form where it is declared, call form (with `?`) where it is
-    // reached by a pipe.
-    let read = fs::read_to_string(out.join("type/Read.html")).expect("Read page");
+#[test]
+fn a_type_page_says_what_it_is_what_gives_it_and_what_takes_it() {
+    let out = tmpdir("pages");
+    doc::render(&api(), &out).expect("render");
+
+    let html = page(&out, "type/Map.html");
+    let map = text(&html);
     assert!(
-        read.contains("=&gt; Result&lt;"),
-        "Read's fallible constructor is missing its declaration form"
+        map.contains("Map(K & V) = (Empty | Node(K & V))\n  where Ascending(Keys(Map))"),
+        "Map's definition is missing:\n{map}"
     );
-    let file = fs::read_to_string(out.join("type/File.html")).expect("File page");
+    let (given, taken) = map.split_once("Taken by").expect("what takes a Map");
+    assert!(given.contains("Given by\nNothing -> Map(K & V)"), "{given}");
+    for header in [
+        "Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)",
+        "Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)",
+        "Map(K & V) -> Keys(K)",
+    ] {
+        assert!(taken.contains(header), "`{header}` missing:\n{taken}");
+    }
     assert!(
-        file.contains("-&gt; <a href=\"../type/Read.html\">Read</a>?"),
-        "`File -> Read?` missing from File's pipe menu"
+        html.contains("-&gt; <a href=\"../type/Keys.html\">Keys</a>(K)"),
+        "a header's names are not links"
     );
+
+    // What the world gives is asked of a capability.
+    let read = text(&page(&out, "type/Read.html"));
+    assert!(read.contains("| IoError"), "{read}");
+    let refusal = text(&page(&out, "type/MalformedInt.html"));
+    assert!(
+        refusal.contains("Text -> Int | MalformedInt"),
+        "a refusal does not say what refuses with it:\n{refusal}"
+    );
+}
+
+/// The laws of a passage stand under it, on the page of what it gives and
+/// of its module, and nowhere else.
+#[test]
+fn a_passage_is_shown_with_its_laws() {
+    let out = tmpdir("laws");
+    doc::render(&api(), &out).expect("render");
+    let keys = "Map(K & V) -> Keys(K)\n  Keys = Key(Entries(Map))";
+    for path in ["type/Keys.html", "module/map.html"] {
+        assert_eq!(text(&page(&out, path)).matches(keys).count(), 1, "{path}");
+    }
+    let map = text(&page(&out, "type/Map.html"));
+    assert!(!map.contains("Keys = Key(Entries(Map))"), "{map}");
+    // What the compiler finds from them is no part of the API.
+    assert!(!out.join("type/AuthorityShape1Rest2.html").exists());
+}
+
+#[test]
+fn a_case_points_at_its_type() {
+    let out = tmpdir("cases");
+    doc::render(&api(), &out).expect("render");
+    let empty = page(&out, "type/Empty.html");
+    assert!(
+        empty.contains("a case of <a href=\"../type/Map.html\">Map</a>"),
+        "{empty}"
+    );
+    let index = page(&out, "index.html");
+    assert!(!index.contains("<li><a href=\"type/Empty.html\">"));
 }
 
 #[test]
@@ -142,21 +185,14 @@ fn the_index_lists_every_type_and_module() {
     let api = api();
     doc::render(&api, &out).expect("render");
 
-    let index = fs::read_to_string(out.join("index.html")).expect("index");
-    for name in api.type_names() {
-        assert!(
-            index.contains(&format!("type/{}.html", name)),
-            "`{}` is missing from the index",
-            name
-        );
+    let index = page(&out, "index.html");
+    let modules = api.modules.iter().map(|m| format!("module/{m}.html"));
+    let types = api.type_names().map(|name| format!("type/{name}.html"));
+    for link in modules.chain(types) {
+        assert!(index.contains(&link), "`{link}` is missing from the index");
     }
-    for module in &api.modules {
-        assert!(
-            index.contains(&format!("module/{}.html", module.path)),
-            "module `{}` is missing from the index",
-            module.path
-        );
-    }
+    let list = "Sorted\nSorted(T) = List(T)\nList(T) -> Sorted(T) where Order(T)";
+    assert!(text(&index).contains(list), "{}", text(&index));
 }
 
 /// Cross-links are total by construction — names are global and
@@ -208,9 +244,8 @@ fn hrefs(html: &str) -> Vec<String> {
         .collect()
 }
 
-/// A package's tests are its examples: each appears on the page of every
-/// type it names, captioned by the test's name read as a sentence, and
-/// the test file is not a module of the reference.
+/// A package's tests are its examples: each stands on the page of every
+/// type it names, and its file is not a module of the reference.
 #[test]
 fn tests_render_as_examples_on_the_types_they_name() {
     let out = tmpdir("examples");
@@ -219,74 +254,43 @@ fn tests_render_as_examples_on_the_types_they_name() {
     doc::render(&router, &out).expect("render");
 
     assert!(
-        !router.modules.iter().any(|m| m.path.ends_with("_test")),
+        !router.modules.iter().any(|m| m.ends_with("_test")),
         "a test file became a module: {:?}",
-        router.modules.iter().map(|m| &m.path).collect::<Vec<_>>()
+        router.modules
     );
+    let source = fs::read_to_string(root.join("router_test.can")).unwrap();
+    let example = source
+        .lines()
+        .find(|line| line.starts_with("Length(Segments("))
+        .expect("an example of Segments");
+    let segments = text(&page(&out, "type/Segments.html"));
+    let (_, examples) = segments.split_once("Examples").expect("examples");
+    assert!(examples.contains(example), "{examples}");
+    let query = text(&page(&out, "type/Query.html"));
     assert!(
-        router.example_count() >= 5,
-        "examples: {}",
-        router.example_count()
+        !query.contains(example),
+        "an example is where it says nothing"
     );
 
-    let segments = fs::read_to_string(out.join("type/Segments.html")).expect("Segments page");
-    assert!(
-        segments.contains("<h2>Examples</h2>"),
-        "no examples section"
-    );
-    assert!(
-        segments.contains("<h3 class=\"ex\" id=\"SegmentsKeepOrder\">Segments keep order</h3>"),
-        "the test's name is not its caption"
-    );
-    assert!(
-        segments.contains(
-            "<a href=\"../type/Segments.html\">Segments</a>(&quot;/notes/12&quot;) -&gt; at(2)"
-        ),
-        "the test body is not shown, linkified"
-    );
-    let query = fs::read_to_string(out.join("type/Query.html")).expect("Query page");
-    assert!(
-        !query.contains("Segments keep order"),
-        "an example landed on a type it does not name"
-    );
-
-    // A test belongs to the type its name starts with, not to every type
-    // it passes through: `MapValuePresent` reads a `Some<Value>`.
-    let out = tmpdir("examples_prelude");
-    let prelude = api();
-    doc::render(&prelude, &out).expect("render");
-    let map = fs::read_to_string(out.join("type/Map.html")).expect("Map page");
-    assert!(
-        map.contains("Map value present"),
-        "Map's own test is missing"
-    );
-    let value = fs::read_to_string(out.join("type/Value.html")).expect("Value page");
-    assert!(
-        !value.contains("Map value present"),
-        "a Map test landed on the Value page"
-    );
-    let json = fs::read_to_string(out.join("type/Json.html")).expect("Json page");
-    assert!(
-        json.contains("Json accepts array"),
-        "Json's own test is missing"
-    );
-}
-
-/// A module page is the export list a reader scans to learn what a
-/// file offers: every declaration in declaration form, each name a
-/// link to the constructed type.
-#[test]
-fn a_module_page_lists_its_declarations() {
-    let out = tmpdir("module");
-    let api = api();
+    // A name in a text is no name, and a test that needs the world is an
+    // example too.
+    let dir = tmpdir("examples_src");
+    fs::write(dir.join("shout.can"), "Quiet = Text\n\nShout = Text\n").unwrap();
+    let tests =
+        "Clock -> Heard\n  ! Heard = TestResult(Unix(Clock) > 0 & Shout(\"a\") = \"a\")\n\n\
+                 Heard = TestResult\n\nText(Shout(\"{Text(1)} Quiet\")) = \"1 Quiet\"\n";
+    fs::write(dir.join("shout_test.can"), tests).unwrap();
+    let api = package_api("shout", &dir);
+    assert_eq!(api.example_count(), 2);
+    let out = tmpdir("examples_out");
     doc::render(&api, &out).expect("render");
-
-    let map = fs::read_to_string(out.join("module/map.html")).expect("map module page");
-    assert!(map.contains("Declarations"), "no declaration list");
+    let shout = text(&page(&out, "type/Shout.html"));
+    assert!(shout.contains("Clock -> Heard\n  ! Heard = "), "{shout}");
     assert!(
-        map.contains("<a href=\"../type/Insert.html\">insert</a>&lt;K: ord, V&gt; = <a href=\"../type/Key.html\">Key</a>&lt;K&gt; * <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt; * <a href=\"../type/Value.html\">Value</a>&lt;V&gt; =&gt; <a href=\"../type/Map.html\">Map</a>&lt;K, V&gt;"),
-        "`insert<K: ord, V> = …` is missing from map's declarations"
+        shout.contains("Text(Shout(\"{Text(1)} Quiet\"))"),
+        "{shout}"
     );
+    assert!(!page(&out, "type/Quiet.html").contains("Examples"));
 }
 
 /// `canon doc` over a directory of packages renders them as one site:
@@ -322,8 +326,8 @@ fn a_directory_of_packages_renders_as_one_site() {
         "a package page links back to the site index"
     );
     assert!(
-        segments.contains("<a href=\"../type/RoutePath.html\">RoutePath</a> =&gt; <a href=\"../type/Segments.html\">Segments</a>"),
-        "Segments's constructor is missing:\n{segments}"
+        segments.contains("<a href=\"../type/RoutePath.html\">RoutePath</a> -&gt; <a href=\"../type/Segments.html\">Segments</a>"),
+        "what gives a Segments is missing:\n{segments}"
     );
 
     let search = fs::read_to_string(out.join("search.js")).expect("site search");
@@ -335,111 +339,4 @@ fn a_directory_of_packages_renders_as_one_site() {
         search.contains("[\"canon\", \"Map\"]"),
         "search index lacks the prelude"
     );
-}
-
-/// Canon has no comments, so the reference explains a package with
-/// checked code: a test reads as an equation, a constructor shows its
-/// body, a tag points at its union, and the index pairs each type with
-/// the sentences its tests assert.
-#[test]
-fn the_reference_explains_with_code() {
-    let out = tmpdir("explains");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/router/src");
-    let router = package_api("router", &root);
-    doc::render(&router, &out).expect("render");
-    let prelude_out = tmpdir("explains_prelude");
-    doc::render(&api(), &prelude_out).expect("render");
-
-    let lowercased =
-        fs::read_to_string(prelude_out.join("type/Lowercased.html")).expect("Lowercased page");
-    assert!(
-        lowercased.contains("(&quot;GoodBye&quot;) = &quot;goodbye&quot;</code>"),
-        "a test does not read as an equation:\n{lowercased}"
-    );
-    assert!(
-        !lowercased.contains("TestResult"),
-        "a test's plumbing shows in its example"
-    );
-
-    let module = fs::read_to_string(prelude_out.join("module/map.html")).expect("map module");
-    assert!(
-        !module.contains("<li><a href=\"../type/Empty.html\">Empty</a></li>"),
-        "a tag is listed on its own instead of on its union's line"
-    );
-
-    let empty = fs::read_to_string(prelude_out.join("type/Empty.html")).expect("Empty page");
-    assert!(
-        empty.contains("a variant of <a href=\"../type/Map.html\">Map</a>"),
-        "a tag does not point at its union"
-    );
-
-    let index = fs::read_to_string(out.join("index.html")).expect("index");
-    assert!(
-        index.contains("href=\"type/Segments.html#SegmentsKeepOrder\">Segments keep order</a>"),
-        "the index does not list what a type's tests assert:\n{index}"
-    );
-    let segments = fs::read_to_string(out.join("type/Segments.html")).expect("Segments page");
-    assert!(
-        segments.contains("id=\"SegmentsKeepOrder\""),
-        "an example has no anchor"
-    );
-    assert!(
-        segments.contains("<a href=\"../type/Segments.html\">Segments</a> {\n"),
-        "a constructor's body is missing:\n{segments}"
-    );
-    let module = fs::read_to_string(out.join("module/segments.html")).expect("segments module");
-    assert!(
-        module.contains("<a href=\"../type/Segments.html\">Segments</a> {\n"),
-        "a module page does not show its declarations' bodies:\n{module}"
-    );
-}
-
-#[test]
-fn a_page_shows_the_laws_as_written() {
-    let out = tmpdir("equations");
-    doc::render(&api(), &out).unwrap();
-    for (name, law) in [
-        (
-            "Required",
-            "None() -&gt; Required(String) = String -&gt; Err",
-        ),
-        ("Sort", "List -&gt; sort -&gt; Ties(T) = List -&gt; Ties(T)"),
-    ] {
-        for page in [
-            format!("type/{name}"),
-            format!("module/{}", name.to_lowercase()),
-        ] {
-            let html = fs::read_to_string(out.join(format!("{page}.html"))).unwrap();
-            assert_eq!(html.matches(law).count(), 1, "{page}");
-        }
-    }
-    for (page, law, unrelated) in [
-        (
-            "Keys",
-            "Map -&gt; Keys = Map -&gt; Entries",
-            "Map -&gt; Values = ",
-        ),
-        (
-            "Map",
-            "Map() -&gt; Entries = List()",
-            "Set() -&gt; Items = List()",
-        ),
-        ("Lowercased", "lowercased = Byte", "uppercased = Byte"),
-        (
-            "Contains",
-            "contains(String.2) = True()",
-            "startsWith(String.1) = True()",
-        ),
-        (
-            "Filter",
-            "List() -&gt; filter(Test) = List()",
-            "List() -&gt; List(Each) = List()",
-        ),
-    ] {
-        let html = fs::read_to_string(out.join(format!("type/{page}.html"))).unwrap();
-        assert!(html.contains(law), "{page}");
-        assert!(!html.contains(unrelated), "{page}");
-    }
-    // What the compiler finds from them is no part of the API.
-    assert!(!out.join("type/AuthorityShape1Rest2.html").exists());
 }
