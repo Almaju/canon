@@ -39,20 +39,21 @@ Arguments -> Vouched
   Vouched = List(
     Arguments
     & (Expr -> Named
-        Named = "" when Length(Steps(Expr)) != 0 & First(Handed(Arguments = List(Expr))) = Nothing
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
-        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+        Named = ""
+          when First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Field | Match | Method | Try)
         Named = Container(Type(Call))
-          when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Container(Type(Call)) != ""
-        Named = Named when Length(Steps(Expr)) != 0 & First(Handed(Arguments = List(Expr))) = Named
+          when First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = Call
+            & Container(Type(Call)) != ""
+        Named = Container(Type(Call))
+          when First(Reversed(Steps(Expr))) = Step & Step = Call & Container(Type(Call)) != ""
         Named = Named(Type(Call))
-          when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Container(Type(Call)) = ""
-        Named = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+          when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call & Container(Type(Call)) = ""
+        Named = Named(Type(Call))
+          when First(Reversed(Steps(Expr))) = Step & Step = Call & Container(Type(Call)) = ""
+        Named = Word when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
       )
   )
 

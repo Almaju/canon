@@ -1,0 +1,17 @@
+Busy = Int
+Incoming = Busy | Rejected
+
+Int -> Incoming
+  Incoming = "bad {Int}" when Int != 1
+  Incoming = Busy(3) when Int = 1
+
+Int -> Seen
+  Seen = "busy {Busy}" when Incoming(Int) = Busy
+  Seen = "refused {Rejected}" when Incoming(Int) = Rejected
+
+Rejected = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Seen(1) then Seen(2)
+
+Seen = Text

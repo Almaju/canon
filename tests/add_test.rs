@@ -548,8 +548,13 @@ Execute -> Notes
       )
   )
 
+Kept = Open
 Line = Text
 Notes = Text
+
+Open -> Kept | Error
+  ! Execute(Open & List() & "PRAGMA user_version")
+  Kept = Open
 
 Open -> Notes | Error
   ! Execute(Open & List() & "CREATE TABLE IF NOT EXISTS notes (body TEXT)")
@@ -557,7 +562,7 @@ Open -> Notes | Error
   Notes = Notes(Execute(Open & List() & "SELECT count(*), max(body) FROM notes"))
 
 Run -> 0 ! Output
-  ! new Output = old Output then Notes(Open("notes"))
+  ! new Output = old Output then Notes(Kept(Open("notes")))
 
 Value -> Line
   Line = "blob" when Value = Blob

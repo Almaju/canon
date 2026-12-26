@@ -1,0 +1,71 @@
+Busy = Int
+Id = Text
+Idle = Nothing | Text
+
+Json -> Idle
+  Idle = Decoded when Decoded(Json) = Decoded
+  Idle = Nothing when Decoded(Json) = MalformedJson
+
+Json -> Kept
+  Kept = "refused: {MalformedJson}" when Marked(Json) = MalformedJson
+  Kept = Marked when Marked(Json) = Marked
+
+Json -> Marked | MalformedJson
+  Marked = Id(Owned(Json))
+
+Json -> Seen
+  Seen = "busy for {Busy}" when Update(Json) = Update & Update = Busy
+  Seen = "idle" when Update(Json) = Update & Update = Idle & Idle = Nothing
+  Seen = "idle: {Text}" when Update(Json) = Update & Update = Idle & Idle = Text
+  Seen = "refused: {MalformedJson}" when Update(Json) = MalformedJson
+
+Json -> Update | MalformedJson
+  Update = Busy(3) when Field(Json & "state") = "\"busy\""
+  Update = Idle(Field(Json & "why")) when Field(Json & "state") != "\"busy\""
+
+Kept = Text
+Marked = Id
+Meta = Json | Nothing
+Note = Meta & Titled
+Owned = Id & Size
+Params = Json
+
+Params -> Id
+  Id = "chosen" when Field(Params & "chosen") = Field
+  Id = "none" when Field(Params & "chosen") = MalformedJson
+
+Params -> Meta
+  Meta = Field when Field(Params & "_meta") = Field
+  Meta = Nothing when Field(Params & "_meta") = MalformedJson
+
+Params -> Note | MalformedJson
+  Note = Note(Meta(Params) & Titled(Params))
+
+Params -> Titled | MalformedJson
+  Titled = Decoded(Field(Params & "title")) when Field(Params & "title") != "null"
+  Titled = Nothing when Field(Params & "title") = "null"
+
+Params -> Told
+  Told = "refused: {MalformedJson}" when Note(Params) = MalformedJson
+  Told = {"meta":Meta(Note),"title":Titled(Note)} when Note(Params) = Note
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Params = {"title":"a","_meta":[1]})
+        then Told(Params = {"title":null})
+        then Told(Params = {"title":1})
+        then Told(Params = {})
+        then Kept({"id":"a","size":2})
+        then Id(Params = {})
+        then Seen({"state":"busy"})
+        then Seen({"state":"idle","why":"done"})
+        then Seen({"state":"idle","why":2})
+        then Seen({"state":"idle"})
+
+Seen = Text
+Size = Int
+Title = Nothing | Text
+Titled = Title
+Told = Text
+Update = Busy | Idle
