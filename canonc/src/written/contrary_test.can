@@ -1,0 +1,22 @@
+Contrarily = Text
+
+Item -> Contrarily
+  Contrarily = "" when Item = (Declared | Passage)
+  Contrarily = Laid(
+    Listing(
+      Imports = List()
+      & Items = List(Example(Left = Contrary(Node = Left(Example)) & Right(Example)))
+    )
+  )
+    when Item = Example
+
+Source -> Contrarily | Unread
+  Contrarily = "" when First(Items(Parsed(Source))) = Nothing
+  Contrarily = Contrarily(Item) when First(Items(Parsed(Source))) = Item
+
+Contrarily(Source = "((Age < 3 | Id = 4) & Age >= 5) = Bool")
+  = "((Age >= 3 & Id != 4) | Age < 5) = Bool\n"
+
+Contrarily(Source = "(1 <= Age <= 9) = Bool") = "(1 > Age | Age > 9) = Bool\n"
+Contrarily(Source = "(Age != 3 & Name = Text) = Bool") = "(Age = 3 | Name != Text) = Bool\n"
+Contrarily(Source = "IsOpen(Shop) = Bool") = "(IsOpen(Shop) = False) = Bool\n"

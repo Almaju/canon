@@ -1,0 +1,117 @@
+Address = Method & Node & Pieces
+
+Address & Segments -> Route
+  Route = Folded(
+    Segments
+    & "{Uppercased(Method(Address))} "
+    & (Piece & Text -> Text
+        Text = "{Text}/*" when Piece = Hole
+        Text = "{Text}/{Words}" when Piece = Words
+      )
+  )
+
+Address -> Segments | Fault
+  Segments = Sliced(Node(Address) & Pieces(Address) & Segments = List())
+
+Addresses = List(Address)
+
+Asked -> Addresses
+  Addresses = List()
+    when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node = (Node without Quoted)
+  Addresses = List() when IsMethod(Asked) = False
+  Addresses = List() when IsMethod(Asked) = True & First(Nodes(Asked)) = Nothing
+  Addresses = List(Address(Method = Text(Word(Asked)) & Node = Asked & Pieces = Quoted))
+    when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node = Quoted
+
+Asked -> IsMethod
+  IsMethod
+    = (Length(Nodes(Asked)) = 1
+         & Contains(" Delete Get Patch Post Put " & " {Word(Asked)} ") = True)
+
+Entered = List(Entrance)
+Entrance = Passage & Route
+Entrances = List(Entrance)
+
+Entrances & Items -> Entrances | Fault
+  Entrances = Entrances when First(Items) = Nothing
+  Entrances = Entrances(Entrances & Items = Skipped(Items & 1))
+    when First(Items) = Item & Item = (Declared | Example)
+  Entrances = Entrances(Entrances = Entered(Entrances & Passage) & Items = Skipped(Items & 1))
+    when First(Items) = Item & Item = Passage
+
+Entrances & Passage -> Entered | Fault
+  Entered = Entrances then Entrance(Passage & Route)
+    when Address(Passage) = Address & IsTaken(Entrances & Route) = False
+  Entered = Entrances when Address(Passage) = Nothing
+  Fault = Fault(Message = "`{Flat(Node(Address))}` is answered twice" & Node = Passage)
+    when Address(Passage) = Address & IsTaken(Entrances & Route) = True
+  Route = Route(Address & Segments = Segments(Address))
+
+Entrances & Route -> IsTaken
+  IsTaken = (Length(Filtered(Entrances & Test = (Entrance -> Bool = Route(Entrance) = Route))) != 0)
+
+IsMethod = Bool
+IsOpen = Bool
+IsTaken = Bool
+
+Listing -> Entrances | Fault
+  Entrances = Entrances(Entrances = List() & Items(Listing))
+
+Method = Text
+
+Node & Pieces & Segments -> Sliced | Fault
+  Fault = Fault(
+    Message = "an address starts with `/`, and a part of it is all that stands between two"
+    & Node
+  )
+    when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/") = False
+  Fault = Fault(Message = "a part of an address is all that stands between two `/`" & Node = Hole)
+    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments) = False
+  Sliced = Segments when First(Pieces) = Nothing
+  Sliced = Sliced(
+    Node
+    & Pieces = Skipped(Pieces & 1)
+    & Segments = (Taken(Segments & Length(Segments) - 1) then Piece(Hole))
+  )
+    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments) = True
+  Sliced = Sliced(
+    Node
+    & Pieces = Skipped(Pieces & 1)
+    & Segments = Folded(
+        Skipped(Split(Separator = "/" & Text(Words)) & 1)
+        & Segments
+        & (List(Piece) & Text -> List(Piece)
+            List = List then Piece(Words = Text)
+          )
+      )
+  )
+    when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/") = True
+
+Passage -> Address | Nothing
+  Address = First(
+    Folded(
+      Inputs(Passage)
+      & List(Address)()
+      & (List(Address) & Node -> List(Address)
+          List = Folded(
+            Addresses(Asked)
+            & List
+            & (Address & List(Address) -> List(Address)
+                List = List then Address
+              )
+          )
+            when Node = Asked
+          List = List when Node = (Node without Asked)
+        )
+    )
+  )
+
+Route = Text
+Segments = List(Piece)
+
+Segments -> IsOpen
+  IsOpen = (Words = "") when First(Skipped(Segments & Length(Segments) - 1)) = Piece & Piece = Words
+  IsOpen = False when First(Skipped(Segments & Length(Segments) - 1)) = Nothing
+  IsOpen = False when First(Skipped(Segments & Length(Segments) - 1)) = Piece & Piece = Hole
+
+Sliced = List(Piece)
