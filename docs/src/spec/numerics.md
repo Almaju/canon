@@ -70,7 +70,8 @@ Mass -> Fee | TooHeavy
   `90 % * 10.05 $` is `9.05 $`. Two measures are not multiplied, and the
   quotient of two is a plain number.
 - `0.001 $` is refused: it is finer than a cent.
-- A text shows the unit (`99.99 $`). JSON holds the number alone (`99.99`).
+- A text shows the unit (`99.99 $`), but a `Duration` as its nanoseconds.
+  JSON holds the number alone (`99.99`).
 
 ## Overflow and Division
 

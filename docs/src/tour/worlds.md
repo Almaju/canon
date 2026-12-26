@@ -32,19 +32,17 @@ and what is kept from one request to the next is a
 
 ```canon
 Clicks = Int
-Counter = Clicks & Label
 
-Counter -> Place
-  Place = "counter.json"
+Clicks -> Place
+  Place = "clicks.json"
 
 Get("/hello/{Name}") -> 200 & Greeting
   Greeting = "Hello, {Name}!"
 
 Greeting = Text
-Label = Text
 Name = Text
 
-Post("/clicks") & Step -> (200 & new Counter) | 400 | 409 | 500 ! Counter
+Post("/clicks") & Step -> (200 & new Clicks) | 400 | 409 | 500 ! Clicks
   ! new Clicks = old Clicks + Step when Step > 0
   409 when Step <= 0
 
@@ -52,5 +50,5 @@ Step = Int
 ```
 
 Take `409` out of the header or out of the laws, and the file is refused.
-To try it, put `{"clicks":0,"label":"home"}` in `counter.json` first. Next:
+To try it, put `0` in `clicks.json` first. Next:
 [install the compiler](../getting-started/installation.md).
