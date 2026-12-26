@@ -676,6 +676,7 @@ impl<'a> Elaborator<'a> {
             return Ok(value);
         }
         let (value, from) = self.valued(node, want, st)?;
+        self.has_unit(&from, want, node.span)?;
         Ok(self.coerce(value, &from, want, node.span))
     }
 
@@ -955,15 +956,11 @@ impl<'a> Elaborator<'a> {
                 },
                 _ => return wrong("only a type is empty".into(), span),
             },
-            Kind::Int(value) => Expr::IntLit {
-                value: *value,
-                span,
-            },
+            Kind::Int(_) | Kind::Measure(..) => self.literal(node)?,
             Kind::Float(value) => Expr::FloatLit {
                 value: *value,
                 span,
             },
-            Kind::Measure(..) => return wrong("this unit has no type yet".into(), span),
             Kind::Text(pieces) => match &pieces[..] {
                 [] => Expr::StringLit {
                     value: String::new(),
@@ -1024,14 +1021,7 @@ impl<'a> Elaborator<'a> {
                 span,
             },
             Kind::Then(items) => return self.then(items, None, span, st),
-            Kind::Math(sign, a, b) => {
-                let name = match sign {
-                    Operation::Difference => "difference",
-                    Operation::Product => "product",
-                    Operation::Sum => "sum",
-                };
-                pipe(self.main(a, st)?.0, name, vec![self.main(b, st)?.0], span)
-            }
+            Kind::Math(..) => return self.math(node, st),
             Kind::Compare(..) | Kind::Or(_) => return Ok((self.fact(node, st)?, named("Bool"))),
             Kind::Passage(p) => {
                 let mut inner = st.clone();
@@ -1064,6 +1054,7 @@ impl<'a> Elaborator<'a> {
     /// `node` as a `want`, by its name.
     fn called(&self, node: &Node, want: &Ty, span: Span, st: &State) -> Result<Expr> {
         let (mut value, mut from) = self.valued(node, want, st)?;
+        self.has_unit(&from, want, node.span)?;
         let may = self.env.may(want).is_some();
         if let (Some(answers), false) = (self.env.may(&from), may) {
             value = self.climbing(value, &answers, span);
@@ -1141,10 +1132,20 @@ impl<'a> Elaborator<'a> {
         for piece in pieces {
             out.push(make(match piece {
                 Piece::Raw(text) => Ok(text.clone()),
-                Piece::Hole(node) => Err(self.main(node, st)?.0),
+                Piece::Hole(node) => Err(self.hole(node, st)?),
             }));
         }
         Ok(out)
+    }
+
+    /// What stands between braces: a price is told with its unit, whatever
+    /// its name.
+    fn hole(&self, node: &Node, st: &State) -> Result<Expr> {
+        let (value, from) = self.main(node, st)?;
+        Ok(match self.env.measure(&from) {
+            Some(of) if from.head() != Some(of) => self.relabel(value, of, node.span),
+            _ => value,
+        })
     }
 
     /// `value` in a list of `want`, whose items all go by that name.
@@ -1295,6 +1296,9 @@ impl<'a> Elaborator<'a> {
         let values = |st: &State| -> Result<Vec<Expr>> {
             args.iter().map(|a| Ok(self.main(a, st)?.0)).collect()
         };
+        if let ("Int", [of]) = (name, &tys[..]) {
+            self.has_unit(of, &is, span)?;
+        }
         if name == "List" && args.len() == 2 {
             // The passage that each item goes through comes after them.
             let is_each = |ty: &Ty| matches!(ty.head(), None | Some("Each"));
@@ -1366,6 +1370,7 @@ impl<'a> Elaborator<'a> {
                 }
                 let (value, from) = self.valued(&args[*i], given, st)?;
                 self.same_items(&from, given, args[*i].span)?;
+                self.has_unit(&from, given, args[*i].span)?;
                 values.push(match fit {
                     Fit::Called if list.is_some() && any(&wanted) => value,
                     // What a letter stands for says which passage it is.
@@ -1518,6 +1523,11 @@ impl<'a> Elaborator<'a> {
             };
         }
         if env.builtin(name, &tys).is_some() {
+            if let ("Quotient" | "Remainder", [a, b]) = (name, args) {
+                if env.measure(&tys[1]).is_some() {
+                    self.alike(a, &format!("`{name}`"), b, &scope, span)?;
+                }
+            }
             let mut values = values(st)?;
             // Among several, only its name tells a text apart.
             for (value, arg) in values.iter_mut().zip(args) {
@@ -1548,6 +1558,9 @@ impl<'a> Elaborator<'a> {
             let kept = kept.filter(|_| matches!(name, "Skipped" | "Taken"));
             let value = match kept.filter(|kept| !is_primitive(kept)) {
                 Some(kept) => pipe(value, &core::name(kept), vec![], span),
+                None if matches!(name, "Quotient" | "Remainder") => {
+                    self.as_measure(value, &is, span)
+                }
                 None => value,
             };
             return Ok((value, is));
@@ -1567,6 +1580,7 @@ impl<'a> Elaborator<'a> {
                     Kind::Then(_) => self.valued(arg, &is, st)?,
                     _ => self.main(arg, st)?,
                 };
+                self.has_unit(&from, &named(name), arg.span)?;
                 return Ok((self.chosen(value, &from, &named(name), span), is));
             }
         }

@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_compared_with_a_number.can:4:11]: `Mass` is counted in `kg` and `20` has no unit: a comparison takes two of one kind

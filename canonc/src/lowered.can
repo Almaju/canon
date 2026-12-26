@@ -283,8 +283,11 @@ Arguments & Code & Named & Scope & Type -> Called | Failure
   Called = Told(Arguments & Code & Named & Scope & Type)
     when Bool = False & Builtin(Rooted & Scope & Type) = Nothing
   Rooted = "" when Length(Arguments) != 0 & Named(Type) = ("Float" | "Int" | "String")
+  Rooted = "" when Length(Arguments) = 0 & Voiced(Named & Scope & Type) = True
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
-    when Length(Arguments) = 0 | Named(Type) = (Text without ("Float" | "Int" | "String"))
+    when Length(Arguments) != 0 & Named(Type) = (Text without ("Float" | "Int" | "String"))
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+    when Length(Arguments) = 0 & Voiced(Named & Scope & Type) = False
 
 Arguments & Code & Named & Scope & Type -> Constructed | Failure
   Constructed = Formed
@@ -848,6 +851,10 @@ Arrow & Catalog & Items & Named -> Aimed
   Aimed = Aimed(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named)
     when Generic(Named(Type(Arrow))) = True | Length(Parameters(Arrow)) > 0
   Aimed = Text(Named) when Generic(Named(Type(Arrow))) = False & Length(Parameters(Arrow)) <= 0
+
+Arrow -> Taker
+  Taker = "" when First(Inputs(Arrow)) = Nothing
+  Taker = Named(Type) when First(Inputs(Arrow)) = Type
 
 Awaiting = Code
 Bared = Text
@@ -2384,6 +2391,13 @@ Named & Op & Scope -> Titled
   Titled = Op(Code(Op) & Named = Optioned(Catalog(Scope) & Items(Scope) & Named & Op))
     when Named(Op) != ""
 
+Named & Scope & Type -> Voiced
+  Voiced = (Taker(Arrow(Found)) != Rooted(Catalog(Scope) & Items(Scope) & Named))
+    when Named(Type) = "String" & Direct(Arguments = List() & Named & Scope & Type) = Found
+  Voiced = False
+    when Named(Type) = "String" & Direct(Arguments = List() & Named & Scope & Type) = Nothing
+  Voiced = False when Named(Type) != "String"
+
 Named & Scope -> Exits
   Exits = (Tag(Gathered = 1 & Named & Variants) >= 0)
     when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Variants
@@ -3283,6 +3297,7 @@ Suits = Bool
 Supplied = Lowered
 Switched = Code
 Tag = Int
+Taker = Named
 Tested = Code
 Through = Type
 Titled = Op
@@ -3311,6 +3326,7 @@ Variant & Variants -> Concrete
     when Length(Types(Variant)) = 0
   Concrete = Variant when Length(Types(Variant)) != 0
 
+Voiced = Bool
 Waitables = Code
 Wrapped = Lowered
 Written = Code

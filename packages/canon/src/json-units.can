@@ -1,0 +1,45 @@
+Encoded = Json
+
+Dollars -> Encoded
+  Encoded = Money(Dollars)
+
+Json -> Dollars | MalformedJson
+  Dollars = Reckoned(Json & Places = 2)
+
+Json -> Mass | MalformedJson
+  Mass = Reckoned(Json & Places = 3)
+
+Json -> Share | MalformedJson
+  Share = Reckoned(Json & Places = 2)
+
+Json & Places -> Reckoned | MalformedJson
+  Reckoned = Reckoned(Places & Point = SplitAt(Separator = "." & Text = Json) & Text = Json)
+
+Mass -> Encoded
+  Encoded = Shortest(Counted = Mass & Places = 3)
+
+Places & Point & Text -> Reckoned | MalformedJson
+  MalformedJson = "`{Text}` has more than {Places} decimals"
+    when Point != 0 & Length(Text) != Point & Length(Text) - Point > Places
+  MalformedJson = "`{Text}` has no digit after its point" when Point != 0 & Length(Text) = Point
+  MalformedJson = MalformedInt
+    when Point = 0 & Int(Text) = MalformedInt
+  MalformedJson = MalformedInt
+    when Point != 0 & Length(Text) != Point & Length(Text) - Point <= Places
+      & Int(Text = Unpointed(Point & Text)) = MalformedInt
+  Reckoned = Int * Scale(Places) when Point = 0 & Int(Text) = Int
+  Reckoned = Int * Scale(Places = Places - Length(Text) + Point)
+    when Point != 0 & Length(Text) != Point & Length(Text) - Point <= Places
+      & Int(Text = Unpointed(Point & Text)) = Int
+
+Point = Int
+
+Point & Text -> Unpointed
+  Unpointed = "{Substring(Text & From = 1 & To = Point - 1)}{Substring(Text & From = Point + 1 & To = Length(Text))}"
+
+Reckoned = Int
+
+Share -> Encoded
+  Encoded = Shortest(Counted = Share & Places = 2)
+
+Unpointed = Text

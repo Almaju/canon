@@ -1,0 +1,8 @@
+Json -> Price | MalformedJson
+  MalformedJson = MalformedInt when Int(Text = Json) = MalformedInt
+  Price = Int when Int(Text = Json) = Int
+
+Price = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Price(3)) then Text(Price(Json("4")))

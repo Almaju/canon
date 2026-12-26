@@ -7,6 +7,7 @@ use super::parser::asserted;
 use super::printer;
 use super::tree::*;
 use super::types::*;
+use super::units::{counted, written};
 use crate::ast::{self, Expr, TypeExpr};
 use crate::error::{Result, Span};
 use std::collections::HashMap;
@@ -19,7 +20,8 @@ pub struct State {
     /// What an expression is, where its case has been asked.
     pub told: Vec<(Node, Expr, Ty)>,
     facts: Vec<(Node, bool)>,
-    numbers: Vec<(Node, Vec<(i64, i64)>)>,
+    /// The numbers each may be, counted as the last one asked about is.
+    numbers: Vec<(Node, Vec<(i64, i64)>, Node)>,
     /// How the first stands to the second: less, equal, greater.
     pairs: Vec<(Node, Node, u8)>,
     texts: Vec<(Node, Is)>,
@@ -138,7 +140,7 @@ impl State {
         self.told
             .retain(|(node, value, _)| other(node) && !starts(value, &core));
         self.facts.retain(|(node, _)| other(node));
-        self.numbers.retain(|(node, _)| other(node));
+        self.numbers.retain(|(node, ..)| other(node));
         self.pairs.retain(|(a, b, _)| other(a) && other(b));
         self.texts.retain(|(node, _)| other(node));
     }
@@ -184,15 +186,15 @@ impl State {
 
     /// The numbers that `node` may still be.
     fn known(&self, node: &Node) -> Vec<(i64, i64)> {
-        let known = self.numbers.iter().find(|(of, _)| of == node);
-        known.map_or(vec![(i64::MIN, i64::MAX)], |(_, known)| known.clone())
+        let known = self.numbers.iter().find(|(of, ..)| of == node);
+        known.map_or(vec![(i64::MIN, i64::MAX)], |(_, known, _)| known.clone())
     }
 
     /// With `node` known to be one of `known`.
-    fn within(&self, node: &Node, known: Vec<(i64, i64)>) -> Self {
+    fn within(&self, node: &Node, known: Vec<(i64, i64)>, like: &Node) -> Self {
         let mut st = self.clone();
-        st.numbers.retain(|(of, _)| of != node);
-        st.numbers.push((node.clone(), known));
+        st.numbers.retain(|(of, ..)| of != node);
+        st.numbers.push((node.clone(), known, like.clone()));
         st
     }
 
@@ -206,13 +208,14 @@ impl State {
     }
 
     fn way(&self) -> String {
-        let numbers = self.numbers.iter().map(|(of, known)| {
+        let numbers = self.numbers.iter().map(|(of, known, like)| {
             let of = printer::line(of);
+            let said = |n| written(n, like);
             match known[..] {
-                [(i64::MIN, most)] => format!("{of} <= {most}"),
-                [(least, i64::MAX)] => format!("{of} >= {least}"),
-                [(least, most)] if least == most => format!("{of} = {least}"),
-                [(least, most)] => format!("{least} <= {of} <= {most}"),
+                [(i64::MIN, most)] => format!("{of} <= {}", said(most)),
+                [(least, i64::MAX)] => format!("{of} >= {}", said(least)),
+                [(least, most)] if least == most => format!("{of} = {}", said(least)),
+                [(least, most)] => format!("{} <= {of} <= {}", said(least), said(most)),
                 _ => format!("{of} is another number"),
             }
         });
@@ -326,7 +329,8 @@ impl Cased {
 enum Question {
     Case(Node, Ty),
     Fact(Node),
-    Number(Node, u8, i64),
+    /// How it stands to a number written there.
+    Number(Node, u8, Node),
     Numbers(Node, Vec<i64>),
     Pair(Node, Node, u8),
     Text(Node),
@@ -565,6 +569,7 @@ impl Elaborator<'_> {
         let (value, is) = match is_declared {
             true => {
                 let is = named(name);
+                self.has_unit(&from, &is, span)?;
                 (self.coerce(value, &from, &is, span), is)
             }
             false => {
@@ -653,6 +658,7 @@ impl Elaborator<'_> {
             },
         };
         self.same_items(&from, &goal[rank], span)?;
+        self.has_unit(&from, &goal[rank], span)?;
         let other = goal[1..].iter().any(|other| *other == from);
         let other = other && self.env.fit(&from, &goal[0], &mut HashMap::new()).is_none();
         if rank == 0 && other && !self.in_law.get() {
@@ -853,9 +859,8 @@ impl Elaborator<'_> {
     fn compared(&self, a: &Node, sign: Sign, b: &Node, st: &State) -> Result<Told> {
         let equality = matches!(sign, Sign::Equal | Sign::NotEqual);
         let flip = |it: Told| if sign == Sign::NotEqual { not(it) } else { it };
-        let is_literal = |n: &Node| {
-            matches!(n.kind, Kind::Int(_)) || matches!(&n.kind, Kind::Text(p) if is_raw(p))
-        };
+        let is_literal =
+            |n: &Node| counted(n).is_some() || matches!(&n.kind, Kind::Text(p) if is_raw(p));
         if is_literal(a) && !is_literal(b) {
             let sign = [
                 Sign::Equal,
@@ -924,6 +929,7 @@ impl Elaborator<'_> {
             None => of,
         };
         let root = self.env.root(&of);
+        self.alike(a, "a comparison", b, &scope, a.span)?;
         if root.head() == Some("Float") {
             let whole = Node::new(
                 Kind::Compare(vec![a.clone(), b.clone()], vec![sign]),
@@ -937,13 +943,13 @@ impl Elaborator<'_> {
                 _ => self.known_fact(&whole, st),
             });
         }
-        if let (Kind::Int(n), Some("Int")) = (&b.kind, root.head()) {
+        if let (Some(n), Some("Int")) = (counted(b), root.head()) {
             let known = st.known(a);
-            let within = cut(&known, mask(sign), *n);
+            let within = cut(&known, mask(sign), n);
             return Ok(match within.is_empty() {
                 true => Told::No,
                 _ if within == known => Told::Yes,
-                _ => Told::Ask(Box::new(Question::Number(a.clone(), mask(sign), *n))),
+                _ => Told::Ask(Box::new(Question::Number(a.clone(), mask(sign), b.clone()))),
             });
         }
         if let (Kind::Text(pieces), true) = (&b.kind, equality) {
@@ -1309,6 +1315,7 @@ impl Elaborator<'_> {
     /// that may be, and climbs beside a value.
     fn compare(&self, a: &Node, op: &str, b: &Node, st: &State) -> Result<Expr> {
         let of = [a, b].map(|n| self.env.infer(n, &st.scope()));
+        self.alike(a, "a comparison", b, &st.scope(), a.span)?;
         // A passage may compare them as they are.
         let whole = self.env.taken("Same", &of);
         let whole = whole.filter(|t| t.fills.iter().all(|(_, fit)| *fit == Fit::Whole));
@@ -1350,7 +1357,8 @@ impl Elaborator<'_> {
             Question::Number(of, mask, n) => {
                 let span = of.span;
                 let (op, _) = operation(*mask);
-                let n = Expr::IntLit { value: *n, span };
+                let value = counted(n).unwrap_or_default();
+                let n = Expr::IntLit { value, span };
                 Ok(pipe(self.main(of, st)?.0, op, vec![n], span))
             }
             Question::Pair(a, b, mask) => {
@@ -1384,18 +1392,19 @@ impl Elaborator<'_> {
             }
             Question::Number(node, mask, n) => {
                 let known = st.known(node);
-                let reply = |mask: u8| st.within(node, cut(&known, mask, *n));
+                let value = counted(n).unwrap_or_default();
+                let reply = |mask: u8| st.within(node, cut(&known, mask, value), n);
                 two(reply(*mask), reply(7 & !mask), operation(*mask).1)
             }
             Question::Numbers(node, numbers) => {
                 let mut left = st.known(node);
                 let mut out = Vec::new();
                 for n in numbers {
-                    let st = st.within(node, vec![(*n, *n)]);
+                    let st = st.within(node, vec![(*n, *n)], node);
                     out.push((Pattern::Literal(ast::ArmLiteral::Int(*n)), st));
                     left = cut(&left, LESS | GREATER, *n);
                 }
-                let st = st.within(node, left);
+                let st = st.within(node, left, node);
                 let of = self.called_as(node, "Int", st0);
                 out.push((Pattern::Other(core::name(&of)), st.given_by(node, &of)));
                 Ok(out)
@@ -1445,6 +1454,9 @@ impl Elaborator<'_> {
         let Question::Number(node, mask, n) = question else {
             return question;
         };
+        if !matches!(n.kind, Kind::Int(_)) {
+            return Question::Number(node, mask, n);
+        }
         let known = st.known(&node);
         let mut numbers = asked(laws, &node, |of| match of.kind {
             Kind::Int(n) if !cut(&known, EQUAL, n).is_empty() => Some(n),
