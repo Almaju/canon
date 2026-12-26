@@ -1,0 +1,141 @@
+Applied & Cases & Chain & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Root & Title & Within from kinds
+Head & Node from written
+
+Akins = Kinds
+Beginning = Kinds
+
+Chain & Kinds -> Nominee | Nothing
+  Nominee = Foremost(Kinds = Akins(Kinds & Sought = Kind))
+    when First(Chain) = Kind & Length(Akins(Kinds & Sought = Kind)) != 0
+  Nominee = Nominee(Chain = Skipped(Chain & 1) & Kinds)
+    when First(Chain) = Kind & Length(Akins(Kinds & Sought = Kind)) = 0
+
+Distinct = Kinds
+Early = Verdict
+Faring = Verdict
+Found = Kinds
+
+Found & Glossary & Pending -> Sifting
+  Newcomers = Filtered(
+    Distinct(Kinds = Varied(Glossary & Kind = Root(Chain = Pending)))
+    & Test = (Kind -> Bool = Contains(Contained = Kind & Found) = False)
+  )
+  Sifting = Found when Length(Pending) = 0
+  Sifting = Sifting(
+    Found = (Found then Newcomers)
+    & Glossary
+    & Pending = (Taken(Pending & Length(Pending) - 1) then Newcomers)
+  )
+    when Length(Pending) != 0
+
+Glossary & Kind & Node & Sought & State -> Faring | Nothing
+  Faring = Casing(Kind & Node)
+    when Early(Glossary & Node & Sought & State) = Nothing
+      & Matching(Glossary & Kinds = Lineage(Glossary & Kind) & Sought) = Matching
+  Faring = Early when Early(Glossary & Node & Sought & State) = Early
+  Faring = Late
+    when Early(Glossary & Node & Sought & State) = Nothing
+      & Matching(Glossary & Kinds = Lineage(Glossary & Kind) & Sought) = Nothing
+      & Late(Glossary & Kind & Node & Sought & State) = Late
+
+Glossary & Kind & Node & Sought & State -> Late | Nothing
+  Beginning = Lineage(Glossary & Kind = Unasked(Glossary & Node & State))
+  Late = Settled(IsTrue = IsAkin(Kind & Sought = Matching))
+    when Telling(Node & State) = Telling
+      & Matching(Glossary & Kinds = Beginning & Sought) = Matching
+      & IsAmong(Kinds = Beginning & Sought = Kind) = True
+  Late = Settled(IsTrue = IsAmong(Kinds = Chain(Glossary & Kind) & Sought = Matching))
+    when Telling(Node & State) = Telling
+      & Matching(Glossary & Kinds = Beginning & Sought) = Matching
+      & IsAmong(Kinds = Beginning & Sought = Kind) = False
+  Late = Yes
+    when Telling(Node & State) = Nothing & IsUnbound(Glossary & Kind & Sought & State) = True
+  Late = Yes
+    when Telling(Node & State) = Telling
+      & Matching(Glossary & Kinds = Beginning & Sought) = Nothing
+      & IsUnbound(Glossary & Kind & Sought & State) = True
+
+Glossary & Kind & Outset & Sought -> IsSeveral
+  IsSeveral
+    = (Contains(Contained = Kind & Outset) = False
+         & Contains(Contained = Kind(Sought) & Lineage(Glossary & Kind)) = True)
+    when Kind = (Kind without Outcomes)
+  IsSeveral = IsAmong(Kinds = Outcomes & Sought) when Kind = Outcomes
+
+Glossary & Kind & Sought & State -> IsUnbound
+  IsUnbound
+    = (Head(Kind = Sought) != ""
+         & IsLoose(State) = False
+         & IsBound(State & Title = Title(Head(Kind = Sought))) = False
+         & IsAmong(Kinds = Chain(Glossary & Kind) & Sought) = True)
+
+Glossary & Kind -> Lineage
+  Lineage = Sifting(Found = List() & Glossary & Pending = List(Kind))
+
+Glossary & Kind -> Varied
+  Root = Root(Glossary & Kind)
+  Varied = List() when Root = (Root without (Cases | Outcomes))
+  Varied = Within(Kind = Root) when Root = (Cases | Outcomes)
+
+Glossary & Kinds & Sought -> Matching | Nothing
+  Matching = Foremost(Kinds = Ones)
+    when Nominee(Chain = Chain(Glossary & Kind = Sought) & Kinds) = Nothing & Length(Ones) = 1
+  Matching = Nominee when Nominee(Chain = Chain(Glossary & Kind = Sought) & Kinds) = Nominee
+  Ones = Filtered(Kinds & Test = (Kind -> Bool = IsAmong(Kinds = Chain(Glossary & Kind) & Sought)))
+
+Glossary & Node & Sought & State -> Early | Nothing
+  Early = Settled(IsTrue = IsAkin(Kind(Telling) & Sought))
+    when Telling(Node & State) = Telling
+      & IsAmong(Kinds = Outset & Sought) = True
+      & IsSeveral(Glossary & Kind(Telling) & Outset & Sought) = False
+  Early = Yes
+    when Telling(Node & State) = Telling
+      & IsAmong(Kinds = Outset & Sought) = False
+      & IsAkin(Kind(Telling) & Sought) = False
+      & IsAmong(Kinds = Chain(Glossary & Kind(Telling)) & Sought) = True
+  Nothing
+    when Telling(Node & State) = Telling
+      & IsAmong(Kinds = Outset & Sought) = False
+      & (IsAkin(Kind(Telling) & Sought) = True
+           | IsAmong(Kinds = Chain(Glossary & Kind(Telling)) & Sought) = False)
+  Nothing
+    when Telling(Node & State) = Telling
+      & IsAmong(Kinds = Outset & Sought) = True
+      & IsSeveral(Glossary & Kind(Telling) & Outset & Sought) = True
+  Outset = Varied(Glossary & Kind = Unasked(Glossary & Node & State))
+
+IsAkin = Bool
+IsAmong = Bool
+IsSeveral = Bool
+IsUnbound = Bool
+
+Kind & Sought -> IsAkin
+  IsAkin = (Kind = Kind(Sought) | (Head(Kind) != "" & Head(Kind) = Head(Kind = Sought)))
+
+Kinds & Sought -> Akins
+  Akins = Filtered(Kinds & Test = (Kind -> Bool = IsAkin(Kind & Sought)))
+
+Kinds & Sought -> IsAmong
+  IsAmong = (Length(Akins(Kinds & Sought)) != 0)
+
+Kinds -> Distinct
+  Distinct = Folded(
+    Kinds
+    & List(Kind)()
+    & (Kind & List(Kind) -> List(Kind)
+        List = List then Kind when Contains(Contained = Kind & List) = False
+        List = List when Contains(Contained = Kind & List) = True
+      )
+  )
+
+Late = Verdict
+Lineage = Kinds
+Matching = Kind
+Newcomers = Kinds
+Nominee = Kind
+Ones = Kinds
+Outset = Kinds
+Pending = Kinds
+Sifting = Kinds
+Sought = Kind
+Varied = Kinds

@@ -1,0 +1,141 @@
+Coined & Glossary & Vocabulary from kinds
+Declared & Example & Fault & Item & Items & Joint & Law & Laws & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
+
+Branches & Laws -> Followed | Fault
+  Followed = "" when First(Branches) = Nothing
+  Followed = "{Toured(Glossary(Branch) & Laws & State(Branch))}{
+    Followed(Branches = Skipped(Branches & 1) & Laws)
+  }"
+    when First(Branches) = Branch
+
+Followed = Text
+
+Glossary & Items -> Toured | Fault
+  Toured = "" when First(Items) = Nothing
+  Toured = Toured(Glossary & Items = Skipped(Items & 1))
+    when First(Items) = Item & Item = (Item without Passage)
+  Toured = Toured(Glossary & Laws(Passage) & State(Passage))
+    when First(Items) = Item & Item = Passage
+
+Glossary & Law & Passage -> Part
+  Part = Message(Fault) when Cased(Glossary & Law & Passage) = Fault
+  Part = Part(Role(Cased)) when Cased(Glossary & Law & Passage) = Cased
+
+Glossary & Laws & Passage -> Played
+  Played = "" when First(Laws) = Nothing
+  Played = "{Part(Glossary & Law & Passage)}\n{Played(Glossary & Laws = Skipped(Laws & 1) & Passage)}"
+    when First(Laws) = Law
+
+Glossary & Laws & State -> Told | Fault
+  Told
+    = List(Verdict(Glossary & Node & State)) then Told(Glossary & Laws = Skipped(Laws & 1) & State)
+    when First(Laws) = Law & Condition(Law) = Node
+  Told = List() when First(Laws) = Nothing
+  Told = Told(Glossary & Laws = Skipped(Laws & 1) & State)
+    when First(Laws) = Law & Condition(Law) = Nothing
+
+Glossary & Laws & State -> Toured | Fault
+  Puzzled = Filtered(Told(Glossary & Laws & State) & Test = (Verdict -> Bool = IsAsking(Verdict)))
+  Toured = "{Whence(State)}: {
+    Joint(
+      Mark = " "
+      & Texts = List(Told(Glossary & Laws & State) & (Verdict -> Text = Judged(Verdict)))
+    )
+  }\n"
+    when First(Puzzled) = Nothing
+  Toured = Followed(Branches(Glossary & Laws & State & Verdict) & Laws)
+    when First(Puzzled) = Verdict
+
+IsAsking = Bool
+Judged = Text
+Part = Text
+Played = Text
+Reported = Text
+
+Role -> Part
+  Part = "acts" when Role = Deed
+  Part = "answers {Rank}" when Role = Rank
+  Part = "names {Term}" when Role = Term
+
+Source -> Played | Unread
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Played = "" when First(Items(Parsed(Source))) = Item & Item = (Item without Passage)
+  Played = "" when First(Items(Parsed(Source))) = Nothing
+  Played = Played(Glossary & Laws(Passage) & Passage)
+    when First(Items(Parsed(Source))) = Item & Item = Passage
+
+Source -> Reported | Unread
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Reported = Message(Fault) when Toured(Glossary & Items(Parsed(Source))) = Fault
+  Reported = Toured when Toured(Glossary & Items(Parsed(Source))) = Toured
+
+Told = List(Verdict)
+Toured = Text
+
+Verdict -> IsAsking
+  IsAsking = False when Verdict = (No | Yes)
+  IsAsking = True when Verdict = (Verdict without (No | Yes))
+
+Verdict -> Judged
+  Judged = "?" when Verdict = (Verdict without (No | Yes))
+  Judged = "no" when Verdict = No
+  Judged = "yes" when Verdict = Yes
+
+Played(
+  Source = "Age -> Fee | Young ! Output\n  Fee = Total * 2 when Age > 12\n  Total = Age + 1\n  Young when Age <= 12\n  ! new Output = old Output then \"x\"\n\nYoung = Nothing"
+)
+  = "answers 1\nnames Total\nanswers 2\nacts\n"
+
+Played(Source = "Age -> Fee\n  Fee = 1 when Age > 12\n  Late when Age <= 12")
+  = "answers 1\n`Late` is not what this passage answers\n"
+
+Played(Source = "Run -> 0 | 1 ! Clock\n  0 when Unix(Clock) > 1\n  1 when Unix(Clock) <= 1")
+  = "answers 1\nanswers 2\n"
+
+Reported(
+  Source = "Age & Height -> Fee\n  Fee = 1 when Age < Height\n  Fee = 2 when Age = Height\n\nAge = Int\n\nHeight = Int"
+)
+  = " when `Age >= Height & Age != Height`: no no\n when `Age >= Height & Age = Height`: no yes\n when `Age < Height`: yes no\n"
+
+Reported(
+  Source = "Age -> Fee\n  Fee = 1 when Age < 13\n  Fee = 2 when 13 <= Age <= 17\n  Fee = 3 when Age >= 18\n\nAge = Int"
+)
+  = " when `Age >= 18`: no no yes\n when `13 <= Age <= 17`: no yes no\n when `Age <= 12`: yes no no\n"
+
+Reported(
+  Source = "Int -> Fee\n  Fee = 1 when Int = 0\n  Fee = 2 when Int = 1\n  Fee = 3 when Int > 1"
+)
+  = " when `Int = 0`: yes no no\n when `Int = 1`: no yes no\n when `Int <= -1`: no no no\n when `Int >= 2`: no no yes\n"
+
+Reported(Source = "Mode -> Fee\n  Fee = 1 when Mode = Bogus\n\nMode = Fast | Slow")
+  = "a `Mode` is never `Bogus`"
+
+Reported(
+  Source = "Mode -> Fee\n  Fee = 1 when Mode = Slow\n  Fee = 2 when Mode = (Mode without Slow)\n\nMode = Fast | Slow | Still"
+)
+  = " when `Mode = Fast`: no yes\n when `Mode = Slow`: yes no\n when `Mode = Still`: no yes\n"
+
+Reported(
+  Source = "Text -> Fee\n  Fee = 1 when Found(Text) = Low\n  Fee = 2 when Found(Text) = High\n\nFound = Int\n\nHigh = Nothing\n\nLow = Nothing\n\nText -> Found | High | Low\n  Found = 1"
+)
+  = " when `Found(Text) = HighOrLow & Found(Text) = High`: no yes\n when `Found(Text) = HighOrLow & Found(Text) = Low`: yes no\n when `Found(Text) = Found`: no no\n"
+
+Reported(
+  Source = "Text -> Fee\n  Fee = 1 when Found(Text) = Nothing\n  Fee = 2 when Found(Text) = Found & Found = 3\n\nText -> Found | Nothing\n  Found = 1\n\nFound = Int"
+)
+  = " when `Found(Text) = Nothing`: yes no\n when `Found(Text) = Found & Found is another number`: no no\n when `Found(Text) = Found & Found = 3`: no yes\n"
+
+Reported(
+  Source = "Text -> Fee\n  Fee = 1 when IsShort(Text) = True | IsLong(Text) = True\n\nText -> IsShort\n  IsShort = True\n\nIsShort = Bool\n\nIsLong = Bool\n\nText -> IsLong\n  IsLong = True"
+)
+  = " when `IsShort(Text) = False & IsLong(Text) = False`: no\n when `IsShort(Text) = False & IsLong(Text) = True`: yes\n when `IsShort(Text) = True`: yes\n"
+
+Reported(
+  Source = "Text -> Fee\n  Fee = 1 when Text = \"a\"\n  Fee = 2 when Text = \"b\"\n  Fee = 3 when Text != \"a\""
+)
+  = " when `Text = \"a\"`: yes no no\n when `Text = \"b\"`: no yes yes\n when `Text is another text`: no no yes\n"
+
+Reported(
+  Source = "Words -> Fee\n  Fee = 1 when First(Words) = \"api\" & At(Words & 2) = Text & Text = \"b\"\n\nWords = List(Text)"
+)
+  = " when `First(Words) = Nothing`: no\n when `First(Words) = Text & First(Words) = \"api\" & At(Words & 2) = Nothing`: no\n when `First(Words) = Text & First(Words) = \"api\" & At(Words & 2) = Text & Text = \"b\"`: yes\n when `First(Words) = Text & First(Words) = \"api\" & At(Words & 2) = Text & Text is another text`: no\n when `First(Words) = Text & First(Words) is another text`: no\n"

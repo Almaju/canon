@@ -1,0 +1,87 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Fill & Foremost & Glossary & Index & Inferences & Kind & Kinds & Taker & Takers & Title from kinds
+
+Deeper = Verdict
+Faced = Verdict
+Facing = Verdict
+
+Glossary & Index & Kind & Node & State & Takers -> Faced | Nothing
+  Faced = Casing(Kind & Node)
+    when Opted(Glossary & Kind) = Opted
+      & IsTaken(Index & Takers) = False
+      & Telling(Node & State) = Nothing
+      & IsClimbing(Glossary & Kinds = Opted & State) = False
+  Faced = No
+    when Opted(Glossary & Kind) = Opted
+      & IsTaken(Index & Takers) = False
+      & Telling(Node & State) = Telling
+      & IsGone(Glossary & Kind(Telling) & Node & State) = True
+  Nothing
+    when Opted(Glossary & Kind) = Opted
+      & IsTaken(Index & Takers) = False
+      & Telling(Node & State) = Telling
+      & IsGone(Glossary & Kind(Telling) & Node & State) = False
+  Nothing when Opted(Glossary & Kind) = Opted & IsTaken(Index & Takers) = True
+
+Glossary & Index & Kinds & Nodes & State & Takers -> Facing | Nothing
+  Facing = Faced
+    when At(Nodes & Index) = Node
+      & Faced(
+          Glossary
+          & Index
+          & Kind = Foremost(Kinds = Skipped(Kinds & Index - 1))
+          & Node
+          & State
+          & Takers
+        ) = Faced
+  Facing = Facing(Glossary & Index = Index + 1 & Kinds & Nodes & State & Takers)
+    when At(Nodes & Index) = Node
+      & Faced(
+          Glossary
+          & Index
+          & Kind = Foremost(Kinds = Skipped(Kinds & Index - 1))
+          & Node
+          & State
+          & Takers
+        ) = Nothing
+
+Glossary & Node & State -> Inward | Nothing
+  Handed = Handed(Node)
+  Inward = Deeper when Deeper(Glossary & Nodes = Handed & State) = Deeper
+  Inward = Facing
+    when Deeper(Glossary & Nodes = Handed & State) = Nothing
+      & Facing(
+          Glossary
+          & Index = 1
+          & Kinds
+          & Nodes = Handed
+          & State
+          & Takers = Takers(Glossary & Kinds & Title = Heading(Node))
+        ) = Facing
+  Kinds = Inferences(Glossary & Nodes = Handed & Scope = Untelling(Nodes = Handed & State))
+
+Glossary & Nodes & State -> Deeper | Nothing
+  Deeper = Deeper(Glossary & Nodes = Skipped(Nodes & 1) & State)
+    when First(Nodes) = Node & Inward(Glossary & Node & State) = Nothing
+  Deeper = Inward when First(Nodes) = Node & Inward(Glossary & Node & State) = Inward
+
+Handed = List(Node)
+Heading = Title
+
+Index & Takers -> IsTaken
+  IsTaken = (Length(
+     Filtered(Fills(Taker) & Test = (Fill -> Bool = Index(Fill) = Index & Manner(Fill) = Climbing))
+   ) = 0)
+    when Takers = Taker
+  IsTaken = False when Takers = Nobody
+
+IsTaken = Bool
+
+Node -> Handed
+  Handed = Left(Arithmetic) then Right(Arithmetic) when Node = Arithmetic
+  Handed = List() when Node = (Node without (Arithmetic | Asked))
+  Handed = Nodes(Asked) when Node = Asked
+
+Node -> Heading
+  Heading = "" when Node = (Node without Asked)
+  Heading = Title(Word(Asked)) when Node = Asked

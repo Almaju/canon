@@ -1,0 +1,17 @@
+Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Template & Word from canonc
+Cored from core
+Title from kinds
+
+Expr & Title -> IsRead
+  IsRead
+    = (Word = Word(Cored(Title))
+         & Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsField(Step) = False))) = 0)
+    when Operand(Expr) = Word
+  IsRead = False when Operand(Expr) = (Operand without Word)
+
+IsField = Bool
+IsRead = Bool
+
+Step -> IsField
+  IsField = False when Step = (Step without Field)
+  IsField = True when Step = Field

@@ -1,0 +1,72 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Law & Laws & Markup & Measure & Moment & Node & Numbered & Operator & Passage & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
+
+Aimed = List(Node)
+
+Condition & Probe -> Looked
+  Looked = Aimed(Node & Probe) when Condition = Node
+  Looked = List() when Condition = Nothing
+
+Excluded = Node
+Facet = List(Node)
+
+Laws & Node -> Likened
+  Likened = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then Looked(Condition(Law) & Probe = Node)
+      )
+  )
+
+Likened = List(Node)
+Looked = List(Node)
+
+Node & Probe -> Aimed
+  Aimed = Folded(
+    Choice
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Aimed(Node & Probe)
+      )
+  )
+    when Node = Choice
+  Aimed = Folded(
+    Together
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Aimed(Node & Probe)
+      )
+  )
+    when Node = Together
+  Aimed = List() when Node = (Node without (Choice | Comparison | Together))
+  Aimed = Sidewise(Sides(Comparison) & Probe & Subject(Comparison)) when Node = Comparison
+
+Node -> Excluded
+  Excluded = Node when Node = (Node without Change)
+  Excluded = Node when Node = Change & Operator(Change) != "without"
+  Excluded = Right(Change) when Node = Change & Operator(Change) = "without"
+
+Node -> Facet
+  Facet = Choice when Excluded(Node) = Choice
+  Facet = List(Excluded(Node)) when Excluded(Node) = (Node without Choice)
+
+Probe = Node
+
+Probe & Sides & Subject -> Sidewise
+  Sidewise
+    = Aimed(Node = Subject & Probe)
+        then Aimed(Node(Side) & Probe)
+        then Sidewise(Sides = Skipped(Sides & 1) & Probe & Subject = Node(Side))
+    when First(Sides) = Side
+      & (Operator(Side) = (Text without ("!=" | "="))
+           | (Subject != Node(Probe) & Node(Side) != Node(Probe)))
+  Sidewise
+    = Facet(Node = Subject)
+        then Facet(Node(Side))
+        then Sidewise(Sides = Skipped(Sides & 1) & Probe & Subject = Node(Side))
+    when First(Sides) = Side
+      & Operator(Side) = ("!=" | "=")
+      & (Subject = Node(Probe) | Node(Side) = Node(Probe))
+  Sidewise = List() when First(Sides) = Nothing
+
+Sidewise = List(Node)
