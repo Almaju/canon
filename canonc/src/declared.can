@@ -4,7 +4,7 @@ Catalog & Items & Named -> Declared
   Declared = Nothing
     when Stem(Named)
         = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
-      & Beheld(Items & Named & Seating(Key = Stem(Named) & Roster(Catalog))) = Nothing
+      & Beheld(Items & Named & Seating) = Nothing
   Declared = Prelude(Named & Source = "From = Int") when Stem(Named) = "From"
   Declared = Prelude(Named & Source = "Html = String") when Stem(Named) = "Html"
   Declared = Prelude(Named & Source = "Json = String") when Stem(Named) = "Json"
@@ -16,7 +16,8 @@ Catalog & Items & Named -> Declared
   Declared = Specialized(Named & Typedef)
     when Stem(Named)
         = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
-      & Beheld(Items & Named & Seating(Key = Stem(Named) & Roster(Catalog))) = Typedef
+      & Beheld(Items & Named & Seating) = Typedef
+  Seating = Seating(Key = Stem(Named) & Roster(Catalog))
 
 Declared = Nothing | Typedef
 Hunting = Named

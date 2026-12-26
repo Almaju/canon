@@ -1,11 +1,7 @@
 Emitted = Text
 
 Source -> Emitted
-  Emitted = Failure
-    when Parsed(Source) = Parsed
-      & Wasm(Items = Wired(Items = Hoisted(Items = Spread(Items = Typed(Items = Parsed)))))
-          = Failure
   Emitted = Failure when Parsed(Source) = Failure
-  Emitted = Hexed(Code = Wasm)
-    when Parsed(Source) = Parsed
-      & Wasm(Items = Wired(Items = Hoisted(Items = Spread(Items = Typed(Items = Parsed))))) = Wasm
+  Emitted = Failure when Parsed(Source) = Parsed & Wasm(Items = Wired) = Failure
+  Emitted = Hexed(Code = Wasm) when Parsed(Source) = Parsed & Wasm(Items = Wired) = Wasm
+  Wired = Wired(Items = Hoisted(Items = Spread(Items = Typed(Items = Parsed))))

@@ -10,14 +10,7 @@ Assembly & Catalog & Items -> Pruned | Failure
   )
 
 Assembly & Gathered & Live -> Audited | Failure
-  Audited = Assembly(
-    Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live)
-    & Count(Assembly)
-    & Exported(Assembly)
-    & Exports(Assembly)
-    & Functypes(Assembly)
-    & Laments(Assembly)
-  )
+  Audited = Assembly(Assembly & Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live))
     when At(Laments(Assembly) & Gathered) = Nothing
   Audited = Audited(Assembly & Gathered = Gathered + 1 & Live)
     when At(Laments(Assembly) & Gathered) = Text
@@ -57,6 +50,7 @@ Calls & Laments & Roots -> Covered
   Covered = List(Laments & (Text -> Bool = True)) when Length(Roots) = 0
 
 Catalog & Gathered & Index & Items -> Roots
+  Role = Role(Arrow & Modeled(Catalog & Items))
   Roots = Index then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
@@ -64,7 +58,7 @@ Catalog & Gathered & Index & Items -> Roots
       & (Named(Type(Arrow)) = "Answer"
            | Named(Type(Arrow)) = "Run"
            | Handles(Arrow) = True
-           | Role(Arrow & Modeled(Catalog & Items)) > 0)
+           | Role > 0)
   Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
@@ -72,7 +66,7 @@ Catalog & Gathered & Index & Items -> Roots
       & Named(Type(Arrow)) != "Answer"
       & Named(Type(Arrow)) != "Run"
       & Handles(Arrow) = False
-      & Role(Arrow & Modeled(Catalog & Items)) <= 0
+      & Role <= 0
   Roots = List() when At(Items & Gathered) = Nothing
   Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)

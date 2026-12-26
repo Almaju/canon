@@ -16,6 +16,7 @@ Cursor & Depth & Quote & Source & Tagged -> MarkupAt | Failure
     when Scanned(Cursor & Depth & Quote & Source & Tagged) = Closed
 
 Cursor & Depth & Quote & Source & Tagged -> Scanned
+  IsWordByte = IsWordByte(Following(Cursor & Source))
   Scanned = Closed(Angle(Cursor & Source) + 1)
     when ByteAt(Source & Cursor) = Byte
       & Byte = (Int without (123 | 125))
@@ -65,7 +66,7 @@ Cursor & Depth & Quote & Source & Tagged -> Scanned
       & Tagged = 0
       & Byte = 60
       & Following(Cursor & Source) = (Int without (33 | 47))
-      & IsWordByte(Following(Cursor & Source)) = True
+      & IsWordByte = True
   Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
     when ByteAt(Source & Cursor) = Byte
       & Byte = (Int without (123 | 125))
@@ -84,7 +85,7 @@ Cursor & Depth & Quote & Source & Tagged -> Scanned
       & Tagged = 0
       & Byte = 60
       & Following(Cursor & Source) = (Int without (33 | 47))
-      & IsWordByte(Following(Cursor & Source)) = False
+      & IsWordByte = False
   Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
     when ByteAt(Source & Cursor) = Byte & Byte = (Int without (123 | 125)) & Tagged = 0 & Byte != 60
   Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
@@ -136,8 +137,9 @@ Quote = Int
 Scanned = Closed | Opened
 
 Source & Tagged -> Void
+  Stop = Stop(Cursor = Tagged + 1 & Source)
   Void = False
-    when Substring(Source & From = Tagged + 1 & To = Stop(Cursor = Tagged + 1 & Source) - 1)
+    when Substring(Source & From = Tagged + 1 & To = Stop - 1)
       = (Text
             without ("area"
                        | "base"
@@ -154,7 +156,7 @@ Source & Tagged -> Void
                        | "track"
                        | "wbr"))
   Void = True
-    when Substring(Source & From = Tagged + 1 & To = Stop(Cursor = Tagged + 1 & Source) - 1)
+    when Substring(Source & From = Tagged + 1 & To = Stop - 1)
       = ("area"
             | "base"
             | "br"

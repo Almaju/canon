@@ -123,15 +123,16 @@ Actuals & Formals & Items & Step -> Restepped
   Restepped = Step(Try) when Step = Try
 
 Actuals & Formals & Items & Type -> Generalized
+  Covers = Covers(Formals & Types(Type(Typedef)))
   Generalized = Retyped(Actuals & Formals & Type(Exponent(Type) & Named(Type(Typedef)) & Types(Type(Typedef))))
     when Length(Types(Type)) = 0
       & Seen(Items & Named(Type)) = Typedef
       & Length(Types(Type(Typedef))) > 0
-      & Covers(Formals & Types(Type(Typedef))) = True
+      & Covers = True
   Generalized = Retyped(Actuals & Formals & Type)
     when Length(Types(Type)) = 0
       & Seen(Items & Named(Type)) = Typedef
-      & (Length(Types(Type(Typedef))) <= 0 | Covers(Formals & Types(Type(Typedef))) = False)
+      & (Length(Types(Type(Typedef))) <= 0 | Covers = False)
   Generalized = Retyped(Actuals & Formals & Type)
     when Length(Types(Type)) = 0 & Seen(Items & Named(Type)) = Nothing
   Generalized = Retyped(Actuals & Formals & Type) when Length(Types(Type)) != 0
@@ -172,9 +173,9 @@ Inputs & Items & Named -> Present
         Bool
           = ((Named(Type(Arrow)) = Named & Spelled(Inputs(Arrow)) = Spelled(Inputs)) | Bool = True)
           when Item = Arrow
-        Bool = (False = True | Bool = True) when Item = Import
-        Bool = (False = True | Bool = True) when Item = Signature
-        Bool = (False = True | Bool = True) when Item = Typedef
+        Bool = (Bool = True) when Item = Import
+        Bool = (Bool = True) when Item = Signature
+        Bool = (Bool = True) when Item = Typedef
       )
   )
 
@@ -184,20 +185,17 @@ Inputs -> Spelled
 Instance = Arrow | Nothing
 
 Instance & Items & Named -> Admitted | Failure
-  Admitted = Items(Items then Arrow)
-    when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = False
+  Admitted = Items(Items then Arrow) when Instance = Arrow & Present = False
   Failure = "{Named}" when Instance = Nothing
-  Failure = "{Named}: instantiated twice"
-    when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = True
+  Failure = "{Named}: instantiated twice" when Instance = Arrow & Present = True
+  Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
 Items & Named -> Widened | Failure
-  Failure = "{Named}"
-    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Item
-      & Item = (Import | Signature | Typedef)
-  Failure = "{Named}"
-    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Nothing
+  Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Import | Signature | Typedef)
+  Failure = "{Named}" when At(Items & Ordinal) = Nothing
+  Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
   Widened = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
-    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Item & Item = Arrow
+    when At(Items & Ordinal) = Item & Item = Arrow
 
 Ordinal = Int
 Present = Bool

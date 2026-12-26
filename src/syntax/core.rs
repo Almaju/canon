@@ -57,7 +57,10 @@ pub fn name(written: &str) -> String {
 
 /// The source's name for what the compiler calls `core`.
 pub fn written(core: &str) -> &str {
-    swapped(core)
+    match core {
+        "Order" => core,
+        _ => swapped(core),
+    }
 }
 
 fn swapped(name: &str) -> &str {

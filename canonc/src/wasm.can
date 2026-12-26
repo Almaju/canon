@@ -4,8 +4,7 @@ Arity & Gathered & Items & Named & Upto -> Outranked
             & (Arity(Inputs(Arrow)) < Arity | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto)))
          | Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
     when At(Items & Gathered) = Item & Item = Arrow
-  Outranked
-    = (False = True | Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
+  Outranked = (Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
     when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
   Outranked = False when At(Items & Gathered) = Nothing
 

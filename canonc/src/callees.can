@@ -60,24 +60,20 @@ Caret & Code -> Stride
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 0)
     when At(Code & Caret) = Int
       & Int = 252
-      & (Remainder(Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) & 2) != 0
-           | Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) < 8)
-      & Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) < 9
+      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & Unsigned < 9
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 1)
     when At(Code & Caret) = Int
       & Int = 252
-      & (Remainder(Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) & 2) != 0
-           | Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) < 8)
-      & Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) >= 9
+      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & Unsigned >= 9
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 2)
-    when At(Code & Caret) = Int
-      & Int = 252
-      & Remainder(Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) & 2) = 0
-      & Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1) >= 8
+    when At(Code & Caret) = Int & Int = 252 & Remainder(Unsigned & 2) = 0 & Unsigned >= 8
   Stride = Caret + 2 when At(Code & Caret) = Int & Int = 208
   Stride = Caret + 5 when At(Code & Caret) = Int & Int = 67
   Stride = Caret + 9 when At(Code & Caret) = Int & Int = 68
   Stride = Caret when At(Code & Caret) = Nothing
+  Unsigned = Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1)
 
 Code -> Callees
   Callees = Heard(

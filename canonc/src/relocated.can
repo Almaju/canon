@@ -3,6 +3,7 @@ Bodies & Externs -> Relocated
   Relocated = List(Bodies & (Code -> Code = Rehomed(Code & Externs))) when Length(Externs) != 0
 
 Bodies -> Connected
+  Calling = Calling(Heard = Externs(Bodies) & Target = 62)
   Connected
     = List(
           Taken(Code & Length(Code) - 16)
@@ -12,12 +13,12 @@ Bodies -> Connected
             then Skipped(Code & Length(Code) - 12)
         )
         then Skipped(Bodies & 1)
-    when Calling(Heard = Externs(Bodies) & Target = 62) = True & First(Bodies) = Code
-  Connected = Bodies
-    when Calling(Heard = Externs(Bodies) & Target = 62) = True & First(Bodies) = Nothing
-  Connected = Bodies when Calling(Heard = Externs(Bodies) & Target = 62) = False
+    when Calling = True & First(Bodies) = Code
+  Connected = Bodies when Calling = False
+  Connected = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies -> Dialed
+  Calling = Calling(Heard = Externs(Bodies) & Target = 73)
   Dialed
     = List(
           Taken(Code & Length(Code) - 12)
@@ -26,12 +27,12 @@ Bodies -> Dialed
                  )
         )
         then Skipped(Bodies & 1)
-    when Calling(Heard = Externs(Bodies) & Target = 73) = True & First(Bodies) = Code
-  Dialed = Bodies
-    when Calling(Heard = Externs(Bodies) & Target = 73) = True & First(Bodies) = Nothing
-  Dialed = Bodies when Calling(Heard = Externs(Bodies) & Target = 73) = False
+    when Calling = True & First(Bodies) = Code
+  Dialed = Bodies when Calling = False
+  Dialed = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies -> Equipped
+  Calling = Calling(Heard = Externs(Bodies) & Target = 6)
   Equipped
     = List(
           Taken(Code & Length(Code) - 76)
@@ -41,10 +42,9 @@ Bodies -> Equipped
             then Skipped(Code & Length(Code) - 48)
         )
         then Skipped(Bodies & 1)
-    when Calling(Heard = Externs(Bodies) & Target = 6) = True & First(Bodies) = Code
-  Equipped = Bodies
-    when Calling(Heard = Externs(Bodies) & Target = 6) = True & First(Bodies) = Nothing
-  Equipped = Bodies when Calling(Heard = Externs(Bodies) & Target = 6) = False
+    when Calling = True & First(Bodies) = Code
+  Equipped = Bodies when Calling = False
+  Equipped = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies -> Externs
   Externs = Needed(
@@ -65,6 +65,7 @@ Bodies -> Externs
   )
 
 Bodies -> Outfitted
+  Calling = Calling(Heard = Externs(Bodies) & Target = 24)
   Outfitted
     = List(
           Taken(Code & Length(Code) - 48)
@@ -74,10 +75,9 @@ Bodies -> Outfitted
             then Skipped(Code & Length(Code) - 16)
         )
         then Skipped(Bodies & 1)
-    when Calling(Heard = Externs(Bodies) & Target = 24) = True & First(Bodies) = Code
-  Outfitted = Bodies
-    when Calling(Heard = Externs(Bodies) & Target = 24) = True & First(Bodies) = Nothing
-  Outfitted = Bodies when Calling(Heard = Externs(Bodies) & Target = 24) = False
+    when Calling = True & First(Bodies) = Code
+  Outfitted = Bodies when Calling = False
+  Outfitted = Bodies when Calling = True & First(Bodies) = Nothing
 
 Calling = Bool
 
@@ -182,10 +182,9 @@ Externs -> Prototypes
 Filing = Heard
 
 Gathered & Heard -> Needed
-  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard)
-    when Gathered < 81 & Calling(Heard & Target = Gathered + 1000000) = True
-  Needed = List() then Needed(Gathered = Gathered + 1 & Heard)
-    when Gathered < 81 & Calling(Heard & Target = Gathered + 1000000) = False
+  Calling = Calling(Heard & Target = Gathered + 1000000)
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 81 & Calling = True
+  Needed = List() then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 81 & Calling = False
   Needed = List() when Gathered >= 81
 
 Gathered & Index -> Linked

@@ -15,6 +15,7 @@ Actuals & Position -> Vacant
   Vacant = False when At(Actuals & Position) = Nothing
 
 Arity & Catalog & Items & Named & Seating & Sought -> Instantiable | Nothing
+  Fitted = Fitted(Arrow & Catalog & Items & Named & Sought)
   Instantiable = Found
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
@@ -22,7 +23,7 @@ Arity & Catalog & Items & Named & Seating & Sought -> Instantiable | Nothing
       & Length(Parameters(Arrow)) != 0
       & Stem(Peeled(Arrow)) = Stem(Named = Sought)
       & Length(Inputs(Arrow)) = Arity
-      & Offer(Arrow & Fitted(Arrow & Catalog & Items & Named & Sought) & Gathered & Items) = Found
+      & Offer(Arrow & Fitted & Gathered & Items) = Found
   Instantiable = Instantiable(Arity & Catalog & Items & Named & Seating = Skipped(Seating & 1) & Sought)
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
@@ -37,11 +38,9 @@ Arity & Catalog & Items & Named & Seating & Sought -> Instantiable | Nothing
       & Length(Parameters(Arrow)) != 0
       & Stem(Peeled(Arrow)) = Stem(Named = Sought)
       & Length(Inputs(Arrow)) = Arity
-      & Offer(Arrow & Fitted(Arrow & Catalog & Items & Named & Sought) & Gathered & Items) = Nothing
+      & Offer(Arrow & Fitted & Gathered & Items) = Nothing
   Instantiable = Instantiable(Arity & Catalog & Items & Named & Seating = Skipped(Seating & 1) & Sought)
     when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
-  Nothing when First(Seating) = Gathered & At(Items & Gathered) = Nothing
-  Nothing when First(Seating) = Nothing
 
 Arrow & Catalog & Items & Named & Sought -> Fitted
   Fitted = Completed(
@@ -96,9 +95,10 @@ Arrow & Catalog & Items & Named & Sought -> Fitted
     when Generic(Named = Sought) = True
 
 Arrow & Fitted & Gathered & Items -> Offer | Nothing
-  Nothing when Position(Expected = "" & Formals = Fitted & Gathered = 1) != 0
+  Nothing when Position != 0
   Offer = Offered(Gathered & Instance(Actuals = Fitted & Arrow & Formals(Arrow) & Items) & Items)
-    when Position(Expected = "" & Formals = Fitted & Gathered = 1) = 0
+    when Position = 0
+  Position = Position(Expected = "" & Formals = Fitted & Gathered = 1)
 
 Arrow -> Formals
   Formals = Named(Parameters(Arrow))
@@ -135,10 +135,10 @@ Completed = Actuals
 Fitted = Actuals
 
 Gathered & Instance & Items -> Offered | Nothing
-  Nothing when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = True
+  Nothing when Instance = Arrow & Present = True
   Nothing when Instance = Nothing
-  Offered = Found(Arrow & Index = 0 - Gathered)
-    when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = False
+  Offered = Found(Arrow & Index = 0 - Gathered) when Instance = Arrow & Present = False
+  Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
 Instantiable = Found
 Offer = Found

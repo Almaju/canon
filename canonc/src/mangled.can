@@ -1,13 +1,9 @@
 Actuals = List(Named)
 
 Actuals & Expected & Formals & Given -> Inferred
-  Inferred
-    = Taken(Actuals & Position(Expected & Formals & Gathered = 1) - 1)
-        then Given
-        then Skipped(Actuals & Position(Expected & Formals & Gathered = 1))
-    when Position(Expected & Formals & Gathered = 1) != 0
-  Inferred = Actuals
-    when Position(Expected & Formals & Gathered = 1) = 0 & Stem(Expected) != Stem(Given)
+  Inferred = Actuals when Position = 0 & Stem(Expected) != Stem(Given)
+  Inferred = Taken(Actuals & Position - 1) then Given then Skipped(Actuals & Position)
+    when Position != 0
   Inferred = Unified(
     Actuals
     & Expecting = Actuals(Expected)
@@ -15,7 +11,8 @@ Actuals & Expected & Formals & Given -> Inferred
     & Gathered = 1
     & Giving = Actuals(Given)
   )
-    when Position(Expected & Formals & Gathered = 1) = 0 & Stem(Expected) = Stem(Given)
+    when Position = 0 & Stem(Expected) = Stem(Given)
+  Position = Position(Expected & Formals & Gathered = 1)
 
 Actuals & Expecting & Formals & Gathered & Giving -> Unified
   Unified = Actuals when At(Expecting & Gathered) = Nothing
@@ -34,15 +31,11 @@ Actuals & Formals & Named -> Instantiated
       Actuals = List(Actuals(Named) & (Named -> Named = Instantiated(Actuals & Formals & Named)))
     )
   }>"
-    when Position(Expected = Named & Formals & Gathered = 1) = 0 & Length(Actuals(Named)) != 0
-  Instantiated = At(Actuals & Position(Expected = Named & Formals & Gathered = 1))
-    when Position(Expected = Named & Formals & Gathered = 1) != 0
-      & At(Actuals & Position(Expected = Named & Formals & Gathered = 1)) = Named
-  Instantiated = Named
-    when Position(Expected = Named & Formals & Gathered = 1) != 0
-      & At(Actuals & Position(Expected = Named & Formals & Gathered = 1)) = Nothing
-  Instantiated = Named(Capital(Named))
-    when Position(Expected = Named & Formals & Gathered = 1) = 0 & Length(Actuals(Named)) = 0
+    when Position = 0 & Length(Actuals(Named)) != 0
+  Instantiated = At(Actuals & Position) when Position != 0 & At(Actuals & Position) = Named
+  Instantiated = Named when Position != 0 & At(Actuals & Position) = Nothing
+  Instantiated = Named(Capital(Named)) when Position = 0 & Length(Actuals(Named)) = 0
+  Position = Position(Expected = Named & Formals & Gathered = 1)
 
 Actuals & Formals & Types -> Substituted
   Substituted = List(Types & (Type -> Type = Retyped(Actuals & Formals & Type)))

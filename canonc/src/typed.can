@@ -1,13 +1,12 @@
 Arrow & Items -> Renamed
   Renamed = Item(
     Arrow(
-      Body = List(
-        Body(Arrow)
-        & (Expr -> Expr = Recast(Actuals = List() & Expr & Formals = List() & Items))
-      )
-      & Inputs(Arrow)
+      Arrow
+      & Body = List(
+          Body(Arrow)
+          & (Expr -> Expr = Recast(Actuals = List() & Expr & Formals = List() & Items))
+        )
       & Parameters = List(Parameters(Arrow) & (Parameter -> Parameter = Bounded(Parameter)))
-      & Type(Arrow)
     )
   )
 
@@ -39,10 +38,9 @@ Items & Named -> Known
    ) > 0)
 
 Items & Signature -> Halved
-  Halved = Items then Arrowed(Signature)
-    when Known(Items & Named = Capital(Named(Signature))) = True
-  Halved = Items then Minted(Signature) then Arrowed(Signature)
-    when Known(Items & Named = Capital(Named(Signature))) = False
+  Halved = Items then Arrowed(Signature) when Known = True
+  Halved = Items then Minted(Signature) then Arrowed(Signature) when Known = False
+  Known = Known(Items & Named = Capital(Named(Signature)))
 
 Items -> Parted
   Parted = Folded(

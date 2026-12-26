@@ -2,33 +2,41 @@ Accumulating = Lowered
 Advance = Lowered
 
 Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef -> Unwound | Failure
-  Failure
-    when Lowered(
-      Expr(
-        Operand(Word = Named("List<{Named(Sprout)}>"))
-        & Stepped(
-            Converter(
-              Arguments = List(Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout))))
-              & Type(Exponent = 1 & Named = "Append" & Types = List())
-            )
+  Assigned = Assigned(
+    Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
+    & Catalog(Scope)
+    & Items(Scope)
+  )
+  Leb = Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+  Loaded = Loaded(
+    Catalog(Scope)
+    & Items(Scope)
+    & Local = Params(Scope) + Length(Locals(Scope))
+    & Named(Type(Typedef))
+    & Offset = 8
+  )
+  Lowered = Lowered(
+    Expr(
+      Operand(Word = Named("List<{Named(Sprout)}>"))
+      & Stepped(
+          Converter(
+            Arguments = List(Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout))))
+            & Type(Exponent = 1 & Named = "Append" & Types = List())
           )
-      )
-      & Scope(
-          Bindings = (Bindings(Scope)
+        )
+    )
+    & Scope(
+        Scope
+        & Bindings = (Bindings(Scope)
              then Binding
              then Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
              then Binding(
                     Local = Params(Scope) + Length(Locals(Scope)) + 4
                     & Named = "List<{Named(Sprout)}>"
                   ))
-          & Catalog(Scope)
-          & Items(Scope)
-          & Locals(Advance)
-          & Params(Scope)
-          & Shelf(Scope)
-          & Yields(Scope)
-        )
-    ) = Failure
+        & Locals(Advance)
+      )
+  )
   Unwound = Lowered(
     Code = (Seeded
        then 33
@@ -40,7 +48,7 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 16
        then 19
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 2
        then 64
        then 3
@@ -66,64 +74,23 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 69
        then 13
        then 1
-       then Loaded(
-              Catalog(Scope)
-              & Items(Scope)
-              & Local = Params(Scope) + Length(Locals(Scope))
-              & Named(Type(Typedef))
-              & Offset = 8
-            )
-       then Assigned(
-              Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
-              & Catalog(Scope)
-              & Items(Scope)
-            )
+       then Loaded
+       then Assigned
        then Code(Advance)
        then Assigned(Binding & Catalog(Scope) & Items(Scope))
        then Code(Lowered)
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 12
        then 0
        then 11
        then 11
        then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
+       then Leb)
     & Locals(Lowered)
     & Named = "List<{Named(Sprout)}>"
   )
-    when Lowered(
-        Expr(
-          Operand(Word = Named("List<{Named(Sprout)}>"))
-          & Stepped(
-              Converter(
-                Arguments = List(
-                  Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout)))
-                )
-                & Type(Exponent = 1 & Named = "Append" & Types = List())
-              )
-            )
-        )
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Binding
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                      & Named(Type(Typedef))
-                    )
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Scope)) + 4
-                      & Named = "List<{Named(Sprout)}>"
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals(Advance)
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields(Scope)
-          )
-      ) = Lowered
-      & Length(Seeded) != 0
+    when Length(Seeded) != 0
   Unwound = Lowered(
     Code = (Seeded
        then 33
@@ -135,7 +102,7 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 16
        then 19
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 2
        then 64
        then 3
@@ -150,65 +117,23 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 69
        then 13
        then 1
-       then Loaded(
-              Catalog(Scope)
-              & Items(Scope)
-              & Local = Params(Scope) + Length(Locals(Scope))
-              & Named(Type(Typedef))
-              & Offset = 8
-            )
-       then Assigned(
-              Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
-              & Catalog(Scope)
-              & Items(Scope)
-            )
+       then Loaded
+       then Assigned
        then Code(Advance)
        then Assigned(Binding & Catalog(Scope) & Items(Scope))
        then Code(Lowered)
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 12
        then 0
        then 11
        then 11
        then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
+       then Leb)
     & Locals(Lowered)
     & Named = "List<{Named(Sprout)}>"
   )
-    when Lowered(
-        Expr(
-          Operand(Word = Named("List<{Named(Sprout)}>"))
-          & Stepped(
-              Converter(
-                Arguments = List(
-                  Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout)))
-                )
-                & Type(Exponent = 1 & Named = "Append" & Types = List())
-              )
-            )
-        )
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Binding
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                      & Named(Type(Typedef))
-                    )
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Scope)) + 4
-                      & Named = "List<{Named(Sprout)}>"
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals(Advance)
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields(Scope)
-          )
-      ) = Lowered
-      & Length(Seeded) != 0
-      & Length(Seeded) = 0
+    when Length(Seeded) != 0 & Length(Seeded) = 0
   Unwound = Lowered(
     Code = (Seeded
        then List()
@@ -219,7 +144,7 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 16
        then 19
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 2
        then 64
        then 3
@@ -245,65 +170,23 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 69
        then 13
        then 1
-       then Loaded(
-              Catalog(Scope)
-              & Items(Scope)
-              & Local = Params(Scope) + Length(Locals(Scope))
-              & Named(Type(Typedef))
-              & Offset = 8
-            )
-       then Assigned(
-              Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
-              & Catalog(Scope)
-              & Items(Scope)
-            )
+       then Loaded
+       then Assigned
        then Code(Advance)
        then Assigned(Binding & Catalog(Scope) & Items(Scope))
        then Code(Lowered)
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 12
        then 0
        then 11
        then 11
        then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
+       then Leb)
     & Locals(Lowered)
     & Named = "List<{Named(Sprout)}>"
   )
-    when Lowered(
-        Expr(
-          Operand(Word = Named("List<{Named(Sprout)}>"))
-          & Stepped(
-              Converter(
-                Arguments = List(
-                  Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout)))
-                )
-                & Type(Exponent = 1 & Named = "Append" & Types = List())
-              )
-            )
-        )
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Binding
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                      & Named(Type(Typedef))
-                    )
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Scope)) + 4
-                      & Named = "List<{Named(Sprout)}>"
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals(Advance)
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields(Scope)
-          )
-      ) = Lowered
-      & Length(Seeded) = 0
-      & Length(Seeded) != 0
+    when Length(Seeded) = 0 & Length(Seeded) != 0
   Unwound = Lowered(
     Code = (Seeded
        then List()
@@ -314,7 +197,7 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 16
        then 19
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 2
        then 64
        then 3
@@ -329,97 +212,30 @@ Advance & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef ->
        then 69
        then 13
        then 1
-       then Loaded(
-              Catalog(Scope)
-              & Items(Scope)
-              & Local = Params(Scope) + Length(Locals(Scope))
-              & Named(Type(Typedef))
-              & Offset = 8
-            )
-       then Assigned(
-              Binding(Local = Params(Scope) + Length(Locals(Kernel)) + 1 & Named(Type(Typedef)))
-              & Catalog(Scope)
-              & Items(Scope)
-            )
+       then Loaded
+       then Assigned
        then Code(Advance)
        then Assigned(Binding & Catalog(Scope) & Items(Scope))
        then Code(Lowered)
        then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+       then Leb
        then 12
        then 0
        then 11
        then 11
        then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
+       then Leb)
     & Locals(Lowered)
     & Named = "List<{Named(Sprout)}>"
   )
-    when Lowered(
-        Expr(
-          Operand(Word = Named("List<{Named(Sprout)}>"))
-          & Stepped(
-              Converter(
-                Arguments = List(
-                  Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Sprout)))
-                )
-                & Type(Exponent = 1 & Named = "Append" & Types = List())
-              )
-            )
-        )
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Binding
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                      & Named(Type(Typedef))
-                    )
-               then Binding(
-                      Local = Params(Scope) + Length(Locals(Scope)) + 4
-                      & Named = "List<{Named(Sprout)}>"
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals(Advance)
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields(Scope)
-          )
-      ) = Lowered
-      & Length(Seeded) = 0
+    when Length(Seeded) = 0
 
 Arguments & Arrow & Code & Scope & Type -> Looped | Failure
-  Failure
-    when Seed(Arguments) = Expr
-      & Lowered(
-          Expr
-          & Scope(
-              Bindings(Scope)
-              & Catalog(Scope)
-              & Items(Scope)
-              & Prepared(Arrow & Scope)
-              & Params(Scope)
-              & Shelf(Scope)
-              & Yields(Scope)
-            )
-        ) = Failure
   Failure = "a Folded without a start" when Seed(Arguments) = Nothing & Named(Type) = "Folded"
   Looped = Iterated(Arrow & Code & Locals = Prepared(Arrow & Scope) & Scope & Seeded = List() & Type)
     when Seed(Arguments) = Nothing & Named(Type) != "Folded"
   Looped = Iterated(Arrow & Code & Locals(Lowered) & Scope & Seeded = Code(Lowered) & Type)
-    when Seed(Arguments) = Expr
-      & Lowered(
-          Expr
-          & Scope(
-              Bindings(Scope)
-              & Catalog(Scope)
-              & Items(Scope)
-              & Prepared(Arrow & Scope)
-              & Params(Scope)
-              & Shelf(Scope)
-              & Yields(Scope)
-            )
-        ) = Lowered
+    when Seed(Arguments) = Expr & Lowered(Expr & Scope(Scope & Prepared(Arrow & Scope))) = Lowered
 
 Arguments -> Lambda | Nothing
   Lambda = Arrow when First(Arguments) = Expr & Operand(Expr) = Arrow
@@ -427,10 +243,8 @@ Arguments -> Lambda | Nothing
     when First(Arguments) = Expr
       & Operand(Expr)
           = (Array | Call | Decimal | Markup | Number | Object | Quoted | Template | Word)
-  Nothing when First(Arguments) = Nothing
 
 Arguments -> Seed | Nothing
-  Nothing when First(Arguments) = Nothing
   Seed = Expr
     when First(Arguments) = Expr
       & Operand(Expr)
@@ -458,89 +272,50 @@ Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating | F
     when Looked(Bindings & Gathered = 1 & Named(Type(Arrow))) = Nothing
 
 Arrow & Code & Kernel & Scope & Seeded & Sprout & Typedef -> Unspooled | Failure
-  Failure
-    when First(
-        Bindings(
-          Catalog(Scope)
-          & Gathered = 1
-          & Inputs(Arrow)
-          & Items(Scope)
-          & Params = Params(Scope) + Length(Locals(Scope)) + 5
-        )
-      ) = Binding
-      & Lowered(
-          Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Binding)))
-          & Scope(
-              Bindings = (Bindings(Scope)
-                 then Binding
-                 then Binding(
-                        Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                        & Named(Type(Typedef))
-                      )
-                 then Binding(
-                        Local = Params(Scope) + Length(Locals(Scope)) + 4
-                        & Named = "List<{Named(Sprout)}>"
-                      ))
-              & Catalog(Scope)
-              & Items(Scope)
-              & Locals = (Locals(Kernel)
-                   then 126
-                   then Valtypes(Catalog(Scope) & Items(Scope) & Named(Type(Typedef))))
-              & Params(Scope)
-              & Shelf(Scope)
-              & Yields(Scope)
-            )
-        ) = Failure
-  Failure = "an Unfolded lambda without an input"
-    when First(
-      Bindings(
-        Catalog(Scope)
-        & Gathered = 1
-        & Inputs(Arrow)
-        & Items(Scope)
-        & Params = Params(Scope) + Length(Locals(Scope)) + 5
-      )
-    ) = Nothing
+  Bindings = Bindings(
+    Catalog(Scope)
+    & Gathered = 1
+    & Inputs(Arrow)
+    & Items(Scope)
+    & Params = Params(Scope) + Length(Locals(Scope)) + 5
+  )
+  Failure = "an Unfolded lambda without an input" when First(Bindings) = Nothing
   Unspooled = Unwound(Advance = Lowered & Arrow & Binding & Code & Kernel & Scope & Seeded & Sprout & Typedef)
-    when First(
-        Bindings(
-          Catalog(Scope)
-          & Gathered = 1
-          & Inputs(Arrow)
-          & Items(Scope)
-          & Params = Params(Scope) + Length(Locals(Scope)) + 5
-        )
-      ) = Binding
+    when First(Bindings) = Binding
       & Lowered(
           Expr(Operand(Word = Named(Type(Typedef))) & Steps = List(Field = Named(Binding)))
           & Scope(
-              Bindings = (Bindings(Scope)
-                 then Binding
-                 then Binding(
-                        Local = Params(Scope) + Length(Locals(Kernel)) + 1
-                        & Named(Type(Typedef))
-                      )
-                 then Binding(
-                        Local = Params(Scope) + Length(Locals(Scope)) + 4
-                        & Named = "List<{Named(Sprout)}>"
-                      ))
-              & Catalog(Scope)
-              & Items(Scope)
+              Scope
+              & Bindings = (Bindings(Scope)
+                   then Binding
+                   then Binding(
+                          Local = Params(Scope) + Length(Locals(Kernel)) + 1
+                          & Named(Type(Typedef))
+                        )
+                   then Binding(
+                          Local = Params(Scope) + Length(Locals(Scope)) + 4
+                          & Named = "List<{Named(Sprout)}>"
+                        ))
               & Locals = (Locals(Kernel)
                    then 126
                    then Valtypes(Catalog(Scope) & Items(Scope) & Named(Type(Typedef))))
-              & Params(Scope)
-              & Shelf(Scope)
-              & Yields(Scope)
             )
         ) = Lowered
 
 Arrow & Code & Locals & Scope & Seeded & Type -> Iterated | Failure
-  Failure
-    when Lowered(
-      Body(Arrow)
-      & Scope(
-          Bindings = (Bindings(Scope)
+  Failure = "a lambda handed to {Named(Type)}"
+    when Named(Type) = (Text without ("Filter" | "Folded" | "List" | "Mapped" | "Unfolded"))
+  Failure = "a stream step with statements" when Named(Type) = "Mapped" & Length(Body(Arrow)) != 1
+  Iterated = Filtering(Arrow & Code & Lowered & Scope) when Named(Type) = "Filter"
+  Iterated = Folding(Arrow & Code & Lowered & Scope & Seeded) when Named(Type) = "Folded"
+  Iterated = Mapping when Named(Type) = "List"
+  Iterated = Mapping when Named(Type) = "Mapped" & Length(Body(Arrow)) = 1
+  Iterated = Unfolding(Arrow & Code & Lowered & Scope & Seeded) when Named(Type) = "Unfolded"
+  Lowered = Lowered(
+    Body(Arrow)
+    & Scope(
+        Scope
+        & Bindings = (Bindings(Scope)
              then Bindings(
                     Catalog(Scope)
                     & Gathered = 1
@@ -548,186 +323,25 @@ Arrow & Code & Locals & Scope & Seeded & Type -> Iterated | Failure
                     & Items(Scope)
                     & Params = Params(Scope) + Length(Locals(Scope)) + 5
                   ))
-          & Catalog(Scope)
-          & Items(Scope)
-          & Locals
-          & Params(Scope)
-          & Shelf(Scope)
-          & Yields = Named(Type(Arrow))
-        )
-    ) = Failure
-  Failure = "a lambda handed to {Named(Type)}"
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = (Text without ("Filter" | "Folded" | "List" | "Mapped" | "Unfolded"))
-  Failure = "a stream step with statements"
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "Mapped"
-      & Length(Body(Arrow)) != 1
-  Iterated = Filtering(Arrow & Code & Lowered & Scope)
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "Filter"
-  Iterated = Folding(Arrow & Code & Lowered & Scope & Seeded)
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "Folded"
-  Iterated = Mapping(Arrow & Code & Lowered & Scope)
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "List"
-  Iterated = Mapping(Arrow & Code & Lowered & Scope)
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "Mapped"
-      & Length(Body(Arrow)) = 1
-  Iterated = Unfolding(Arrow & Code & Lowered & Scope & Seeded)
-    when Lowered(
-        Body(Arrow)
-        & Scope(
-            Bindings = (Bindings(Scope)
-               then Bindings(
-                      Catalog(Scope)
-                      & Gathered = 1
-                      & Inputs(Arrow)
-                      & Items(Scope)
-                      & Params = Params(Scope) + Length(Locals(Scope)) + 5
-                    ))
-            & Catalog(Scope)
-            & Items(Scope)
-            & Locals
-            & Params(Scope)
-            & Shelf(Scope)
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Named(Type) = "Unfolded"
+        & Locals
+        & Yields = Named(Type(Arrow))
+      )
+  )
+  Mapping = Mapping(Arrow & Code & Lowered & Scope)
 
 Arrow & Code & Lowered & Scope & Seeded -> Folding | Failure
+  Bindings = Bindings(
+    Catalog(Scope)
+    & Gathered = 1
+    & Inputs(Arrow)
+    & Items(Scope)
+    & Params = Params(Scope) + Length(Locals(Scope)) + 5
+  )
   Failure = "a Folded lambda without an element input"
-    when Unlike(
-      Bindings(
-        Catalog(Scope)
-        & Gathered = 1
-        & Inputs(Arrow)
-        & Items(Scope)
-        & Params = Params(Scope) + Length(Locals(Scope)) + 5
-      )
-      & Gathered = 1
-      & Named(Type(Arrow))
-    ) = Nothing
+    when Unlike(Bindings & Gathered = 1 & Named(Type(Arrow))) = Nothing
   Folding = Accumulating(
     Arrow
-    & Bindings(
-        Catalog(Scope)
-        & Gathered = 1
-        & Inputs(Arrow)
-        & Items(Scope)
-        & Params = Params(Scope) + Length(Locals(Scope)) + 5
-      )
+    & Bindings
     & Code
     & Loading(
         Binding
@@ -739,39 +353,26 @@ Arrow & Code & Lowered & Scope & Seeded -> Folding | Failure
     & Scope
     & Seeded
   )
-    when Unlike(
-      Bindings(
-        Catalog(Scope)
-        & Gathered = 1
-        & Inputs(Arrow)
-        & Items(Scope)
-        & Params = Params(Scope) + Length(Locals(Scope)) + 5
-      )
-      & Gathered = 1
-      & Named(Type(Arrow))
-    ) = Binding
+    when Unlike(Bindings & Gathered = 1 & Named(Type(Arrow))) = Binding
 
 Arrow & Code & Lowered & Scope & Seeded -> Unfolding | Failure
   Failure = "an Unfolded lambda returning {Named(Type(Arrow))}"
     when First(Inputs(Arrow)) = Type
-      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded(Actuals(Named(Type(Arrow)))))
-          = Nothing
+      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded) = Nothing
   Failure = "an Unfolded lambda without an input" when First(Inputs(Arrow)) = Nothing
   Failure = "an Unfolded step {Named(Type(Typedef))} that is not a product"
     when First(Inputs(Arrow)) = Type
-      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded(Actuals(Named(Type(Arrow)))))
-          = Typedef
+      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded) = Typedef
       & Shape(Typedef) = Variants
   Failure = "no element beside {Named(Type)} in {Named(Type(Typedef))}"
     when First(Inputs(Arrow)) = Type
-      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded(Actuals(Named(Type(Arrow)))))
-          = Typedef
+      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded) = Typedef
       & Shape(Typedef) = Factors
       & Sprouted(Factors & Gathered = 1 & Named(Type)) = Nothing
+  Succeeded = Succeeded(Actuals(Named(Type(Arrow))))
   Unfolding = Unspooled(Arrow & Code & Kernel = Lowered & Scope & Seeded & Sprout & Typedef)
     when First(Inputs(Arrow)) = Type
-      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded(Actuals(Named(Type(Arrow)))))
-          = Typedef
+      & Declared(Catalog(Scope) & Items(Scope) & Named = Succeeded) = Typedef
       & Shape(Typedef) = Factors
       & Sprouted(Factors & Gathered = 1 & Named(Type)) = Sprout
 
@@ -897,21 +498,20 @@ Binding & Catalog & Items & Local -> Loading
 
 Binding & Catalog & Items -> Assigned
   Assigned = 33 then Leb(Local(Binding) + 1) then 33 then Leb(Local(Binding))
-    when Length(Valtypes(Catalog & Items & Named(Binding))) = (Int without (0 | 1))
-  Assigned = 33 then Leb(Local(Binding)) when Length(Valtypes(Catalog & Items & Named(Binding))) = 1
-  Assigned = List() when Length(Valtypes(Catalog & Items & Named(Binding))) = 0
+    when Length(Valtypes) = (Int without (0 | 1))
+  Assigned = 33 then Leb(Local(Binding)) when Length(Valtypes) = 1
+  Assigned = List() when Length(Valtypes) = 0
+  Valtypes = Valtypes(Catalog & Items & Named(Binding))
 
 Bindings & Gathered & Named -> Unlike | Nothing
-  Nothing when At(Bindings & Gathered) = Nothing
   Unlike = Binding when At(Bindings & Gathered) = Binding & Named(Binding) != Named
   Unlike = Unlike(Bindings & Gathered = Gathered + 1 & Named)
     when At(Bindings & Gathered) = Binding & Named(Binding) = Named
 
 Factors & Gathered & Named -> Sprouted | Nothing
-  Nothing when At(Factors & Gathered) = Nothing
   Sprouted = Sprouted(Factors & Gathered = Gathered + 1 & Named)
     when At(Factors & Gathered) = Type & Named(Type) = Named
-  Sprouted = Sprouted(Sprout = Type) when At(Factors & Gathered) = Type & Named(Type) != Named
+  Sprouted = Type when At(Factors & Gathered) = Type & Named(Type) != Named
 
 Filtering = Lowered
 Folding = Lowered

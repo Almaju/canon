@@ -484,10 +484,17 @@ impl Elaborator<'_> {
     /// Whether `node` speaks of `name`, or of a part of it.
     fn speaks(&self, node: &Node, name: &str, st: &State) -> bool {
         let mut found = false;
-        each_name(node, &mut |said| {
-            found |= said == name || {
-                !st.names.contains_key(said) && self.env.part(&named(name), said).is_some()
+        node.each(&mut |n| match &n.kind {
+            Kind::Name(said) => {
+                found |= said == name || {
+                    !st.names.contains_key(said) && self.env.part(&named(name), said).is_some()
+                }
             }
+            // `Test(Entry)` calls the passage that Test is.
+            Kind::Of(said, _) => {
+                found |= said == name && self.env.known(name).passages.is_empty();
+            }
+            _ => {}
         });
         found
     }
@@ -497,23 +504,28 @@ impl Elaborator<'_> {
         let (mine, rest): (Vec<_>, Vec<_>) = laws
             .into_iter()
             .partition(|l| l.role == Role::Names(name.to_string()));
+        let mut said = Vec::new();
         for law in &mine {
             let all = || mine.iter().chain(&rest).cloned().collect();
             match self.so_far(&law.law.when, &rest, st)? {
                 (Told::Ask(question), _) => return self.split(*question, all(), st, goal),
                 (Told::Yes, Some(other)) => return self.name_it(&other, all(), st, goal),
-                _ => {}
+                (Told::Yes, None) => said.push(law.clone()),
+                (Told::No, _) => {}
             }
         }
-        let law = &mine[0].law;
+        let Some(Cased { law, .. }) = said.first() else {
+            let message = format!("nothing says what `{name}` is{}", st.way());
+            return wrong(message, mine[0].law.span);
+        };
         let right = law.right.as_ref().expect("a name stands for something");
         if let Some(other) = self.unnamed(right, &rest, st) {
-            let laws = mine.iter().chain(&rest).cloned().collect();
+            let laws = said.iter().chain(&rest).cloned().collect();
             return self.name_it(&other, laws, st, goal);
         }
         let span = law.span;
         let (value, from) = self.value(right, st)?;
-        if let Some(again) = mine.get(1) {
+        if let Some(again) = said.get(1) {
             return wrong(
                 format!("`{name}` already stands for something"),
                 again.law.span,

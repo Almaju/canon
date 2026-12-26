@@ -7,8 +7,7 @@ Items -> Spread
   Spread = List(
     Items
     & (Item -> Item
-        Item = Arrow(Body(Arrow) & Inputs = Unrolled(Inputs(Arrow)) & Parameters(Arrow) & Type(Arrow))
-          when Item = Arrow
+        Item = Arrow(Arrow & Inputs = Unrolled(Inputs(Arrow))) when Item = Arrow
         Item = Import when Item = Import
         Item = Signature when Item = Signature
         Item = Typedef when Item = Typedef & Shape(Typedef) = Variants
@@ -20,10 +19,8 @@ Items -> Spread
 Spread = Items
 
 Type -> Copies
-  Copies
-    = Type(Exponent = 1 & Named(Type) & Types(Type))
-        then Copies(Type(Exponent = Exponent(Type) - 1 & Named(Type) & Types(Type)))
-    when Exponent(Type) > 1
   Copies = List(Type) when Exponent(Type) <= 1
+  Copies = Type(Type & Exponent = 1) then Copies(Type(Type & Exponent = Exponent(Type) - 1))
+    when Exponent(Type) > 1
 
 Unrolled = Inputs

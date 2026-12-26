@@ -8,103 +8,40 @@ Gathered & Index & Items & Numbering & Roster -> Cataloged
   Cataloged = Catalog(Numbering & Roster) when At(Items & Gathered) = Nothing
   Cataloged = Cataloged(
     Gathered = Gathered + 1
-    & Index
+    & Index = Later
     & Items
-    & Roster = Enrolled(
-        Gathered
-        & Rank = 1
-        & Roster = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
-        & Variants
-      )
     & Numbering = (Numbering then Index)
-  )
-    when At(Items & Gathered) = Item & Item = Typedef & Shape(Typedef) = Variants
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index
-    & Items
-    & Roster = Filed(
-        Gathered
-        & Key = Stem(Named(Type(Arrow)))
-        & Roster = Filed(Gathered & Key(Type(Arrow)) & Roster)
-      )
-    & Numbering = (Numbering then Index)
+    & Roster = Registered(Gathered & Item & Roster)
   )
     when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Stem(Named(Type(Arrow))) = ("Option" | "Result")
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index
-    & Items
-    & Roster = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Roster)
-    & Numbering = (Numbering then Index)
+  Later = Index + 1 when Item = Arrow & Length(Parameters(Arrow)) = 0
+  Later = Index when Item = (Import | Signature | Typedef)
+  Later = Index when Item = Arrow & Length(Parameters(Arrow)) != 0
+
+Gathered & Item & Roster -> Registered
+  Filed = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
+  Registered = Enrolled(Gathered & Rank = 1 & Roster = Filed & Variants)
+    when Item = Typedef & Shape(Typedef) = Variants
+  Registered = Filed when Item = Typedef & Shape(Typedef) = Factors
+  Registered = Filed(
+    Gathered
+    & Key = Stem(Named(Type(Arrow)))
+    & Roster = Filed(Gathered & Key(Type(Arrow)) & Roster)
   )
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index
-    & Items
-    & Roster = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
-    & Numbering = (Numbering then Index)
-  )
-    when At(Items & Gathered) = Item & Item = Typedef & Shape(Typedef) = Factors
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index = Index + 1
-    & Items
-    & Roster = Filed(
-        Gathered
-        & Key = Stem(Named(Type(Arrow)))
-        & Roster = Filed(Gathered & Key(Type(Arrow)) & Roster)
-      )
-    & Numbering = (Numbering then Index)
-  )
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Stem(Named(Type(Arrow))) = ("Option" | "Result")
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index = Index + 1
-    & Items
-    & Roster = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Roster)
-    & Numbering = (Numbering then Index)
-  )
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
-  Cataloged = Cataloged(Gathered = Gathered + 1 & Index & Items & Roster & Numbering = (Numbering then Index))
-    when At(Items & Gathered) = Item & Item = (Import | Signature)
+    when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
+  Registered = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster)
+    when Item = Arrow & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Registered = Roster when Item = (Import | Signature)
 
 Gathered & Key & Roster -> Filed
-  Filed = Roster(
-    Folio(
-      Key(Folio)
-      & Left = Filed(Gathered & Key & Roster = Left(Folio))
-      & Right(Folio)
-      & Seats(Folio)
-    )
-  )
+  Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
     when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Lesser
-  Filed = Roster(
-    Folio(
-      Key(Folio)
-      & Left(Folio)
-      & Right = Filed(Gathered & Key & Roster = Right(Folio))
-      & Seats(Folio)
-    )
-  )
+  Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
     when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
+  Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Same
   Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
     when Roster = Bare
-  Filed = Roster(Folio(Key(Folio) & Left(Folio) & Right(Folio) & Seats = (Seats(Folio) then Gathered)))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Same
 
 Gathered & Rank & Roster & Variants -> Enrolled
   Enrolled = Enrolled(
@@ -135,6 +72,7 @@ Key & Roster -> Seating
 Left = Roster
 Numbering = List(Index)
 Rank = Int
+Registered = Roster
 Right = Roster
 Roster = Bare | Folio
 Seating = List(Gathered)

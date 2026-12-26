@@ -154,7 +154,7 @@ impl<'a> Elaborator<'a> {
             Kind::Or(cases) => cases.iter().filter_map(Node::head).collect(),
             _ => vec![],
         };
-        for names in [cases, t.params.iter().map(String::as_str).collect()] {
+        for names in [cases.clone(), t.params.iter().map(String::as_str).collect()] {
             let twice = (1..names.len()).find(|n| names[..*n].contains(&names[*n]));
             if let Some(n) = twice {
                 return wrong(format!("`{}` is listed twice", names[n]), t.span);
@@ -164,15 +164,17 @@ impl<'a> Elaborator<'a> {
             Item::Passage(p) => p.gives() == Some(&t.name),
             _ => false,
         });
-        let said = match is_any(&t.name) {
-            true => "any type",
-            false if !given && ast::is_builtin_pipe_vocabulary(&core::name(&t.name)) => {
-                "an operation of the library"
+        let operates = |name: &str| ast::is_builtin_pipe_vocabulary(&core::name(name));
+        let (name, said, what) = match cases.into_iter().find(|case| operates(case)) {
+            Some(case) => (case, "an operation of the library", "case"),
+            None if is_any(&t.name) => (&t.name[..], "any type", "type"),
+            None if !given && operates(&t.name) => {
+                (&t.name[..], "an operation of the library", "type")
             }
-            false => return Ok(()),
+            None => return Ok(()),
         };
         wrong(
-            format!("`{}` is {said}: give this type another name", t.name),
+            format!("`{name}` is {said}: give this {what} another name"),
             t.span,
         )
     }

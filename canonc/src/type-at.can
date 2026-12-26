@@ -21,12 +21,13 @@ Cursor & Source -> Glued
 
 Cursor & Source -> TypeAt | Failure
   Failure = Failure(Cursor & Source & Wanted = "a type") when IsName(Cursor & Source) = False
+  Glued = Glued(Cursor = Next(Cursor & Source) & Source)
   TypeAt = TypeAt(After = Cursor(TypesAt) & Named = Spelled(Cursor & Source) & Source & Types(TypesAt))
     when IsName(Cursor & Source) = True
-      & Glued(Cursor = Next(Cursor & Source) & Source) = "<"
+      & Glued = "<"
       & TypesAt(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) = TypesAt
   TypeAt = TypeAt(After = Next(Cursor & Source) & Named = Spelled(Cursor & Source) & Source & Types = List())
-    when IsName(Cursor & Source) = True & Glued(Cursor = Next(Cursor & Source) & Source) != "<"
+    when IsName(Cursor & Source) = True & Glued != "<"
 
 Cursor & Source -> TypesAt | Failure
   Failure = Failure(Cursor(TypeAt) & Source & Wanted = ", or >")

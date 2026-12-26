@@ -20,7 +20,6 @@ Asked & Gathered & Index & Items & Modeled -> Faced | Nothing
       & Item = Arrow
       & Length(Parameters(Arrow)) = 0
       & Role(Arrow & Modeled) = Asked
-  Nothing when At(Items & Gathered) = Nothing
 
 Assembly & Catalog & Data & Items -> Browsed
   Browsed
@@ -36,38 +35,13 @@ Assembly & Catalog & Data & Items -> Browsed
                Code = (Leb(Count(Assembly) + 13)
                   then Functypes(Assembly)
                   then Unhexed(Nibbles = "6000017e60037e7f7f017e60017e027f7f")
-                  then Unhexed(
-                         Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
-                       ))
+                  then Unhexed)
                & Section = 1
              )
-        then Framed(
-               Code = (5
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 3)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 4)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 5)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 6)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 7))
-               & Section = 2
-             )
+        then Framed
         then Framed(
                Code = (Leb(Count(Assembly) + 8)
-                  then Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+                  then Indices
                   then Indices(Count(Assembly) & Index = 0)
                   then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
                & Section = 3
@@ -81,32 +55,10 @@ Assembly & Catalog & Data & Items -> Browsed
                   then Bodies(Assembly)
                   then List(
                          Counted(
-                           Code = (Roomed(Catalog & Items)
-                              then 16
-                              then Leb(Slot(Asked = 1 & Catalog & Items))
-                              then Widening(Catalog & Items & Local = 0)
-                              then 11)
+                           Code = (Roomed(Catalog & Items) then 16 then Leb then Widening then 11)
                          )
                        )
-                  then List(
-                         Counted(
-                           Code = (Roomed(Catalog & Items)
-                              then 32
-                              then 0
-                              then Narrowing(Catalog & Items)
-                              then 32
-                              then 1
-                              then 32
-                              then 2
-                              then 16
-                              then Leb(
-                                     Slot(Asked = 2 & Catalog & Items)
-                                       + Slot(Asked = 4 & Catalog & Items)
-                                   )
-                              then Widening(Catalog & Items & Local = 3)
-                              then 11)
-                         )
-                       )
+                  then List(Counted)
                   then List(
                          Counted(
                            Code = (0
@@ -142,38 +94,13 @@ Assembly & Catalog & Data & Items -> Browsed
                Code = (Leb(Count(Assembly) + 13)
                   then Functypes(Assembly)
                   then Unhexed(Nibbles = "6000017e60037e7f7f017e60017e027f7f")
-                  then Unhexed(
-                         Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
-                       ))
+                  then Unhexed)
                & Section = 1
              )
-        then Framed(
-               Code = (5
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 3)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 4)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 5)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 6)
-                  then Unhexed(
-                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
-                       )
-                  then Leb(Count(Assembly) + 7))
-               & Section = 2
-             )
+        then Framed
         then Framed(
                Code = (Leb(Count(Assembly) + 8)
-                  then Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+                  then Indices
                   then Indices(Count(Assembly) & Index = 0)
                   then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
                & Section = 3
@@ -187,32 +114,10 @@ Assembly & Catalog & Data & Items -> Browsed
                   then Bodies(Assembly)
                   then List(
                          Counted(
-                           Code = (Roomed(Catalog & Items)
-                              then 16
-                              then Leb(Slot(Asked = 1 & Catalog & Items))
-                              then Widening(Catalog & Items & Local = 0)
-                              then 11)
+                           Code = (Roomed(Catalog & Items) then 16 then Leb then Widening then 11)
                          )
                        )
-                  then List(
-                         Counted(
-                           Code = (Roomed(Catalog & Items)
-                              then 32
-                              then 0
-                              then Narrowing(Catalog & Items)
-                              then 32
-                              then 1
-                              then 32
-                              then 2
-                              then 16
-                              then Leb(
-                                     Slot(Asked = 2 & Catalog & Items)
-                                       + Slot(Asked = 4 & Catalog & Items)
-                                   )
-                              then Widening(Catalog & Items & Local = 3)
-                              then 11)
-                         )
-                       )
+                  then List(Counted)
                   then List(
                          Counted(
                            Code = (0
@@ -235,10 +140,55 @@ Assembly & Catalog & Data & Items -> Browsed
                     then Leb(Count(Assembly) + 12))
              )
     when Slot(Asked = 4 & Catalog & Items) != 0
+  Counted = Counted(
+    Code = (Roomed(Catalog & Items)
+       then 32
+       then 0
+       then Narrowing(Catalog & Items)
+       then 32
+       then 1
+       then 32
+       then 2
+       then 16
+       then Leb(Slot(Asked = 2 & Catalog & Items) + Slot(Asked = 4 & Catalog & Items))
+       then Widening(Catalog & Items & Local = 3)
+       then 11)
+  )
+  Framed = Framed(
+    Code = (5
+       then Unhexed(
+              Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+            )
+       then Leb(Count(Assembly) + 3)
+       then Unhexed(
+              Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
+            )
+       then Leb(Count(Assembly) + 4)
+       then Unhexed(
+              Nibbles = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
+            )
+       then Leb(Count(Assembly) + 5)
+       then Unhexed(
+              Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
+            )
+       then Leb(Count(Assembly) + 6)
+       then Unhexed(
+              Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
+            )
+       then Leb(Count(Assembly) + 7))
+    & Section = 2
+  )
+  Indices = Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+  Leb = Leb(Slot(Asked = 1 & Catalog & Items))
+  Unhexed = Unhexed(
+    Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
+  )
+  Widening = Widening(Catalog & Items & Local = 0)
 
 Browsed = Wasm
 
 Catalog & Items & Local -> Widening
+  Rooted = Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
   Widening
     = 33
         then Local + 1
@@ -265,26 +215,23 @@ Catalog & Items & Local -> Widening
         then 32
         then Local + 2
         then 173
-    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
-  Widening = List() when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Int"
-  Widening = List(173)
-    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
-      = (Text without ("Float" | "Int" | "String"))
-  Widening = List(189) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Float"
+    when Rooted = "String"
+  Widening = List() when Rooted = "Int"
+  Widening = List(173) when Rooted = (Text without ("Float" | "Int" | "String"))
+  Widening = List(189) when Rooted = "Float"
 
 Catalog & Items -> Narrowing
   Narrowing = 167 then 40 then 2 then 0 then 32 then 0 then 167 then 40 then 2 then 4
-    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
-  Narrowing = List() when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Int"
-  Narrowing = List(167)
-    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
-      = (Text without ("Float" | "Int" | "String"))
-  Narrowing = List(191) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Float"
+    when Rooted = "String"
+  Narrowing = List() when Rooted = "Int"
+  Narrowing = List(167) when Rooted = (Text without ("Float" | "Int" | "String"))
+  Narrowing = List(191) when Rooted = "Float"
+  Rooted = Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
 
 Catalog & Items -> Roomed
-  Roomed = 1 then 3 then 127
-    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
-  Roomed = List(0) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) != "String"
+  Roomed = 1 then 3 then 127 when Rooted = "String"
+  Roomed = List(0) when Rooted != "String"
+  Rooted = Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
 
 Faced = Int
 Narrowing = Code

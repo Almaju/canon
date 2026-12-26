@@ -26,7 +26,7 @@ Actuals & Arrow & Carrier & Items & Named & Site -> Specific
 Applying = Carrier & Named & Type
 
 Arm & Rewrite -> Rearm
-  Rearm = Arm(Body = Rebodied(Body(Arm) & Rewrite) & Patterns(Arm) & Returned(Arm))
+  Rearm = Arm(Arm & Body = Rebodied(Body(Arm) & Rewrite))
 
 Arm -> Flattened
   Flattened = Folded(
@@ -120,17 +120,19 @@ Call & Items -> Sited | Nothing
   Nothing
     when Named(Type(Call)) = (Text without ("Filter" | "Folded" | "List" | "Unfolded"))
       & First(Lambdas(Call)) = Arrow
-      & Length(Takers(Items & Named = Stem(Named(Type(Call))))) <= 0
+      & Length(Takers) <= 0
   Nothing when Named(Type(Call)) = ("Filter" | "Folded" | "List" | "Unfolded")
   Sited = Site(Arrow & Named = Stem(Named(Type(Call))))
     when Named(Type(Call)) = (Text without ("Filter" | "Folded" | "List" | "Unfolded"))
       & First(Lambdas(Call)) = Arrow
-      & Length(Takers(Items & Named = Stem(Named(Type(Call))))) > 0
+      & Length(Takers) > 0
+  Takers = Takers(Items & Named = Stem(Named(Type(Call))))
 
 Call & Rewrite -> Swapped | Nothing
+  Rebodied = Rebodied(Body = Arguments(Call) & Rewrite)
+  Signing = Signing(Items(Hoisting) & Named(Site))
   Swapped = Call(
-    Arguments = (Expr(Operand(Word = Carrier(Applying)) & Steps = List())
-       then Rebodied(Body = Arguments(Call) & Rewrite))
+    Arguments = (Expr(Operand(Word = Carrier(Applying)) & Steps = List()) then Rebodied)
     & Type(Applying)
   )
     when Rewrite = Applying & Stem(Named(Type(Call))) = Named(Applying)
@@ -154,19 +156,14 @@ Call & Rewrite -> Swapped | Nothing
     )
     & Type(Call)
   )
-    when Rewrite = Hoisting
-      & Sited(Call & Items(Hoisting)) = Site
-      & Signing(Items(Hoisting) & Named(Site)) = False
-  Swapped = Call(Arguments = Rebodied(Body = Arguments(Call) & Rewrite) & Type(Call))
+    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = False
+  Swapped = Call(Arguments = Rebodied & Type(Call))
     when Rewrite = Applying & Stem(Named(Type(Call))) != Named(Applying)
-  Swapped = Call(Arguments = Rebodied(Body = Arguments(Call) & Rewrite) & Type(Call))
+  Swapped = Call(Arguments = Rebodied & Type(Call))
     when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Nothing
-  Swapped = Call(Arguments = Rebodied(Body = Arguments(Call) & Rewrite) & Type(Call))
-    when Rewrite = Unveiling
+  Swapped = Call(Arguments = Rebodied & Type(Call)) when Rewrite = Unveiling
   Swapped = Constructing(Captures(Arrow(Site)) & Lettered(Site & Sites(Hoisting)))
-    when Rewrite = Hoisting
-      & Sited(Call & Items(Hoisting)) = Site
-      & Signing(Items(Hoisting) & Named(Site)) = True
+    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = True
 
 Call -> Flattened
   Flattened = Folded(
@@ -297,12 +294,7 @@ Expr & Rewrite -> Rewritten
     when Operand(Expr) = Array
   Rewritten = Unveiled(
     Expr(
-      Operand = Arrow(
-        Body = Rebodied(Body(Arrow) & Rewrite)
-        & Inputs(Arrow)
-        & Parameters(Arrow)
-        & Type(Arrow)
-      )
+      Operand = Arrow(Arrow & Body = Rebodied(Body(Arrow) & Rewrite))
       & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step)))
     )
     & Rewrite
@@ -372,17 +364,13 @@ Expr & Rewrite -> Rewritten
     when Operand(Expr) = Call & Swapped(Call & Rewrite) = Nothing
 
 Expr & Rewrite -> Unveiled
+  Position = Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1)
   Unveiled = Expr
     when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
-  Unveiled = Expr
-    when Operand(Expr) = Word
-      & Rewrite = Unveiling
-      & Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1) = 0
   Unveiled = Expr when Operand(Expr) = Word & Rewrite = (Applying | Hoisting)
+  Unveiled = Expr when Operand(Expr) = Word & Rewrite = Unveiling & Position = 0
   Unveiled = Expr(Operand(Word = Carrier(Unveiling)) & Steps = (Field(Word) then Steps(Expr)))
-    when Operand(Expr) = Word
-      & Rewrite = Unveiling
-      & Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1) != 0
+    when Operand(Expr) = Word & Rewrite = Unveiling & Position != 0
 
 Expr -> Flattened
   Flattened
@@ -512,10 +500,7 @@ Item & Items -> Retained
   Retained = True when Item = (Import | Signature | Typedef)
 
 Item & Rewrite -> Rewritten
-  Rewritten = Item(
-    Arrow(Body = Rebodied(Body(Arrow) & Rewrite) & Inputs(Arrow) & Parameters(Arrow) & Type(Arrow))
-  )
-    when Item = Arrow
+  Rewritten = Item(Arrow(Arrow & Body = Rebodied(Body(Arrow) & Rewrite))) when Item = Arrow
   Rewritten = Item(Import) when Item = Import
   Rewritten = Item(Signature) when Item = Signature
   Rewritten = Item(Typedef) when Item = Typedef

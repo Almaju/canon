@@ -11,25 +11,11 @@ Address & Gathered & Pool & Shelf -> Stocked
     when At(Pool & Gathered) = Text
 
 Address & Literal & Shelf -> Placed
-  Placed = Shelf(
-    Nook(
-      Address(Nook)
-      & Literal(Nook)
-      & Lower = Placed(Address & Literal & Shelf = Lower(Nook))
-      & Upper(Nook)
-    )
-  )
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Lesser
-  Placed = Shelf(
-    Nook(
-      Address(Nook)
-      & Literal(Nook)
-      & Lower(Nook)
-      & Upper = Placed(Address & Literal & Shelf = Upper(Nook))
-    )
-  )
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater
   Placed = Shelf(Nook(Address & Literal & Lower = Bare & Upper = Bare)) when Shelf = Bare
+  Placed = Shelf(Nook(Nook & Lower = Placed(Address & Literal & Shelf = Lower(Nook))))
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Lesser
+  Placed = Shelf(Nook(Nook & Upper = Placed(Address & Literal & Shelf = Upper(Nook))))
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater
   Placed = Shelf(Nook) when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Same
 
 Arguments -> Pool

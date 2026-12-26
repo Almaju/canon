@@ -3,16 +3,16 @@ Arrow & Catalog & Gathered & Items & Shelf -> Attempted | Failure
     when Lowered(
         Body = Tailed(Body(Arrow))
         & Scope(
-            Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
+            Bindings
             & Catalog
             & Items
             & Locals = List(127)
-            & Params = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
+            & Params = Breadth
             & Shelf
             & Yields = Named(Type(Arrow))
           )
       ) = Lowered
-      & Hexed(Code = Valtypes(Catalog & Items & Named(Lowered))) = Hexed(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+      & Hexed(Code = Valtypes) = Hexed
   Attempted = Lowered(
     Code = List(0)
     & Locals = List()
@@ -21,30 +21,33 @@ Arrow & Catalog & Gathered & Items & Shelf -> Attempted | Failure
     when Lowered(
         Body = Tailed(Body(Arrow))
         & Scope(
-            Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
+            Bindings
             & Catalog
             & Items
             & Locals = List(127)
-            & Params = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
+            & Params = Breadth
             & Shelf
             & Yields = Named(Type(Arrow))
           )
       ) = Lowered
-      & Hexed(Code = Valtypes(Catalog & Items & Named(Lowered)))
-          != Hexed(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+      & Hexed(Code = Valtypes) != Hexed
   Attempted = Lowered(Code = List(0) & Locals = List() & Named = "!{Named(Type(Arrow))}: {Failure}")
     when Lowered(
         Body = Tailed(Body(Arrow))
         & Scope(
-            Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
+            Bindings
             & Catalog
             & Items
             & Locals = List(127)
-            & Params = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
+            & Params = Breadth
             & Shelf
             & Yields = Named(Type(Arrow))
           )
       ) = Failure
       & Substring(Failure & From = 1 & To = 1) != "~"
+  Bindings = Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
+  Breadth = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
+  Hexed = Hexed(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+  Valtypes = Valtypes(Catalog & Items & Named(Lowered))
 
 Attempted = Lowered

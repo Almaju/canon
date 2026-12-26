@@ -54,29 +54,27 @@ Arrow -> Moniker
   Moniker = Heft(Type(Arrow)) when Heft(Type(Arrow)) != "Run"
 
 Arrow -> Opener
-  Opener = "a constructor whose first input is `{
-    Stem(Named(First(Others(Inputs(Arrow) & Made(Type(Arrow))))))
-  }`"
+  Opener = "a constructor whose first input is `{Stem(Named(First(Others)))}`"
     when First(Inputs(Arrow)) = Type
       & Length(Inputs(Arrow)) = 2
-      & Length(Selves(Inputs(Arrow) & Made(Type(Arrow)))) = 1
-      & First(Others(Inputs(Arrow) & Made(Type(Arrow)))) = Type
+      & Length(Selves) = 1
+      & First(Others) = Type
   Opener = "a zero-argument constructor"
     when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Linear(Type) = "Unit"
   Opener = "a zero-argument constructor" when First(Inputs(Arrow)) = Nothing
   Opener = Opener(Type)
     when First(Inputs(Arrow)) = Type
       & Length(Inputs(Arrow)) = 2
-      & Length(Selves(Inputs(Arrow) & Made(Type(Arrow)))) != 1
-  Opener = Opener(Type)
-    when First(Inputs(Arrow)) = Type
-      & Length(Inputs(Arrow)) = 2
-      & Length(Selves(Inputs(Arrow) & Made(Type(Arrow)))) = 1
-      & First(Others(Inputs(Arrow) & Made(Type(Arrow)))) = Nothing
+      & Length(Selves) = 1
+      & First(Others) = Nothing
   Opener = Opener(Type)
     when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = (Int without (1 | 2))
   Opener = Opener(Type)
     when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Linear(Type) != "Unit"
+  Opener = Opener(Type)
+    when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 2 & Length(Selves) != 1
+  Others = Others(Inputs(Arrow) & Made(Type(Arrow)))
+  Selves = Selves(Inputs(Arrow) & Made(Type(Arrow)))
 
 Arrow -> Wires
   Wires = Folded(
@@ -101,15 +99,15 @@ Closure = Noticed
 Couple = Former & Latter
 
 Couple & Items -> Misread
+  Culled = Culled(Fielded(Moniker = Former(Couple) & Declarations(Items)) & Latter(Couple))
   Misread = ""
-    when Length(Culled(Fielded(Moniker = Former(Couple) & Declarations(Items)) & Latter(Couple))) != 0
+    when Length(Culled) != 0
       & Length(Culled(Openings(Items) & Latter = "{Latter(Couple)} {Former(Couple)}")) != 0
-  Misread = ""
-    when Length(Culled(Fielded(Moniker = Former(Couple) & Declarations(Items)) & Latter(Couple))) = 0
+  Misread = "" when Length(Culled) = 0
   Misread = "`{Latter(Couple)}` is a field of `{Former(Couple)}` — read it with `.{Latter(Couple)}`; `-> {
     Latter(Couple)
   }` is construction, and no `{Former(Couple)} => {Latter(Couple)}` constructor exists\n"
-    when Length(Culled(Fielded(Moniker = Former(Couple) & Declarations(Items)) & Latter(Couple))) != 0
+    when Length(Culled) != 0
       & Length(Culled(Openings(Items) & Latter = "{Latter(Couple)} {Former(Couple)}")) = 0
 
 Couple & Series -> Misplaced
@@ -250,39 +248,20 @@ Items -> Declarations
   )
 
 Items -> Findings
-  Findings = "{Redefined(Declarations(Items))}{Misreads(Items)}{Realms(Items)}{
-    Surplus(
-      Labels = List(
-        Skipped(
-          Filtered(
-            Items
-            & Test = (Item -> Bool
-                Bool = (Heft(Type(Arrow)) = "Run") when Item = Arrow
-                Bool = False when Item = Import
-                Bool = False when Item = Signature
-                Bool = False when Item = Typedef
-              )
+  Faults = Faults(
+    Noticed = List()
+    & Folded(
+        Items
+        & Spellings = List()
+        & (Item & Spellings -> Spellings
+            Spellings = Spellings then Claims(Arrow) when Item = Arrow
+            Spellings = Spellings when Item = Import
+            Spellings = Spellings when Item = Signature
+            Spellings = Spellings when Item = Typedef
           )
-          & 1
-        )
-        & (Item -> Text = "Run")
       )
-    )
-  }{
-    Faults(
-      Noticed = List()
-      & Folded(
-          Items
-          & Spellings = List()
-          & (Item & Spellings -> Spellings
-              Spellings = Spellings then Claims(Arrow) when Item = Arrow
-              Spellings = Spellings when Item = Import
-              Spellings = Spellings when Item = Signature
-              Spellings = Spellings when Item = Typedef
-            )
-        )
-    )
-  }{
+  )
+  Findings = "{Redefined(Declarations(Items))}{Misreads(Items)}{Realms(Items)}{Surplus}{Faults}{
     Folded(
       Items
       & ""
@@ -295,39 +274,7 @@ Items -> Findings
     )
   }{""}"
     when Length(Seeds(Owners(Items))) = 0
-  Findings = "{Redefined(Declarations(Items))}{Misreads(Items)}{Realms(Items)}{
-    Surplus(
-      Labels = List(
-        Skipped(
-          Filtered(
-            Items
-            & Test = (Item -> Bool
-                Bool = (Heft(Type(Arrow)) = "Run") when Item = Arrow
-                Bool = False when Item = Import
-                Bool = False when Item = Signature
-                Bool = False when Item = Typedef
-              )
-          )
-          & 1
-        )
-        & (Item -> Text = "Run")
-      )
-    )
-  }{
-    Faults(
-      Noticed = List()
-      & Folded(
-          Items
-          & Spellings = List()
-          & (Item & Spellings -> Spellings
-              Spellings = Spellings then Claims(Arrow) when Item = Arrow
-              Spellings = Spellings when Item = Import
-              Spellings = Spellings when Item = Signature
-              Spellings = Spellings when Item = Typedef
-            )
-        )
-    )
-  }{
+  Findings = "{Redefined(Declarations(Items))}{Misreads(Items)}{Realms(Items)}{Surplus}{Faults}{
     Folded(
       Items
       & ""
@@ -340,6 +287,23 @@ Items -> Findings
     )
   }{Dead(Closure(Links(Items) & Noticed = (Seeds(Owners(Items)) then "=")) & Owners(Items))}"
     when Length(Seeds(Owners(Items))) != 0
+  Surplus = Surplus(
+    Labels = List(
+      Skipped(
+        Filtered(
+          Items
+          & Test = (Item -> Bool
+              Bool = (Heft(Type(Arrow)) = "Run") when Item = Arrow
+              Bool = False when Item = Import
+              Bool = False when Item = Signature
+              Bool = False when Item = Typedef
+            )
+        )
+        & 1
+      )
+      & (Item -> Text = "Run")
+    )
+  )
 
 Items -> Links
   Links = Folded(
@@ -402,18 +366,17 @@ Items -> Owners
   )
 
 Items -> Realms
+  Census = Census(Items & Moniker = "Response")
   Realms = ""
-    when Census(Items & Moniker = "Run") != 0
-      & Census(Items & Moniker = "Response") = 0
-      & Census(Items & Moniker = "Init") = 0
-  Realms = ""
-    when Census(Items & Moniker = "Run") = 0
-      & Census(Items & Moniker = "Response") != 0
-      & Census(Items & Moniker = "Init") = 0
-      & Census(Items & Moniker = "Response") < 2
+    when Census(Items & Moniker = "Run") != 0 & Census = 0 & Census(Items & Moniker = "Init") = 0
   Realms = ""
     when Census(Items & Moniker = "Run") = 0
-      & Census(Items & Moniker = "Response") = 0
+      & Census != 0
+      & Census(Items & Moniker = "Init") = 0
+      & Census < 2
+  Realms = ""
+    when Census(Items & Moniker = "Run") = 0
+      & Census = 0
       & Census(Items & Moniker = "Init") + Census(Items & Moniker = "=")
           + Length(
               Filtered(
@@ -423,19 +386,15 @@ Items -> Realms
             ) != 0
   Realms = "ambiguous HTTP entry: `Response` and `Response` both return `Response`. Exactly one free function may be the entry. Refactor helpers to return a non-world type.\n"
     when Census(Items & Moniker = "Run") = 0
-      & Census(Items & Moniker = "Response") != 0
+      & Census != 0
       & Census(Items & Moniker = "Init") = 0
-      & Census(Items & Moniker = "Response") >= 2
+      & Census >= 2
   Realms = "mixed worlds: this module defines `Response` returning `Response` (HTTP entry) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
-    when Census(Items & Moniker = "Run") = 0
-      & Census(Items & Moniker = "Response") != 0
-      & Census(Items & Moniker = "Init") != 0
+    when Census(Items & Moniker = "Run") = 0 & Census != 0 & Census(Items & Moniker = "Init") != 0
   Realms = "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also `Response` returning `Response` (HTTP entry). A component exports exactly one world. Remove one.\n"
-    when Census(Items & Moniker = "Run") != 0 & Census(Items & Moniker = "Response") != 0
+    when Census(Items & Moniker = "Run") != 0 & Census != 0
   Realms = "mixed worlds: this module defines a CLI entry (`Stdout => Run`) and also the `init`/`update`/`view` triple (web app). A component exports exactly one world. Remove one.\n"
-    when Census(Items & Moniker = "Run") != 0
-      & Census(Items & Moniker = "Response") = 0
-      & Census(Items & Moniker = "Init") != 0
+    when Census(Items & Moniker = "Run") != 0 & Census = 0 & Census(Items & Moniker = "Init") != 0
   Realms = "no entry point defined: expected a CLI entry (`Stdout => Run`), an HTTP handler (`Request => Response`), or a web-app triple (a `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` constructors).\n{
     Folded(
       Items
@@ -455,7 +414,7 @@ Items -> Realms
     )
   }"
     when Census(Items & Moniker = "Run") = 0
-      & Census(Items & Moniker = "Response") = 0
+      & Census = 0
       & Census(Items & Moniker = "Init") + Census(Items & Moniker = "=")
           + Length(
               Filtered(
@@ -826,13 +785,11 @@ Type -> Opener
   Opener = "a constructor whose first input is `{Stem(Named(Type))}`" when Exponent(Type) != 1
 
 Typedef & Typedefs -> Clashed
-  Clashed = ""
-    when First(Namesakes(Moniker = Stem(Named(Type(Typedef))) & Typedefs)) = Text
-      & Text = Canonical(Typedef)
-  Clashed = "" when First(Namesakes(Moniker = Stem(Named(Type(Typedef))) & Typedefs)) = Nothing
+  Clashed = "" when First(Namesakes) = Nothing
+  Clashed = "" when First(Namesakes) = Text & Text = Canonical(Typedef)
   Clashed = "duplicate type definition `{Stem(Named(Type(Typedef)))}`\n"
-    when First(Namesakes(Moniker = Stem(Named(Type(Typedef))) & Typedefs)) = Text
-      & Text != Canonical(Typedef)
+    when First(Namesakes) = Text & Text != Canonical(Typedef)
+  Namesakes = Namesakes(Moniker = Stem(Named(Type(Typedef))) & Typedefs)
 
 Typedef -> Camel
   Camel = "" when ByteAt(Text = Named(Type(Typedef)) & 1) = Byte & Byte < 97
@@ -850,25 +807,16 @@ Typedef -> Canonical
     when Shape(Typedef) = Variants
 
 Typedef -> Flaws
-  Flaws = "{Camel(Typedef)}{Misplaced(Names = Factors & Series = "product field")}{
-    Faults(
-      Noticed = List()
-      & Spellings = List(
-          Types(Type(Typedef))
-          & (Type -> Spelling = "duplicate type parameter `{Stem(Named(Type))}`")
-        )
-    )
-  }"
+  Faults = Faults(
+    Noticed = List()
+    & Spellings = List(
+        Types(Type(Typedef))
+        & (Type -> Spelling = "duplicate type parameter `{Stem(Named(Type))}`")
+      )
+  )
+  Flaws = "{Camel(Typedef)}{Misplaced(Names = Factors & Series = "product field")}{Faults}"
     when Shape(Typedef) = Factors
-  Flaws = "{Camel(Typedef)}{Misplaced(Names = Variants & Series = "union variant")}{
-    Faults(
-      Noticed = List()
-      & Spellings = List(
-          Types(Type(Typedef))
-          & (Type -> Spelling = "duplicate type parameter `{Stem(Named(Type))}`")
-        )
-    )
-  }"
+  Flaws = "{Camel(Typedef)}{Misplaced(Names = Variants & Series = "union variant")}{Faults}"
     when Shape(Typedef) = Variants
 
 Typedef -> Tethers

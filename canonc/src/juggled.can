@@ -5,42 +5,28 @@ Dozing -> Slumber
   Slumber = Slumber(Operand(Dozing)) when Length(Steps(Dozing)) = 0
 
 Expr & Scope -> Juggled | Failure
-  Failure
-    when Lowered(Applied = List() & Sleepers(Expr) & Op(Code = List() & Named = "Int") & Scope) = Failure
   Juggled = Lowered(
-    Code = (Code(Lowered) then Juggling(Pending = Params(Scope) + Length(Locals(Lowered)) & Racing(Expr)))
+    Code = (Code(Lowered) then Juggling)
     & Named = "List<Slept>"
     & Scope(
-        Bindings(Scope)
-        & Catalog(Scope)
-        & Items(Scope)
+        Scope
         & Locals = (Locals(Lowered) then 127 then 127 then 127 then 127 then 127 then 127)
-        & Params(Scope)
-        & Shelf(Scope)
-        & Yields(Scope)
       )
     & Steps = Skipped(Steps(Expr) & 1)
   )
-    when Lowered(Applied = List() & Sleepers(Expr) & Op(Code = List() & Named = "Int") & Scope)
-        = Lowered
-      & Racing(Expr) = False
+    when Racing(Expr) = False
   Juggled = Lowered(
-    Code = (Code(Lowered) then Juggling(Pending = Params(Scope) + Length(Locals(Lowered)) & Racing(Expr)))
+    Code = (Code(Lowered) then Juggling)
     & Named = "Slept"
     & Scope(
-        Bindings(Scope)
-        & Catalog(Scope)
-        & Items(Scope)
+        Scope
         & Locals = (Locals(Lowered) then 127 then 127 then 127 then 127 then 127 then 127)
-        & Params(Scope)
-        & Shelf(Scope)
-        & Yields(Scope)
       )
     & Steps = Skipped(Steps(Expr) & 1)
   )
-    when Lowered(Applied = List() & Sleepers(Expr) & Op(Code = List() & Named = "Int") & Scope)
-        = Lowered
-      & Racing(Expr) = True
+    when Racing(Expr) = True
+  Juggling = Juggling(Pending = Params(Scope) + Length(Locals(Lowered)) & Racing(Expr))
+  Lowered = Lowered(Applied = List() & Sleepers(Expr) & Op(Code = List() & Named = "Int") & Scope)
 
 Expr -> Dozing
   Dozing = Dozing(Operand = Call & Steps = Skipped(Steps(Expr) & 1))

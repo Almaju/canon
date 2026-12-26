@@ -57,12 +57,12 @@ MemberAt = Cursor & Member
 
 MemberAt & Source -> ObjectAt | Failure
   Failure = Failure(Cursor(MemberAt) & Source & Wanted = ", or }}")
-    when Spelled(Cursor(MemberAt) & Source) = (Text without ("," | "}}"))
+    when Spelled = (Text without ("," | "}}"))
   ObjectAt = ObjectAt(Cursor = Next(Cursor(MemberAt) & Source) & Object = List(Member(MemberAt)))
-    when Spelled(Cursor(MemberAt) & Source) = "}}"
+    when Spelled = "}}"
   ObjectAt = ObjectAt(Cursor(ObjectAt) & Object = (Member(MemberAt) then Object(ObjectAt)))
-    when Spelled(Cursor(MemberAt) & Source) = ","
-      & ObjectAt(Cursor = Next(Cursor(MemberAt) & Source) & Source) = ObjectAt
+    when Spelled = "," & ObjectAt(Cursor = Next(Cursor(MemberAt) & Source) & Source) = ObjectAt
+  Spelled = Spelled(Cursor(MemberAt) & Source)
 
 ObjectAt = Cursor & Object
 

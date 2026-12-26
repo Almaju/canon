@@ -40,26 +40,13 @@ Fraction = Int
 Head = Int
 
 Head & Source & Start -> Lexed
+  Fraction = Fraction(Cursor = Stop(Cursor = Start & Source) & Source)
   Lexed = Lexed(Pair = Start & Source) when Head = (45 | 60 | 61)
   Lexed = Lexeme(
     Cursor = Closing(Cursor = Start + 1 & Source) + 1
     & Token = Quoted(Substring(Source & From = Start + 1 & To = Closing(Cursor = Start + 1 & Source) - 1))
   )
     when Head = 34
-  Lexed = Lexeme(
-    Cursor = Fraction(Cursor = Stop(Cursor = Start & Source) & Source)
-    & Token = Decimal(
-        Substring(
-          Source
-          & From = Start
-          & To = Fraction(Cursor = Stop(Cursor = Start & Source) & Source) - 1
-        )
-      )
-  )
-    when Head = (Int without (34 | 45 | 60 | 61))
-      & IsWordByte(Head) = True
-      & Head <= 57
-      & Fraction(Cursor = Stop(Cursor = Start & Source) & Source) != Stop(Cursor = Start & Source)
   Lexed = Lexeme(
     Cursor = Stop(Cursor = Start & Source)
     & Token = Word(Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1))
@@ -78,19 +65,24 @@ Head & Source & Start -> Lexed
     when Head = (Int without (34 | 45 | 60 | 61))
       & IsWordByte(Head) = True
       & Head <= 57
-      & Fraction(Cursor = Stop(Cursor = Start & Source) & Source) = Stop(Cursor = Start & Source)
+      & Fraction = Stop(Cursor = Start & Source)
       & Magnitude(
           Numeral = Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1)
           & Place = 1
           & Running = 0
         ) = Int
+  Lexed = Lexeme(Cursor = Fraction & Token = Decimal(Substring(Source & From = Start & To = Fraction - 1)))
+    when Head = (Int without (34 | 45 | 60 | 61))
+      & IsWordByte(Head) = True
+      & Head <= 57
+      & Fraction != Stop(Cursor = Start & Source)
   Lexed = Lexeme(Cursor = Start + 1 & Token = Punct(Substring(Source & From = Start & To = Start)))
     when Head = (Int without (34 | 45 | 60 | 61)) & IsWordByte(Head) = False
   Lexed = Unexpected("a number too large for Int")
     when Head = (Int without (34 | 45 | 60 | 61))
       & IsWordByte(Head) = True
       & Head <= 57
-      & Fraction(Cursor = Stop(Cursor = Start & Source) & Source) = Stop(Cursor = Start & Source)
+      & Fraction = Stop(Cursor = Start & Source)
       & Magnitude(
           Numeral = Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1)
           & Place = 1
