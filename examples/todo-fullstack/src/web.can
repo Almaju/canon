@@ -1,8 +1,8 @@
-Button & Div & Endpoint & Form & Href & Input & NavLink & P & Placeholder & Ul from ui
+Button & Div & Endpoint & Form & Href & Input & NavLink & Paragraph & Placeholder & Ul from ui
 
 AddForm = Form
 ClearButton = Button
-Filters = P
+Filters = Paragraph
 Init = Model
 LoadButton = Button
 
@@ -16,22 +16,22 @@ Message & Model -> Model
 
 Model -> Html
   Html = Div(
-    "<h1>Canon Todos</h1>{AddForm()}{Filters()}{Ul(RenderedItems(1 & Shown(Model) & Todos(Model)))}{
-      ClearButton()
-    }{LoadButton()}"
+    Html = "<h1>Canon Todos</h1>{AddForm()}{Filters()}{
+      Ul(Html = RenderedItems(1 & Shown(Model) & Todos(Model)))
+    }{ClearButton()}{LoadButton()}"
   )
 
 Nothing -> AddForm
   AddForm = Form(Msg = "add" & Text(Input = Placeholder("What needs doing?")))
 
 Nothing -> ClearButton
-  ClearButton = Button(Msg(Message = Clear) & "Clear completed")
+  ClearButton = Button(Msg(Message = Clear) & Html = "Clear completed")
 
 Nothing -> Filters
-  Filters = P(
-    "{NavLink(Href = "/" & Msg = "path" & "All")} · {
-      NavLink(Href = "/actives" & Msg = "path" & "Active")
-    } · {NavLink(Href = "/faites" & Msg = "path" & "Done")}"
+  Filters = Paragraph(
+    Html = "{NavLink(Href = "/" & Msg = "path" & Html = "All")} · {
+      NavLink(Href = "/actives" & Msg = "path" & Html = "Active")
+    } · {NavLink(Href = "/faites" & Msg = "path" & Html = "Done")}"
   )
 
 Nothing -> Init
@@ -42,4 +42,4 @@ Nothing -> Init
   )
 
 Nothing -> LoadButton
-  LoadButton = Button(Endpoint = "/todos" & Msg = "load" & "Load todos from the server")
+  LoadButton = Button(Endpoint = "/todos" & Msg = "load" & Html = "Load todos from the server")

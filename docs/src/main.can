@@ -64,12 +64,12 @@ Init = Model
 Label = Text
 
 Label & Owner & Section & Slug -> Pick
-  Pick = CurrentTab(Label) when Section = Owner
-  Pick = Tab(Visit(Slug) & Label) when Section != Owner
+  Pick = CurrentTab(Html = Label) when Section = Owner
+  Pick = Tab(Visit(Slug) & Html = Label) when Section != Owner
 
 Label & Page & Slug -> Entry
-  Entry = NavCurrent(Label) when Page = Slug
-  Entry = NavItem(Visit(Slug) & Label) when Page != Slug
+  Entry = NavCurrent(Html = Label) when Page = Slug
+  Entry = NavItem(Visit(Slug) & Html = Label) when Page != Slug
 
 Label & Slug -> Next
   Next = <a class="pager-link pager-next" data-msg="{Visit(Slug)}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label}</span></a>
