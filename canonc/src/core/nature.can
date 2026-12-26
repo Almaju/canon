@@ -16,7 +16,7 @@ Expr -> Owing
   Owing = Compound when Operand(Expr) = Number & Length(Steps(Expr)) != 0
   Owing = Tally(0 - Number) when Operand(Expr) = Number & Length(Steps(Expr)) = 0
 
-Nature = Blended | Callback | Compound | Figured | Phrase | Tally | Titular
+Nature = Callback | Compound | Fractional | Muddled | Phrase | Tally | Titular
 
 Operand & Step -> Stepping
   Stepping = Compound when Operand = (Operand without Number)
@@ -25,10 +25,10 @@ Operand & Step -> Stepping
   Stepping = Owed(Call) when Operand = Number & Number = 0 & Step = Call
 
 Operand -> Nature
-  Nature = Blended when Operand = Template
   Nature = Callback when Operand = Arrow
   Nature = Compound when Operand = (Call | Datum | Markup)
-  Nature = Figured when Operand = Decimal
+  Nature = Fractional when Operand = Decimal
+  Nature = Muddled when Operand = Template
   Nature = Phrase(Quoted) when Operand = Quoted
   Nature = Tally(Number) when Operand = Number
   Nature = Titular(Word) when Operand = Word

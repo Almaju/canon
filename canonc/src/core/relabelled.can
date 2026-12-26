@@ -12,14 +12,14 @@ Expr & Node & Offered & Setting & Title -> Relabelled
 
 Expr & Setting -> IsWritten
   IsWritten
-    = (IsLaw(Setting) = True & Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Blended | Phrase))
+    = (IsLaw(Setting) = True & Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Muddled | Phrase))
 
 Expr & Title -> Retitled
   Retitled = Built(Arguments = List(Expr) & Title) when IsSolid(Expr) = True
   Retitled = Piped(Arguments = List() & Expr & Title) when IsSolid(Expr) = False
 
 Expr -> IsSolid
-  IsSolid = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Figured | Phrase | Tally))
+  IsSolid = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Fractional | Phrase | Tally))
 
 IsSolid = Bool
 IsWritten = Bool
