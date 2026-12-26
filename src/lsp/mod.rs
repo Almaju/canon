@@ -11,9 +11,8 @@
 ///   * `state.rs`      — the `LspServer` document state and diagnostics.
 ///   * `handlers.rs`   — the `textDocument/*` handlers plus the hover and
 ///                       go-to-definition machinery.
-///   * `completion.rs` — the `->` / `.` discovery completion providers
-///                       (public so tests can drive them directly).
-pub mod completion;
+///   * `completion.rs` — the names offered where the cursor stands.
+mod completion;
 mod handlers;
 mod state;
 
@@ -77,9 +76,11 @@ impl LspServer {
             Some("workspace/didChangeConfiguration")
             | Some("workspace/didChangeWatchedFiles")
             | Some("$/cancelRequest") => {}
-            Some("textDocument/hover") => self.handle_hover(msg, id),
-            Some("textDocument/definition") => self.handle_definition(msg, id),
-            Some("textDocument/completion") => self.handle_completion(msg, id),
+            Some("textDocument/hover") => self.answer_at(msg, id, handlers::hover),
+            Some("textDocument/definition") => self.answer_at(msg, id, handlers::definition),
+            Some("textDocument/completion") => self.answer_at(msg, id, |source, path, place| {
+                Some(handlers::completion(source, path, place))
+            }),
             Some("textDocument/formatting") => self.handle_formatting(msg, id),
             Some(m) => {
                 eprintln!("canon-lsp: unhandled method: {}", m);
@@ -99,10 +100,6 @@ impl LspServer {
     // -----------------------------------------------------------------------
 
     fn handle_initialize(&mut self, id: Option<String>) {
-        // Completion triggers on `>` (the tail of the pipe arrow `->`)
-        // and `.` (field access). A bare `>` — e.g. closing a generic —
-        // is filtered out by `completion::completion_context`, which
-        // requires the preceding `-` before treating it as an arrow.
         let result = format!(
             r#"{{
             "capabilities": {{
@@ -115,7 +112,7 @@ impl LspServer {
                 "definitionProvider": true,
                 "documentFormattingProvider": true,
                 "completionProvider": {{
-                    "triggerCharacters": [">", "."]
+                    "triggerCharacters": ["("]
                 }}
             }},
             "serverInfo": {{
@@ -291,40 +288,6 @@ pub(super) fn json_escape(s: &str) -> String {
                 out.push_str(&format!("\\u{:04x}", c as u32));
             }
             c => out.push(c),
-        }
-    }
-    out
-}
-
-/// Unescape a JSON string value (reverse of json_escape).
-pub(super) fn json_unescape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            match chars.next() {
-                Some('"') => out.push('"'),
-                Some('\\') => out.push('\\'),
-                Some('/') => out.push('/'),
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('t') => out.push('\t'),
-                Some('u') => {
-                    let hex: String = chars.by_ref().take(4).collect();
-                    if let Ok(code) = u32::from_str_radix(&hex, 16) {
-                        if let Some(ch) = char::from_u32(code) {
-                            out.push(ch);
-                        }
-                    }
-                }
-                Some(other) => {
-                    out.push('\\');
-                    out.push(other);
-                }
-                None => out.push('\\'),
-            }
-        } else {
-            out.push(c);
         }
     }
     out

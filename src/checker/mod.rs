@@ -4775,7 +4775,14 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     span: *span,
                 });
             }
-            check_union_dispatch_shape(arms, &scrutinee_ty, symbols, errors);
+            // `Call(…) -> (* Call => …)` names the case it has just built.
+            let is_built = |arm: &MatchArm| match &arm.param_ty {
+                TypeExpr::Named { name, .. } => built(scrutinee) == Some(name),
+                _ => false,
+            };
+            if !matches!(&arms[..], [arm] if is_built(arm)) {
+                check_union_dispatch_shape(arms, &scrutinee_ty, symbols, errors);
+            }
         }
         Expr::Try { inner, .. } => {
             check_expr(inner, scope, symbols, errors);
@@ -6014,6 +6021,15 @@ fn product_field_match_score(symbols: &SymbolTable, value_ty: &str, field_ty: &s
     0
 }
 
+/// The name an expression builds its value by: `Call(…)`, `x -> Call`.
+fn built(expr: &Expr) -> Option<&str> {
+    match expr {
+        Expr::Constructor { name, .. } => Some(&name.name),
+        Expr::MethodCall { method, .. } => Some(&method.name),
+        _ => None,
+    }
+}
+
 /// Validates that a product construction's argument types admit the same
 /// by-type field assignment codegen's `build_product_value` computes,
 /// instead of silently falling through to its positional floor with an
@@ -6044,9 +6060,14 @@ fn check_product_construction_types(
     {
         return;
     }
+    // A case built here fills the field of its own name, not its union's.
+    let is_field = |name: &&str| field_types.iter().any(|field| field == name);
     let arg_types: Vec<String> = args
         .iter()
-        .map(|a| expr_type_name_in_scope(a, symbols))
+        .map(|a| match built(a).filter(is_field) {
+            Some(name) => name.to_string(),
+            None => expr_type_name_in_scope(a, symbols),
+        })
         .collect();
     if arg_types.iter().any(|t| t == "<unknown>") {
         return;

@@ -159,6 +159,13 @@ impl Passage {
         }
     }
 
+    /// The names it answers with, its refusals too.
+    pub fn answered(&self) -> impl Iterator<Item = &str> {
+        let refusals = self.answers[1..].iter().filter_map(Node::head);
+        let all = self.gives().into_iter().chain(refusals);
+        all.filter(|n| !is_any(n) && *n != "Nothing")
+    }
+
     /// What it answers, `Sorted(T)` being a name for a `List(T)`.
     fn named_for(&self, of: &[Item]) -> Ty {
         let answer = super::types::ty(&self.answers[0]);
@@ -209,6 +216,17 @@ pub struct Type {
     pub body: Node,
     pub cond: Option<Node>,
     pub span: Span,
+}
+
+impl Type {
+    /// What it is one of: `Empty` and `Node(K & V)`, for a `Map(K & V)`.
+    pub fn cases(&self) -> impl Iterator<Item = &Node> {
+        let of = match &self.body.kind {
+            Kind::Or(of) => &of[..],
+            _ => &[],
+        };
+        of.iter().filter(|case| !case.is_any())
+    }
 }
 
 /// Say which of the passages of `items` are operations.

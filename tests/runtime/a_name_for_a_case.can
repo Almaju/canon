@@ -1,0 +1,44 @@
+Again = Call
+Call = Name & Size
+
+Call & Int -> Again | Nothing
+  Again = Call(Name(Call) & Size = Size(Call) + Int) when Int > 0
+  Nothing when Int <= 0
+
+Grown = Int
+
+Grown & Step -> Step
+  Step = Again when Step = Call & Again(Call & Int = Grown) = Again
+  Step = Skip when Step = Skip
+  Step = Skip("none") when Step = Call & Again(Call & Int = Grown) = Nothing
+  Step = Try when Step = Try
+
+Name = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Steps
+               & Told = ""
+               & (Step & Told -> Told = "{Told}{Told(Step(Grown = 3 & Step))}")
+             )
+        then "\n"
+        then Folded(
+               Steps
+               & Told = ""
+               & (Step & Told -> Told = "{Told}{Told(Step(Grown = 0 & Step))}")
+             )
+  Steps = Step(Call(Name = "a" & Size = 1)) then Step(Skip("b")) then Step(Try)
+
+Size = Int
+Skip = Text
+Step = Call | Skip | Try
+
+Step -> Told
+  Told = "-{Skip}" when Step = Skip
+  Told = "?" when Step = Try
+  Told = "{Name(Call)}{Size(Call)}" when Step = Call
+
+Steps = List(Step)
+Told = Text

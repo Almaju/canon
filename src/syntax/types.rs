@@ -744,10 +744,8 @@ impl<'a> Env<'a> {
             return Ty::Or(vec![of.asked().clone(), Ty::Nothing]);
         }
         if let [of] = args {
-            if let Some(item) = self.item(of.asked()) {
-                if self.is_type(name) && self.each(name, &item) {
-                    return gathered(self.of(name, &[item], scope));
-                }
+            if let Some(item) = self.each(name, of.asked()) {
+                return gathered(self.of(name, &[item], scope));
             }
             if self.is_read(name, of) {
                 return Ty::Or(vec![named(name), named("MalformedJson")]);
@@ -803,12 +801,19 @@ impl<'a> Env<'a> {
         is_json && (is_made || self.item(&named(name)).is_some())
     }
 
-    /// Whether `X(Y)` on a list is the X of each item: the JSON of a list
-    /// is one text.
-    pub fn each(&self, name: &str, item: &Ty) -> bool {
-        let item = std::slice::from_ref(item);
-        name != "Encoded"
-            && (self.part(&item[0], name).is_some() || self.taken(name, item).is_some())
+    /// The item of a list that `X(Y)` gives the X of each item of: not the
+    /// JSON of a list, one text, nor a list that is a case of X.
+    pub fn each(&self, name: &str, of: &Ty) -> Option<Ty> {
+        let item = self
+            .item(of)
+            .filter(|_| self.is_type(name) && !matches!(name, "Encoded" | "List"))?;
+        let is_case = |case: &Ty| case.head() == of.head();
+        if matches!(self.root(&named(name)), Ty::Choice(cases) if cases.iter().any(is_case)) {
+            return None;
+        }
+        let is_given = self.part(&item, name).is_some()
+            || self.taken(name, std::slice::from_ref(&item)).is_some();
+        is_given.then_some(item)
     }
 }
 
