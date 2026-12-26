@@ -741,9 +741,12 @@ impl<'a> Env<'a> {
     }
 
     /// Whether `X(Y)` says what a Y is already: no passage to an X takes
-    /// anything nearer to it.
+    /// anything nearer to it. A `List(Y)` holds it.
     pub fn is_already(&self, name: &str, args: &[Ty]) -> bool {
         let [of] = args else { return false };
+        if name == "List" {
+            return false;
+        }
         let chain = self.chain(of);
         let mut names = chain.iter().skip(1).map(Ty::head);
         let Some(at) = names.position(|head| head == Some(name)) else {

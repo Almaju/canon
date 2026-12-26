@@ -330,6 +330,7 @@ impl<'m> WasmGen<'m> {
                             let repr = self.resolve_repr(name);
                             if !args.is_empty() {
                                 let arg_ty = self.compile_expr(&args[0], scope, f);
+                                self.unwrap_named(&arg_ty, &args[0], name, scope, f);
                                 match &repr {
                                     Ty::NamedStr(_) => {
                                         let _ = arg_ty;
@@ -748,6 +749,21 @@ impl<'m> WasmGen<'m> {
             return self.build_union_value(union_name, variant, tag, total, args, scope, f);
         }
         let _ = self.compile_expr(payload, scope, f);
+        self.tag_product(union_name, tag, scope, f)
+    }
+
+    /// The product `name` on the stack, as `name` built anew is: its
+    /// union's struct where it is a case.
+    pub(super) fn built_product(&self, name: &str, scope: &LocalScope, f: &mut Function) -> Ty {
+        match self.variant_parent.get(name) {
+            Some(union) => self.tag_product(union, self.variant_tag[name], scope, f),
+            None => Ty::NamedPtr(name.to_string()),
+        }
+    }
+
+    /// The struct of `union_name` around the product on the stack.
+    fn tag_product(&self, union_name: &str, tag: u32, scope: &LocalScope, f: &mut Function) -> Ty {
+        let total = self.union_total_size(union_name);
         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
         f.instruction(&Instruction::I32Const(total as i32));
         f.instruction(&Instruction::Call(self.fn_alloc));
