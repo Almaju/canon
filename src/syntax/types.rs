@@ -824,6 +824,7 @@ impl<'a> Env<'a> {
 /// interface is.
 pub fn names_interface(name: &str, span: Span) -> bool {
     let path = crate::error::file_path(span.file).unwrap_or_default();
+    let path = path.replace('\\', "/");
     let module = path.strip_suffix("/main.can").unwrap_or_default();
     let folder = module.rsplit('/').next().unwrap_or_default();
     path.contains('@') && folder.replace('-', "") == name.to_lowercase()
@@ -867,5 +868,24 @@ pub fn answer(answers: &[Node]) -> Ty {
     match answers {
         [one] => ty(one),
         several => Ty::Or(several.iter().map(ty).collect()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_interface_is_found_whatever_separates_folders() {
+        for separator in ["/", "\\"] {
+            let folders = ["wasi", "clocks@0.3.0", "monotonic-clock", "main.can"];
+            let file = crate::error::file_id(&folders.join(separator));
+            let span = Span {
+                file,
+                ..Span::default()
+            };
+            assert!(names_interface("MonotonicClock", span));
+            assert!(!names_interface("Mark", span));
+        }
     }
 }
