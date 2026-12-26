@@ -105,7 +105,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/settled.rs` | The core as every pass reads it, from the declarations a file writes: a function is the type it gives and that type's constructor, arms are in order. |
 | `src/made.rs` | The core that no source writes, built piece by piece: `var("Json").to("Text")`, `value.told(arms)`, `passage(inputs, answer, body)` |
 | `src/packed.rs` | The core as a line of bytes, read back without parsing: how the prelude is kept in the binary and how `canonc` is handed a program |
-| `src/lexer/`, `src/parser/`, `src/emit.rs` | The core as a text, for what still goes through one: the solver, the readers `src/derive.rs` writes, and packages not yet in the new syntax |
+| `src/lexer/`, `src/parser/`, `src/emit.rs` | The core as a text, for what still goes through one: packages not yet in the new syntax |
 | `src/checker/` | Type checker + sort-order validation |
 | `src/codegen/` | WebAssembly component gen (`wasm/compile.rs` lowers expressions and method calls — constructors in `construct.rs`, dispatch in `dispatch.rs`, the builtin vocabulary in `builtins.rs`, list lambdas in `lists.rs`, I/O and concurrency in `effects.rs`, the canonical-ABI read-back of an import's result in `decode.rs`, a library's exported constructors in `library.rs` — `wasm/mod.rs` assembles the self-contained core module, `wasm/stream.rs` is the `Stream<String>` runtime (stage structs pulled through a funcref table), `wasm/component.rs` embeds the program's world and lets `wit-component` emit the component) |
 | `src/ast.rs` | AST node definitions |

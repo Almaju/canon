@@ -25,8 +25,18 @@ pub fn int(value: i64) -> Expr {
 }
 
 /// `Name()`, or `Name(…)` of `values`.
-pub fn make(name: &str, values: Vec<Expr>) -> Expr {
-    core::make(name, values, NOWHERE)
+pub fn make(name: &str, values: impl IntoIterator<Item = Expr>) -> Expr {
+    core::make(name, values.into_iter().collect(), NOWHERE)
+}
+
+/// What a value of `inputs` gives, as a value itself.
+pub fn lambda(inputs: Vec<TypeExpr>, answer: TypeExpr, body: Expr) -> Expr {
+    Expr::Lambda {
+        params: core::params(inputs, NOWHERE),
+        return_ty: answer,
+        body: core::block(vec![body], NOWHERE),
+        span: NOWHERE,
+    }
 }
 
 /// A text with holes.
@@ -64,12 +74,17 @@ pub fn hole(value: Expr) -> LitPart {
 impl Expr {
     /// The `name` of this value.
     pub fn to(self, name: &str) -> Expr {
-        self.with(name, vec![])
+        self.with(name, [])
     }
 
     /// The `name` of this value and of `rest`.
-    pub fn with(self, name: &str, rest: Vec<Expr>) -> Expr {
-        core::pipe(self, name, rest, NOWHERE)
+    pub fn with(self, name: &str, rest: impl IntoIterator<Item = Expr>) -> Expr {
+        core::pipe(self, name, rest.into_iter().collect(), NOWHERE)
+    }
+
+    /// The `name` of this number and of `n`.
+    pub fn by(self, name: &str, n: i64) -> Expr {
+        self.with(name, [int(n)])
     }
 
     pub fn part(self, name: &str) -> Expr {
@@ -84,6 +99,28 @@ impl Expr {
     pub fn told(self, arms: Vec<MatchArm>) -> Expr {
         core::dispatch(self, arms, NOWHERE)
     }
+
+    /// `no` or `yes`, as this `Bool` says.
+    pub fn choosing(self, no: Expr, yes: Expr) -> Expr {
+        self.told(vec![arm(ty("False"), no), arm(ty("True"), yes)])
+    }
+
+    /// `none` if this is missing, or `some`, which speaks of the `held`.
+    pub fn holding(self, held: TypeExpr, none: Expr, some: Expr) -> Expr {
+        let some = arm(of("Some", vec![held]), some);
+        self.told(vec![arm(ty("None"), none), some])
+    }
+
+    /// `err` if this is a `refusal`, or `ok`, which speaks of the `held`.
+    pub fn reading(self, refusal: &str, held: &str, err: Expr, ok: Expr) -> Expr {
+        let refused = arm(of("Err", vec![ty(refusal)]), err);
+        self.told(vec![refused, arm(of("Ok", vec![ty(held)]), ok)])
+    }
+
+    /// `fail` or `pos`, as this `ParseStep` says.
+    pub fn stepping(self, fail: Expr, pos: Expr) -> Expr {
+        self.told(vec![arm(ty("ParseFail"), fail), arm(ty("ParsePos"), pos)])
+    }
 }
 
 pub fn ty(name: &str) -> TypeExpr {
@@ -94,11 +131,21 @@ pub fn of(name: &str, args: Vec<TypeExpr>) -> TypeExpr {
     core::plain(name, args, NOWHERE)
 }
 
-pub fn twice(ty: TypeExpr) -> TypeExpr {
-    TypeExpr::Repeat {
-        ty: Box::new(ty),
-        count: 2,
-        span: NOWHERE,
+/// All of `fields` at once.
+pub fn parts(fields: Vec<TypeExpr>) -> TypeExpr {
+    let mut one = core::params(fields, NOWHERE);
+    one.remove(0).ty
+}
+
+/// `count` values of `ty`.
+pub fn times(ty: TypeExpr, count: usize) -> TypeExpr {
+    match count {
+        1 => ty,
+        _ => TypeExpr::Repeat {
+            ty: Box::new(ty),
+            count: count as u64,
+            span: NOWHERE,
+        },
     }
 }
 
@@ -115,6 +162,19 @@ pub fn arm_of(value: &str, body: Expr) -> MatchArm {
     }
 }
 
+/// What the number `value` gives.
+pub fn arm_at(value: i64, body: Expr) -> MatchArm {
+    MatchArm {
+        literals: vec![ArmLiteral::Int(value)],
+        ..arm(ty("Int"), body)
+    }
+}
+
+/// `value` read as a text.
+pub fn said(value: Expr) -> Expr {
+    phrase(vec![hole(value)])
+}
+
 pub fn named(name: &str, body: TypeExpr) -> Item {
     Item::TypeDef(TypeDef {
         name: core::ident(name, NOWHERE),
@@ -122,6 +182,15 @@ pub fn named(name: &str, body: TypeExpr) -> Item {
         body,
         function: false,
         span: NOWHERE,
+    })
+}
+
+/// The same declaration with `body`.
+pub fn bodied(head: &FunctionDef, body: Expr) -> Item {
+    let body = core::block(vec![body], NOWHERE);
+    Item::Function(FunctionDef {
+        body,
+        ..head.clone()
     })
 }
 

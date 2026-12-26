@@ -4,17 +4,18 @@
 //! still become such a text, and succeeds if it is one. The states of the
 //! reader are what remains to be read. They are derived by removing one
 //! byte at a time, and each must be decided by the next byte alone.
-//! What a pair of brackets surrounds is kept, and the result is the list
-//! of what was kept.
+//! What is told to be kept is, and the result is the list of what was kept.
 //! The state that stops knows which bytes it would have read, so a failure
-//! can be left to it: `Failure = expected`.
-use super::{finite, identifier};
+//! can be left to it: `Said::Expected`.
+use super::finite;
+use crate::ast::{Expr, Item};
+use crate::made::{hole, int, make, named, of, passage, phrase, raw, text, ty, var};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Bytes = BTreeSet<u8>;
 
 #[derive(Clone, Debug, PartialEq)]
-enum Item {
+pub enum Piece {
     Any(Bytes),
     Call(String),
     // Read by another constructor, and kept.
@@ -23,7 +24,32 @@ enum Item {
     Maybe(Text),
     Star(Text),
 }
-type Text = Vec<Item>;
+pub type Text = Vec<Piece>;
+
+/// One byte of `all`.
+pub fn any(all: impl IntoIterator<Item = u8>) -> Piece {
+    Piece::Any(all.into_iter().collect())
+}
+
+/// These bytes, one after the other.
+pub fn fixed(all: &[u8]) -> Text {
+    all.iter().map(|b| any([*b])).collect()
+}
+
+/// One of `all`. Alternative bytes are one set.
+pub fn either(mut all: Vec<Text>) -> Text {
+    if all.len() == 1 {
+        return all.remove(0);
+    }
+    let mut set = Bytes::new();
+    for text in &all {
+        let [Piece::Any(more)] = &text[..] else {
+            return vec![Piece::Choice(all)];
+        };
+        set.extend(more);
+    }
+    vec![Piece::Any(set)]
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum Move {
@@ -35,128 +61,70 @@ enum Move {
 /// What the next byte leads to, and whether stopping here is a success.
 type Moves = (Vec<(Bytes, Move, Text)>, bool);
 
-/// Head, input, output and laws.
-type Spec<'a> = (&'a str, &'a str, &'a str, Vec<(&'a str, &'a str)>);
+/// What a failure says: what was expected and where, or a fixed text.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Said {
+    Expected,
+    Fixed(&'static str),
+}
 
-struct Rule<'a> {
-    head: &'a str,
-    // The name of the cursor, or none if the whole string is read.
-    cursor: Option<&'a str>,
-    back: bool,
-    text: Text,
-    // Messages where the string ends and on an unexpected byte. A reader
-    // that cannot fail has none.
-    fail: Option<(&'a str, &'a str)>,
-    keep: Option<Kept<'a>>,
+/// What reads the texts of a shape: `name`, a `ParseStep`, or an `Int` if it
+/// cannot fail.
+#[derive(Clone, Debug)]
+pub struct Rule {
+    pub name: String,
+    pub way: Way,
+    pub text: Text,
+    /// Messages where the string ends and on an unexpected byte.
+    pub fail: Option<(Said, Said)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Way {
+    /// From an `Int` on, or back from a `Position`.
+    Ahead,
+    Back,
+    /// The whole string, and what to do with what is kept of it.
+    Whole(Option<Kept>),
 }
 
 /// A result that lists what was kept. An entry of several fields is filled
-/// by as many brackets in turn.
-struct Kept<'a> {
-    input: &'a str,
-    error: &'a str,
-    entry: &'a str,
-    fields: Vec<&'a str>,
+/// by as many pieces in turn.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Kept {
+    pub error: String,
+    pub entry: String,
+    pub fields: Vec<String>,
 }
 
-struct Tokens<'a> {
-    rest: &'a str,
-}
-
-impl Tokens<'_> {
-    fn eat(&mut self, token: &str) -> bool {
-        let rest = self.rest.strip_prefix(token);
-        self.rest = rest.unwrap_or(self.rest);
-        rest.is_some()
+impl Rule {
+    // The type of the cursor, or none if the whole string is read.
+    fn cursor(&self) -> Option<&'static str> {
+        match self.way {
+            Way::Ahead => Some("Int"),
+            Way::Back => Some("Position"),
+            Way::Whole(_) => None,
+        }
     }
 
-    fn choice(&mut self) -> Result<Text, String> {
-        let mut all = vec![self.sequence()?];
-        while self.eat(" + ") {
-            all.push(self.sequence()?);
+    fn keep(&self) -> Option<&Kept> {
+        match &self.way {
+            Way::Whole(keep) => keep.as_ref(),
+            _ => None,
         }
-        if all.len() == 1 {
-            return Ok(all.remove(0));
-        }
-        // Alternative bytes are one set.
-        let mut set = Bytes::new();
-        for text in &all {
-            let [Item::Any(more)] = &text[..] else {
-                return Ok(vec![Item::Choice(all)]);
-            };
-            set.extend(more);
-        }
-        Ok(vec![Item::Any(set)])
-    }
-
-    fn sequence(&mut self) -> Result<Text, String> {
-        let mut out = self.item()?;
-        while !self.rest.starts_with(" + ") && self.eat(" ") {
-            out.extend(self.item()?);
-        }
-        Ok(out)
-    }
-
-    fn item(&mut self) -> Result<Text, String> {
-        let atom = if self.eat("(") {
-            let inner = self.choice()?;
-            if !self.eat(")") {
-                return Err("expected a closing parenthesis".into());
-            }
-            inner
-        } else if self.eat("[") {
-            let inner = self.item()?;
-            match (&inner[..], self.eat("]")) {
-                ([Item::Call(name)], true) => vec![Item::Keep(name.clone())],
-                _ => return Err("brackets keep what one constructor reads".into()),
-            }
-        } else if self.eat("\"") {
-            let end = self.rest.find('"').ok_or("unterminated text")?;
-            let (text, rest) = self.rest.split_at(end);
-            self.rest = &rest[1..];
-            if text.is_empty() || !text.bytes().all(|b| matches!(b, b' '..=b'~') && b != b'\\') {
-                return Err("expected printable text without escapes".into());
-            }
-            text.bytes().map(|b| Item::Any([b].into())).collect()
-        } else {
-            let word = |c: char| !c.is_ascii_alphanumeric() && c != '.';
-            let end = self.rest.find(word).unwrap_or(self.rest.len());
-            let (name, rest) = self.rest.split_at(end);
-            self.rest = rest;
-            if identifier(name) {
-                vec![Item::Call(name.into())]
-            } else {
-                let (a, b) = name.split_once("..").unwrap_or((name, name));
-                let byte = |s: &str| s.parse::<u8>().map_err(|_| format!("{s:?} is not a byte"));
-                let (a, b) = (byte(a)?, byte(b)?);
-                if a > b {
-                    return Err(format!("empty range {name}"));
-                }
-                vec![Item::Any((a..=b).collect())]
-            }
-        };
-        Ok(if self.eat("*") {
-            vec![Item::Star(atom)]
-        } else if self.eat("?") {
-            vec![Item::Maybe(atom)]
-        } else if !self.rest.starts_with(" + ") && self.eat("+") {
-            [atom.clone(), vec![Item::Star(atom)]].concat()
-        } else {
-            atom
-        })
     }
 }
 
-fn then(text: &[Item], rest: &[Item]) -> Text {
+fn then(text: &[Piece], rest: &[Piece]) -> Text {
     [text, rest].concat()
 }
 
 // Where the last item was read first.
-fn reversed(text: &[Item]) -> Text {
-    let item = |item: &Item| match item {
-        Item::Choice(all) => Item::Choice(all.iter().map(|t| reversed(t)).collect()),
-        Item::Maybe(t) => Item::Maybe(reversed(t)),
-        Item::Star(t) => Item::Star(reversed(t)),
+fn reversed(text: &[Piece]) -> Text {
+    let item = |item: &Piece| match item {
+        Piece::Choice(all) => Piece::Choice(all.iter().map(|t| reversed(t)).collect()),
+        Piece::Maybe(t) => Piece::Maybe(reversed(t)),
+        Piece::Star(t) => Piece::Star(reversed(t)),
         item => item.clone(),
     };
     text.iter().rev().map(item).collect()
@@ -175,74 +143,30 @@ struct Facts {
     starts: BTreeSet<String>,
 }
 
-struct Grammar<'a> {
-    rules: BTreeMap<&'a str, Rule<'a>>,
-    facts: BTreeMap<&'a str, Facts>,
+struct Grammar {
+    rules: BTreeMap<String, Rule>,
+    facts: BTreeMap<String, Facts>,
     // Bytes that would have been read on wherever a reader stops.
-    tails: BTreeMap<&'a str, Bytes>,
+    tails: BTreeMap<String, Bytes>,
 }
 
-pub(super) fn derive(types: &BTreeMap<&str, &str>, specs: &[Spec]) -> Result<Vec<String>, String> {
+pub fn derive(all: Vec<Rule>) -> Result<Vec<Item>, String> {
     let mut rules = BTreeMap::new();
-    for (head, input, output, laws) in specs {
-        let wrong = |e: &str| format!("{head}: {e}");
-        let keep = kept(types, input, output);
-        let cursor = match *input {
-            _ if keep.is_some() => None,
-            "String" => None,
-            "Int * String" => Some("Int"),
-            "Position * String" => Some("Position"),
-            _ => return Err(wrong("expected a byte cursor and a string")),
-        };
-        let mut laws: BTreeMap<_, _> = laws.iter().copied().collect();
-        let law = if cursor.is_none() { "Whole" } else { "Prefix" };
-        let (text, back) = match (laws.remove(law), laws.remove("Suffix")) {
-            (Some(text), None) => (text, false),
-            (None, Some(text)) if cursor.is_some() => (text, true),
-            _ => return Err(wrong("expected the text to read")),
-        };
-        let fail = match types.get(output) {
-            _ if keep.is_some() => {
-                let fail = laws.remove("Failure").ok_or(wrong("missing Failure"))?;
-                Some((laws.remove("End").unwrap_or(fail), fail))
-            }
-            Some(&"Int") if cursor.is_some() => None,
-            Some(&"ParseStep") => {
-                let fail = laws.remove("Failure").ok_or(wrong("missing Failure"))?;
-                Some((laws.remove("End").unwrap_or(fail), fail))
-            }
-            _ => return Err(wrong("expected a cursor or a ParseStep")),
-        };
-        if let Some((law, _)) = laws.first_key_value() {
-            return Err(wrong(&format!("unexpected {law}")));
+    for mut rule in all {
+        let name = rule.name.clone();
+        if rule.way == Way::Back {
+            rule.text = reversed(&rule.text);
         }
-        let mut tokens = Tokens { rest: text };
-        let mut text = tokens.choice().map_err(|e| wrong(&e))?;
-        if !tokens.rest.is_empty() {
-            return Err(wrong(&format!("cannot read {:?}", tokens.rest)));
+        if rule.keep().is_none() && holds(&rule.text, &|p| matches!(p, Piece::Keep(_))) {
+            return Err(format!("{name}: nothing says what to do with what is kept"));
         }
-        if back {
-            text = reversed(&text);
-        }
-        let rule = Rule {
-            head,
-            cursor,
-            back,
-            text,
-            fail,
-            keep,
-        };
-        if rule.keep.is_none() && rule.text.iter().any(keeps) {
-            return Err(wrong("nothing says what to do with what is kept"));
-        }
-        let name = result(output).map_or(*output, |(name, _)| name);
-        if rules.insert(name, rule).is_some() {
-            return Err(wrong("two texts for one result"));
+        if rules.insert(name.clone(), rule).is_some() {
+            return Err(format!("{name}: two texts for one result"));
         }
     }
     let mut grammar = Grammar {
-        facts: rules.keys().map(|n| (*n, Facts::default())).collect(),
-        tails: rules.keys().map(|n| (*n, (0..=255).collect())).collect(),
+        facts: (rules.keys().map(|n| (n.clone(), Facts::default()))).collect(),
+        tails: (rules.keys().map(|n| (n.clone(), (0..=255).collect()))).collect(),
         rules,
     };
     grammar.settle()?;
@@ -254,39 +178,26 @@ pub(super) fn derive(types: &BTreeMap<&str, &str>, specs: &[Spec]) -> Result<Vec
             name,
             rule,
             states: vec![],
+            here: var(rule.cursor().unwrap_or("Int")),
         };
-        out.push(reader.emit().map_err(|e| format!("{}: {e}", rule.head))?);
+        out.extend(reader.emit().map_err(|e| format!("{name}: {e}"))?);
     }
     Ok(out)
 }
 
-fn result(ty: &str) -> Option<(&str, &str)> {
-    let inner = ty.strip_prefix("Result<")?.strip_suffix('>')?;
-    inner.split_once(", ")
-}
-
-fn kept<'a>(types: &BTreeMap<&str, &'a str>, input: &'a str, output: &'a str) -> Option<Kept<'a>> {
-    let (list, error) = result(output)?;
-    let entry = types.get(list)?.strip_prefix("List<")?.strip_suffix('>')?;
-    let fields = types.get(entry).filter(|body| body.contains(" * "));
-    Some(Kept {
-        input,
-        error,
-        entry,
-        fields: fields.map_or(vec![], |body| body.split(" * ").collect()),
+/// Whether `test` holds of a piece anywhere in `text`.
+pub fn holds(text: &[Piece], test: &dyn Fn(&Piece) -> bool) -> bool {
+    text.iter().any(|piece| {
+        let inside = match piece {
+            Piece::Any(_) | Piece::Call(_) | Piece::Keep(_) => false,
+            Piece::Choice(all) => all.iter().any(|text| holds(text, test)),
+            Piece::Maybe(text) | Piece::Star(text) => holds(text, test),
+        };
+        inside || test(piece)
     })
 }
 
-fn keeps(item: &Item) -> bool {
-    match item {
-        Item::Any(_) | Item::Call(_) => false,
-        Item::Keep(_) => true,
-        Item::Choice(all) => all.iter().flatten().any(keeps),
-        Item::Maybe(text) | Item::Star(text) => text.iter().any(keeps),
-    }
-}
-
-impl Grammar<'_> {
+impl Grammar {
     fn known(&self, name: &str) -> Result<&Facts, String> {
         let missing = || format!("no text is given for {name}");
         self.facts.get(name).ok_or_else(missing)
@@ -297,23 +208,21 @@ impl Grammar<'_> {
             let mut next = BTreeMap::new();
             for (name, rule) in &self.rules {
                 let facts = self.facts(&rule.text);
-                next.insert(*name, facts.map_err(|e| format!("{}: {e}", rule.head))?);
+                next.insert(name.clone(), facts.map_err(|e| format!("{name}: {e}"))?);
             }
             if next == self.facts {
                 break;
             }
             self.facts = next;
         }
-        for (name, rule) in &self.rules {
-            let facts = &self.facts[name];
-            if facts.starts.contains(*name) {
+        for (name, facts) in &self.facts {
+            if facts.starts.contains(name) {
                 return Err(format!(
-                    "{}: {name} would call itself before reading a byte",
-                    rule.head
+                    "{name}: it would call itself before reading a byte"
                 ));
             }
             if !facts.some {
-                return Err(format!("{}: no text is finite", rule.head));
+                return Err(format!("{name}: no text is finite"));
             }
         }
         Ok(())
@@ -324,7 +233,7 @@ impl Grammar<'_> {
             let mut next = BTreeMap::new();
             for (name, rule) in &self.rules {
                 let tail = self.tail(&rule.text);
-                next.insert(*name, tail.map_err(|e| format!("{}: {e}", rule.head))?);
+                next.insert(name.clone(), tail.map_err(|e| format!("{name}: {e}"))?);
             }
             if next == self.tails {
                 return Ok(());
@@ -333,14 +242,14 @@ impl Grammar<'_> {
         }
     }
 
-    fn tail(&self, text: &[Item]) -> Result<Bytes, String> {
+    fn tail(&self, text: &[Piece]) -> Result<Bytes, String> {
         let mut out: Bytes = (0..=255).collect();
         let mut states = vec![(text.to_vec(), Bytes::new())];
         let mut at = 0;
         while at < states.len() {
             let (text, before) = states[at].clone();
             let (moves, stop) = match &text[..] {
-                [Item::Call(name) | Item::Keep(name), rest @ ..] => (
+                [Piece::Call(name) | Piece::Keep(name), rest @ ..] => (
                     vec![(Bytes::new(), Move::Call(name.clone()), rest.to_vec())],
                     false,
                 ),
@@ -368,7 +277,7 @@ impl Grammar<'_> {
         Ok(out)
     }
 
-    fn facts(&self, text: &[Item]) -> Result<Facts, String> {
+    fn facts(&self, text: &[Piece]) -> Result<Facts, String> {
         let mut out = Facts {
             empty: true,
             some: true,
@@ -376,17 +285,17 @@ impl Grammar<'_> {
         };
         for item in text {
             let next = match item {
-                Item::Any(set) => Facts {
+                Piece::Any(set) => Facts {
                     first: set.clone(),
                     some: true,
                     ..Facts::default()
                 },
-                Item::Call(name) | Item::Keep(name) => {
+                Piece::Call(name) | Piece::Keep(name) => {
                     let mut facts = self.known(name)?.clone();
                     facts.starts.insert(name.clone());
                     facts
                 }
-                Item::Choice(all) => {
+                Piece::Choice(all) => {
                     let mut out = Facts::default();
                     for text in all {
                         let facts = self.facts(text)?;
@@ -398,7 +307,7 @@ impl Grammar<'_> {
                     }
                     out
                 }
-                Item::Maybe(text) | Item::Star(text) => {
+                Piece::Maybe(text) | Piece::Star(text) => {
                     let mut facts = self.facts(text)?;
                     if facts.empty {
                         return Err("a repetition of nothing never ends".into());
@@ -423,16 +332,16 @@ impl Grammar<'_> {
         Ok(out)
     }
 
-    fn moves(&self, text: &[Item]) -> Result<Moves, String> {
+    fn moves(&self, text: &[Piece]) -> Result<Moves, String> {
         let Some((item, rest)) = text.split_first() else {
             return Ok((vec![], true));
         };
         let paths = match item {
-            Item::Any(set) => return Ok((vec![(set.clone(), Move::Read, rest.to_vec())], false)),
-            Item::Call(name) | Item::Keep(name) => {
+            Piece::Any(set) => return Ok((vec![(set.clone(), Move::Read, rest.to_vec())], false)),
+            Piece::Call(name) | Piece::Keep(name) => {
                 let facts = self.known(name)?;
                 let step = match item {
-                    Item::Keep(_) => Move::Keep(name.clone()),
+                    Piece::Keep(_) => Move::Keep(name.clone()),
                     _ => Move::Call(name.clone()),
                 };
                 let call = (facts.first.clone(), step, rest.to_vec());
@@ -444,9 +353,9 @@ impl Grammar<'_> {
                 }
                 return Ok((moves, stop));
             }
-            Item::Choice(all) => all.iter().map(|t| then(t, rest)).collect(),
-            Item::Maybe(inner) => vec![then(inner, rest), rest.to_vec()],
-            Item::Star(inner) => vec![then(inner, text), rest.to_vec()],
+            Piece::Choice(all) => all.iter().map(|t| then(t, rest)).collect(),
+            Piece::Maybe(inner) => vec![then(inner, rest), rest.to_vec()],
+            Piece::Star(inner) => vec![then(inner, text), rest.to_vec()],
         };
         let mut out: Moves = (vec![], false);
         for path in paths {
@@ -482,177 +391,211 @@ struct State {
 
 /// One constructor and a helper for each state it needs.
 struct Reader<'a> {
-    grammar: &'a Grammar<'a>,
+    grammar: &'a Grammar,
     name: &'a str,
-    rule: &'a Rule<'a>,
+    rule: &'a Rule,
     states: Vec<State>,
+    // The position a body starts from.
+    here: Expr,
+}
+
+/// The list of what was kept, and the fields known of its next entry.
+#[derive(Clone)]
+struct Got {
+    list: Expr,
+    fields: Vec<Expr>,
 }
 
 impl Reader<'_> {
-    fn emit(mut self) -> Result<String, String> {
-        let mut bodies = Vec::new();
-        let mut heads = String::new();
-        let source = self.source();
+    fn emit(mut self) -> Result<Vec<Item>, String> {
         let rule = self.rule;
-        if self.rule.cursor.is_some() {
+        let name = self.name;
+        let mut out = Vec::new();
+        let output = |name: &str| match rule.keep() {
+            Some(keep) => of("Result", vec![ty(name), ty(&keep.error)]),
+            None => ty(name),
+        };
+        let gives = match (rule.keep(), rule.fail) {
+            (Some(_), _) => ty(name),
+            (_, Some(_)) => ty("ParseStep"),
+            _ => ty("Int"),
+        };
+        if rule.cursor().is_some() {
+            out.push(named(name, gives.clone()));
             self.at(&rule.text, 0, false, None);
         } else {
-            let start = self.go(&rule.text, "1", 0, "List()")?;
-            let text = if self.rule.keep.is_some() {
-                start
-            } else {
-                format!("{start} -> {}", self.name)
+            let got = Got {
+                list: make("List", []).to(&self.kept()),
+                fields: vec![],
             };
-            bodies.push(format!("{} {{\n{text}\n}}\n\n", self.rule.head));
-        }
-        if let Some(keep) = &self.rule.keep {
-            let name = self.name;
-            let entry = if keep.fields.is_empty() {
-                heads.push_str(&format!("{name}Entry = {}\n\n", keep.entry));
-                format!("{name}Entry")
-            } else {
-                keep.entry.into()
+            let start = self.go(&rule.text, int(1), &got)?;
+            let start = match rule.keep() {
+                Some(_) => start,
+                None => start.to(name),
             };
-            heads.push_str(&format!(
-                "{name}Kept = List<{entry}>\n\n{name}Start = Int\n\n"
-            ));
+            let whole = match rule.keep() {
+                Some(keep) => {
+                    out.push(named(&keep.error, ty("String")));
+                    of("List", vec![ty(&keep.entry)])
+                }
+                None => gives.clone(),
+            };
+            out.push(named(name, whole));
+            out.push(passage(vec![ty("String")], output(name), start));
         }
+        if let Some(keep) = rule.keep() {
+            let mut entry = keep.entry.clone();
+            if keep.fields.is_empty() {
+                entry = self.entry();
+                out.push(named(&entry, ty(&keep.entry)));
+            }
+            out.push(named(&self.kept(), of("List", vec![ty(&entry)])));
+            out.push(named(&self.start(), ty("Int")));
+        }
+        // Every way to a state has to be known before its body is.
+        let cursor = rule.cursor().unwrap_or("Int");
         let mut at = 0;
         while at < self.states.len() {
-            // A state is needed by position, after a call, or both.
-            let State {
-                text,
-                filled,
-                keeping,
-                ..
-            } = self.states[at].clone();
-            let name = self.called(at);
-            let cursor = rule.cursor.unwrap_or("Int");
-            let body = if keeping {
-                self.keep(&text, filled)?
-            } else {
-                self.state(at, &text, filled)?
-            };
-            // Another state answers as a type of its own.
-            let calls = matches!(text[..], [Item::Call(_), ..]) && rule.keep.is_none();
-            let body = match calls {
-                true => format!("{body} -> {name}"),
-                false => body,
-            };
-            let State { plain, after, .. } = self.states[at];
-            if name != self.name {
-                let ty = match (&self.rule.keep, self.rule.fail) {
-                    (Some(_), _) => self.name,
-                    (_, Some(_)) => "ParseStep",
-                    _ => "Int",
-                };
-                heads.push_str(&format!("{name} = {ty}\n\n"));
-            }
-            let held = self.held(filled, keeping);
-            let output = match &self.rule.keep {
-                Some(keep) => format!("Result<{name}, {}>", keep.error),
-                None => name.clone(),
-            };
-            let whole = after && !plain;
-            if !whole {
-                bodies.push(format!(
-                    "{cursor} * {source}{held} => {output} {{\n{body}\n}}\n\n"
-                ));
-            }
-            if after {
-                let inner = if whole {
-                    body.replace(&format!("{cursor} -> "), "ParsePos.Int -> ")
-                        .replace(&format!("{{{cursor}}}"), "{ParsePos.Int}")
-                        .replace(&format!("ByteAt({cursor})"), "ByteAt(ParsePos.Int)")
-                } else {
-                    format!("ParsePos.Int -> {name}({source}{held})")
-                };
-                let failed = match &self.rule.keep {
-                    Some(keep) => format!("ParseFail.String -> {} -> Err", keep.error),
-                    None => "ParseFail".into(),
-                };
-                bodies.push(format!(
-                    "ParseStep * {source}{held} => {output} {{\nParseStep -> (\n* ParseFail {{ {failed} }}\n* ParsePos {{ {inner} }}\n)\n}}\n\n"
-                ));
-            }
+            self.body(at)?;
             at += 1;
         }
-        let mut bodies = bodies.concat();
-        for (at, state) in self.states.iter().enumerate() {
-            let (sets, stop) = &state.wanted;
-            let mut sets = sets.clone();
-            sets.push(state.before.clone());
-            bodies = bodies.replace(&format!("\0{at}\0"), &wanted(&sets, *stop));
+        for at in 0..self.states.len() {
+            // A state is needed by position, after a call, or both.
+            let State { plain, after, .. } = self.states[at];
+            let called = self.called(at);
+            if called != name {
+                out.push(named(&called, gives.clone()));
+            }
+            let State {
+                filled, keeping, ..
+            } = self.states[at];
+            let held = self.held(filled, keeping);
+            let given = |first: &str| {
+                let held = held.iter().map(|name| ty(name));
+                [ty(first), ty("String")].into_iter().chain(held).collect()
+            };
+            let reached = var("ParsePos").part("Int");
+            let mut found = None;
+            if plain {
+                found = Some(self.body(at)?);
+            }
+            if after {
+                let inner = match plain {
+                    true => {
+                        let held = held.iter().map(|name| var(name));
+                        reached.with(&called, [var("String")].into_iter().chain(held))
+                    }
+                    false => {
+                        let before = std::mem::replace(&mut self.here, reached);
+                        let body = self.body(at)?;
+                        self.here = before;
+                        body
+                    }
+                };
+                let failed = match rule.keep() {
+                    Some(keep) => var("ParseFail").part("String").to(&keep.error).to("Err"),
+                    None => var("ParseFail"),
+                };
+                if let Some(body) = found.take() {
+                    out.push(passage(given(cursor), output(&called), body));
+                }
+                let body = var("ParseStep").stepping(failed, inner);
+                out.push(passage(given("ParseStep"), output(&called), body));
+            }
+            if let Some(body) = found {
+                out.push(passage(given(cursor), output(&called), body));
+            }
         }
-        Ok(heads + &bodies)
+        Ok(out)
+    }
+
+    fn body(&mut self, at: usize) -> Result<Expr, String> {
+        let State {
+            text,
+            filled,
+            keeping,
+            ..
+        } = self.states[at].clone();
+        let body = match keeping {
+            true => self.keep(&text, filled)?,
+            false => self.state(at, &text, filled)?,
+        };
+        // Another state answers as a type of its own.
+        let calls = matches!(text[..], [Piece::Call(_), ..]) && self.rule.keep().is_none();
+        Ok(match calls {
+            true => body.to(&self.called(at)),
+            false => body,
+        })
+    }
+
+    fn kept(&self) -> String {
+        format!("{}Kept", self.name)
+    }
+
+    fn start(&self) -> String {
+        format!("{}Start", self.name)
+    }
+
+    fn entry(&self) -> String {
+        format!("{}Entry", self.name)
     }
 
     // What a state is given besides a position: nothing, or what was kept.
-    fn held(&self, filled: usize, keeping: bool) -> String {
-        let Some(keep) = &self.rule.keep else {
-            return String::new();
+    fn held(&self, filled: usize, keeping: bool) -> Vec<String> {
+        let Some(keep) = self.rule.keep() else {
+            return vec![];
         };
-        let mut out = format!(" * {}Kept", self.name);
-        for field in &keep.fields[..filled] {
-            out.push_str(&format!(" * {field}"));
-        }
-        if keeping {
-            out.push_str(&format!(" * {}Start", self.name));
-        }
+        let mut out = vec![self.kept()];
+        out.extend(keep.fields[..filled].iter().cloned());
+        out.extend(keeping.then(|| self.start()));
         out
     }
 
-    fn source(&self) -> String {
-        let keep = self.rule.keep.as_ref();
-        keep.map_or("String", |k| k.input).to_string()
+    // The same as a state has it.
+    fn got(&self, filled: usize) -> Got {
+        let fields = self.held(filled, false);
+        Got {
+            list: var(&self.kept()),
+            fields: fields.iter().skip(1).map(|f| var(f)).collect(),
+        }
     }
 
     // Keep the text from its start to the position reached.
-    fn keep(&mut self, text: &[Item], filled: usize) -> Result<String, String> {
-        let rule = self.rule;
-        let keep = rule.keep.as_ref().expect("a list to keep it in");
-        let (list, start) = (format!("{}Kept", self.name), format!("{}Start", self.name));
-        let part = format!(
-            "{} -> Substring({start} -> From * Int -> Difference(1) -> To)",
-            self.source()
-        );
-        let (filled, list) = match &keep.fields[..] {
-            [] => (0, format!("{list} -> Append({part} -> {}Entry)", self.name)),
-            all if filled + 1 < all.len() => {
-                let next = self.go(text, "Int", filled + 1, &list)?;
-                // The field is known from here on.
-                let (known, field) = (self.held(filled + 1, false), all[filled]);
-                let given =
-                    known.replacen(&format!(" * {field}"), &format!(" * {part} -> {field}"), 1);
-                return Ok(next.replace(&known, &given));
-            }
-            all => {
-                let last = format!("{part} -> {}", all[filled]);
-                let given = [&all[..filled], &[&last]].concat().join(" * ");
-                let (first, rest) = given.split_once(" * ").expect("several fields");
-                (
-                    0,
-                    format!("{list} -> Append({first} -> {}({rest}))", keep.entry),
-                )
+    fn keep(&mut self, text: &[Piece], filled: usize) -> Result<Expr, String> {
+        let keep = self.rule.keep().expect("a list to keep it in");
+        let from = var(&self.start()).to("From");
+        let to = self.here.clone().by("Difference", 1).to("To");
+        let part = var("String").with("Substring", [from, to]);
+        let mut got = self.got(filled);
+        let entry = match keep.fields.get(filled) {
+            None => part.to(&self.entry()),
+            Some(field) => {
+                got.fields.push(part.to(field));
+                if got.fields.len() < keep.fields.len() {
+                    return self.go(text, self.here.clone(), &got);
+                }
+                let first = got.fields.remove(0);
+                first.with(&keep.entry, std::mem::take(&mut got.fields))
             }
         };
-        self.go(text, "Int", filled, &format!("{list} -> {}Kept", self.name))
+        got.list = got.list.with("Append", [entry]).to(&self.kept());
+        self.go(text, self.here.clone(), &got)
     }
 
-    fn cursor(&self) -> &str {
-        self.rule.cursor.unwrap_or("Int")
+    fn cursor(&self) -> &'static str {
+        self.rule.cursor().unwrap_or("Int")
     }
 
     fn called(&self, at: usize) -> String {
         // The start of a whole string is no state.
-        match at + usize::from(self.rule.cursor.is_none()) {
+        match at + usize::from(self.rule.cursor().is_none()) {
             0 => self.name.into(),
             1 => format!("{}Rest", self.name),
             n => format!("{}Rest{n}", self.name),
         }
     }
 
-    fn at(&mut self, text: &[Item], filled: usize, keeping: bool, after: Option<&str>) -> String {
+    fn at(&mut self, text: &[Piece], filled: usize, keeping: bool, after: Option<&str>) -> String {
         let same = |s: &State| s.text == text && s.filled == filled && s.keeping == keeping;
         let tail = after.and_then(|name| self.grammar.tails.get(name));
         let mut tail = tail.cloned().unwrap_or_default();
@@ -685,128 +628,113 @@ impl Reader<'_> {
 
     // Read the rest from a position. What starts with another reader
     // leaves the first decision to it.
-    fn go(
-        &mut self,
-        text: &[Item],
-        from: &str,
-        filled: usize,
-        list: &str,
-    ) -> Result<String, String> {
-        let source = self.source();
-        let kept = format!("{}Kept", self.name);
-        let given = |held: String| match list {
-            "List()" => held.replacen(&kept, &format!("List() -> {kept}"), 1),
-            list => held.replacen(&kept, list, 1),
-        };
+    fn go(&mut self, text: &[Piece], from: Expr, got: &Got) -> Result<Expr, String> {
+        let filled = got.fields.len();
+        let mut given = vec![var("String")];
+        if self.rule.keep().is_some() {
+            given.push(got.list.clone());
+            given.extend(got.fields.iter().cloned());
+        }
         match text {
-            [] if self.rule.cursor.is_some() => self.stop(from, filled, list),
-            [Item::Call(name) | Item::Keep(name), rest @ ..] => {
+            [] if self.rule.cursor().is_some() => self.stop(from, got),
+            [Piece::Call(name) | Piece::Keep(name), rest @ ..] => {
                 let facts = self.grammar.known(name)?;
                 let next = self.grammar.facts(rest)?.first;
                 if let Some(byte) = facts.more.intersection(&next).next() {
                     return Err(format!("byte {byte} may continue {name} or follow it"));
                 }
                 let callee = &self.grammar.rules[&name[..]];
-                if callee.back != self.rule.back || callee.cursor != Some(self.cursor()) {
+                let back = |rule: &Rule| rule.way == Way::Back;
+                if back(callee) != back(self.rule) || callee.cursor() != Some(self.cursor()) {
                     return Err(format!("{name} reads another way"));
                 }
-                let call = format!("{from} -> {name}({source})");
-                let keeping = matches!(text[0], Item::Keep(_));
+                let call = from.clone().with(name, [var("String")]);
+                let keeping = matches!(text[0], Piece::Keep(_));
                 if callee.fail.is_none() {
                     if keeping {
                         return Err(format!("{name} cannot fail and is not worth keeping"));
                     }
-                    return self.go(rest, &call, filled, list);
+                    return self.go(rest, call, got);
                 }
                 if self.rule.fail.is_none() {
                     return Err(format!("{name} may fail"));
                 }
-                if rest.is_empty() && self.rule.cursor.is_some() {
+                if rest.is_empty() && self.rule.cursor().is_some() {
                     return Ok(call);
                 }
-                let mut held = given(self.held(filled, false));
                 if keeping {
-                    held.push_str(&format!(" * {from} -> {}Start", self.name));
+                    given.push(from.to(&self.start()));
                 }
-                Ok(format!(
-                    "{call} -> {}({source}{held})",
-                    self.at(rest, filled, keeping, Some(name))
-                ))
+                Ok(call.with(&self.at(rest, filled, keeping, Some(name)), given))
             }
             _ => {
-                let cast = if self.cursor() == "Int" {
-                    ""
-                } else {
-                    " -> Position"
+                let from = match self.cursor() {
+                    "Int" => from,
+                    cursor => from.to(cursor),
                 };
-                let held = given(self.held(filled, false));
-                Ok(format!(
-                    "{from}{cast} -> {}({source}{held})",
-                    self.at(text, filled, false, None)
-                ))
+                Ok(from.with(&self.at(text, filled, false, None), given))
             }
         }
     }
 
-    fn stop(&self, at: &str, filled: usize, list: &str) -> Result<String, String> {
-        if let Some(keep) = &self.rule.keep {
-            if filled > 0 {
+    fn stop(&self, at: Expr, got: &Got) -> Result<Expr, String> {
+        if let Some(keep) = self.rule.keep() {
+            if !got.fields.is_empty() {
                 return Err(format!(
                     "the text may end before {} is complete",
                     keep.entry
                 ));
             }
-            return Ok(format!("{list} -> {} -> Ok", self.name));
+            return Ok(got.list.clone().to(self.name).to("Ok"));
         }
         Ok(match self.rule.fail {
-            Some(_) => format!("{at} -> ParsePos"),
-            None if at == "Int" => at.into(),
-            None => format!("{at} -> {}", self.name),
+            Some(_) => at.to("ParsePos"),
+            None if at == var("Int") => at,
+            None => at.to(self.name),
         })
     }
 
-    fn failure(&self, message: &str, wanted: &str) -> String {
-        let said = format!("`expected {wanted} at {{{}}}`", self.cursor());
+    fn failure(&self, message: Said, wanted: &str) -> Expr {
         let message = match message {
-            "expected" => &said,
-            message => message,
+            Said::Expected => phrase(vec![
+                raw(&format!("expected {wanted} at ")),
+                hole(self.here.clone()),
+            ]),
+            Said::Fixed(message) => text(message),
         };
-        match &self.rule.keep {
-            Some(keep) => format!("{}({message}) -> Err", keep.error),
-            None => format!("ParseFail({message})"),
+        match self.rule.keep() {
+            Some(keep) => make(&keep.error, [message]).to("Err"),
+            None => make("ParseFail", [message]),
         }
     }
 
-    fn state(&mut self, at: usize, text: &[Item], filled: usize) -> Result<String, String> {
-        let cursor = self.cursor().to_string();
-        let source = self.source();
-        let list = format!("{}Kept", self.name);
-        if let [Item::Call(_) | Item::Keep(_), ..] = text {
-            return self.go(text, &cursor, filled, &list);
+    fn state(&mut self, at: usize, text: &[Piece], filled: usize) -> Result<Expr, String> {
+        let here = self.here.clone();
+        let got = self.got(filled);
+        if let [Piece::Call(_) | Piece::Keep(_), ..] = text {
+            return self.go(text, here, &got);
         }
-        let step = if self.rule.back {
-            "Difference(1)"
-        } else {
-            "Sum(1)"
+        let step = match self.rule.way {
+            Way::Back => "Difference",
+            _ => "Sum",
         };
         // Several fixed bytes are compared at once.
         let fixed = text.iter().map_while(|item| match item {
-            Item::Any(set) if set.len() == 1 => set.first().filter(|b| b.is_ascii_graphic()),
+            Piece::Any(set) if set.len() == 1 => set.first().filter(|b| b.is_ascii_graphic()),
             _ => None,
         });
         let word = fixed.map(|b| *b as char).collect::<String>();
-        if let (Some((end, fail)), false, 2..) = (self.rule.fail, self.rule.back, word.len()) {
+        if let (Some((end, fail)), true, 2..) = (self.rule.fail, step == "Sum", word.len()) {
             if end == fail && !word.contains(['"', '\\']) {
-                let next = self.go(
-                    &text[word.len()..],
-                    &format!("{cursor} -> Sum({})", word.len()),
-                    filled,
-                    &list,
-                )?;
-                return Ok(format!(
-                    "Checked(0) -> Matches(\"{word}\" -> Pattern * {cursor} -> Position * {source}) -> (\n* False {{ {} }}\n* True {{ {next} }}\n)",
-                    self.failure(fail, &format!("\\`{word}\\`"))
-                ));
+                let past = here.clone().by("Sum", word.len() as i64);
+                let next = self.go(&text[word.len()..], past, &got)?;
+                let given = [
+                    crate::made::text(&word[..]).to("Pattern"),
+                    here.to("Position"),
+                    var("String"),
+                ];
+                let found = make("Checked", [int(0)]).with("Matches", given);
+                return Ok(found.choosing(self.failure(fail, &format!("`{word}`")), next));
             }
         }
         let (moves, stop) = self.grammar.moves(text)?;
@@ -817,26 +745,25 @@ impl Reader<'_> {
                 }
             }
         }
-        let end = if stop {
-            self.stop(&cursor, filled, &list)?
-        } else {
-            String::new()
-        };
-        self.states[at].wanted = (moves.iter().map(|m| m.0.clone()).collect(), stop);
-        // Every way to the state has to be known first.
-        let wanted = format!("\0{at}\0");
+        let state = &mut self.states[at];
+        state.wanted = (moves.iter().map(|m| m.0.clone()).collect(), stop);
+        let mut sets = state.wanted.0.clone();
+        sets.push(state.before.clone());
+        let wanted = wanted(&sets, stop);
         let (none, other) = match self.rule.fail {
-            None if stop => (end.clone(), end),
-            None => return Err("a cursor alone cannot report a failure".into()),
-            Some((_, fail)) if stop && self.rule.cursor.is_none() => {
-                (end, self.failure(fail, &wanted))
+            None if !stop => return Err("a cursor alone cannot report a failure".into()),
+            Some((end, fail)) if !stop => (self.failure(end, &wanted), self.failure(fail, &wanted)),
+            Some((_, fail)) if self.rule.cursor().is_none() => {
+                (self.stop(here.clone(), &got)?, self.failure(fail, &wanted))
             }
-            Some(_) if stop => (end.clone(), end),
-            Some((end, fail)) => (self.failure(end, &wanted), self.failure(fail, &wanted)),
+            _ => {
+                let end = self.stop(here.clone(), &got)?;
+                (end.clone(), end)
+            }
         };
         // The only reader that could start here knows better what is wrong,
         // unless this state says what it wanted itself.
-        let own = matches!(self.rule.fail, Some((_, "expected")));
+        let own = matches!(self.rule.fail, Some((_, Said::Expected)));
         let calls = moves.iter().filter(|m| m.1 != Move::Read);
         let calls = calls.collect::<Vec<_>>();
         let only = match calls[..] {
@@ -844,63 +771,34 @@ impl Reader<'_> {
             _ => None,
         };
         let mut leaves = Vec::new();
+        let mut other = other;
         for (set, step_by, rest) in &moves {
+            let from = here.clone();
             let body = match step_by {
-                Move::Read => self.go(rest, &format!("{cursor} -> {step}"), filled, &list)?,
+                Move::Read => self.go(rest, from.by(step, 1), &got)?,
                 Move::Call(name) => {
-                    let text = then(&[Item::Call(name.clone())], rest);
-                    self.go(&text, &cursor, filled, &list)?
+                    self.go(&then(&[Piece::Call(name.clone())], rest), from, &got)?
                 }
                 Move::Keep(name) => {
-                    let text = then(&[Item::Keep(name.clone())], rest);
-                    self.go(&text, &cursor, filled, &list)?
+                    self.go(&then(&[Piece::Keep(name.clone())], rest), from, &got)?
                 }
             };
-            if only
-                .as_ref()
-                .is_none_or(|o| (o.1 != *step_by) || o.2 != *rest)
-            {
-                leaves.push((ranges(set), body));
+            match &only {
+                Some(only) if only.1 == *step_by && only.2 == *rest => other = body,
+                _ => leaves.push((runs(set), body)),
             }
         }
-        let other = match only {
-            Some((_, Move::Call(name), rest)) => {
-                self.go(&then(&[Item::Call(name)], &rest), &cursor, filled, &list)?
-            }
-            Some((_, Move::Keep(name), rest)) => {
-                self.go(&then(&[Item::Keep(name)], &rest), &cursor, filled, &list)?
-            }
-            _ => other,
-        };
         // Which leaf a byte reaches is a finite question.
-        let labels = (0..=leaves.len())
-            .map(|i| format!("K{i}"))
-            .collect::<Vec<_>>();
-        let laws = leaves.iter().zip(&labels);
-        let mut laws = laws
-            .map(|((set, _), l)| (&l[..], &set[..]))
-            .collect::<Vec<_>>();
-        laws.push((&labels[leaves.len()], "_"));
-        let mut tree =
-            finite::derive("Int", "Leaf", "String", &laws)?.replace("Int -> ", "Byte -> ");
-        for (label, body) in labels
-            .iter()
-            .zip(leaves.iter().map(|l| &l.1).chain([&other]))
-        {
-            tree = tree.replace(&format!("{label}()"), body);
-        }
-        Ok(format!(
-            "{source} -> ByteAt({cursor}) -> (\n* None {{ {none} }}\n* Some<Byte> {{ {tree} }}\n)"
-        ))
+        let tree = finite::decided(&leaves, &other)?;
+        let byte = var("String").with("ByteAt", [here]);
+        Ok(byte.holding(ty("Byte"), none, tree))
     }
 }
 
 // The bytes a state would have read, in the words of a message.
 pub(super) fn wanted(sets: &[Bytes], stop: bool) -> String {
     let written = |b: u8| match b {
-        b'`' | b'\\' => format!("\\`\\{}\\`", b as char),
-        b'{' | b'}' => format!("\\`{0}{0}\\`", b as char),
-        b'!'..=b'~' => format!("\\`{}\\`", b as char),
+        b'!'..=b'~' => format!("`{}`", b as char),
         b' ' => "a space".into(),
         b => format!("byte {b}"),
     };
@@ -944,13 +842,60 @@ pub(super) fn runs(set: &Bytes) -> Vec<(u8, u8)> {
     out
 }
 
-fn ranges(set: &Bytes) -> String {
-    let text = |(a, b): &(u8, u8)| {
-        if a == b {
-            a.to_string()
-        } else {
-            format!("{a}..{b}")
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NO: Option<(Said, Said)> = Some((Said::Fixed("no"), Said::Fixed("no")));
+
+    fn rule(name: &str, text: Text, fail: Option<(Said, Said)>) -> Rule {
+        Rule {
+            name: name.into(),
+            way: Way::Ahead,
+            text,
+            fail,
         }
-    };
-    runs(set).iter().map(text).collect::<Vec<_>>().join(" + ")
+    }
+
+    #[test]
+    fn a_text_is_refused_unless_the_next_byte_decides() {
+        let a = || Piece::Call("A".into());
+        let (x, y) = (fixed(b"x"), fixed(b"y"));
+        let choice = |all: &[&[Piece]]| Piece::Choice(all.iter().map(|t| t.to_vec()).collect());
+        let letters = Piece::Star(fixed(b"a"));
+        for (text, why) in [
+            (
+                vec![choice(&[&[a(), x[0].clone()], &y])],
+                "it would call itself before reading a byte",
+            ),
+            (
+                vec![choice(&[&[Piece::Maybe(x.clone()), a()], &y])],
+                "it would call itself before reading a byte",
+            ),
+            (vec![x[0].clone(), a()], "no text is finite"),
+            (
+                vec![Piece::Star(vec![Piece::Star(x.clone())])],
+                "a repetition of nothing never ends",
+            ),
+            (
+                vec![choice(&[&fixed(b"ab"), &fixed(b"ac")])],
+                "byte 97 may be read in two ways",
+            ),
+            (
+                then(&[letters.clone()], &fixed(b"a")),
+                "byte 97 may be read in two ways",
+            ),
+            (vec![Piece::Call("C".into())], "no text is given for C"),
+        ] {
+            let error = derive(vec![rule("A", text, NO)]).unwrap_err();
+            assert!(error.contains(why), "{error}");
+        }
+        let error = derive(vec![rule("B", x, None)]).unwrap_err();
+        assert!(error.contains("a cursor alone cannot report a failure"));
+        let text = then(&[Piece::Call("B".into())], &fixed(b"a"));
+        let error = derive(vec![rule("B", vec![letters], None), rule("A", text, NO)]);
+        assert!(error
+            .unwrap_err()
+            .contains("byte 97 may continue B or follow it"));
+    }
 }
