@@ -1,0 +1,47 @@
+Applied & Cases & Foremost & Glossary & Inferred & Kind & Kinds & Outcomes & Parts & Passing & Root & Simple & Title from kinds
+Barred & IsMissing & Refused from core
+Node & Nodes from written
+
+Accepted & Glossary -> Takings
+  Takings = Accepted
+    when Length(Accepted) = 1 & Opted(Glossary & Kind = Foremost(Kinds = Accepted)) = Nothing
+  Takings = Accepted when Length(Accepted) != 1
+  Takings = Opted
+    when Length(Accepted) = 1 & Opted(Glossary & Kind = Foremost(Kinds = Accepted)) = Opted
+
+Glossary & Kind & Node & State -> IsGone
+  IsGone
+    = (Kind = Nil
+         | (Length(Barred(Kinds = Opted)) != 0
+              & Kind = Kind(Refusal(Kinds = Barred(Kinds = Opted)))))
+    when Telling(Node & State) = Telling & Opted(Glossary & Kind = Unasked) = Opted
+  IsGone = False when Telling(Node & State) = Nothing
+  IsGone = False when Telling(Node & State) = Telling & Opted(Glossary & Kind = Unasked) = Nothing
+  Unasked = Unasked(Glossary & Node & State)
+
+Glossary & Kind -> Opted | Nothing
+  Nothing when Root(Glossary & Kind) = (Root without Outcomes)
+  Opted = Outcomes when Root(Glossary & Kind) = Outcomes
+
+Glossary & Kinds & State -> IsClimbing
+  IsClimbing
+    = (IsMissing(Kinds) = False | IsMissing(Kinds = Takings) = True)
+        & (Length(Barred(Kinds)) = 0 | Length(Barred(Kinds = Takings)) != 0)
+    when Length(Accepted(State)) != 0
+  IsClimbing = True when Length(Accepted(State)) = 0
+  Takings = Takings(Accepted(State) & Glossary)
+
+Glossary & Node & State -> Unasked
+  Unasked = Inferred(Glossary & Node & Scope = Untelling(Nodes = List(Node) & State))
+
+IsClimbing = Bool
+IsGone = Bool
+
+Kinds -> Refusal
+  Refusal = Foremost(Kinds) when Length(Kinds) = 1
+  Refusal = Simple(Title = Refused(Kinds)) when Length(Kinds) != 1
+
+Opted = Kinds
+Refusal = Kind
+Takings = Kinds
+Unasked = Kind

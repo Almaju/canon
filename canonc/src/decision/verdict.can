@@ -1,0 +1,93 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
+Glossary & Kind & Scope from kinds
+
+All = Verdict
+Along = Verdict
+Blended = Verdict
+Casing = Kind & Node
+Checked = Verdict
+Doubt = Node
+Flipped = Verdict
+
+Glossary & IsContrary & Nodes & State -> All | Fault
+  All = Blended(Prior & Rest = All(Glossary & IsContrary & Nodes = Skipped(Nodes & 1) & State))
+    when First(Nodes) = Node & Prior != No
+  All = No when First(Nodes) = Node & Prior = No
+  All = Yes when First(Nodes) = Nothing
+  Prior = Leaned(IsContrary & Verdict = Verdict(Glossary & Node & State)) when First(Nodes) = Node
+
+Glossary & Node & State -> Verdict | Fault
+  Verdict = All(Glossary & IsContrary = False & Nodes = Together & State) when Node = Together
+  Verdict = Along(Glossary & Sides(Comparison) & State & Subject(Comparison)) when Node = Comparison
+  Verdict = Checked(Node & State)
+    when Node = (Node without (Choice | Comparison | Together))
+      & Inward(Glossary & Node & State) = Nothing
+  Verdict = Flipped(Verdict = All(Glossary & IsContrary = True & Nodes = Choice & State))
+    when Node = Choice
+  Verdict = Inward
+    when Node = (Node without (Choice | Comparison | Together))
+      & Inward(Glossary & Node & State) = Inward
+
+Glossary & Sides & State & Subject -> Along | Fault
+  Along = Blended(
+    Prior
+    & Rest = Along(Glossary & Sides = Skipped(Sides & 1) & State & Subject = Node(Side))
+  )
+    when First(Sides) = Side & Prior != No
+  Along = No when First(Sides) = Side & Prior = No
+  Along = Yes when First(Sides) = Nothing
+  Prior = Compared(Glossary & Subject & Operator(Side) & Object = Node(Side) & State)
+
+Inward = Verdict
+IsContrary = Bool
+
+IsContrary & Verdict -> Leaned
+  Leaned = Flipped(Verdict) when IsContrary = True
+  Leaned = Verdict when IsContrary = False
+
+IsTrue -> Settled
+  Settled = No when IsTrue = False
+  Settled = Yes when IsTrue = True
+
+Leaned = Verdict
+
+Node & State -> Check | Nothing
+  Check = First(Filtered(Checks(State) & Test = (Check -> Bool = Node(Check) = Node)))
+
+Node & State -> Checked
+  Checked = Doubt(Node) when Check(Node & State) = Nothing
+  Checked = Settled(IsTrue(Check)) when Check(Node & State) = Check
+
+Node & State -> Telling | Nothing
+  Telling = First(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node)))
+
+Nodes & State -> Untelling
+  Untelling = Scope(
+    State = State(
+      State
+      & Tellings = Filtered(
+          Tellings(State)
+          & Test = (Telling -> Bool = Contains(Contained = Node(Telling) & Nodes) = False)
+        )
+    )
+  )
+
+Prior = Verdict
+
+Prior & Rest -> Blended
+  Blended = No when Prior = (Verdict without (No | Yes)) & Rest = No
+  Blended = Prior when Prior = (Verdict without (No | Yes)) & Rest = (Verdict without No)
+  Blended = Prior when Prior = No
+  Blended = Rest when Prior = Yes
+
+Reciting = Node
+Rest = Verdict
+Settled = Verdict
+Sizing = Like & Node & Stance
+Untelling = Scope
+Verdict = Casing | Doubt | No | Reciting | Relation | Sizing | Yes
+
+Verdict -> Flipped
+  Flipped = No when Verdict = Yes
+  Flipped = Verdict when Verdict = (Verdict without (No | Yes))
+  Flipped = Yes when Verdict = No

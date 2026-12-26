@@ -1,0 +1,166 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Hole & IsAny & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
+Bounded & Glossary & Inferred & Kind & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
+
+Any = Verdict
+Belonging = Verdict
+Besides = Verdict
+Compared = Verdict
+Equated = List(Verdict)
+
+Glossary & Kind & Object & State & Subject -> Belonging
+  Belonging = Faring
+    when Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Faring
+  Belonging = Settled(IsTrue = (IsGone(Glossary & Kind & Node = Subject & State) = False))
+    when Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
+
+Glossary & Kind & Object & State & Subject -> Equated | Fault
+  Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
+    when Head(Node = Object) = "False" & IsBool = True
+  Equated = List(Verdict(Glossary & Node = Subject & State))
+    when Head(Node = Object) = "True" & IsBool = True
+  Equated = Matched(Glossary & Kind & Object & State & Subject)
+    when IsBool = False | Head(Node = Object) = (Text without ("False" | "True"))
+  IsBool = (Head(Kind = Root(Glossary & Kind)) = "Bool")
+
+Glossary & Kind & Object & State & Subject -> Matched | Fault
+  Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
+    when Object = (Node without (Change | Choice))
+      & IsTyped(Node = Object & State) = True
+      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
+      & IsNever(Glossary & Kind & Object & State) = True
+  Matched = List(
+    Besides(
+      Glossary
+      & Object = Right(Change)
+      & Prior = Belonging(Glossary & Kind & Object = Left(Change) & State & Subject)
+      & State
+      & Subject
+    )
+  )
+    when Object = Change & Operator(Change) = "without"
+  Matched = List()
+    when Object = (Node without (Change | Choice))
+      & IsTyped(Node = Object & State) = True
+      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
+      & IsNever(Glossary & Kind & Object & State) = False
+  Matched = List()
+    when Object = (Node without (Change | Choice)) & IsTyped(Node = Object & State) = False
+  Matched = List() when Object = Change & Operator(Change) != "without"
+  Matched = List(Any(Glossary & Nodes = Choice & State & Subject)) when Object = Choice
+  Matched = List(Faring)
+    when Object = (Node without (Change | Choice))
+      & IsTyped(Node = Object & State) = True
+      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Faring
+
+Glossary & Kind & Object & State -> IsNever
+  IsNever
+    = (Head(Kind) != ""
+         & IsAny(Title = Title(Head(Kind))) = False
+         & IsLoose(State) = False
+         & Head(Node = Object) != ""
+         & Said(Glossary & Scope(State) & Title = Title(Head(Node = Object))) = Constant)
+
+Glossary & Nodes & State & Subject -> Any | Fault
+  Any = No when First(Nodes) = Nothing
+  Any = Prior
+    when First(Nodes) = Node & Prior = (Verdict without (No | Yes)) & Rest = (Verdict without Yes)
+  Any = Rest when First(Nodes) = Node & Prior = No
+  Any = Yes when First(Nodes) = Node & Prior = (Verdict without (No | Yes)) & Rest = Yes
+  Any = Yes when First(Nodes) = Node & Prior = Yes
+  Prior = Compared(Glossary & Object = Node & Operator = "=" & State & Subject)
+    when First(Nodes) = Node
+  Rest = Any(Glossary & Nodes = Skipped(Nodes & 1) & State & Subject)
+
+Glossary & Object & Operator & State & Subject -> Compared | Fault
+  Compared = Compared(
+    Glossary
+    & Object = Subject
+    & Operator = Operator(Stance = Turned(Stance(Operator)))
+    & State
+    & Subject = Object
+  )
+    when IsLiteral(Node = Subject) = True & IsLiteral(Node = Object) = False
+  Compared = Sided(Glossary & Object & Operator & State & Subject)
+    when IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True
+
+Glossary & Object & Operator & State & Subject -> Sided | Fault
+  Equated = Equated(
+    Glossary
+    & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+    & Object
+    & State
+    & Subject
+  )
+  Sided = Leaned(IsContrary = (Operator = "!=") & Verdict = Deeper)
+    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Deeper
+  Sided = Leaned(IsContrary = (Operator = "!=") & Verdict)
+    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
+      & Operator = ("!=" | "=")
+      & First(Equated) = Verdict
+  Sided = Weighed(
+    Glossary
+    & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+    & Object
+    & Operator
+    & State
+    & Subject
+  )
+    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
+      & (Operator = (Text without ("!=" | "=")) | First(Equated) = Nothing)
+
+Glossary & Object & Prior & State & Subject -> Besides | Fault
+  Besides = Flipped(Verdict = Compared(Glossary & Object & Operator = "=" & State & Subject))
+    when Prior = Yes
+  Besides = Prior when Prior = (Verdict without Yes)
+
+IsBool = Bool
+IsLiteral = Bool
+IsNever = Bool
+IsRaw = Bool
+IsTyped = Bool
+IsTyping = Bool
+Matched = List(Verdict)
+
+Node & State -> IsTyped
+  IsTyped = (Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsTyping(Node & State) = False))) = 0)
+    when Node = Asked
+  IsTyped = False when Node = (Node without (Asked | Word))
+  IsTyped = True when Node = Word
+
+Node & State -> IsTyping
+  IsTyping = (Reading(State & Title = Title(Word)) = Nothing) when Node = Word
+  IsTyping = IsTyped(Node & State) when Node = (Node without Word)
+
+Node -> IsLiteral
+  IsLiteral = (Amount(Node) != Nothing) when Node = (Node without Quoted)
+  IsLiteral = IsRaw(Pieces = Quoted) when Node = Quoted
+
+Object = Node
+
+Object & Operator & Subject -> Single
+  Single = Comparison(Sides = List(Side(Node = Object & Operator)) & Subject)
+
+Pieces -> IsRaw
+  IsRaw = (Length(
+     Filtered(
+       Pieces
+       & Test = (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) = 0)
+
+Pieces -> Raw
+  Raw = Folded(
+    Pieces
+    & ""
+    & (Piece & Text -> Text
+        Text = "{Text}{Words}" when Piece = Words
+        Text = Text when Piece = Hole
+      )
+  )
+
+Raw = Text
+Sided = Verdict
+Single = Node
