@@ -11,6 +11,7 @@ use crate::settled::settled;
 use crate::syntax::spans::numbered;
 use crate::syntax::tree::{File, Item as SyntaxItem};
 use crate::syntax::types::names_interface;
+use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -505,7 +506,6 @@ struct LoadCtx {
     /// The file each entry of `items` came from, index for index.
     files: Vec<u32>,
     /// The passages between what is refused, whichever file wrote them.
-    carried: HashSet<(String, String)>,
     /// Per file: the homes each imported name resolved to.
     file_imports: HashMap<u32, HashMap<String, Vec<Home>>>,
     /// Per file: the name and path of each import it needs (see `LoadedSource::imports`).
@@ -774,6 +774,7 @@ fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Res
     derive_from_shapes(ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, ctx);
+    carry_once(&mut items, &mut entry_items_start);
     ctx.finish_imports();
     let mut module = Module {
         imports: Vec::new(),
@@ -931,13 +932,13 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         register_defined_names(&module.items, ctx, &home);
         modules.push((module, *file, home));
     }
-    for (module, file, home) in &modules {
+    for ((module, file, home), (source, _)) in modules.iter().zip(sources) {
         let items = &module.items;
         inject_json_prelude(items, ctx)?;
         inject_html_prelude(items, ctx)?;
         inject_int_prelude(items, ctx)?;
         inject_string_prelude(items, ctx)?;
-        discover_references(&module.imports, items, dir, home, *file, ctx)?;
+        discover_references(source, &module.imports, items, dir, home, *file, ctx)?;
     }
     let start = ctx.items.len();
     for (module, file, home) in modules {
@@ -1699,6 +1700,7 @@ impl Found {
 /// discovers *its* references, so a single type reference pulls in the
 /// whole closure.
 fn discover_references(
+    source: &str,
     imports: &[Import],
     items: &[Item],
     dir: &Path,
@@ -1707,6 +1709,8 @@ fn discover_references(
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let written = written_imports(imports)?;
+    let words = source.split(|c: char| !c.is_alphanumeric());
+    let said: HashSet<String> = words.map(crate::syntax::core_name).collect();
     let mut refs = Refs::new();
     for item in items {
         collect_item_refs(item, &mut refs);
@@ -1727,6 +1731,14 @@ fn discover_references(
         }
         if ctx.declares(home, &name) {
             continue;
+        }
+        if !said.contains(&name) {
+            let known = said
+                .iter()
+                .map(|name| (name, written.get(name).map(|i| &i.path[..])));
+            if resolve_unsaid(&name, known, dir, home, file, ctx)? {
+                continue;
+            }
         }
         resolve_reference(&name, span, dir, home, file, ctx)?;
     }
@@ -1931,6 +1943,58 @@ fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Load the type `name`, which the file does not write, where what it does
+/// write (`said`, each with the module it is imported from) leads to one of
+/// its package or of a dependency: the item of a `Values` it reads.
+fn resolve_unsaid<'a>(
+    name: &str,
+    said: impl Iterator<Item = (&'a String, Option<&'a str>)>,
+    dir: &Path,
+    home: &Home,
+    file: u32,
+    ctx: &mut LoadCtx,
+) -> Result<bool> {
+    let is_bundled = |f: &Found| matches!(f, Found::Bundled(..));
+    if ctx.declarers(name)?.iter().all(is_bundled) {
+        return Ok(false);
+    }
+    let mut next = Vec::new();
+    for (name, module) in said {
+        next.extend(ctx.near(name, module, dir, home)?);
+    }
+    let mut seen = HashSet::new();
+    while let Some((path, from)) = next.pop() {
+        if !seen.insert((path.clone(), from.clone())) {
+            continue;
+        }
+        let Some(tree) = local_tree(&path) else {
+            continue;
+        };
+        let home = ctx.home_of(&Found::Local(path.clone()));
+        let dir = path.parent().unwrap_or(Path::new(""));
+        for reached in crate::syntax::leads_to(&tree, &from) {
+            let module = crate::syntax::module_of(&tree, &reached);
+            let mut found = ctx.near(&reached, module, dir, &home)?;
+            if !crate::syntax::declaring(&tree, &reached).is_empty() {
+                found.push((path.clone(), reached.clone()));
+            }
+            if reached != name || found.is_empty() {
+                next.extend(found);
+                continue;
+            }
+            let found: Vec<Found> = found.into_iter().map(|(p, _)| Found::Local(p)).collect();
+            let homes = found.iter().map(|f| ctx.home_of(f)).collect();
+            let imports = ctx.file_imports.entry(file).or_default();
+            imports.insert(name.to_string(), homes);
+            for f in &found {
+                load_found(f, ctx)?;
+            }
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn resolve_reference(
@@ -2148,6 +2212,26 @@ impl LoadCtx {
                 && !crate::ast::is_type_name(name))
     }
 
+    /// The files beside a program that declare what it calls `name`, in the
+    /// `module` it is imported from or in its own folder, `dir`.
+    fn near(
+        &mut self,
+        name: &str,
+        module: Option<&str>,
+        dir: &Path,
+        home: &Home,
+    ) -> Result<Vec<(PathBuf, String)>> {
+        let found = match module {
+            Some(module) => self.module_declarers(name, module, home)?,
+            None => implicit_candidates(name, dir),
+        };
+        let local = found.into_iter().filter_map(|f| match f {
+            Found::Local(path) => Some((path, name.to_string())),
+            Found::Bundled(..) => None,
+        });
+        Ok(local.collect())
+    }
+
     /// Where a resolved candidate lives.
     fn home_of(&self, found: &Found) -> Home {
         match found {
@@ -2198,16 +2282,7 @@ impl LoadCtx {
         }
     }
 
-    fn extend_items(&mut self, mut items: Vec<Item>, home: Home, file: u32) {
-        // Each file writes the passages its refusals climb by.
-        let cases: Vec<_> = items.iter().filter_map(refusals_of).collect();
-        items.retain(|item| match item {
-            Item::Function(f) => match crate::ast::type_expr_canonical(&f.return_ty) {
-                into if cases.contains(&into) => self.carried.insert((carried_from(f), into)),
-                _ => true,
-            },
-            _ => true,
-        });
+    fn extend_items(&mut self, items: Vec<Item>, home: Home, file: u32) {
         self.homes.extend(std::iter::repeat_n(home, items.len()));
         self.files.extend(std::iter::repeat_n(file, items.len()));
         self.items.extend(items);
@@ -2234,6 +2309,24 @@ fn refusals_of(item: &Item) -> Option<String> {
     let name = &td.name.name;
     let first = variants.first()?.simple_name()?;
     (first.strip_suffix('1') == Some(name)).then(|| name.clone())
+}
+
+/// Each file writes the passages its refusals climb by, and those that
+/// give a name: one of each is kept.
+fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
+    let cases: HashSet<_> = items.iter().filter_map(refusals_of).collect();
+    let mut carried = HashSet::new();
+    let mut at = 0;
+    let start = *entry_items_start;
+    items.retain(|item| {
+        at += 1;
+        let Item::Function(f) = item else { return true };
+        let into = crate::ast::type_expr_canonical(&f.return_ty);
+        let is_carried = cases.contains(&into) || carried_from(f).contains(NAMELESS);
+        let is_new = !is_carried || carried.insert((carried_from(f), into));
+        *entry_items_start -= usize::from(!is_new && at <= start);
+        is_new
+    });
 }
 
 /// What a constructor of one input takes.
@@ -2906,7 +2999,7 @@ fn load_source(
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&module.imports, &other_items, dir, &home, file, ctx)?;
+    discover_references(source, &module.imports, &other_items, dir, &home, file, ctx)?;
     ctx.extend_items(other_items, home, file);
     Ok(())
 }
@@ -3308,7 +3401,7 @@ impl LoadCtx {
                 continue;
             }
             let items = crate::syntax::declaring(tree, name);
-            if matches!(found, Found::Bundled(..)) && home.origin == Origin::Local {
+            if matches!(found, Found::Bundled(..)) && !matches!(home.origin, Origin::Bundled(_)) {
                 prelude.extend(items);
             } else {
                 own = own.or_else(|| body_of(&items));
@@ -3475,6 +3568,9 @@ fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String
                         }
                     }
                 }
+            }
+            if td.name.name == NAMELESS {
+                continue;
             }
             let body = crate::ast::type_def_canonical(td);
             let entry = declared.entry(td.name.name.clone()).or_default();

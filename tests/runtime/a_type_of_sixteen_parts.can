@@ -1,0 +1,23 @@
+Nothing -> Window
+  Window = Window(1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & 16)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Int(Window()) 4 then Int(Window()) 16
+
+Window
+  = Int 1
+      & Int 2
+      & Int 3
+      & Int 4
+      & Int 5
+      & Int 6
+      & Int 7
+      & Int 8
+      & Int 9
+      & Int 10
+      & Int 11
+      & Int 12
+      & Int 13
+      & Int 14
+      & Int 15
+      & Int 16

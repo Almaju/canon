@@ -25,7 +25,10 @@ pub use shown::{aloud, quoted, shown};
 
 use crate::ast;
 use crate::error::{Result, Span, SOURCE};
-use tree::{File, Item};
+use tree::{File, Import, Item};
+
+/// The mark on a passage that gives a value a name, and no more.
+pub const NAMELESS: &str = "Nameless";
 
 /// The program the source `text` declares, the declarations of a name
 /// being those `find` gives.
@@ -116,6 +119,29 @@ pub fn declaring(file: &File, name: &str) -> Vec<Item> {
         .into_iter()
         .flat_map(|items| made_of(items, name))
         .collect()
+}
+
+/// What the type `name` of `file` is made of, and what the headers that give
+/// it say, as the core calls them.
+pub fn leads_to(file: &File, name: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut say = |name: &str| out.push(core_name(name));
+    for item in declaring(file, written(name)) {
+        match item {
+            Item::Type(t) => cases::each_name(&t.body, &mut say),
+            Item::Passage(p) => {
+                { p.inputs.iter().chain(&p.answers) }.for_each(|n| cases::each_name(n, &mut say))
+            }
+            Item::Example(..) => {}
+        }
+    }
+    out
+}
+
+/// The module that `file` imports `name` from.
+pub fn module_of<'a>(file: &'a File, name: &str) -> Option<&'a str> {
+    let is_named = |i: &&Import| i.names.iter().any(|(n, _)| core_name(n) == name);
+    file.imports.iter().find(is_named).map(|i| &i.path[..])
 }
 
 fn made_of(items: &[Item], name: &str) -> Vec<Item> {

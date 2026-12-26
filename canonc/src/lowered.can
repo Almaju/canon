@@ -408,10 +408,18 @@ Arguments & Code & Named & Scope & Type -> Told | Failure
 Arguments & Found & Named & Scope & Type -> Itemized
   Itemized
     = (Length(Factors) = Length(Labels)
-         & Length(Strangers(Labels & Types = Factors)) = 0
-         & Length(Strangers(Labels = Named(Factors) & Types = Inputs(Arrow(Found)))) != 0)
+           & Length(Strangers(Labels & Types = Factors)) = 0
+           & Length(Strangers(Labels = Named(Factors) & Types = Inputs(Arrow(Found)))) != 0)
+        | (Named = Named(Type)
+             & Snug(Inputs = Factors & Vouched = Labels(Arguments))
+             & Snug(Inputs(Arrow(Found)) & Vouched = Labels(Arguments)) = False)
     when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
       & Shape(Typedef) = Factors
+      & Length(Factors) > 1
+  Itemized = False
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) <= 1
   Itemized = False
     when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Typedef
       & Shape(Typedef) = Variants
@@ -439,8 +447,17 @@ Arguments & Handed & Named & Scope & Type -> Plausible | Nothing
 
 Arguments & Named & Scope & Type -> Bidden | Nothing
   Bidden = Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
-    when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit")
-  Nothing when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit")
+    when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit") & Complete = False
+  Complete = Complete(
+    Arity = Length(Arguments) + 1
+    & Catalog(Scope)
+    & Items(Scope)
+    & Named
+    & Sought = Named(Type)
+    & Vouched(Arguments)
+  )
+  Nothing
+    when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit") | Complete = True
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
 
 Arguments & Named & Scope & Type -> Gauged | Failure
@@ -510,6 +527,8 @@ Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vo
   Suited
     = (Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict)
          & Length(Refused) = 0
+         & (Complete(Arity & Catalog & Items & Named & Sought & Vouched) = False
+              | Snug(Inputs(Arrow) & Vouched) = True)
          & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
     when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = False
   Suited
@@ -719,6 +738,17 @@ Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Nearest | Nothing
       & Bared(Catalog & Items & Named) != ""
       & Injects(Catalog & Items & Named & Sought) = False
   Seating = Seating(Key = Stem(Named = Sought) & Roster(Catalog))
+
+Arity & Catalog & Items & Named & Sought & Vouched -> Complete
+  Complete
+    = (Alike(Inputs = Factors & Named) > 0
+         & Arity > 1
+         & Length(Factors) = Arity
+         & Snug(Inputs = Factors & Vouched))
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Factors
+  Complete = False
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Variants
+  Complete = False when Declared(Catalog & Items & Named = Sought) = Nothing
 
 Arms & Binding & Gathered & Scope -> Lowerings | Failure
   Lowerings = List() when At(Arms & Gathered) = Nothing
@@ -962,6 +992,13 @@ Binding & Catalog & Items & Local & Offset -> Written
     when First(Valtypes) = Int & Int >= 127 & Length(Valtypes) = 1
   Written = List() when First(Valtypes) = Nothing
 
+Binding & Catalog & Items & Origin & Spare -> Raised
+  Raised
+    = Lift(Binding & Catalog & Items & Spare)
+        then Fetched(Binding(Local = Spare & Named = Origin) & Catalog & Items)
+    when Origin(Catalog & Items & Named(Binding)) != Origin
+  Raised = Fetched(Binding & Catalog & Items) when Origin(Catalog & Items & Named(Binding)) = Origin
+
 Binding & Catalog & Items & Spare -> Lift
   Lift
     = 65
@@ -1074,20 +1111,6 @@ Bindings & Catalog & Gathered & Inputs & Items & Spare -> Fetched
       & Alike(Inputs & Named(Type)) <= 1
       & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Binding
   Fetched
-    = Fetched(Binding & Catalog & Items)
-        then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
-    when At(Inputs & Gathered) = Type
-      & Alike(Inputs & Named(Type)) > 1
-      & At(
-          Filtered(
-            Bindings
-            & Test = (Binding -> Bool
-                = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
-              )
-          )
-          & Alike
-        ) = Binding
-  Fetched
     = Lift(Binding & Catalog & Items & Spare)
         then Fetched(
                Binding(Local = Spare & Named = Origin(Catalog & Items & Named(Type)))
@@ -1124,14 +1147,30 @@ Bindings & Catalog & Gathered & Inputs & Items & Spare -> Fetched
     when At(Inputs & Gathered) = Type
       & Alike(Inputs & Named(Type)) > 1
       & At(
-          Filtered(
+          Meeting(
             Bindings
-            & Test = (Binding -> Bool
-                = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
-              )
+            & Catalog
+            & Items
+            & Origin(Catalog & Items & Named(Type))
+            & Types = Inputs
           )
           & Alike
         ) = Nothing
+  Fetched
+    = Raised(Binding & Catalog & Items & Origin(Catalog & Items & Named(Type)) & Spare)
+        then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) > 1
+      & At(
+          Meeting(
+            Bindings
+            & Catalog
+            & Items
+            & Origin(Catalog & Items & Named(Type))
+            & Types = Inputs
+          )
+          & Alike
+        ) = Binding
   Fetched = List() when At(Inputs & Gathered) = Nothing
 
 Bindings & Catalog & Gathered & Inputs & Items -> Fits
@@ -1206,6 +1245,16 @@ Bindings & Catalog & Items & Named & Types -> Picked | Nothing
   Picked = Binding when Looked(Bindings & Gathered = 1 & Named) = Nothing & First(Fitting) = Binding
   Picked = Matched(Bindings & Catalog & Gathered = 1 & Items & Origin(Catalog & Items & Named) & Types)
     when Looked(Bindings & Gathered = 1 & Named) = Nothing & First(Fitting) = Nothing
+
+Bindings & Catalog & Items & Origin & Types -> Meeting
+  Meeting = Filtered(
+    Bindings
+    & Test = (Binding -> Bool
+        = (Origin(Catalog & Items & Named(Binding)) = Origin
+             | (Claimed(Gathered = 1 & Named(Binding) & Types) = False
+                  & Injects(Catalog & Items & Named(Binding) & Sought = Origin) = True))
+      )
+  )
 
 Bindings & Gathered & Named -> Looked | Nothing
   Looked = Binding
@@ -2028,6 +2077,7 @@ Code & Named & Scope -> Tried | Failure
     when Stem(Named) = "Result" & Exits(Named = "Err" & Scope) = False
 
 Commanded = Found
+Complete = Bool
 Concatenated = Code
 Concrete = Variant
 Constructed = Lowered
@@ -2403,6 +2453,7 @@ Lowerings -> Settled
 Matched = Binding
 Matching = Actuals
 Meant = Bool
+Meeting = List(Binding)
 Members = List(Type)
 
 Named & Op & Scope -> Titled
@@ -2786,6 +2837,7 @@ Polled & Subtask & Waitables -> Awaiting
 Precise = Bool
 Prefix = Code
 Projected = Lowered
+Raised = Code
 Raising = Lowered
 Reaches = Bool
 Reading = Named

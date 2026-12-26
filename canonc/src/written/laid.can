@@ -551,6 +551,13 @@ Node -> Neat
   Neat = Node when Node = (Node without (Choice | Together))
   Neat = Together(Ordered(Nodes = Together)) when Node = Together
 
+Node -> Rank
+  Rank = "{Inline(Node = Given(Numbered) & Tightness = 2)}\u0001{Length(Text(Which(Numbered)))}{
+    Which(Numbered)
+  }"
+    when Node = Numbered
+  Rank = Inline(Node & Tightness = 2) when Node = (Node without Numbered)
+
 Nodes & Tightness -> Inlined
   Inlined = List(Nodes & (Node -> Text = Inline(Node & Tightness)))
 
@@ -570,7 +577,7 @@ Nodes -> Ordered
   Ordered = List(Sorted(Rankings(Nodes)) & (Ranked -> Node = Node(Ranked)))
 
 Nodes -> Rankings
-  Rankings = List(Nodes & (Node -> Ranked = Ranked(Node & Rank = Inline(Node & Tightness = 2))))
+  Rankings = List(Nodes & (Node -> Ranked = Ranked(Node & Rank(Node))))
 
 Opened = Text
 

@@ -3,4 +3,4 @@ Shouted from loud
 Loudly = Text
 
 Nothing -> Loudly
-  Loudly = Text(Shouted = "hello")
+  Loudly = Text(Shouted("hello"))

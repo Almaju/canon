@@ -1,0 +1,20 @@
+Box = Label & Size
+
+Box & Note -> Box
+  Box = Box(Label = "noted {Note}" & Size(Box))
+
+Broken = Scan
+Column = Int
+Label = Text
+Line = Int
+Note = Text
+Scan = Column & Line
+
+Scan -> Broken
+  Broken = Scan(Scan & Column = 9)
+
+Size = Int
+
+Label(Box(Box("a" & 1) & Label = "b")) = "b"
+Label(Box(Box("a" & 1) & Note = "b")) = "noted b"
+Line(Scan(Broken(Scan(Column = 1 & Line = 1)) & Line = 5)) = 5

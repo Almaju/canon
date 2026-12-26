@@ -1,0 +1,10 @@
+{"meta":[1],"title":"a"}
+{"meta":null,"title":null}
+refused: expected string
+refused: field `title` not found
+a
+none
+busy for 3
+idle: done
+idle
+refused: field `why` not found

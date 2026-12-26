@@ -1,0 +1,3 @@
+Number = Int
+Value = Number | Word
+Word = Text

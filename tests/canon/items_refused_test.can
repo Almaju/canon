@@ -1,0 +1,25 @@
+Card = Text
+Cards = List(Card)
+
+Int -> Card | Low
+  Card = "[{Int}]" when Int > 0
+  Low = "low" when Int <= 0
+
+Kept = List(Card | Low)
+Low = Text
+Numbers = List(Int)
+
+Numbers -> Cards | Low
+  Cards = List(Numbers & (Int -> Card | Low = Card(Int)))
+
+Numbers -> Kept
+  Kept = List(Numbers & (Int -> Card | Low = Card(Int)))
+
+Numbers -> Rows
+  Rows = "{Length(Kept(Numbers))}"
+
+Rows = Text
+
+Cards(Numbers(1 then 0)) = Low("low")
+Cards(Numbers(1 then 2)) = Card("[1]") then Card("[2]")
+Rows(Numbers(1 then 0)) = "2"

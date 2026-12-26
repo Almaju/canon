@@ -1,0 +1,31 @@
+Bad = Text
+Column = Name & Oid
+Figure = Int
+Head = Text
+
+Head -> Column
+  Column = Column(Name = Head & Oid = Length(Head))
+
+Kind = Figure | Word
+Kinds = List(Kind)
+
+Kinds -> Shown
+  Shown = "" when First(Kinds) = Nothing
+  Shown = "{Figure}" when First(Kinds) = Kind & Kind = Figure
+  Shown = Word when First(Kinds) = Kind & Kind = Word
+
+Name = Text
+Numbers = List(Int)
+Oid = Int
+Shown = Text
+
+Text -> Numbers | Bad
+  Bad = "bad" when Text = "a"
+  Numbers = 1 then Length(Text) when Text != "a"
+
+Word = Text
+
+Length(Column(Head("a") then Head("b"))) = 2
+Required(First(Numbers("bcd")) & "none") = 1
+Shown(Kinds(List(Word("a")))) = "a"
+Shown(Kinds(Word("a") then Figure(1))) = "a"

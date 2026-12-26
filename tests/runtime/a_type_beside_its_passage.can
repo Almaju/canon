@@ -1,0 +1,21 @@
+CloseSession = Id & SessionId
+Id = Text
+
+Id & Params -> CloseSession | MalformedJson
+  CloseSession = CloseSession(Id & SessionId = Decoded(Field(Params & "sessionId")))
+
+Params = Json
+
+Params -> SessionId | MalformedJson
+  SessionId = Decoded(Field(Params & "sessionId"))
+
+Params -> Told | MalformedJson
+  Told = "{Id(CloseSession)} {SessionId(CloseSession)}"
+    when CloseSession(Id = "1" & Params) = CloseSession
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output then Told(Params = {"sessionId":"s1"}) then SessionId(Params = {"sessionId":"s2"})
+
+SessionId = Text
+Told = Text
