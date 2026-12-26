@@ -1,0 +1,54 @@
+ErrorCode from canon.wasi.filesystem.types.error-code
+
+Descriptor -> Made
+  Made = "it exists" when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = Exist
+  Made = "made" when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = CreateDirectoryAt
+  Made = "refused"
+    when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = (ErrorCode without Exist)
+
+Descriptor -> Moved
+  Moved = "moved"
+    when RenameAt(Descriptor & FromPath = "tests/none" & Into = Descriptor & ToPath = "tests/other")
+      = RenameAt
+  Moved = "no such file"
+    when RenameAt(Descriptor & FromPath = "tests/none" & Into = Descriptor & ToPath = "tests/other")
+      = NoEntry
+  Moved = "refused"
+    when RenameAt(Descriptor & FromPath = "tests/none" & Into = Descriptor & ToPath = "tests/other")
+      = (ErrorCode without NoEntry)
+
+Descriptor -> Razed
+  Razed = "not a folder"
+    when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can") = NotDirectory
+  Razed = "refused"
+    when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can")
+      = (ErrorCode without NotDirectory)
+  Razed = "removed"
+    when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can")
+      = RemoveDirectoryAt
+
+Descriptor -> Unlinked
+  Unlinked = "no such file" when UnlinkFileAt(Descriptor & Path = "tests/none") = NoEntry
+  Unlinked = "refused"
+    when UnlinkFileAt(Descriptor & Path = "tests/none") = (ErrorCode without NoEntry)
+  Unlinked = "removed" when UnlinkFileAt(Descriptor & Path = "tests/none") = UnlinkFileAt
+
+GetDirectories -> Here | Nothing
+  Here = First(Filtered(GetDirectories & (Preopen -> Bool = DirectoryName(Preopen) = ".")))
+
+Here = Preopen
+Made = Text
+Moved = Text
+Razed = Text
+
+Run -> 0 ! Output & Preopens
+  ! new Output
+    = old Output
+        then Made(Descriptor(Here))
+        then Moved(Descriptor(Here))
+        then Razed(Descriptor(Here))
+        then Unlinked(Descriptor(Here))
+    when Here(GetDirectories(Preopens)) = Here
+  ! new Output = old Output then "no folder" when Here(GetDirectories(Preopens)) = Nothing
+
+Unlinked = Text

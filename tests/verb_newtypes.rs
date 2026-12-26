@@ -123,6 +123,9 @@ const PINNED: &[&str] = &[
     "canonc/src/relocated.can: Bodies -> Outfitted",
     "canonc/src/relocated.can: Heard -> Hosted",
     "canonc/src/relocated.can: Heard -> Reaching",
+    "canonc/src/relocated.can: Bodies -> Directed",
+    "canonc/src/relocated.can: Bodies -> Foldered",
+    "canonc/src/relocated.can: Heard -> Moving",
     // canonc's lowering: what an expression compiles to is new code after
     // the code it was handed, a list lambda inlined as its loop.
     "canonc/src/looped.can: Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating",

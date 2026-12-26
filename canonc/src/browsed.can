@@ -2,8 +2,8 @@ Asked = Int
 
 Asked & Catalog & Items -> Slot
   Slot = 0
-    when Faced(Asked & Gathered = 1 & Index = 54 & Items & Modeled(Catalog & Items)) = Nothing
-  Slot = Int when Faced(Asked & Gathered = 1 & Index = 54 & Items & Modeled(Catalog & Items)) = Int
+    when Faced(Asked & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
+  Slot = Int when Faced(Asked & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Int
 
 Asked & Gathered & Index & Items & Modeled -> Faced | Nothing
   Faced = Faced(Asked & Gathered = Gathered + 1 & Index & Items & Modeled)

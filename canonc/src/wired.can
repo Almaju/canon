@@ -21,6 +21,14 @@ Arrow -> Native | Nothing
     when Fragment(Arrow) = "[method]tcp-socket.send"
   Native = "(Contents * Path) => Unit {{ Contents -> Filed(Path) }}"
     when Fragment(Arrow) = "[method]descriptor.write-via-stream"
+  Native = "(Descriptor * FromPath * Into * ToPath) => Unit {{ FromPath -> Renamed(Descriptor * 4 * ToPath * Into * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+    when Fragment(Arrow) = "[method]descriptor.rename-at"
+  Native = "(Descriptor * Path) => Unit {{ Path -> Founded(Descriptor * 1 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+    when Fragment(Arrow) = "[method]descriptor.create-directory-at"
+  Native = "(Descriptor * Path) => Unit {{ Path -> Razed(Descriptor * 2 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+    when Fragment(Arrow) = "[method]descriptor.remove-directory-at"
+  Native = "(Descriptor * Path) => Unit {{ Path -> Unlinked(Descriptor * 3 * Path * Descriptor * \"#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@\") }}"
+    when Fragment(Arrow) = "[method]descriptor.unlink-file-at"
   Native = "(Environment) => Unit {{ Unit -> Environed }}" when Fragment(Arrow) = "get-environment"
   Native = "(Environment) => Unit {{ Unit -> Gotten }}" when Fragment(Arrow) = "get-arguments"
   Native = "(Environment) => Unit {{ Unit -> Homed }}" when Fragment(Arrow) = "get-initial-cwd"
@@ -31,6 +39,7 @@ Arrow -> Native | Nothing
     when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Nothing
   Native = "(MonotonicClock) => Unit {{ MonotonicClock -> Clocked }}"
     when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) != "SystemClock"
+  Native = "(Preopens) => Unit {{ Unit -> Rooming }}" when Fragment(Arrow) = "get-directories"
   Native = "(Random * Int) => Unit {{ Int -> Drawn }}" when Fragment(Arrow) = "get-random-bytes"
   Native = "(Random) => Unit {{ Unit -> Rolled }}" when Fragment(Arrow) = "get-random-u64"
   Native = "(Socket) => Unit {{ \"closed\" -> Drained(Socket) }}"
@@ -46,7 +55,12 @@ Arrow -> Native | Nothing
   Nothing
     when Fragment(Arrow)
       = (Text
-            without ("[method]descriptor.read-directory"
+            without ("[method]descriptor.create-directory-at"
+                       | "[method]descriptor.remove-directory-at"
+                       | "[method]descriptor.rename-at"
+                       | "[method]descriptor.unlink-file-at"
+                       | "get-directories"
+                       | "[method]descriptor.read-directory"
                        | "[method]descriptor.read-via-stream"
                        | "[method]descriptor.write-via-stream"
                        | "[method]tcp-socket.connect"
@@ -96,6 +110,11 @@ Native & Unfutured -> Rewired
           & (Expr -> Expr
               = Recast(
                   Actuals = ("[constructor]fields"
+                     then "[method]descriptor.create-directory-at"
+                     then "[method]descriptor.remove-directory-at"
+                     then "[method]descriptor.unlink-file-at"
+                     then "[method]descriptor.rename-at"
+                     then "get-directories"
                      then "[static]response.new"
                      then "[method]descriptor.read-directory"
                      then "[method]descriptor.read-via-stream"
@@ -115,6 +134,11 @@ Native & Unfutured -> Rewired
                      then "write-via-stream")
                   & Expr
                   & Formals = ("Fielded"
+                       then "Founded"
+                       then "Razed"
+                       then "Unlinked"
+                       then "Renamed"
+                       then "Rooming"
                        then "Responded"
                        then "Listing"
                        then "Slurped"

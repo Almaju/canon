@@ -5,7 +5,7 @@ Assembly & Catalog & Items -> Pruned | Failure
     & Live = Covered(
         Calls = Callees(Skipped(Bodies(Assembly) & 1))
         & Laments(Assembly)
-        & Roots(Catalog & Gathered = 1 & Index = 54 & Items)
+        & Roots(Catalog & Gathered = 1 & Index = 56 & Items)
       )
   )
 
@@ -32,13 +32,13 @@ Calls = List(Callees)
 Calls & Index & Toured -> Live
   Live = Folded(
     Callees
-    & Live = (Taken(Toured & Index - 54) then True then Skipped(Toured & Index - 53))
+    & Live = (Taken(Toured & Index - 56) then True then Skipped(Toured & Index - 55))
     & (Int & Live -> Live = Live(Calls & Index = Int & Toured = Live))
   )
-    when Index >= 54 & Reached(At(Toured & Index - 53)) = False & At(Calls & Index - 53) = Callees
+    when Index >= 56 & Reached(At(Toured & Index - 55)) = False & At(Calls & Index - 55) = Callees
   Live = Toured
-    when Index >= 54 & Reached(At(Toured & Index - 53)) = False & At(Calls & Index - 53) = Nothing
-  Live = Toured when Index < 54 | Reached(At(Toured & Index - 53)) = True
+    when Index >= 56 & Reached(At(Toured & Index - 55)) = False & At(Calls & Index - 55) = Nothing
+  Live = Toured when Index < 56 | Reached(At(Toured & Index - 55)) = True
 
 Calls & Laments & Roots -> Covered
   Covered = Folded(
