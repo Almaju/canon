@@ -63,7 +63,7 @@ Gathered & Rank & Roster & Variants -> Enrolled
 Index = Int
 
 Items -> Catalog
-  Catalog = Cataloged(Gathered = 1 & Index = 54 & Items & Roster = Bare & Numbering = List())
+  Catalog = Cataloged(Gathered = 1 & Index = 56 & Items & Roster = Bare & Numbering = List())
 
 Key = Text
 

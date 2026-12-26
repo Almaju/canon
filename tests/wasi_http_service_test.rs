@@ -467,23 +467,28 @@ Request -> Response ! Output
 }
 
 /// The server of `tests/addresses/<name>.can`, in a folder of its own that
-/// holds `places`, asked what `ask` asks.
+/// holds `places`, asked what `ask` asks: by each generator alone.
 fn answering(name: &str, places: &[(&str, &str)], ask: impl Fn(&str, &Path)) {
     let program = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/addresses/{name}.can"));
-    let folder = std::env::temp_dir().join(format!("canon_address_{name}_{}", std::process::id()));
-    std::fs::create_dir_all(&folder).unwrap();
-    for (place, text) in places {
-        std::fs::write(folder.join(place), text).unwrap();
-    }
-    let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
-    command.current_dir(&folder);
-    let (mut child, addr) = serve_with(command, &program);
-    let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ask(&addr, &folder)));
-    let _ = child.kill();
-    let _ = child.wait();
-    let _ = std::fs::remove_dir_all(&folder);
-    if let Err(panic) = asked {
-        std::panic::resume_unwind(panic);
+    for reference in ["0", "1"] {
+        let folder = format!("canon_address_{name}_{reference}_{}", std::process::id());
+        let folder = std::env::temp_dir().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        for (place, text) in places {
+            std::fs::write(folder.join(place), text).unwrap();
+        }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+        command
+            .current_dir(&folder)
+            .env("CANON_REFERENCE", reference);
+        let (mut child, addr) = serve_with(command, &program);
+        let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ask(&addr, &folder)));
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = std::fs::remove_dir_all(&folder);
+        if let Err(panic) = asked {
+            std::panic::resume_unwind(panic);
+        }
     }
 }
 

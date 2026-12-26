@@ -2831,6 +2831,16 @@ Rooted & Scope & Type -> Builtin | Nothing
     when Rooted = "String" & Named(Type) = "[method]tcp-socket.send"
   Builtin = Op(Code = (16 then 53) & Named = "Result<Received,SocketError>")
     when Rooted = "String" & Named(Type) = "[method]tcp-socket.receive"
+  Builtin = Op(Code = (16 then 54) & Named = "Result<CreateDirectoryAt,ErrorCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.create-directory-at"
+  Builtin = Op(Code = (16 then 54) & Named = "Result<RemoveDirectoryAt,ErrorCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.remove-directory-at"
+  Builtin = Op(Code = (16 then 54) & Named = "Result<RenameAt,ErrorCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.rename-at"
+  Builtin = Op(Code = (16 then 54) & Named = "Result<UnlinkFileAt,ErrorCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.unlink-file-at"
+  Builtin = Op(Code = (16 then 55) & Named = "GetDirectories")
+    when Rooted = "Unit" & Named(Type) = "get-directories"
   Builtin = Op(Code = (16 then Leb(1000002)) & Named = "Int")
     when Rooted = "Unit" & Named(Type) = "now"
   Builtin = Op(Code = (16 then Leb(1000023)) & Named = "Int")
@@ -2942,6 +2952,10 @@ Rooted & Scope & Type -> Builtin | Nothing
                            | "Ne"
                            | "Print"
                            | "Substring"
+                           | "[method]descriptor.create-directory-at"
+                           | "[method]descriptor.remove-directory-at"
+                           | "[method]descriptor.unlink-file-at"
+                           | "[method]descriptor.rename-at"
                            | "[method]descriptor.read-directory"
                            | "[method]descriptor.read-via-stream"
                            | "[method]descriptor.write-via-stream"
@@ -2953,7 +2967,8 @@ Rooted & Scope & Type -> Builtin | Nothing
                            | "write-via-stream"))
   Nothing
     when Rooted = "Unit"
-      & Named(Type) = (Text without ("[constructor]fields" | "get-random-u64" | "now"))
+      & Named(Type)
+          = (Text without ("[constructor]fields" | "get-directories" | "get-random-u64" | "now"))
   Nothing
     when Rooted = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit"))
 
