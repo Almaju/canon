@@ -1,15 +1,15 @@
 use crate::ast::{
-    extract_receiver_from_params, resolve_new_syntax, Block, Expr, ExternWasm, FormatLitPart,
-    FunctionDef, HtmlLitPart, Ident, Import, Item, JsonLitPart, MatchArm, Module, Param, TypeExpr,
+    extract_receiver_from_params, resolve_new_syntax, Block, Expr, ExternWasm, FunctionDef, Ident,
+    Import, Item, LitPart, MatchArm, Module, Param, TypeExpr,
 };
 use crate::bindgen;
-use crate::error::{CanonError, Result, Span};
+use crate::error::{CanonError, Result, Span, SOURCE};
 
-use crate::lexer::Scanner;
 use crate::parser::Parser;
+use crate::settled::settled;
+use crate::syntax::spans::numbered;
 use crate::syntax::tree::{File, Item as SyntaxItem};
 use crate::syntax::types::names_interface;
-use crate::syntax::Core;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -448,11 +448,9 @@ pub struct LoadResult {
     /// they ship with the compiler and aren't the user's responsibility
     /// to format. The entry file is always the first element.
     pub local_sources: Vec<LoadedSource>,
-    /// The text of every file loaded, local or not, by file id: what
-    /// spans point into, the core of the file.
-    pub texts: HashMap<u32, String>,
-    /// Where the pieces of each core come from, by file id.
-    pub cores: HashMap<u32, Core>,
+    /// Every declaration loaded, as its file writes it, by the piece that
+    /// the items the passes read of it carry.
+    pub pieces: HashMap<u32, Arc<Item>>,
     /// Per file id, the internal spelling of each name it uses that
     /// two modules declare (`Id` → `billing.Id`).
     pub spellings: HashMap<u32, HashMap<String, String>>,
@@ -488,15 +486,13 @@ pub struct LoadedSource {
 
 #[derive(Default)]
 struct LoadCtx {
-    /// The text of every file loaded, by file id: the local ones, the
-    /// bundled ones, and the JSON codecs `derive` writes.
-    texts: HashMap<u32, String>,
-    cores: HashMap<u32, Core>,
+    /// Every declaration loaded, as `LoadResult::pieces` has them.
+    pieces: HashMap<u32, Arc<Item>>,
     refusal: Option<CanonError>,
-    /// Per text with the bodies its laws ask for: the file it stands for,
-    /// and the spellings of the names that were found for it. No program
-    /// can write one, so they never meet another declaration.
-    found: HashMap<u32, (u32, HashMap<String, String>)>,
+    /// Per file whose laws ask for bodies: the spellings of the names that
+    /// were found for it. No program can write one, so they never meet
+    /// another declaration.
+    found: HashMap<u32, HashMap<String, String>>,
     seen: HashSet<PathBuf>,
     /// Deduplicates bundled imports so a single package is loaded once even
     /// when multiple files transitively reference it. Keyed by absolute
@@ -751,14 +747,12 @@ fn load(
         });
     }
     let read = load_program(&mut ctx, &sources, dir);
-    let (module, entry_items_start, spellings, expand_errors, laws) =
-        read.map_err(|error| placed(&ctx.cores, error))?;
+    let (module, entry_items_start, spellings, expand_errors, laws) = read.map_err(placed)?;
     Ok(LoadResult {
         module,
         entry_items_start,
         local_sources: ctx.local_sources,
-        texts: ctx.texts,
-        cores: ctx.cores,
+        pieces: ctx.pieces,
         spellings,
         expand_errors,
         laws,
@@ -799,38 +793,22 @@ fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Res
     Ok((module, entry_items_start, spellings, expand_errors, laws))
 }
 
-/// `error` as the source has it, the passes having read the core.
-fn placed(cores: &HashMap<u32, Core>, error: CanonError) -> CanonError {
-    let at = source_span(cores, error.span());
-    let error = match error.span().file & crate::error::SOURCE {
+/// `error` in the words of the source, the passes having read the core.
+pub fn placed(error: CanonError) -> CanonError {
+    let at = *error.span();
+    let error = match at.file & SOURCE {
         0 => error.reworded(crate::syntax::shown),
-        _ => error,
+        _ => error.moved(at.with_file(at.file & !SOURCE)),
     };
-    error.moved(at).reworded(crate::syntax::aloud)
-}
-
-/// Where the source has what `span` covers, in the core or in it already.
-fn source_span(cores: &HashMap<u32, Core>, span: &Span) -> Span {
-    let source = match cores.get(&span.file).map(|core| core.at(span)) {
-        Some(at) if at.line > 0 => at,
-        Some(at) => at.with_file(span.file),
-        None => *span,
-    };
-    source.with_file(source.file & !crate::error::SOURCE)
+    error.reworded(crate::syntax::aloud)
 }
 
 impl LoadResult {
-    /// `error` where the source has it.
-    pub fn placed(&self, error: CanonError) -> CanonError {
-        placed(&self.cores, error)
-    }
-
-    /// What the source writes at `span`, a span of the core.
+    /// What the source writes at `span`.
     pub fn written(&self, span: &Span) -> Option<&str> {
-        let at = source_span(&self.cores, span);
-        let is_it = |src: &&LoadedSource| file_id_of(&src.path) == at.file;
+        let is_it = |src: &&LoadedSource| file_id_of(&src.path) == span.file;
         let source = &self.local_sources.iter().find(is_it)?.source;
-        source.get(at.start..at.end)
+        source.get(span.start..span.end)
     }
 }
 
@@ -944,19 +922,7 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
                 || ctx.home_in(dir, Origin::Local),
                 |(pkg, file)| bundled_home(pkg, file),
             );
-        let core = ctx.core_of(source, *file, dir, &home)?;
-        let (text, text_file) = ctx.with_bodies(&core, *file);
-        let mut scanner = Scanner::in_file(&text, text_file);
-        let tokens = scanner.scan_tokens()?;
-        let mut parser = Parser::new(tokens);
-        let mut module = parser.parse()?;
-        if text_file != *file {
-            crate::laws::state(&mut module, &core, *file)?;
-        }
-        note_functions(&mut module, &core, home.origin == Origin::Local);
-        if text_file != *file {
-            ctx.hide(&mut module, text_file);
-        }
+        let mut module = ctx.module_of(source, *file, dir, &home)?;
         // The entry file is never a binding file (binding files live in
         // vendored package directories), so no bindings rewrite applies.
         resolve_new_syntax(&mut module);
@@ -1108,9 +1074,7 @@ fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str
     let home = ctx.homes[type_index].clone();
     let path = crate::error::file_path(file).unwrap_or_default();
     let text = crate::error::file_id(&format!("{path} (derived {label})"));
-    ctx.texts.insert(text, source.to_string());
-    let mut scanner = Scanner::in_file(source, text);
-    let mut module = Parser::new(scanner.scan_tokens()?).parse()?;
+    let mut module = ctx.kept(numbered(Parser::read(source, text)?, text));
     resolve_new_syntax(&mut module);
     ctx.extend_items(module.items, home, file);
     Ok(())
@@ -1333,19 +1297,19 @@ fn items_use_html_machinery(items: &[Item]) -> bool {
 fn expr_uses_html_machinery(expr: &Expr) -> bool {
     match expr {
         Expr::HtmlLit { parts, .. } => parts.iter().any(|p| match p {
-            HtmlLitPart::Static(_) => false,
+            LitPart::Static(_) => false,
             // The interpolation itself needs `Escaped`, whatever the
             // inner expression is.
-            HtmlLitPart::Interp(_) => true,
+            LitPart::Interp(_) => true,
         }),
         Expr::JsonLit { parts, .. } => parts.iter().any(|p| match p {
-            JsonLitPart::Static(_) => false,
-            JsonLitPart::Interp(e) => expr_uses_html_machinery(e),
+            LitPart::Static(_) => false,
+            LitPart::Interp(e) => expr_uses_html_machinery(e),
         }),
         // A format string needs no HTML machinery itself, but a hole may.
         Expr::FormatLit { parts, .. } => parts.iter().any(|p| match p {
-            FormatLitPart::Static(_) => false,
-            FormatLitPart::Interp(e) => expr_uses_html_machinery(e),
+            LitPart::Static(_) => false,
+            LitPart::Interp(e) => expr_uses_html_machinery(e),
         }),
         Expr::Constructor { args, .. } => args.iter().any(expr_uses_html_machinery),
         Expr::MethodCall { receiver, args, .. } => {
@@ -1370,11 +1334,11 @@ fn expr_uses_html_machinery(expr: &Expr) -> bool {
 }
 
 fn expr_uses_json_machinery(expr: &Expr) -> bool {
-    use crate::ast::JsonLitPart;
+    use crate::ast::LitPart;
     match expr {
         Expr::JsonLit { parts, .. } => parts.iter().any(|p| match p {
-            JsonLitPart::Static(_) => false,
-            JsonLitPart::Interp(e) => {
+            LitPart::Static(_) => false,
+            LitPart::Interp(e) => {
                 // The interpolation itself needs `Encoded`, whatever the
                 // inner expression is.
                 let _ = e;
@@ -1382,13 +1346,13 @@ fn expr_uses_json_machinery(expr: &Expr) -> bool {
             }
         }),
         Expr::HtmlLit { parts, .. } => parts.iter().any(|p| match p {
-            HtmlLitPart::Static(_) => false,
-            HtmlLitPart::Interp(e) => expr_uses_json_machinery(e),
+            LitPart::Static(_) => false,
+            LitPart::Interp(e) => expr_uses_json_machinery(e),
         }),
         // A format string needs no JSON machinery itself, but a hole may.
         Expr::FormatLit { parts, .. } => parts.iter().any(|p| match p {
-            FormatLitPart::Static(_) => false,
-            FormatLitPart::Interp(e) => expr_uses_json_machinery(e),
+            LitPart::Static(_) => false,
+            LitPart::Interp(e) => expr_uses_json_machinery(e),
         }),
         Expr::Constructor { name, args, .. } => {
             name.name == "Json" || args.iter().any(expr_uses_json_machinery)
@@ -1692,23 +1656,11 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
             }
         }
         Expr::FieldAccess { receiver, .. } => collect_expr_refs(receiver, skip, out),
-        Expr::JsonLit { parts, .. } => {
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(e) = p {
-                    collect_expr_refs(e, skip, out);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
-                    collect_expr_refs(e, skip, out);
-                }
-            }
-        }
-        Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let FormatLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     collect_expr_refs(e, skip, out);
                 }
             }
@@ -2409,22 +2361,21 @@ fn bundled_decl_matches(
     }
 }
 
-/// Mark the types that stand for the functions `source` declares. One
-/// the prelude already declares (`ord = Ticket^2 => Order`) gains a
-/// constructor, not a second type.
-fn note_functions(module: &mut Module, source: &str, outside: bool) {
-    let functions = |source: &str| {
-        let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
-        let items = parser.parse().map_or(Vec::new(), |m| m.items);
-        (items, parser.functions().1.clone())
-    };
-    if !source.contains(" = ") {
-        return;
-    }
-    let (_, declared) = functions(source);
-    if declared.is_empty() {
-        return;
-    }
+/// The names of the functions `module` declares.
+fn functions(module: &Module) -> HashSet<String> {
+    let types = module.items.iter().filter_map(|item| match item {
+        Item::TypeDef(td) if td.function => Some(td.name.name.clone()),
+        _ => None,
+    });
+    types.collect()
+}
+
+/// Mark the types of `module` that stand for the functions `written`, the
+/// file before its bodies were found, declares. One the prelude already
+/// declares (`ord = Ticket^2 => Order`) gains a constructor, not a second
+/// type.
+fn note_functions(module: &mut Module, written: Option<&Module>, outside: bool) {
+    let declared = functions(written.unwrap_or(module));
     module.items.retain_mut(|item| {
         let Item::TypeDef(td) = item else { return true };
         if !declared.contains(&td.name.name) {
@@ -2432,19 +2383,21 @@ fn note_functions(module: &mut Module, source: &str, outside: bool) {
         }
         td.function = true;
         let body = crate::ast::type_def_canonical(td);
+        let is_it = |item: &Item| {
+            matches!(item, Item::TypeDef(given)
+                if given.function
+                    && given.name.name == td.name.name
+                    && crate::ast::type_def_canonical(given) == body)
+        };
+        let is_bundled = |(pkg, file): &(&BundledPackage, &BundledFile)| {
+            let text = file.equations.unwrap_or(file.source);
+            pkg.name == PRELUDE
+                && crate::settled::read(text, 0).is_ok_and(|m| m.items.iter().any(is_it))
+        };
         !outside
             || !bundled_decl_matches(&td.name.name, false)
                 .iter()
-                .any(|(pkg, file)| {
-                    let (items, names) = functions(file.equations.unwrap_or(file.source));
-                    pkg.name == PRELUDE
-                        && names.contains(&td.name.name)
-                        && items.iter().any(|item| {
-                            matches!(item, Item::TypeDef(given)
-                                if given.name.name == td.name.name
-                                    && crate::ast::type_def_canonical(given) == body)
-                        })
-                })
+                .any(is_bundled)
     });
 }
 
@@ -2534,9 +2487,8 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
             .flat_map(|tree| crate::syntax::declaring(&tree, name))
             .collect()
     };
-    let near = crate::syntax::core(&near, 0, &of_prelude);
-    let near = near.map_or(String::new(), |core| core.text);
-    let mut near = crate::laws::types_of(&near).into_iter();
+    let near = crate::syntax::module(&near, 0, &of_prelude).ok();
+    let mut near = near.into_iter().flat_map(crate::laws::types_of);
     near.find(|(n, _)| n == name)
         .map(|(_, known)| known)
         .or_else(|| {
@@ -2544,7 +2496,8 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
                 let files = bundled_package("canon").into_iter().flat_map(|p| p.files);
                 let files = files.filter(|f| !f.path.contains('@'));
                 files
-                    .flat_map(|f| crate::laws::types_of(f.equations.unwrap_or(f.source)))
+                    .filter_map(|f| Parser::read(f.equations.unwrap_or(f.source), 0).ok())
+                    .flat_map(crate::laws::types_of)
                     .collect()
             });
             prelude.get(name).cloned()
@@ -2931,20 +2884,8 @@ fn load_source(
     ctx: &mut LoadCtx,
     file: u32,
 ) -> Result<()> {
-    let home = ctx.home_in(dir, origin.clone());
-    let core = ctx.core_of(source, file, dir, &home)?;
-    let (text, text_file) = ctx.with_bodies(&core, file);
-    let mut scanner = Scanner::in_file(&text, text_file);
-    let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse()?;
-    if text_file != file {
-        crate::laws::state(&mut module, &core, file)?;
-    }
-    note_functions(&mut module, &core, !matches!(origin, Origin::Bundled(_)));
-    if text_file != file {
-        ctx.hide(&mut module, text_file);
-    }
+    let home = ctx.home_in(dir, origin);
+    let mut module = ctx.module_of(source, file, dir, &home)?;
     // A vendored top-level file's path seeds the base URN — a binding
     // file is recognized by shape, not by a header. Rewrite runs before
     // resolve_new_syntax so the produced FunctionDefs go through the
@@ -2973,10 +2914,10 @@ fn load_bundled_source(
     current: &'static BundledFile,
     ctx: &mut LoadCtx,
 ) -> Result<()> {
-    let (imports, other_items) = parsed_bundled_items(current)?;
+    let (imports, other_items, written) = parsed_bundled_items(current)?;
     let home = bundled_home(pkg, current);
     let file = bundled_file_id(current);
-    ctx.texts.insert(file, current.source.to_string());
+    ctx.pieces.extend(written);
     register_defined_names(&other_items, ctx, &home);
     // Bundled files also parse and render. JSON reading an integer must
     // not depend on some other member happening to live in int.can.
@@ -2985,6 +2926,17 @@ fn load_bundled_source(
     discover_bundled_references(&imports, &other_items, current, &home, file, ctx)?;
     ctx.extend_items(other_items, home, file);
     Ok(())
+}
+
+/// What a file imports, the items the passes read of it, and those it
+/// writes, by their piece.
+type Parsed = (Vec<Import>, Vec<Item>, HashMap<u32, Arc<Item>>);
+
+/// The declarations of `module`, as `LoadResult::pieces` has them.
+fn pieces(module: &Module) -> HashMap<u32, Arc<Item>> {
+    let items = module.items.iter();
+    let pieces = items.map(|item| (item.span().piece, Arc::new(item.clone())));
+    pieces.collect()
 }
 
 /// Lex + parse + bind + resolve a bundled file, memoised per file.
@@ -2999,9 +2951,9 @@ fn load_bundled_source(
 /// to clone (it's a plain AST), and the cache key pairs the path with
 /// the source pointer so a path collision can never return the wrong
 /// bytes.
-fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, Vec<Item>)> {
+fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     // Key: (path, source pointer) — see the doc comment above.
-    type Cache = HashMap<(&'static str, usize), (Vec<Import>, Vec<Item>)>;
+    type Cache = HashMap<(&'static str, usize), Parsed>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
     let key = (current.path, current.source.as_ptr() as usize);
@@ -3009,23 +2961,20 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<(Vec<Import>, V
         return Ok(parsed.clone());
     }
 
-    let mut scanner = Scanner::in_file(current.source, bundled_file_id(current));
-    let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse()?;
+    let file = bundled_file_id(current);
+    let written = numbered(Parser::read(current.source, file)?, file);
+    let kept = pieces(&written);
+    let mut module = settled(written);
     // A bundled file at a versioned package path
     // (`wasi/random@0.3.0/random.can`) seeds its path-derived URN,
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
-    note_functions(
-        &mut module,
-        current.equations.unwrap_or(current.source),
-        false,
-    );
+    let laws = current.equations.map(|text| crate::settled::read(text, 0));
+    note_functions(&mut module, laws.transpose()?.as_ref(), false);
     resolve_new_syntax(&mut module);
 
-    let parsed = (module.imports, module.items);
+    let parsed = (module.imports, module.items, kept);
     cache.lock().unwrap().insert(key, parsed.clone());
     Ok(parsed)
 }
@@ -3200,13 +3149,47 @@ impl LoadCtx {
         segs.join(".")
     }
 
-    /// The core of a file of the package `home`, in `dir`, kept as the
-    /// text its spans point into.
-    fn core_of(&mut self, source: &str, file: u32, dir: &Path, home: &Home) -> Result<String> {
+    /// What a file of the package `home`, in `dir`, declares, with the
+    /// bodies its laws ask for.
+    fn module_of(&mut self, source: &str, file: u32, dir: &Path, home: &Home) -> Result<Module> {
+        let written = numbered(self.written(source, file, dir, home)?, file);
+        let outside = !matches!(home.origin, Origin::Bundled(_));
+        let Some(found) = self.with_bodies(&written, file) else {
+            let mut module = self.kept(written);
+            note_functions(&mut module, None, outside);
+            return Ok(module);
+        };
+        let written = settled(written);
+        let mut module = self.kept(found);
+        let names = crate::laws::names_found(&written, &module);
+        crate::laws::state(&mut module, &written);
+        note_functions(&mut module, Some(&written), outside);
+        // By the order of the program, not of what the process read before.
+        let nth = self.found.len() + 1;
+        let names = names.into_iter().map(|name| {
+            let spelling = format!("{FOUND}{nth}.{name}");
+            (name, spelling)
+        });
+        let names = names.collect();
+        for item in &mut module.items {
+            crate::ast::rename_item(item, &names);
+        }
+        self.found.insert(file, names);
+        Ok(module)
+    }
+
+    /// The program the passes read of `module`, whose declarations are kept
+    /// as they are written.
+    fn kept(&mut self, module: Module) -> Module {
+        self.pieces.extend(pieces(&module));
+        settled(module)
+    }
+
+    /// The declarations of a file of the package `home`, in `dir`.
+    fn written(&mut self, source: &str, file: u32, dir: &Path, home: &Home) -> Result<Module> {
         let path = PathBuf::from(crate::error::file_path(file).unwrap_or_default());
         if is_packaged(&path) && crate::syntax::is_core(source) {
-            self.texts.insert(file, source.to_string());
-            return Ok(source.to_string());
+            return Parser::read(source, file);
         }
         let read = tree(source, file, false)?;
         for import in &read.imports {
@@ -3225,7 +3208,7 @@ impl LoadCtx {
             let near = near.as_ref();
             ctx.borrow_mut().declaring(name, &read, near, dir, home)
         };
-        let core = crate::syntax::core(source, file, &find).map_err(|error| {
+        let module = crate::syntax::module(source, file, &find).map_err(|error| {
             let unknown = error.message().strip_prefix('`');
             let Some((name, _)) = unknown.and_then(|m| m.split_once("` is not known here")) else {
                 return error;
@@ -3234,10 +3217,7 @@ impl LoadCtx {
             let hint = crate::checker::did_you_mean(name, own.iter().map(String::as_str));
             error.reworded(|message| format!("{message}{hint}"))
         })?;
-        let text = core.text.clone();
-        self.texts.insert(file, text.clone());
-        self.cores.insert(file, core);
-        Ok(text)
+        Ok(module)
     }
 
     /// What other files declare under `name`, as `file` in `dir` sees it:
@@ -3301,13 +3281,11 @@ impl LoadCtx {
         out
     }
 
-    /// A file with the bodies its laws ask for, a text of its own that
-    /// spans can point into. Without them when no body follows.
-    fn with_bodies(&mut self, source: &str, file: u32) -> (String, u32) {
+    /// The declarations of a file with the bodies its laws ask for, if they
+    /// ask for any. Without them when no body follows.
+    fn with_bodies(&mut self, module: &Module, file: u32) -> Option<Module> {
         let path = crate::error::file_path(file).unwrap_or_default();
-        let tokens = Scanner::new(source).scan_tokens();
-        let written = tokens.ok().and_then(|t| Parser::new(t).parse().ok());
-        let imports = written.map_or(vec![], |m| m.imports);
+        let imports = &module.imports;
         let ctx = std::cell::RefCell::new(&mut *self);
         let near = |name: &str| {
             let Some(import) = imports.iter().find(|i| i.name.name == name) else {
@@ -3321,32 +3299,16 @@ impl LoadCtx {
                 Found::Bundled(..) => None,
             })
         };
-        let found = match crate::laws::expand_in(source, file, &near) {
-            Ok(None) => return (source.to_string(), file),
-            Ok(Some(found)) => found,
+        match crate::laws::expand_in(module, &near) {
+            Ok(None) => None,
+            Ok(Some(mut found)) => {
+                crate::syntax::spans::placed(&mut found, module);
+                Some(numbered(found, file))
+            }
             Err(error) => {
                 self.refusal.get_or_insert(error);
-                source.to_string()
+                Some(module.clone())
             }
-        };
-        let text = crate::error::file_id(&format!("{path} (found)"));
-        self.texts.insert(text, found.clone());
-        let core = self.cores.get(&file).and_then(|c| c.solved(&found));
-        core.map(|core| self.cores.insert(text, core));
-        let names = crate::laws::names_found(source, &found);
-        // By the order of the program, not of what the process read before.
-        let nth = self.found.len() + 1;
-        let names = names.into_iter().map(|name| {
-            let spelling = format!("{FOUND}{nth}.{name}");
-            (name, spelling)
-        });
-        self.found.insert(text, (file, names.collect()));
-        (found, text)
-    }
-
-    fn hide(&self, module: &mut Module, text: u32) {
-        for item in &mut module.items {
-            crate::ast::rename_item(item, &self.found[&text].1);
         }
     }
 
@@ -3416,10 +3378,8 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
             maps.entry(text).or_insert(names);
         }
     }
-    for (text, (file, names)) in &ctx.found {
-        let mut all = maps.get(file).cloned().unwrap_or_default();
-        all.extend(names.clone());
-        maps.insert(*text, all);
+    for (file, names) in &ctx.found {
+        maps.entry(*file).or_default().extend(names.clone());
     }
     maps
 }

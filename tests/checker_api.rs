@@ -101,3 +101,47 @@ Int -> Helped
     );
     assert!(errors.is_empty(), "libraries are not linted: {errors:?}");
 }
+
+/// The passes read the program itself, not a text written from it: what
+/// they say of a passage is where the source has it, in a file whose
+/// laws ask for bodies too.
+#[test]
+fn a_piece_of_the_program_is_where_the_source_has_it() {
+    let loaded = load(
+        r#"
+Fee = Int
+
+List(T) -> Mirrored(T)
+  Mirrored(List 1 then List 2) = Mirrored(List 2) then Mirrored(List 1)
+  Mirrored(List()) = List()
+  Mirrored(List(T)) = List(T)
+
+Mirrored(T) = List(T)
+
+Order -> Fee
+  Fee = 0 when Order >= 50
+  Fee = 5 when Order < 50
+
+Order = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Fee(Order = 12))
+"#,
+    );
+    let own = &loaded.module.items[loaded.entry_items_start..];
+    let written: Vec<&str> = own
+        .iter()
+        .filter_map(|i| loaded.written(&i.span()))
+        .collect();
+    for header in ["Order -> Fee", "Run -> 0 ! Output"] {
+        let is_there = written.iter().any(|w| w.starts_with(header));
+        assert!(is_there, "`{header}` is not in {written:#?}");
+    }
+    let mut pieces: Vec<u32> = own.iter().map(|i| i.span().piece).collect();
+    pieces.dedup();
+    assert!(pieces.iter().all(|p| *p > 0), "{pieces:?}");
+    assert!(
+        pieces.iter().all(|p| loaded.pieces.contains_key(p)),
+        "{pieces:?}"
+    );
+}

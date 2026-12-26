@@ -1174,23 +1174,23 @@ impl<'a> Elaborator<'a> {
                 }
                 pieces => Expr::FormatLit {
                     parts: self.pieces(pieces, st, |p| match p {
-                        Ok(text) => ast::FormatLitPart::Static(text),
-                        Err(hole) => ast::FormatLitPart::Interp(Box::new(hole)),
+                        Ok(text) => ast::LitPart::Static(text),
+                        Err(hole) => ast::LitPart::Interp(Box::new(hole)),
                     })?,
                     span,
                 },
             },
             Kind::Json(pieces) => Expr::JsonLit {
                 parts: self.pieces(pieces, st, |p| match p {
-                    Ok(text) => ast::JsonLitPart::Static(text),
-                    Err(hole) => ast::JsonLitPart::Interp(Box::new(hole)),
+                    Ok(text) => ast::LitPart::Static(text),
+                    Err(hole) => ast::LitPart::Interp(Box::new(hole)),
                 })?,
                 span,
             },
             Kind::Html(pieces) => Expr::HtmlLit {
                 parts: self.pieces(pieces, st, |p| match p {
-                    Ok(text) => ast::HtmlLitPart::Static(text),
-                    Err(hole) => ast::HtmlLitPart::Interp(Box::new(hole)),
+                    Ok(text) => ast::LitPart::Static(text),
+                    Err(hole) => ast::LitPart::Interp(Box::new(hole)),
                 })?,
                 span,
             },
@@ -2267,7 +2267,7 @@ fn in_pieces(value: Expr) -> Expr {
             let parts = vec![*receiver, args.remove(0)].into_iter();
             Expr::FormatLit {
                 parts: parts
-                    .map(|part| ast::FormatLitPart::Interp(Box::new(part)))
+                    .map(|part| ast::LitPart::Interp(Box::new(part)))
                     .collect(),
                 span,
             }

@@ -1,49 +1,66 @@
-//! Where a piece of the core comes from in the source.
+//! Where each piece of a program comes from in the source.
 
 use crate::ast::*;
-use crate::error::Span;
-use crate::lexer::Scanner;
-use crate::parser::Parser;
+use crate::error::{Span, SOURCE};
+use std::sync::atomic::{AtomicU32, Ordering};
 
-/// Each span of `text`, the core of `module`, with the span its piece has
-/// in the source.
-pub fn pairs(text: &str, module: &mut Module) -> Vec<(usize, usize, Span)> {
-    let tokens = Scanner::new(text).scan_tokens().unwrap_or_default();
-    let Ok(mut read) = Parser::surface(tokens).parse() else {
-        return vec![];
-    };
-    let mut from = gather(&mut read);
-    let mut to = gather(module);
-    let mut out = Vec::new();
-    for (key, core) in from.drain(..) {
-        let Some(at) = to.iter().position(|(k, _)| *k == key) else {
-            continue;
-        };
-        let (_, source) = to.remove(at);
-        for (a, b) in core.iter().zip(source) {
-            out.push((a.start, a.end, b));
-        }
+/// `module`, that `file` declares, with each of its pieces told apart from
+/// any other.
+pub fn numbered(mut module: Module, file: u32) -> Module {
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    for item in &mut module.items {
+        each_item(item, &mut |span| {
+            span.file = match span.file & !SOURCE {
+                0 => file,
+                of => of,
+            };
+            span.piece = LAST.fetch_add(1, Ordering::Relaxed) + 1;
+        });
     }
+    module
+}
+
+/// Every piece of `item`.
+pub fn pieces(mut item: Item) -> Vec<u32> {
+    let mut out = Vec::new();
+    each_item(&mut item, &mut |span| out.push(span.piece));
     out
 }
 
-/// The spans of each item, by what the item is.
-fn gather(module: &mut Module) -> Vec<(String, Vec<Span>)> {
-    let items = module.items.iter_mut().map(|item| {
-        let key = match &*item {
-            Item::Function(f) if f.sides().is_none() => {
-                let mut header = f.clone();
-                header.body.exprs.clear();
-                crate::emit::emit_item(&Item::Function(header))
-            }
-            item => crate::emit::emit_item(item),
-        };
+/// Gives the pieces of `found`, the bodies that the laws of `module` ask
+/// for, the places they come from. What has no place of its own is where
+/// the declaration before it is, or the first one.
+pub fn placed(found: &mut Module, module: &Module) {
+    let mut module = module.clone();
+    let places = module.items.iter_mut().map(|item| {
         let mut spans = Vec::new();
         each_item(item, &mut |span| spans.push(*span));
-        // The solver writes an operation as a type.
-        (key.to_lowercase(), spans)
+        (key(item), spans)
     });
-    items.collect()
+    let mut places: Vec<_> = places.collect();
+    let mut last = module.items[0].span();
+    for item in &mut found.items {
+        let this = key(item);
+        let at = places.iter().position(|(key, _)| *key == this);
+        let spans = at.map_or(vec![], |at| places.remove(at).1);
+        last = spans.first().copied().unwrap_or(last);
+        let mut spans = spans.into_iter();
+        each_item(item, &mut |span| *span = spans.next().unwrap_or(last));
+    }
+}
+
+/// What an item is: a function by its header. The solver writes an
+/// operation as a type.
+fn key(item: &Item) -> String {
+    let text = match item {
+        Item::Function(f) if f.sides().is_none() => {
+            let mut header = f.clone();
+            header.body.exprs.clear();
+            crate::emit::emit_item(&Item::Function(header))
+        }
+        item => crate::emit::emit_item(item),
+    };
+    text.to_lowercase()
 }
 
 fn each_item(item: &mut Item, see: &mut dyn FnMut(&mut Span)) {
@@ -197,7 +214,7 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
         Expr::JsonLit { parts, span } => {
             see(span);
             for part in parts {
-                if let JsonLitPart::Interp(e) = part {
+                if let LitPart::Interp(e) = part {
                     expr(e, see);
                 }
             }
@@ -205,7 +222,7 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
         Expr::HtmlLit { parts, span } => {
             see(span);
             for part in parts {
-                if let HtmlLitPart::Interp(e) = part {
+                if let LitPart::Interp(e) = part {
                     expr(e, see);
                 }
             }
@@ -213,7 +230,7 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
         Expr::FormatLit { parts, span } => {
             see(span);
             for part in parts {
-                if let FormatLitPart::Interp(e) = part {
+                if let LitPart::Interp(e) = part {
                     expr(e, see);
                 }
             }

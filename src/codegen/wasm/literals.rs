@@ -7,7 +7,7 @@
 //! `String` itself. The resulting `Expr` is a normal expression the
 //! codegen can compile via its existing machinery — no literal-specific
 //! instructions to lower below this point.
-use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Ident, JsonLitPart};
+use crate::ast::{Expr, Ident, LitPart};
 
 /// Lower a `JsonLit { parts }` into the equivalent left-associative
 /// `String.concat` chain over `StringLit` (Static parts) and `-> Encoded`
@@ -17,15 +17,15 @@ use crate::ast::{Expr, FormatLitPart, HtmlLitPart, Ident, JsonLitPart};
 /// Example: `{"k": foo}` (parts = [Static(`{"k":`), Interp(foo), Static(`}`)])
 ///
 ///   → `"{\"k\":".concat(foo -> Encoded).concat("}")`
-pub(super) fn json_lit_to_concat_chain(parts: &[JsonLitPart], span: crate::error::Span) -> Expr {
+pub(super) fn json_lit_to_concat_chain(parts: &[LitPart], span: crate::error::Span) -> Expr {
     let part_exprs: Vec<Expr> = parts
         .iter()
         .map(|p| match p {
-            JsonLitPart::Static(s) => Expr::StringLit {
+            LitPart::Static(s) => Expr::StringLit {
                 value: s.clone(),
                 span,
             },
-            JsonLitPart::Interp(e) => Expr::MethodCall {
+            LitPart::Interp(e) => Expr::MethodCall {
                 receiver: e.clone(),
                 method: Ident {
                     name: "Encoded".to_string(),
@@ -70,15 +70,15 @@ pub(super) fn json_lit_to_concat_chain(parts: &[JsonLitPart], span: crate::error
 /// Static(`</li>`)])
 ///
 ///   → `"<li>".concat(name -> Escaped).concat("</li>")`
-pub(super) fn html_lit_to_concat_chain(parts: &[HtmlLitPart], span: crate::error::Span) -> Expr {
+pub(super) fn html_lit_to_concat_chain(parts: &[LitPart], span: crate::error::Span) -> Expr {
     let part_exprs: Vec<Expr> = parts
         .iter()
         .map(|p| match p {
-            HtmlLitPart::Static(s) => Expr::StringLit {
+            LitPart::Static(s) => Expr::StringLit {
                 value: s.clone(),
                 span,
             },
-            HtmlLitPart::Interp(e) => Expr::MethodCall {
+            LitPart::Interp(e) => Expr::MethodCall {
                 receiver: e.clone(),
                 method: Ident {
                     name: "Escaped".to_string(),
@@ -122,18 +122,15 @@ pub(super) fn html_lit_to_concat_chain(parts: &[HtmlLitPart], span: crate::error
 /// Example: `` `<{x}>` `` (parts = [Static(`<`), Interp(x), Static(`>`)])
 ///
 ///   → `"<".concat(x -> String).concat(">")`
-pub(super) fn format_lit_to_concat_chain(
-    parts: &[FormatLitPart],
-    span: crate::error::Span,
-) -> Expr {
+pub(super) fn format_lit_to_concat_chain(parts: &[LitPart], span: crate::error::Span) -> Expr {
     let part_exprs: Vec<Expr> = parts
         .iter()
         .map(|p| match p {
-            FormatLitPart::Static(s) => Expr::StringLit {
+            LitPart::Static(s) => Expr::StringLit {
                 value: s.clone(),
                 span,
             },
-            FormatLitPart::Interp(e) => Expr::MethodCall {
+            LitPart::Interp(e) => Expr::MethodCall {
                 receiver: e.clone(),
                 method: Ident {
                     name: "String".to_string(),

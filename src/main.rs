@@ -2,9 +2,7 @@ use canon::ast::{is_test_constructor, is_test_newtype, resolve_new_syntax, Expr,
 use canon::checker;
 use canon::codegen;
 use canon::error::CanonError;
-use canon::lexer::Scanner;
 use canon::loader::{self, LoadResult};
-use canon::parser::Parser;
 use std::collections::HashSet;
 use std::env;
 use std::fs;
@@ -1712,10 +1710,7 @@ fn call_equations(expr: &mut Expr) {
 }
 
 fn parse_synthesised(source: &str) -> Result<Vec<Item>, CanonError> {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner.scan_tokens()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse()?;
+    let mut module = canon::settled::read(source, 0)?;
     resolve_new_syntax(&mut module);
     Ok(module.items)
 }

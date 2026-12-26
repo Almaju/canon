@@ -2,13 +2,12 @@
 
 use crate::ast::*;
 use crate::error::Result;
-use crate::lexer::Scanner;
 use crate::parser::Parser;
+use crate::settled::is_function;
 
 /// `text` read as the core and written again.
 pub fn rewritten(text: &str) -> Result<String> {
-    let tokens = Scanner::new(text).scan_tokens()?;
-    Ok(emit_module(&Parser::surface(tokens).parse()?))
+    Ok(emit_module(&Parser::read(text, 0)?))
 }
 
 pub fn emit_module(module: &Module) -> String {
@@ -43,9 +42,7 @@ fn emit_function(func: &FunctionDef) -> String {
     ) {
         (true, []) => "Unit".to_string(),
         (true, [p]) if starts_bare(&p.ty) => emit_type_expr(&p.ty),
-        (false, [p]) if !func.anonymous && func.extern_wasm.is_none() && is_function(func) => {
-            emit_type_expr(&p.ty)
-        }
+        (_, [p]) if func.extern_wasm.is_none() && is_function(func) => emit_type_expr(&p.ty),
         _ => format!("({})", emit_fn_params(func)),
     };
     let given = match func.anonymous {
@@ -59,15 +56,6 @@ fn emit_function(func: &FunctionDef) -> String {
     let lines = func.body.exprs.iter();
     let lines: String = lines.map(|e| format!("    {}\n", emit_expr(e))).collect();
     format!("{head} {{\n{lines}}}")
-}
-
-/// Whether `func` is declared as a function, `take<T> = Int * List<T> =>
-/// List<T>`: named after another type than the one it gives.
-fn is_function(func: &FunctionDef) -> bool {
-    func.receiver.is_none()
-        && func.params.len() == 1
-        && func.name.name.starts_with(char::is_lowercase)
-        && func.name.name != "main"
 }
 
 /// Whether a type starts with a name that carries no `<…>`, which would
@@ -217,22 +205,22 @@ pub fn emit_expr(expr: &Expr) -> String {
         } => format!("{}.{}", emit_expr(receiver), field.name),
         Expr::JsonLit { parts, .. } => {
             let parts = parts.iter().map(|p| match p {
-                JsonLitPart::Static(s) => s.clone(),
-                JsonLitPart::Interp(e) => emit_expr(e),
+                LitPart::Static(s) => s.clone(),
+                LitPart::Interp(e) => emit_expr(e),
             });
             parts.collect()
         }
         Expr::HtmlLit { parts, .. } => {
             let parts = parts.iter().map(|p| match p {
-                HtmlLitPart::Static(s) => s.replace('{', "{{").replace('}', "}}"),
-                HtmlLitPart::Interp(e) => hole(e),
+                LitPart::Static(s) => s.replace('{', "{{").replace('}', "}}"),
+                LitPart::Interp(e) => hole(e),
             });
             parts.collect()
         }
         Expr::FormatLit { parts, .. } => {
             let parts = parts.iter().map(|p| match p {
-                FormatLitPart::Static(s) => escape_fmt_static(s),
-                FormatLitPart::Interp(e) => hole(e),
+                LitPart::Static(s) => escape_fmt_static(s),
+                LitPart::Interp(e) => hole(e),
             });
             format!("`{}`", parts.collect::<String>())
         }
@@ -296,7 +284,7 @@ fn emit_arm(arm: &MatchArm) -> String {
 
 /// Literal arms come first, the arm for any other value last, and the
 /// arms of a union in the order of its cases.
-fn arm_sort_key(arm: &MatchArm) -> (bool, String) {
+pub fn arm_sort_key(arm: &MatchArm) -> (bool, String) {
     match arm.literals.is_empty() {
         true => (true, emit_type_expr(&arm.param_ty)),
         false => (false, String::new()),

@@ -282,8 +282,10 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .filter(|e| !unsatisfied || local.contains(&e.span().file)),
     );
     if let Some(refusal) = &loaded.refusal {
-        let laws: HashSet<u32> = loaded.laws.iter().map(|law| law.span.file).collect();
-        errors.retain(|e| laws.contains(&e.span().file));
+        let laws: HashSet<u32> = (loaded.laws.iter())
+            .flat_map(|law| crate::syntax::spans::pieces(Item::Function(law.clone())))
+            .collect();
+        errors.retain(|e| laws.contains(&e.span().piece));
         if errors.is_empty() {
             errors.push(refusal.clone());
         }
@@ -291,7 +293,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     // What is said second of one place follows from the first.
     let mut seen = HashSet::new();
     { errors.into_iter() }
-        .map(|e| loaded.placed(e))
+        .map(crate::loader::placed)
         .filter(|e| seen.insert((e.span().file, e.span().start)))
         .collect()
 }
@@ -788,7 +790,7 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
         }
         Expr::JsonLit { parts, .. } => {
             for p in parts {
-                if let JsonLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     // The hole lowers to `-> Encoded`; nothing in the
                     // source names that family, so record it here or
                     // reachability loses the JSON encoders.
@@ -799,7 +801,7 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
         }
         Expr::HtmlLit { parts, .. } => {
             for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     out.insert("Escaped".to_string());
                     collect_expr_names(e, out);
                 }
@@ -807,7 +809,7 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
         }
         Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let FormatLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     out.insert("String".to_string());
                     collect_expr_names(e, out);
                 }
@@ -1190,87 +1192,84 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         keep
     });
     let pruned = prune_to_reachable(&module, start);
+    let mut seen = HashSet::new();
+    let mut written: Vec<Item> = Vec::new();
+    let mut names = HashSet::new();
+    for item in &pruned.items {
+        let piece = item.span().piece;
+        let Some(kept) = loaded.pieces.get(&piece) else {
+            continue;
+        };
+        if !seen.insert(piece) {
+            continue;
+        }
+        let mut kept = Item::clone(kept);
+        // An example, that the harness calls by its number.
+        if let (Item::Function(f), Item::Function(kept)) = (item, &mut kept) {
+            if f.sides().is_some() {
+                kept.name.name = f.name.name.clone();
+            }
+        }
+        crate::ast::each_name(&mut kept, &mut |name| {
+            names.insert(name.clone());
+        });
+        written.push(kept);
+    }
     // `found-3.Read` becomes `Found3Read`, or another word if the program
     // writes that one.
     let mut word = "Found".to_string();
-    let written = |word: &str| {
+    let is_taken = |word: &str| {
         let digit = |rest: &str| rest.starts_with(|c: char| c.is_ascii_digit());
-        let mut texts = loaded.texts.values();
-        texts.any(|text| text.split(word).skip(1).any(digit))
+        names
+            .iter()
+            .any(|name| name.strip_prefix(word).is_some_and(digit))
     };
-    while written(&word) {
+    while is_taken(&word) {
         word.push('d');
     }
-    let mut spellings = loaded.spellings.clone();
-    for spelling in spellings.values_mut().flat_map(HashMap::values_mut) {
-        if let Some(rest) = spelling.strip_prefix(crate::loader::FOUND) {
-            *spelling = format!("{word}-{rest}");
-        }
-    }
-    let mut seen = HashSet::new();
     let mut out = String::new();
-    for item in &pruned.items {
-        let span = match item {
-            Item::Function(f) => f.span,
-            Item::TypeDef(t) => t.span,
-        };
-        let Some(text) = loaded.texts.get(&span.file) else {
-            continue;
-        };
-        if span.end <= span.start {
-            continue;
+    for mut item in written {
+        if let Some(spellings) = loaded.spellings.get(&item.span().file) {
+            crate::ast::each_name(&mut item, &mut |name| respell(name, spellings, &word));
         }
-        let text = match item {
-            // An example, that the harness calls by its number.
-            Item::Function(f) if f.sides().is_some() => {
-                let name = f.name.name.replace(crate::ast::EQUATION, "Equation");
-                let left = &text[span.start..f.name.span.start];
-                let right = &text[f.name.span.end..span.end];
-                &format!("{name} = Bool\n\nUnit => {name} {{ {left} -> eq({right}) }}")
-            }
-            _ => &text[span.start..span.end],
+        let text = match &item {
+            Item::Function(f) => match f.sides() {
+                Some((left, right)) => format!(
+                    "{name} = Bool\n\nUnit => {name} {{ {} -> eq({}) }}",
+                    crate::emit::emit_expr(left),
+                    crate::emit::emit_expr(right),
+                    name = f.name.name.replace(crate::ast::EQUATION, "Equation"),
+                ),
+                None => crate::emit::emit_item(&item),
+            },
+            _ => crate::emit::emit_item(&item),
         };
-        if seen.insert((span.file, span.start)) {
-            match spellings.get(&span.file) {
-                Some(spellings) => out.push_str(&respelled(text, spellings)),
-                None => out.push_str(text),
-            }
-            out.push_str("\n\n");
-        }
+        out.push_str(&text);
+        out.push_str("\n\n");
     }
     out + &loaded.harness
 }
 
-/// `text` with each name two modules declare written as one type name
-/// of its own: `billing.Id` becomes `BillingId`.
-pub fn respelled(text: &str, spellings: &HashMap<String, String>) -> String {
-    let Ok(tokens) = crate::lexer::Scanner::new(text).scan_tokens() else {
-        return text.to_string();
+/// Writes `name`, when two modules declare it, as one type name of its
+/// own: `billing.Id` becomes `BillingId`, and what the laws ask for is
+/// called after `found`.
+fn respell(name: &mut String, spellings: &HashMap<String, String>, found: &str) {
+    let Some(spelling) = spellings.get(&crate::ast::capitalised(name)) else {
+        return;
     };
-    let mut out = String::new();
-    let mut at = 0;
-    for token in tokens {
-        let Some(spelling) = spellings.get(&crate::ast::capitalised(&token.lexeme)) else {
-            continue;
-        };
-        if token.kind != crate::lexer::TokenKind::Ident {
-            continue;
-        }
-        out.push_str(&text[at..token.span.start]);
-        let word: String = spelling
-            .split(['.', '-', '@', '/', ':'])
-            .filter(|part| !part.is_empty())
-            .map(crate::ast::capitalised)
-            .collect();
-        if token.lexeme.starts_with(char::is_lowercase) {
-            out.push_str(&crate::ast::lowercased(&word));
-        } else {
-            out.push_str(&word);
-        }
-        at = token.span.end;
-    }
-    out.push_str(&text[at..]);
-    out
+    let spelling = match spelling.strip_prefix(crate::loader::FOUND) {
+        Some(rest) => format!("{found}-{rest}"),
+        None => spelling.clone(),
+    };
+    let word: String = spelling
+        .split(['.', '-', '@', '/', ':'])
+        .filter(|part| !part.is_empty())
+        .map(crate::ast::capitalised)
+        .collect();
+    *name = match name.starts_with(char::is_lowercase) {
+        true => crate::ast::lowercased(&word),
+        false => word,
+    };
 }
 
 /// The reachability key of an item and the set of names it references.
@@ -2058,10 +2057,7 @@ fn check_literal_form_ceremony(name: &str, args: &[Expr], errors: &mut Vec<Canon
         return;
     };
     let probe = format!("Unit => Probe {{\n    {}\n}}\n", value);
-    let Ok(tokens) = crate::lexer::Scanner::new(&probe).scan_tokens() else {
-        return;
-    };
-    let Ok(module) = crate::parser::Parser::new(tokens).parse() else {
+    let Ok(module) = crate::parser::Parser::read(&probe, 0) else {
         return;
     };
     let [Item::Function(f)] = &module.items[..] else {
@@ -2072,10 +2068,10 @@ fn check_literal_form_ceremony(name: &str, args: &[Expr], errors: &mut Vec<Canon
     };
     let expressible = match (name, expr) {
         ("Json", Expr::JsonLit { parts, .. }) => {
-            parts.iter().all(|p| matches!(p, JsonLitPart::Static(_)))
+            parts.iter().all(|p| matches!(p, LitPart::Static(_)))
         }
         ("Html", Expr::HtmlLit { parts, .. }) => {
-            parts.iter().all(|p| matches!(p, HtmlLitPart::Static(_)))
+            parts.iter().all(|p| matches!(p, LitPart::Static(_)))
         }
         _ => false,
     };
@@ -2639,23 +2635,11 @@ fn arm_calls_on_input(expr: &Expr, name: &str, input: &str, in_arm: bool, out: &
         | Expr::Try {
             inner: receiver, ..
         } => arm_calls_on_input(receiver, name, input, in_arm, out),
-        Expr::FormatLit { parts, .. } => {
+        Expr::FormatLit { parts, .. }
+        | Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. } => {
             for p in parts {
-                if let FormatLitPart::Interp(e) = p {
-                    arm_calls_on_input(e, name, input, in_arm, out);
-                }
-            }
-        }
-        Expr::JsonLit { parts, .. } => {
-            for p in parts {
-                if let JsonLitPart::Interp(e) = p {
-                    arm_calls_on_input(e, name, input, in_arm, out);
-                }
-            }
-        }
-        Expr::HtmlLit { parts, .. } => {
-            for p in parts {
-                if let HtmlLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     arm_calls_on_input(e, name, input, in_arm, out);
                 }
             }
@@ -2684,13 +2668,13 @@ fn may_leave(expr: &Expr) -> bool {
         } => may_leave(receiver),
         Expr::FormatLit { parts, .. } => parts
             .iter()
-            .any(|p| matches!(p, FormatLitPart::Interp(e) if may_leave(e))),
+            .any(|p| matches!(p, LitPart::Interp(e) if may_leave(e))),
         Expr::JsonLit { parts, .. } => parts
             .iter()
-            .any(|p| matches!(p, JsonLitPart::Interp(e) if may_leave(e))),
+            .any(|p| matches!(p, LitPart::Interp(e) if may_leave(e))),
         Expr::HtmlLit { parts, .. } => parts
             .iter()
-            .any(|p| matches!(p, HtmlLitPart::Interp(e) if may_leave(e))),
+            .any(|p| matches!(p, LitPart::Interp(e) if may_leave(e))),
         Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {
             false
         }
@@ -2741,7 +2725,7 @@ fn unconditional_calls<'e>(expr: &'e Expr, name: &str, out: &mut Vec<(&'e Expr, 
         } => unconditional_calls(receiver, name, out),
         Expr::FormatLit { parts, .. } => {
             for p in parts {
-                if let FormatLitPart::Interp(e) = p {
+                if let LitPart::Interp(e) = p {
                     unconditional_calls(e, name, out);
                 }
             }
@@ -3650,7 +3634,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         // `T => Encoded` of its own, or the one derived from its shape.
         Expr::JsonLit { parts, .. } => {
             for part in parts {
-                if let crate::ast::JsonLitPart::Interp(inner) = part {
+                if let crate::ast::LitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
                     let ty = expr_type_name_in_scope(inner, symbols);
                     if ty != "<unknown>" && !method_known_via_aliases(&ty, "Encoded", 0, symbols) {
@@ -3666,7 +3650,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         }
         Expr::HtmlLit { parts, .. } => {
             for part in parts {
-                if let crate::ast::HtmlLitPart::Interp(inner) = part {
+                if let crate::ast::LitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
                 }
             }
@@ -3674,7 +3658,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         // A hole lowers to `-> String`, so its value must have one.
         Expr::FormatLit { parts, .. } => {
             for part in parts {
-                if let crate::ast::FormatLitPart::Interp(inner) = part {
+                if let crate::ast::LitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
                     let ty = expr_type_name_in_scope(inner, symbols);
                     if !converts_to_string(&ty, symbols) {

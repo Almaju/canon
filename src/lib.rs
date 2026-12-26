@@ -21,6 +21,7 @@ pub mod parser;
 pub mod playground;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
+pub mod settled;
 pub mod specialize;
 pub mod syntax;
 mod synthesis;

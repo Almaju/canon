@@ -62,10 +62,11 @@ fn canon_laws_say_what_the_internal_notation_says() {
         };
         let file = pkg.files.iter().find(|f| f.path == path).unwrap();
         let laws = file.equations.expect("the laws of the file");
-        let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
+        let laws = canon::parser::Parser::read(laws, 0).unwrap();
+        let found = canon::laws::expand(&laws, &|_| None).unwrap().unwrap();
         let same = derive(spec).unwrap();
         // `Test` is what the file calls its lambda: no body needs the name.
-        let mut found = blocks(&found);
+        let mut found = blocks(&canon::emit::emit_module(&found));
         found.remove("Test<T> = (T) => Bool");
         // Nor does the notation declare a case that holds nothing.
         found.retain(|block| !block.ends_with(" = Unit"));
