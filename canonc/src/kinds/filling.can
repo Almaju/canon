@@ -1,0 +1,75 @@
+Assigned = Fillings
+Attempt = Fillings
+
+Bindings & Glossary & Index & Offered & Sought & Used & Wanted -> Attempt
+  Attempt = Continued(
+    Fitted
+    & Following = Seeking(Offered & Glossary & Bindings(Fitted) & Sought & Used = (Used then Index))
+    & Index
+  )
+    when Contains(Contained = Index & Used) = False
+      & At(Offered & Index) = Kind
+      & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
+  Attempt = Unfilled
+    when Contains(Contained = Index & Used) = False
+      & At(Offered & Index) = Kind
+      & Fit(Glossary & Kind & Bindings & Wanted) = Unfit
+  Attempt = Unfilled when Contains(Contained = Index & Used) = False & At(Offered & Index) = Nothing
+  Attempt = Unfilled when Contains(Contained = Index & Used) = True
+
+Bindings & Glossary & Index & Offered & Sought & Used & Wanted -> Trying
+  Attempt = Attempt(Offered & Glossary & Index & Bindings & Sought & Used & Wanted)
+  Later = Trying(Offered & Glossary & Index = Index + 1 & Bindings & Sought & Used & Wanted)
+  Trying = Attempt
+    when Index <= Length(Offered) & Distance(Fillings = Attempt) <= Distance(Fillings = Later)
+  Trying = Later
+    when Index <= Length(Offered) & Distance(Fillings = Attempt) > Distance(Fillings = Later)
+  Trying = Unfilled when Index > Length(Offered)
+
+Bindings & Glossary & Offered & Sought & Used -> Seeking
+  Seeking = Filling(Far = 0 & Fills = List() & Bindings) when First(Sought) = Nothing
+  Seeking = Trying(
+    Offered
+    & Glossary
+    & Index = 1
+    & Bindings
+    & Sought = Skipped(Sought & 1)
+    & Used
+    & Wanted = Kind
+  )
+    when First(Sought) = Kind
+
+Continued = Fillings
+Distance = Int
+Fill = Index & Manner
+Filling = Bindings & Far & Fills
+Fillings = Filling | Unfilled
+
+Fillings -> Distance
+  Distance = 1000000000 when Fillings = Unfilled
+  Distance = Far(Filling) when Fillings = Filling
+
+Fills = List(Fill)
+
+Fitted & Following & Index -> Continued
+  Continued = Filling(
+    Far = Far(Fitted) + Far(Filling)
+    & Fills = (Fill(Index & Manner(Fitted)) then Fills(Filling))
+    & Bindings(Filling)
+  )
+    when Following = Filling
+  Continued = Unfilled when Following = Unfilled
+
+Following = Fillings
+
+Glossary & Offered & Sought -> Assigned
+  Assigned = Seeking(Offered & Glossary & Bindings = List() & Sought & Used = List())
+    when Length(Offered) = Length(Sought)
+  Assigned = Unfilled when Length(Offered) != Length(Sought)
+
+Index = Int
+Later = Fillings
+Offered = Kinds
+Seeking = Fillings
+Trying = Fillings
+Used = List(Index)

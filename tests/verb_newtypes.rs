@@ -18,6 +18,23 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
+    // What a type is a name for, what it holds and what it becomes with its
+    // letters told are other types, and how far a value is from one grows
+    // as it is looked for.
+    "canonc/src/kinds/builtin.can: Kind -> Possibly",
+    "canonc/src/kinds/glossary.can: Glossary & Kind -> Beneath",
+    "canonc/src/kinds/glossary.can: Glossary & Kind -> Member",
+    "canonc/src/kinds/glossary.can: Glossary & Kind -> Root",
+    "canonc/src/kinds/kind.can: Bindings & Kind -> Filled",
+    "canonc/src/kinds/kind.can: Kind -> Asking",
+    "canonc/src/kinds/measured.can: Glossary & Kind -> Figure",
+    "canonc/src/kinds/measured.can: Glossary & Kind -> Prime",
+    "canonc/src/kinds/measured.can: Glossary & Kind -> Sized",
+    "canonc/src/kinds/reach.can: Bindings & Reach -> Restored",
+    "canonc/src/kinds/reach.can: Far & Reach -> Added",
+    "canonc/src/kinds/taker.can: Glossary & Kind & Title -> Performed",
+    "canonc/src/kinds/yield.can: Kind -> Gathering",
+    "canonc/src/kinds/yield.can: Kind -> Listed",
     // canonc's code builders give back new bytes built from the code they
     // were handed (a value parked, a section framed, a vector counted),
     // its string pool and its name catalog thread their search trees through result

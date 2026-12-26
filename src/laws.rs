@@ -246,7 +246,7 @@ fn needed(mut found: Bodies) -> Bodies {
 
 fn names_of(item: &Item) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    crate::ast::each_name(&mut item.clone(), &mut |name| {
+    crate::ast::each_name(&mut item.clone(), &mut |name, _| {
         out.insert(name.clone());
     });
     out

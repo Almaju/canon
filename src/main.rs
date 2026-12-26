@@ -941,7 +941,7 @@ fn check_file(path: &str, fix: bool) -> bool {
     false
 }
 
-/// Every `*_test.can` beside a package's entry file. Empty for a loose
+/// Every `*_test.can` of a package. Empty for a loose
 /// file target: `canon check foo.can` checks the file it was handed.
 fn package_test_files(spec: &BuildSpec) -> Vec<String> {
     if spec.name.is_empty() {
@@ -950,19 +950,25 @@ fn package_test_files(spec: &BuildSpec) -> Vec<String> {
     let Some(dir) = spec.entry.parent() else {
         return Vec::new();
     };
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut out: Vec<String> = entries
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .and_then(|s| s.to_str())
-                .is_some_and(|s| s.ends_with("_test.can"))
-        })
-        .map(|p| p.to_string_lossy().into_owned())
-        .collect();
+    test_files(dir)
+}
+
+/// Every `*_test.can` under `dir`, sorted. A dependency (`<name>@<version>`)
+/// keeps its tests to itself.
+fn test_files(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut dirs = vec![dir.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if path.is_dir() && !name.contains('@') {
+                dirs.push(path);
+            } else if name.ends_with("_test.can") {
+                out.push(path.to_string_lossy().into_owned());
+            }
+        }
+    }
     out.sort();
     out
 }
@@ -1460,23 +1466,7 @@ fn cmd_test(args: &[String]) {
 /// process-per-file harness. Exits 1 if any file fails to compile or
 /// reports a failing test.
 fn cmd_test_dir(dir: &str) {
-    let mut files: Vec<PathBuf> = match fs::read_dir(dir) {
-        Ok(entries) => entries
-            .filter_map(|e| e.ok())
-            .map(|e| e.path())
-            .filter(|p| {
-                p.file_name()
-                    .and_then(|s| s.to_str())
-                    .is_some_and(|s| s.ends_with("_test.can"))
-            })
-            .collect(),
-        Err(err) => {
-            eprintln!("error: could not read `{}`: {}", dir, err);
-            process::exit(1);
-        }
-    };
-    files.sort();
-
+    let files = test_files(Path::new(dir));
     if files.is_empty() {
         eprintln!(
             "error: no `*_test.can` files found under `{}`: a test file ends in `_test.can`",
@@ -1488,10 +1478,9 @@ fn cmd_test_dir(dir: &str) {
     let mut components: Vec<(String, Vec<u8>)> = Vec::new();
     let mut compile_failures = 0usize;
     for file in &files {
-        let path = file.to_string_lossy();
-        match compile_test_file(&path) {
+        match compile_test_file(file) {
             Some((count, bytes)) => {
-                components.push((format!("running {} test(s) from {}", count, path), bytes));
+                components.push((format!("running {} test(s) from {}", count, file), bytes));
             }
             None => compile_failures += 1,
         }
@@ -1602,7 +1591,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     let body = test_body(&tests, &equations);
     // `canonc` is handed the equation numbered `=1` as `Equation1`.
     let mut harness = made::passage(received.clone(), made::ty("Run"), body.clone());
-    canon::ast::each_name(&mut harness, &mut |name| {
+    canon::ast::each_name(&mut harness, &mut |name, _| {
         *name = name.replace(canon::ast::EQUATION, "Equation");
     });
     loaded.harness = vec![harness];

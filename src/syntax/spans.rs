@@ -48,8 +48,12 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
     for item in found {
         let this = key(item);
         let at = places.iter().position(|(key, _)| *key == this);
-        let spans = at.map_or(vec![], |at| places.remove(at).1);
+        let mut spans = at.map_or(vec![], |at| places.remove(at).1);
         last = spans.first().copied().unwrap_or(last);
+        // What a body holds that the laws do not is of no other file.
+        if spans.len() != pieces(item.clone()).len() {
+            spans.iter_mut().for_each(|span| span.file = last.file);
+        }
         let mut spans = spans.into_iter();
         each_item(item, &mut |span| *span = spans.next().unwrap_or(last));
     }
