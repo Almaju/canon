@@ -1,11 +1,5 @@
+Board & Line & Piece -> Filled
+  Filled = (Length(Filtered(Line & Test = (Square -> Bool = Piece(Square & Board) = Piece))) = 3)
+
 Filled = Bool
-
-Line = List<Square>
-
-Line * Board * Piece => Filled {
-    Line
-        -> filter((Square) => Bool { Square -> Piece(Board) -> eq(Piece) })
-        -> length
-        -> eq(3)
-        -> Filled
-}
+Line = List(Square)

@@ -1,32 +1,21 @@
-Shown = String
+Result(Answer & Unread) -> Shown
+  Shown = Answer when Result = Answer
+  Shown = Shown(Unread) when Result = Unread
 
-(Result<Answer, Unread>) => Shown {
-    Result -> (
-        * Err<Unread> { Unread -> Shown }
-        * Ok<Answer> { Answer -> Frame -> Shown }
-    )
-}
+Run -> 0 ! Environment & Output
+  ! new Output
+    = old Output
+        then Json(
+               List(
+                 Args(Environment)
+                 & (Text -> Shown
+                     = Shown(Answer(Frame = Substring(Text & From = 2 & To = Length(Text))))
+                   )
+               )
+             )
 
-Unread => Shown {
-    Unread -> (
-        * Broken { "broken" }
-        * Unfinished { "unfinished" }
-    )
-}
+Shown = Text
 
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> List(
-            (String) => Shown {
-                String
-                    -> substring(From(2) * String -> length -> To)
-                    -> Frame
-                    -> Answer
-                    -> Shown
-            }
-        )
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Unread -> Shown
+  Shown = "broken" when Unread = Broken
+  Shown = "unfinished" when Unread = Unfinished

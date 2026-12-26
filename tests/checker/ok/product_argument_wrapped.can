@@ -1,20 +1,18 @@
-Alpha = String
+Alpha = Text
+Beta = Text
+Delta = Text
+Gamma = Text
 
-Beta = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Alpha(
+               Wide(
+                 Alpha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                 & Beta = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                 & Delta = "dddddddddddddddddddddddddddddddd"
+                 & Gamma = "gggggggggggggggggggggggggggggggg"
+               )
+             )
 
-Delta = String
-
-Gamma = String
-
-Wide = Alpha * Beta * Delta * Gamma
-
-Unit => Run {
-    Alpha("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-        -> Wide(
-            Beta("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
-            * Delta("dddddddddddddddddddddddddddddddd")
-            * Gamma("gggggggggggggggggggggggggggggggg")
-        )
-        -> Run
-    Ok()
-}
+Wide = Alpha & Beta & Delta & Gamma

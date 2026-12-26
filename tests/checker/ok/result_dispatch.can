@@ -1,7 +1,14 @@
-Stdout => Run {
-    Ok(42) -> (
-        * Err<Unit> => Unit { "err" -> print(Stdout) }
-        * Ok<Int> => Unit { "ok" -> print(Stdout) }
-    )
-    Ok()
-}
+Even = Int
+
+Int -> Even | Odd
+  Even = Int when Remainder(Int & 2) = 0
+  Odd when Remainder(Int & 2) != 0
+
+Int -> Shown
+  Shown = "even" when Even(Int) = Even
+  Shown = "odd" when Even(Int) = Odd
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Int = 42)
+
+Shown = Text

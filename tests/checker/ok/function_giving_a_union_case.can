@@ -1,14 +1,10 @@
-Cat = String
-
+Cat = Text
 Dog = Int
 
-Pet = Cat + Dog
+Nothing -> Cat | Text
+  Cat = Cat("tom")
 
-found = Unit => Result<Cat, String> {
-    Cat("tom") -> Ok
-}
+Pet = Cat | Dog
 
-Stdout => Run {
-    found()? -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Cat()

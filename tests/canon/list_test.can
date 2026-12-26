@@ -1,13 +1,5 @@
-List(1 * 2 * 3 * 4)
-    -> filter((Int) => Bool { Int -> le(2) })
-    -> length = 2
-List(1 * 2 * 3)
-    -> List((Int) => Int { Int -> product(2) })
-    -> length = 3
-List(1 * 2 * 3)
-    -> take(2)
-    -> length = 2
-List(1 * 2 * 3)
-    -> take(9)
-    -> length = 3
-List(1 * 2 * 3) -> length = 3
+Length(1 then 2 then 3) = 3
+Length(Filtered((1 then 2 then 3 then 4) & Test = (Int -> Bool = Int <= 2))) = 2
+Length(List((1 then 2 then 3) & (Int -> Int = Int * 2))) = 3
+Length(Taken((1 then 2 then 3) & 2)) = 2
+Length(Taken((1 then 2 then 3) & 9)) = 3

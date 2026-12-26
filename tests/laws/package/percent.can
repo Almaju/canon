@@ -1,6 +1,3 @@
-Percent = Int
+Int -> Percent | Nothing
 
-Int => Option<Percent>
-
-Percent -> ge(0) = True()
-Percent -> le(100) = True()
+Percent = Int where 0 <= Percent <= 100

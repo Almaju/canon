@@ -389,13 +389,7 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
     for path in paths {
         let path_str = path.to_string_lossy().into_owned();
         let source = read_source(&path_str);
-        let items = (|| -> Result<Vec<Item>, CanonError> {
-            let tokens = Scanner::new(&source).scan_tokens()?;
-            let mut module = Parser::new(tokens).parse()?;
-            canon::ast::resolve_new_syntax(&mut module);
-            Ok(module.items)
-        })()
-        .unwrap_or_else(|err| {
+        let items = canon::syntax::signatures(&source, 0).unwrap_or_else(|err| {
             print_error(&path_str, &err);
             process::exit(1);
         });

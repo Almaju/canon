@@ -1,13 +1,7 @@
-Segments = List<String>
+RoutePath -> Segments
+  Segments = Filtered(Split(Separator = "/" & RoutePath) & Test = (Text -> Bool = Length(Text) > 0))
 
-RoutePath => Segments {
-    RoutePath
-        -> Split(Separator("/"))
-        -> filter((String) => Bool { String -> length -> gt(0) })
-}
+Segments = List(Text)
 
-String => Segments {
-    String
-        -> RoutePath
-        -> Segments
-}
+Text -> Segments
+  Segments = Segments(RoutePath(Text))

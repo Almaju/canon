@@ -1,72 +1,46 @@
-Agenda<S, T> = Day<S, T> + Free
+Agenda(S & T) = Day(S & T) | Free
 
-Cancel<S> = S
+Agenda(S & T) & Cancel(S) -> Agenda(S & T) where Order(S)
 
-Day<S, T> = Depth * Earlier<S, T> * Later<S, T> * Slot<S> * Task<T>
+Agenda(S & T) & Reserve(S & T) -> Agenda(S & T) where Order(S)
 
+Agenda(S & T) & Slot(S) -> Task(T) | Nothing where Order(S)
+  Task = At(Task(Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) = Slot))) & 1)
+
+Agenda(S & T) -> Depth
+  Depth(Earlier(Day)) <= Depth(Later(Day)) + 2
+  Depth(Free) = 0
+  Depth(Later(Day)) <= Depth(Earlier(Day)) + 2
+
+Agenda(S & T) -> Plan(S & T)
+  Plan(Day) = Plan(Earlier(Day)) then Planned(Slot(Day) & Task(Day)) then Plan(Later(Day))
+  Plan(Free) = List()
+
+Agenda(S & T) -> Slots(S)
+  Ascending(Slots(Agenda)) = True
+  Distinct(Slots(Agenda)) = True
+  Slots = Slot(Plan(Agenda))
+
+Cancel(S) = S
+Day(S & T) = Depth & Earlier(S & T) & Later(S & T) & Slot(S) & Task(T)
 Depth = Int
+Earlier(S & T) = Agenda(S & T)
+Later(S & T) = Agenda(S & T)
 
-Earlier<S, T> = Agenda<S, T>
+Nothing -> Agenda(S & T)
+  Plan(Agenda()) = List()
+  Plan(Agenda(Agenda & Cancel)) = Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) != Cancel))
+  Plan(Agenda(Agenda & Reserve))
+    = Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) < Slot(Reserve)))
+        then Planned(Slot(Reserve) & Task(Reserve))
+        then Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) > Slot(Reserve)))
+    when Contains(Contained = Slot(Reserve) & Slots(Agenda)) = False
+  Plan(Agenda(Agenda & Reserve)) = Plan(Agenda)
+    when Contains(Contained = Slot(Reserve) & Slots(Agenda)) = True
 
-Later<S, T> = Agenda<S, T>
-
-Plan<S, T> = List<Planned<S, T>>
-
-Planned<S, T> = Slot<S> * Task<T>
-
-Reserve<S, T> = Slot<S> * Task<T>
-
-Slot<S> = S
-
-Slots<S> = List<Slot<S>>
-
-Task<T> = T
-
-<S, T>(Unit) => Agenda<S, T>
-
-<S: ord, T>(Agenda<S, T> * Cancel<S>) => Agenda<S, T>
-
-<S: ord, T>(Agenda<S, T> * Reserve<S, T>) => Agenda<S, T>
-
-<S, T>(Agenda<S, T>) => Depth
-
-<S, T>(Agenda<S, T>) => Plan<S, T>
-
-<S, T>(Agenda<S, T>) => Slots<S>
-
-<S: ord, T>(Agenda<S, T> * Slot<S>) => Option<Task<T>>
-
-Agenda -> Cancel(Cancel) -> Plan
-    = Agenda -> Plan -> filter((Planned) => Bool { Planned.Slot -> ne(Cancel) })
-Agenda -> Reserve(Reserve) -> Plan
-    = Agenda -> Slots -> contains(Reserve.Slot) -> (
-        * False => Plan {
-            Agenda
-                -> Plan
-                -> filter((Planned) => Bool { Planned.Slot -> lt(Reserve.Slot) })
-                -> append(Reserve.Slot -> Planned(Reserve.Task))
-                -> joined(
-                    Agenda
-                        -> Plan
-                        -> filter((Planned) => Bool { Planned.Slot -> gt(Reserve.Slot) })
-                )
-        }
-        * True => Plan { Agenda -> Plan }
-    )
-Agenda -> Slots -> Ascending = True()
-Agenda -> Slots -> Distinct = True()
-Agenda -> Slots = Agenda -> Plan -> List((Planned) => Slot { Planned.Slot })
-Agenda -> Task(Slot)
-    = Agenda
-        -> Plan
-        -> filter((Planned) => Bool { Planned.Slot -> eq(Slot) })
-        -> List((Planned) => Task { Planned.Task })
-        -> at(1)
-Agenda() -> Plan = List()
-Day -> Depth = Day.Earlier -> Depth -> maximum(Day.Later -> Depth) -> sum(1)
-Day -> Plan
-    = Day.Earlier -> Plan -> append(Day.Slot -> Planned(Day.Task)) -> joined(Day.Later -> Plan)
-Day.Earlier -> Depth -> le(Day.Later -> Depth -> sum(2)) = True()
-Day.Later -> Depth -> le(Day.Earlier -> Depth -> sum(2)) = True()
-Free() -> Depth = 0
-Free() -> Plan = List()
+Plan(S & T) = List(Planned(S & T))
+Planned(S & T) = Slot(S) & Task(T)
+Reserve(S & T) = Slot(S) & Task(T)
+Slot(S) = S
+Slots(S) = List(Slot(S))
+Task(T) = T

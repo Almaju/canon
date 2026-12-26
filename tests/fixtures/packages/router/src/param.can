@@ -1,40 +1,18 @@
-Pairs = List<String>
+Key(Text) & Pairs -> Param | Nothing
+  Nothing when First(Pairs) = Nothing
+  Param = Param(Pairs = Skipped(Pairs & 1) & Key)
+    when First(Pairs) = Text
+      & Length(Text) > Length(Key)
+      & Substring(Text & From = 1 & To = Length(Key) + 1) != "{Key}="
+  Param = Param(Pairs = Skipped(Pairs & 1) & Key)
+    when First(Pairs) = Text & Length(Text) <= Length(Key)
+  Param = Substring(Text & From = Length(Key) + 2 & To = Length(Text))
+    when First(Pairs) = Text
+      & Length(Text) > Length(Key)
+      & Substring(Text & From = 1 & To = Length(Key) + 1) = "{Key}="
 
-Param = String
+Key(Text) & Query -> Param | Nothing
+  Param = Param(Pairs = Split(Separator = "&" & Query) & Key)
 
-Pairs * Key<String> => Option<Param> {
-    Pairs -> first -> (
-        * None { None() }
-        * Some<String> {
-            String -> length -> gt(Key -> length) -> (
-                * False { Pairs -> skip(1) -> Pairs -> Param(Key) }
-                * True {
-                    String -> substring(From(1) * Key -> length -> sum(1) -> To) -> eq(`{Key}=`) -> (
-                        * False { Pairs -> skip(1) -> Pairs -> Param(Key) }
-                        * True {
-                            String
-                                -> substring(
-                                    Key
-                                        -> length
-                                        -> sum(2)
-                                        -> From
-                                    * String
-                                        -> length
-                                        -> To
-                                )
-                                -> Param
-                                -> Some
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Query * Key<String> => Option<Param> {
-    Query
-        -> Split(Separator("&"))
-        -> Pairs
-        -> Param(Key)
-}
+Pairs = List(Text)
+Param = Text

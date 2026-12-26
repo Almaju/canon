@@ -1,27 +1,15 @@
-Branch = Left * Right * Value
-
-Described = String
-
-Leaf = Unit
-
+Branch = Left & Right & Value
+Described = Text
 Left = Tree
-
 Right = Tree
 
-Tree = Branch + Leaf
+Run -> 0 ! Output
+  ! new Output = old Output then Described(Leaf)
+
+Tree = Branch | Leaf
+
+Tree -> Described
+  Described = "branch" when Tree = Branch
+  Described = "leaf" when Tree = Leaf
 
 Value = Int
-
-Tree => Described {
-    Tree -> (
-        * Branch { "branch" }
-        * Leaf { "leaf" }
-    )
-}
-
-Stdout => Run {
-    Leaf()
-        -> Described
-        -> print(Stdout)
-    Ok()
-}

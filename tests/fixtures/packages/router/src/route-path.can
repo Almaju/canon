@@ -1,8 +1,6 @@
-RoutePath = String
+RoutePath = Text
 
-String => RoutePath {
-    String -> SplitAt(Separator("?")) -> (
-        * 0 { String }
-        * Int { String -> substring(From(1) * Int -> difference(1) -> To) }
-    )
-}
+Text -> RoutePath
+  RoutePath = Substring(Text & From = 1 & To = SplitAt(Separator = "?" & Text) - 1)
+    when SplitAt(Separator = "?" & Text) != 0
+  RoutePath = Text when SplitAt(Separator = "?" & Text) = 0

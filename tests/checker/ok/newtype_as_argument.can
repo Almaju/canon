@@ -1,6 +1,4 @@
-Greeting = String
+Greeting = Text
 
-Stdout => Run {
-    `hello, {Greeting("world")}` -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello, {Greeting("world")}"

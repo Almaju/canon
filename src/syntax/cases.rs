@@ -26,6 +26,8 @@ pub struct State {
     path: Vec<String>,
     /// What the header says it touches.
     pub world: Vec<String>,
+    /// What the header answers, where a refusal climbs only into it.
+    answers: Vec<Ty>,
     /// Whether a name nobody gives stands for any value of its type.
     pub open: bool,
     /// Whether even a name that a passage answers does.
@@ -87,6 +89,9 @@ impl State {
 
     pub fn of(p: &Passage) -> Self {
         let mut st = State::default();
+        if p.answers[0].kind != Kind::Int(0) {
+            st.answers = p.answers.iter().map(ty).collect();
+        }
         st.enter(p);
         st
     }
@@ -640,8 +645,42 @@ impl Elaborator<'_> {
                 }
                 Ok(ask.unwrap_or(Told::Yes))
             }
-            _ => Ok(self.known_fact(cond, st)),
+            _ => Ok(match self.inside(cond, st) {
+                Some(it) => it,
+                None => self.known_fact(cond, st),
+            }),
         }
+    }
+
+    /// What `node` is made of is there: `None`, or what to ask for that.
+    fn inside(&self, node: &Node, st: &State) -> Option<Told> {
+        let Kind::Of(name, args) = &node.kind else {
+            return None;
+        };
+        if let Some(it) = args.iter().find_map(|arg| self.inside(arg, st)) {
+            return Some(it);
+        }
+        let mut scope = st.scope();
+        scope.told.retain(|(of, _)| !args.contains(of));
+        let tys: Vec<Ty> = args.iter().map(|a| self.env.infer(a, &scope)).collect();
+        let taken = self.env.taken(name, &tys);
+        for (i, (arg, of)) in args.iter().zip(&tys).enumerate() {
+            let Some(answers) = self.env.may(of) else {
+                continue;
+            };
+            let is_taken = |t: &Taken| !t.fills.iter().any(|fill| *fill == (i, Fit::Climbs));
+            if taken.as_ref().is_some_and(is_taken) {
+                continue;
+            }
+            match st.told.iter().find(|(node, ..)| node == arg) {
+                Some((.., is)) if self.is_gone(arg, is, st) => return Some(Told::No),
+                None if !self.climbs(&answers, st) => {
+                    return Some(Told::Ask(Box::new(Question::Case(arg.clone(), of.clone()))))
+                }
+                _ => {}
+            }
+        }
+        None
     }
 
     /// Whether all of `conds` hold, or with `contrary` none.
@@ -686,6 +725,9 @@ impl Elaborator<'_> {
             .find(|s| mask(*s) == swapped(mask(sign)));
             return self.compared(b, sign.expect("every sign turns"), a, st);
         }
+        if let Some(it) = [a, b].iter().find_map(|side| self.inside(side, st)) {
+            return Ok(flip(it));
+        }
         let scope = st.scope();
         let of = self.env.infer(a, &scope);
         if equality {
@@ -710,6 +752,7 @@ impl Elaborator<'_> {
                     }
                     return Ok(flip(ask.unwrap_or(Told::No)));
                 }
+                Kind::Without(..) if self.is_gone(a, &of, st) => return Ok(flip(Told::No)),
                 Kind::Without(_, except) => {
                     return Ok(flip(not(self.compared(a, Sign::Equal, except, st)?)));
                 }
@@ -721,12 +764,13 @@ impl Elaborator<'_> {
                 _ => {}
             }
         }
-        if let Some(answers) = self.env.may(&of) {
-            // A refusal climbs, once it is known that the header takes it.
-            let _ = answers;
+        // What is missing or refused is no other value.
+        if self.is_gone(a, &of, st) {
+            return Ok(told(sign == Sign::NotEqual));
         }
         let of = match self.env.may(&of) {
-            Some(answers) => answers[0].clone(),
+            Some(answers) if self.climbs(&answers, st) => answers[0].clone(),
+            Some(_) => return Ok(Told::Ask(Box::new(Question::Case(a.clone(), of)))),
             None => of,
         };
         let root = self.env.root(&of);
@@ -781,6 +825,32 @@ impl Elaborator<'_> {
             _ if asked == known => Told::Yes,
             _ => Told::Ask(Box::new(Question::Pair(a.clone(), b.clone(), mask(sign)))),
         })
+    }
+
+    /// Whether `node` is known to be missing or refused, `is` being its type.
+    fn is_gone(&self, node: &Node, is: &Ty, st: &State) -> bool {
+        if !st.told.iter().any(|(of, ..)| of == node) {
+            return false;
+        }
+        let mut scope = st.scope();
+        scope.told.retain(|(of, _)| of != node);
+        let Some(answers) = self.env.may(&self.env.infer(node, &scope)) else {
+            return false;
+        };
+        let refusals = sides(&answers).2;
+        *is == Ty::Nothing || !refusals.is_empty() && *is == self.refused(&refusals)
+    }
+
+    /// Whether the header has a place for each refusal of `answers`.
+    fn climbs(&self, answers: &[Ty], st: &State) -> bool {
+        let (_, missing, refusals) = sides(answers);
+        let takes = match &st.answers[..] {
+            [] => return true,
+            [one] => self.env.may(one).unwrap_or(vec![one.clone()]),
+            several => several.to_vec(),
+        };
+        let (_, takes_missing, takes_refusals) = sides(&takes);
+        (!missing || takes_missing) && (refusals.is_empty() || !takes_refusals.is_empty())
     }
 
     /// `a = Case`: whether it is that one; `None` where `case` is a value.

@@ -1,3 +1,4 @@
-titled = Name * String => String
+Name & Text -> Titled
+  Titled = "{Text} {Name}"
 
-Name -> titled(String) = `{String} {Name}`
+Titled = Text

@@ -1,32 +1,21 @@
-Early<S, T> = List<Meeting<S, T>>
-
+Early(S & T) = List(Meeting(S & T))
 Have = Bool
+Held(T) = T
 
-Held<T> = T
+Held(T) & List(T) -> Have
+  Have = False when Length(Filtered(List & Test = (T -> Bool = T = Held))) = 0
+  Have = True when Length(Filtered(List & Test = (T -> Bool = T = Held))) != 0
 
-Meeting<S, T> = Slot<S> * Task<T>
+Key(K) & Map(K & V) -> Have where Order(K)
+  Have = Contains(Map & Key)
 
-Slot<S> = S
+List(Meeting(S & T)) & Slot(S) -> Early(S & T) where Order(S)
+  Early = Filtered(List & Test = (Meeting(S & T) -> Bool = Slot(Meeting) < Slot))
 
-Task<T> = T
+Meeting(S & T) = Slot(S) & Task(T)
+Slot(S) = S
+Task(T) = T
 
-<S: ord, T>(List<Meeting<S, T>> * Slot<S>) => Early<S, T> {
-    List -> filter((Meeting<S, T>) => Bool { Meeting.Slot -> lt(Slot) })
-}
-
-<K: ord, V>(Key<K> * Map<K, V>) => Have {
-    Map -> contains(Key)
-}
-
-<T>(Held<T> * List<T>) => Have {
-    List -> filter((T) => Bool { T -> eq(Held) }) -> length -> (
-        * 0 { False() }
-        * Int { True() }
-    )
-}
-
-List(Slot(1) -> Meeting(Task("a")) * Slot(3) -> Meeting(Task("b")))
-    -> Early(Slot(2))
-    -> length = 1
-List(Slot(2) * Slot(1)) -> sort = List(Slot(1) * Slot(2))
-List(True() * False()) -> Have(True() -> Held) = True()
+Have(Held = True & (True then False)) = True
+Length(Early((Meeting(Slot = 1 & Task = "a") then Meeting(Slot = 3 & Task = "b")) & Slot = 2)) = 1
+Sorted(Slot(2) then Slot(1)) = Slot(1) then Slot(2)

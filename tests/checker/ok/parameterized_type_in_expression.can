@@ -1,18 +1,9 @@
-Content = String
+Content = Text
+Described = Text
 
-Described = String
+Option(Content) -> Described
+  Described = "none" when Option = Nothing
+  Described = "some" when Option = Content
 
-Option => Described {
-    Option -> (
-        * None { "none" }
-        * Some<Content> { "some" }
-    )
-}
-
-Stdout => Run {
-    Content("hi")
-        -> Some
-        -> Described
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Described(Content("hi"))

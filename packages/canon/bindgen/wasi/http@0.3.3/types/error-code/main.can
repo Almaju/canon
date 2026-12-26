@@ -4,46 +4,46 @@ TLSAlertReceivedPayload from wasi.http.types.tls-alert-received-payload
 
 DNSError = DNSErrorPayload
 
-ErrorCode = 
-  ConfigurationError
-    | ConnectionLimitReached
-    | ConnectionReadTimeout
-    | ConnectionRefused
-    | ConnectionTerminated
-    | ConnectionTimeout
-    | ConnectionWriteTimeout
-    | DNSError
-    | DNSTimeout
-    | DestinationIPProhibited
-    | DestinationIPUnroutable
-    | DestinationNotFound
-    | DestinationUnavailable
-    | HTTPProtocolError
-    | HTTPRequestBodySize
-    | HTTPRequestDenied
-    | HTTPRequestHeaderSectionSize
-    | HTTPRequestHeaderSize
-    | HTTPRequestLengthRequired
-    | HTTPRequestMethodInvalid
-    | HTTPRequestTrailerSectionSize
-    | HTTPRequestTrailerSize
-    | HTTPRequestURIInvalid
-    | HTTPRequestURITooLong
-    | HTTPResponseBodySize
-    | HTTPResponseContentCoding
-    | HTTPResponseHeaderSectionSize
-    | HTTPResponseHeaderSize
-    | HTTPResponseIncomplete
-    | HTTPResponseTimeout
-    | HTTPResponseTrailerSectionSize
-    | HTTPResponseTrailerSize
-    | HTTPResponseTransferCoding
-    | HTTPUpgradeFailed
-    | InternalError
-    | LoopDetected
-    | TLSAlertReceived
-    | TLSCertificateError
-    | TLSProtocolError
+ErrorCode
+  = ConfigurationError
+      | ConnectionLimitReached
+      | ConnectionReadTimeout
+      | ConnectionRefused
+      | ConnectionTerminated
+      | ConnectionTimeout
+      | ConnectionWriteTimeout
+      | DNSError
+      | DNSTimeout
+      | DestinationIPProhibited
+      | DestinationIPUnroutable
+      | DestinationNotFound
+      | DestinationUnavailable
+      | HTTPProtocolError
+      | HTTPRequestBodySize
+      | HTTPRequestDenied
+      | HTTPRequestHeaderSectionSize
+      | HTTPRequestHeaderSize
+      | HTTPRequestLengthRequired
+      | HTTPRequestMethodInvalid
+      | HTTPRequestTrailerSectionSize
+      | HTTPRequestTrailerSize
+      | HTTPRequestURIInvalid
+      | HTTPRequestURITooLong
+      | HTTPResponseBodySize
+      | HTTPResponseContentCoding
+      | HTTPResponseHeaderSectionSize
+      | HTTPResponseHeaderSize
+      | HTTPResponseIncomplete
+      | HTTPResponseTimeout
+      | HTTPResponseTrailerSectionSize
+      | HTTPResponseTrailerSize
+      | HTTPResponseTransferCoding
+      | HTTPUpgradeFailed
+      | InternalError
+      | LoopDetected
+      | TLSAlertReceived
+      | TLSCertificateError
+      | TLSProtocolError
 
 HTTPRequestBodySize = Int | Nothing
 HTTPRequestHeaderSectionSize = Int | Nothing

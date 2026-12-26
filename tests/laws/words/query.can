@@ -1,19 +1,13 @@
-Query = String
+Int -> QueryByte | Nothing
 
-QueryByte = Byte
+Query = Text
+QueryByte = Byte where 0 <= QueryByte <= 255 & QueryByte != 63
+QueryPath = Text
 
-QueryPath = String
+Text -> Query
+  Query = ""
+  Query("{QueryPath}?{Text}") = Text
 
-String => Query
-
-Int => Option<QueryByte>
-
-String => Option<QueryPath>
-
-Query(`{QueryPath}?{String}`) = String
-QueryByte -> eq(63) = False()
-QueryByte -> ge(0) = True()
-QueryByte -> le(255) = True()
-QueryPath("") = Some("")
-QueryPath(`{QueryByte}{QueryPath}`) = Some(`{QueryByte}{QueryPath}`)
-String -> Query = ""
+Text -> QueryPath | Nothing
+  QueryPath("") = ""
+  QueryPath("{QueryByte}{QueryPath}") = "{QueryByte}{QueryPath}"

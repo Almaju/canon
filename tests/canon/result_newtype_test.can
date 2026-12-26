@@ -1,21 +1,17 @@
-Greeting = String
+Greeting = Text
 
-Name = String
+Greeting -> Shown
+  Shown = "HELLO!"
 
-Shown = String
+Name = Text
 
-Greeting => Shown {
-    "HELLO!"
-}
+Name -> Shown
+  Shown = "Alice"
 
-Name => Shown {
-    "Alice"
-}
+Nothing -> ShownResolvesByInputType
+  ! Shown(Greeting = "hi")
+  ! Shown(Name = "Alice")
+  ShownResolvesByInputType = Nothing
 
+Shown = Text
 ShownResolvesByInputType = TestResult
-
-Unit => ShownResolvesByInputType {
-    Greeting("hi") -> Shown
-    Name("Alice") -> Shown
-    Ok()
-}

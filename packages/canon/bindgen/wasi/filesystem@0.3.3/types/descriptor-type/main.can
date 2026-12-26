@@ -1,4 +1,4 @@
-DescriptorType = 
-  BlockDevice | CharacterDevice | Directory | Fifo | Other | RegularFile | Socket | SymbolicLink
+DescriptorType
+  = BlockDevice | CharacterDevice | Directory | Fifo | Other | RegularFile | Socket | SymbolicLink
 
 Other = Nothing | Text

@@ -1,6 +1,2 @@
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Length(1 then 2 then 3)

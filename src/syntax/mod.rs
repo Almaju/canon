@@ -80,6 +80,37 @@ pub fn is_core(text: &str) -> bool {
     tokens.is_ok_and(|t| crate::parser::Parser::new(t).parse().is_ok())
 }
 
+/// What `text` declares, as the core has it, the bodies left out.
+pub fn signatures(text: &str, file: u32) -> Result<Vec<ast::Item>> {
+    let tree = parsed(text, file)?;
+    let env = types::Env::new(|name| declaring(&tree, name));
+    let mut module = ast::Module {
+        imports: vec![],
+        items: elaborate::Elaborator::new(&env).signatures(&tree)?,
+        span: Span::default(),
+        wit: None,
+    };
+    ast::resolve_new_syntax(&mut module);
+    Ok(module.items)
+}
+
+/// A package still written as the core is, without the names of its own
+/// that the source gives to the prelude's.
+pub fn unshadowed(text: String) -> String {
+    let own = [("Below", "Drawn"), ("Input", "Stdin")];
+    let Ok(tokens) = crate::lexer::Scanner::new(&text).scan_tokens() else {
+        return text;
+    };
+    let mut out = text.clone();
+    for token in tokens.iter().rev() {
+        let is_name = token.kind == crate::lexer::TokenKind::Ident;
+        if let Some((_, core)) = own.iter().find(|(n, _)| is_name && *n == token.lexeme) {
+            out.replace_range(token.span.start..token.span.end, core);
+        }
+    }
+    out
+}
+
 /// The declarations of `name` in `file`, its passages being those that
 /// answer it.
 pub fn declaring(file: &File, name: &str) -> Vec<Item> {

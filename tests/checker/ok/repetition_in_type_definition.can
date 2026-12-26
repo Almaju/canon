@@ -1,11 +1,10 @@
-Bit = One + Zero
+Bit = One | Zero
+Byte = Bit 1 & Bit 2 & Bit 3 & Bit 4 & Bit 5 & Bit 6 & Bit 7 & Bit 8
+ByteSlot = Byte | Nothing
 
-Byte = Bit^8
+ByteSlot -> Text
+  Text = "a byte" when ByteSlot = Byte
+  Text = "no byte" when ByteSlot = Nothing
 
-ByteSlot = Option<Byte>
-
-Stdout => Run {
-    None() -> ByteSlot
-    "byte type defined" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(ByteSlot = Nothing)

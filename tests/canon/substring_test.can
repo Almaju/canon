@@ -1,2 +1,2 @@
-"canon" -> substring(From(0) * To(99)) = "canon"
-"canon" -> substring(From(9) * To(12)) = ""
+Substring("canon" & From = 0 & To = 99) = "canon"
+Substring("canon" & From = 9 & To = 12) = ""

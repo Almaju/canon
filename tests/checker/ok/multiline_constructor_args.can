@@ -1,10 +1,7 @@
-Head = String
+Head = Text
+Pair = Head & Second
 
-Pair = Head * Second
+Run -> 0 ! Output
+  ! new Output = old Output then Head(Pair(Head = "hello" & Second = "world"))
 
-Second = String
-
-Stdout => Run {
-    Head("hello") -> Pair(Second("world")).Head -> print(Stdout)
-    Ok()
-}
+Second = Text

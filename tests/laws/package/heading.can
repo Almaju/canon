@@ -1,14 +1,10 @@
-Heading = East
-  + North
-  + South
-  + West
+Heading = East | North | South | West
 
-String => Option<Heading>
+Heading -> Text
+  Text(East) = "east"
+  Text(North) = "north"
+  Text(South) = "south"
+  Text(West) = "west"
 
-Heading => String
-
-East() -> String = "east"
-Heading -> String -> Heading = Heading -> Some
-North() -> String = "north"
-South() -> String = "south"
-West() -> String = "west"
+Text -> Heading | Nothing
+  Heading(Text(Heading)) = Heading

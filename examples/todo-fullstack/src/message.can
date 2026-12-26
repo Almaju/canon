@@ -1,13 +1,4 @@
-Message = Add
-  + Clear
-  + Delete
-  + Load
-  + Path
-  + Toggle
+Message = Added | Clear | Delete | Load | Path | Toggle
 
-Message => Msg {
-    Message
-        -> Encoded
-        -> Escaped
-        -> Msg
-}
+Message -> Msg
+  Msg = Escaped(Encoded = Message)

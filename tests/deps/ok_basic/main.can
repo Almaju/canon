@@ -1,6 +1,4 @@
-Shouted <- greet
+Shouted from greet
 
-Stdout => Run {
-    Shouted("hello") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted("hello")

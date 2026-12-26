@@ -1,9 +1,6 @@
-Path = String
+Path = Text
 
-Path => Shown {
-    Path -> (
-        * "/actives" { Active() }
-        * "/faites" { Completed() }
-        * Path { All() }
-    )
-}
+Path -> Shown
+  Shown = Active when Path = "/actives"
+  Shown = All when Path = (Text without ("/actives" | "/faites"))
+  Shown = Completed when Path = "/faites"

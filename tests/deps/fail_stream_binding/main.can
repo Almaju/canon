@@ -1,4 +1,2 @@
-Stdout => Run {
-    Piped("hi")? -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Piped("hi")

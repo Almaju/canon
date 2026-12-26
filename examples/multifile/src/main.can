@@ -1,6 +1,2 @@
-Stdout => Run {
-    Greeter("hi")
-        -> Shout
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shout(Greeter = "hi")

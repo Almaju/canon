@@ -1,9 +1,7 @@
 NotFound = Body
 
-Unit => NotFound {
-    {"error":"not found"} -> Body
-}
+Nothing -> NotFound
+  NotFound = Body({"error":"not found"})
 
-Request => Response {
-    Status(404) -> Response(Headers() * NotFound())
-}
+Request -> Response
+  Response = Response(Status = 404 & Headers() & NotFound())

@@ -1,37 +1,30 @@
-Column = String
+Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+Greeted = Text
 
-ColumnByte = Byte
+Int -> ColumnByte | Nothing
 
-Columns = List<Column>
+Line = Text
 
-Greeted = String
+Line -> Columns
+  Columns(Line = "{Column}") = List(Column)
+  Columns(Line = "{Column},{Line}") = Column then Columns(Line)
 
-Line = String
+Line -> Rank
+  Rank(Line = "{Column}") = 1
+  Rank(Line = "{Column},{Line}") = 2
 
 Rank = Int
 
-String => Option<Column>
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
 
-Int => Option<ColumnByte>
+Text -> Greeted
+  Greeted = "who is {Text}?"
+  Greeted("hello {Column 1},{Column 2}") = "{Column 2} {Column 1}"
 
-Line => Columns
-
-String => Greeted
-
-String => Option<Line>
-
-Line => Rank
-
-Column("") = Some("")
-Column(`{ColumnByte}{Column}`) = Some(`{ColumnByte}{Column}`)
-ColumnByte -> eq(44) = False()
-ColumnByte -> ge(32) = True()
-ColumnByte -> le(255) = True()
-Columns(`{Column},{Line}`) = List(Column) -> joined(Line -> Columns)
-Columns(`{Column}`) = List(Column)
-Greeted(`hello {Column.1},{Column.2}`) = `{Column.2} {Column.1}`
-Line(`{Column},{Line}`) = Some(`{Column},{Line}`)
-Line(`{Column}`) = Some(`{Column}`)
-Rank(`{Column},{Line}`) = 2
-Rank(`{Column}`) = 1
-String -> Greeted = `who is {String}?`
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"

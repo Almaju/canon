@@ -1,9 +1,4 @@
-Over = Bool
+Board -> Over
+  Over = (Won(Board & Piece("X")) = True | Won(Board & Piece("O")) = True | Length(Free(Board)) = 0)
 
-Board => Over {
-    Board
-        -> Won(Piece("X"))
-        -> or(Board -> Won(Piece("O")))
-        -> or(Board -> Free -> length -> eq(0))
-        -> Over
-}
+Over = Bool

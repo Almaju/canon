@@ -1,29 +1,5 @@
-ParamFindsLaterKey = TestResult
-
-ParamIgnoresPrefixMatch = TestResult
-
-SegmentsKeepOrder = TestResult
-
-Unit => ParamFindsLaterKey {
-    Query("/s?a=1&b=2") -> Param(Key("b")) -> (
-        * None { Err("b missing") }
-        * Some<Param> { Param -> eq("2") -> TestResult }
-    )
-}
-
-Unit => ParamIgnoresPrefixMatch {
-    Query("/s?ab=1") -> Param(Key("a")) -> (
-        * None { Ok() }
-        * Some<Param> { Err("matched the key ab") }
-    )
-}
-
-Unit => SegmentsKeepOrder {
-    Segments("/notes/12") -> at(2) -> (
-        * None { Err("no second segment") }
-        * Some<String> { String -> eq("12") -> TestResult }
-    )
-}
-
+At(Segments("/notes/12") & 2) = "12"
+Length(Segments("/notes/12/?x=1")) = 2
+Param(Query("/s?a=1&b=2") & Key = "b") = "2"
+Param(Query("/s?ab=1") & Key = "a") = Nothing
 Query("/notes") = ""
-Segments("/notes/12/?x=1") -> length = 2

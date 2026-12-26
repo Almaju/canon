@@ -1,11 +1,7 @@
+Status & Text -> TextResponse
+  TextResponse = Response(Body = Text & Set(Headers() & "content-type" & "text/plain; charset=utf-8") & Status)
+
+Text -> TextResponse
+  TextResponse = TextResponse(Status = 200 & Text)
+
 TextResponse = Response
-
-String => TextResponse {
-    Status(200) -> TextResponse(String)
-}
-
-Status * String => TextResponse {
-    String
-        -> Body
-        -> Response(Headers().set("content-type" * "text/plain; charset=utf-8") * Status)
-}

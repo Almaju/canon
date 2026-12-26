@@ -1,20 +1,10 @@
-Content = String
+Content = Text
+Described = Text
+MessageContent = Content | Nothing
 
-Described = String
+MessageContent -> Described
+  Described = "absent" when MessageContent = Nothing
+  Described = "present" when MessageContent = Content
 
-MessageContent = Option<Content>
-
-MessageContent => Described {
-    MessageContent -> (
-        * None { "absent" }
-        * Some<Content> { "present" }
-    )
-}
-
-Stdout => Run {
-    Some("hi")
-        -> MessageContent
-        -> Described
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Described(MessageContent = "hi")

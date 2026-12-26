@@ -1,58 +1,40 @@
-Big = List<Int>
+Big = List(Int)
+
+Big & BigDivisor -> BigFloor
+  BigFloor <= 4294967295
+  BigFloor = 0
+  BigFloor >= 0
+  BigFloor(Big & BigDivisor) * BigValue(BigDivisor) <= BigValue(Big)
+
+Big & BigFactor -> Big
+
+Big & BigPlus -> Big
+
+Big & BigPower -> Big
+
+Big & BigTimes -> Big
+
+Big -> BigValue
+  (BigFloor * BigValue(BigDivisor) > BigValue(Big) | BigFloor(Big & BigDivisor) >= BigFloor)
+  BigValue(Big = (Int then Big)) = Int + BigValue(Big) * 1073741824
+  BigValue(Big = List()) = 0
+
+Big 1 & Big 2 -> BigBelow
+  BigBelow = (BigValue(Big 1) < BigValue(Big 2))
 
 BigBelow = Bool
-
 BigDivisor = Big
-
 BigFactor = Big
-
 BigFloor = Int
-
 BigPlus = Big
-
-BigPower = Int
-
-BigTimes = Int
-
+BigPower = Int where BigPower >= 0
+BigTimes = Int where 0 <= BigTimes <= 4294967295
 BigValue = Int
 
-Int => Big
-
-Big * BigFactor => Big
-
-Big * BigPlus => Big
-
-Big * BigPower => Big
-
-Big * BigTimes => Big
-
-Big^2 => BigBelow
-
-Big * BigDivisor => BigFloor
-
-Big => BigValue
-
-Big -> BigFactor(BigFactor) -> BigValue = Big -> BigValue -> product(BigFactor -> BigValue)
-Big -> BigFloor(BigDivisor) -> product(BigDivisor -> BigValue) -> le(Big -> BigValue) = True()
-Big -> BigFloor(BigDivisor) = 0
-Big -> BigPlus(BigPlus) -> BigValue = Big -> BigValue -> sum(BigPlus -> BigValue)
-Big -> BigPower(BigPower -> sum(1) -> BigPower) -> BigValue
-    = Big -> BigPower(BigPower) -> BigValue -> product(10)
-Big -> BigPower(BigPower(0)) -> BigValue = Big -> BigValue
-Big -> BigTimes(BigTimes) -> BigValue = Big -> BigValue -> product(BigTimes)
-Big.1 -> BigBelow(Big.2) = Big.1 -> BigValue -> lt(Big.2 -> BigValue)
-BigFloor -> ge(0) = True()
-BigFloor -> le(4294967295) = True()
-BigFloor -> product(BigDivisor -> BigValue) -> le(Big -> BigValue) -> not -> or(Big -> BigFloor(BigDivisor) -> ge(BigFloor))
-    = True()
-BigPower -> ge(0) = True()
-BigTimes -> ge(0) = True()
-BigTimes -> le(4294967295) = True()
-Int -> Big -> BigValue = Int -> maximum(0)
-List()
-    -> Big
-    -> BigValue = 0
-List(Int)
-    -> joined(Big)
-    -> Big
-    -> BigValue = Int -> sum(Big -> BigValue -> product(1073741824))
+Int -> Big
+  BigValue(Big(Big & BigFactor)) = BigValue(Big) * BigValue(BigFactor)
+  BigValue(Big(Big & BigPlus)) = BigValue(Big) + BigValue(BigPlus)
+  BigValue(Big(Big & BigPower = 0)) = BigValue(Big)
+  BigValue(Big(Big & BigPower = BigPower + 1)) = BigValue(Big(Big & BigPower)) * 10
+  BigValue(Big(Big & BigTimes)) = BigValue(Big) * BigTimes
+  BigValue(Big(Int)) = Maximum(Int & 0)

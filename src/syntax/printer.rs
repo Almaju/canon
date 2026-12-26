@@ -78,18 +78,16 @@ pub fn item(item: &Item) -> String {
                 true => String::new(),
                 false => format!("({})", t.params.join(" & ")),
             };
-            let mut out = format!("{}{params} = ", t.name);
+            let mut out = format!("{}{params}", t.name);
             let body = sorted(&t.body);
             let bound = match t.cond {
                 Some(_) => Bound::Sum,
                 None => Bound::Link,
             };
             let line = node(&body, bound);
-            if out.len() + line.len() <= MAX_WIDTH {
-                out.push_str(&line);
-            } else {
-                out.push_str("\n  ");
-                out.push_str(&at(&body, bound, 2));
+            match out.len() + line.len() + 3 <= MAX_WIDTH {
+                true => out.push_str(&format!(" = {line}")),
+                false => out.push_str(&format!("\n  = {}", at(&body, bound, 4))),
             }
             if let Some(cond) = &t.cond {
                 let line = node(cond, Bound::Link);

@@ -1,5 +1,4 @@
-Swatch = Name * Shade
+Name -> Swatch
+  Swatch = Swatch(Name & Light)
 
-Name => Swatch {
-    Light() -> Swatch(Name)
-}
+Swatch = Name & Shade

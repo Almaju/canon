@@ -1,16 +1,12 @@
-Button * Class <- ui
+Button & Class from ui
+
+Board & Cursor -> Cell
+  Cell = <button class="cell taken" disabled></button> when At(Board & Cursor) = Nothing
+  Cell = <button class="cell taken" disabled>O</button>
+    when At(Board & Cursor) = Mark & Mark = Nought
+  Cell = <button class="cell taken" disabled>X</button>
+    when At(Board & Cursor) = Mark & Mark = Cross
+  Cell = Html(Button(Msg(Message = Play(Cursor)) & "") & Class("cell"))
+    when At(Board & Cursor) = Mark & Mark = Blank
 
 Cell = Html
-
-Cursor * Board => Cell {
-    Board -> at(Cursor) -> (
-        * None { <button class="cell taken" disabled></button> }
-        * Some<Mark> {
-            Mark -> (
-                * Blank { Cursor -> Play -> Message -> Msg -> Button("") -> Class("cell") }
-                * O { <button class="cell taken" disabled>O</button> }
-                * X { <button class="cell taken" disabled>X</button> }
-            )
-        }
-    )
-}

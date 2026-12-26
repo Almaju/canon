@@ -1,39 +1,22 @@
-Article = String
+Article = Text
 
-Dark = Unit
+Article -> Vowel
+  Vowel = False when Article = (Text without ("Absolute" | "Abstract" | "Action"))
+  Vowel = True when Article = ("Absolute" | "Abstract" | "Action")
 
 DispatchSelectsDarkArm = TestResult
-
 DispatchSelectsLightArm = TestResult
+Mode = Dark | Light
 
-Unit => DispatchSelectsDarkArm {
-    Dark() -> (
-        * Dark { Ok() }
-        * Light { Err() }
-    )
-}
+Nothing -> DispatchSelectsDarkArm
+  DispatchSelectsDarkArm = Err() when Dark = Light
+  DispatchSelectsDarkArm = Nothing when Dark = Dark
 
-Light = Unit
-
-Unit => DispatchSelectsLightArm {
-    Light() -> (
-        * Dark { Err() }
-        * Light { Ok() }
-    )
-}
-
-Mode = Dark + Light
+Nothing -> DispatchSelectsLightArm
+  DispatchSelectsLightArm = Err() when Light = Dark
+  DispatchSelectsLightArm = Nothing when Light = Light
 
 Vowel = Bool
 
-Article => Vowel {
-    Article -> (
-        * "Absolute" + "Abstract" + "Action" { True() }
-        * String { False() }
-    )
-}
-
-Article("Abstract") -> Vowel = True()
-Article("Bevy")
-    -> Vowel
-    -> not = True()
+Vowel(Article = "Abstract") = True
+Vowel(Article = "Bevy") = False

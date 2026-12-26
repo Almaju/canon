@@ -1,5 +1,1 @@
-Message = DraftEdit
-  + Find
-  + Nav
-  + Opened
-  + SourceEdit
+Message = DraftEdit | Find | Nav | Opened | SourceEdit

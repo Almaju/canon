@@ -1,16 +1,10 @@
-Piece = String
+Board & Square -> Piece
+  Piece = "" when At(Board & Square) = Nothing
+  Piece = Piece(Mark) when At(Board & Square) = Mark
 
-Mark => Piece {
-    Mark -> (
-        * Blank { "." }
-        * O { "O" }
-        * X { "X" }
-    )
-}
+Mark -> Piece
+  Piece = "." when Mark = Blank
+  Piece = "O" when Mark = Nought
+  Piece = "X" when Mark = Cross
 
-Square * Board => Piece {
-    Board -> at(Square) -> (
-        * None { "" }
-        * Some<Mark> { Mark -> Piece }
-    )
-}
+Piece = Text

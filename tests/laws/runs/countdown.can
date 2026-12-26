@@ -1,30 +1,13 @@
-Countdown = List<Int>
-
+Countdown = List(Int)
 From = Int
 
-Runs<T> = List<List<T>>
-
-Span = Int
-
-From => Countdown
-
-<T>(List<T> * Span) => Runs<T>
-
 From -> Countdown
-    = From -> le(0) -> (
-        * False => Countdown {
-            List(From)
-                -> joined(From -> difference(1) -> From -> Countdown)
-                -> Countdown
-        }
-        * True => Countdown { List() -> Countdown }
-    )
-List -> Runs(Span)
-    = List -> length -> gt(Span) -> (
-        * False => Runs<T> { List(List) -> Runs }
-        * True => Runs<T> {
-            List(List -> take(Span))
-                -> joined(List -> skip(Span) -> Runs(Span))
-                -> Runs
-        }
-    )
+  Countdown = From then Countdown(From = From - 1) when From > 0
+  Countdown = List() when From <= 0
+
+List(T) & Span -> Runs(T)
+  Runs = List(List) when Length(List) <= Span
+  Runs = List(Taken(List & Span)) then Runs(Skipped(List & Span) & Span) when Length(List) > Span
+
+Runs(T) = List(List(T))
+Span = Int

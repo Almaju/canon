@@ -1,37 +1,25 @@
 Even = Bool
-
 Halved = Int
 
-Name = String
+Int -> Even
+  ! Halved(Int)
+  Even = True
 
-Int => Even {
-    Int -> Halved?
-    True()
-}
+Int -> Halved | Nothing
+  Halved = Quotient(Int & 2) when Remainder(Int & 2) = 0
+  Nothing when Remainder(Int & 2) != 0
 
-None => Even {
-    False()
-}
+Name = Text
 
-Int => Option<Halved> {
-    Int -> remainder(2) -> eq(0) -> (
-        * False { None() }
-        * True { Int -> quotient(2) -> Some }
-    )
-}
+None -> Even
+  Even = False
 
-None => Name {
-    ""
-}
+None -> Name
+  Name = ""
 
-String => Name {
-    String
-        -> Split(Separator(" "))
-        -> at(2)?
-        -> Split(Separator("<"))
-        -> first?
-}
+Text -> Name
+  Name = First(Split(Separator = "<" & At(Split(Separator = " " & Text) & 2)))
 
-Even(3) -> not = True()
-Even(4) = True()
-Name("struct Pair<T> {") = "Pair"
+Even(3) = False
+Even(4) = True
+Name("struct Pair<T> {{") = "Pair"

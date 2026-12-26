@@ -1,146 +1,77 @@
 AbsentOptionIsNone = TestResult
-
 Admin = Bool
-
 Age = Int
-
-ArrayReadsInOrder = TestResult
-
-Flags = FooBarCamel * FooBarDashed
-
+Flags = FooBarCamel & FooBarDashed
 FooBarCamel = Bool
+
+FooBarCamel -> JsonKey
+  JsonKey = "fooBar"
 
 FooBarDashed = Bool
 
-JsonKeyNamesAKeyBothWays = TestResult
+FooBarDashed -> JsonKey
+  JsonKey = "foo-bar"
 
-KeysAreTheFieldTypesInSnakeCase = TestResult
+Name = Text
+Names = List(Name)
+Note = Nothing | Text
 
-MissingKeyIsAnError = TestResult
+Nothing -> AbsentOptionIsNone
+  AbsentOptionIsNone = Nothing
+    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = Person & Note(Person) = Nothing
+  Text = "no note was given"
+    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = Person & Note(Person) = Text
+  Text = MalformedJson
+    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = MalformedJson
 
-Name = String
+Nothing -> NullOptionIsNone
+  NullOptionIsNone = Nothing
+    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = Person
+      & Note(Person) = Nothing
+  Text = "a null note is none"
+    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = Person
+      & Note(Person) = Text
+  Text = MalformedJson
+    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = MalformedJson
 
-Names = List<Name>
-
-Unit => AbsentOptionIsNone {
-    {"admin":false,"age":7,"role":"viewer","user":"Bo"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> Err }
-        * Ok<Person> {
-            Person.Note -> (
-                * None { Ok() }
-                * Some<String> { Err("no note was given") }
-            )
-        }
-    )
-}
-
-Note = Option<String>
-
-Unit => ArrayReadsInOrder {
-    [{"admin":true,"age":36,"note":null,"role":"owner","user":"Ada"},{"admin":false,"age":7,"role":"viewer","user":"Bo"}]
-        -> People?
-        -> folded(User("") * (Person * User) => User { User -> joined(Person.User) })
-        -> eq("AdaBo")
-        -> TestResult
-}
+Nothing -> UnionReadsFromItsVariantName
+  Text = "ada owns"
+    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = Person & Role(Person) = Viewer
+  Text = MalformedJson
+    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = MalformedJson
+  UnionReadsFromItsVariantName = Nothing
+    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = Person & Role(Person) = Owner
 
 NullOptionIsNone = TestResult
-
-FooBarCamel => JsonKey {
-    "fooBar"
-}
-
-People = List<Person>
-
-FooBarDashed => JsonKey {
-    "foo-bar"
-}
-
-Person = Admin * Age * Note * Role * User
-
-Unit => JsonKeyNamesAKeyBothWays {
-    {"foo-bar":false,"fooBar":true}
-        -> Flags?
-        -> Encoded
-        -> eq("{\"fooBar\":true,\"foo-bar\":false}")
-        -> TestResult
-}
-
-ProductWritesItsKeys = TestResult
-
-Unit => KeysAreTheFieldTypesInSnakeCase {
-    {"admin":true,"age":36,"note":"hi","role":"owner","user":"Ada"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> Err }
-        * Ok<Person> { Person.Age -> eq(36) -> TestResult }
-    )
-}
-
-Role = Owner + Viewer
-
-Unit => MissingKeyIsAnError {
-    {"age":7,"role":"viewer","user":"Bo"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> eq("field `admin` not found") -> TestResult }
-        * Ok<Person> { Err("admin is required") }
-    )
-}
-
-Unit => NullOptionIsNone {
-    {"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> Err }
-        * Ok<Person> {
-            Person.Note -> (
-                * None { Ok() }
-                * Some<String> { Err("a null note is none") }
-            )
-        }
-    )
-}
-
+People = List(Person)
+Person = Admin & Age & Note & Role & User
+Role = Owner | Viewer
 UnionReadsFromItsVariantName = TestResult
+User = Text
 
-Unit => ProductWritesItsKeys {
-    {"admin":true,"age":36,"role":"owner","user":"Ada"}
-        -> Person?
-        -> Encoded
-        -> eq("{\"admin\":true,\"age\":36,\"note\":null,\"role\":\"owner\",\"user\":\"Ada\"}")
-        -> TestResult
-}
+Age(Person({"admin":true,"age":36,"note":"hi","role":"owner","user":"Ada"})) = 36
+Encoded(Names = (Name("a") then Name("b"))) = "[\"a\",\"b\"]"
+Flags({"foo-bar":false,"fooBar":true}) = "{{\"fooBar\":true,\"foo-bar\":false}}"
 
-UnknownVariantIsAnError = TestResult
+Folded(
+  People(People([{"admin":false,"age":7,"note":"hi","role":"viewer","user":"Bo"}]))
+  & User = ""
+  & (Person & User -> User = "{User}{User(Person)}")
+)
+  = "Bo"
 
-Unit => UnionReadsFromItsVariantName {
-    {"admin":true,"age":36,"role":"owner","user":"Ada"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> Err }
-        * Ok<Person> {
-            Person.Role -> (
-                * Owner { Ok() }
-                * Viewer { Err("ada owns") }
-            )
-        }
-    )
-}
+Folded(
+  People(
+    [{"admin":true,"age":36,"note":null,"role":"owner","user":"Ada"},{"admin":false,"age":7,"role":"viewer","user":"Bo"}]
+  )
+  & User = ""
+  & (Person & User -> User = "{User}{User(Person)}")
+)
+  = "AdaBo"
 
-User = String
+Person({"admin":true,"age":36,"role":"guest","user":"Ada"}) = "no Role is \"guest\""
 
-Unit => UnknownVariantIsAnError {
-    {"admin":true,"age":36,"role":"guest","user":"Ada"} -> Person -> (
-        * Err<MalformedJson> { MalformedJson -> eq("no Role is \"guest\"") -> TestResult }
-        * Ok<Person> { Err("guest is no Role") }
-    )
-}
+Person({"admin":true,"age":36,"role":"owner","user":"Ada"})
+  = "{{\"admin\":true,\"age\":36,\"note\":null,\"role\":\"owner\",\"user\":\"Ada\"}}"
 
-WrittenJsonReadsBack = TestResult
-
-Unit => WrittenJsonReadsBack {
-    [{"admin":false,"age":7,"note":"hi","role":"viewer","user":"Bo"}]
-        -> People?
-        -> Encoded
-        -> People?
-        -> folded(User("") * (Person * User) => User { User -> joined(Person.User) })
-        -> eq("Bo")
-        -> TestResult
-}
-
-List(Name("a") * Name("b"))
-    -> Names
-    -> Encoded = "[\"a\",\"b\"]"
+Person({"age":7,"role":"viewer","user":"Bo"}) = "field `admin` not found"

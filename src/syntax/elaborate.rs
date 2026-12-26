@@ -100,6 +100,20 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// The declarations of `file`, the bodies left out.
+    pub fn signatures(&self, file: &File) -> Result<Vec<ast::Item>> {
+        let each = file.items.iter().filter_map(|item| match item {
+            Item::Type(t) => Some(self.type_def(t).map(ast::Item::TypeDef)),
+            Item::Passage(p) => {
+                let name = p.gives().unwrap_or("Run");
+                let header = self.header(p, Way::Constructor, name);
+                Some(header.map(ast::Item::Function))
+            }
+            Item::Example(..) => None,
+        });
+        each.collect()
+    }
+
     pub fn type_def(&self, t: &Type) -> Result<TypeDef> {
         Ok(TypeDef {
             name: ident(&core::name(&t.name), t.span),
@@ -469,7 +483,11 @@ impl<'a> Elaborator<'a> {
                     (Some((_, Fit::Called)), Some(_)) if !self.in_law.get() => {
                         let root = self.env.root(from);
                         let is_named = |name| !is_primitive(name) && self.env.is_type(name);
-                        match root.head().filter(|_| from.head().is_some_and(is_named)) {
+                        let core = from.head().map(core::name);
+                        let is_aside =
+                            matches!(&value, Expr::Ident(i) if Some(&i.name) != core.as_ref());
+                        let named = is_aside || from.head().is_some_and(is_named);
+                        match root.head().filter(|_| named) {
                             Some(root) if is_primitive(root) => {
                                 part(value, &core::name(root), span)
                             }
@@ -1194,6 +1212,9 @@ impl<'a> Elaborator<'a> {
                 if env.is_type(name) && env.each(name, &item) {
                     return self.each(name, arg, &item, is, span, st);
                 }
+            }
+            if env.may(&named(name)).is_some() {
+                return Ok((self.given(arg, &named(name), st)?, is));
             }
             let known = env.known(name);
             if known.ty.is_some() || is_primitive(name) || st.open {

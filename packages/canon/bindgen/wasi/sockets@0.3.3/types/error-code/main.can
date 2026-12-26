@@ -1,18 +1,18 @@
-ErrorCode = 
-  AccessDenied
-    | AddressInUse
-    | AddressNotBindable
-    | ConnectionAborted
-    | ConnectionBroken
-    | ConnectionRefused
-    | ConnectionReset
-    | DatagramTooLarge
-    | InvalidArgument
-    | InvalidState
-    | NotSupported
-    | Other
-    | OutOfMemory
-    | RemoteUnreachable
-    | Timeout
+ErrorCode
+  = AccessDenied
+      | AddressInUse
+      | AddressNotBindable
+      | ConnectionAborted
+      | ConnectionBroken
+      | ConnectionRefused
+      | ConnectionReset
+      | DatagramTooLarge
+      | InvalidArgument
+      | InvalidState
+      | NotSupported
+      | Other
+      | OutOfMemory
+      | RemoteUnreachable
+      | Timeout
 
 Other = Nothing | Text

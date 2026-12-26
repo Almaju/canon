@@ -1,5 +1,4 @@
-Sized = String
+Sized = Text
 
-Word => Sized
-
-Word -> Sized = `{`n={Word}` -> length -> String} letters`
+Word -> Sized
+  Sized = "{Text(Length("n={Word}"))} letters"

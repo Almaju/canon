@@ -1,15 +1,8 @@
+Int -> Steps
+  Steps = 1 when Int - 1 = 0
+  Steps = Steps(Int - 1) + 1 when Int - 1 != 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Steps(5))
+
 Steps = Int
-
-Int => Steps {
-    Int -> difference(1) -> (
-        * 0 { 1 }
-        * Int { Int -> Steps -> sum(1) }
-    )
-}
-
-Stdout => Run {
-    Steps(5)
-        -> String
-        -> print(Stdout)
-    Ok()
-}

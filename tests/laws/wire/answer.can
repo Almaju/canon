@@ -1,66 +1,43 @@
-Answer = Answers
-  + Blob
-  + Failed
-  + NoAnswers
-  + NoBlob
-  + Number
-  + Status
+Answer = Answers | Blob | Failed | NoAnswers | NoBlob | Number | Status
 
-Answers = List<Answer>
+Answer -> Frame
+  Frame(Answers) = "*{Length(Answers)}\r\n{Frames(Answers)}"
+  Frame(Blob) = "${Length(Blob)}\r\n{Blob}\r\n"
+  Frame(Failed) = "-{Failed}\r\n"
+  Frame(NoAnswers) = "*-1\r\n"
+  Frame(NoBlob) = "$-1\r\n"
+  Frame(Number) = ":{Number}\r\n"
+  Frame(Status) = "+{Status}\r\n"
 
-Blob = String
-
-Broken = Unit
-
+Answers = List(Answer)
+Blob = Text
 Failed = Line
+Frame = Text
 
-Frame = String
+Frame -> Answer | Unread
+  Answer(Frame = Substring(Frame(Answer) & From = 1 & To = Int)) = Answer
+    when Int >= Length(Frame(Answer))
+  Answer(Frame = Substring(Frame(Answer) & From = 1 & To = Int)) = Unfinished
+    when Int < Length(Frame(Answer))
+  Answer(Frame(Answer)) = Answer
+  Unread = Broken
 
-Frames = String
+Frames = Text
 
-Line = String
+Int -> LineByte | Nothing
 
-LineByte = Byte
+Line = Text
+LineByte = Byte where LineByte != 10 & LineByte != 13
 
-NoAnswers = Unit
-
-NoBlob = Unit
+List(Answer) -> Frames
+  Frames(List 1 then List 2) = "{Frames(List 1)}{Frames(List 2)}"
+  Frames(List(Answer)) = Frame(Answer)
 
 Number = Int
-
 Status = Line
 
-Unfinished = Unit
+Text -> Line | Nothing
+  Line("") = ""
+  Line("{Line}{LineByte}") = "{Line}{LineByte}"
 
-Frame => Result<Answer, Unread>
-
-Answer => Frame
-
-(List<Answer>) => Frames
-
-String => Option<Line>
-
-Int => Option<LineByte>
-
-Unread = Broken + Unfinished
-
-Answer -> Frame -> Answer = Answer -> Ok
-Answer -> Frame -> substring(From(1) * Int -> To) -> Frame -> Answer
-    = Int -> lt(Answer -> Frame -> length) -> (
-        * False => Result<Answer, Unread> { Answer -> Ok }
-        * True => Result<Answer, Unread> { Unfinished() -> Err }
-    )
-Answers -> Frame = `*{Answers -> length}\r\n{Answers -> Frames}`
-Blob -> Frame = `${Blob -> length}\r\n{Blob}\r\n`
-Failed -> Frame = `-{Failed}\r\n`
-Frame -> Answer = Broken() -> Err
-Line("") = Some("")
-Line(`{Line}{LineByte}`) = Some(`{Line}{LineByte}`)
-LineByte -> eq(10) = False()
-LineByte -> eq(13) = False()
-List(Answer) -> Frames = Answer -> Frame
-List.1 -> joined(List.2) -> Frames = List.1 -> Frames -> joined(List.2 -> Frames)
-NoAnswers() -> Frame = "*-1\r\n"
-NoBlob() -> Frame = "$-1\r\n"
-Number -> Frame = `:{Number}\r\n`
-Status -> Frame = `+{Status}\r\n`
+Unread = Broken | Unfinished

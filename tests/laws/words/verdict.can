@@ -1,9 +1,6 @@
-Verdict = String
+Text -> Verdict
+  Verdict = "none"
+  Verdict("grade {Word}") = "best" when Word = "a"
+  Verdict("grade {Word}") = "not {Word}" when Word != "a"
 
-String => Verdict
-
-String -> Verdict = "none"
-Verdict(`grade {Word}`) = Word -> eq("a") -> (
-    * False => Verdict { `not {Word}` }
-    * True => Verdict { "best" }
-)
+Verdict = Text

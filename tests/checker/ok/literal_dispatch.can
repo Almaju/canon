@@ -1,29 +1,18 @@
-Classified = String
+Classified = Text
 
-Path = String
+Int -> Classified
+  Classified = "many" when Int = (Int without (0 | 1))
+  Classified = "one" when Int = 1
+  Classified = "zero" when Int = 0
 
-Routed = String
+Path = Text
 
-Int => Classified {
-    Int -> (
-        * 0 { "zero" }
-        * 1 { "one" }
-        * Int { "many" }
-    )
-}
+Path -> Routed
+  Routed = "home" when Path = "/"
+  Routed = "index" when Path = "/notes"
+  Routed = "not found" when Path = (Text without ("/" | "/notes"))
 
-Path => Routed {
-    Path -> (
-        * "/" { "home" }
-        * "/notes" { "index" }
-        * Path { "not found" }
-    )
-}
+Routed = Text
 
-Stdout => Run {
-    Path("/notes")
-        -> Routed
-        -> print(Stdout)
-    Classified(2) -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Routed(Path = "/notes") then Classified(2)

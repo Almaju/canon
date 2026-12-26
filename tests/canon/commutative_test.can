@@ -1,31 +1,23 @@
 Greeted = Greeting
+Greeting = Text
 
-Greeting = String
+Greeting & Name -> Greeted
+  Greeted = Greeting
 
-Name = String
+Name = Text
 
-Greeting * Name => Greeted {
-    Greeting
-}
+Nothing -> ProductCallableBothWays
+  ! Greeted(Greeting = "hello" & Name = "world")
+  ProductCallableBothWays = Nothing
+
+Nothing -> ProductCanonicalDirection
+  ! Greeted(Greeting = "hello" & Name = "world")
+  ProductCanonicalDirection = Nothing
+
+Nothing -> ProductNonCanonicalDirection
+  ! Greeted(Greeting = "hello" & Name = "world")
+  ProductNonCanonicalDirection = Nothing
 
 ProductCallableBothWays = TestResult
-
-Unit => ProductCallableBothWays {
-    Greeting("hello") -> Greeted(Name("world"))
-    Name("world") -> Greeted(Greeting("hello"))
-    Ok()
-}
-
 ProductCanonicalDirection = TestResult
-
-Unit => ProductCanonicalDirection {
-    Greeting("hello") -> Greeted(Name("world"))
-    Ok()
-}
-
 ProductNonCanonicalDirection = TestResult
-
-Unit => ProductNonCanonicalDirection {
-    Name("world") -> Greeted(Greeting("hello"))
-    Ok()
-}

@@ -1,8 +1,5 @@
-Loudly <- echo
-Shouted <- greet
+Loudly from echo
+Shouted from greet
 
-Stdout => Run {
-    Shouted("hello") -> print(Stdout)
-    Loudly() -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted("hello") then Loudly()

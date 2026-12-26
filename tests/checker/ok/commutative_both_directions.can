@@ -1,16 +1,14 @@
 Greeted = Greeting
+Greeting = Text
 
-Greeting = String
+Greeting & Name -> Greeted
+  Greeted = Greeting
 
-Name = String
+Name = Text
 
-Greeting * Name => Greeted {
-    Greeting
-}
-
-Stdout => Run {
-    Greeting("hello") -> Greeted(Name("world"))
-    Name("world") -> Greeted(Greeting("hello"))
-    "ok" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Greeted(Greeting = "hello" & Name = "world")
+        then Greeted(Greeting = "hello" & Name = "world")
+        then "ok"

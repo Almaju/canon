@@ -1,417 +1,243 @@
-BuildingAndRunning * Installation <- getting-started
-Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
-Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Ordering * Overview * Types * TypesAndFunctions <- spec
-Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
+Async & Calls & Capabilities & Constructors & Dispatch & Errors & FormatStrings & Hello & LiteralDispatch & Messages & Newtypes & Pipes & Recursion & StatingLaws & Testing & ValidatedConstructors & Worlds from tour
+BuildingAndRunning & Installation from getting-started
+Builtins & CodegenGaps & Deploying & Laws & Packages & Sorting & Stability & Stdlib & Wasi & WebTarget from reference
+Compilation & EffectsAndAsync & Expressions & Functions & LexicalStructure & Modules & Ordering & Overview & Types & TypesAndFunctions from spec
 
 Hit = Html
-
 Hits = Html
-
 Holds = Bool
 
+Int -> Lowered
+  Lowered = Int + 32 when Int >= 65 & Int <= 90
+  Lowered = Int when Int < 65
+  Lowered = Int when Int >= 65 & Int > 90
+
+Label & Query & Slug & Words -> Hit
+  Hit = <button class="result" data-msg="{Visit(Slug)}">{Text = Label}</button>
+    when Holds(Words & Needle = Query & Start = 1) = True
+  Hit = Html("") when Holds(Words & Needle = Query & Start = 1) = False
+
 LineHolds = Bool
-
 Lowered = Int
+Needle = Text
 
-Needle = String
+Needle & Start & Step & Text -> PrefixMatch
+  Lowered = Lowered(Byte)
+    when ByteAt(Needle & Step) = Byte & ByteAt(Text & Start + Step - 1) = Nothing
+  Lowered = Lowered(Byte) when ByteAt(Needle & Step) = Byte & ByteAt(Text & Start + Step - 1) = Byte
+  PrefixMatch = False
+    when ByteAt(Needle & Step) = Byte
+      & ByteAt(Text & Start + Step - 1) = Byte
+      & Lowered(ByteAt(Text & Start + Step - 1)) != Lowered
+  PrefixMatch = False when ByteAt(Needle & Step) = Byte & ByteAt(Text & Start + Step - 1) = Nothing
+  PrefixMatch = PrefixMatch(Text & Needle & Start & Step = Step + 1)
+    when ByteAt(Needle & Step) = Byte
+      & ByteAt(Text & Start + Step - 1) = Byte
+      & Lowered(ByteAt(Text & Start + Step - 1)) = Lowered
+  PrefixMatch = True when ByteAt(Needle & Step) = Nothing
+
+Needle & Start & Stop & Text -> LineHolds
+  LineHolds = False when Start + (Length(Needle) - 1) > Stop - 1
+  LineHolds = LineHolds(Text & Needle & Start = Start + 1 & Stop)
+    when Start + (Length(Needle) - 1) <= Stop - 1 & PrefixMatch(Text & Needle & Start & Step = 1) = False
+  LineHolds = True
+    when Start + (Length(Needle) - 1) <= Stop - 1 & PrefixMatch(Text & Needle & Start & Step = 1) = True
+
+Needle & Start & Text -> Holds
+  Holds = False when Start > Length(Text)
+  Holds = Holds(Text & Needle & Start = Stop(Text & Start) + 1)
+    when Start <= Length(Text) & LineHolds(Text & Needle & Start & Stop(Text & Start)) = False
+  Holds = True
+    when Start <= Length(Text) & LineHolds(Text & Needle & Start & Stop(Text & Start)) = True
 
 PrefixMatch = Bool
 
-Results = Html
+Query -> Hits
+  Hits = Html(
+    "{
+      Text = Hit(Query & Slug = "introduction" & Label = "Why Canon" & Words = Text(Introduction()))
+    }{
+      Text = Hit(Query & Slug = "philosophy" & Label = "The Philosophy" & Words = Text(Philosophy()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "comparison"
+        & Label = "Next to Other Languages"
+        & Words = Text(Comparison())
+      )
+    }{
+      Text = Hit(Query & Slug = "installation" & Label = "Installation" & Words = Text(Installation()))
+    }{Text = Hit(Query & Slug = "hello" & Label = "Tour: Hello, Canon" & Words = Text(Hello()))}{
+      Text = Hit(Query & Slug = "pipes" & Label = "Tour: Three Symbols" & Words = Text(Pipes()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "newtypes"
+        & Label = "Tour: Types Are the Vocabulary"
+        & Words = Text(Newtypes())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "format-strings"
+        & Label = "Tour: Strings With Holes"
+        & Words = Text(FormatStrings())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "constructors"
+        & Label = "Tour: Conversion Is Construction"
+        & Words = Text(Constructors())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "calls"
+        & Label = "Tour: Calls With More Than One Input"
+        & Words = Text(Calls())
+      )
+    }{
+      Text = Hit(Query & Slug = "testing" & Label = "Tour: Tests Are Equations" & Words = Text(Testing()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "stating-laws"
+        & Label = "Tour: Laws Instead of Bodies"
+        & Words = Text(StatingLaws())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "dispatch"
+        & Label = "Tour: Branching Is Dispatch"
+        & Words = Text(Dispatch())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "literal-dispatch"
+        & Label = "Tour: Dispatch on Literals"
+        & Words = Text(LiteralDispatch())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "recursion"
+        & Label = "Tour: Loops Without Loops"
+        & Words = Text(Recursion())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "messages"
+        & Label = "Tour: Functions and Messages"
+        & Words = Text(Messages())
+      )
+    }{
+      Text = Hit(Query & Slug = "errors" & Label = "Tour: Failure Is a Value" & Words = Text(Errors))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "validated-constructors"
+        & Label = "Tour: Constructors That Check"
+        & Words = Text(ValidatedConstructors())
+      )
+    }{
+      Text = Hit(
+        Query
+        & Slug = "capabilities"
+        & Label = "Tour: Effects Are Values"
+        & Words = Text(Capabilities())
+      )
+    }{
+      Text = Hit(Query & Slug = "async" & Label = "Tour: Async Without a Keyword" & Words = Text(Async()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "worlds"
+        & Label = "Tour: One Arrow, Three Worlds"
+        & Words = Text(Worlds())
+      )
+    }{Text = Hit(Query & Slug = "stdlib" & Label = "Standard Library" & Words = Text(Stdlib()))}{
+      Text = Hit(Query & Slug = "laws" & Label = "Laws" & Words = Text(Laws()))
+    }{Text = Hit(Query & Slug = "sorting" & Label = "Stable Sort" & Words = Text(Sorting()))}{
+      Text = Hit(Query & Slug = "packages" & Label = "Packages" & Words = Text(Packages()))
+    }{Text = Hit(Query & Slug = "wasi" & Label = "WASI Interfaces" & Words = Text(Wasi()))}{
+      Text = Hit(Query & Slug = "web-target" & Label = "The Web Target" & Words = Text(WebTarget()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "building-and-running"
+        & Label = "The canon CLI"
+        & Words = Text(BuildingAndRunning())
+      )
+    }{Text = Hit(Query & Slug = "builtins" & Label = "Builtins" & Words = Text(Builtins()))}{
+      Text = Hit(Query & Slug = "deploying" & Label = "Deploying" & Words = Text(Deploying()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "codegen-gaps"
+        & Label = "Known Codegen Gaps"
+        & Words = Text(CodegenGaps())
+      )
+    }{Text = Hit(Query & Slug = "stability" & Label = "Stability" & Words = Text(Stability()))}{
+      Text = Hit(Query & Slug = "overview" & Label = "Specification Overview" & Words = Text(Overview()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "lexical-structure"
+        & Label = "Lexical Structure"
+        & Words = Text(LexicalStructure())
+      )
+    }{Text = Hit(Query & Slug = "types" & Label = "Types" & Words = Text(Types()))}{
+      Text = Hit(
+        Query
+        & Slug = "expressions"
+        & Label = "Expressions & Dispatch"
+        & Words = Text(Expressions())
+      )
+    }{Text = Hit(Query & Slug = "functions" & Label = "Functions" & Words = Text(Functions()))}{
+      Text = Hit(Query & Slug = "ordering" & Label = "Ordering Rules" & Words = Text(Ordering()))
+    }{
+      Text = Hit(Query & Slug = "modules" & Label = "Modules & Packages" & Words = Text(Modules()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "effects-and-async"
+        & Label = "Effects & Async"
+        & Words = Text(EffectsAndAsync())
+      )
+    }{
+      Text = Hit(Query & Slug = "compilation" & Label = "Compilation & ABI" & Words = Text(Compilation()))
+    }{
+      Text = Hit(
+        Query
+        & Slug = "types-and-functions"
+        & Label = "Types and Functions"
+        & Words = Text(TypesAndFunctions())
+      )
+    }{
+      Text = Hit(Query & Slug = "contributing" & Label = "Contributing" & Words = Text(Contributing()))
+    }"
+  )
 
+Query -> Results
+  Results = <div class="results"><div class="results-head">Matches for “{Text = Query}”</div>{
+    Hits(Query)
+  }</div>
+    when Length(Hits(Query)) != 0
+  Results = <div class="results"><div class="results-head">No matches for “{Text = Query}”</div></div>
+    when Length(Hits(Query)) = 0
+
+Results = Html
 Start = Int
 
+Start & Text -> Stop
+  Stop = Start when ByteAt(Text & Start) = Byte & Byte = 10
+  Stop = Start when ByteAt(Text & Start) = Nothing
+  Stop = Stop(Text & Start = Start + 1) when ByteAt(Text & Start) = Byte & Byte != 10
+
 Step = Int
-
 Stop = Int
-
-Text = String
-
-Query * Slug * Label * Text => Hit {
-    Text.String -> Holds(Query.String -> Needle * Start(1)) -> (
-        * False { Html("") }
-        * True { <button class="result" data-msg="{Slug -> Visit}">{Label -> String}</button> }
-    )
-}
-
-Query => Hits {
-    Html(`{
-        Query
-            -> Hit(Slug("introduction") * Label("Why Canon") * Introduction() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("philosophy") * Label("The Philosophy") * Philosophy() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("comparison")
-                * Label("Next to Other Languages")
-                * Comparison()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("installation") * Label("Installation") * Installation() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("hello") * Label("Tour: Hello, Canon") * Hello() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("pipes") * Label("Tour: Three Symbols") * Pipes() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("newtypes")
-                * Label("Tour: Types Are the Vocabulary")
-                * Newtypes()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("format-strings")
-                * Label("Tour: Strings With Holes")
-                * FormatStrings()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("constructors")
-                * Label("Tour: Conversion Is Construction")
-                * Constructors()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("calls")
-                * Label("Tour: Calls With More Than One Input")
-                * Calls()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("testing")
-                * Label("Tour: Tests Are Equations")
-                * Testing()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("stating-laws")
-                * Label("Tour: Laws Instead of Bodies")
-                * StatingLaws()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("dispatch")
-                * Label("Tour: Branching Is Dispatch")
-                * Dispatch()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("literal-dispatch")
-                * Label("Tour: Dispatch on Literals")
-                * LiteralDispatch()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("recursion")
-                * Label("Tour: Loops Without Loops")
-                * Recursion()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("messages")
-                * Label("Tour: Functions and Messages")
-                * Messages()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("errors") * Label("Tour: Failure Is a Value") * Errors() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("validated-constructors")
-                * Label("Tour: Constructors That Check")
-                * ValidatedConstructors()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("capabilities")
-                * Label("Tour: Effects Are Values")
-                * Capabilities()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("async")
-                * Label("Tour: Async Without a Keyword")
-                * Async()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("worlds")
-                * Label("Tour: One Arrow, Three Worlds")
-                * Worlds()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("stdlib") * Label("Standard Library") * Stdlib() -> String -> Text)
-            -> String
-    }{Query -> Hit(Slug("laws") * Label("Laws") * Laws() -> String -> Text) -> String}{
-        Query
-            -> Hit(Slug("sorting") * Label("Stable Sort") * Sorting() -> String -> Text)
-            -> String
-    }{Query -> Hit(Slug("packages") * Label("Packages") * Packages() -> String -> Text) -> String}{
-        Query
-            -> Hit(Slug("wasi") * Label("WASI Interfaces") * Wasi() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("web-target") * Label("The Web Target") * WebTarget() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("building-and-running")
-                * Label("The canon CLI")
-                * BuildingAndRunning()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{Query -> Hit(Slug("builtins") * Label("Builtins") * Builtins() -> String -> Text) -> String}{
-        Query
-            -> Hit(Slug("deploying") * Label("Deploying") * Deploying() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("codegen-gaps")
-                * Label("Known Codegen Gaps")
-                * CodegenGaps()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("stability") * Label("Stability") * Stability() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("overview")
-                * Label("Specification Overview")
-                * Overview()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("lexical-structure")
-                * Label("Lexical Structure")
-                * LexicalStructure()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{Query -> Hit(Slug("types") * Label("Types") * Types() -> String -> Text) -> String}{
-        Query
-            -> Hit(
-                Slug("expressions")
-                * Label("Expressions & Dispatch")
-                * Expressions()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("functions") * Label("Functions") * Functions() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("ordering") * Label("Ordering Rules") * Ordering() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(Slug("modules") * Label("Modules & Packages") * Modules() -> String -> Text)
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("effects-and-async")
-                * Label("Effects & Async")
-                * EffectsAndAsync()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("compilation")
-                * Label("Compilation & ABI")
-                * Compilation()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(
-                Slug("types-and-functions")
-                * Label("Types and Functions")
-                * TypesAndFunctions()
-                    -> String
-                    -> Text
-            )
-            -> String
-    }{
-        Query
-            -> Hit(Slug("contributing") * Label("Contributing") * Contributing() -> String -> Text)
-            -> String
-    }`)
-}
-
-String * Needle * Start => Holds {
-    Start -> gt(String -> length) -> (
-        * False {
-            String -> LineHolds(Needle * Start * String -> Stop(Start)) -> (
-                * False { String -> Holds(Needle * String -> Stop(Start) -> sum(1) -> Start) }
-                * True { True() }
-            )
-        }
-        * True { False() }
-    )
-}
-
-String * Needle * Start * Stop => LineHolds {
-    Start -> sum(Needle -> length -> difference(1)) -> gt(Stop -> difference(1)) -> (
-        * False {
-            String -> PrefixMatch(Needle * Start * Step(1)) -> (
-                * False { String -> LineHolds(Needle * Start -> sum(1) -> Start * Stop) }
-                * True { True() }
-            )
-        }
-        * True { False() }
-    )
-}
-
-Int => Lowered {
-    Int -> ge(65) -> (
-        * False { Int }
-        * True {
-            Int -> le(90) -> (
-                * False { Int }
-                * True { Int -> sum(32) }
-            )
-        }
-    )
-}
-
-String * Needle * Start * Step => PrefixMatch {
-    Needle -> byteAt(Step) -> (
-        * None { True() }
-        * Some<Byte> {
-            Byte -> Lowered -> (
-                * Lowered {
-                    String -> byteAt(Start -> sum(Step) -> difference(1)) -> (
-                        * None { False() }
-                        * Some<Byte> {
-                            Byte -> Lowered -> eq(Lowered) -> (
-                                * False { False() }
-                                * True {
-                                    String -> PrefixMatch(Needle * Start * Step -> sum(1) -> Step)
-                                }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Query => Results {
-    Query -> Hits -> String -> length -> eq(0) -> (
-        * False {
-            <div class="results"><div class="results-head">Matches for “{Query -> String}”</div>{
-                Query -> Hits
-            }</div>
-        }
-        * True {
-            <div class="results"><div class="results-head">No matches for “{Query -> String}”</div></div>
-        }
-    )
-}
-
-String * Start => Stop {
-    String -> byteAt(Start) -> (
-        * None { Start }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False { String -> Stop(Start -> sum(1) -> Start) }
-                * True { Start }
-            )
-        }
-    )
-}
+Words = Text

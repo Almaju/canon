@@ -1,8 +1,6 @@
-Query = String
+Query = Text
 
-String => Query {
-    String -> SplitAt(Separator("?")) -> (
-        * 0 { "" }
-        * Int { String -> substring(Int -> sum(1) -> From * String -> length -> To) }
-    )
-}
+Text -> Query
+  Query = "" when SplitAt(Separator = "?" & Text) = 0
+  Query = Substring(Text & From = SplitAt(Separator = "?" & Text) + 1 & To = Length(Text))
+    when SplitAt(Separator = "?" & Text) != 0

@@ -1,5 +1,4 @@
-Shouted = String
+Shouted = Text
 
-String => Shouted {
-    `{String}?`
-}
+Text -> Shouted
+  Shouted = "{Text}?"

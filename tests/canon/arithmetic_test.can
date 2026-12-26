@@ -1,20 +1,16 @@
-0
-    -> difference(48)
-    -> shiftedRight(4) = 0 -> difference(3)
-0
-    -> difference(5)
-    -> minimum(2) = 0 -> difference(5)
-1 -> sum(2) = 3
-10 -> difference(3) = 7
-12 -> bitAnd(10) = 8
-12 -> bitOr(10) = 14
-12 -> bitXor(10) = 6
-20 -> quotient(4) = 5
-3 -> maximum(7) = 7
-3 -> minimum(7) = 3
-3 -> product(4) = 12
-3 -> shiftedLeft(4) = 48
-5 -> sum(0) = 5
+1 + 2 = 3
+10 - 3 = 7
+3 * 4 = 12
 5 = 5
-7 -> maximum(3) = 7
-7 -> minimum(3) = 3
+5 + 0 = 5
+BitAnd(12 & 10) = 8
+BitOr(12 & 10) = 14
+BitXor(12 & 10) = 6
+Maximum(3 & 7) = 7
+Maximum(7 & 3) = 7
+Minimum(0 - 5 & 2) = 0 - 5
+Minimum(3 & 7) = 3
+Minimum(7 & 3) = 3
+Quotient(20 & 4) = 5
+ShiftedLeft(3 & 4) = 48
+ShiftedRight(0 - 48 & 4) = 0 - 3

@@ -1,27 +1,17 @@
-Stdout => Run {
-    Host("db")
-        -> Connection(Port(5))
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Connection = Pending & Port
 
-Connection = Pending * Port
+Connection -> Shown
+  Shown = "{Pending(Connection)}:{Text(Port(Connection))}"
 
-Host = String
+Host = Text
 
-Pending = String
+Host & Port -> Connection
+  Connection = Connection(Pending = Host & Port)
 
+Pending = Text
 Port = Int
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Connection(Host = "db" & Port = 5))
 
-Host * Port => Connection {
-    Host
-        -> Pending
-        -> Connection(Port)
-}
-
-Connection => Shown {
-    `{Connection.Pending}:{Connection.Port -> String}`
-}
+Shown = Text

@@ -1,26 +1,10 @@
-Described = String
+Described = Text
+Order = Equal | Greater | Less
 
-Equal = Unit
+Order -> Described
+  Described = "equal" when Order = Equal
+  Described = "greater" when Order = Greater
+  Described = "less" when Order = Less
 
-Greater = Unit
-
-Less = Unit
-
-Ord = Equal
-  + Greater
-  + Less
-
-Ord => Described {
-    Ord -> (
-        * Equal { "equal" }
-        * Greater { "greater" }
-        * Less { "less" }
-    )
-}
-
-Stdout => Run {
-    Equal()
-        -> Described
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Described(Equal)

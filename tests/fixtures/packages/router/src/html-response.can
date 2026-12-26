@@ -1,8 +1,8 @@
-HtmlResponse = Response
+Html -> HtmlResponse
+  HtmlResponse = Response(
+    Body = Html
+    & Set(Headers() & "content-type" & "text/html; charset=utf-8")
+    & Status = 200
+  )
 
-Html => HtmlResponse {
-    Html
-        -> String
-        -> Body
-        -> Response(Headers().set("content-type" * "text/html; charset=utf-8") * Status(200))
-}
+HtmlResponse = Response

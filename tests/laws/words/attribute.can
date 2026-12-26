@@ -1,7 +1,6 @@
-Attribute = String^2
+Attribute = Text 1 & Text 2
+
+Attribute -> Named
+  Named = {"key":Text(Attribute) 1,"value":Text(Attribute) 2}
 
 Named = Json
-
-Attribute => Named
-
-Attribute -> Named = {"key":Attribute.1,"value":Attribute.2}

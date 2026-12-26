@@ -1,16 +1,11 @@
-Slug = String
+Int -> SlugByte
+  SlugByte = "-" when Int = 32
+  SlugByte = Text(Byte = Int) when Int != 32
 
-SlugByte = String
+Slug = Text
+SlugByte = Text
 
-String => Slug
-
-Int => SlugByte {
-    Int -> (
-        * 32 { "-" }
-        * Int { Int -> Byte -> String }
-    )
-}
-
-Byte -> String -> Slug = Byte -> SlugByte
-Slug("") = ""
-String.1 -> joined(String.2) -> Slug = String.1 -> Slug -> joined(String.2 -> Slug)
+Text -> Slug
+  Slug("") = ""
+  Slug("{Text 1}{Text 2}") = "{Slug(Text 1)}{Slug(Text 2)}"
+  Slug(Text(Byte)) = SlugByte(Byte)

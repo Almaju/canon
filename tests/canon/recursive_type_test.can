@@ -1,20 +1,11 @@
-Branch = Left * Right * Value
-
+Branch = Left & Right & Value
 DispatchSelectsLeafArm = TestResult
-
-Leaf = Unit
-
 Left = Tree
 
+Nothing -> DispatchSelectsLeafArm
+  DispatchSelectsLeafArm = Err() when Leaf = Branch
+  DispatchSelectsLeafArm = Nothing when Leaf = Leaf
+
 Right = Tree
-
-Tree = Branch + Leaf
-
+Tree = Branch | Leaf
 Value = Int
-
-Unit => DispatchSelectsLeafArm {
-    Leaf() -> (
-        * Branch { Err() }
-        * Leaf { Ok() }
-    )
-}

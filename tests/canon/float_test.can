@@ -1,31 +1,17 @@
+Float & Int -> Halved
+  Halved = Float when Int = 0
+  Halved = Halved(Int - 1 & Quotient(Float & 2.0)) when Int != 0
+
 Halved = Float
 
-Int * Float => Halved {
-    Int -> eq(0) -> (
-        * False { Int -> difference(1) -> Halved(Float -> quotient(2.0)) }
-        * True { Float -> Halved }
-    )
-}
-
-0.0
-    -> difference(0.0)
-    -> String = "0"
-0.0
-    -> difference(19.99)
-    -> String = "-19.99"
-0.1
-    -> sum(0.2)
-    -> String = "0.30000000000000004"
-1.0
-    -> quotient(3.0)
-    -> String = "0.3333333333333333"
-1074
-    -> Halved(1.0)
-    -> String
-    -> length = 326
-String(0.000123) = "0.000123"
-String(0.1) = "0.1"
-String(123456789012345680000.0) = "123456789012345680000"
-String(13.0) = "13"
-String(2.5) = "2.5"
-String(9007199254740992.0) = "9007199254740992"
+Length(Text(Halved(1074 & 1.0))) = 326
+Text(0.0 - 0.0) = "0"
+Text(0.0 - 19.99) = "-19.99"
+Text(0.000123) = "0.000123"
+Text(0.1 + 0.2) = "0.30000000000000004"
+Text(0.1) = "0.1"
+Text(1.2345678901234568e20) = "123456789012345680000"
+Text(13.0) = "13"
+Text(2.5) = "2.5"
+Text(9007199254740992.0) = "9007199254740992"
+Text(Quotient(1.0 & 3.0)) = "0.3333333333333333"

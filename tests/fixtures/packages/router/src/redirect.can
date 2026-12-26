@@ -1,7 +1,6 @@
-Location = String
+Location = Text
+
+Location -> Redirect
+  Redirect = Response(Body = "" & Set(Headers() & "location" & Text = Location) & Status = 303)
 
 Redirect = Response
-
-Location => Redirect {
-    Body("") -> Response(Headers().set("location" * Location -> String) * Status(303))
-}

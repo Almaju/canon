@@ -1,8 +1,4 @@
-Seed <- wasi.random.random
+Seed from wasi.random.random
 
-Stdout => Run {
-    Seed()
-        -> product(0)
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Seed() * 0

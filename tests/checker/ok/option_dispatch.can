@@ -1,7 +1,10 @@
-Stdout => Run {
-    Some(7) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { "some" -> print(Stdout) }
-    )
-    Ok()
-}
+Perhaps = Int | Nothing
+
+Perhaps -> Shown
+  Shown = "none" when Perhaps = Nothing
+  Shown = "some" when Perhaps = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Perhaps = 7)
+
+Shown = Text

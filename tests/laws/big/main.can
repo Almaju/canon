@@ -1,17 +1,14 @@
-Stdout => Run {
-    Big(7)
-        -> BigPower(BigPower(20))
-        -> BigFactor(Big(3) -> BigPower(BigPower(25)) -> BigDivisor)
-        -> BigFloor(Big(1) -> BigPower(BigPower(37)) -> BigDivisor)
-        -> String
-        -> print(Stdout)
-    Big(20)
-        -> BigFloor(Big(7) -> BigDivisor)
-        -> String
-        -> print(Stdout)
-    Big(3)
-        -> BigFloor(Big(7) -> BigDivisor)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               BigFloor(
+                 BigFactor(
+                   BigPower(Big(7) & BigPower = 20)
+                   & BigDivisor = BigPower(Big(3) & BigPower = 25)
+                 )
+                 & BigDivisor = BigPower(Big(1) & BigPower = 37)
+               )
+             )
+        then Text(BigFloor(Big(20) & BigDivisor = Big(7)))
+        then Text(BigFloor(Big(3) & BigDivisor = Big(7)))

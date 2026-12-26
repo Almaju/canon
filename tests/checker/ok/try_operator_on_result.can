@@ -1,4 +1,2 @@
-Stdout => Run {
-    Int("42")? -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Int("42")

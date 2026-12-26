@@ -1,28 +1,18 @@
-ReplacedAt <- lists
-Below * Bound * Next * Seed <- prng
+Bound & Drawn & Next & Seed from prng
+ReplacedAt from lists
 
-Reply = Unit
+Board & Reply -> Board
+  Board = Board when At(Free(Board) & Rank(Board)) = Nothing
+  Board = Board when Over(Board) = True
+  Board = ReplacedAt(Board & Nought & Position = Square)
+    when Over(Board) = False & At(Free(Board) & Rank(Board)) = Square
 
-Board * Reply => Board {
-    Board -> Over -> (
-        * False {
-            Board
-                -> Free
-                -> at(
-                    Board
-                        -> folded(
-                            ""
-                            * (Mark * String) => String { String -> joined(Mark -> Piece) }
-                        )
-                        -> Seed
-                        -> Next
-                        -> Below(Board -> Free -> length -> Bound)
-                        -> sum(1)
-                ) -> (
-                * None { Board }
-                * Some<Square> { Board -> ReplacedAt(Square -> Position * O()) -> Board }
-            )
-        }
-        * True { Board }
-    )
-}
+Board -> Rank
+  Rank = Drawn(Bound = Length(Free(Board)) & Next(Seed(Spelled(Board)))) + 1
+
+Board -> Spelled
+  Spelled = Folded(Board & "" & (Mark & Text -> Text = "{Text}{Piece(Mark)}"))
+
+Rank = Int
+Reply = Nothing
+Spelled = Text

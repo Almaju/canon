@@ -1,30 +1,22 @@
+Int -> WireByte | Nothing
+
+Text -> WireDigits | Nothing
+  WireDigits("{WireByte}") = "{WireByte}"
+  WireDigits("{WireDigits}{WireByte}") = "{WireDigits}{WireByte}"
+
 WireBlock = WireDigits
+WireByte = Byte where 0 <= WireByte <= 255
+WireDigits = Text
 
-WireByte = Byte
-
-WireDigits = String
+WireDigits -> WireNumber
+  WireNumber >= 0
+  WireNumber(WireDigits = "{WireByte}") = WireByte
+  WireNumber(WireDigits = "{WireDigits}{WireByte}") = WireNumber(WireDigits) * 256 + WireByte
 
 WireNumber = Int
 
+WireNumber & WireWidth -> WireBlock
+  Length(WireBlock(WireNumber & WireWidth)) >= WireWidth
+  WireNumber(WireBlock(WireNumber & WireWidth)) = WireNumber
+
 WireWidth = Int
-
-WireNumber * WireWidth => WireBlock
-
-Int => Option<WireByte>
-
-String => Option<WireDigits>
-
-WireDigits => WireNumber
-
-WireByte -> ge(0) = True()
-WireByte -> le(255) = True()
-WireDigits(`{WireByte}`) = Some(`{WireByte}`)
-WireDigits(`{WireDigits}{WireByte}`) = Some(`{WireDigits}{WireByte}`)
-WireNumber -> WireBlock(WireWidth) -> WireNumber = WireNumber
-WireNumber -> WireBlock(WireWidth) -> length -> ge(WireWidth) = True()
-WireNumber -> ge(0) = True()
-WireNumber(`{WireByte}`) = WireByte
-WireNumber(`{WireDigits}{WireByte}`) = WireDigits
-    -> WireNumber
-    -> product(256)
-    -> sum(WireByte)

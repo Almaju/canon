@@ -1,91 +1,63 @@
-Shown = String
+FirstLine = Text
 
-Wanted = String
+Nothing -> FirstLine
+  FirstLine = "none" when Word("abc") = Nothing
+  FirstLine = Sized(Word) when Word("abc") = Word
 
-(Option<Greeted>) => Shown {
-    Option -> (
-        * None { "no greeting" }
-        * Some<Greeted> { Greeted }
-    )
-}
+Option(Greeted) -> Shown
+  Shown = "no greeting" when Option = Nothing
+  Shown = Greeted when Option = Greeted
 
-(Option<Word>) => Shown {
-    Option -> (
-        * None { "no word" }
-        * Some<Word> { Word }
-    )
-}
+Option(Word) -> Shown
+  Shown = "no word" when Option = Nothing
+  Shown = Word when Option = Word
 
-(Result<Again<Word>, Wanted>) => Shown {
-    Result -> (
-        * Err<Wanted> { `wanted {Wanted}` }
-        * Ok<Again<Word>> { "a word" }
-    )
-}
+PairOfBytes -> Shown
+  Shown = "missing" when PairOfBytes = Missing
+  Shown = Text(Worth) when PairOfBytes = Worth
 
-(Result<Again<Word>, Offset>) => Shown {
-    Result -> (
-        * Err<Offset> { `not {Offset}` }
-        * Ok<Again<Word>> { "a word" }
-    )
-}
+Result(Again(Word) & Offset) -> Shown
+  Shown = "a word" when Result = Again
+  Shown = "not {Offset}" when Result = Offset
 
-PairOfBytes => Shown {
-    PairOfBytes -> (
-        * Missing { "missing" }
-        * Worth { Worth -> String }
-    )
-}
+Result(Again(Word) & Wanted) -> Shown
+  Shown = "a word" when Result = Again
+  Shown = "wanted {Wanted}" when Result = Wanted
 
-Stdout => Run {
-    Greeted("Hi bob!")
-        -> Shown
-        -> print(Stdout)
-    Greeted("Hi Bob!")
-        -> Shown
-        -> print(Stdout)
-    Word("abc")
-        -> Shown
-        -> print(Stdout)
-    "a"
-        -> Attribute("b")
-        -> Named
-        -> print(Stdout)
-    Offset(1)
-        -> PairOfBytes("AB")
-        -> Shown
-        -> print(Stdout)
-    Offset(2)
-        -> PairOfBytes("AB")
-        -> Shown
-        -> print(Stdout)
-    Query("a?b?c") -> print(Stdout)
-    `[{Query("a")}]` -> print(Stdout)
-    Seed("")
-        -> String
-        -> print(Stdout)
-    Seed("ab")
-        -> String
-        -> print(Stdout)
-    Verdict("grade a") -> print(Stdout)
-    Verdict("grade b") -> print(Stdout)
-    Verdict("grade") -> print(Stdout)
-    Word("abc") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Word> => Unit { Word -> Sized -> print(Stdout) }
-    )
-    True()
-        -> Again((Unit) => Result<Word, Wanted> { Wanted("bob") -> Err })
-        -> Shown
-        -> print(Stdout)
-    True()
-        -> Again((Unit) => Result<Word, Offset> { Offset(3) -> Err })
-        -> Shown
-        -> print(Stdout)
-    WireNumber(300)
-        -> WireBlock(WireWidth(4))
-        -> WireNumber
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Greeted("Hi bob!"))
+        then Shown(Greeted("Hi Bob!"))
+        then Shown(Word("abc"))
+        then Attribute("a" & "b")
+        then Shown(PairOfBytes(Offset = 1 & "AB"))
+        then Shown(PairOfBytes(Offset = 2 & "AB"))
+        then Query("a?b?c")
+        then "[{Query("a")}]"
+        then Text(Seed(""))
+        then Text(Seed("ab"))
+        then Verdict("grade a")
+        then Verdict("grade b")
+        then Verdict("grade")
+        then FirstLine()
+        then Shown(
+               Again(
+                 True
+                 & (Nothing -> Word | Wanted
+                     Wanted = "bob"
+                   )
+               )
+             )
+        then Shown(
+               Again(
+                 True
+                 & (Nothing -> Word | Offset
+                     Offset = 3
+                   )
+               )
+             )
+        then Text(WireNumber = WireBlock(WireNumber = 300 & WireWidth = 4))
+
+Shown = Text
+Wanted = Text

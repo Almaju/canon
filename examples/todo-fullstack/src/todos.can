@@ -1,58 +1,36 @@
-RemovedAt * ReplacedAt <- lists
+RemovedAt & ReplacedAt from lists
 
-Add = String
+Added = Text
 
-Clear = Unit
+Added & Todos -> Todos
+  Todos = Todos then Todo(Done = False & Title = Added)
+
+Clear = Nothing
+
+Clear & Todos -> Todos
+  Todos = Filtered(Todos & Test = (Todo -> Bool = Done(Todo) = False))
 
 Delete = Int
 
+Delete & Todos -> Todos
+  Todos = RemovedAt(Todos & Position = Delete)
+
 Done = Bool
 
+Int & Shown & Todos -> RenderedItems
+  RenderedItems = Html("") when First(Todos) = Nothing
+  RenderedItems = Html("{RenderedItem(Int & Todo)}{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
+    when First(Todos) = Todo & Kept(Shown & Todo) = True
+  RenderedItems = Html("{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
+    when First(Todos) = Todo & Kept(Shown & Todo) = False
+
 RenderedItems = Html
+Todo = Done & Title
+Todos = List(Todo)
 
-Todo = Done * Title
-
-Todos = List<Todo>
+Todos & Toggle -> Todos
+  Todos = ReplacedAt(Todos & Position = Toggle & Todo(Done = (Done(Todo) = False) & Title(Todo)))
+    when At(Todos & Toggle) = Todo
+  Todos = Todos when At(Todos & Toggle) = Nothing
 
 Toggle = Int
-
-Int * Shown * Todos => RenderedItems {
-    Todos -> first -> (
-        * None { Html("") }
-        * Some<Todo> {
-            Todo -> Kept(Shown) -> Bool -> (
-                * False => String { "" }
-                * True => String { Int -> RenderedItem(Todo) -> String }
-            ) -> joined(Int -> sum(1) -> RenderedItems(Shown * Todos -> skip(1) -> Todos) -> String) -> Html
-        }
-    )
-}
-
-Todos * Add => Todos {
-    Todos
-        -> append(False() -> Todo(Add -> Title))
-        -> Todos
-}
-
-Todos * Clear => Todos {
-    Todos
-        -> filter((Todo) => Bool { Todo.Done -> not })
-        -> Todos
-}
-
-Todos * Delete => Todos {
-    Todos
-        -> RemovedAt(Delete -> Position)
-        -> Todos
-}
-
-Todos * Toggle => Todos {
-    Todos -> at(Toggle) -> (
-        * None { Todos }
-        * Some<Todo> {
-            Todos
-                -> ReplacedAt(Toggle -> Position * Todo.Done -> not -> Done -> Todo(Todo.Title))
-                -> Todos
-        }
-    )
-}

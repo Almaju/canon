@@ -5,8 +5,13 @@ Instant from wasi.clocks.system-clock.instant
 DataAccessTimestamp = Instant | Nothing
 DataModificationTimestamp = Instant | Nothing
 
-DescriptorStat = 
-  DataAccessTimestamp & DataModificationTimestamp & LinkCount & Size & StatusChangeTimestamp & Type
+DescriptorStat
+  = DataAccessTimestamp
+      & DataModificationTimestamp
+      & LinkCount
+      & Size
+      & StatusChangeTimestamp
+      & Type
 
 Size = Filesize
 StatusChangeTimestamp = Instant | Nothing

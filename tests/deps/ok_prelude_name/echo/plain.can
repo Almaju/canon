@@ -1,7 +1,6 @@
-Key <- canon
+Key from canon
 
-Plain = String
+Nothing -> Plain
+  Plain = Text(Key = "p")
 
-Unit => Plain {
-    Key("p") -> String
-}
+Plain = Text

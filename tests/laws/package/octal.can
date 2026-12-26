@@ -1,69 +1,54 @@
-Bit = Byte
+Bit = Byte where 48 <= Bit <= 49
+Bits = Text
 
-Bits = String
+Bits -> Shift
+  Shift >= 0
+  Shift(Bits = "") = 0
+  Shift(Bits = "{Bits}{Bit}") = Shift(Bits) * 2 + (Bit - 48)
+  Shift(Bits(Shift)) = Shift
 
-Octal = String
+Int -> Bit | Nothing
 
-OctalDigit = Byte
+Int -> OctalDigit | Nothing
 
-OctalDigits = String
+Octal = Text
+
+Octal -> Offset
+  Offset(Octal = "-0o{OctalDigits}") = 0 - OffsetValue(OctalDigits)
+  Offset(Octal = "0o{OctalDigits}") = OffsetValue(OctalDigits)
+  Offset(Octal(Offset)) = Offset
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OffsetValue
+  OffsetValue(OctalDigits = "{OctalDigits}{OctalDigit}") = OffsetValue(OctalDigits) * 8 + (OctalDigit - 48)
+  OffsetValue(OctalDigits = "{OctalDigit}") = OctalDigit - 48
 
 Octet = Bits
-
 Offset = Int
 
-OffsetValue = Int
+Offset -> Octal
+  Octal("-0o{OctalDigits}") = "-0o{OctalDigits}"
+  Octal("0o{OctalDigits}") = "0o{OctalDigits}"
 
+OffsetValue = Int
 Shift = Int
+
+Shift & Size -> Octet
+  Length(Octet(Shift & Size)) >= Size
+  Shift(Octet(Shift & Size)) = Shift
+
+Shift -> Bits
+  Bits("") = ""
+  Bits("{Bits}{Bit}") = "{Bits}{Bit}"
 
 Size = Int
 
-Int => Option<Bit>
+Text -> Bits | Nothing
 
-Shift => Bits
+Text -> Octal | Nothing
 
-String => Option<Bits>
-
-Offset => Octal
-
-String => Option<Octal>
-
-Int => Option<OctalDigit>
-
-String => Option<OctalDigits>
-
-Shift * Size => Octet
-
-Octal => Offset
-
-OctalDigits => OffsetValue
-
-Bits => Shift
-
-Bit -> ge(48) = True()
-Bit -> le(49) = True()
-Bits("") = Some("")
-Bits(`{Bits}{Bit}`) = Some(`{Bits}{Bit}`)
-Octal(`-0o{OctalDigits}`) = Some(`-0o{OctalDigits}`)
-Octal(`0o{OctalDigits}`) = Some(`0o{OctalDigits}`)
-OctalDigit -> ge(48) = True()
-OctalDigit -> le(55) = True()
-OctalDigits(`{OctalDigits}{OctalDigit}`) = Some(`{OctalDigits}{OctalDigit}`)
-OctalDigits(`{OctalDigit}`) = Some(`{OctalDigit}`)
-Offset -> Octal -> Offset = Offset
-Offset(`-0o{OctalDigits}`) = 0 -> difference(OctalDigits -> OffsetValue)
-Offset(`0o{OctalDigits}`) = OctalDigits -> OffsetValue
-OffsetValue(`{OctalDigits}{OctalDigit}`) = OctalDigits
-    -> OffsetValue
-    -> product(8)
-    -> sum(OctalDigit -> difference(48))
-OffsetValue(`{OctalDigit}`) = OctalDigit -> difference(48)
-Shift -> Bits -> Shift = Shift
-Shift -> Octet(Size) -> Shift = Shift
-Shift -> Octet(Size) -> length -> ge(Size) = True()
-Shift -> ge(0) = True()
-Shift("") = 0
-Shift(`{Bits}{Bit}`) = Bits
-    -> Shift
-    -> product(2)
-    -> sum(Bit -> difference(48))
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"

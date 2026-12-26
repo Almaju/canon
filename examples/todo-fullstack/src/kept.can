@@ -1,9 +1,6 @@
 Kept = Bool
 
-Shown * Todo => Kept {
-    Shown -> (
-        * Active { Todo.Done -> not -> Kept }
-        * All { True() -> Kept }
-        * Completed { Todo.Done -> Kept }
-    )
-}
+Shown & Todo -> Kept
+  Kept = (Done(Todo) = False) when Shown = Active
+  Kept = Done(Todo) when Shown = Completed
+  Kept = True when Shown = All

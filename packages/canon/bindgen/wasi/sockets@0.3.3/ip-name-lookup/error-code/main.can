@@ -1,9 +1,9 @@
-ErrorCode = 
-  AccessDenied
-    | InvalidArgument
-    | NameUnresolvable
-    | Other
-    | PermanentResolverFailure
-    | TemporaryResolverFailure
+ErrorCode
+  = AccessDenied
+      | InvalidArgument
+      | NameUnresolvable
+      | Other
+      | PermanentResolverFailure
+      | TemporaryResolverFailure
 
 Other = Nothing | Text

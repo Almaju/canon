@@ -1,13 +1,9 @@
-Label = String
+Label = Text
 
-Paint => Label {
-    Paint -> (
-        * Mixed { `{Mixed}% mixed` }
-        * Named { `named {Named}` }
-        * Plain { "plain" }
-    )
-}
+Paint -> Label
+  Label = "named {Named}" when Paint = Named
+  Label = "plain" when Paint = Plain
+  Label = "{Mixed}% mixed" when Paint = Mixed
 
-Swatch => Label {
-    `{Swatch.Name} on {Swatch.Shade -> Name}`
-}
+Swatch -> Label
+  Label = "{Name(Swatch)} on {Name(Shade(Swatch))}"

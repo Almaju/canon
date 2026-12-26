@@ -1883,8 +1883,17 @@ fn bundled_tree(file: &BundledFile) -> Arc<File> {
     tree(file.written, bundled_file_id(file), false).unwrap_or_default()
 }
 
+/// The text of a file, or of a package still written as the core is.
+fn read_source(path: &Path) -> std::io::Result<String> {
+    let text = fs::read_to_string(path)?;
+    Ok(match is_packaged(path) && crate::syntax::is_core(&text) {
+        true => crate::syntax::unshadowed(text),
+        false => text,
+    })
+}
+
 fn local_tree(path: &Path) -> Option<Arc<File>> {
-    let text = fs::read_to_string(path).ok()?;
+    let text = read_source(path).ok()?;
     let text = match path.extension().is_some_and(|e| e == "md") {
         true => markdown_asset_source(path, &text),
         false => text,
@@ -2666,7 +2675,7 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     if !ctx.seen.insert(canonical.clone()) {
         return Ok(());
     }
-    let raw = fs::read_to_string(&canonical).map_err(|err| CanonError::CheckError {
+    let raw = read_source(&canonical).map_err(|err| CanonError::CheckError {
         message: format!("could not read `{}`: {}", path.display(), err),
         span: Span::default(),
     })?;
@@ -3179,7 +3188,12 @@ impl LoadCtx {
         };
         let named = found.len();
         found.extend(self.declarers(&core).unwrap_or_default());
-        let is_type = |item: &SyntaxItem| matches!(item, SyntaxItem::Type(_));
+        let body_of = |items: &[SyntaxItem]| {
+            items.iter().find_map(|item| match item {
+                SyntaxItem::Type(t) => Some(t.body.clone()),
+                SyntaxItem::Passage(_) | SyntaxItem::Example(..) => None,
+            })
+        };
         // Programs side by side in a folder do not see each other's.
         let is_package = dir.iter().any(|s| s == "src") || !matches!(home.origin, Origin::Local);
         let beside = |found: &Found, item: &SyntaxItem| match (found, item) {
@@ -3191,19 +3205,26 @@ impl LoadCtx {
             _ => true,
         };
         let mut seen: HashSet<String> = HashSet::new();
-        let mut own = { crate::syntax::declaring(file, name).iter() }.any(is_type);
+        let mut own = body_of(&crate::syntax::declaring(file, name));
         let mut out = Vec::new();
+        let mut prelude = Vec::new();
         for (i, found) in found.iter().enumerate() {
-            let is_prelude = matches!(found, Found::Bundled(..));
-            // A type of the package takes the place of the prelude's.
-            if !seen.insert(found.label()) || own && is_prelude && home.origin == Origin::Local {
+            if !seen.insert(found.label()) {
                 continue;
             }
             let Some(tree) = tree_of(found) else { continue };
             let mut items = crate::syntax::declaring(&tree, name);
             items.retain(|item| i < named || beside(found, item));
-            own |= !is_prelude && items.iter().any(is_type);
-            out.extend(items);
+            if matches!(found, Found::Bundled(..)) && home.origin == Origin::Local {
+                prelude.extend(items);
+            } else {
+                own = own.or_else(|| body_of(&items));
+                out.extend(items);
+            }
+        }
+        // A type of the package takes the place of the prelude's.
+        if own.is_none() || own == body_of(&prelude) {
+            out.extend(prelude);
         }
         out
     }

@@ -1,9 +1,4 @@
-Visit = Msg
+Slug -> Visit
+  Visit = Message(Nav(Slug))
 
-Slug => Visit {
-    Slug
-        -> Nav
-        -> Message
-        -> Encoded
-        -> Visit
-}
+Visit = Msg
