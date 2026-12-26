@@ -954,13 +954,13 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
 /// any declaration the program did not write.
 fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
     let before = ctx.items.len();
-    if let Some((model, source)) = crate::ast::web_message_reader(&ctx.items) {
+    if let Some((model, update)) = crate::ast::web_message_reader(&ctx.items) {
         let index = ctx
             .items
             .iter()
             .position(|item| matches!(item, Item::TypeDef(td) if td.name.name == model));
         if let Some(index) = index {
-            derived_items(ctx, index, "update", &source)?;
+            derived_items(ctx, index, "update", vec![update]);
         }
         // The update reads a product message through `Field`, which
         // has to be known as `Json` before the readers are derived.
@@ -992,16 +992,17 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
             crate::ast::rename_item(item, names);
         }
     }
+    let names = spellings.into_iter().map(|spelling| {
+        let name = crate::ast::plain_name(&spelling).to_string();
+        (spelling, name)
+    });
+    let names: HashMap<String, String> = names.collect();
     let plain = |mut derived: Vec<crate::derive::Derived>| {
-        for d in &mut derived {
-            for spelling in spellings.iter().rev() {
-                let name = crate::ast::plain_name(spelling);
-                d.source = d.source.replace(spelling.as_str(), name);
-            }
-        }
+        let items = derived.iter_mut().flat_map(|d| &mut d.items);
+        items.for_each(|item| crate::ast::rename_item(item, &names));
         derived
     };
-    let derived = plain(crate::derive::json_codecs(&spelled, written));
+    let mut derived = plain(crate::derive::json_codecs(&spelled, written));
     let shown = plain(crate::derive::shown(&spelled, written));
     let equalities = plain(crate::derive::equalities(&spelled, written));
     let json = ctx.items.len() != before || !derived.is_empty();
@@ -1011,26 +1012,25 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
         return Ok(());
     }
     for (k, equality) in equalities.into_iter().enumerate() {
-        derived_items(
-            ctx,
-            equality.type_index,
-            &format!("eq {k}"),
-            &equality.source,
-        )?;
+        derived_items(ctx, equality.type_index, &format!("eq {k}"), equality.items);
     }
     for (k, display) in shown.into_iter().enumerate() {
         derived_items(
             ctx,
             display.type_index,
             &format!("shown {k}"),
-            &display.source,
-        )?;
+            display.items,
+        );
     }
-    if derived.iter().any(|d| d.source.contains("Required(")) {
+    let mut is_required = false;
+    for item in derived.iter_mut().flat_map(|d| &mut d.items) {
+        crate::ast::each_name(item, &mut |name| is_required |= name == "Required");
+    }
+    if is_required {
         load_bundled_once(ctx, "canon/Required")?;
     }
     for (k, reader) in derived.into_iter().enumerate() {
-        derived_items(ctx, reader.type_index, &k.to_string(), &reader.source)?;
+        derived_items(ctx, reader.type_index, &k.to_string(), reader.items);
     }
     if json {
         for module in ["canon/Int", "canon/Json", "canon/Reverse"] {
@@ -1068,17 +1068,22 @@ fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     Ok(())
 }
 
-/// Loads `source`, written by the compiler, as if declared beside the
-/// type at `type_index`.
-fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
+/// Loads `items`, made by the compiler, as if declared beside the type at
+/// `type_index`.
+fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, items: Vec<Item>) {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();
     let path = crate::error::file_path(file).unwrap_or_default();
     let text = crate::error::file_id(&format!("{path} (derived {label})"));
-    let mut module = ctx.kept(numbered(Parser::read(source, text)?, text));
+    let module = Module {
+        imports: vec![],
+        items,
+        span: crate::packed::NOWHERE,
+        wit: None,
+    };
+    let mut module = ctx.kept(numbered(module, text));
     resolve_new_syntax(&mut module);
     ctx.extend_items(module.items, home, file);
-    Ok(())
 }
 
 /// Int prelude: the fallible parse constructor `Int(String) ->

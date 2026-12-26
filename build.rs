@@ -40,6 +40,9 @@ mod laws;
 #[path = "src/lexer/mod.rs"]
 mod lexer;
 #[allow(dead_code)]
+#[path = "src/made.rs"]
+mod made;
+#[allow(dead_code)]
 #[path = "src/packed.rs"]
 mod packed;
 #[allow(dead_code)]
@@ -78,6 +81,7 @@ fn main() {
         "emit.rs",
         "laws.rs",
         "lexer",
+        "made.rs",
         "packed.rs",
         "parser",
         "settled.rs",
