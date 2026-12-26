@@ -1489,7 +1489,9 @@ impl Elaborator<'_> {
         let equality = mask == EQUAL || mask == LESS | GREATER;
         // What it takes to know the number is done once, for the arms too.
         let several = numbers.len() > 1 || !matches!(node.kind, Kind::Name(_));
-        match equality && several && !left.is_empty() {
+        // An arm of the core takes no sign.
+        let signed = numbers.first().is_some_and(|n| *n < 0);
+        match equality && several && !signed && !left.is_empty() {
             true => Question::Numbers(node, numbers),
             false => Question::Number(node, mask, n),
         }

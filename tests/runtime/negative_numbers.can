@@ -1,0 +1,25 @@
+Int -> Side
+  Side = "far" when Int < -2
+  Side = "left of the middle" when Int = -1
+  Side = "left" when Int = -2
+  Side = "near" when 0 <= Int <= 2
+  Side = "past" when Int > 2
+
+Low = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then -5
+        then Low(-7)
+        then -3 + 1
+        then 4 * -2
+        then -1.5
+        then -0.05 $
+        then [-1,{"a":-2}]
+        then Side(-3)
+        then Side(-2)
+        then Side(-1)
+        then Side(2)
+
+Side = Text
