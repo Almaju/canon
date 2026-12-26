@@ -1,13 +1,9 @@
-Applied & Cases & Foremost & Head & Kind & Kinds & Outcomes & Parts & Passing & Title & Wanted from kinds
+Applied & Cases & Foremost & Kind & Kinds & Outcomes & Parts & Passing & Title & Wanted from kinds
 Exponent & Type & Types from canonc
-Joint & Mark & Texts from written
 
 Actual = List(Kind)
 Alike = List(Kind)
-Barred = List(Kind)
 Factored = Types
-Heads = List(Text)
-IsMissing = Bool
 
 Kind -> Factored
   Factored = List(Shaped(Kind)) when Kind = (Kind without Parts)
@@ -29,22 +25,10 @@ Kinds & Wanted -> Alike
 Kinds & Wanted -> Others
   Others = Filtered(Kinds & Test = (Kind -> Bool = Kind != Kind(Wanted)))
 
-Kinds -> Barred
-  Barred = Filtered(Skipped(Kinds & 1) & Test = (Kind -> Bool = Kind != Nil))
-
-Kinds -> Heads
-  Heads = Sorted(List(Kinds & (Kind -> Text = Head(Kind))))
-
-Kinds -> IsMissing
-  IsMissing = (Length(Barred(Kinds)) + 1 < Length(Kinds))
-
 Kinds -> Possible
   Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = Foremost(Kinds))))
     when IsMissing(Kinds) = True
   Possible = Shaped(Kind = Foremost(Kinds)) when IsMissing(Kinds) = False
-
-Kinds -> Refused
-  Refused = Joint(Mark = "Or" & Texts = Heads(Kinds))
 
 Kinds -> Repeated
   Alike = Alike(Kinds & Wanted = Kind) when First(Kinds) = Kind
@@ -70,7 +54,6 @@ Kinds -> Resulting
 
 Others = List(Kind)
 Possible = Type
-Refused = Text
 Repeated = Types
 Resulting = Type
 Shaped = Type

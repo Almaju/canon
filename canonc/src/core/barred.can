@@ -1,0 +1,20 @@
+Applied & Cases & Head & Kind & Kinds & Outcomes & Parts & Passing from kinds
+Joint & Mark & Texts from written
+
+Barred = List(Kind)
+Heads = List(Text)
+IsMissing = Bool
+
+Kinds -> Barred
+  Barred = Filtered(Skipped(Kinds & 1) & Test = (Kind -> Bool = Kind != Nil))
+
+Kinds -> Heads
+  Heads = Sorted(List(Kinds & (Kind -> Text = Head(Kind))))
+
+Kinds -> IsMissing
+  IsMissing = (Length(Barred(Kinds)) + 1 < Length(Kinds))
+
+Kinds -> Refused
+  Refused = Joint(Mark = "Or" & Texts = Heads(Kinds))
+
+Refused = Text

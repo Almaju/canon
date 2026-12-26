@@ -37,10 +37,8 @@ Glossary & Kinds & Title -> Builtin
   Builtin = List(Foremost(Kinds)) when Length(Kinds) != 0 & Title = "Race"
   Builtin = List(Kind(Applied(Kinds = List(Kind(Untold)) & Title = "Stream")))
     when Title = ("Mapped" | "Unfolded")
-  Builtin = List(Listed(Kind = Foremost(Kinds = (Givings(Glossary & Kinds) then Foremost(Kinds)))))
-    when Length(Kinds) = 2 & Title = "List"
   Builtin = List(Listed(Kind = Foremost(Kinds))) when Length(Kinds) != 0 & Title = "Parallel"
-  Builtin = List(Listed(Kind = Foremost(Kinds))) when Length(Kinds) != 2 & Title = "List"
+  Builtin = List(Listed(Kind = Foremost(Kinds))) when Title = "List"
   Builtin = List(Measuring(Glossary & Kinds & Title))
     when Length(Kinds) != 0 & Title = ("Quotient" | "Remainder")
   Builtin = List(Possibly(Kind = Simple(Title = "Byte"))) when Title = "ByteAt"

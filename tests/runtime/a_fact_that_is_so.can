@@ -1,0 +1,12 @@
+Id = Text
+
+Id & Names -> IsKnown
+  IsKnown = (Contains(Contained = Id & Names) = True)
+
+IsKnown = Bool
+Names = List(Text)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then "{IsKnown(Id = "a" & Names = List("a"))} {IsKnown(Id = "b" & Names = List("a"))}"

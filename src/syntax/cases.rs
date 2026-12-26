@@ -1800,7 +1800,12 @@ impl Elaborator<'_> {
                 };
                 if let Some(is_true) = is_true {
                     let fact = self.fact(&sides[0], st)?;
+                    let is_named = |name| name != "Bool" && self.env.is_type(name);
                     return Ok(match is_true {
+                        // What is so of a fact is no longer called by its name.
+                        true if of.head().is_some_and(is_named) && !self.in_law.get() => {
+                            part(fact, "Bool", span)
+                        }
                         true => fact,
                         false => pipe(fact, "Not", vec![], span),
                     });

@@ -59,7 +59,7 @@ Glossary = Coined & Vocabulary
 
 Glossary & Kind & Title -> IsRead
   IsRead
-    = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True
+    = (IsJson(Glossary & Kind) = True
          & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
               | IsListed(Glossary & Kind = Simple(Title)) = True))
 
@@ -78,6 +78,9 @@ Glossary & Kind -> Components
   Components = Within(Kind = Root(Glossary & Kind))
     when Form(Kind = Root(Glossary & Kind)) = "parts"
 
+Glossary & Kind -> IsJson
+  IsJson = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True)
+
 Glossary & Kind -> IsListed
   IsListed
     = (Head(Kind = Root(Glossary & Kind)) = "List"
@@ -92,6 +95,7 @@ Glossary & Kind -> Root
   Root = Root(Chain(Glossary & Kind))
 
 Inborn = Kind
+IsJson = Bool
 IsListed = Bool
 IsPrimitive = Bool
 IsRead = Bool
