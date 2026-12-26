@@ -560,6 +560,7 @@ impl Elaborator<'_> {
                 again.law.span,
             );
         }
+        let mut own = name.to_string();
         let is_declared = self.env.is_type(name);
         let (value, is) = match is_declared {
             true => {
@@ -571,14 +572,15 @@ impl Elaborator<'_> {
                     Some(answers) => (self.climbing(value, &answers, span), answers[0].clone()),
                     None => (value, from),
                 };
-                self.mint(name, vec![], &from, span);
-                (self.relabel(value, name, span), from)
+                own = self.set_aside(name, &from);
+                (self.relabel(value, &own, span), from)
             }
         };
         let mut inner = st.clone();
-        inner.bind(name, is);
+        let core = var(&core::name(&own), Span::default());
+        inner.names.insert(name.to_string(), (is, core));
         let body = self.decide(rest, &inner, goal)?;
-        let pattern = plain(&core::name(name), vec![], span);
+        let pattern = plain(&core::name(&own), vec![], span);
         let arms = vec![arm(pattern, &self.answers(goal, span), body, span)];
         Ok(vec![dispatch(value, arms, span)])
     }
@@ -1198,9 +1200,13 @@ impl Elaborator<'_> {
                     );
                 }
                 let (ty, value) = st.names[&said].clone();
-                let other = self.set_aside(&said, &ty);
+                let other = self.set_aside(&format!("Outer{said}"), &ty);
                 aside.push((other.clone(), value));
-                let set = var(&other, Span::default());
+                let mut set = var(&other, Span::default());
+                // The parts are read through the type that has them.
+                if let (Ty::And(_), Some(own)) = (self.env.root(&ty), ty.head()) {
+                    set = part(set, &core::name(own), Span::default());
+                }
                 for (_, value, _) in &mut st.told {
                     if is_name(value) {
                         *value = set.clone();
@@ -1252,9 +1258,10 @@ impl Elaborator<'_> {
         Ok(vec![out])
     }
 
-    /// A name of its own for the value `name`, while another takes its.
+    /// The type a value of `ty` goes by under `name`, two values of one name
+    /// having two types.
     fn set_aside(&self, name: &str, ty: &Ty) -> String {
-        let mut other = format!("Outer{name}");
+        let mut other = name.to_string();
         let core = self.core_ty(ty, Span::default());
         let text = ast::type_expr_canonical(&core);
         let mut count = 1;
@@ -1263,7 +1270,7 @@ impl Elaborator<'_> {
             match minted.get(&other) {
                 Some(def) if ast::type_expr_canonical(&def.body) != text => {
                     count += 1;
-                    other = format!("Outer{name}{count}");
+                    other = format!("{name}{count}");
                 }
                 _ => break,
             }

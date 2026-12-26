@@ -45,7 +45,7 @@ Items & Signature -> Halved
 Items -> Parted
   Parted = Folded(
     Items
-    & Parted(Items = List())
+    & Parted = List()
     & (Item & Parted -> Parted
         Parted = Halved(Items = Parted & Signature)
           when Item = Signature & Operation(Signature) = True

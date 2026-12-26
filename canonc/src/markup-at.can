@@ -3,8 +3,13 @@ Closed = Int
 
 Cursor & Depth & Quote & Source & Tagged -> MarkupAt | Failure
   MarkupAt = MarkupAt(
+    Cursor = Closed
+    & Pieces = List(Words(Substring(Source & From = Cursor & To = Closed - 1)))
+  )
+    when Scanned(Cursor & Depth & Quote & Source & Tagged) = Closed
+  MarkupAt = MarkupAt(
     Cursor(MarkupAt)
-    & Pieces = (Substring(Source & From = Cursor & To = Cursor(Opened) - 1)
+    & Pieces = (Words(Substring(Source & From = Cursor & To = Cursor(Opened) - 1))
          then Piece(Hole = Expr(ExprAt))
          then Pieces(MarkupAt))
   )
@@ -12,8 +17,6 @@ Cursor & Depth & Quote & Source & Tagged -> MarkupAt | Failure
       & ExprAt(Cursor = Cursor(Opened) + 1 & Source) = ExprAt
       & Past(Cursor(ExprAt) & Source & Wanted = "}}") = Past
       & MarkupAt(Cursor = Past & Depth(Opened) & Quote(Opened) & Source & Tagged(Opened)) = MarkupAt
-  MarkupAt = MarkupAt(Cursor = Closed & Pieces = List(Substring(Source & From = Cursor & To = Closed - 1)))
-    when Scanned(Cursor & Depth & Quote & Source & Tagged) = Closed
 
 Cursor & Depth & Quote & Source & Tagged -> Scanned
   IsWordByte = IsWordByte(Following(Cursor & Source))
