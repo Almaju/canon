@@ -5,12 +5,14 @@ Int -> Escapes
   Escapes = "a\\u00e9\\n" when Int = 0
   Escapes = "{Escapes(Int - 1)}{Escapes(Int - 1)}" when Int != 0
 
+Bool(Json(" true\n")) = True
 Decoded(Field(Json(Doc = "{{\"model\":\"gpt-4\",\"stream\":true}}") & "model")) = "gpt-4"
 Decoded(Json("\"\\\\ \\/ \\b \\f \\n \\r \\t\"")) = "\\ / \u0008 \u000c \n \r \t"
 Decoded(Json("\"\\u0041\\u00e9\\u20ac\"")) = "Aé€"
 Decoded(Json("\"\\u00FF\"")) = "ÿ"
 Decoded(Json("\"esc \\\" quote\"")) = "esc \" quote"
 Decoded(Json("\"gpt-4\"")) = "gpt-4"
+Decoded(Json("\t\"a \"\r\n")) = "a "
 Elements({"a":1}) = MalformedJson
 Encoded("a\"b\\c") = "\"a\\\"b\\\\c\""
 Encoded("hi") = "\"hi\""
@@ -33,3 +35,4 @@ Json(Doc = "[1,2,3]") = Json
 Length(Decoded(Json("\"{Escapes(16)}\""))) = 262144
 Length(Elements([1,"a",{"b":[2,3]},[]])) = 4
 Length(Elements([])) = 0
+Number(Json(" -5\n")) = -5

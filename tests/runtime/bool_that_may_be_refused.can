@@ -1,0 +1,9 @@
+Json -> Shown
+  Shown = "no" when Bool(Json) = False
+  Shown = "none" when Bool(Json) = MalformedJson
+  Shown = "yes" when Bool(Json) = True
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Shown(Json("false"))
+
+Shown = Text

@@ -1979,7 +1979,6 @@ pub fn operations(file: &File) -> HashSet<String> {
     out
 }
 
-/// The name the host gives the function `p` is: a text alone.
 /// The name of a type that is one of `refusals`, and them in order.
 pub fn several(refusals: &[Ty]) -> (String, Vec<Ty>) {
     let mut refusals = refusals.to_vec();
@@ -1993,6 +1992,7 @@ pub fn case_of(name: &str, i: usize) -> String {
     format!("{name}{}", i + 1)
 }
 
+/// The name the host gives the function `p` is: a text alone.
 fn binding(p: &Passage) -> Option<&str> {
     let [law] = &p.laws[..] else { return None };
     match (&law.left.kind, &law.right) {

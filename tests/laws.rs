@@ -378,7 +378,7 @@ fn answer(seed: &mut u32, depth: u32) -> String {
 // Where the answer that starts a text ends: an independent reader. Err says
 // whether it only lacks its end.
 fn answered(text: &[u8]) -> Result<usize, bool> {
-    let end = text.iter().position(|b| [b'\r', b'\n'].contains(b));
+    let end = text.iter().position(|b| b"\r\n".contains(b));
     let line = end.map_or(text, |end| &text[..end]);
     let (kind, held) = line.split_first().ok_or(text.is_empty())?;
     let held = std::str::from_utf8(held).unwrap();

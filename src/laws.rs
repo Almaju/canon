@@ -700,7 +700,7 @@ fn computed(module: &mut Module, source: &str, refusal: &str) -> bool {
 }
 
 /// `items` in canonical form. The tree they come from names a builtin
-/// as it does a type (`Length`), which the formatter would write as a
+/// as it does a type (`Length`), which `emit` would write as a
 /// construction.
 pub fn canonical(items: &[String]) -> Result<String, String> {
     let mut text = items.join("\n\n");

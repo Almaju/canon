@@ -437,23 +437,6 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     .to_string(),
                 span: module.span,
             });
-            // Migration: the retired `Args => Exit` entry shape. Teach
-            // the rewrite at the declaration that used it.
-            for item in &module.items[entry_items_start..] {
-                if let Item::Function(func) = item {
-                    if is_retired_args_entry(func) {
-                        errors.push(CanonError::CheckError {
-                            message: "`Args => Exit` is no longer an entry: write \
-                                      `Environment => Run` and read the argument vector with \
-                                      `Environment -> Args`. An exact exit code is \
-                                      `Exit -> Exited(n)`; a failure \
-                                      is the `Err` the body returns."
-                                .to_string(),
-                            span: func.span,
-                        });
-                    }
-                }
-            }
         }
         // Mixed worlds: a component exports exactly one world.
         (true, n, _) if n > 0 => errors.push(CanonError::CheckError {
@@ -531,34 +514,6 @@ fn unknown_extern_errors(module: &Module, entry_items_start: usize) -> Vec<Canon
             span: func.name.span,
         })
         .collect()
-}
-
-/// The retired arg-reading entry shape `Args => Exit`: a lone `Args`
-/// input (post-resolve it sits as the extracted receiver; pre-extraction
-/// it is still a parameter) returning `Exit`, bare or `Result`-wrapped.
-/// Recognized only to teach the rewrite in the missing-entry error.
-fn is_retired_args_entry(func: &FunctionDef) -> bool {
-    fn returns_exit(ty: &TypeExpr) -> bool {
-        match ty {
-            TypeExpr::Named { name, generics, .. } if generics.is_empty() => name == "Exit",
-            TypeExpr::Named { name, generics, .. } if name == "Result" && !generics.is_empty() => {
-                returns_exit(&generics[0])
-            }
-            _ => false,
-        }
-    }
-    let lone_args_input = match (&func.receiver, func.params.as_slice()) {
-        (Some(recv), []) => recv.name == "Args",
-        (
-            None,
-            [Param {
-                ty: TypeExpr::Named { name, generics, .. },
-                ..
-            }],
-        ) => name == "Args" && generics.is_empty(),
-        _ => false,
-    };
-    lone_args_input && returns_exit(&func.return_ty)
 }
 
 /// Dead-code lint: entry-file declarations not reachable from the
@@ -2349,20 +2304,6 @@ fn check_function(
         // nothing else: each input is a capability (`Stdout * SystemClock
         // => Run`), and the world imports exactly those.
         entry_inputs_are_capabilities(func, "", symbols, errors);
-
-        // Entries are anonymous, selected by their world-shaped return
-        // (`Unit => Run`). A literal `main` name is a leftover of
-        // the camelCase surface. Anonymous entries reach here
-        // already renamed to the internal `main` by
-        // `resolve_new_syntax`, distinguished by the `anonymous` flag.
-        if !func.anonymous {
-            errors.push(CanonError::CheckError {
-                message: "`main` is not a name: entries are anonymous and selected by their \
-                          world-shaped return — write `Stdout => Run { … }`"
-                    .to_string(),
-                span: func.name.span,
-            });
-        }
     } else if func.extern_wasm.is_none()
         && func.sides().is_none()
         && starts_lowercase(&func.name.name)

@@ -1185,7 +1185,8 @@ impl Elaborator<'_> {
                 let own = named(name);
                 let (up, down) = (self.env.chain(&own), self.env.chain(is));
                 let related = up.iter().any(|t| same_case(t, is));
-                let is_other = cases.iter().any(|c| same_case(c, &own));
+                let is_other = cases.iter().any(|c| same_case(c, &own))
+                    || matches!(&name[..], "False" | "True");
                 if (related || down.contains(&own)) && !is_other {
                     out.push(name.clone());
                 }
@@ -1325,7 +1326,7 @@ impl Elaborator<'_> {
                 let one = pipe(value, name.simple_name().unwrap_or_default(), vec![], span);
                 body = vec![dispatch(one, vec![arm(name, &return_ty, body, span)], span)];
             }
-            arms.push(pattern.arm(self, &return_ty, body, span));
+            arms.push(pattern.arm(&return_ty, body, span));
         }
         let mut out = dispatch(scrutinee, merged(arms), span);
         for (name, value) in aside.into_iter().rev() {
@@ -1819,13 +1820,7 @@ impl Pattern {
         }
     }
 
-    fn arm(
-        self,
-        _of: &Elaborator,
-        return_ty: &TypeExpr,
-        body: Vec<Expr>,
-        span: Span,
-    ) -> ast::MatchArm {
+    fn arm(self, return_ty: &TypeExpr, body: Vec<Expr>, span: Span) -> ast::MatchArm {
         match self {
             Pattern::Bool(is) => {
                 let name = if is { "True" } else { "False" };

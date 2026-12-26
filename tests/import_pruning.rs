@@ -10,7 +10,6 @@
 //! source never names, and dropping those is a codegen panic, not a
 //! smaller binary.
 
-use canon::ast::Item;
 use canon::{checker, codegen, loader};
 use std::path::Path;
 
@@ -29,19 +28,6 @@ fn pruned(src: &str) -> canon::ast::Module {
             .join("; ")
     );
     checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
-}
-
-/// Every `extern Wasm` path that survives the prune — the program's
-/// import block, in effect.
-fn pruned_externs(src: &str) -> Vec<String> {
-    pruned(src)
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) => f.extern_wasm.as_ref().map(|e| e.path.clone()),
-            _ => None,
-        })
-        .collect()
 }
 
 #[test]

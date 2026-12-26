@@ -153,8 +153,7 @@ canon build hello.can            # compile to a WASM component (.wasm)
 canon check hello.can            # check canonical form, sort order, and types
 canon check --fix hello.can      # same, fixing what's mechanical in place first
 canon test hello_test.can        # run its tests (`Shout("hi") = "hi!"`)
-canon inspect ast hello.can      # print the parsed AST
-canon inspect tokens hello.can   # print lexer tokens
+canon inspect hello.can          # print the tree it is read as
 canon bindgen file.wit          # generate Canon bindings from WIT
 canon upgrade                   # update to the latest release
 canon --version

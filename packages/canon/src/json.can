@@ -177,7 +177,7 @@ Text -> Encoded
 Text -> HexDigit | Nothing
 
 Text -> Json | MalformedJson
-  Json("{JsonSpaces 1}{JsonValue}{JsonSpaces 2}") = "{JsonSpaces 1}{JsonValue}{JsonSpaces 2}"
+  Json("{JsonSpaces 1}{JsonValue}{JsonSpaces 2}") = JsonValue
 
 Text -> JsonArray | Nothing
   JsonArray("[{JsonSpaces}]") = "[{JsonSpaces}]"
