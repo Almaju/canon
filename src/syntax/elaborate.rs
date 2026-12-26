@@ -853,8 +853,11 @@ impl<'a> Elaborator<'a> {
         if !self.is_case(from, want) {
             names.truncate(1);
         }
+        // `Final = Step`: the name of what a Step gives would ask for it.
+        let asks = |at: usize| at > 0 && self.answers_itself(names[at - 1], &named(names[at]));
+        let from = (1..names.len()).rev().find(|at| asks(*at)).unwrap_or(0);
         let name = |value, name: &&str| self.relabel(value, name, span);
-        names.iter().rev().fold(value, name)
+        names[from..].iter().rev().fold(value, name)
     }
 
     /// Whether a `from` is one of the cases of `want`, and not yet a `want`.
@@ -1122,8 +1125,29 @@ impl<'a> Elaborator<'a> {
         Ok(match as_is || from.head() == want.head() {
             true => value,
             false if may => self.coerce(value, &from, want, span),
-            false => self.chosen(value, &from, want, span),
+            false => self.becoming(value, &from, want, span)?,
         })
+    }
+
+    /// `value` as a `want`, when something can be one.
+    fn becoming(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Result<Expr> {
+        let (is, name) = (self.env.root(want), spelled(want));
+        if *from == Ty::Nothing && !matches!(is, Ty::Choice(_) | Ty::Nothing | Ty::Unknown) {
+            let message =
+                format!("a `{name}` is never missing: this asks for a `{name} | Nothing`");
+            return wrong(message, span);
+        }
+        // From a `Json`, the list is read.
+        let one = self.env.item(from).is_none() && !self.is_a(from, &named("Json"));
+        let item = self.env.item(want).filter(|item| item.head().is_some());
+        if one && item.is_some_and(|item| self.is_a(from, &item)) {
+            let message = format!(
+                "a `{name}` is a list: one `{}` goes in a `List(…)`",
+                spelled(from)
+            );
+            return wrong(message, span);
+        }
+        Ok(self.chosen(value, from, want, span))
     }
 
     /// Whether `piece` stands for a text that nothing more is known of.
@@ -1202,14 +1226,19 @@ impl<'a> Elaborator<'a> {
     }
 
     /// `value` in a list of `want`, whose items all go by that name.
-    fn item(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+    fn item(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Result<Expr> {
+        self.same_items(&list(from.clone()), &list(want.clone()), span)?;
         let value = self.coerce(value, from, want, span);
-        match want.head().filter(|name| self.env.is_type(name)) {
-            Some(name) if self.is_a(from, want) && !self.is_case(from, want) && from != want => {
+        Ok(match want.head().filter(|name| self.env.is_type(name)) {
+            Some(name)
+                if from.head() != Some(name)
+                    && self.is_a(from, want)
+                    && !self.is_case(from, want) =>
+            {
                 self.relabel(value, name, span)
             }
             _ => value,
-        }
+        })
     }
 
     /// `A then B`: texts and lists one after the other, a value on its own
@@ -1245,7 +1274,7 @@ impl<'a> Elaborator<'a> {
                 if name == "List" && is_one && self.env.taken(name, &of).is_none() {
                     let (value, from) = self.main(&one[0], st)?;
                     let is = want.unwrap_or(&from);
-                    let value = self.item(value, &from, is, item.span);
+                    let value = self.item(value, &from, is, item.span)?;
                     values.push((value, is.clone(), true));
                     continue;
                 }
@@ -1261,7 +1290,7 @@ impl<'a> Elaborator<'a> {
                     let is_one = is_one(&from);
                     match want.filter(|_| is_one || self.env.item(&from).is_none()) {
                         Some(want) => {
-                            let value = self.item(value, &from, want, item.span);
+                            let value = self.item(value, &from, want, item.span)?;
                             (value, want.clone(), is_one)
                         }
                         None => (value, from, false),
@@ -1379,7 +1408,8 @@ impl<'a> Elaborator<'a> {
             let list = inputs(p).iter().position(|i| i.head() == Some("List"));
             let list = list.filter(|_| self.in_law.get());
             let changed = inputs(p).iter().position(changed);
-            let first = list.or(changed.filter(|at| self.starts_one(p, *at)));
+            let is_told = |at: &usize| self.message(p).is_some() || self.starts_one(p, *at);
+            let first = list.or(changed.filter(is_told));
             let first = first.or_else(|| self.leading(p));
             // The host's own method is asked of what it is a method of.
             let of = binding(p).and_then(method).map(|(of, _)| of);
@@ -1619,10 +1649,8 @@ impl<'a> Elaborator<'a> {
             return Ok((value, is));
         }
         if let ([arg], [of]) = (args, &tys[..]) {
-            if let Some(item) = env.item(of.asked()) {
-                if env.is_type(name) && env.each(name, &item) {
-                    return self.each(name, arg, &item, is, span, st);
-                }
+            if let Some(item) = env.each(name, of.asked()) {
+                return self.each(name, arg, &item, is, span, st);
             }
             if env.may(&named(name)).is_some() {
                 return Ok((self.given(arg, &named(name), st)?, is));
@@ -1634,7 +1662,7 @@ impl<'a> Elaborator<'a> {
                     _ => self.main(arg, st)?,
                 };
                 self.has_unit(&from, &named(name), arg.span)?;
-                return Ok((self.chosen(value, &from, &named(name), span), is));
+                return Ok((self.becoming(value, &from, &named(name), span)?, is));
             }
         }
         if args.is_empty() {

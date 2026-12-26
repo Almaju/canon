@@ -242,26 +242,12 @@ Arguments & Code & Named & Scope & Type -> Borne | Failure
   Borne = Constructed
     when Bearer != ""
       & (Length(Arguments) != 0 | Rooted = "Unit")
-      & Commanded(
-          Catalog(Scope)
-          & Gathered = 1
-          & Index = 54
-          & Items(Scope)
-          & Named = Bearer
-          & Sought = Named(Type)
-        ) = Nothing
+      & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Nothing
   Borne = Constructed when Bearer = "" | (Length(Arguments) = 0 & Rooted != "Unit")
   Borne = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found & Named = Bearer & Scope & Type)
     when Bearer != ""
       & (Length(Arguments) != 0 | Rooted = "Unit")
-      & Commanded(
-          Catalog(Scope)
-          & Gathered = 1
-          & Index = 54
-          & Items(Scope)
-          & Named = Bearer
-          & Sought = Named(Type)
-        ) = Found
+      & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Found
   Constructed = Constructed(Arguments & Code & Named & Scope & Type)
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
 
@@ -418,14 +404,7 @@ Arguments & Code & Named & Scope & Type -> Told | Failure
       & Direct(Arguments & Named & Scope & Type) = Nothing
 
 Arguments & Named & Scope & Type -> Bidden | Nothing
-  Bidden = Commanded(
-    Catalog(Scope)
-    & Gathered = 1
-    & Index = 54
-    & Items(Scope)
-    & Named
-    & Sought = Named(Type)
-  )
+  Bidden = Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
     when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit")
   Nothing when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit")
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
@@ -684,7 +663,7 @@ Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Nearest | Nothing
   Seating = Seating(Key = Stem(Named = Sought) & Roster(Catalog))
 
 Arms & Binding & Gathered & Scope -> Lowerings | Failure
-  Lowerings = Lowerings(List()) when At(Arms & Gathered) = Nothing
+  Lowerings = List() when At(Arms & Gathered) = Nothing
   Lowerings = Lowerings(Lowered then Lowerings)
     when At(Arms & Gathered) = Arm
       & Lowered(
@@ -720,7 +699,7 @@ Arms & Code & Named & Scope -> Lowered | Failure
     & Lowerings
     & Shelf(Scope)
   )
-  Dealt = Dealt(Arms & Named & Rooted(Catalog(Scope) & Items(Scope) & Named))
+  Dealt = Dealt(Arms & Named & Scope)
   Failure = "a dispatch on {Named}" when Dealt = "Unknown"
   Failure = "no union {Named}"
     when Dealt = "Union" & Choices(Catalog(Scope) & Items(Scope) & Named) = Nothing
@@ -824,10 +803,19 @@ Arms & Gathered & Scope -> Unioned | Failure
         ) = Lowered
       & Unioned(Arms & Gathered = Gathered + 1 & Scope(Scope & Locals(Lowered))) = Unioned
 
-Arms & Named & Rooted -> Dealt
-  Dealt = "Whole" when First(Arms) = Arm & Caught(Patterns(Arm)) = Stem(Named)
-  Dealt = Rooted when First(Arms) = Arm & Caught(Patterns(Arm)) != Stem(Named)
+Arms & Named & Scope -> Dealt
+  Caught = Caught(Patterns(Arm))
+  Dealt = "Whole"
+    when First(Arms) = Arm
+      & Caught != Stem(Named)
+      & Unwrapped(Catalog(Scope) & Field = Caught & Items(Scope) & Named) = Unwrapped
+  Dealt = "Whole" when First(Arms) = Arm & Caught = Stem(Named)
+  Dealt = Rooted
+    when First(Arms) = Arm
+      & Caught != Stem(Named)
+      & Unwrapped(Catalog(Scope) & Field = Caught & Items(Scope) & Named) = Nothing
   Dealt = Rooted when First(Arms) = Nothing
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
 
 Arms & Variants -> Specified
   Specified = List(
@@ -846,6 +834,27 @@ Arms & Variants -> Specified
           )
       )
   )
+
+Arrow & Catalog & Gathered & Items & Named -> Bid | Nothing
+  Aimed = Aimed(Arrow & Catalog & Items & Named)
+  Bid = Found(Arrow & Index)
+    when Length(Parameters(Arrow)) = 0
+      & Receives(Receiver = Aimed & Type(Arrow)) = True
+      & Length(Kindred) != 0
+      & At(Numbering(Catalog) & Gathered) = Index
+  Bid = Offer(Arrow & Fitted(Arrow & Catalog & Items & Named & Sought = Aimed) & Gathered & Items)
+    when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) = Stem(Named = Aimed)
+  Kindred = Filtered(
+    Inputs(Arrow)
+    & Test = (Type -> Bool
+        = (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
+             | (Named = "List" & Stem(Named(Type)) = "List"))
+      )
+  )
+  Nothing
+    when Length(Parameters(Arrow)) = 0
+      & (Receives(Receiver = Aimed & Type(Arrow)) = False | Length(Kindred) = 0)
+  Nothing when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) != Stem(Named = Aimed)
 
 Arrow & Catalog & Items & Named -> Aimed
   Aimed = Aimed(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named)
@@ -866,6 +875,7 @@ Before & Body & Scope -> Lowered | Failure
   Lowered = Lowered(Lowered & Code = (Before then Code(Lowered)))
     when Lowered(Body & Scope) = Lowered
 
+Bid = Found
 Bidden = Found
 Binding = Local & Named
 
@@ -1157,14 +1167,7 @@ Bindings & Items & Typedef -> Guessed
   Guessed = Reading(Bindings & Typedef & Types = Variants) when Shape(Typedef) = Variants
 
 Bindings & Named -> Base | Nothing
-  Base = Folded(
-    Bindings
-    & Base = Nothing
-    & (Base & Binding -> Base
-        Base = Base when Named(Binding) != Named
-        Base = Binding when Named(Binding) = Named
-      )
-  )
+  Base = First(Reversed(Filtered(Bindings & (Binding -> Bool = Named(Binding) = Named))))
 
 Bindings & Typedef & Types -> Reading
   Reading = Guessed(
@@ -1256,96 +1259,22 @@ Catalog & Factors & Items & Named -> Holds
      )
    ) > 0)
 
-Catalog & Field & Items & Named -> Unwrapped
-  Unwrapped = (Named(Type) = Field | Unwrapped(Catalog & Field & Items & Named(Type)) = True)
+Catalog & Field & Items & Named -> Unwrapped | Nothing
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  Nothing when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
+  Unwrapped = Named(Type)
     when Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
       & Length(Factors) = 1
       & First(Factors) = Type
-  Unwrapped = False
+      & Stem(Named(Type)) = Field
+  Unwrapped = Unwrapped(Catalog & Field & Items & Named(Type))
     when Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
-      & (Length(Factors) != 1 | First(Factors) = Nothing)
-  Unwrapped = False when Declared(Catalog & Items & Named) = Nothing
-  Unwrapped = False when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
-
-Catalog & Gathered & Index & Items & Named & Sought -> Commanded | Nothing
-  Commanded = Commanded(Catalog & Gathered = Gathered + 1 & Index & Items & Named & Sought)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & (Stem(Named(Type(Arrow))) != Stem
-           | Length(Inputs(Arrow)) != 2
-           | Length(
-               Filtered(
-                 Inputs(Arrow)
-                 & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought))
-               )
-             ) <= 0)
-  Commanded = Commanded(Catalog & Gathered = Gathered + 1 & Index & Items & Named & Sought)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Stem(Named(Type(Arrow))) = Stem
-      & Length(Inputs(Arrow)) = 2
-      & Length(
-          Filtered(Inputs(Arrow) & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought)))
-        ) > 0
-      & Offer(Arrow & Fitted & Gathered & Items) = Nothing
-  Commanded = Commanded(Catalog & Gathered = Gathered + 1 & Index & Items & Named & Sought)
-    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
-  Commanded = Commanded(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items & Named & Sought)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & (Receives = False
-           | Length(Inputs(Arrow)) != 2
-           | Length(
-               Filtered(
-                 Inputs(Arrow)
-                 & Test = (Type -> Bool
-                     = (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
-                          | (Named = "List" & Stem(Named(Type)) = "List"))
-                   )
-               )
-             ) <= 0
-           | Length(
-               Filtered(
-                 Inputs(Arrow)
-                 & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought))
-               )
-             ) <= 0)
-  Commanded = Found
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Stem(Named(Type(Arrow))) = Stem
-      & Length(Inputs(Arrow)) = 2
-      & Length(
-          Filtered(Inputs(Arrow) & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought)))
-        ) > 0
-      & Offer(Arrow & Fitted & Gathered & Items) = Found
-  Commanded = Found(Arrow & Index)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Receives = True
-      & Length(Inputs(Arrow)) = 2
-      & Length(
-          Filtered(
-            Inputs(Arrow)
-            & Test = (Type -> Bool
-                = (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
-                     | (Named = "List" & Stem(Named(Type)) = "List"))
-              )
-          )
-        ) > 0
-      & Length(
-          Filtered(Inputs(Arrow) & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought)))
-        ) > 0
-  Fitted = Fitted(Arrow & Catalog & Items & Named & Sought = Aimed(Arrow & Catalog & Items & Named))
-  Receives = Receives(Receiver = Aimed(Arrow & Catalog & Items & Named) & Type(Arrow))
-  Stem = Stem(Aimed(Arrow & Catalog & Items & Named))
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Stem(Named(Type)) != Field
 
 Catalog & Gathered & Inputs & Items & Named & Strict -> Accepts
   Accepts = Accepts(Catalog & Gathered = Gathered + 1 & Inputs & Items & Named & Strict)
@@ -1436,6 +1365,20 @@ Catalog & Items & Named & Op -> Optioned
     when Named(Op) = "Option" & Element(Catalog & Items & Named) != ""
   Optioned = Named(Op) when Named(Op) != "Option" | Element(Catalog & Items & Named) = ""
 
+Catalog & Items & Named & Seating -> Heeded | Nothing
+  Heeded = Bid
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Bid(Arrow & Catalog & Gathered & Items & Named) = Bid
+  Heeded = Heeded(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Bid(Arrow & Catalog & Gathered & Items & Named) = Nothing
+  Heeded = Heeded(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+
 Catalog & Items & Named & Seating -> Owner | Nothing
   Owner = Declared(Catalog & Items & Named = "Option")
     when First(Seating) = Nothing & Named = "None"
@@ -1477,24 +1420,13 @@ Catalog & Items & Named & Sought -> Bearer
   Bearer = "" when Bared(Catalog & Items & Named) = ""
   Bearer = Bared(Catalog & Items & Named)
     when Bared(Catalog & Items & Named) != ""
-      & Commanded(
-          Catalog
-          & Gathered = 1
-          & Index = 54
-          & Items
-          & Named = Bared(Catalog & Items & Named)
-          & Sought
-        ) = Found
+      & Commanded(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought) = Found
   Bearer = Bearer(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought)
     when Bared(Catalog & Items & Named) != ""
-      & Commanded(
-          Catalog
-          & Gathered = 1
-          & Index = 54
-          & Items
-          & Named = Bared(Catalog & Items & Named)
-          & Sought
-        ) = Nothing
+      & Commanded(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought) = Nothing
+
+Catalog & Items & Named & Sought -> Commanded | Nothing
+  Commanded = Heeded(Catalog & Items & Named & Seating(Key = "{Stem(Named = Sought)}!" & Roster(Catalog)))
 
 Catalog & Items & Named & Sought -> Injects
   Injects = (Tag(Gathered = 1 & Named & Variants) >= 0)
@@ -1541,6 +1473,13 @@ Catalog & Items & Named & Sought -> Reaches
       & Length(Factors) = 1
       & First(Factors) = Type
   Reaches = True when Named = Sought | (Named = "Byte" & Sought = "Int")
+
+Catalog & Items & Named & Variants -> Tag
+  Bared = Bared(Catalog & Items & Named)
+  Tag = Tag(Catalog & Items & Named = Bared & Variants)
+    when Tag(Gathered = 1 & Named & Variants) < 0 & Bared != ""
+  Tag = Tag(Gathered = 1 & Named & Variants)
+    when Tag(Gathered = 1 & Named & Variants) >= 0 | Bared = ""
 
 Catalog & Items & Named -> Arithmetic
   Arithmetic = "Float" when Rooted(Catalog & Items & Named) = "Float"
@@ -1732,12 +1671,13 @@ Code & Method & Scope -> Requested | Failure
 Code & Named & Scope & Step -> Stridden | Failure
   Stridden = Lowered(Arguments(Call) & Code & Named & Scope & Type(Call)) when Step = Call
   Stridden = Lowered(Arms = Match & Code & Named & Scope) when Step = Match
-  Stridden = Lowered(Code & Locals(Scope) & Named = Field) when Step = Field & Unwrapped = True
-  Stridden = Projected(Code & Field & Named & Scope) when Step = Field & Unwrapped = False
+  Stridden = Lowered(Code & Locals(Scope) & Named = Unwrapped)
+    when Step = Field & Unwrapped(Catalog(Scope) & Field & Items(Scope) & Named) = Unwrapped
+  Stridden = Projected(Code & Field & Named & Scope)
+    when Step = Field & Unwrapped(Catalog(Scope) & Field & Items(Scope) & Named) = Nothing
   Stridden = Requested(Code & Method & Scope) when Step = Method
   Stridden = Tried(Code & Named = Underlying(Catalog(Scope) & Items(Scope) & Named) & Scope)
     when Step = Try
-  Unwrapped = Unwrapped(Catalog(Scope) & Field & Items(Scope) & Named)
 
 Code & Named & Scope & Steps -> Lowered | Failure
   Lowered = Lowered(
@@ -2132,7 +2072,7 @@ Factors & Parked & Scope & Type -> Lowered | Failure
        then Leb(Local)
        then Prefilled
        then Filled(
-              Bindings(Parked)
+              Bindings = Filtered(Bindings(Parked) & Test = (Binding -> Bool = Named(Binding) != Named(Type)))
               & Catalog(Scope)
               & Factors
               & Gathered = 1
@@ -2236,6 +2176,7 @@ Gathered & Named & Variants -> Tag
     when At(Variants & Gathered) = Type & Stem(Named(Type)) != Stem(Named)
 
 Guessed = Named
+Heeded = Found
 Holds = Bool
 Ifs = Code
 Injects = Bool
@@ -2620,7 +2561,7 @@ Parked & Scope & Type & Variants -> Lowered | Failure
     & Named(Type)
   )
     when First(Bindings(Parked)) = Binding & Tag < 0
-  Tag = Tag(Gathered = 1 & Named(Binding) & Variants)
+  Tag = Tag(Catalog(Scope) & Items(Scope) & Named(Binding) & Variants)
 
 Parked & Scope -> Listed | Failure
   Listed = Lowered(
@@ -3311,7 +3252,7 @@ Uncased = Lowered
 Underlying = Text
 Uniform = Named
 Unioned = Lowerings
-Unwrapped = Bool
+Unwrapped = Named
 Valtypes = List(Int)
 
 Variant & Variants -> Concrete

@@ -1,81 +1,51 @@
 # Loops Without Loops
 
-Canon has no loop keyword. Iteration is either an operation on a
-collection — `List(…)`, `filter` and `folded` take a lambda, which is
-the same arrow written inline with its full signature (the whole list
-vocabulary is on the [Builtins](../reference/builtins.md) page) — or
-plain **recursion**.
+Canon has no loop. A passage written for one value works on a list of
+them: `Double(Scores)` is the double of each score.
 
-`Chain` is a union that contains itself, and `Len` is defined by one
-equation per case: a `Link` is one longer than the rest of its chain, and
-`Stop` has no length. Forget a case and the file is refused; there is no
-counter and no exit condition to get wrong. Recursive types are boxed for you, and a
-recursion whose last step is the call itself runs in constant stack:
-counting down from ten million costs no more stack than from ten.
-A constructor that calls itself outside every dispatch arm has no base
-case, so it is a checker error — the usual slip is a pipe meant as a
-relabel (`… -> Glued -> Escaped` inside `String => Escaped`, with
-`Glued = String`), which selects the same constructor again.
-
-The standard library's `Map` and `Set` are recursive unions too, and
-their [laws](../reference/laws.md#a-view-of-a-type) say what each
-operation does to the list of entries: the compiler finds the recursion.
+A type may contain itself. `Chain` does, and its size has one law per
+case: a `Link` is one longer than the rest of its chain, and `Stop` has
+no length. Forget a case and the file is refused. There is no counter
+and no exit condition to get wrong.
 
 ```canon,run
-Chain = Link + Stop
+Chain = Link | Stop
 
-Len = Int
+Chain -> Size
+  Size = 0 when Chain = Stop
+  Size = 1 + Size(Next(Link)) when Chain = Link
 
-Link = Next
-
+Double = Int
+Label = Text
+Link = Label & Next
 Next = Chain
 
-Chain => Len
+Run -> 0 ! Output
+  ! new Output = old Output then Json(Double(Scores)) then Size(Chain)
+  Chain = Link(Label = "a" & Next = Link(Label = "b" & Next = Stop))
+  Scores = Score(1) then Score(2) then Score(3)
 
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> product(2) })
-        -> length
-        -> print(Stdout)
-    Stop()
-        -> Next
-        -> Link
-        -> Next
-        -> Link
-        -> Len
-        -> print(Stdout)
-    Ok()
-}
+Score = Int
 
-Link -> Len = Link.Next -> Len -> sum(1)
-Stop() -> Len = 0
+Score -> Double
+  Double = Score * 2
+
+Scores = List(Score)
+Size = Int
 ```
 
-A recursion that performs effects is written as a body. Counting from
-one to five, the counter is a newtype, the arrow calls itself with the
-next value, and dispatch supplies the base case: the comparison's `True`
-arm ends it.
+Recursive types are boxed for you, and a recursion whose last step is
+the call itself runs in constant stack: counting down from ten million
+costs no more stack than from ten.
+
+An effect is not repeated either. The list of lines is computed, then
+the screen changes once. `Filtered` and `Folded` take a passage, written
+where it is used:
 
 ```canon,run
-Count = Int
+Lines = Text
 
-Counted = Unit
-
-Count * Stdout => Counted {
-    Count -> gt(5) -> (
-        * False {
-            Count -> print(Stdout)
-            Count
-                -> sum(1)
-                -> Count
-                -> Counted(Stdout)
-        }
-        * True { Unit }
-    )
-}
-
-Stdout => Run {
-    Count(1) -> Counted(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Lines
+  Lines = Folded((1 then 2 then 3) & Lines = "" & (Int & Lines -> Lines = "{Lines}line {Int}\n"))
 ```

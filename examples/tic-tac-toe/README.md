@@ -16,18 +16,16 @@ answers with O at once, **Play again** resets.
 
 ## What it demonstrates
 
-- **A game is a fold.** The whole state is a `Board`, a list of nine
-  `Mark`s (`Blank + O + X`); a click is the message `Play(5)`, one
-  variant of `Message = Play + Reset`, which the host delivers as JSON;
-  `update` places the X with `ReplacedAt`, then the computer's O, and
-  `view` redraws. No mutation anywhere.
-- **Packages in the browser.** `deps/almaju/ui@…`, `deps/almaju/lists@…`
-  and `deps/almaju/prng@…` are vendored with `canon add` from
-  canon-packages; the compiled bundle imports nothing but the print stubs.
+- **A game is made of its messages.** The whole state is a `Board`, a list
+  of nine `Mark`s (`Blank | Cross | Nought`); a click is the message
+  `Play(5)`, one case of `Message = Play | Reset`, which the host delivers as
+  JSON; `Board & Play -> Board` places the X with `ReplacedAt`, then the
+  computer's O, and `Board -> Html` redraws. No mutation anywhere.
+- **Packages in the browser.** `ui`, `lists` and `prng` are entries of `src/`
+  written by `canon add`; the compiled bundle imports nothing.
 - **Deterministic randomness.** The board, spelled out as `.`, `O` and
-  `X`, goes through `Seed -> Next -> Below(...)` to pick the k-th free
-  cell — the same position gets the same reply, which also makes the
-  game trivially testable.
-- **Rules as constructors.** `Won`, `Over`, `Free`, `Filled` are
-  result newtypes over the board; `Free` is the list of open squares,
-  and the eight winning lines are lists of three squares read with `at`.
+  `X`, seeds the draw of the k-th free cell — the same position gets the
+  same reply, which also makes the game trivially testable.
+- **Rules are types.** `Won`, `Over`, `Free` and `Filled` are what a board
+  gives; `Free` is the list of open squares, and `Won` says the eight
+  winning lines.

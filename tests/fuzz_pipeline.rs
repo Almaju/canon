@@ -13,7 +13,7 @@
 //! Mutations stay close to valid Canon so the checker's acceptance is
 //! actually exercised: a type name swapped for another from the same
 //! file, a literal swapped for another, a line dropped or duplicated,
-//! two lines of one body swapped.
+//! two lines of one passage swapped.
 //!
 //! Like `fuzz_parser.rs` it is dependency-free (a deterministic xorshift
 //! PRNG) and runs under plain `cargo test`.
@@ -35,7 +35,8 @@ fn compile(source: &str) {
     let Ok(loaded) = loader::load_text(Path::new("fuzz.can"), source) else {
         return;
     };
-    if !checker::check_loaded(&loaded).is_empty() {
+    // Its layout aside, which `canon check --fix` gives back.
+    if !checker::check_semantics(&loaded).is_empty() {
         return;
     }
     let module = checker::prune_to_reachable(&loaded.module, loaded.entry_items_start);

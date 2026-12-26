@@ -1826,7 +1826,8 @@ impl Expander {
                     .zip(&heads)
                     .all(|(i, h)| h.is_some() && head_of(i) == *h)
             })
-            .or_else(|| (fits.len() == 1).then(|| &fits[0]))
+            // A value already of that name keeps it.
+            .or_else(|| (fits.len() == 1 && heads != [Some(name)]).then(|| &fits[0]))
             .copied()?;
         (head_of(ret) != Some(name)).then(|| self.structured(ret))
     }

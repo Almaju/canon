@@ -5,166 +5,99 @@
 //! Positive and negative tests of plain source code belong in
 //! `tests/checker/{ok,fail}/` and are exercised by
 //! `tests/checker_fixtures.rs`. Reach for this file only when the
-//! test needs to feed the checker something the loader wouldn't
-//! produce on its own.
+//! test needs one phase of the checker alone.
 
-use canon::ast::resolve_new_syntax;
-use canon::checker;
-use canon::checker::check_with_entry;
-use canon::lexer::Scanner;
-use canon::parser::Parser;
+use canon::checker::{self, check_with_entry, lint_dead_code};
+use canon::loader::{load_text, LoadResult};
+use std::path::Path;
 
-fn parse(source: &str) -> canon::ast::Module {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner.scan_tokens().expect("lexer failed");
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse().expect("parser failed");
-    resolve_new_syntax(&mut module);
-    module
+fn load(source: &str) -> LoadResult {
+    load_text(Path::new("api.can"), source).expect("the program loads")
 }
 
-/// Regression test for issue 4: the sort-order check must only apply
-/// to items declared in the *entry file*. Items pulled in via `use`
-/// follow their own file's ordering and shouldn't constrain the
-/// entry file's local ordering.
-///
-/// `entry_items_start` is the boundary index passed to
-/// `check_with_entry` — items at indices `[0..start)` are treated as
-/// "imported" and `[start..)` are checked for ordering. Here we
-/// build a module where the first two items pretend to be imported
-/// (a typedef and a method on it) and verify that a local method on
-/// the *same* receiver type declared later isn't compared against
-/// the imported one for alphabetical order.
-#[test]
-fn method_ordering_only_within_entry_file() {
-    let source = r#"
-HttpRequest = String
-
-path = (HttpRequest) => String {
-    HttpRequest
-}
-
-chatHandler = (HttpRequest) => String {
-    HttpRequest
-}
-
-main = () => Unit {
-    "ok".print()
-}
-"#;
-    let module = parse(source);
-
-    // entry_items_start = 2: items[0..2] (HttpRequest typedef + path method)
-    // are treated as "imported"; only items[2..] participate in ordering.
-    let errors = check_with_entry(&module, 2);
-    let ordering_errs: Vec<_> = errors
-        .iter()
-        .filter(|e| {
-            let msg = format!("{:?}", e);
-            msg.contains("alphabetical order") && msg.contains("chatHandler")
-        })
-        .collect();
-    assert!(
-        ordering_errs.is_empty(),
-        "spurious ordering error for a local method that only precedes an imported method: {:?}",
-        ordering_errs
-    );
+fn dead_code(source: &str) -> Vec<String> {
+    let loaded = load(source);
+    let errors = lint_dead_code(&loaded.module, loaded.entry_items_start);
+    errors.iter().map(|e| e.message().to_string()).collect()
 }
 
 /// Sanity check: `check` (zero offset) and `check_with_entry(_, 0)`
 /// are observationally identical on well-formed input.
 #[test]
 fn check_and_check_with_entry_zero_agree() {
-    let source = r#"
-main = () => Unit {
-    "hi".print()
-}
-"#;
-    let module = parse(source);
-    let a = checker::check(&module);
-    let b = check_with_entry(&module, 0);
+    let loaded = load(
+        r#"
+Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#,
+    );
+    let a = checker::check(&loaded.module);
+    let b = check_with_entry(&loaded.module, 0);
     assert_eq!(format!("{:?}", a), format!("{:?}", b));
 }
 
-/// Dead-code lint: a helper never called from the entry point is
+/// Dead-code lint: a passage never reached from the entry point is
 /// flagged; everything reachable (transitively, including types named
-/// in signatures) is not.
+/// in headers) is not.
 #[test]
 fn dead_code_lint_flags_unreachable_declarations() {
-    let source = r#"
-Greeting = String
+    let errors = dead_code(
+        r#"
+Greeting = Text
 
-deadHelper = (Int) => Int {
-    Int.add(1)
-}
+Greeting -> Shout
+  Shout = "{Greeting}!"
 
-greet = (Greeting) => Unit {
-    Greeting.print()
-}
+Int -> Unread
+  Unread = Int + 1
 
-main = () => Unit {
-    Greeting("hi").greet()
-}
-"#;
-    let module = parse(source);
-    let warnings = checker::lint_dead_code(&module, 0);
-    assert_eq!(
-        warnings.len(),
-        1,
-        "expected exactly one warning: {:?}",
-        warnings
+Run -> 0 ! Output
+  ! new Output = old Output then Shout(Greeting = "hi")
+
+Shout = Text
+Unread = Int
+"#,
     );
+    assert_eq!(errors.len(), 1, "expected exactly one error: {errors:?}");
     assert!(
-        warnings[0].message().contains("`deadHelper`"),
-        "the error should name the dead function: {:?}",
-        warnings
+        errors[0].contains("`Unread`"),
+        "the error should name the dead passage: {errors:?}"
     );
 }
 
-/// A union named only in a signature keeps its variant typedefs alive
-/// through the union's own definition (Ord -> Equal/Greater/Less).
+/// A choice named only in a header keeps its cases alive through its own
+/// definition (Level -> High/Low).
 #[test]
 fn dead_code_lint_walks_type_definitions() {
-    let source = r#"
-Equal = Unit
+    let errors = dead_code(
+        r#"
+Described = Text
+High = Int
 
-Greater = Unit
+Level -> Described
+  Described = "some" when Level = (High | Low)
 
-Less = Unit
+Level = High | Low
+Low = Int
 
-Ord = Equal + Greater + Less
-
-describe = (Ord) => String {
-    Ord -> (
-        * Equal => String { "equal" }
-        * Greater => String { "greater" }
-        * Less => String { "less" }
-    )
+Run -> 0 ! Output
+  ! new Output = old Output then Described(Level = High(1))
+"#,
+    );
+    assert!(errors.is_empty(), "no dead code expected: {errors:?}");
 }
 
-main = () => Unit {
-    Equal().describe().print()
-}
-"#;
-    let module = parse(source);
-    let warnings = checker::lint_dead_code(&module, 0);
-    assert!(warnings.is_empty(), "no dead code expected: {:?}", warnings);
-}
-
-/// Modules without an entry point (libraries) are not linted — every
+/// Modules without an entry point (libraries) are not linted: every
 /// public declaration is exported surface.
 #[test]
 fn dead_code_lint_skips_libraries() {
-    let source = r#"
-helper = (Int) => Int {
-    Int.add(1)
-}
-"#;
-    let module = parse(source);
-    let warnings = checker::lint_dead_code(&module, 0);
-    assert!(
-        warnings.is_empty(),
-        "libraries are not linted: {:?}",
-        warnings
+    let errors = dead_code(
+        r#"
+Helped = Int
+
+Int -> Helped
+  Helped = Int + 1
+"#,
     );
+    assert!(errors.is_empty(), "libraries are not linted: {errors:?}");
 }

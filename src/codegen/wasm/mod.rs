@@ -994,7 +994,7 @@ fn generate_core_module(module: &OModule) -> Vec<u8> {
 
 /// Returns whether the program has a free function returning `Response`
 /// (or `Result<Response, _>`), per the entry-point rule
-/// (docs/src/spec/functions.md). When true, codegen routes through
+/// (docs/src/spec/passages.md). When true, codegen routes through
 /// `compile_http` and the `wasi:http/service` world.
 fn has_http_entry(module: &OModule) -> bool {
     use crate::ast::{entry_world_of, EntryWorld};
@@ -1039,7 +1039,7 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     // Function-typed inputs are specialized away: codegen never sees one.
     let module = &crate::specialize::lambdas(module);
     // Branch on the entry-point's world (see the entry-point rule,
-    // docs/src/spec/functions.md): a CLI entry implements the world
+    // docs/src/spec/passages.md): a CLI entry implements the world
     // synthesized from its imports, an HTTP entry that world over
     // `wasi:http/service`; `wit-component` wraps both.
     //

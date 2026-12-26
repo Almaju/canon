@@ -20,8 +20,8 @@ the component imports and exports.
 
 | Your entry | World | Exports |
 |---|---|---|
-| `Unit => Run` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
-| `Request => Response` | `wasi:http/service` | `wasi:http/handler@0.3.3#handle` |
+| `Run -> 0` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
+| `Request -> Response` | `wasi:http/service` | `wasi:http/handler@0.3.3#handle` |
 
 ## Running on the embedded host
 
@@ -34,7 +34,7 @@ canon run my-app --addr 0.0.0.0:9000  # HTTP world: explicit address
 canon run my-app/build/my-app.wasm    # a built component: runs without compiling
 ```
 
-Exit codes are real: a guest `3 -> Exited` terminates the process
+Exit codes are real: a guest `Exited(3)` terminates the process
 with status 3, and `canon test` exits nonzero on failure. Both are
 safe to wire into CI and shell scripts.
 
@@ -59,27 +59,24 @@ host decides what a component may see.
 ## Publishing a library
 
 A package with no entry is a library, and `canon build` makes it a
-component that exports its constructors as one WIT interface,
+component that exports its passages as one WIT interface,
 `canon:<package>/<package>`, for any language with a component host to
-call. Every constructor declared at the top of the package's `src/`
-(not in a subfolder, not a test) exports when its inputs and result
-have a WIT shape: `Int` is `s64`, `Float` `f64`, `Bool` `bool`, `String`
-(and `Json`, `Html`) `string`; `List`, `Option` and `Result` are
-`list`, `option` and `result`; a product is a `record` whose fields are
-named after their types, a union an `enum` (a `variant` where a variant
-carries a payload), a repetition a `tuple`; a newtype is its underlying
-type. A constructor is named after the type it constructs and its
-inputs after their types. Where that name is taken, by a type of the
-interface or by another member of a constructor family, the constructor
-is named after its inputs too. One that may block (it reaches a
-binding, `print`, `parallel` or `race`) is an `async func`:
+call. Every passage declared at the top of the package's `src/`
+(not in a subfolder, not a test) exports when its inputs and answers
+have a WIT shape: `Int` is `s64`, `Float` `f64`, `Bool` `bool`, `Text`
+(and `Json`, `Html`) `string`; `List` is `list`, an answer that may be
+`Nothing` an `option`, one with a refusal a `result`; a type with parts is a
+`record` whose fields are named after their types, one with cases an `enum`
+(a `variant` where a case carries a value), several values of one type a
+`tuple`; a name for another type is that type. A passage is named after the
+type it gives and its inputs after their types. Where that name is taken,
+the inputs are part of it too. One that may wait is an `async func`:
 
 ```text
-Styled = String
+Style & Text -> Styled
+  Styled = "\u001B[{Sgr(Style)}m{Text}\u001B[0m"
 
-String * Style => Styled {
-    `\u001B[{Style -> Sgr -> String}m{String}\u001B[0m`
-}
+Styled = Text
 ```
 
 ```wit
@@ -91,8 +88,8 @@ interface ansi {
 }
 ```
 
-A constructor whose input or result has no WIT shape (a resource
-handle such as a `Socket`, a `Map`, a function, a recursive type) is
+A passage with no WIT shape (over a resource such as a `Socket`, a `Map`,
+another passage, a type that contains itself) is
 left out, and `canon build` names it in a note. `canon run` has nothing
 to run in a library.
 

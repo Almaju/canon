@@ -1,26 +1,14 @@
 [
   {
-    "type": "arguments",
+    "type": "group",
     "named": true,
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
-          "type": "call",
-          "named": true
-        },
-        {
-          "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "float_literal",
-          "named": true
-        },
-        {
-          "type": "format_string",
+          "type": "group",
           "named": true
         },
         {
@@ -28,11 +16,7 @@
           "named": true
         },
         {
-          "type": "identifier_expr",
-          "named": true
-        },
-        {
-          "type": "integer_literal",
+          "type": "import_path",
           "named": true
         },
         {
@@ -44,30 +28,30 @@
           "named": true
         },
         {
-          "type": "lambda",
+          "type": "keyword",
           "named": true
         },
         {
-          "type": "method_call",
+          "type": "number",
           "named": true
         },
         {
-          "type": "pipe_expression",
+          "type": "operator",
           "named": true
         },
         {
-          "type": "string_literal",
+          "type": "text",
           "named": true
         },
         {
-          "type": "try_expression",
+          "type": "type",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "block",
+    "type": "hole",
     "named": true,
     "fields": {},
     "children": {
@@ -75,19 +59,7 @@
       "required": false,
       "types": [
         {
-          "type": "call",
-          "named": true
-        },
-        {
-          "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "float_literal",
-          "named": true
-        },
-        {
-          "type": "format_string",
+          "type": "group",
           "named": true
         },
         {
@@ -95,11 +67,7 @@
           "named": true
         },
         {
-          "type": "identifier_expr",
-          "named": true
-        },
-        {
-          "type": "integer_literal",
+          "type": "import_path",
           "named": true
         },
         {
@@ -111,359 +79,27 @@
           "named": true
         },
         {
-          "type": "lambda",
+          "type": "keyword",
           "named": true
         },
         {
-          "type": "method_call",
+          "type": "number",
           "named": true
         },
         {
-          "type": "pipe_expression",
+          "type": "operator",
           "named": true
         },
         {
-          "type": "string_literal",
+          "type": "text",
           "named": true
         },
         {
-          "type": "try_expression",
+          "type": "type",
           "named": true
         }
       ]
     }
-  },
-  {
-    "type": "call",
-    "named": true,
-    "fields": {
-      "arguments": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "arguments",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "constructor_def",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "block",
-            "named": true
-          }
-        ]
-      },
-      "input": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "input_product",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          }
-        ]
-      },
-      "return_type": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "dispatch",
-    "named": true,
-    "fields": {
-      "arm": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "dispatch_arm",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "dispatch_arm",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "block",
-            "named": true
-          }
-        ]
-      },
-      "pattern": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          }
-        ]
-      },
-      "return_type": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "field_access",
-    "named": true,
-    "fields": {
-      "field": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          }
-        ]
-      },
-      "receiver": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "call",
-            "named": true
-          },
-          {
-            "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "format_string",
-            "named": true
-          },
-          {
-            "type": "html_element",
-            "named": true
-          },
-          {
-            "type": "identifier_expr",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "json_array",
-            "named": true
-          },
-          {
-            "type": "json_object",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "method_call",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "format_string",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "format_text",
-          "named": true
-        },
-        {
-          "type": "interpolation",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "function_type",
-    "named": true,
-    "fields": {
-      "params": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "param_list",
-            "named": true
-          }
-        ]
-      },
-      "return_type": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "generic_param",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "identifier",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "generic_params",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "generic_param",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "html_attr_name",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "html_attribute",
@@ -474,7 +110,7 @@
         "required": true,
         "types": [
           {
-            "type": "html_attr_name",
+            "type": "html_attribute_name",
             "named": true
           }
         ]
@@ -484,23 +120,11 @@
         "required": false,
         "types": [
           {
-            "type": "string_literal",
+            "type": "quoted",
             "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "html_close_tag",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "html_tag_name",
+            "type": "text",
             "named": true
           }
         ]
@@ -516,7 +140,11 @@
       "required": true,
       "types": [
         {
-          "type": "html_close_tag",
+          "type": "hole",
+          "named": true
+        },
+        {
+          "type": "html_attribute",
           "named": true
         },
         {
@@ -524,113 +152,18 @@
           "named": true
         },
         {
-          "type": "html_open_tag",
-          "named": true
-        },
-        {
-          "type": "html_self_closing_tag",
+          "type": "html_tag",
           "named": true
         },
         {
           "type": "html_text",
           "named": true
-        },
-        {
-          "type": "html_void_tag",
-          "named": true
-        },
-        {
-          "type": "interpolation",
-          "named": true
         }
       ]
     }
   },
   {
-    "type": "html_open_tag",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "html_tag_name",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "html_attribute",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "html_self_closing_tag",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "html_tag_name",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "html_attribute",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "html_tag_name",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "html_void_tag",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "html_tag_name",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "html_attribute",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "identifier_expr",
+    "type": "import_path",
     "named": true,
     "fields": {},
     "children": {
@@ -638,89 +171,7 @@
       "required": true,
       "types": [
         {
-          "type": "identifier",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "input_product",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "named_type",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "interpolation",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "call",
-          "named": true
-        },
-        {
-          "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "float_literal",
-          "named": true
-        },
-        {
-          "type": "format_string",
-          "named": true
-        },
-        {
-          "type": "html_element",
-          "named": true
-        },
-        {
-          "type": "identifier_expr",
-          "named": true
-        },
-        {
-          "type": "integer_literal",
-          "named": true
-        },
-        {
-          "type": "json_array",
-          "named": true
-        },
-        {
-          "type": "json_object",
-          "named": true
-        },
-        {
-          "type": "lambda",
-          "named": true
-        },
-        {
-          "type": "method_call",
-          "named": true
-        },
-        {
-          "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "string_literal",
-          "named": true
-        },
-        {
-          "type": "try_expression",
+          "type": "module_path",
           "named": true
         }
       ]
@@ -735,19 +186,7 @@
       "required": false,
       "types": [
         {
-          "type": "call",
-          "named": true
-        },
-        {
-          "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "float_literal",
-          "named": true
-        },
-        {
-          "type": "format_string",
+          "type": "group",
           "named": true
         },
         {
@@ -755,11 +194,7 @@
           "named": true
         },
         {
-          "type": "identifier_expr",
-          "named": true
-        },
-        {
-          "type": "integer_literal",
+          "type": "import_path",
           "named": true
         },
         {
@@ -767,31 +202,40 @@
           "named": true
         },
         {
+          "type": "json_constant",
+          "named": true
+        },
+        {
           "type": "json_object",
           "named": true
         },
         {
-          "type": "lambda",
+          "type": "keyword",
           "named": true
         },
         {
-          "type": "method_call",
+          "type": "number",
           "named": true
         },
         {
-          "type": "pipe_expression",
+          "type": "operator",
           "named": true
         },
         {
-          "type": "string_literal",
+          "type": "text",
           "named": true
         },
         {
-          "type": "try_expression",
+          "type": "type",
           "named": true
         }
       ]
     }
+  },
+  {
+    "type": "json_constant",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "json_object",
@@ -817,530 +261,72 @@
         "required": true,
         "types": [
           {
-            "type": "string_literal",
-            "named": true
-          }
-        ]
-      },
-      "value": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "call",
-            "named": true
-          },
-          {
-            "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "format_string",
-            "named": true
-          },
-          {
-            "type": "html_element",
-            "named": true
-          },
-          {
-            "type": "identifier_expr",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "json_array",
-            "named": true
-          },
-          {
-            "type": "json_object",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "method_call",
-            "named": true
-          },
-          {
-            "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "lambda",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "block",
-            "named": true
-          }
-        ]
-      },
-      "params": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "param_list",
-            "named": true
-          }
-        ]
-      },
-      "return_type": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "method_call",
-    "named": true,
-    "fields": {
-      "arguments": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "arguments",
-            "named": true
-          }
-        ]
-      },
-      "method": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      },
-      "receiver": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "call",
-            "named": true
-          },
-          {
-            "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "format_string",
-            "named": true
-          },
-          {
-            "type": "html_element",
-            "named": true
-          },
-          {
-            "type": "identifier_expr",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "json_array",
-            "named": true
-          },
-          {
-            "type": "json_object",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "method_call",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "named_def",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "block",
-            "named": true
-          }
-        ]
-      },
-      "generics": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "generic_params",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      },
-      "params": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "param_list",
-            "named": true
-          }
-        ]
-      },
-      "return_type": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "named_type",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      },
-      "type_args": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "type_args",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "param_list",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "function_type",
-          "named": true
-        },
-        {
-          "type": "named_type",
-          "named": true
-        },
-        {
-          "type": "param_list",
-          "named": true
-        },
-        {
-          "type": "product_type",
-          "named": true
-        },
-        {
-          "type": "repeat_type",
-          "named": true
-        },
-        {
-          "type": "union_type",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pipe_expression",
-    "named": true,
-    "fields": {
-      "left": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "call",
-            "named": true
-          },
-          {
-            "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "format_string",
-            "named": true
-          },
-          {
-            "type": "html_element",
-            "named": true
-          },
-          {
-            "type": "identifier_expr",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "json_array",
-            "named": true
-          },
-          {
-            "type": "json_object",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "method_call",
-            "named": true
-          },
-          {
-            "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          }
-        ]
-      },
-      "right": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "call",
-            "named": true
-          },
-          {
-            "type": "dispatch",
-            "named": true
-          },
-          {
-            "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "format_string",
-            "named": true
-          },
-          {
-            "type": "html_element",
-            "named": true
-          },
-          {
-            "type": "identifier_expr",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          },
-          {
-            "type": "json_array",
-            "named": true
-          },
-          {
-            "type": "json_object",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "method_call",
-            "named": true
-          },
-          {
-            "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "product_type",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "named_type",
-          "named": true
-        },
-        {
-          "type": "param_list",
-          "named": true
-        },
-        {
-          "type": "repeat_type",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "repeat_type",
-    "named": true,
-    "fields": {
-      "count": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "*",
-            "named": false
-          },
-          {
-            "type": "integer_literal",
+            "type": "text",
             "named": true
           }
         ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
-          "type": "named_type",
+          "type": "group",
           "named": true
         },
         {
-          "type": "param_list",
+          "type": "html_element",
+          "named": true
+        },
+        {
+          "type": "import_path",
+          "named": true
+        },
+        {
+          "type": "json_array",
+          "named": true
+        },
+        {
+          "type": "json_constant",
+          "named": true
+        },
+        {
+          "type": "json_object",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "text",
+          "named": true
+        },
+        {
+          "type": "type",
           "named": true
         }
       ]
     }
+  },
+  {
+    "type": "keyword",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "operator",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "source_file",
@@ -1352,42 +338,7 @@
       "required": false,
       "types": [
         {
-          "type": "constructor_def",
-          "named": true
-        },
-        {
-          "type": "named_def",
-          "named": true
-        },
-        {
-          "type": "type_def",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "try_expression",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "call",
-          "named": true
-        },
-        {
-          "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "float_literal",
-          "named": true
-        },
-        {
-          "type": "format_string",
+          "type": "group",
           "named": true
         },
         {
@@ -1395,11 +346,7 @@
           "named": true
         },
         {
-          "type": "identifier_expr",
-          "named": true
-        },
-        {
-          "type": "integer_literal",
+          "type": "import_path",
           "named": true
         },
         {
@@ -1411,137 +358,66 @@
           "named": true
         },
         {
-          "type": "lambda",
+          "type": "keyword",
           "named": true
         },
         {
-          "type": "method_call",
+          "type": "number",
           "named": true
         },
         {
-          "type": "string_literal",
+          "type": "operator",
           "named": true
         },
         {
-          "type": "try_expression",
+          "type": "text",
+          "named": true
+        },
+        {
+          "type": "type",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "type_args",
+    "type": "text",
     "named": true,
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
-          "type": "function_type",
+          "type": "escape",
           "named": true
         },
         {
-          "type": "named_type",
+          "type": "hole",
           "named": true
         },
         {
-          "type": "param_list",
-          "named": true
-        },
-        {
-          "type": "product_type",
-          "named": true
-        },
-        {
-          "type": "repeat_type",
-          "named": true
-        },
-        {
-          "type": "union_type",
+          "type": "text_content",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "type_def",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "named_type",
-            "named": true
-          },
-          {
-            "type": "param_list",
-            "named": true
-          },
-          {
-            "type": "product_type",
-            "named": true
-          },
-          {
-            "type": "repeat_type",
-            "named": true
-          },
-          {
-            "type": "union_type",
-            "named": true
-          }
-        ]
-      },
-      "generics": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "generic_params",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      }
-    }
+    "type": "!",
+    "named": false
   },
   {
-    "type": "union_type",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "named_type",
-          "named": true
-        },
-        {
-          "type": "param_list",
-          "named": true
-        },
-        {
-          "type": "product_type",
-          "named": true
-        },
-        {
-          "type": "repeat_type",
-          "named": true
-        }
-      ]
-    }
+    "type": "!=",
+    "named": false
+  },
+  {
+    "type": "\"",
+    "named": false
+  },
+  {
+    "type": "&",
+    "named": false
   },
   {
     "type": "(",
@@ -1564,11 +440,11 @@
     "named": false
   },
   {
-    "type": "->",
+    "type": "-",
     "named": false
   },
   {
-    "type": ".",
+    "type": "->",
     "named": false
   },
   {
@@ -1584,7 +460,7 @@
     "named": false
   },
   {
-    "type": "</",
+    "type": "<=",
     "named": false
   },
   {
@@ -1592,15 +468,11 @@
     "named": false
   },
   {
-    "type": "=>",
-    "named": false
-  },
-  {
     "type": ">",
     "named": false
   },
   {
-    "type": "?",
+    "type": ">=",
     "named": false
   },
   {
@@ -1612,19 +484,23 @@
     "named": false
   },
   {
-    "type": "^",
-    "named": false
-  },
-  {
-    "type": "`",
-    "named": false
-  },
-  {
-    "type": "float_literal",
+    "type": "escape",
     "named": true
   },
   {
-    "type": "format_text",
+    "type": "false",
+    "named": false
+  },
+  {
+    "type": "from",
+    "named": false
+  },
+  {
+    "type": "html_attribute_name",
+    "named": true
+  },
+  {
+    "type": "html_tag",
     "named": true
   },
   {
@@ -1632,19 +508,67 @@
     "named": true
   },
   {
-    "type": "identifier",
+    "type": "module_path",
     "named": true
   },
   {
-    "type": "integer_literal",
+    "type": "new",
+    "named": false
+  },
+  {
+    "type": "null",
+    "named": false
+  },
+  {
+    "type": "number",
     "named": true
   },
   {
-    "type": "string_literal",
+    "type": "old",
+    "named": false
+  },
+  {
+    "type": "quoted",
     "named": true
+  },
+  {
+    "type": "text_content",
+    "named": true
+  },
+  {
+    "type": "then",
+    "named": false
+  },
+  {
+    "type": "true",
+    "named": false
+  },
+  {
+    "type": "type",
+    "named": true
+  },
+  {
+    "type": "when",
+    "named": false
+  },
+  {
+    "type": "where",
+    "named": false
+  },
+  {
+    "type": "with",
+    "named": false
+  },
+  {
+    "type": "without",
+    "named": false
   },
   {
     "type": "{",
+    "named": false
+  },
+  {
+    "type": "|",
     "named": false
   },
   {

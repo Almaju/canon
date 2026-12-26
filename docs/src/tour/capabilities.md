@@ -1,31 +1,28 @@
-# Effects Are Values
+# The Header Says What It Touches
 
-Canon has no effect annotations, no permission system, and no `IO`
-monad. Effects fall out of an ordinary fact:
-**you must hold the value to do the thing**, and the only way to get
-the value is to construct it.
+A passage that touches the world says so after `!`, and so does every
+passage that calls it. One with no `!` only computes. There is no
+permission system and nothing to inject.
 
-Constructing the `File` *is* opening it. You cannot read something that
-is not a `File`, and a `File` comes from nowhere but a `Path` — the
-construction chain is the access control. A function that performs an
-effect takes the effectful value as an input, so its signature already
-declares its effects; there is no dependency injection, because a
-`Database` either arrives as an argument or the function cannot exist.
+What can be touched comes from the system the program runs on: `Output`,
+`Input`, `Clock`, `Random`, `Environment`, `Client` for the network.
+Only the entry receives them, and it hands them on to whatever asks. A
+line that touches one starts with `!`, so in a review the lines that act
+stand out from the lines that compute.
 
-Effects can also *produce* proof. If a write returns a `Written`, a
-function taking `(Written)` demands evidence the write happened before
-it will run — "do A before B", with no ordering machinery.
+```canon,run
+Greeted = Nothing
+Name = Text
 
-The discipline survives compilation: the finished component's only
-powers are the WASI interfaces its host chooses to satisfy.
+Name -> Greeted ! Output
+  ! new Output = old Output then "hello, {Name}"
+  Greeted = Nothing
 
-```canon
-Stdout => Run {
-    Path("./data.json")
-        -> File
-        -> Read?
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! Greeted(Name = "ada")
 ```
+
+Take `! Output` out of the header of `Greeted` and the file is refused.
+
+The discipline survives compilation: the finished component can do
+nothing beyond the WASI interfaces its host chooses to give it.

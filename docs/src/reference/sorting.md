@@ -1,75 +1,74 @@
 # Stable Sort
 
-`list -> sort` puts the smallest elements first. Tickets **A** and **C**
+`Sorted(List)` puts the smallest elements first. Tickets **A** and **C**
 below both have priority 2. **B** moves ahead of them and **A** stays
 ahead of **C**. The program prints `BAC`.
 
 ```canon,run
-Id = String
-
+Id = Text
 Priority = Int
 
-Ticket = Id * Priority
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Sorted(
+                 Ticket(Id = "A" & Priority = 2)
+                   then Ticket(Id = "B" & Priority = 1)
+                   then Ticket(Id = "C" & Priority = 2)
+               )
+               & Shown = ""
+               & (Shown & Ticket -> Shown = "{Shown}{Id(Ticket)}")
+             )
 
-ord = Ticket^2 => Order {
-    Ticket.1.Priority -> ord(Ticket.2.Priority)
-}
+Shown = Text
+Ticket = Id & Priority
 
-Stdout => Run {
-    List(
-        Id("A") -> Ticket(Priority(2))
-        * Id("B") -> Ticket(Priority(1))
-        * Id("C") -> Ticket(Priority(2))
-    )
-        -> sort
-        -> folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
-        -> print(Stdout)
-    Ok()
-}
+Ticket 1 & Ticket 2 -> Order
+  Order = Order(Priority(Ticket 1) & Priority(Ticket 2))
 ```
 
-`ord = Ticket^2 => Order` chooses the key. Swap `.1` and `.2` in that line's
-body to get decreasing priority. The output becomes `ACB`. Reversing
-the sorted list would produce `CAB` and break the tie.
+`Ticket 1 & Ticket 2 -> Order` chooses the key. Swap `Ticket 1` and
+`Ticket 2` in its law to get decreasing priority: the output becomes `ACB`.
+Reversing the sorted list would give `CAB` and break the tie.
 
-## Which comparisons work?
+## Which Comparisons Work?
 
 An order for sorting may tie distinct values. Every pair must be
-comparable, comparing a value with itself must give `Equal`, exchanging
-the inputs must exchange `Less` and `Greater`, and the induced “at most”
-relation must be transitive. This is a **total preorder**.
+comparable, a value compared with itself must be `Equal`, exchanging
+the inputs must exchange `Less` and `Greater`, and "at most" must be
+transitive. This is a **total preorder**.
 
-The prelude's `<T: ord>` bound is used by sorting and ordered operations
-on maps and sets.
+Sorting, and the ordered operations on maps and sets, ask for one with
+`where Order(T)`.
 
-- The build checks the comparison tables for `Int`, `String` and `Float`.
-  A newtype inherits its base comparison unless it supplies one.
-- Comparing the same ordered field on both operands, in either
-  direction, inherits the field's laws. Returning `Equal()` for every
-  pair puts all keys in one group.
-- Returning `Greater()` or `Less()` for every pair violates reflexivity.
-  The compiler rejects these contradictions at the bound. It accepts
-  custom bodies outside the projection rules, including lexicographic
-  comparisons. Their authors must establish the preorder laws. The
-  guarantee for `sort` is conditional on those laws.
+- The build checks the comparison tables for `Int`, `Text` and `Float`.
+  A type made of one of them takes its order unless it says another.
+- Comparing the same part of both values, in either direction, is as sound
+  as the order of that part. Answering `Equal` for every pair puts them all
+  in one group.
+- Answering `Greater` or `Less` for every pair contradicts itself, and is
+  refused. Any other comparison is accepted as written, one by name then
+  by date for instance: its author answers for it, and what is guaranteed
+  of `Sorted` depends on it.
 
 For floats the numeric values come first, with the two signed zeros tied.
 All NaNs form a single group after positive infinity. Sorting preserves
-their relative order. Map lookup and set insertion treat NaNs as one key. Set
-membership and removal still use IEEE `eq`, so a NaN fails those checks
-even when a NaN is present.
+their relative order. Looking up in a map and adding to a set treat NaNs as
+one key. Asking a set whether it contains one, and removing it, still use
+IEEE equality, so a NaN fails those checks even when a NaN is present.
 
-## The laws
+## The Laws
 
-`sort.can` gives `sort<T: ord> = List<T> => List<T>` two [laws](./laws.md) and
-no body:
+`sort.can` gives `List(T) -> Sorted(T) where Order(T)` two
+[laws](./laws.md) and nothing else:
 
 ```canon
-List -> sort -> Ascending = True()
-List -> sort -> Ties(T) = List -> Ties(T)
+  Ascending(Sorted(List)) = True
+  Ties(Tied = T & Sorted(List)) = Ties(Tied = T & List)
 ```
 
-- `Ascending` means each element is at most its successor.
+- `Ascending` means each element is at most the next.
 - `Ties` selects the complete sequence of elements that compare `Equal`
   to a value, whichever it is. For tickets A, B, C with priorities 2, 1,
   2, the only valid result is B, A, C.
@@ -79,7 +78,7 @@ fixes the order of the groups and the second fixes their contents,
 including duplicates. This characterizes a unique stable sort.
 Picking the right key for a business rule remains the author's decision.
 
-## What runs at build time
+## What Runs at Build Time
 
 The search enumerates list expressions of up to eight nodes on small
 inputs. The examples guide the search. A separate check admits only

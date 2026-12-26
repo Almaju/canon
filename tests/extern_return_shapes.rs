@@ -368,7 +368,7 @@ fn a_dependency_brings_its_own_wit() {
 Greeting = Hello
 
 Text -> Greeting ! Greet
-  Greeting = Hello(Text)
+  ! Greeting = Hello(Text)
 ",
     )
     .expect("write dep source");

@@ -287,14 +287,6 @@ impl Parser {
         }
     }
 
-    /// Parse a single expression from the token stream. Tooling entry
-    /// point — LSP completion types the chain to the left of the cursor
-    /// by parsing it in isolation (it never appears inside a complete,
-    /// parseable declaration while the user is mid-keystroke).
-    pub(crate) fn parse_expression(&mut self) -> Result<Expr> {
-        self.parse_expr()
-    }
-
     fn parse_item(&mut self) -> Result<Item> {
         let start_span = self.current_span();
 
@@ -636,7 +628,7 @@ impl Parser {
                 // extraction so `home = (Request) -> Response { … }` stays
                 // a free function with `Request` as its parameter (not
                 // a method on `Request`). See the entry-point rule
-                // (docs/src/spec/functions.md).
+                // (docs/src/spec/passages.md).
                 (None, params)
             } else if Self::is_pascal_case_str(&name.name) {
                 // PascalCase: defer to post-parse resolve_new_syntax

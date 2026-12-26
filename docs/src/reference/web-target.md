@@ -1,42 +1,39 @@
 # The Web Target
 
-Canon programs can be browser frontends. A program that defines the
-**Elm-architecture triple** compiles to a self-contained wasm core module
+Canon programs can be browser frontends. A program made of the
+three passages below (Elm's architecture) compiles to a self-contained wasm core module
 plus a tiny generated JS host -- no bundler, no npm, no framework. Combined
 with the `wasi:http/service` world for the backend, a fullstack app is two
 Canon programs sharing one `src/` tree, compiled and served by one
 `canon run` (see [Fullstack packages](#fullstack-packages) below and
 `examples/todo-fullstack`).
 
-Canon has no local variables, no mutation, and no capturing closures, so
-React's component-local state is unexpressible. The architecture React
-approximates, Canon states natively:
+A page is a model, a way to draw it, and what each message makes of it:
 
-```text
-Init = Model                     # marker: the initial model
+```canon
+Counted = Int
+Init = Model
+Model = Counted
 
-Model => Html { ... }              # view -- a pure render
-Unit => Init { ... }               # init -- the whole app state, initially
-Model * Msg => Model { ... }       # update -- the model's command, a fold over messages
+Model & Msg -> Model
+  Model = Model(Counted = Counted(Model) + 1)
+
+Model -> Html
+  Html = "<button data-msg=\"more\">clicked {Counted(Model)} times</button>"
+
+Nothing -> Init
+  Init = Model(Counted = 0)
 ```
 
-All three are anonymous, type-selected constructors -- no names. `Model`
-is any user type, `Msg` the message type (`Msg = String` from
-`canon/web`, what the host delivers) -- or a union of your own, see
-[Typed messages](#typed-messages). `Init` is a **model-alias marker
-newtype** (`Init = Model`): `init` produces the model from nothing and
-would otherwise be the model's nullary constructor. `update` is the
-model's one command ([Functions § Declaration](../spec/functions.md)),
-applied to the current model with each message. `Html` resolves to
-`canon/web/Html` automatically.
+- `Model -> Html` draws the page. `Model` is any type of yours.
+- `Nothing -> Init` starts it, with `Init = Model`.
+- `Model & Msg -> Model` is the update, the model's one
+  [message passage](../spec/passages.md#messages), asked with every message.
+  `Msg` is the text the page sent, or a type of your own, see
+  [Typed messages](#typed-messages).
 
-Detection is **by shape**: the `view` is the sole `Model => Html` whose
-receiver is a user type (a primitive receiver marks a stdlib
-conversion like `Escaped` instead); from its model, `init` is the
-unique nullary constructor whose result aliases the model and `update`
-the model's unique command. When the triple is present -- and no CLI or
-HTTP entry competes, which the checker rejects as mixed worlds -- the
-program is a web app.
+A page is found by these headers. It cannot stand beside a `Run` or a
+`Request -> Response` in the same module.
 
 ## What gets emitted
 
@@ -64,8 +61,8 @@ Browsers instantiate core wasm directly, so the web output is **not** a
 component; `canon-web.js` plays the role the component wrapper plays for the
 CLI and HTTP worlds. The model stays in guest memory between calls -- the
 host only holds an opaque `i64`. Messages go in as strings, HTML comes out
-as a string; no serialization crosses the boundary. `-> print(Stdout)` maps to
-`console.log`.
+as a string; no serialization crosses the boundary. What goes on
+`Output` goes to `console.log`.
 
 ## Events
 
@@ -95,14 +92,13 @@ the same URL fetches nothing, so the view reloads by changing it
 the persisted log -- the next boot loads afresh. `data-saved` and
 `data-save` follow the same rule: a view that renders the model's
 value under `data-save` writes it each time it changes, and the
-`browser` package spells both (`Key("theme") -> Saved -> Load(Msg("theme"))`,
-`Key("theme") -> Save(Value(…)) -> Load`).
+`browser` package spells both.
 
 A `data-msg-frame` element is what makes a game: the model advances
 by `elapsed` each frame, reading the keys from `held`, and the view
 draws it (SVG works as any other markup). With typed messages, the
-prefix `frame` delivers each one as a `Frame = Elapsed * Held`, the
-update's message (`Model * Frame => Model`) or a variant of its union;
+prefix `frame` delivers each one as a `Frame = Elapsed & Held`, the
+update's message (`Frame & Model -> Model`) or one of its cases;
 the [`game` package](https://almaju.github.io/canon-packages/#game) declares that type
 and `Stage`, an SVG drawing that asks for frames. While the element
 is in the render, a held key's default action (the arrows and space
@@ -120,9 +116,9 @@ log: the address carries them.
 
 The prelude provides `Escaped` (HTML-escapes user content); the
 [`ui` package](./packages.md) provides the
-element vocabulary — `Button` (renders `data-msg`, or `data-fetch`
-given an `Endpoint`), `Form`, `Input`, `Load` (`data-load`, `-> Every`
-for `data-every`), `ElAttr` (arbitrary attributes), and the rest.
+element vocabulary — `Button` (which sends its `Msg`, or fetches its
+`Endpoint`), `Form`, `Input`, `Load` (`data-load`, with `Every` for
+`data-every`), `ElAttr` (any attribute), and the rest.
 
 There is no virtual DOM: `view` returns the whole page, and the host
 compares it with the previous render and changes only the nodes that
@@ -136,52 +132,50 @@ stays until the view changes the element it sits in.
 
 ## Typed messages
 
-An update may take a union of your own instead of `Msg`:
+An update may take a type of your own instead of `Msg`:
 
 ```text
-Message = Add + Clear + Toggle   # Add = String, Clear = Unit, Toggle = Int
+Message = Added | Clear | Toggle
 
-Todos * Message => Todos { Message -> ( * Add { … } * Clear { … } * Toggle { … } ) }
+Message & Model -> Model
+  Model = Todos(Added & Model) when Message = Added
+  Model = Todos(Clear & Model) when Message = Clear
+  Model = Todos(Model & Toggle) when Message = Toggle
 ```
 
 The host then delivers each message as JSON, read as a `Message`
-([Types § Reading and Writing JSON](../spec/types.md#reading-and-writing-json)):
-a `data-msg` is the JSON the view wrote (`Toggle(3) -> Message ->
-Encoded`, HTML-escaped), and every other attribute's prefix becomes the
-key its value goes under -- `data-msg-form="add"` sends `{"add":"what
+([Reading and Writing JSON](../spec/types.md#reading-and-writing-json)):
+a `data-msg` is the JSON the view wrote (`Escaped(Encoded(Message =
+Toggle(3)))`), and every other attribute's prefix becomes the
+key its value goes under -- `data-msg-form="added"` sends `{"added":"what
 was typed"}`, `data-fetch-msg="load"` sends the response body as the
-string under `"load"`. JSON that is no `Message` leaves the model as it
-was. The loader writes the update the host calls, `Todos * Json =>
-Todos`, which reads the `Message` and applies it; declaring that
-command yourself takes the JSON as it comes.
+text under `"load"`. JSON that is no `Message` leaves the model as it
+was. An update that takes a `Json` instead receives it as it comes.
 
-An app with one kind of message takes it with no union around it: a
-product (`Model * Frame => Model`, `Frame = Elapsed * Held`) is read
-from under its snake-case key, `{"frame":{…}}`, as it would be as a
-variant.
+An app with one kind of message takes it with no choice around it: a type
+with parts (`Frame & Model -> Model`, `Frame = Elapsed & Held`) is read
+from under its snake-case key, `{"frame":{…}}`, as it would be as a case.
 
 ## Persistence
 
 The host can persist app state to `localStorage` with **no guest-side
-capability**. Because `Model` is a pure fold over messages, the host never
+capability**. Because the model is made of its messages alone, the host never
 serializes the model: it records the **message log** and, on the next load,
 replays it through `update` to rebuild the identical model.
 
 `canonWebStart(wasmUrl, root, persistKey)` enables this when `persistKey` is
 a non-empty string. It reads the saved log on boot (stdout muted during
 replay), appends every subsequent message, and discards the log if a saved
-message ever fails to fold -- a stale or corrupt log can't brick the app. The
+message ever fails -- a stale or corrupt log can't brick the app. The
 generated `index.html` keys persistence by the app's stem, so `canon run` /
 `canon build` apps persist by default. `examples/todo-fullstack` is the worked
 example.
 
 ## Fullstack packages
 
-A package whose `src/` declares the web triple in one file and a
-`Request => Response` handler in another is a **fullstack package**
-([Modules & Packages](../spec/modules.md#no-manifest)). Like the
-entries themselves, the entry *files* are anonymous -- discovered by
-shape, no reserved filename -- and the shared sibling files are the
+A package whose `src/` declares a page in one file and a
+`Request -> Response` in another is a **fullstack package**
+([Modules & Packages](../spec/modules.md#no-manifest)). The entry files are found by their headers, and the files they share are the
 contract between the two sides. Each entry still compiles to its own
 artifact -- a component exports exactly one world -- but `canon run`
 runs both in one process -- in a window, or on one address with
@@ -203,7 +197,7 @@ build` writes the bundle (named after the package), the server's
 
 ## Current limits
 
-- **No extern imports.** The browser host implements only the print stubs.
+- **No imports.** The browser host implements only what prints.
   Persistence needs no import (it is host-side message replay), and
   fetches go through `data-fetch`/`data-load`, `localStorage` through
   `data-saved`/`data-save`, and the one timer is `data-every`.

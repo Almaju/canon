@@ -8,6 +8,7 @@ use crate::error::{CanonError, Result, Span};
 use crate::lexer::Scanner;
 use crate::parser::Parser;
 use crate::syntax::tree::{File, Item as SyntaxItem};
+use crate::syntax::types::names_interface;
 use crate::syntax::Core;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -554,6 +555,9 @@ struct LoadCtx {
     /// declared alongside others in an already-loaded file resolves
     /// fine, and only the finished module can tell the two apart.
     unnamed_decls: Vec<(String, Span, PathBuf)>,
+    /// Entered at a file that is no program: the one it is a part of may
+    /// declare, in a file of any name, what this one takes from it.
+    is_part: bool,
     /// Lazily-built declaration index over the local package, rooted at
     /// `local_root`.
     local_decls: Option<HashMap<String, Vec<PathBuf>>>,
@@ -681,27 +685,63 @@ fn unnamed_decl_error(module: &Module, unnamed: &[(String, Span, PathBuf)]) -> R
 pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let ctx = LoadCtx {
-        local_sources: vec![LoadedSource {
-            path: path.to_path_buf(),
-            source: source.to_string(),
-            written_imports: Vec::new(),
-            imports: Vec::new(),
-        }],
         local_root: dir.to_path_buf(),
         local_name: local_package_name(dir),
         ..LoadCtx::default()
     };
-    load(ctx, &[(source.to_string(), file_id_of(path))], dir, false)
+    load(
+        ctx,
+        vec![(path.to_path_buf(), source.to_string())],
+        dir,
+        false,
+    )
 }
 
-/// The program entered at `sources`, its errors where the source has them.
+/// Loads the file at `path` as an editor holds it: `source`, saved or
+/// not, a program or any other file of its package.
+pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
+    let dir = path.parent().unwrap_or_else(|| Path::new(""));
+    let mut ctx = LoadCtx::within(dir)?;
+    let file = tree(source, file_id_of(path), false)?;
+    ctx.is_part = !file.items.iter().any(is_entry);
+    load(
+        ctx,
+        vec![(path.to_path_buf(), source.to_string())],
+        dir,
+        true,
+    )
+}
+
+/// Whether a program, a server or a page starts at `item`.
+fn is_entry(item: &SyntaxItem) -> bool {
+    let SyntaxItem::Passage(p) = item else {
+        return false;
+    };
+    match p.gives() {
+        Some("Response") => p.inputs[0].head() == Some("Request"),
+        gives => matches!(gives, Some("Init" | "Run")),
+    }
+}
+
+/// The program entered at `entries`, its errors where the source has them.
 fn load(
     mut ctx: LoadCtx,
-    sources: &[(String, u32)],
+    entries: Vec<(PathBuf, String)>,
     dir: &Path,
     library: bool,
 ) -> Result<LoadResult> {
-    let read = load_program(&mut ctx, sources, dir);
+    let mut sources = Vec::new();
+    for (path, source) in entries {
+        sources.push((source.clone(), file_id_of(&path)));
+        ctx.seen.insert(path.clone());
+        ctx.local_sources.push(LoadedSource {
+            path,
+            source,
+            written_imports: Vec::new(),
+            imports: Vec::new(),
+        });
+    }
+    let read = load_program(&mut ctx, &sources, dir);
     let (module, entry_items_start, spellings, expand_errors, laws) =
         read.map_err(|error| placed(&ctx.cores, error))?;
     Ok(LoadResult {
@@ -833,27 +873,22 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     } else {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
-    let deps_dir = crate::deps::dir(dir).map_err(|message| CanonError::CheckError {
-        message,
-        span: Span::default(),
-    })?;
-    let mut ctx = LoadCtx::rooted(dir, deps_dir);
     let mut sources = Vec::new();
     for path in entries {
         let source = fs::read_to_string(&path).map_err(|err| CanonError::CheckError {
             message: format!("could not read `{}`: {}", path.display(), err),
             span: Span::default(),
         })?;
-        ctx.seen.insert(path.clone());
-        ctx.local_sources.push(LoadedSource {
-            path: path.clone(),
-            source: source.clone(),
-            written_imports: Vec::new(),
-            imports: Vec::new(),
-        });
-        sources.push((source, file_id_of(&path)));
+        sources.push((path, source));
     }
-    load(ctx, &sources, dir, library)
+    load(LoadCtx::rooted(dir, deps_of(dir)?), sources, dir, library)
+}
+
+fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
+    crate::deps::dir(dir).map_err(|message| CanonError::CheckError {
+        message,
+        span: Span::default(),
+    })
 }
 
 /// The WIT a project's bindings import: each source directly under its
@@ -891,7 +926,7 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
 fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) -> Result<usize> {
     // Every entry file's names are defined before any file's references
     // are followed, so one entry file never loads another.
-    let home = Home::local_root();
+    let home = ctx.home_in(dir, Origin::Local);
     let mut modules = Vec::new();
     for (source, file) in sources {
         let core = ctx.core_of(source, *file, dir, &home)?;
@@ -2029,6 +2064,9 @@ fn resolve_elsewhere(
     // variant beside its union): that is the one meant, whatever other
     // modules or packages declare under the name.
     if let Some(path) = unnamed {
+        if ctx.is_part {
+            return load_found(&Found::Local(path), ctx);
+        }
         ctx.unnamed_decls.push((name.to_string(), span, path));
         return Ok(());
     }
@@ -2072,6 +2110,16 @@ impl LoadCtx {
             bindgen_dir: bindgen_dir.and_then(|d| d.canonicalize().ok()),
             ..LoadCtx::default()
         }
+    }
+
+    /// Rooted at the package that `dir` is a folder of.
+    fn within(dir: &Path) -> Result<Self> {
+        let mut ctx = LoadCtx::rooted(dir, deps_of(dir)?);
+        let src = ctx.project_root.as_ref().map(|root| root.join("src"));
+        if let Some(src) = src.filter(|src| dir.starts_with(src)) {
+            ctx.local_root = src;
+        }
+        Ok(ctx)
     }
 
     /// The file `stem` names in the folder `dir`: `<stem>.can`, or a
@@ -2384,53 +2432,78 @@ fn note_functions(module: &mut Module, source: &str, outside: bool) {
     });
 }
 
-/// Load the transitive import closure of `items` — a parsed (possibly
-/// unsaved) buffer — the way `load_module` would, rooted at `dir`.
-/// Tooling entry point (the LSP): resolution errors are swallowed
-/// because a half-typed buffer shouldn't lose every diagnostic to one
-/// ambiguous name.
-pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
-    let items = &module.items;
-    let deps_dir = crate::deps::dir(dir).ok().flatten();
-    let mut ctx = LoadCtx::rooted(dir, deps_dir);
-    register_defined_names(items, &mut ctx, &Home::local_root());
-    let _ = inject_json_prelude(items, &mut ctx);
-    let _ = inject_html_prelude(items, &mut ctx);
-    let _ = inject_string_prelude(items, &mut ctx);
-    let _ = discover_references(
-        &module.imports,
-        items,
-        dir,
-        &Home::local_root(),
-        0,
-        &mut ctx,
-    );
-    ctx.items
+/// Whether the file at `path` is one of the prelude's own, which every
+/// program loads from the compiler.
+pub fn is_bundled(path: &Path) -> bool {
+    bundled_twin(path).is_some()
 }
 
-/// Every item of the bundled packages' wrapper tier (the non-versioned,
-/// hand-written `src/` files — bindgen-tier FFI files are excluded),
-/// parsed once per process. Tooling entry point: LSP completion
-/// enumerates the full stdlib surface for discovery, unlike
-/// compilation, which only loads what a program references. The
-/// bindgen tier is left out deliberately — its camelCase names are the
-/// FFI boundary, reached through the wrappers' PascalCase types.
-pub(crate) fn bundled_wrapper_items() -> &'static [Item] {
-    static ITEMS: OnceLock<Vec<Item>> = OnceLock::new();
-    ITEMS.get_or_init(|| {
-        let mut items = Vec::new();
-        for pkg in BUNDLED_PACKAGES.iter().filter(|p| p.name == PRELUDE) {
-            for file in pkg.files {
-                if in_binding_tree(file.path) {
-                    continue;
-                }
-                if let Ok((_, parsed)) = parsed_bundled_items(file) {
-                    items.extend(parsed);
+/// What the file at `path`, open as `source`, may name, each declaration
+/// with its file: its own, those of its folder, of the modules it imports
+/// from, and the prelude's. A declaration that does not read yet is left
+/// out, and so is what does not resolve: a file being written loses
+/// nothing else to it.
+pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, SyntaxItem)> {
+    let dir = path.parent().unwrap_or_else(|| Path::new(""));
+    let (file, _) = crate::syntax::parser::parse_all(source, file_id_of(path));
+    let mut out: Vec<(PathBuf, SyntaxItem)> = Vec::new();
+    let mut add = |path: &Path, items: Vec<SyntaxItem>| {
+        out.extend(items.into_iter().map(|item| (path.to_path_buf(), item)));
+    };
+    add(path, file.items.clone());
+    let entries = fs::read_dir(dir).into_iter().flatten().flatten();
+    let mut near: Vec<PathBuf> = entries.map(|e| e.path()).collect();
+    near.retain(|p| {
+        let is_module = p.to_string_lossy().ends_with(".can");
+        is_module && !p.to_string_lossy().ends_with("_test.can") && p != path
+    });
+    near.sort();
+    for near in near.iter().filter(|p| bundled_twin(p).is_none()) {
+        add(near, local_tree(near).map_or(vec![], |t| t.items.clone()));
+    }
+    if let Ok(mut ctx) = LoadCtx::within(dir) {
+        let home = ctx.home_in(dir, Origin::Local);
+        for import in &file.imports {
+            for (name, _) in &import.names {
+                let core = crate::syntax::core_name(name);
+                let found = ctx.module_declarers(&core, &import.path, &home);
+                for found in found.unwrap_or_default() {
+                    let at = match &found {
+                        Found::Local(path) => path,
+                        Found::Bundled(_, file) => Path::new(file.abs_path),
+                    };
+                    let tree = tree_of(&found).unwrap_or_default();
+                    add(at, crate::syntax::declaring(&tree, name));
                 }
             }
         }
-        items
-    })
+    }
+    // A type of the package takes the place of the prelude's.
+    let types = out.iter().filter_map(|(_, item)| match item {
+        SyntaxItem::Type(t) => Some(t.name.clone()),
+        _ => None,
+    });
+    let own: HashSet<String> = types.collect();
+    let prelude = BUNDLED_PACKAGES.iter().filter(|p| p.name == PRELUDE);
+    for file in prelude.flat_map(|p| p.files) {
+        if Path::new(file.abs_path) == path {
+            continue;
+        }
+        // Of the host, a program names the capabilities.
+        let of_host = in_binding_tree(file.path);
+        let items = bundled_tree(file).items.clone().into_iter();
+        let items = items.filter(|item| match item {
+            SyntaxItem::Type(t) => {
+                !own.contains(&t.name)
+                    && (!of_host || names_interface(&crate::syntax::core_name(&t.name), t.span))
+            }
+            SyntaxItem::Passage(_) if of_host => false,
+            SyntaxItem::Passage(p) => p.gives().is_none_or(|name| !own.contains(name)),
+            SyntaxItem::Example(..) => false,
+        });
+        out.extend(items.map(|item| (PathBuf::from(file.abs_path), item)));
+    }
+    out
 }
 
 /// A type as a file of laws sees it: one of its folder, or of the prelude.
@@ -2460,15 +2533,6 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
             });
             prelude.get(name).cloned()
         })
-}
-
-/// Bundled files declaring `name`, wrapper tier first. Tooling helper
-/// (go-to-definition into the shipped sources).
-pub fn bundled_files_declaring(name: &str) -> Vec<&'static BundledFile> {
-    bundled_decl_matches(name, false)
-        .into_iter()
-        .map(|(_, file)| file)
-        .collect()
 }
 
 /// Discovery for a file inside a bundled package: no filesystem, so the
@@ -2607,6 +2671,8 @@ fn markdown_asset_source(path: &Path, content: &str) -> String {
             '\n' => lit.push_str("\\n"),
             '\r' => lit.push_str("\\r"),
             '\t' => lit.push_str("\\t"),
+            '{' => lit.push_str("{{"),
+            '}' => lit.push_str("}}"),
             c if (c as u32) < 0x20 => lit.push_str(&format!("\\x{:02x}", c as u32)),
             c => lit.push(c),
         }
@@ -2990,17 +3056,6 @@ struct Home {
     origin: Origin,
     binding: bool,
     module: Vec<String>,
-}
-
-impl Home {
-    /// The local package's root module — where the entry file sits.
-    fn local_root() -> Home {
-        Home {
-            origin: Origin::Local,
-            binding: false,
-            module: Vec::new(),
-        }
-    }
 }
 
 /// Folder names as a qualifier spells them: `clocks@0.3.3` is `clocks`.

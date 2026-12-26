@@ -347,7 +347,7 @@ pub struct Ident {
 /// Which WASI world's primary export shape a function's return type
 /// matches, if any. Used by both the parser (to suppress receiver
 /// extraction for entry-shaped functions) and the checker (for the
-/// entry-detection rule documented in the entry-point rule (docs/src/spec/functions.md)).
+/// entry-detection rule documented in the entry-point rule (docs/src/spec/passages.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryWorld {
     /// `wasi:cli/command`, exporting `wasi:cli/run.run`.
@@ -999,14 +999,6 @@ pub fn builtin_pipe_name(name: &str) -> &str {
         .find(|(_, camel)| *camel == name)
         .map(|(pascal, _)| *pascal)
         .unwrap_or(name)
-}
-
-/// The full builtin pipe-vocabulary table — (PascalCase pipe spelling,
-/// canonical camelCase implementation name) pairs. Crate-visible for
-/// tooling: LSP completion offers the builtins applicable to the piped
-/// value's type (gated by the checker's builtin-method table).
-pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] {
-    BUILTIN_ALIASES
 }
 
 /// The name the tree gives the function written `take`.

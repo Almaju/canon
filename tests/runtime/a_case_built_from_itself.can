@@ -1,0 +1,47 @@
+Filed = Roster
+Folio = Key & Left & Right & Seats
+Gathered = Int
+
+Gathered & Key & Roster -> Filed
+  Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
+    when Roster = Folio & Key < Key(Folio)
+  Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
+    when Roster = Folio & Key > Key(Folio)
+  Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
+    when Roster = Folio & Key = Key(Folio)
+  Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
+    when Roster = Bare
+
+Key = Int
+
+Key & Roster -> Seating
+  Seating = List() when Roster = Bare
+  Seating = Seating(Key & Roster = Left(Folio)) when Roster = Folio & Key < Key(Folio)
+  Seating = Seating(Key & Roster = Right(Folio)) when Roster = Folio & Key > Key(Folio)
+  Seating = Seats(Folio) when Roster = Folio & Key = Key(Folio)
+
+Left = Roster
+Right = Roster
+Roster = Bare | Folio
+
+Roster -> Shown
+  Shown = "{Length(Seating(Key = 1 & Roster))}{Length(Seating(Key = 2 & Roster))}{
+    Length(Seating(Key = 3 & Roster))
+  }"
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Roster = One)
+        then Shown(Roster = Two)
+        then Shown(Roster = Three)
+        then Shown(Roster = Five)
+  Five = Filed(Gathered = 5 & Key = 3 & Roster = Four)
+  Four = Filed(Gathered = 4 & Key = 1 & Roster = Three)
+  One = Filed(Gathered = 1 & Key = 2 & Roster = Bare)
+  Three = Filed(Gathered = 3 & Key = 3 & Roster = Two)
+  Two = Filed(Gathered = 2 & Key = 2 & Roster = One)
+
+Seating = List(Gathered)
+Seats = List(Gathered)
+Shown = Text

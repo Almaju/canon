@@ -1,50 +1,55 @@
-# Functions and Messages
+# Operations and Messages
 
-What do you call an operation that takes a `Map` and returns a `Map`?
-Its types cannot name it: inserting and removing both give a `Map` back.
-So it gets a name of its own, in lowercase, declared by an arrow:
+What do you call an operation that takes a `Map` and gives a `Map` back?
+Its types cannot say which one it is. So its answer has a name, a noun
+or a participle, that is itself a `Map`:
 
 ```text
-insert<K: ord, V> = Key<K> * Map<K, V> * Value<V> => Map<K, V>
+Inserted(K & V) = Map(K & V)
 
-remove<K: ord, V> = K * Map<K, V> => Map<K, V>
+K & Map(K & V) -> Removed(K & V) where Order(K)
+
+Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)
 ```
 
-A capital is a type, a lowercase name a function, and the compiler
-refuses the wrong one. A function is applied by the pipe, and what comes
-back is a `Map`, so chaining is free:
+An `Inserted` goes wherever a `Map` is expected, so one operation feeds
+the next:
 
 ```canon,run
-Stdout => Run {
-    Map<String, String>()
-        -> insert(Key("b") * Value("2"))
-        -> insert(Key("a") * Value("1"))
-        -> remove("b")
-        -> Keys
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Letters = Map(Text & Text)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Json(Keys(Letters)) then Json(Keys(Removed("b" & Letters)))
+  Letters = Inserted(Inserted(Key = "b" & Map(Text & Text)() & Value = "2") & Key = "a" & Value = "1")
 ```
 
-Several types can provide one function. `Map`, `Set`, `String` and
-`List` each define their `length`, and a type that defines `ord` can be
-sorted: `<T: ord>` asks for it. Nothing else is needed for what other
-languages call a trait
-([Types and Functions](../spec/types-and-functions.md#traits)).
+`where Order(K)` asks for keys that can be put in order. A type gives
+its own order with a passage, `Ticket 1 & Ticket 2 -> Order`, and can
+then be sorted. Nothing else is needed for what other languages call a
+trait.
 
-Sometimes the argument deserves to be a value: a click in a web app is
-stored, logged and replayed. Then the operation takes a **message**, a
-type of its own, and its arrow has no name:
+Sometimes the operation itself deserves to be a value: a click in a web
+app is stored, logged and replayed. Then it is a **message**, one more
+input:
 
-```text
-Clear = Unit
+```canon,run
+Clear = Nothing
 
-Clear * Todos => Todos { ... }
+Clear & Todos -> Todos
+  Todos = Skipped(Todos & Length(Todos))
 
-todos -> Clear
+Put = Text
+
+Put & Todos -> Todos
+  Todos = Todos then Put
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Length(Todos(Put = "sleep" & Todos)) then Length(Todos(Clear & Todos))
+  Todos = "read" then "write"
+
+Todos = List(Text)
 ```
 
-That is what makes a web app's update a fold over its messages
-([Worlds](./worlds.md)). A message is never a *part* of the value it
-applies to.
+That is what makes a web app's update one passage per message
+([Worlds](./worlds.md)).

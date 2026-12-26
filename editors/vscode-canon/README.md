@@ -8,7 +8,7 @@ language that compiles directly to WebAssembly components.
 - **Syntax highlighting** for `.can` files (TextMate grammar)
 - **Diagnostics** as you type: lex errors, parse errors, sort-order
   violations, and type-check errors
-- **Hover** documentation for built-in types and well-known constructors
+- **Hover** documentation for the types and passages under the cursor
 - **Go to definition**
 - **Formatting** via the language server (enable format-on-save for the
   `canon` language to get auto-sorted declarations)
@@ -49,18 +49,20 @@ curl -fsSL https://raw.githubusercontent.com/Almaju/canon/main/install.sh | sh
 
 ## About Canon
 
-Canon presents a small surface area — no `let`, no `if`/`else`, no comments,
-no local variables. Branching is dispatch on a union. Effects are passed as
-capabilities. Wherever ordering is discretionary, the compiler enforces
-alphabetical order.
+You write what is true, one line at a time, and the compiler finds the
+program that obeys, or refuses the file. There is no `if`, no loop, no local
+variable and no comment, and wherever ordering is discretionary, the
+compiler enforces alphabetical order.
 
 ```
-Bool = False + True
-User = Birthday * Username
+Greeting = Text
+Name = Text
 
-main = () -> Unit {
-    "hello".print()
-}
+Name -> Greeting
+  Greeting = "hello, {Name}"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Greeting(Name = "ada")
 ```
 
 See the [language guide](https://github.com/Almaju/canon) for more.

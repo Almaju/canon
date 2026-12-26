@@ -431,7 +431,7 @@ Arrow & Code & Lowered & Scope -> Filtering | Failure
        then 32
        then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
     & Locals(Lowered)
-    & Named = "List"
+    & Named = "List<{Named(Type)}>"
   )
     when First(Inputs(Arrow)) = Type
 

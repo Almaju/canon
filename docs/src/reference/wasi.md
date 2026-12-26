@@ -7,7 +7,7 @@ involved; you normally only touch the top one.
 ## The layers
 
 1. **The `canon` wrappers**: curated wrappers with Canon idioms
-   (`Environment -> Args`, `SystemClock -> Unix`, `Exit -> Exited(1)`). This is the layer
+   (`Args(Environment)`, `Unix(Clock)`, `Exited(3)`). This is the layer
    programs reach -- referencing a name like `Args` resolves to it
    automatically. See the [Standard Library](./stdlib.md).
 2. **The `wasi/...` bindings**: machine-generated, one file per WIT
@@ -57,56 +57,36 @@ program's directory, under `canon run` or a stock `wasmtime run --dir .`.
 Each generated file is pure source, no header. The versioned directory
 name carries the interface's package and version, and the loader
 derives each declaration's binding from the path (a binding file is
-recognized by shape). Every WIT function mints a result newtype named
-after it and declares an anonymous constructor whose string body is
-the WIT function name verbatim, taking first the interface's capability
-(the type the file names after the interface):
+recognized by shape). The answer of each is a type named after the WIT
+function, whose name stands verbatim under the header; its first input is
+the interface itself:
 
-```canon
-Environment = Unit
+```text
+Environment = Nothing
 
-GetArguments = List<String>
+Environment -> GetArguments
+  "get-arguments"
 
-Environment => GetArguments {
-    "get-arguments"
-}
+GetArguments = List(Text)
 ```
 
-Your code calls the constructor like any other, piping in the
-capability its entry received: `Environment -> GetArguments`. `canon bindgen <wit-or-wasm> -o <dir>` does the same one-shot,
-outside any project.
+Your code asks it like anything else, with what its entry received:
+`GetArguments(Environment)`. `canon bindgen <wit-or-wasm> -o <dir>` does the
+same one-shot, outside any project.
 
-## Type mapping
+## Types
 
-| WIT | Canon |
-|---|---|
-| `bool` | `Bool` |
-| integers (`u8`...`s64`) | `Int` (the compiler honours the exact WIT width at the ABI) |
-| `f32`/`f64` | `Float` |
-| `string` | `String` |
-| `list<T>` | `List<T>` |
-| `option<T>` | `Option<T>` |
-| `result<O, E>` | `Result<O, E>` |
-| `record` | a product of per-field newtypes |
-| `enum` / `variant` | a union |
-| `resource` | a `Handle` newtype (opaque); its constructor, statics and methods bind under their bare names, a method taking the handle as an input |
+[The WIT Mapping](../spec/compilation.md#the-wit-mapping) lists what
+each WIT type becomes. A record, enum, variant or flags type is a module of
+its own: the folder named for it beside its interface's declares it with its
+parts, named as the WIT names them. `wasi:clocks/system-clock`'s `instant` is
+`Instant = Nanoseconds & Seconds` in `system-clock/instant/main.can`,
+imported as `Instant from wasi.clocks.system-clock.instant`; its parts
+are read through it (`Seconds(Now(Clock))`) and need no import.
 
-A record, enum, variant or flags type is a module of its own: the
-folder named for it beside its interface's declares it with its parts,
-named as the WIT names them. `wasi:clocks/system-clock`'s `instant` is
-`Instant = Nanoseconds * Seconds` in `system-clock/instant/main.can`,
-imported as `Instant <- wasi.clocks.system-clock.instant`; its fields
-are read through it (`Now.Instant.Seconds`) and need no import.
-
-A result comes back whatever it nests: the compiler reads it from the
-WIT into Canon's own layout. Async functions and shapes Canon can't
-spell (streams and futures outside the fused bindings) are **skipped
-with a reason** at install time, and so are a function taking a
-parameter the compiler can't pass (a record, option or variant, a list
-of narrow elements) and a function whose binding would construct a name
-another one already does (`[method]a.close` and `[method]b.close`). The
-skip list is printed by `canon install`; see
-[Known codegen gaps](codegen-gaps.md).
+An answer comes back whatever it nests. Async functions and shapes Canon
+can't spell are **skipped with a reason** at install time, which `canon
+install` prints; see [Known codegen gaps](codegen-gaps.md).
 
 ## What the compiled component imports
 

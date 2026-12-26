@@ -20,9 +20,9 @@ that produced it. The list persists across reloads via `localStorage`,
 with no `localStorage` import in the guest.
 
 The directory is a **fullstack package** by shape: `src/web.can`
-declares the Elm triple and `src/server.can` declares
-`Request => Response` — the names are just descriptive, entry files
-are discovered by the world-shaped declarations they contain. `canon
+declares a page and `src/server.can` a
+`Request -> Response` — the names are just descriptive, entry files
+are found by their headers. `canon
 run` compiles both and runs them in one process — the web bundle
 owns `/`, `/index.html`, `/canon-web.js`, and the app's `.wasm`; every
 other request dispatches to the server component. `canon build` writes
@@ -32,15 +32,15 @@ both artifacts into `build/`, with the desktop app that runs them.
 
 | File | Role |
 |---|---|
-| `src/todos.can` | **Shared.** The `Todos` state, its commands (`add`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the vendored `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
-| `src/message.can` | **Shared.** `Message`, the union of those commands and the `Path` the filters route on, which the host delivers as JSON. |
+| `src/todos.can` | **Shared.** The `Todos` state, its messages (`Added`, `Clear`, `Delete`, `Toggle`; the last two by position, through `RemovedAt`/`ReplacedAt` from the `lists` package) and the list renderer. Compiled into *both* wasm binaries. |
+| `src/message.can` | **Shared.** `Message`, the choice between those and the `Path` the filters route on, which the host delivers as JSON. |
 | `src/rendered-item.can` | **Shared.** One todo's `<li>`, with its `Toggle`/`Delete` buttons. |
 | `src/load.can` | **Frontend.** The fetched list, read back from JSON into `Todos`. |
-| `src/title.can` | **Shared.** The `Title` newtype. |
+| `src/title.can` | **Shared.** The `Title` of a todo. |
 | `src/seeded.can` | **Shared.** The seed list the server serves. |
-| `src/web.can` | **Frontend entry.** The Elm triple: `init`/`update`/`view` over `Model` (the `Shown` filter and the `Todos`), `update` taking a `Message`. |
+| `src/web.can` | **Frontend entry.** The page: `Model` (the `Shown` filter and the `Todos`), how it is drawn, and what each `Message` makes of it. |
 | `src/model.can`, `src/shown.can`, `src/path.can`, `src/kept.can` | **Frontend.** The filter: `Shown` read off the address, and which todos it keeps. |
-| `src/server.can` | **Backend entry.** `Request => Response`: method dispatch (GET-only), path routing, and `GET /todos` serving the seed list as JSON; the responses (`TextResponse`, `NotFound`) come from the vendored `router` package. |
+| `src/server.can` | **Backend entry.** `Request -> Response`: a law per method and path, and `GET /todos` serving the seed list as JSON; the responses (`TextResponse`, `NotFound`) come from the `router` package. |
 
 ## What it demonstrates
 
@@ -57,10 +57,10 @@ both artifacts into `build/`, with the desktop app that runs them.
   in the JS host via the declarative `data-fetch` attribute (a
   relative URL, resolved against the shared origin), and the response
   arrives as an ordinary message through `update`. Persistence is the
-  same story: the model is a fold over the message history, so the
+  same story: the model is made of its messages alone, so the
   host saves the *message log* to `localStorage` and replays it on
   load — see [The Web Target](../../docs/src/reference/web-target.md).
-- **Typed messages**: `Message = Add + Clear + Delete + Load + Path + Toggle`
+- **Typed messages**: `Message = Added | Clear | Delete | Load | Path | Toggle`
   travels as JSON (`{"toggle":3}`, `{"path":"/faites"}`, `"clear"`), read and written by
   readers the compiler derives from the types — no text is split by
   hand.

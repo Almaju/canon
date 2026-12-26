@@ -1,52 +1,58 @@
 # Lexical Structure
 
-Canon source is UTF-8 text. The lexer produces a token stream of
-identifiers, literals, and punctuation. Everything the
-language rejects at this level (comments, unknown escapes) is a lexer
-error with a source span.
+Canon source is UTF-8 text: names, literals, signs and a few words.
 
-## Identifiers
+## Names
 
-Two identifier classes, distinguished by their first character:
+A name starts with a capital: `[A-Z][A-Za-z0-9]*`. Every name is the name
+of a type. There are no variables, no parameters and no functions to
+name, so there is no second kind of name and no second case.
 
-| Class | Form | Used for |
-|---|---|---|
-| **PascalCase** | `[A-Z][A-Za-z0-9_]*` | types, constructors, variants |
-| **camelCase** | `[a-z][A-Za-z0-9_]*` | functions |
+A name of **one letter** (`T`, `K`) stands for any type
+([Types § Any Type](./types.md#any-type)). A name the library uses for an
+operation, such as `Length` or `Sorted`, is taken.
 
-The case split is load-bearing: a name is a type or a
-[function](./types-and-functions.md), and the wrong case is a **checker
-error**. There is no third class: no SCREAMING_CASE constants, no
-leading underscores with special meaning.
+## Words and Signs
 
-## Keywords
+| Word | Meaning |
+|---|---|
+| `when` | the case in which a law holds |
+| `where` | the condition a type or a passage sets |
+| `then` | one after the other, for texts and lists |
+| `without` | a type less some of its values |
+| `old`, `new` | the world before and after |
+| `from` | the module an import takes its names from |
 
-There are none. Every word in a Canon program is an identifier; the
-grammar is carried entirely by punctuation (`=`, `=>`, `->`, `<-`, `.`,
-`?`, `+`, `*`, `^`, and the bracket pairs). One name is reserved without
-being a keyword: no declaration may be named `Self` (the compiler uses
-it internally to normalize constructors), exactly as an entry may not
-be named `main`.
+`with` is reserved.
 
-There is no `let`, `if`, `else`, `match`, `while`, `for`, `return`,
-`async`, `await`, `pub`, `mod`, or `use` (an import is `Name <- path`
-at the top of a file -- [Modules and Packages](./modules.md#imports)).
-There is also no `extern` and no `bindings` keyword: the grammar has zero packaging or FFI vocabulary,
-and a [binding file](./compilation.md) is recognized by its shape and
-path alone. The absences are deliberate; [The Philosophy](../philosophy.md)
-lists what replaces each.
+The signs:
+
+- `->` from this to that: a passage
+- `=` is, or is one of
+- `&` and
+- `|` or
+- `!` touches the world
+- `X(Y)` the X of Y
+- `+`, `-`, `*` arithmetic
+- `<`, `<=`, `>`, `>=`, `!=` comparison
+
+There is no `if`, `else`, `match`, `while`, `for`, `return`, `async`,
+`await`, `pub`, or `mod`. The absences are deliberate;
+[The Philosophy](../philosophy.md) lists what replaces each.
 
 ## Literals
 
-| Literal | Example | Desugars to |
+| Literal | Example | Type |
 |---|---|---|
-| Integer | `123` | `Int(123)` |
-| Float | `1.5` | `Float(1.5)` |
-| String | `"abc"` | `String("abc")` |
-| JSON object/array | `{"a":1}`, `[1,2]` | `Json` value ([Expressions](./expressions.md#json-literals)) |
-| HTML element | `<div>{x}</div>` | `Html` value ([Expressions](./expressions.md#html-literals)) |
+| Integer | `123`, `-7` | `Int` |
+| Float | `1.5`, `1e-6` | `Float` |
+| Text | `"abc"`, `"{Name} is {Age}"` | `Text` |
+| JSON object or array | `{"a":1}`, `[1,2]` | `Json` |
+| HTML element | `<div>{X}</div>` | `Html` |
 
-## String Escape Sequences
+Texts, JSON and HTML may have [holes](./expressions.md#holes).
+
+## Text Escapes
 
 | Sequence | Meaning |
 |---|---|
@@ -56,41 +62,33 @@ lists what replaces each.
 | `\r` | carriage return |
 | `\t` | horizontal tab |
 | `\0` | null byte |
-| `\xNN` | ASCII byte by hex value (2 digits, `00`-`7F`; use `\u` for non-ASCII) |
 | `\uNNNN` | Unicode scalar (4 hex digits) |
-| `\UNNNNNNNN` | Unicode scalar (8 hex digits) |
+| `{{` and `}}` | a real brace |
 
-An unrecognised escape (e.g. `\q`) is a **compile-time lexer error**, as
-is a `\xNN` escape outside `00`-`7F` (a `String` is always valid UTF-8,
-so a lone non-ASCII byte can't be spelled as a single escape).
-There are no raw string literals.
+Any other escape is a **compile error**. A text stands on one line.
 
-A `String` is a byte sequence interpreted as UTF-8. Indexing (`byteAt`) yields
-bytes, not code points, as an `Option<Byte>`: `None` past either end. Higher-level text operations are stdlib
-functions, not language built-ins.
-
-Strings carry the same comparison surface as `Int` -- `eq`, `ne`, `lt`,
-`le`, `gt`, `ge` -- one spelling for comparison regardless of type.
-Order is byte-wise lexicographic, shorter-first on a shared prefix
-(`"app" -> lt("apple")` is `True`): the same order the compiler
-enforces on declarations, now available to programs.
+A `Text` is a byte sequence interpreted as UTF-8. `ByteAt(Text & 1)` is
+its first byte, not its first character, and `Nothing` past either end.
+Texts compare with the same signs as numbers. Their order is byte-wise
+lexicographic, shorter first on a shared prefix (`"app" < "apple"`): the
+order the compiler enforces on declarations.
 
 ## No Comments
 
-There is no comment syntax. `//`, `/* */`, and `#` are all **lexer
-errors** with a source span. Documentation belongs in types and names;
-prose belongs outside the source file.
+There is no comment syntax: `//`, `/* */` and `#` are **errors** with a
+source position. Laws and [examples](./passages.md#examples) say what a
+comment would; prose belongs outside the source file.
 
-## Statement Separation and Layout
+## Lines and Layout
 
-- A function body is a **newline-separated sequence of expressions**.
-  There are no semicolons.
-- An expression may span multiple lines when the continuation is
-  syntactically unambiguous (e.g. a pipeline whose next line begins
-  with `->`).
+- A declaration starts at the margin. The laws of a passage stand under
+  it, two spaces in, one per line.
+- A law too wide for 100 columns continues on lines set further in.
 - Layout is **canonical**: `canon check --fix` defines the one accepted
-  formatting, and `canon check` / `canon run` refuse files that deviate
-  from it. Formatting is part of the language surface, not a style
-  choice. The formatter also sorts everything the
-  [ordering rules](./ordering.md) cover, so it is the auto-fixer as
-  well as the pretty-printer.
+  form, and `canon check` and `canon run` refuse a file that deviates
+  from it. It also sorts everything the [ordering rules](./ordering.md)
+  cover.
+
+One group holds one sign or word: `A & B | C` is refused, and
+`(A & B) | C` says which. Arithmetic binds as usual, `*` before `+` and
+`-`, and all of it before comparisons.

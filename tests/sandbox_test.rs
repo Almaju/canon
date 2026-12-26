@@ -165,8 +165,8 @@ Person -> Greeting
         (
             "page.can",
             r#"Address -> Page | Text ! Client
-  Page = Fetched when Fetched(Url(Address)) = Fetched
-  Text = "unreachable" when Fetched(Url(Address)) = HttpError
+  ! Page = Fetched when Fetched(Url(Address)) = Fetched
+  ! Text = "unreachable" when Fetched(Url(Address)) = HttpError
 
 Page = Text
 "#,
