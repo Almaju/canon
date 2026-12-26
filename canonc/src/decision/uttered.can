@@ -1,0 +1,17 @@
+Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Operand & Quoted & Steps & Template & Word from canonc
+Cored & Worded from core
+Title from kinds
+
+State & Title -> Spelling
+  Spelling = Cored(Title)
+    when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) != 0
+  Spelling = Cored(Title) when Operand(Uttered(State & Title)) = (Operand without Word)
+  Spelling = Word
+    when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) = 0
+
+State & Title -> Uttered
+  Uttered = Expr(Reading) when Reading(State & Title) = Reading
+  Uttered = Worded(Title = Cored(Title)) when Reading(State & Title) = Nothing
+
+Spelling = Text
+Uttered = Expr

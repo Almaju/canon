@@ -1,0 +1,58 @@
+Coined & Glossary & Inferred & IsLoose & Kind & Scope & Simple & Spelled & Title & Vocabulary from kinds
+Declared & Example & Item & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
+Packed from core
+
+Item -> Outlined
+  Outlined = "" when Item = (Item without Passage)
+  Outlined = Outlined(State = State(Passage)) when Item = Passage
+
+Outlined = Text
+
+Source -> Outlined | Unread
+  Outlined = "" when First(Items(Parsed(Source))) = Nothing
+  Outlined = Outlined(Item) when First(Items(Parsed(Source))) = Item
+
+State -> Outlined
+  Outlined = Joint(
+    Mark = ", "
+    & Texts = List(
+        Readings(State)
+        & (Reading -> Text
+            = "{Title(Reading)}: {
+                Spelled(
+                  Kind = Inferred(
+                    Glossary(Coined = Map(Title & Cases)() & Vocabulary = Map(Title & Known)())
+                    & Node = Word(Title(Reading))
+                    & Scope(State)
+                  )
+                )
+              } {Packed(Expr(Reading))}"
+          )
+      )
+  )
+
+Outlined(Source = "Fee & Text -> Total | Late ! Clock\n  Total = 1")
+  = "Fee: Fee w3:Fee;, Text: Text w6:String;, Clock: Clock w11:SystemClock;"
+
+Outlined(Source = "List(Fee) 1 & List(Fee) 2 -> Total\n  Total = 1")
+  = "List 1: List(Fee) w4:List.1:1;, List: List(Fee) w4:List;, List 2: List(Fee) w4:List.1:2;"
+
+Outlined(Source = "Nothing -> Total\n  Total = 1") = ""
+
+Outlined(
+  State = Forgotten(
+    State = Bound(Kind = Simple(Title = "Fee") & State(IsFree = True & IsLoose = False) & Title = "Fee")
+    & Title = "Fee"
+  )
+)
+  = ""
+
+Whence(
+  State = Narrowed(
+    Like = Node(Whole = 1)
+    & Node = Word("Age")
+    & Ranges = List(Range(High = 9 & Low = Lowest()))
+    & State = Steered(State(IsFree = False & IsLoose = False) & Text = "Fee = Late")
+  )
+)
+  = " when `Fee = Late & Age <= 9`"

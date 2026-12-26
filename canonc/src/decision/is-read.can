@@ -1,0 +1,10 @@
+Call & Expr & Field & Match & Method & Operand & Step & Word from canonc
+Cored from core
+Title from kinds
+
+Expr & Title -> IsRead
+  IsRead
+    = (Operand(Expr) = Operand(Word(Cored(Title)))
+         & Length(Filtered(Steps(Expr) & Test = (Step -> Bool = Step != Field))) = 0)
+
+IsRead = Bool
