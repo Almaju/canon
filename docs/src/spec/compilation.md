@@ -113,7 +113,7 @@ Bindings are produced mechanically:
   Functions whose shape the codegen can't lower yet are **skipped with
   a printed reason**, never emitted broken.
 
-## The WIT <-> Canon Mapping
+## The WIT Mapping
 
 - `bool` is `Bool`; `u8` to `s64` are `Int`, the declared width honoured at
   the ABI; `f32` and `f64` are `Float`; `char` and `string` are `Text`.

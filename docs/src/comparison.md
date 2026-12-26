@@ -20,9 +20,9 @@ startup included.
 | Compiles to | WebAssembly components | native, wasm | native, wasm | native, wasm | JavaScript | bytecode, interpreted |
 | Runs on | any WASI 0.3 host, browsers | almost anywhere | major OSes, wasm | everywhere | JS engines | its interpreter |
 | Memory | arena, freed when a run or request ends | ownership, no GC | garbage collected | manual | garbage collected | refcount + GC |
-| Missing values | `Option` | `Option` | `nil` | `NULL` | `undefined`, `null` | `None` |
-| Errors | `Result` and `?` | `Result` and `?` | returned `error` | return codes | exceptions | exceptions |
-| Algorithms | written, or found from [laws](./reference/laws.md) | written | written | written | written | written |
+| Missing values | `Nothing` | `Option` | `nil` | `NULL` | `undefined`, `null` | `None` |
+| Errors | an answer of the passage | `Result` and `?` | returned `error` | return codes | exceptions | exceptions |
+| Algorithms | defined, or found from [laws](./reference/laws.md) | written | written | written | written | written |
 | Formatting | part of the language | `rustfmt`, optional | `gofmt`, optional | none | Prettier, optional | Black, optional |
 | Toolchain | one 41 MB binary, runtime included | rustup, ~700 MB | ~290 MB | system compiler | Node + `tsc` | interpreter |
 
@@ -40,22 +40,14 @@ allocation. It measures function calls and integer arithmetic.
 
 ```canon
 Fib = Int
+Rank = Int
 
-N = Int
+Rank -> Fib
+  Fib = Fib(Rank = Rank - 1) + Fib(Rank = Rank - 2) when Rank >= 2
+  Fib = Rank when Rank < 2
 
-N => Fib {
-    N -> lt(2) -> (
-        * False { N -> difference(1) -> Fib -> sum(N -> difference(2) -> Fib) }
-        * True { N }
-    )
-}
-
-Stdout => Run {
-    N(40)
-        -> Fib
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Fib(Rank = 40)
 ```
 
 | Language | Time |
@@ -82,29 +74,25 @@ list operations.
 ```canon
 Count = Int
 
-Filled = List<Int>
+Count & Filled -> Filled
+  Filled = Filled when Count > 10000000
+  Filled = Filled(Count = Count + 1 & Filled = (Filled then Count)) when Count <= 10000000
 
-Step = Count * Filled
+Filled = List(Int)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Filtered(
+                 List(Filled(Count = 1 & Filled = List()) & (Int -> Int = Int * 3))
+                 & Test = (Int -> Bool = Remainder(Int & 2) = 0)
+               )
+               & Total = 0
+               & (Int & Total -> Total = Total + Int)
+             )
 
 Total = Int
-
-Step => Filled {
-    Step.Count -> gt(10000000) -> (
-        * False { Step.Count -> sum(1) -> Step(Step.Filled -> append(Step.Count)) -> Filled }
-        * True { Step.Filled }
-    )
-}
-
-Stdout => Run {
-    Count(1)
-        -> Step(List() -> Filled)
-        -> Filled
-        -> List((Int) => Int { Int -> product(3) })
-        -> filter((Int) => Bool { Int -> remainder(2) -> eq(0) })
-        -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
-        -> print(Stdout)
-    Ok()
-}
 ```
 
 | Language | Time | Peak memory |
@@ -128,27 +116,16 @@ Build one string out of a million numbers, each followed by a comma
 concatenation.
 
 ```canon
+Built = Text
+
+Built & Count -> Built
+  Built = Built when Count > 1000000
+  Built = Built(Built = "{Built}{Count}," & Count = Count + 1) when Count <= 1000000
+
 Count = Int
 
-Step = Count * Text
-
-Text = String
-
-Step => Text {
-    Step.Count -> gt(1000000) -> (
-        * False { Step.Count -> sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
-        * True { Step.Text }
-    )
-}
-
-Stdout => Run {
-    Count(1)
-        -> Step(Text(""))
-        -> Text
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Built(Built = "" & Count = 1))
 ```
 
 | Language | Time |
@@ -198,11 +175,11 @@ can run, a Canon program can run.
 
 - **The command line** — `canon run`, or any WASI 0.3 host such as
   `wasmtime`, on Linux, macOS and Windows.
-- **HTTP services** — a `Request => Response` program is a standard
+- **HTTP services** — a `Request -> Response` program is a standard
   `wasi:http` component, deployable on any host that serves one. See
   [Deploying](./reference/deploying.md).
 - **The browser** — the [web target](./reference/web-target.md)
-  compiles an Elm-style app to a component with a small JavaScript
+  compiles an Elm-style app to WebAssembly with a small JavaScript
   host; this site is one.
 
 What it does not do: native executables, embedded devices without a

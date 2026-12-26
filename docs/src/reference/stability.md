@@ -13,11 +13,11 @@ by every later 1.x toolchain and behaves the same. That covers:
   every accepted program.
 - **The canonical form.** A canonical file stays canonical: a later
   formatter does not rewrite it.
-- **The prelude.** Every name the `canon` package declares, and the inputs
-  and result of every constructor and function. New names may be added; none are
+- **The prelude.** Every name the `canon` package declares, and the header
+  of every passage. New names may be added; none are
   removed or changed.
-- **The entry shapes and their worlds.** `Unit => Run`,
-  `Request => Response` and the web triple, and the WIT world each
+- **The entry shapes and their worlds.** `Run -> 0`,
+  `Request -> Response` and the three passages of a page, and the WIT world each
   compiles to.
 - **The project layout.** `src/`, `wit/`, `bindgen/` and
   `src/<name>@<version>` dependencies. A dependency is pinned by its
@@ -30,7 +30,7 @@ by every later 1.x toolchain and behaves the same. That covers:
   the program in a patch release: it never worked, and a diagnostic is
   better than a broken build.
 - **Closing a [codegen gap](./codegen-gaps.md)** only adds programs.
-- **The body found for a [law](./laws.md).** A later toolchain may find
+- **The program found for a [law](./laws.md).** A later toolchain may find
   another one, faster or shorter, that obeys the same laws. It may also
   read kinds of law that today's refuses.
 - **Diagnostics** — wording, order, and the suggestions they carry.
