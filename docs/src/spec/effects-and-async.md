@@ -148,8 +148,7 @@ Run -> 0 | 1 ! Client & Output
   WASI Preview 3's async ABI, fixed by the Component Model.
 
 `Future(T)`, the type of an answer that is not there yet, appears only in
-[binding files](./compilation.md#binding-files). `canon inspect` shows
-which passages the compiler marked as waiting.
+[binding files](./compilation.md#binding-files).
 
 ## Streams
 

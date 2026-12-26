@@ -1,0 +1,5 @@
+Hexed(Code = Leb(624485)) = "e58e26"
+Hexed(Code = Sleb(0 - 1)) = "7f"
+Hexed(Code = Sleb(0 - 129)) = "ff7e"
+Hexed(Code = Sleb(64)) = "c000"
+Hexed(Code = Unhexed(Nibbles = "0061736d01000000ff")) = "0061736d01000000ff"

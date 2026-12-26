@@ -5,6 +5,7 @@ Int -> Escapes
   Escapes = "a\\u00e9\\n" when Int = 0
   Escapes = "{Escapes(Int - 1)}{Escapes(Int - 1)}" when Int != 0
 
+Bool(Json(" true\n")) = True
 Decoded(Field(Json(Doc = "{{\"model\":\"gpt-4\",\"stream\":true}}") & "model")) = "gpt-4"
 Decoded(Json("\"\\\\ \\/ \\b \\f \\n \\r \\t\"")) = "\\ / \u0008 \u000c \n \r \t"
 Decoded(Json("\"\\u0041\\u00e9\\u20ac\"")) = "Aé€"

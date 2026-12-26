@@ -15,7 +15,7 @@ Nothing -> FirstLine
   FirstLine = Text
     when Value(Inserted(Key = "k" & Map(Text & Text)() & Value = "v") & Key = "k") = Text
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Loud(Greeting(7))

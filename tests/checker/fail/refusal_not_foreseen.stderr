@@ -1,1 +1,1 @@
-error[tests/checker/fail/refusal_not_foreseen.can:8:34]: this may be `Odd`, and `Run` does not answer it: say what it gives then
+error[tests/checker/fail/refusal_not_foreseen.can:8:34]: this may be `Odd`, and the header does not answer it: say what it gives then

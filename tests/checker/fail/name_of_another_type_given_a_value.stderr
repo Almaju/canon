@@ -1,0 +1,1 @@
+error[tests/checker/fail/name_of_another_type_given_a_value.can:2:3]: `Second` is already a type, an `Int`, and this is a `Text`: give this value another name

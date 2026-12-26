@@ -2,7 +2,7 @@ Int -> Seven | Nothing
   Nothing when Int != 7
   Seven = Int when Int = 7
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output = old Output then Int("42") then "absent" when Seven(7) = Nothing
   ! new Output = old Output then Int("42") then "present" when Seven(7) = Seven
 

@@ -1,0 +1,28 @@
+Pattern -> Spoken
+  Fleshed = Fleshed(Actuals = List(Named("Found<Int>")) & Variant)
+  Spoken = "" when Pattern = (Number | Quoted)
+  Spoken = Folded(Types(Fleshed) & "{Named(Fleshed)}:" & (Spoken & Type -> Spoken = "{Spoken}{Named(Type)}"))
+    when Pattern = Variant
+
+Spoken = Text
+
+Commas(
+  Inferred(Actuals = List(Named("")) & Expected = "T" & Formals = List(Named("T")) & Given = "Int")
+)
+  = "Int"
+
+Mangled(Named = "Pair" & Types = List(Type(Exponent = 1 & Named = "K" & Types = List())))
+  = "Pair<K>"
+
+Position(Expected = "V" & Formals = (Named("K") then Named("V")) & Gathered = 1) = 2
+
+Spoken(
+  Pattern = Variant(
+    Exponent = 1
+    & Named = "Some<Found>"
+    & Types = List(Type(Exponent = 1 & Named = "Found" & Types = List()))
+  )
+)
+  = "Some<Found>:Found<Int>"
+
+Stem(Named = "Box<T>") = "Box"

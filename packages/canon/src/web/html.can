@@ -1,4 +1,8 @@
 Escaped = Html
+
+Float -> Escaped
+  Escaped = Escaped(Text(Float))
+
 Html = Text
 
 Html -> Escaped

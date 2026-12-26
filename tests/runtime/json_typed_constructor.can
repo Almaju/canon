@@ -6,5 +6,5 @@ Json -> ChatCompletionRequest | MalformedJson
 
 Model = Text
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output = old Output then ChatCompletionRequest(Json(Doc = "{{\"model\":\"gpt-4\"}}"))

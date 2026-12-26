@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_given_one_item.can:7:40]: a `Names` is a list: one `Text` goes in a `List(…)`

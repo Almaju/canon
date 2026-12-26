@@ -1,0 +1,1 @@
+error[tests/checker/fail/numbers_given_for_rows.can:8:48]: a list of `Row` is asked for here, and this is one of `Int`

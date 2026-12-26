@@ -421,3 +421,37 @@ fn install_is_idempotent() {
     let second_content = fs::read_to_string(&second.written[0]).expect("read after second install");
     assert_eq!(first_content, second_content);
 }
+
+/// The bindings the library ships are those its `wit/` gives, and every
+/// file of it passes the check its programs do.
+#[test]
+fn the_library_is_what_install_writes_and_check_accepts() {
+    let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon");
+    let root = tmpdir("library_bindings");
+    copy_tree(&library.join("wit"), &root.join("wit"));
+    let outcome = install::install(&root).expect("install should succeed");
+    for path in outcome.written.iter().filter(|p| p.ends_with("main.can")) {
+        let shipped = library.join(path.strip_prefix(&root).unwrap());
+        let read = |path: &Path| fs::read_to_string(path).unwrap_or_default();
+        assert_eq!(read(path), read(&shipped), "{}", shipped.display());
+    }
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("check")
+        .arg(&library)
+        .output()
+        .expect("canon check spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create a folder");
+    for entry in fs::read_dir(from).expect("read a folder").flatten() {
+        match entry.path().is_dir() {
+            true => copy_tree(&entry.path(), &to.join(entry.file_name())),
+            false => {
+                fs::copy(entry.path(), to.join(entry.file_name())).expect("copy a file");
+            }
+        }
+    }
+}

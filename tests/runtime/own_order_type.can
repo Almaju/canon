@@ -1,0 +1,14 @@
+Amount = Int
+Order = Amount & Ticket
+
+Order 1 & Order 2 -> Same
+  Same = (Ticket(Order 1) = Ticket(Order 2))
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Order(Amount = 3 & Ticket = "a") = Order(Amount = 5 & Ticket = "a"))
+        then Text(Order(Amount = 3 & Ticket = "a") = Order(Amount = 3 & Ticket = "b"))
+        then Length(Sorted(3 then 1 then 2))
+
+Ticket = Text

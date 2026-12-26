@@ -1,0 +1,16 @@
+Even = Int
+
+Int -> Even | Odd
+  Even = Int when Remainder(Int & 2) = 0
+  Odd when Remainder(Int & 2) != 0
+
+Raw = Int
+
+Raw -> Wrapped
+  Wrapped = List(Even = Raw)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when First(Wrapped(Raw = 3)) = Nothing
+  ! new Output = old Output then "{Even}" when First(Wrapped(Raw = 3)) = Even
+
+Wrapped = List(Even)

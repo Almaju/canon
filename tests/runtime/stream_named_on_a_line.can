@@ -1,0 +1,12 @@
+Counter = Int
+Line = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Taken(Stepped & 3))
+  Stepped = Unfolded(
+    Counter = 1
+    & (Counter -> Step | Nothing = Step(Counter = Counter + 1 & Line = "{Counter}"))
+  )
+
+Step = Counter & Line
+Stepped = Stream(Text)

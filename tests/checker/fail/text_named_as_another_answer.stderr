@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_named_as_another_answer.can:6:34]: a `Text` is not a `Markdown`: write `Html(Markdown = …)`, or name it `Html = …`

@@ -1,1 +1,1 @@
-error[tests/checker/fail/missing_input.can:9:34]: nothing gives a `Shown` from `Label` and `Height`
+error[tests/checker/fail/missing_input.can:9:34]: nothing gives a `Shown` from `Label` and `Height`: there is `Height & Label & Width -> Shown`

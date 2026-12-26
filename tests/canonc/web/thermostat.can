@@ -1,18 +1,12 @@
 Init = Model
-
 Model = Float
 
-Model => Html {
-    <b>{Model -> String}</b>
-}
+Model & Msg -> Model
+  Model = Model + 0.25 when Msg = "Increment"
+  Model = Model when Msg = (Text without "Increment")
 
-Unit => Init {
-    Model(20.5)
-}
+Model -> Html
+  Html = <b>{Model}</b>
 
-Model * Msg => Model {
-    Msg -> (
-        * "Increment" { Model -> sum(0.25) -> Model }
-        * String { Model }
-    )
-}
+Nothing -> Init
+  Init = 20.5

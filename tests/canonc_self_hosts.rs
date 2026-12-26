@@ -144,8 +144,12 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     let dir = std::env::temp_dir().join("canonc-many-calls");
     std::fs::create_dir_all(&dir).expect("create the folder");
     let entry = dir.join("main.can");
-    let calls = "  ! new Output = old Output then \"x\"\n".repeat(8_000);
-    std::fs::write(&entry, format!("Run -> 0 ! Output\n{calls}")).expect("write the program");
+    let calls = "        then \"x\"\n".repeat(8_000);
+    std::fs::write(
+        &entry,
+        format!("Run -> 0 ! Output\n  ! new Output\n    = old Output\n{calls}"),
+    )
+    .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
     assert!(
         canon::codegen::canonc::generate(&loaded).is_some(),

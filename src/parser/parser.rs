@@ -29,7 +29,7 @@ pub struct Parser {
     /// Those it declares.
     declared: HashSet<String>,
     /// Keep the names as written and a function's declaration in one
-    /// piece, for the formatter.
+    /// piece, for `emit`.
     surface: bool,
 }
 
@@ -510,7 +510,7 @@ impl Parser {
     /// declaration. The synthesized `name` is the constructed type
     /// (`C`; `Result`/`Option`/`Future` wrappers peeled), so downstream
     /// (resolve_new_syntax, checker, codegen) treats it exactly like a
-    /// self-named constructor; `anonymous` tells the formatter to emit
+    /// self-named constructor; `anonymous` tells `emit` to write
     /// the arrow form back out.
     fn parse_anonymous_ctor(&mut self, start_span: Span) -> Result<Item> {
         let generic_params = if self.check(TokenKind::Lt) {
@@ -733,7 +733,7 @@ impl Parser {
         let start = self.current_span();
         let first = self.parse_type_product()?;
         // Allow the `+` to appear on the next line so that multi-line union
-        // type definitions (emitted by the formatter) round-trip correctly.
+        // type definitions (what `emit` writes) round-trip correctly.
         if self.peek_past_newlines() != TokenKind::Plus {
             return Ok(first);
         }
@@ -755,7 +755,7 @@ impl Parser {
         let start = self.current_span();
         let first = self.parse_type_postfix()?;
         // Allow the `*` to appear on the next line so that multi-line product
-        // type definitions (emitted by the formatter) round-trip correctly.
+        // type definitions (what `emit` writes) round-trip correctly.
         if self.peek_past_newlines() != TokenKind::Star {
             return Ok(first);
         }
@@ -821,7 +821,7 @@ impl Parser {
             }
             self.expect(TokenKind::RParen, "expected `)` to close function type")?;
             // `(T)` with no `->` following is type *grouping*, not a
-            // function type — the formatter parenthesises function-typed
+            // function type — `emit` parenthesises function-typed
             // product members (`Stream<T> * ((T) -> Bool)`), so the
             // parens must round-trip. Only the single-type, non-generic
             // form qualifies as a group.
@@ -938,7 +938,7 @@ impl Parser {
                 // a long chain (`1 -> Sum(1) -> Sum(1) -> …`) wouldn't
                 // trip `enter_nest`'s call-depth check even though it
                 // builds an `Expr` tree just as deep, and a later pass
-                // walking that tree recursively (the formatter, checker,
+                // walking that tree recursively (`emit`, checker,
                 // or codegen) would overflow the stack instead. Bump the
                 // same counter per link so a too-long chain is rejected
                 // here too; the `parse_expr` wrapper restores it on

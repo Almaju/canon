@@ -145,8 +145,8 @@ Message & Model -> Model
 
 The host then delivers each message as JSON, read as a `Message`
 ([Reading and Writing JSON](../spec/types.md#reading-and-writing-json)):
-a `data-msg` is the JSON the view wrote (`Escaped(Encoded(Message =
-Toggle(3)))`), and every other attribute's prefix becomes the
+a `data-msg` is the JSON the view wrote (`data-msg="{Encoded(Message =
+Toggle(3))}"`), and every other attribute's prefix becomes the
 key its value goes under -- `data-msg-form="added"` sends `{"added":"what
 was typed"}`, `data-fetch-msg="load"` sends the response body as the
 text under `"load"`. JSON that is no `Message` leaves the model as it

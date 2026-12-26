@@ -28,7 +28,7 @@ Result(Extent & Malformed) -> Measured
   Measured = Text(Extent) when Result = Extent
   Measured = Text(Malformed) when Result = Malformed
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Slug("hello big world")

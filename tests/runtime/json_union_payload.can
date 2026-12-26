@@ -11,7 +11,7 @@ Nothing -> FirstLine
 Place = Int
 Rename = Name & Place
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Encoded(Message = Delete(3))

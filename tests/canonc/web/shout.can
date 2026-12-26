@@ -1,19 +1,13 @@
 Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = "Grace" when Msg = "Rename"
+  Model = "{Model}!" when Msg = "Increment"
+  Model = Model when Msg = (Text without ("Increment" | "Rename"))
 
-Model => Html {
-    <h1>{Model}</h1>
-}
+Model -> Html
+  Html = <h1>{Model}</h1>
 
-Unit => Init {
-    Model("hi")
-}
-
-Model * Msg => Model {
-    Msg -> (
-        * "Increment" { Model(`{Model}!`) }
-        * "Rename" { Model("Grace") }
-        * String { Model }
-    )
-}
+Nothing -> Init
+  Init = "hi"

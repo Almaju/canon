@@ -80,7 +80,7 @@ const SPIN: &str = r"Int -> Spun
   Spun = Int when Int = 0
   Spun = Spun(Int + 1) when Int != 0
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output = old Output then Text(Spun(1))
 
 Spun = Int
@@ -109,7 +109,7 @@ Path -> Shown | Text
   Shown = "exit {ExitCode(Ran)}: {Stdout(Ran)}"
     when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Ran
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Shown(Path("echo.b64"))
@@ -203,7 +203,7 @@ Arguments & Function -> Shown | Text
   Shown = Shown(Called)
     when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Called
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Shown(Arguments("[\"Ada\"]") & Function("greeting-from-name"))

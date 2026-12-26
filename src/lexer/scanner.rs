@@ -741,9 +741,11 @@ impl<'a> Scanner<'a> {
     /// double-quoted string (plus ``\` `` for a literal backtick), and
     /// newlines are allowed verbatim so a format string can span lines.
     fn scan_fmt_chunk(&mut self, lit_line: u32, lit_col: u32) -> Result<(Token, FmtChunk)> {
-        let start_pos = self.pos;
+        // The opening backtick is the first fragment's.
+        let opening = u32::from((self.line, self.column) == (lit_line, lit_col + 1));
+        let start_pos = self.pos - opening as usize;
         let start_line = self.line;
-        let start_col = self.column;
+        let start_col = self.column - opening;
         let mut content = String::new();
         loop {
             if self.pos >= self.bytes.len() {

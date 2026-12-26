@@ -381,27 +381,40 @@ Arguments & Code & Named & Scope & Type -> Lowered | Failure
   Lowered = Supplied when Supplied(Code & Named & Scope & Type) = Supplied
 
 Arguments & Code & Named & Scope & Type -> Relayed | Failure
+  Handed = Gauged(Arguments & Named(Type(Typedef)) & Scope & Type)
   Relayed = Borne(Arguments & Code & Named & Scope & Type)
     when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Nothing
   Relayed = Constructed(Arguments & Code & Named & Scope & Type)
     when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef
-      & Direct(Arguments & Named(Type(Typedef)) & Scope & Type) = Nothing
+      & Direct(Arguments & Handed & Named(Type(Typedef)) & Scope & Type) = Nothing
   Relayed = Onward(Arguments & Code & Named & Scope & Through = Type(Typedef) & Type)
     when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef
-      & Direct(Arguments & Named(Type(Typedef)) & Scope & Type) = Found
+      & Direct(Arguments & Handed & Named(Type(Typedef)) & Scope & Type) = Found
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
   Seating = List() when Rooted = Named(Type)
   Seating = Seating(Key = Stem(Named) & Roster(Catalog(Scope))) when Rooted != Named(Type)
 
 Arguments & Code & Named & Scope & Type -> Told | Failure
+  Handed = Gauged(Arguments & Named & Scope & Type)
   Told = Invoked(Arguments & Code & Found & Named & Scope & Type)
     when Bidden(Arguments & Named & Scope & Type) = Nothing
-      & Direct(Arguments & Named & Scope & Type) = Found
+      & Direct(Arguments & Handed & Named & Scope & Type) = Found
   Told = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found = Bidden & Named & Scope & Type)
     when Bidden(Arguments & Named & Scope & Type) = Bidden
   Told = Relayed(Arguments & Code & Named & Scope & Type)
     when Bidden(Arguments & Named & Scope & Type) = Nothing
-      & Direct(Arguments & Named & Scope & Type) = Nothing
+      & Direct(Arguments & Handed & Named & Scope & Type) = Nothing
+
+Arguments & Handed & Named & Scope & Type -> Direct | Nothing
+  Direct = Callee(
+    Arity = Length(Arguments) + 1
+    & Catalog(Scope)
+    & Handed
+    & Items(Scope)
+    & Named
+    & Sought = Named(Type)
+    & Vouched(Arguments)
+  )
 
 Arguments & Named & Scope & Type -> Bidden | Nothing
   Bidden = Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
@@ -409,16 +422,10 @@ Arguments & Named & Scope & Type -> Bidden | Nothing
   Nothing when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit")
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
 
-Arguments & Named & Scope & Type -> Direct | Nothing
-  Direct = Callee(
-    Arity = Length(Arguments) + 1
-    & Catalog(Scope)
-    & Handed(Arguments)
-    & Items(Scope)
-    & Named
-    & Sought = Named(Type)
-    & Vouched(Arguments)
-  )
+Arguments & Named & Scope & Type -> Gauged | Failure
+  Gauged = Handed(Arguments) when Contested(Items(Scope) & Led) = False
+  Gauged = Weighed(Arguments & Scope) when Contested(Items(Scope) & Led) = True
+  Led = Led(Items(Scope) & Named & Seating(Key = Stem(Named = Named(Type)) & Roster(Catalog(Scope))))
 
 Arguments & Op -> Short | Nothing
   Nothing when Length(Arguments) != 1
@@ -430,6 +437,31 @@ Arguments & Scope & Type -> Sent
   Sent = List(Expr(Operand = Call(Arguments & Type(Type & Exponent = 1)) & Steps = List()))
     when Rooted != "Unit"
   Sent = List(Expr(Operand(Word = Named(Type)) & Steps = List())) when Rooted = "Unit"
+
+Arguments & Scope -> Weighed | Failure
+  Failure = Failure
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Failure
+      & Substring(Failure & From = 1 & To = 1) = "~"
+  Weighed
+    = Holder(Catalog(Scope) & Items(Scope) & Named(Lowered))
+        then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Lowered
+  Weighed = "" then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Failure
+      & Substring(Failure & From = 1 & To = 1) != "~"
+  Weighed = Handed(Arguments = List(Expr)) then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr & First(Handed(Arguments = List(Expr))) = Named & Named != ""
+  Weighed = List() when First(Arguments) = Expr & First(Handed(Arguments = List(Expr))) = Nothing
+  Weighed = List() when First(Arguments) = Nothing
 
 Arguments & Type -> Converter
   Converter = Call(Arguments & Type)
@@ -456,9 +488,14 @@ Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vo
   )
   Suited
     = (Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict)
-         & Length(Refused) = 0)
+         & Length(Refused) = 0
+         & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
     when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = False
-  Suited = (Alike(Inputs(Arrow) & Named) > 0 & Length(Refused) = 0 & Snug(Inputs(Arrow) & Vouched))
+  Suited
+    = (Alike(Inputs(Arrow) & Named) > 0
+         & Length(Refused) = 0
+         & Snug(Inputs(Arrow) & Vouched)
+         & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
     when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = True
   Suited = False when Item = (Import | Signature | Typedef)
   Suited = False when Item = Arrow & Meant(Arity & Arrow & Sought) = False
@@ -477,7 +514,7 @@ Arity & Catalog & Handed & Items & Led & Named & Sought & Vouched -> Frontal | N
         & Strict = True
         & Vouched
       ) = Nothing
-      & Instantiable(Arity & Catalog & Items & Named & Seating = Led & Sought) = Nothing
+      & Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Led & Sought) = Nothing
   Frontal = Found
     when Candidate(
         Arity
@@ -491,7 +528,7 @@ Arity & Catalog & Handed & Items & Led & Named & Sought & Vouched -> Frontal | N
         & Strict = True
         & Vouched
       ) = Nothing
-      & Instantiable(Arity & Catalog & Items & Named & Seating = Led & Sought) = Found
+      & Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Led & Sought) = Found
   Frontal = Found
     when Candidate(
       Arity
@@ -567,7 +604,7 @@ Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Fallen | Nothing
           & Vouched
         ) = Found
   Fallen = Found when Nearest(Arity & Catalog & Handed & Items & Named & Sought & Vouched) = Found
-  Fallen = Instantiable(Arity & Catalog & Items & Named & Seating & Sought)
+  Fallen = Instantiable(Arity & Catalog & Handed & Items & Named & Seating & Sought)
     when Nearest(Arity & Catalog & Handed & Items & Named & Sought & Vouched) = Nothing
       & (Arity != 1
            | (Rooted != Named & (Rooted(Catalog & Items & Named) != Named | Rooted != "Unit")))
@@ -1973,6 +2010,7 @@ Commanded = Found
 Concatenated = Code
 Concrete = Variant
 Constructed = Lowered
+Contested = Bool
 Converter = Call | Nothing
 
 Converter -> Stepped
@@ -2175,6 +2213,7 @@ Gathered & Named & Variants -> Tag
   Tag = Tag(Gathered = Gathered + 1 & Named & Variants)
     when At(Variants & Gathered) = Type & Stem(Named(Type)) != Stem(Named)
 
+Gauged = List(Named)
 Guessed = Named
 Heeded = Found
 Holds = Bool
@@ -2189,6 +2228,18 @@ Inputs & Vouched -> Snug
      = 0)
 
 Invoked = Lowered
+
+Items & Led -> Contested
+  Contested = (Length(
+     Filtered(
+       Led
+       & Test = (Gathered -> Bool
+           Bool = (Length(Parameters(Arrow)) != 0) when At(Items & Gathered) = Item & Item = Arrow
+           Bool = False when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+           Bool = False when At(Items & Gathered) = Nothing
+         )
+     )
+   ) > 1)
 
 Items & Named & Scope & Tag & Type -> Shared | Nothing
   Nothing
@@ -2337,11 +2388,11 @@ Named & Scope & Type -> Voiced
   Voiced = (Taker(Arrow(Found)) != Rooted)
     when Named(Type) = "String"
       & Rooted != "Byte"
-      & Direct(Arguments = List() & Named & Scope & Type) = Found
+      & Direct(Arguments = List() & Handed = List() & Named & Scope & Type) = Found
   Voiced = False
     when Named(Type) = "String"
       & Rooted != "Byte"
-      & Direct(Arguments = List() & Named & Scope & Type) = Nothing
+      & Direct(Arguments = List() & Handed = List() & Named & Scope & Type) = Nothing
   Voiced = False when Named(Type) != "String" | Rooted = "Byte"
 
 Named & Scope -> Exits
@@ -3274,6 +3325,7 @@ Variant & Variants -> Concrete
 
 Voiced = Bool
 Waitables = Code
+Weighed = List(Named)
 Wrapped = Lowered
 Written = Code
 Yields = Named

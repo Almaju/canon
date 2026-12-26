@@ -1,0 +1,1 @@
+error[tests/checker/fail/value_that_breaks_its_condition.can:7:3]: `150` is no `Percent`: `0 <= Percent <= 100`

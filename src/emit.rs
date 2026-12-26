@@ -190,14 +190,7 @@ pub fn emit_expr(expr: &Expr) -> String {
     match expr {
         Expr::Ident(id) => id.name.clone(),
         Expr::StringLit { value, .. } => format!("\"{}\"", escape_string(value)),
-        // The core has no sign before a number.
-        Expr::IntLit { value, .. } if *value < 0 => {
-            format!("0 -> difference({})", value.unsigned_abs())
-        }
         Expr::IntLit { value, .. } => value.to_string(),
-        Expr::FloatLit { value, .. } if *value < 0.0 => {
-            format!("0.0 -> difference({})", format_float(-value))
-        }
         Expr::FloatLit { value, .. } => format_float(*value),
         Expr::Constructor {
             name,

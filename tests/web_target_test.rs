@@ -324,6 +324,47 @@ Nothing -> Init
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A message and a model that are both plain texts: the update takes the
+/// model first, and the page draws what it gives.
+#[test]
+fn web_update_takes_a_message_and_a_model_of_one_kind() {
+    let dir = std::env::temp_dir().join(format!("canon_web_page_{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src").join("main.can"),
+        r#"Init = Page
+Msg = Text
+
+Msg & Page -> Page
+  Page = Msg
+
+Nothing -> Init
+  Init = "intro"
+
+Page = Text
+
+Page -> Html
+  Html = <p>{Page}</p>
+"#,
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&dir)
+        .output()
+        .expect("canon build must spawn");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "canon build failed:\n{stderr}");
+    let stem = dir.file_name().unwrap().to_str().unwrap();
+    let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+    let mut app = WebApp::load(&wasm);
+    let model = app.init();
+    assert_eq!(app.render(model), "<p>intro</p>");
+    let model = app.send(model, "guide");
+    assert_eq!(app.render(model), "<p>guide</p>");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn count(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }

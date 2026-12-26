@@ -1,7 +1,7 @@
 //! `10 $`, `20 kg`, `90 %`, `2 s`: a number and its unit, kept whole in
 //! the smallest one its type counts in.
 
-use super::core::pipe;
+use super::core::{self, pipe};
 use super::elaborate::{spelled, wrong, Elaborator};
 use super::printer;
 use super::tree::*;
@@ -124,7 +124,7 @@ impl Elaborator<'_> {
         let of_library = crate::error::file_path(span.file).is_none_or(|p| {
             let name = p.rsplit_once("packages/canon/src/").map(|(_, name)| name);
             let name = name.or(p.strip_prefix("canon/"));
-            matches!(name, Some("json-units.can" | "units.can"))
+            matches!(name, Some("json.can" | "json-units.can" | "units.can"))
         });
         let is_number = |ty: &Ty| {
             let ty = self.env.may(ty).map_or(ty.clone(), |a| a[0].clone());
@@ -158,10 +158,10 @@ impl Elaborator<'_> {
         };
         let span = node.span;
         let Kind::Measure(_, unit) = &node.kind else {
-            return Ok(Expr::IntLit { value, span });
+            return Ok(core::number(value, span));
         };
         let of = measured(unit);
-        let value = Expr::IntLit { value, span };
+        let value = core::number(value, span);
         Ok(self.relabel(value, of.head().unwrap_or_default(), span))
     }
 

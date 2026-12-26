@@ -207,6 +207,30 @@ pub fn make(name: &str, values: Vec<Expr>, span: Span) -> Expr {
     }
 }
 
+/// The number `value`: the core has no sign before one.
+pub fn number(value: i64, span: Span) -> Expr {
+    let of = |value| Expr::IntLit { value, span };
+    match value {
+        0.. => of(value),
+        _ => {
+            let most = value.max(-i64::MAX);
+            let less = pipe(of(0), "difference", vec![of(-most)], span);
+            match value - most {
+                0 => less,
+                rest => pipe(less, "difference", vec![of(-rest)], span),
+            }
+        }
+    }
+}
+
+pub fn float(value: f64, span: Span) -> Expr {
+    let of = |value| Expr::FloatLit { value, span };
+    match value.is_sign_negative() {
+        true => pipe(of(0.0), "difference", vec![of(-value)], span),
+        false => of(value),
+    }
+}
+
 pub fn part(of: Expr, name: &str, span: Span) -> Expr {
     Expr::FieldAccess {
         receiver: Box::new(of),

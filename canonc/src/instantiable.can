@@ -14,7 +14,7 @@ Actuals & Position -> Vacant
   Vacant = (Named = "") when At(Actuals & Position) = Named
   Vacant = False when At(Actuals & Position) = Nothing
 
-Arity & Catalog & Items & Named & Seating & Sought -> Instantiable | Nothing
+Arity & Catalog & Handed & Items & Named & Seating & Sought -> Instantiable | Nothing
   Fitted = Fitted(Arrow & Catalog & Items & Named & Sought)
   Instantiable = Found
     when First(Seating) = Gathered
@@ -23,23 +23,26 @@ Arity & Catalog & Items & Named & Seating & Sought -> Instantiable | Nothing
       & Length(Parameters(Arrow)) != 0
       & Stem(Peeled(Arrow)) = Stem(Named = Sought)
       & Length(Inputs(Arrow)) = Arity
+      & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = True
       & Offer(Arrow & Fitted & Gathered & Items) = Found
-  Instantiable = Instantiable(Arity & Catalog & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
       & Item = Arrow
       & (Length(Parameters(Arrow)) = 0
            | Stem(Peeled(Arrow)) != Stem(Named = Sought)
-           | Length(Inputs(Arrow)) != Arity)
-  Instantiable = Instantiable(Arity & Catalog & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+           | Length(Inputs(Arrow)) != Arity
+           | Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = False)
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
       & Item = Arrow
       & Length(Parameters(Arrow)) != 0
       & Stem(Peeled(Arrow)) = Stem(Named = Sought)
       & Length(Inputs(Arrow)) = Arity
+      & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = True
       & Offer(Arrow & Fitted & Gathered & Items) = Nothing
-  Instantiable = Instantiable(Arity & Catalog & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
     when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
 
 Arrow & Catalog & Items & Named & Sought -> Fitted

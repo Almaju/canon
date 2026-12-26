@@ -152,9 +152,8 @@ binding works (everything is public) but gives up the curated names.
 ## Inspecting the Pipeline
 
 ```sh
-canon inspect tokens hello.can   # lexer output
-canon inspect ast hello.can      # parser output
+canon inspect hello.can
 ```
 
-`inspect ast` is the fastest way to see how the parser understood a
-Canon construct before it reaches the checker or code generator.
+It prints the tree the file is read as, before it reaches the checker or
+the code generator.

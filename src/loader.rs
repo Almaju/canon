@@ -676,10 +676,15 @@ fn unnamed_decl_error(module: &Module, unnamed: &[(String, Span, PathBuf)]) -> R
              name → file, and no reference names a type it declares. Rename it to `{}.can`, \
              or reference one of its types.",
             shown.display(),
-            kebab_case(name),
+            file_stem(name),
         ),
         span: *span,
     })
+}
+
+/// The stem of the file that declares what the core calls `name`.
+fn file_stem(name: &str) -> String {
+    kebab_case(crate::syntax::written(name))
 }
 
 pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
@@ -734,6 +739,10 @@ fn load(
     for (path, source) in entries {
         sources.push((source.clone(), file_id_of(&path)));
         ctx.seen.insert(path.clone());
+        if let Some((pkg, file)) = bundled_twin(&path) {
+            ctx.seen_bundled
+                .insert(format!("{}/{}", pkg.name, file.path));
+        }
         ctx.local_sources.push(LoadedSource {
             path,
             source,
@@ -761,11 +770,11 @@ fn load(
 
 type Spellings = HashMap<u32, HashMap<String, String>>;
 
-fn load_program(
-    ctx: &mut LoadCtx,
-    sources: &[(String, u32)],
-    dir: &Path,
-) -> Result<(Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>)> {
+/// The whole program, where the entry's items start, how each file spells
+/// its names, what is wrong in it and the laws the checker tries.
+type Program = (Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>);
+
+fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Result<Program> {
     let mut entry_items_start = load_entry_sources(sources, dir, ctx)?;
     derive_from_shapes(ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
@@ -926,9 +935,15 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
 fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) -> Result<usize> {
     // Every entry file's names are defined before any file's references
     // are followed, so one entry file never loads another.
-    let home = ctx.home_in(dir, Origin::Local);
     let mut modules = Vec::new();
     for (source, file) in sources {
+        let home = { ctx.local_sources.iter() }
+            .find(|source| file_id_of(&source.path) == *file)
+            .and_then(|source| bundled_twin(&source.path))
+            .map_or_else(
+                || ctx.home_in(dir, Origin::Local),
+                |(pkg, file)| bundled_home(pkg, file),
+            );
         let core = ctx.core_of(source, *file, dir, &home)?;
         let (text, text_file) = ctx.with_bodies(&core, *file);
         let mut scanner = Scanner::in_file(&text, text_file);
@@ -938,7 +953,7 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         if text_file != *file {
             crate::laws::state(&mut module, &core, *file)?;
         }
-        note_functions(&mut module, &core, true);
+        note_functions(&mut module, &core, home.origin == Origin::Local);
         if text_file != *file {
             ctx.hide(&mut module, text_file);
         }
@@ -947,19 +962,19 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         resolve_new_syntax(&mut module);
         ctx.note_written(*file, &module.imports);
         register_defined_names(&module.items, ctx, &home);
-        modules.push((module, *file));
+        modules.push((module, *file, home));
     }
-    for (module, file) in &modules {
+    for (module, file, home) in &modules {
         let items = &module.items;
         inject_json_prelude(items, ctx)?;
         inject_html_prelude(items, ctx)?;
         inject_int_prelude(items, ctx)?;
         inject_string_prelude(items, ctx)?;
-        discover_references(&module.imports, items, dir, &home, *file, ctx)?;
+        discover_references(&module.imports, items, dir, home, *file, ctx)?;
     }
     let start = ctx.items.len();
-    for (module, file) in modules {
-        ctx.extend_items(module.items, home.clone(), file);
+    for (module, file, home) in modules {
+        ctx.extend_items(module.items, home, file);
     }
     Ok(start)
 }
@@ -1073,8 +1088,6 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     Ok(())
 }
 
-/// Loads `source`, written by the compiler, as if declared beside the
-/// type at `type_index`.
 /// Loads a bundled module unless an earlier step did.
 fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     if let Some((pkg, file)) = resolve_bundled_use(module) {
@@ -1088,6 +1101,8 @@ fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     Ok(())
 }
 
+/// Loads `source`, written by the compiler, as if declared beside the
+/// type at `type_index`.
 fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();
@@ -1835,7 +1850,7 @@ fn implicit_candidates(name: &str, dir: &Path) -> Vec<Found> {
     let mut found: Vec<Found> = Vec::new();
     // A file named after the type that declares nothing under the name
     // (a `list.can` program beside the prelude's `List`) is no candidate.
-    for path in LoadCtx::local_stem_matches(dir, &kebab_case(name)) {
+    for path in LoadCtx::local_stem_matches(dir, &file_stem(name)) {
         let program = path.extension().is_some_and(|e| e == "can");
         found.extend(local_found(path, name).filter(|f| !program || profile_of(f, name).is_some()));
     }
@@ -1975,7 +1990,7 @@ fn resolve_reference(
         && found.iter().all(|f| matches!(f, Found::Bundled(..)))
         && ctx.local_decl_matches(name).into_iter().any(|path| {
             path.file_stem()
-                .is_some_and(|stem| stem == kebab_case(name).as_str())
+                .is_some_and(|stem| stem == file_stem(name).as_str())
                 && local_found(path, name).is_some_and(|f| {
                     matches!(f, Found::Local(_))
                         && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
@@ -2310,7 +2325,8 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
                 .and_then(|s| s.to_str())
             {
                 // A Markdown asset declares the name it kebab-cases to.
-                map.entry(crate::bindgen::naming::kebab_to_pascal(stem))
+                let name = crate::bindgen::naming::kebab_to_pascal(stem);
+                map.entry(crate::syntax::core_name(&name))
                     .or_default()
                     .push(path.clone());
             }
@@ -3254,7 +3270,11 @@ impl LoadCtx {
             })
         };
         let is_near = |found: &Found| match found {
-            Found::Local(path) => is_packaged(path) || near.is_none_or(|near| near.contains(path)),
+            // A dependency sees nothing of the package that uses it.
+            Found::Local(path) => {
+                let is_own = home.origin == Origin::Local;
+                is_packaged(path) || is_own && near.is_none_or(|near| near.contains(path))
+            }
             Found::Bundled(..) => true,
         };
         let mut seen: HashSet<String> = HashSet::new();
@@ -3314,8 +3334,10 @@ impl LoadCtx {
         let core = self.cores.get(&file).and_then(|c| c.solved(&found));
         core.map(|core| self.cores.insert(text, core));
         let names = crate::laws::names_found(source, &found);
+        // By the order of the program, not of what the process read before.
+        let nth = self.found.len() + 1;
         let names = names.into_iter().map(|name| {
-            let spelling = format!("{FOUND}{text}.{name}");
+            let spelling = format!("{FOUND}{nth}.{name}");
             (name, spelling)
         });
         self.found.insert(text, (file, names.collect()));
@@ -3375,7 +3397,7 @@ impl LoadCtx {
 }
 
 /// The module segment of a declaration the laws of a file ask for, before
-/// the number of its text.
+/// the number of that file among those with laws.
 pub const FOUND: &str = "found-";
 
 /// The spelling of each contested name and of each name found, by the text
@@ -3384,8 +3406,14 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     let mut maps = contested_names(items, ctx);
     ctx.homes.clear();
     for (item, file) in items.iter_mut().zip(std::mem::take(&mut ctx.files)) {
-        if let Some(names) = maps.get(&file) {
-            crate::ast::rename_item(item, names);
+        if let Some(names) = maps.get(&file).cloned() {
+            crate::ast::rename_item(item, &names);
+            // What is written beside a type is another text.
+            let text = match item {
+                Item::Function(f) => f.span.file,
+                Item::TypeDef(td) => td.span.file,
+            };
+            maps.entry(text).or_insert(names);
         }
     }
     for (text, (file, names)) in &ctx.found {

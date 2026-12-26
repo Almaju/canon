@@ -1,0 +1,9 @@
+Names = List(Text)
+
+Names -> Shown
+  Shown = "{Length(Names)}"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Names = "ada")
+
+Shown = Text

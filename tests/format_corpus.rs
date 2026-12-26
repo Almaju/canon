@@ -17,6 +17,7 @@ const CANONICAL_TREES: &[&str] = &[
     "packages",
     "examples",
     "tests/canon",
+    "tests/canonc",
     "tests/runtime",
     "tests/checker/ok",
     "tests/laws",

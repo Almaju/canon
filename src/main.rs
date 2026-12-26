@@ -85,11 +85,10 @@ fn print_help() {
     println!("  doc [package]             Render the package's API reference — every type,");
     println!("                            what constructs it, and what it pipes into — as a");
     println!("                            static site under `<package>/build/doc/`.");
-    println!("  test <file.can | dir>     Run tests (`X = TestResult` + `Unit => X`). A");
+    println!("  test <file.can | dir>     Run tests (`Shout(\"hi\") = \"hi!\"`). A");
     println!("                            directory runs every `*_test.can` file under it");
     println!("                            in one process, sharing setup across files.");
-    println!("  inspect <stage> <file.can> Print an intermediate pipeline stage");
-    println!("                              stages: tokens | ast");
+    println!("  inspect <file.can>        Print the tree the file is read as");
     println!("  bindgen <wit-or-wasm> [-o <dir>]");
     println!(
         "                            Generate Canon bindings from a WIT package or WASM component"
@@ -352,9 +351,9 @@ fn resolve_dir_target(path: &Path, arg: &str) -> Target {
 /// The entry files a shape scan found under a package's `src/`, one
 /// list per world. See `scan_src_entries`.
 struct SrcEntries {
-    /// Files declaring a CLI entry (`Unit => Run`).
+    /// Files declaring a CLI entry (`Run -> 0`).
     cli: Vec<PathBuf>,
-    /// Files declaring an HTTP entry (a free `Request => Response`).
+    /// Files declaring an HTTP entry (`Request -> Response`).
     http: Vec<PathBuf>,
     /// Files declaring the web-app triple (view / init / update).
     web: Vec<PathBuf>,
@@ -607,102 +606,14 @@ fn resolve_workspace_members(ws_root: &Path, ws_label: &str) -> Vec<Target> {
         .collect()
 }
 
-/// `canon inspect <stage> <file.can>` — print one intermediate pipeline
-/// stage to stdout. Replaces the old `tokens` / `ast` / `emit` triple:
-/// each command was the same shape (load file, run pipeline up to a
-/// point, dump it) so they collapse cleanly into a single verb with a
-/// `stage` selector.
+/// `canon inspect <file.can>`: the tree the file is read as.
 fn cmd_inspect(args: &[String]) {
-    let mut stage: Option<&str> = None;
-    let mut file_path: Option<&str> = None;
-    for arg in args {
-        match arg.as_str() {
-            "--help" | "-h" => {
-                print_inspect_help();
-                return;
-            }
-            other if other.starts_with('-') => {
-                eprintln!("error: unknown inspect flag '{}'", other);
-                process::exit(1);
-            }
-            other if stage.is_none() => stage = Some(other),
-            other if file_path.is_none() => file_path = Some(other),
-            other => {
-                eprintln!("error: unexpected argument '{}'", other);
-                process::exit(1);
-            }
-        }
-    }
-
-    let stage = match stage {
-        Some(s) => s,
-        None => {
-            print_inspect_help();
-            process::exit(1);
-        }
+    let [file_path] = args else {
+        println!("Usage: canon inspect <file.can>");
+        process::exit(1);
     };
-    let file_path = match file_path {
-        Some(p) => p,
-        None => {
-            eprintln!("error: missing <file.can>");
-            print_inspect_help();
-            process::exit(1);
-        }
-    };
-
-    match stage {
-        "tokens" => inspect_tokens(file_path),
-        "ast" => inspect_ast(file_path),
-        other => {
-            eprintln!(
-                "error: unknown stage '{}' (expected `tokens` or `ast`)",
-                other
-            );
-            process::exit(1);
-        }
-    }
-}
-
-fn print_inspect_help() {
-    println!("Usage: canon inspect <stage> <file.can>");
-    println!();
-    println!("  <stage>     One of:");
-    println!("                tokens    Lexer output");
-    println!("                ast       Parser output (Module debug dump)");
-    println!("  <file.can>   Source file to inspect.");
-}
-
-fn inspect_tokens(file_path: &str) {
-    let source = read_source(file_path);
-    let mut scanner = Scanner::new(&source);
-    let tokens = match scanner.scan_tokens() {
-        Ok(t) => t,
-        Err(err) => {
-            print_error(file_path, &err);
-            process::exit(1);
-        }
-    };
-    for token in &tokens {
-        println!(
-            "{:>4}:{:<4} {:<20} {:?}",
-            token.span.line, token.span.column, token.kind, token.lexeme
-        );
-    }
-}
-
-fn inspect_ast(file_path: &str) {
-    let source = read_source(file_path);
-    let mut scanner = Scanner::new(&source);
-    let tokens = match scanner.scan_tokens() {
-        Ok(t) => t,
-        Err(err) => {
-            print_error(file_path, &err);
-            process::exit(1);
-        }
-    };
-    let mut parser = Parser::new(tokens);
-    match parser.parse() {
-        Ok(module) => println!("{:#?}", module),
+    match canon::syntax::parser::parse(&read_source(file_path), 0) {
+        Ok(tree) => println!("{tree:#?}"),
         Err(err) => {
             print_error(file_path, &err);
             process::exit(1);
@@ -1080,10 +991,9 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
     };
     if !ok {
         let want = if want_web {
-            "the web-app triple (a `Model => Html` view with its `Unit => Init` and \
-             `Model * Msg => Model` constructors)"
+            "the page (`Model -> Html` with its `Nothing -> Init` and `Model & Msg -> Model`)"
         } else {
-            "the HTTP entry (`Request => Response`)"
+            "the handler (`Request -> Response`)"
         };
         eprintln!(
             "error: `{}` must define {} — the fullstack pair is one of each",
@@ -1709,13 +1619,9 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             return None;
         }
     };
-    // The harness main is the compiler's own, not user source — mark it
-    // anonymous so the checker's "entries are anonymous" rule sees it
-    // exactly like a user-written `Unit => Run { … }`.
     for item in &mut synth_items {
         if let Item::Function(f) = item {
             if f.name.name == "main" {
-                f.anonymous = true;
                 f.body.exprs.iter_mut().for_each(call_equations);
             }
         }

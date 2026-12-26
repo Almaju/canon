@@ -1,6 +1,10 @@
 Character = Text
 CharacterList = List(JsonCharacter)
 Decoded = Text
+
+Dollars -> Encoded
+  Encoded = "{Money(Dollars)}"
+
 Elements = List(Json)
 Encoded = Json
 Field = Json
@@ -128,8 +132,8 @@ JsonItems = Text
 
 JsonItems -> JsonValues
   JsonValues(JsonItems = "{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}")
-    = List(Json = JsonValue) then JsonValues(JsonItems)
-  JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(Json = JsonValue)
+    = List(JsonValue) then JsonValues(JsonItems)
+  JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(JsonValue)
 
 JsonKey = Text
 JsonMembers = Text
@@ -147,7 +151,7 @@ JsonObject = Text
 JsonSign = Text
 JsonSpaces = Text
 JsonString = Text
-JsonValue = Text
+JsonValue = Json
 JsonValues = List(Json)
 
 List(JsonCharacter) -> SpokenText
@@ -166,8 +170,15 @@ List(T) -> Json
       )
   )
 
+Mass -> Encoded
+  Encoded = "{Shortest(Counted = Mass & Places = 3)}"
+
 Members = Text
 Number = Int
+
+Share -> Encoded
+  Encoded = "{Shortest(Counted = Share & Places = 2)}"
+
 Spoken = Int
 SpokenText = Text
 

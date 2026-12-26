@@ -1,5 +1,0 @@
-Checked = Text
-
-Source -> Checked
-  Checked = Failure when Parsed(Source) = Failure
-  Checked = Verdict(Items = Parsed) when Parsed(Source) = Parsed

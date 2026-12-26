@@ -55,9 +55,7 @@ pub struct FunctionDef {
     pub extern_wasm: Option<ExternWasm>,
     /// Declared in the anonymous-arrow form `(A) => B { … }`
     /// (the language spec, § Types and Functions): the constructor of its output type, with
-    /// `name` synthesized from the constructed type. The flag exists so
-    /// the formatter round-trips the arrow form instead of inventing a
-    /// `B = ` prefix.
+    /// `name` synthesized from the constructed type.
     pub anonymous: bool,
     pub span: Span,
 }
@@ -204,7 +202,7 @@ pub enum Expr {
         /// `value.Name(rest…)`), mirroring the declaration arrow
         /// `(A) => B { … }` at the value level. Semantics are identical
         /// to the dot form; the flag only preserves the surface
-        /// spelling for the formatter.
+        /// spelling for `emit`.
         piped: bool,
         span: Span,
     },
@@ -294,6 +292,14 @@ pub enum Expr {
 }
 
 impl Expr {
+    /// The type a construction names, or nothing.
+    pub fn built_by(&self) -> &str {
+        match self {
+            Self::Constructor { name, .. } | Self::MethodCall { method: name, .. } => &name.name,
+            _ => "",
+        }
+    }
+
     pub fn span(&self) -> Span {
         match self {
             Expr::Ident(ident) => ident.span,
@@ -1475,127 +1481,87 @@ pub fn is_elided_return_ty(ty: &TypeExpr) -> bool {
     matches!(ty, TypeExpr::Named { name, .. } if name == ELIDED_RETURN)
 }
 
-/// The two directions of the elided-arm-type walk. `Fill` (the loader,
-/// inside `resolve_new_syntax`) replaces each sentinel in return
-/// position with the context type, so everything downstream of the
-/// parser sees fully-typed arms. `Strip` (the formatter) is its exact
-/// inverse: an explicit annotation that merely restates the context
-/// type is ceremony, so it becomes the sentinel and the emitter drops
-/// it. Running Fill after Strip is the identity, which is what makes
-/// the elided form canonical and the rewrite semantics-preserving.
-#[derive(Clone, Copy, PartialEq)]
-enum ArmTyPass {
-    Fill,
-    Strip,
-}
-
+/// Give each arm whose type is left out the type of its context, so
+/// everything downstream of the parser sees fully-typed arms.
 pub fn propagate_elided_arm_types(module: &mut Module) {
-    arm_ty_module(module, ArmTyPass::Fill);
-}
-
-pub fn strip_contextual_arm_types(module: &mut Module) {
-    arm_ty_module(module, ArmTyPass::Strip);
-}
-
-fn arm_ty_module(module: &mut Module, pass: ArmTyPass) {
     for item in &mut module.items {
         if let Item::Function(func) = item {
             let expected = func.return_ty.clone();
-            arm_ty_block(&mut func.body, Some(&expected), pass);
+            arm_ty_block(&mut func.body, Some(&expected));
         }
     }
 }
 
-fn arm_ty_block(block: &mut Block, expected: Option<&TypeExpr>, pass: ArmTyPass) {
+fn arm_ty_block(block: &mut Block, expected: Option<&TypeExpr>) {
     let n = block.exprs.len();
     for (i, expr) in block.exprs.iter_mut().enumerate() {
         let exp = if i + 1 == n { expected } else { None };
-        arm_ty_expr(expr, exp, pass);
+        arm_ty_expr(expr, exp);
     }
 }
 
-fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>, pass: ArmTyPass) {
+fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>) {
     match expr {
         Expr::Match {
             scrutinee, arms, ..
         } => {
-            arm_ty_expr(scrutinee, None, pass);
+            arm_ty_expr(scrutinee, None);
             for arm in arms {
-                match pass {
-                    ArmTyPass::Fill => {
-                        if is_elided_return_ty(&arm.return_ty) {
-                            if let Some(t) = expected {
-                                arm.return_ty = t.clone();
-                            }
-                        }
-                    }
-                    ArmTyPass::Strip => {
-                        if let Some(t) = expected {
-                            if !is_elided_return_ty(&arm.return_ty)
-                                && type_expr_canonical(&arm.return_ty) == type_expr_canonical(t)
-                            {
-                                arm.return_ty = elided_return_ty(arm.return_ty.span());
-                            }
-                        }
+                if is_elided_return_ty(&arm.return_ty) {
+                    if let Some(t) = expected {
+                        arm.return_ty = t.clone();
                     }
                 }
-                // The arm body's return position carries the arm's
-                // *semantic* type: the annotation when one survives, the
-                // context type when the arm is (or just became) elided.
-                let semantic = if is_elided_return_ty(&arm.return_ty) {
-                    expected.cloned()
-                } else {
-                    Some(arm.return_ty.clone())
-                };
-                arm_ty_block(&mut arm.body, semantic.as_ref(), pass);
+                let known = Some(&arm.return_ty).filter(|ty| !is_elided_return_ty(ty));
+                arm_ty_block(&mut arm.body, known);
             }
         }
         Expr::Lambda {
             return_ty, body, ..
         } => {
             let t = return_ty.clone();
-            arm_ty_block(body, Some(&t), pass);
+            arm_ty_block(body, Some(&t));
         }
         Expr::MethodCall { receiver, args, .. } => {
-            arm_ty_expr(receiver, None, pass);
+            arm_ty_expr(receiver, None);
             for a in args {
-                arm_ty_expr(a, None, pass);
+                arm_ty_expr(a, None);
             }
         }
         Expr::Constructor { args, .. } => {
             for a in args {
-                arm_ty_expr(a, None, pass);
+                arm_ty_expr(a, None);
             }
         }
         Expr::Try { inner, .. } | Expr::Await { inner, .. } => {
-            arm_ty_expr(inner, None, pass);
+            arm_ty_expr(inner, None);
         }
         Expr::FieldAccess { receiver, .. } => {
-            arm_ty_expr(receiver, None, pass);
+            arm_ty_expr(receiver, None);
         }
         Expr::ProductValue { fields, .. } => {
             for f in fields {
-                arm_ty_expr(f, None, pass);
+                arm_ty_expr(f, None);
             }
         }
         Expr::JsonLit { parts, .. } => {
             for p in parts {
                 if let JsonLitPart::Interp(e) = p {
-                    arm_ty_expr(e, None, pass);
+                    arm_ty_expr(e, None);
                 }
             }
         }
         Expr::HtmlLit { parts, .. } => {
             for p in parts {
                 if let HtmlLitPart::Interp(e) = p {
-                    arm_ty_expr(e, None, pass);
+                    arm_ty_expr(e, None);
                 }
             }
         }
         Expr::FormatLit { parts, .. } => {
             for p in parts {
                 if let FormatLitPart::Interp(e) = p {
-                    arm_ty_expr(e, None, pass);
+                    arm_ty_expr(e, None);
                 }
             }
         }

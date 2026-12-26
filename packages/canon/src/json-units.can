@@ -1,8 +1,3 @@
-Dollars -> Encoded
-  Encoded = Money(Dollars)
-
-Encoded = Json
-
 Json & Places -> Reckoned | MalformedJson
   Reckoned = Reckoned(Places & Point = SplitAt(Separator = "." & Text = Json) & Text = Json)
 
@@ -14,9 +9,6 @@ Json -> Mass | MalformedJson
 
 Json -> Share | MalformedJson
   Share = Reckoned(Json & Places = 2)
-
-Mass -> Encoded
-  Encoded = Shortest(Counted = Mass & Places = 3)
 
 Places & Point & Text -> Reckoned | MalformedJson
   MalformedJson = "`{Text}` has more than {Places} decimals"
@@ -43,8 +35,4 @@ Point & Text -> Unpointed
   }"
 
 Reckoned = Int
-
-Share -> Encoded
-  Encoded = Shortest(Counted = Share & Places = 2)
-
 Unpointed = Text

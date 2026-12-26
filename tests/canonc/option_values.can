@@ -12,5 +12,5 @@ Shown = Text
 Words = Text
 
 Words -> Found
-  Found = Words when Length(Words) > 2
   Found = Nothing when Length(Words) <= 2
+  Found = Words when Length(Words) > 2

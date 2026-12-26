@@ -133,8 +133,7 @@ it. To publish a package, push a tag.
 ## Everything Else
 
 ```sh
-canon inspect tokens hello.can  # lexer output
-canon inspect ast hello.can     # parser output
+canon inspect hello.can         # the tree the file is read as
 canon lsp                       # language server over stdio (used by the editor extensions)
 canon help                      # all commands
 ```

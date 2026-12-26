@@ -11,9 +11,11 @@ Field & Int & Number -> Shown
 Number = Int
 
 Run -> 0 ! Output
-  ! new Output = old Output then Shown(Caught("a") & 1)
-  ! new Output = old Output then Shown(Step(Field(Text(Caught("c")))))
-  ! new Output = old Output then Shown(Step(Number(3)))
+  ! new Output
+    = old Output
+        then Shown(Caught("a") & 1)
+        then Shown(Step(Field(Text(Caught("c")))))
+        then Shown(Step(Number(3)))
 
 Shown = Text
 Step = Field | Number

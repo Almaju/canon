@@ -1,0 +1,10 @@
+Id = Text
+Priority = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Length(Sorted(Ticket("a" & 1) then Ticket("b" & 2)))}"
+
+Ticket = Id & Priority
+
+Ticket 1 & Ticket 2 -> Order
+  Order = Greater
