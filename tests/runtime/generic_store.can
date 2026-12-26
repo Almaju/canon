@@ -1,45 +1,27 @@
-Entry<K, V> = Key<K> * Rest<K, V> * Value<V>
+Entry(K & V) = Key(K) & Rest(K & V) & Value(V)
+Inserted(K & V) = Store(K & V)
 
-Inserted<K, V> = Store<K, V>
+K & Store(K & V) & V -> Inserted(K & V)
+  Inserted = Entry(Key = K & Rest = Store & Value = V)
 
-Key<K> = K
+Key(K) = K
 
-Rest<K, V> = Store<K, V>
+Nothing -> Store(K & V)
+  Store = Absent
 
-Size<K, V> = Int
+Rest(K & V) = Store(K & V)
 
-Store<K, V> = Absent + Entry<K, V>
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Size(Inserted(Inserted(Store(Text & Int)() & "a" & 1) & "b" & 2)))
+        then Text(Size(Inserted(Store(Int & Text)() & 1 & "one")))
 
-Value<V> = V
+Size(K & V) = Int
+Store(K & V) = Absent | Entry(K & V)
 
-<K, V>(Store<K, V> * K * V) => Inserted<K, V> {
-    K
-        -> Key
-        -> Entry(Store -> Rest * V -> Value)
-}
+Store(K & V) -> Size(K & V)
+  Size = 0 when Store = Absent
+  Size = Size(Rest(Entry)) + 1 when Store = Entry
 
-<K, V>(Store<K, V>) => Size<K, V> {
-    Store -> (
-        * Absent { 0 }
-        * Entry { Entry.Rest -> Size -> sum(1) }
-    )
-}
-
-<K, V>(Unit) => Store<K, V> {
-    Absent()
-}
-
-Stdout => Run {
-    Store<String, Int>()
-        -> Inserted("a" * 1)
-        -> Inserted("b" * 2)
-        -> Size
-        -> String
-        -> print(Stdout)
-    Store<Int, String>()
-        -> Inserted(1 * "one")
-        -> Size
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Value(V) = V

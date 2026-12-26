@@ -1,0 +1,6 @@
+Cons = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "before" then Text(Texts = Nil) then "after"
+
+Texts = Cons | Nil

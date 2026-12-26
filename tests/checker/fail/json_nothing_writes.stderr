@@ -1,0 +1,1 @@
+error[tests/checker/fail/json_nothing_writes.can:5:22]: nothing says how a `Pairs` is written in JSON: write `Pairs -> Encoded`

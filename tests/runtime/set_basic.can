@@ -1,36 +1,9 @@
-Stdout => Run {
-    Set<String>()
-        -> add("b")
-        -> add("a")
-        -> add("b")
-        -> length
-        -> print(Stdout)
-    Set<String>()
-        -> add("x")
-        -> contains("x")
-        -> print(Stdout)
-    Set<String>()
-        -> add("x")
-        -> contains("y")
-        -> print(Stdout)
-    Set<String>()
-        -> add("b")
-        -> add("c")
-        -> add("a")
-        -> Items
-        -> Json
-        -> print(Stdout)
-    Set<String>()
-        -> add("a")
-        -> add("b")
-        -> remove("a")
-        -> Items
-        -> Json
-        -> print(Stdout)
-    Set<String>()
-        -> add("a")
-        -> remove("missing")
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Added(Added(Added(Set(Text)() & "b") & "a") & "b"))
+        then Contains(Added(Set(Text)() & "x") & "x")
+        then Contains(Added(Set(Text)() & "x") & "y")
+        then Json(Items(Added(Added(Added(Set(Text)() & "b") & "c") & "a")))
+        then Json(Items = Removed(Added(Added(Set(Text)() & "a") & "b") & "a"))
+        then Length(Removed(Added(Set(Text)() & "a") & "missing"))

@@ -1,0 +1,1 @@
+error[tests/checker/fail/choice_into_a_text.can:4:48]: a `Texts` is a choice, not a `Text`: say what each case gives

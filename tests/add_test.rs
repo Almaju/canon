@@ -26,40 +26,11 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// A fresh project holding one CLI entry with the given body.
-/// The entry's inputs: the capabilities its body names.
-fn entry_inputs(body: &str) -> String {
-    let caps: Vec<&str> = [
-        "Client",
-        "Environment",
-        "Exit",
-        "MonotonicClock",
-        "Random",
-        "Stderr",
-        "Stdin",
-        "Stdout",
-        "SystemClock",
-    ]
-    .into_iter()
-    .filter(|c| body.contains(c))
-    .collect();
-    match caps.is_empty() {
-        true => "Unit".to_string(),
-        false => caps.join(" * "),
-    }
-}
-
-fn project(name: &str, imports: &str, body: &str) -> PathBuf {
+/// A fresh project holding the one file `main`.
+fn project(name: &str, main: &str) -> PathBuf {
     let dir = scratch(name);
     fs::create_dir_all(dir.join("src")).expect("create src");
-    fs::write(
-        dir.join("src/main.can"),
-        format!(
-            "{imports}{} => Run {{\n{body}    Ok()\n}}\n",
-            entry_inputs(body)
-        ),
-    )
-    .expect("write entry");
+    fs::write(dir.join("src/main.can"), main).expect("write entry");
     dir
 }
 
@@ -111,7 +82,11 @@ fn upstream(dir: &Path) -> PathBuf {
     fs::create_dir_all(upstream.join("src")).unwrap();
     fs::write(
         upstream.join("src").join("shouted.can"),
-        "Shouted = Uppercased\n\nString => Shouted {\n    String -> uppercased\n}\n",
+        r"Shouted = Uppercased
+
+Text -> Shouted
+  Shouted = Uppercased(Text)
+",
     )
     .unwrap();
     fs::create_dir_all(upstream.join("wit")).unwrap();
@@ -131,8 +106,13 @@ fn upstream(dir: &Path) -> PathBuf {
 fn a_bundled_package_is_invisible_until_added_and_runs_after() {
     let dir = project(
         "bundled",
-        "Stdout <- canon.wasi.cli.stdout\nBase64 * Compiled <- sandbox.canon.sandbox.command\n\n",
-        "    Base64(\"\") -> Compiled -> (\n        * Err<String> => Unit { \"refused\" -> print(Stdout) }\n        * Ok<Compiled> => Unit { \"compiled\" -> print(Stdout) }\n    )\n",
+        r#"Base64 & Compiled from sandbox.canon.sandbox.command
+Output from canon.wasi.cli.stdout
+
+Run -> 0 ! Output
+  ! new Output = old Output then "compiled" when Compiled(Base64("")) = Compiled
+  ! new Output = old Output then "refused" when Compiled(Base64("")) = Text
+"#,
     );
 
     let before = canon(&["check", "."], &dir);
@@ -174,7 +154,7 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
 /// under its old name, and the error gives the command that adds it now.
 #[test]
 fn a_package_that_left_the_toolchain_names_its_new_home() {
-    let dir = project("moved", "", "    Unit()\n");
+    let dir = project("moved", "Run -> 0\n");
     let add = canon(&["add", "canon/ui"], &dir);
     assert!(!add.status.success(), "a moved package was added");
     assert!(
@@ -197,7 +177,11 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
+        r#"Shouted from greet
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted("hello")
+"#,
     )
     .unwrap();
 
@@ -237,7 +221,11 @@ fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
+        r#"Shouted from greet
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted("hello")
+"#,
     )
     .unwrap();
     let config = dir.join("gitconfig");
@@ -276,7 +264,11 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(shout.join("src")).unwrap();
     fs::write(
         shout.join("src").join("loud.can"),
-        "Loud = Uppercased\n\nString => Loud {\n    String -> uppercased\n}\n",
+        r"Loud = Uppercased
+
+Text -> Loud
+  Loud = Uppercased(Text)
+",
     )
     .unwrap();
     git(&shout, &["init", "--quiet", "--initial-branch=main"]);
@@ -287,7 +279,13 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(greet.join("src")).unwrap();
     fs::write(
         greet.join("src").join("greeting.can"),
-        "Loud <- shout\n\nGreeting = Loud\n\nString => Greeting {\n    String -> Loud\n}\n",
+        r"Loud from shout
+
+Greeting = Loud
+
+Text -> Greeting
+  Greeting = Loud(Text)
+",
     )
     .unwrap();
     fs::write(
@@ -303,7 +301,11 @@ fn a_package_brings_its_own_dependencies() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Greeting <- greet\n\nStdout => Run {\n    Greeting(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
+        r#"Greeting from greet
+
+Run -> 0 ! Output
+  ! new Output = old Output then Greeting("hello")
+"#,
     )
     .unwrap();
 
@@ -335,7 +337,11 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(greet.join("src")).unwrap();
     fs::write(
         greet.join("src").join("shouted.can"),
-        "Shouted = Uppercased\n\nString => Shouted {\n    String -> uppercased\n}\n",
+        r"Shouted = Uppercased
+
+Text -> Shouted
+  Shouted = Uppercased(Text)
+",
     )
     .unwrap();
     fs::write(
@@ -364,7 +370,11 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
     fs::create_dir_all(project.join("src")).unwrap();
     fs::write(
         project.join("src/main.can"),
-        "Shouted <- greet\n\nStdout => Run {\n    Shouted(\"hello\") -> print(Stdout)\n    Ok()\n}\n",
+        r#"Shouted from greet
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted("hello")
+"#,
     )
     .unwrap();
 
@@ -414,10 +424,10 @@ fn a_folder_of_a_repository_is_vendored_under_the_owner_and_folder() {
 
 #[test]
 fn adding_replaces_another_vendored_version() {
-    let dir = project("replace", "", "    Unit()\n");
+    let dir = project("replace", "Run -> 0\n");
     let stale = dir.join("src/sandbox@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
-    fs::write(stale.join("stale.can"), "Stale = String\n").expect("write stale copy");
+    fs::write(stale.join("stale.can"), "Stale = Text\n").expect("write stale copy");
 
     let add = canon(&["add", "canon/sandbox", "src"], &dir);
     assert!(
@@ -446,7 +456,7 @@ fn adding_replaces_another_vendored_version() {
 
 #[test]
 fn unknown_names_missing_tags_and_the_prelude_are_refused() {
-    let dir = project("refused", "", "    Unit()\n");
+    let dir = project("refused", "Run -> 0\n");
     let unknown = canon(&["add", "canon/nope"], &dir);
     assert!(!unknown.status.success());
     let stderr = String::from_utf8_lossy(&unknown.stderr);
@@ -517,59 +527,42 @@ fn a_package_component_is_linked_into_the_program() {
     assert!(dir.join("notes.db").is_file());
 }
 
-const NOTES: &str = r#"Execute * Open <- sqlite.spin.sqlite.sqlite
-AccessDenied * DatabaseFull * Error * InvalidConnection * Io * NoSuchDatabase <- sqlite.spin.sqlite.sqlite.error
-RowResult <- sqlite.spin.sqlite.sqlite.row-result
-Blob * Integer * Null * Real * Text * Value <- sqlite.spin.sqlite.sqlite.value
+const NOTES: &str = r#"Blob & Integer & Real & String & Value from sqlite.spin.sqlite.sqlite.value
+Error & Io from sqlite.spin.sqlite.sqlite.error
+Execute & Open from sqlite.spin.sqlite.sqlite
+RowResult from sqlite.spin.sqlite.sqlite.row-result
 
-Line = String
+Error -> Text
+  Text = "access denied" when Error = AccessDenied
+  Text = "database full" when Error = DatabaseFull
+  Text = "invalid connection" when Error = InvalidConnection
+  Text = "io: {Io}" when Error = Io
+  Text = "no such database" when Error = NoSuchDatabase
 
-Notes = String
+Execute -> Notes
+  Notes = Folded(
+    Rows(QueryResult(Execute))
+    & Line("")
+    & (Line & RowResult -> Line
+        = Folded(RowResult & Line & (Line & Value -> Line = "{Line}{Line(Value)};"))
+      )
+  )
 
-Value => Line {
-    Value -> (
-        * Blob { "blob" }
-        * Integer { `{Integer}` }
-        * Null { "null" }
-        * Real { "real" }
-        * Text { Text }
-    )
-}
+Line = Text
+Notes = Text
 
-Execute => Notes {
-    Execute.QueryResult.Rows
-        -> folded(
-            Line("")
-            * (Line * RowResult) => Line {
-                RowResult -> folded(Line * (Line * Value) => Line { `{Line}{Value -> Line};` })
-            }
-        )
-        -> Notes
-}
+Open -> Notes | Error
+  ! Execute(Open & List() & "CREATE TABLE IF NOT EXISTS notes (body TEXT)")
+  ! Execute(Open & List(Value(String("hello"))) & "INSERT INTO notes (body) VALUES (?)")
+  Notes = Notes(Execute(Open & List() & "SELECT count(*), max(body) FROM notes"))
 
-Open => Result<Notes, Error> {
-    Open -> Execute(List() * "CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
-    Open -> Execute(List(Text("hello") -> Value) * "INSERT INTO notes (body) VALUES (?)")?
-    Open
-        -> Execute(List() * "SELECT count(*), max(body) FROM notes")?
-        -> Notes
-        -> Ok
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Notes(Open("notes"))
 
-Stdout => Run {
-    Open("notes")?
-        -> Notes?
-        -> print(Stdout)
-    Ok()
-}
-
-Error => String {
-    Error -> (
-        * AccessDenied { "access denied" }
-        * DatabaseFull { "database full" }
-        * InvalidConnection { "invalid connection" }
-        * Io { `io: {Io}` }
-        * NoSuchDatabase { "no such database" }
-    )
-}
+Value -> Line
+  Line = "blob" when Value = Blob
+  Line = "null" when Value = Null
+  Line = "real" when Value = Real
+  Line = "{Integer}" when Value = Integer
+  Line = String when Value = String
 "#;

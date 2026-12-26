@@ -1,9 +1,7 @@
-Contained<T> = T
+Contained(T) = T
 
-contains<T> = Contained<T> * List<T> => Bool
+Contained(T) & List(T) -> Contains
+  Contains = False when Length(Filtered(List & Test = (T -> Bool = T = Contained))) = 0
+  Contains = True when Length(Filtered(List & Test = (T -> Bool = T = Contained))) != 0
 
-Contained -> contains(List)
-    = List -> filter((T) => Bool { T -> eq(Contained) }) -> length -> (
-        * 0 => Bool { False() }
-        * Int => Bool { True() }
-    )
+Contains = Bool

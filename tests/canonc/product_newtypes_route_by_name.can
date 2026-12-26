@@ -1,40 +1,23 @@
 Answer = Int
-
 Area = Int
-
 Combined = Int
-
 Height = Int
+
+Nothing -> Answer
+  Answer = Combined(Outer = Rect(Height = 3 & Width = 4) & Shifted(Rect(Height = 3 & Width = 4))) + 0
 
 Outer = Rect
 
-Rect = Height * Width
+Outer & Rect -> Combined
+  Combined = Area(Outer) * 100 + Area(Rect)
+
+Rect = Height & Width
+
+Rect -> Area
+  Area = Height(Rect) * 10 + Width(Rect)
+
+Rect -> Shifted
+  Shifted = Rect(Height = Height(Rect) + 1 & Width(Rect))
 
 Shifted = Rect
-
 Width = Int
-
-Unit => Answer {
-    Height(3)
-        -> Rect(Width(4))
-        -> Outer
-        -> Combined(Height(3) -> Rect(Width(4)) -> Shifted)
-        -> sum(0)
-}
-
-Rect => Area {
-    Rect.Height
-        -> product(10)
-        -> sum(Rect.Width)
-}
-
-Outer * Rect => Combined {
-    Outer
-        -> Area
-        -> product(100)
-        -> sum(Rect -> Area)
-}
-
-Rect => Shifted {
-    Rect.Width -> Rect(Rect.Height -> sum(1) -> Height)
-}

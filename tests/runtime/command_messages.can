@@ -1,64 +1,36 @@
-Bead = String
+Bead = Text
+Clear = Nothing
 
-Clear = Unit
+Clear & Sack -> Sack
+  Sack = Hollow
 
-Drop = String
+Drop = Text
 
-Knot = Bead * More
+Drop & Sack -> Sack
+  Sack = Hollow when Sack = Hollow
+  Sack = Knot(Bead(Knot) & More = Sack(Drop & More(Knot))) when Sack = Knot & Bead(Knot) != Drop
+  Sack = More(Knot) when Sack = Knot & Bead(Knot) = Drop
 
+Knot = Bead & More
 More = Sack
 
-Put = String
+Nothing -> Sack
+  Sack = Hollow
 
-Sack = Hollow + Knot
+Put = Text
 
-Sack => List<Bead> {
-    Sack -> (
-        * Hollow { List() }
-        * Knot { List(Knot.Bead) -> joined(Knot.More -> List) }
-    )
-}
+Put & Sack -> Sack
+  Sack = Knot(Bead = Put & Hollow) when Sack = Hollow
+  Sack = Knot(Bead(Knot) & More = Sack(Put & More(Knot))) when Sack = Knot
 
-Sack * Clear => Sack {
-    Hollow()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Json(List(Sack(Drop = "a" & Sack(Put = "b" & Sack(Put = "a" & Sack())))))
+        then Json(List(Sack(Clear & Sack(Put = "a" & Sack()))))
 
-Sack * Drop => Sack {
-    Sack -> (
-        * Hollow { Hollow() }
-        * Knot {
-            Knot.Bead -> eq(Drop) -> (
-                * False { Knot.Bead -> Knot(Knot.More -> Drop(Drop)) }
-                * True { Knot.More }
-            )
-        }
-    )
-}
+Sack = Hollow | Knot
 
-Sack * Put => Sack {
-    Sack -> (
-        * Hollow { Hollow() -> Knot(Put) }
-        * Knot { Knot.Bead -> Knot(Knot.More -> Put(Put)) }
-    )
-}
-
-Unit => Sack {
-    Hollow()
-}
-
-Stdout => Run {
-    Sack()
-        -> Put("a")
-        -> Put("b")
-        -> Drop("a")
-        -> List
-        -> Json
-        -> print(Stdout)
-    Sack()
-        -> Put("a")
-        -> Clear
-        -> List
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Sack -> List(Bead)
+  List = Bead(Knot) then List(More(Knot)) when Sack = Knot
+  List = List() when Sack = Hollow

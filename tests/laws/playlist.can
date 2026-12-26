@@ -1,50 +1,39 @@
-Added<T> = T
+Added(T) = T
+
+Added(T) & Playlist(T) -> Playlist(T)
+  Tracks(Playlist()) = List()
+  Tracks(Playlist(Added & Playlist)) = Tracks(Playlist) then Track(Added)
 
 Calls = Int
+Closing(T) = Playlist(T)
 
-Closing<T> = Playlist<T>
+Closing(T) & Opening(T) -> Medley(T)
+  Tracks(Medley(Opening & Closing)) = Tracks(Opening) then Tracks(Closing)
 
-Medley<T> = Playlist<T>
+Medley(T) = Playlist(T)
+Mix(T) = Closing(T) & Opening(T) & Tall
 
-Mix<T> = Closing<T> * Opening<T> * Tall
+Nothing -> Playlist(T)
 
-Opening<T> = Playlist<T>
+Opening(T) = Playlist(T)
+Playlist(T) = Mix(T) | Silence | Single(T)
 
-Playlist<T> = Mix<T>
-  + Silence
-  + Single<T>
+Playlist(T) -> Calls
+  Calls = Length(Tracks(Playlist))
 
-Silence = Unit
+Playlist(T) -> Tall
+  Tall(Closing(Mix)) <= Tall(Opening(Mix)) + 1
+  Tall(Mix) = Maximum(Tall(Opening(Mix)) & Tall(Closing(Mix))) + 1
+  Tall(Opening(Mix)) <= Tall(Closing(Mix)) + 1
+  Tall(Silence) = 0
+  Tall(Single) = 1
 
-Single<T> = Tall * Track<T>
+Playlist(T) -> Tracks(T)
+  Tracks(Mix) = Tracks(Opening(Mix)) then Tracks(Closing(Mix))
+  Tracks(Silence) = List()
+  Tracks(Single) = List(Track(Single))
 
+Single(T) = Tall & Track(T)
 Tall = Int
-
-Track<T> = T
-
-Tracks<T> = List<Track<T>>
-
-<T>(Playlist<T>) => Calls
-
-<T>(Opening<T> * Closing<T>) => Medley<T>
-
-<T>(Added<T> * Playlist<T>) => Playlist<T>
-
-<T>(Unit) => Playlist<T>
-
-<T>(Playlist<T>) => Tall
-
-<T>(Playlist<T>) => Tracks<T>
-
-Mix -> Tall = Mix.Opening -> Tall -> maximum(Mix.Closing -> Tall) -> sum(1)
-Mix -> Tracks = Mix.Opening -> Tracks -> joined(Mix.Closing -> Tracks)
-Mix.Closing -> Tall -> le(Mix.Opening -> Tall -> sum(1)) = True()
-Mix.Opening -> Tall -> le(Mix.Closing -> Tall -> sum(1)) = True()
-Opening -> Medley(Closing) -> Tracks = Opening -> Tracks -> joined(Closing -> Tracks)
-Playlist -> Added(Added) -> Tracks = Playlist -> Tracks -> append(Added -> Track)
-Playlist -> Calls = Playlist -> Tracks -> length
-Playlist() -> Tracks = List()
-Silence() -> Tall = 0
-Silence() -> Tracks = List()
-Single -> Tall = 1
-Single -> Tracks = List(Single.Track)
+Track(T) = T
+Tracks(T) = List(Track(T))

@@ -6,7 +6,7 @@
 //! repository the package comes from (`<git-url>`, or
 //! `<git-url>//<folder>` for a folder of one), fetched at the tag
 //! `v<version>` (`<folder>@v<version>`). Either way the package is
-//! imported by its name (`Octets <- crypto`). A fetched package lands
+//! imported by its name (`Octets from crypto`). A fetched package lands
 //! once in the store, `$CANON_INSTALL/deps/` (`~/.canon/deps/`), and the
 //! entries of its own `src/` are followed the same way, so a pin is all a
 //! package commits. The loader reads every package a project reaches

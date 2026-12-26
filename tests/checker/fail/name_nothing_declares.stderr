@@ -1,0 +1,1 @@
+error[tests/checker/fail/name_nothing_declares.can:2:34]: `Mystery` is not known here

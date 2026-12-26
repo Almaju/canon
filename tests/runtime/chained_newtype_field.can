@@ -1,23 +1,13 @@
-Cons = Head * Tail
-
+Cons = Head & Tail
 Head = Token
+Number = Words
 
-Nil = Unit
-
-Number = Text
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when Tokens = Nil
+  ! new Output = old Output then Head(Cons) when Tokens = Cons
+  Tokens = Cons(Head = Words("hi") & Tokens = Nil)
 
 Tail = Tokens
-
-Text = String
-
 Token = Number
-
-Tokens = Cons + Nil
-
-Stdout => Run {
-    Nil() -> Tokens -> Cons(Text("hi") -> Number -> Token -> Head) -> Tokens -> (
-        * Cons => Unit { Cons.Head.Number.Text -> print(Stdout) }
-        * Nil => Unit { "none" -> print(Stdout) }
-    )
-    Ok()
-}
+Tokens = Cons | Nil
+Words = Text

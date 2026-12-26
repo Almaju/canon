@@ -1,18 +1,11 @@
-Nums <- imports
+Nums from imports
 
-Path = String
+Path = Text
 
-Source = String
+Path & Source -> Nums
+  Nums = 1 then 2
 
-Path * Source => Nums {
-    List(1 * 2) -> Nums
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Nums(Path = "x" & Source = "b")) then "after"
 
-Stdout => Run {
-    Source("b")
-        -> Nums(Path("x"))
-        -> length
-        -> print(Stdout)
-    "after" -> print(Stdout)
-    Ok()
-}
+Source = Text

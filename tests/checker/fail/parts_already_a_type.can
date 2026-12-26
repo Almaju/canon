@@ -1,0 +1,28 @@
+FirstLine = Text
+
+Int 1 & Int 2 -> Pair | Nothing
+  Nothing when Int 1 <= Int 2
+  Pair = Pair(Int 1 & Int 2) when Int 1 > Int 2
+
+Low = Int
+
+Low & Title -> Row | Text
+  Row = Row(Low & Title) when Low > 3
+  Text = "low" when Low <= 3
+
+Nothing -> FirstLine
+  FirstLine = Text when Row(Low = 9 & Title = "x") = Text
+  FirstLine = Title(Row) when Row(Low = 9 & Title = "x") = Row
+
+Nothing -> SecondLine
+  SecondLine = "none" when Pair(9 & 3) = Nothing
+  SecondLine = "pair" when Pair(9 & 3) = Pair
+
+Pair = Int 1 & Int 2
+Row = Low & Title
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+Title = Text

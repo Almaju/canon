@@ -1,0 +1,12 @@
+Odd = Nothing
+
+Result(Shape & Odd) -> Shown
+  Shown = "" when Result = Odd
+  Shown = Shape when Result = Shape
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Shape(Square(3)))
+
+Shape = Circle | Square
+Shown = Text
+Square = Int

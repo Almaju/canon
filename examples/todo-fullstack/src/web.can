@@ -1,62 +1,45 @@
-Button * Div * Endpoint * Form * Href * Input * NavLink * P * Placeholder * Ul <- ui
+Button & Div & Endpoint & Form & Href & Input & NavLink & P & Placeholder & Ul from ui
 
 AddForm = Form
-
 ClearButton = Button
-
 Filters = P
-
 Init = Model
-
 LoadButton = Button
 
-Unit => AddForm {
-    Msg("add") -> Form(Placeholder("What needs doing?") -> Input -> String)
-}
+Message & Model -> Model
+  Model = Model(Shown(Model) & Todos(Added & Todos(Model))) when Message = Added
+  Model = Model(Shown(Model) & Todos(Clear & Todos(Model))) when Message = Clear
+  Model = Model(Shown(Model) & Todos(Delete & Todos(Model))) when Message = Delete
+  Model = Model(Shown(Model) & Todos(Load)) when Message = Load
+  Model = Model(Shown(Model) & Todos(Todos(Model) & Toggle)) when Message = Toggle
+  Model = Model(Shown(Path) & Todos(Model)) when Message = Path
 
-Unit => ClearButton {
-    Clear()
-        -> Message
-        -> Msg
-        -> Button("Clear completed")
-}
+Model -> Html
+  Html = Div(
+    "<h1>Canon Todos</h1>{AddForm()}{Filters()}{Ul(RenderedItems(1 & Shown(Model) & Todos(Model)))}{
+      ClearButton()
+    }{LoadButton()}"
+  )
 
-Unit => Filters {
-    P(`{Href("/") -> NavLink(Msg("path") * "All")} · {
-        Href("/actives") -> NavLink(Msg("path") * "Active")
-    } · {Href("/faites") -> NavLink(Msg("path") * "Done")}`)
-}
+Nothing -> AddForm
+  AddForm = Form(Msg = "add" & Text(Input = Placeholder("What needs doing?")))
 
-Model => Html {
-    Div(`<h1>Canon Todos</h1>{AddForm() -> String}{Filters() -> String}{
-        1
-            -> RenderedItems(Model.Shown * Model.Todos)
-            -> Ul
-    }{ClearButton() -> String}{LoadButton() -> String}`)
-}
+Nothing -> ClearButton
+  ClearButton = Button(Msg(Message = Clear) & "Clear completed")
 
-Unit => Init {
-    All()
-        -> Model(
-            List(
-                False() -> Todo(Title("build the canon frontend"))
-                * False() -> Todo(Title("check the canon backend"))
-            )
-                -> Todos
-        )
-}
+Nothing -> Filters
+  Filters = P(
+    "{NavLink(Href = "/" & Msg = "path" & "All")} · {
+      NavLink(Href = "/actives" & Msg = "path" & "Active")
+    } · {NavLink(Href = "/faites" & Msg = "path" & "Done")}"
+  )
 
-Unit => LoadButton {
-    Endpoint("/todos") -> Button(Msg("load") * "Load todos from the server")
-}
+Nothing -> Init
+  Init = Model(
+    All
+    & Todos = (Todo(Done = False & Title = "build the canon frontend")
+         then Todo(Done = False & Title = "check the canon backend"))
+  )
 
-Model * Message => Model {
-    Message -> (
-        * Add { Model.Shown -> Model(Model.Todos -> Add(Add)) }
-        * Clear { Model.Shown -> Model(Model.Todos -> Clear(Clear)) }
-        * Delete { Model.Shown -> Model(Model.Todos -> Delete(Delete)) }
-        * Load { Model.Shown -> Model(Load -> Todos) }
-        * Path { Path -> Shown -> Model(Model.Todos) }
-        * Toggle { Model.Shown -> Model(Model.Todos -> Toggle(Toggle)) }
-    )
-}
+Nothing -> LoadButton
+  LoadButton = Button(Endpoint = "/todos" & Msg = "load" & "Load todos from the server")

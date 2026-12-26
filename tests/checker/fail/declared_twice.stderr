@@ -1,0 +1,1 @@
+error[tests/checker/fail/declared_twice.can:2:1]: `Foo` is declared twice

@@ -1,8 +1,4 @@
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> sum(1) })
-        -> List((Int) => Int { Int -> product(2) })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(List(List((1 then 2 then 3) & (Int -> Int = Int + 1)) & (Int -> Int = Int * 2)))

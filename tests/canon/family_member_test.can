@@ -1,19 +1,17 @@
-From * String => Marked {
-    String
-        -> substring(From * String -> length -> To)
-        -> Marked(String -> substring(From(1) * From -> difference(1) -> To) -> Legend)
-}
+From & Text -> Marked
+  Marked = Marked(
+    Legend = Substring(Text & From = 1 & To = From - 1)
+    & Substring(Text & From & To = Length(Text))
+  )
 
-Legend = String
+Legend = Text
 
-Legend * String => Marked {
-    `{Legend}|{String}`
-}
+Legend & Text -> Marked
+  Marked = "{Legend}|{Text}"
 
-Marked = String
+Marked = Text
 
-String => Marked {
-    String -> Marked(From(2))
-}
+Text -> Marked
+  Marked = Marked(From = 2 & Text)
 
-Marked("ab") -> String = "a|b"
+Text(Marked("ab")) = "a|b"

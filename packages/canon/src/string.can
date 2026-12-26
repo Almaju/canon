@@ -1,37 +1,14 @@
-Drained = String
+Drained = Text
 
-(Stream<String>) => String
+Float -> Text
+  Text = "-Inf" when Float = Float & Float - Float != 0.0 & Float < 0.0
+  Text = "-{Magnitude(0.0 - Float)}"
+    when Float = Float & Float - Float = 0.0 & Float != 0.0 & Float < 0.0
+  Text = "0" when Float = Float & Float - Float = 0.0 & Float = 0.0
+  Text = "Inf" when Float = Float & Float - Float != 0.0 & (Float < 0.0) = False
+  Text = "NaN" when Float != Float
+  Text = Magnitude(Float)
+    when Float = Float & Float - Float = 0.0 & Float != 0.0 & (Float < 0.0) = False
 
-Float => String
-
-Float -> String
-    = Float -> eq(Float) -> (
-        * False => String { "NaN" }
-        * True => String {
-            Float -> difference(Float) -> eq(0.0) -> (
-                * False {
-                    Float -> lt(0.0) -> (
-                        * False { "Inf" }
-                        * True { "-Inf" }
-                    )
-                }
-                * True {
-                    Float -> eq(0.0) -> (
-                        * False {
-                            Float -> lt(0.0) -> (
-                                * False { Float -> Magnitude }
-                                * True { `-{0.0 -> difference(Float) -> Magnitude}` }
-                            )
-                        }
-                        * True { "0" }
-                    )
-                }
-            )
-        }
-    )
-Stream -> String
-    = Stream
-        -> folded(
-            Drained("")
-            * (Drained * String) => Drained { Drained -> joined(String) -> Drained }
-        )
+Stream(Text) -> Text
+  Text = Folded(Stream & Drained = "" & (Drained & Text -> Drained = "{Drained}{Text}"))

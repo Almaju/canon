@@ -38,27 +38,14 @@ fn serve(path: &Path, source: &str) -> (Child, String) {
     common::serve(command.args(["--addr", common::ANY_ADDRESS]))
 }
 
-const SERVER: &str = r#"Request => Response {
-    Request.method() -> (
-        * "POST" {
-            Request.path() -> (
-                * None { Body("no path") -> Response(Headers() * Status(400)) }
-                * Some<String> { Body(`posted {String}`) -> Response(Headers() * Status(201)) }
-            )
-        }
-        * String {
-            Request.path() -> (
-                * None { Body("no path") -> Response(Headers() * Status(400)) }
-                * Some<String> {
-                    String -> (
-                        * "/missing" { Body("nothing here") -> Response(Headers() * Status(404)) }
-                        * String { Body(`got {String}`) -> Response(Headers() * Status(200)) }
-                    )
-                }
-            )
-        }
-    )
-}
+const SERVER: &str = r#"Request -> Response
+  Response = Response(Body = "got {Path(Request)}" & Headers() & Status = 200)
+    when Method(Request) != "POST" & Path(Request) != "/missing" & Path(Request) != Nothing
+  Response = Response(Body = "no path" & Headers() & Status = 400) when Path(Request) = Nothing
+  Response = Response(Body = "nothing here" & Headers() & Status = 404)
+    when Method(Request) != "POST" & Path(Request) = "/missing"
+  Response = Response(Body = "posted {Path(Request)}" & Headers() & Status = 201)
+    when Method(Request) = "POST" & Path(Request) != Nothing
 "#;
 
 #[test]
@@ -68,26 +55,30 @@ fn fetched_talks_to_a_wasi_http_service() {
     let client = dir.join("client");
     std::fs::create_dir_all(&client).expect("create client dir");
     let program = format!(
-        "Client * Stdout => Run {{
-    Url(\"http://{address}/hello?x=1\")? -> Fetched(Client)? -> print(Stdout)
-    Body(\"data\")
-        -> Fetched(
-            Client
-            * Method(\"POST\")
-            * RequestHeaders(\"content-type: text/plain\")
-            * Url(\"http://{address}/in\")?
-        )?
-        -> print(Stdout)
-    Url(\"http://{address}/url-first\")?
-        -> Fetched(Body(\"\") * Client * Method(\"POST\") * RequestHeaders(\"accept: text/plain\"))?
-        -> print(Stdout)
-    Url(\"http://{address}/missing\")? -> Fetched(Client) -> (
-        * Err<HttpError> => Unit {{ HttpError -> print(Stdout) }}
-        * Ok<Fetched> => Unit {{ Fetched -> print(Stdout) }}
-    )
-    Ok()
-}}
-"
+        r#"Run -> 0 | 1 ! Client & Output
+  ! new Output
+    = old Output
+        then Fetched(Url("http://{address}/hello?x=1"))
+        then Fetched(
+               Body("data")
+               & Method("POST")
+               & RequestHeaders("content-type: text/plain")
+               & Url("http://{address}/in")
+             )
+        then Fetched(
+               Body("")
+               & Method("POST")
+               & RequestHeaders("accept: text/plain")
+               & Url("http://{address}/url-first")
+             )
+        then Shown(Url("http://{address}/missing"))
+
+Shown = Text
+
+Url -> Shown ! Client
+  ! Shown = Fetched when Fetched(Url) = Fetched
+  ! Shown = HttpError when Fetched(Url) = HttpError
+"#
     );
     let main = client.join("main.can");
     std::fs::write(&main, program).expect("write client");
@@ -126,22 +117,25 @@ fn a_handler_fetches_while_it_answers() {
     std::fs::create_dir_all(&dir).expect("create relay dir");
     let (mut server, upstream) = serve(&dir.join("server.can"), SERVER);
     let relay = format!(
-        "Client * Request => Response {{
-    Url(\"http://{upstream}/in\") -> (
-        * Err<InvalidUrl> {{ Body(InvalidUrl) -> Response(Headers() * Status(500)) }}
-        * Ok<Url> {{
-            Request.body()
-                -> String
-                -> Body
-                -> Fetched(Client * Method(\"POST\") * RequestHeaders(\"content-type: text/plain\") * Url)
-                -> (
-                    * Err<HttpError> {{ Body(HttpError) -> Response(Headers() * Status(502)) }}
-                    * Ok<Fetched> {{ Body(`relayed: {{Fetched}}`) -> Response(Headers() * Status(200)) }}
-                )
-        }}
-    )
-}}
-"
+        r#"Relayed = Fetched
+
+Request -> Relayed | HttpError | InvalidUrl ! Client
+  ! Relayed
+    = Fetched(
+        Body(Text(Chunks(Request)))
+        & Method("POST")
+        & RequestHeaders("content-type: text/plain")
+        & Url("http://{upstream}/in")
+      )
+
+Request -> Response ! Client
+  ! Response = Response(Body("relayed: {{Relayed}}") & Headers() & Status(200))
+    when Relayed(Request) = Relayed
+  ! Response = Response(Body(HttpError) & Headers() & Status(502))
+    when Relayed(Request) = HttpError
+  ! Response = Response(Body(InvalidUrl) & Headers() & Status(500))
+    when Relayed(Request) = InvalidUrl
+"#
     );
     let main = dir.join("relay.can");
     std::fs::write(&main, &relay).expect("write relay");

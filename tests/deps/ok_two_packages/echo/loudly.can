@@ -1,7 +1,6 @@
-Shouted <- loud
+Shouted from loud
 
-Loudly = String
+Loudly = Text
 
-Unit => Loudly {
-    Shouted("hello") -> String
-}
+Nothing -> Loudly
+  Loudly = Text(Shouted = "hello")

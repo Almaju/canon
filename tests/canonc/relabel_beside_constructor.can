@@ -1,20 +1,14 @@
 Answer = Int
-
 Area = Int
-
 Circle = Int
 
-Shape = Circle + Square
+Nothing -> Answer
+  Answer = Area(5) + Area(Shape = Circle(2))
+
+Shape = Circle | Square
+
+Shape -> Area
+  Area = Circle * 3 when Shape = Circle
+  Area = Square * Square when Shape = Square
 
 Square = Int
-
-Unit => Answer {
-    Area(5) -> sum(Circle(2) -> Shape -> Area)
-}
-
-Shape => Area {
-    Shape -> (
-        * Circle { Circle -> product(3) }
-        * Square { Square -> product(Square) }
-    )
-}

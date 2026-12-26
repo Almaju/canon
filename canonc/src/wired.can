@@ -1,244 +1,164 @@
-Fragment = String
+Arrow -> Fragment
+  Fragment = ""
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr)
+          = (Array | Arrow | Call | Decimal | Markup | Number | Object | Template | Word)
+  Fragment = "" when Length(Body(Arrow)) != 1
+  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
+  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
+  Fragment = Quoted
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr) = Quoted
 
-Native = String
+Arrow -> Native | Nothing
+  Native = "(Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme) => Unit {{ Authority -> Sent(Body * Method * PathWithQuery * RequestHeaders * Scheme) }}"
+    when Fragment(Arrow) = "send"
+  Native = "(Bytes * Socket) => Unit {{ Bytes -> Conveyed(\"closed\" * Socket) }}"
+    when Fragment(Arrow) = "[method]tcp-socket.send"
+  Native = "(Contents * Path) => Unit {{ Contents -> Filed(Path) }}"
+    when Fragment(Arrow) = "[method]descriptor.write-via-stream"
+  Native = "(Environment) => Unit {{ Unit -> Environed }}" when Fragment(Arrow) = "get-environment"
+  Native = "(Environment) => Unit {{ Unit -> Gotten }}" when Fragment(Arrow) = "get-arguments"
+  Native = "(Environment) => Unit {{ Unit -> Homed }}" when Fragment(Arrow) = "get-initial-cwd"
+  Native = "(Host * Port) => Unit {{ Host -> Dialed(Port * \"access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other\" * \"access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other\") }}"
+    when Fragment(Arrow) = "[method]tcp-socket.connect"
+  Native = "(Int * MonotonicClock) => Unit {{ Int -> Waited }}" when Fragment(Arrow) = "wait-for"
+  Native = "(MonotonicClock) => Unit {{ MonotonicClock -> Clocked }}"
+    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Nothing
+  Native = "(MonotonicClock) => Unit {{ MonotonicClock -> Clocked }}"
+    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) != "SystemClock"
+  Native = "(Random * Int) => Unit {{ Int -> Drawn }}" when Fragment(Arrow) = "get-random-bytes"
+  Native = "(Random) => Unit {{ Unit -> Rolled }}" when Fragment(Arrow) = "get-random-u64"
+  Native = "(Socket) => Unit {{ \"closed\" -> Drained(Socket) }}"
+    when Fragment(Arrow) = "[method]tcp-socket.receive"
+  Native = "(Stdout * Stream<String>) => Unit {{ Stream -> String -> Wrote Ok() }}"
+    when Fragment(Arrow) = "write-via-stream"
+  Native = "(String) => Unit {{ String -> Listing }}"
+    when Fragment(Arrow) = "[method]descriptor.read-directory"
+  Native = "(String) => Unit {{ String -> Slurped }}"
+    when Fragment(Arrow) = "[method]descriptor.read-via-stream"
+  Native = "(SystemClock) => Unit {{ SystemClock -> Dated }}"
+    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) = "SystemClock"
+  Nothing
+    when Fragment(Arrow)
+      = (Text
+            without ("[method]descriptor.read-directory"
+                       | "[method]descriptor.read-via-stream"
+                       | "[method]descriptor.write-via-stream"
+                       | "[method]tcp-socket.connect"
+                       | "[method]tcp-socket.receive"
+                       | "[method]tcp-socket.send"
+                       | "get-arguments"
+                       | "get-environment"
+                       | "get-initial-cwd"
+                       | "get-random-bytes"
+                       | "get-random-u64"
+                       | "now"
+                       | "send"
+                       | "wait-for"
+                       | "write-via-stream"))
+
+Arrow -> Unfutured
+  Unfutured = Type(Arrow)
+    when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Nothing
+  Unfutured = Type(Arrow) when Stem(Named(Type(Arrow))) != "Future"
+  Unfutured = Type(Exponent = 1 & Named & Types(Type(Arrow)))
+    when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
+
+Fragment = Text
+
+Items -> Wired
+  Wired = List(
+    Items
+    & (Item -> Item
+        Item = Arrow when Item = Arrow & Native(Arrow) = Nothing
+        Item = Import when Item = Import
+        Item = Rewired(Native & Unfutured = Type(Arrow(Signature)))
+          when Item = Signature & Native(Signature) = Native
+        Item = Rewired(Native & Unfutured(Arrow)) when Item = Arrow & Native(Arrow) = Native
+        Item = Signature when Item = Signature & Native(Signature) = Nothing
+        Item = Typedef when Item = Typedef
+      )
+  )
+
+Native = Text
+
+Native & Unfutured -> Rewired
+  Rewired = Item(
+    Arrow(
+      Arrow
+      & Body = List(
+          Body(Arrow)
+          & (Expr -> Expr
+              = Recast(
+                  Actuals = ("[constructor]fields"
+                     then "[static]response.new"
+                     then "[method]descriptor.read-directory"
+                     then "[method]descriptor.read-via-stream"
+                     then "[method]descriptor.write-via-stream"
+                     then "[method]tcp-socket.connect"
+                     then "[method]tcp-socket.receive"
+                     then "[method]tcp-socket.send"
+                     then "get-arguments"
+                     then "get-environment"
+                     then "get-initial-cwd"
+                     then "get-random-bytes"
+                     then "get-random-u64"
+                     then "now"
+                     then "send"
+                     then "system-now"
+                     then "wait-for"
+                     then "write-via-stream")
+                  & Expr
+                  & Formals = ("Fielded"
+                       then "Responded"
+                       then "Listing"
+                       then "Slurped"
+                       then "Filed"
+                       then "Dialed"
+                       then "Drained"
+                       then "Conveyed"
+                       then "Gotten"
+                       then "Environed"
+                       then "Homed"
+                       then "Drawn"
+                       then "Rolled"
+                       then "Clocked"
+                       then "Sent"
+                       then "Dated"
+                       then "Waited"
+                       then "Wrote")
+                  & Items = List()
+                )
+            )
+        )
+      & Unfutured
+    )
+  )
+    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Arrow
+  Rewired = Item(Arrow(Body = List() & Inputs = List() & Parameters = List() & Unfutured))
+    when Parsed(Source = Native) = Failure
+  Rewired = Item(Arrow(Body = List() & Inputs = List() & Parameters = List() & Unfutured))
+    when Parsed(Source = Native) = Items & First(Items) = Nothing
+  Rewired = Item(Import) when Parsed(Source = Native) = Items & First(Items) = Item & Item = Import
+  Rewired = Item(Signature)
+    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Signature
+  Rewired = Item(Typedef)
+    when Parsed(Source = Native) = Items & First(Items) = Item & Item = Typedef
 
 Rewired = Item
 
+Signature -> Native | Nothing
+  Native = "(Body * Headers * Status) => Unit {{ Body -> Responded(Headers * Status) }}"
+    when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) = "Body"
+  Native = "Unit => Unit {{ Unit -> Fielded }}" when Named(Signature) = "Headers"
+  Nothing
+    when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) != "Body"
+  Nothing when Named(Signature) = (Text without ("Headers" | "Response"))
+
 Unfutured = Type
-
 Wired = Items
-
-Arrow => Fragment {
-    Arrow.Body -> length -> eq(1) -> (
-        * False { "" }
-        * True {
-            Arrow.Body -> first -> (
-                * None { "" }
-                * Some<Expr> {
-                    Expr.Steps -> length -> eq(0) -> (
-                        * False { "" }
-                        * True {
-                            Expr.Operand -> (
-                                * Array { "" }
-                                * Arrow { "" }
-                                * Call { "" }
-                                * Decimal { "" }
-                                * Markup { "" }
-                                * Number { "" }
-                                * Object { "" }
-                                * Quoted { Quoted -> Fragment }
-                                * Template { "" }
-                                * Word { "" }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Native * Unfutured => Rewired {
-    Native -> Source -> Tree(Cursor(1)) -> (
-        * Failure {
-            List()
-                -> Body
-                -> Arrow(List() -> Inputs * List() -> Parameters * Unfutured)
-                -> Item
-        }
-        * Items {
-            Items -> first -> (
-                * None {
-                    List()
-                        -> Body
-                        -> Arrow(List() -> Inputs * List() -> Parameters * Unfutured)
-                        -> Item
-                }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow {
-                            Arrow.Body
-                                -> List(
-                                    (Expr) => Expr {
-                                        List(
-                                            "[constructor]fields"
-                                            * "[static]response.new"
-                                            * "[method]descriptor.read-directory"
-                                            * "[method]descriptor.read-via-stream"
-                                            * "[method]descriptor.write-via-stream"
-                                            * "[method]tcp-socket.connect"
-                                            * "[method]tcp-socket.receive"
-                                            * "[method]tcp-socket.send"
-                                            * "get-arguments"
-                                            * "get-environment"
-                                            * "get-initial-cwd"
-                                            * "get-random-bytes"
-                                            * "get-random-u64"
-                                            * "now"
-                                            * "send"
-                                            * "system-now"
-                                            * "wait-for"
-                                            * "write-via-stream"
-                                        )
-                                            -> Actuals
-                                            -> Recast(
-                                                Expr
-                                                * List(
-                                                    "Fielded"
-                                                    * "Responded"
-                                                    * "Listing"
-                                                    * "Slurped"
-                                                    * "Filed"
-                                                    * "Dialed"
-                                                    * "Drained"
-                                                    * "Conveyed"
-                                                    * "Gotten"
-                                                    * "Environed"
-                                                    * "Homed"
-                                                    * "Drawn"
-                                                    * "Rolled"
-                                                    * "Clocked"
-                                                    * "Sent"
-                                                    * "Dated"
-                                                    * "Waited"
-                                                    * "Wrote"
-                                                )
-                                                    -> Formals
-                                                * List() -> Items
-                                            )
-                                    }
-                                )
-                                -> Body
-                                -> Arrow(Arrow.Inputs * Arrow.Parameters * Unfutured)
-                                -> Item
-                        }
-                        * Import { Import -> Item }
-                        * Signature { Signature -> Item }
-                        * Typedef { Typedef -> Item }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Arrow => Unfutured {
-    Arrow.Type.Named -> Stem -> eq("Future") -> (
-        * False { Arrow.Type }
-        * True {
-            Arrow.Type.Named -> Actuals -> first -> (
-                * None { Arrow.Type }
-                * Some<Named> { Exponent(1) -> Type(Named * Arrow.Type.Types) }
-            )
-        }
-    )
-}
-
-Items => Wired {
-    Items
-        -> List(
-            (Item) => Item {
-                Item -> (
-                    * Arrow {
-                        Arrow -> Fragment -> (
-                            * "[method]descriptor.read-directory" {
-                                Native("(String) => Unit { String -> Listing }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "[method]descriptor.read-via-stream" {
-                                Native("(String) => Unit { String -> Slurped }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "[method]descriptor.write-via-stream" {
-                                Native("(Contents * Path) => Unit { Contents -> Filed(Path) }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "[method]tcp-socket.connect" {
-                                Native("(Host * Port) => Unit { Host -> Dialed(Port * \"access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other\" * \"access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other\") }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "[method]tcp-socket.receive" {
-                                Native("(Socket) => Unit { \"closed\" -> Drained(Socket) }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "[method]tcp-socket.send" {
-                                Native("(Bytes * Socket) => Unit { Bytes -> Conveyed(\"closed\" * Socket) }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "get-arguments" {
-                                Native("(Environment) => Unit { Unit -> Gotten }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "get-environment" {
-                                Native("(Environment) => Unit { Unit -> Environed }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "get-initial-cwd" {
-                                Native("(Environment) => Unit { Unit -> Homed }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "get-random-bytes" {
-                                Native("(Random * Int) => Unit { Int -> Drawn }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "get-random-u64" {
-                                Native("(Random) => Unit { Unit -> Rolled }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "now" {
-                                Arrow.Inputs -> first -> (
-                                    * None => Bool { False() }
-                                    * Some<Type> => Bool { Type.Named -> eq("SystemClock") }
-                                ) -> (
-                                    * False {
-                                        Native("(MonotonicClock) => Unit { MonotonicClock -> Clocked }")
-                                            -> Rewired(Arrow -> Unfutured)
-                                    }
-                                    * True {
-                                        Native("(SystemClock) => Unit { SystemClock -> Dated }")
-                                            -> Rewired(Arrow -> Unfutured)
-                                    }
-                                )
-                            }
-                            * "send" {
-                                Native("(Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme) => Unit { Authority -> Sent(Body * Method * PathWithQuery * RequestHeaders * Scheme) }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "wait-for" {
-                                Native("(Int * MonotonicClock) => Unit { Int -> Waited }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * "write-via-stream" {
-                                Native("(Stdout * Stream<String>) => Unit { Stream -> String -> Wrote Ok() }")
-                                    -> Rewired(Arrow -> Unfutured)
-                            }
-                            * String { Arrow -> Item }
-                        )
-                    }
-                    * Import { Import -> Item }
-                    * Signature {
-                        Signature.Named -> String -> (
-                            * "Headers" {
-                                Native("Unit => Unit { Unit -> Fielded }")
-                                    -> Rewired(Signature.Arrow.Type)
-                            }
-                            * "Response" {
-                                Signature.Arrow.Inputs -> first -> (
-                                    * None => Bool { False() }
-                                    * Some<Type> => Bool { Type.Named -> eq("Body") }
-                                ) -> (
-                                    * False { Signature -> Item }
-                                    * True {
-                                        Native("(Body * Headers * Status) => Unit { Body -> Responded(Headers * Status) }")
-                                            -> Rewired(Signature.Arrow.Type)
-                                    }
-                                )
-                            }
-                            * String { Signature -> Item }
-                        )
-                    }
-                    * Typedef { Typedef -> Item }
-                )
-            }
-        )
-}

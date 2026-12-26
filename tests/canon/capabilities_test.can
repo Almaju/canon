@@ -1,8 +1,4 @@
 MarkMovesForward = TestResult
 
-MonotonicClock => MarkMovesForward {
-    MonotonicClock
-        -> Mark
-        -> gt(0)
-        -> TestResult
-}
+MonotonicClock -> MarkMovesForward
+  ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)

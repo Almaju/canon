@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_of_another_kind.can:5:11]: a `Shown`, a `Text`, is asked for here, and this is a `Shape`

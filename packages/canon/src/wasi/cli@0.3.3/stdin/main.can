@@ -1,5 +1,4 @@
-Stdin = Unit
+Input = Nothing
 
-Stdin => Result<Read, IoError> {
-    "read-via-stream"
-}
+Input -> Read | IoError
+  "read-via-stream"

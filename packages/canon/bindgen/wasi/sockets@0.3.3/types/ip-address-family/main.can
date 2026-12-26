@@ -1,5 +1,1 @@
-IpAddressFamily = Ipv4 + Ipv6
-
-Ipv4 = Unit
-
-Ipv6 = Unit
+IpAddressFamily = Ipv4 | Ipv6

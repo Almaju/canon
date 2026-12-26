@@ -1,40 +1,19 @@
-Name = Text
+Name = Words
+Number = Words
+Picked = Text
 
-Number = Text
+Run -> 0 ! Output
+  ! new Output = old Output then Picked(Token(Words = "abc")) then Picked(Token(Words = "12"))
 
-Picked = String
+Token = Name | Number
 
-Text = String
+Token -> Picked
+  Picked = "{Name} is a name" when Token = Name
+  Picked = "{Number} is a number" when Token = Number
 
-Token = Name + Number
+Words = Text
 
-Token => Picked {
-    Token -> (
-        * Name { `{Name} is a name` }
-        * Number { `{Number} is a number` }
-    )
-}
-
-Text => Token {
-    Text -> byteAt(1) -> (
-        * None { Text -> Name -> Token }
-        * Some<Byte> {
-            Byte -> IsIntDigit -> (
-                * False { Text -> Name -> Token }
-                * True { Text -> Number -> Token }
-            )
-        }
-    )
-}
-
-Stdout => Run {
-    Text("abc")
-        -> Token
-        -> Picked
-        -> print(Stdout)
-    Text("12")
-        -> Token
-        -> Picked
-        -> print(Stdout)
-    Ok()
-}
+Words -> Token
+  Token = Name(Words) when ByteAt(Words & 1) = Byte & IsIntDigit(Byte) = False
+  Token = Name(Words) when ByteAt(Words & 1) = Nothing
+  Token = Number(Words) when ByteAt(Words & 1) = Byte & IsIntDigit(Byte) = True

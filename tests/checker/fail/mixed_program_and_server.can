@@ -1,0 +1,5 @@
+Request -> Response
+  Response = Response(Body = "" & Headers() & Status = 200)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "ok"

@@ -1,21 +1,10 @@
 ChatCompletionRequest = Model
+Doc = Text
 
-Doc = String
+Json -> ChatCompletionRequest | MalformedJson
+  ChatCompletionRequest = Model(Decoded(Field(Json & "model")))
 
-Model = String
+Model = Text
 
-Json => Result<ChatCompletionRequest, MalformedJson> {
-    Json
-        -> Field("model")?
-        -> Decoded?
-        -> Model
-        -> Ok
-}
-
-Stdout => Run {
-    Doc("{\"model\":\"gpt-4\"}")
-        -> Json?
-        -> ChatCompletionRequest?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then ChatCompletionRequest(Json(Doc = "{{\"model\":\"gpt-4\"}}"))

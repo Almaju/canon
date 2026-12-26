@@ -1,19 +1,16 @@
-Point = X * Y
+Across = Int
+Point = Across & Upward
+Shout = Text
 
-Shout = String
+Text -> Shout
+  Shout = "{Text}!"
 
-String => Shout {
-    `{String}!`
-}
+Upward = Int
 
-X = Int
-
-Y = Int
-
-"abc" -> length = 3
-1 -> sum(2) = 3
-List(1 * 2) -> length = 2
-List(1 * 2) = List(1 * 2)
+"a" = "a"
+1 + 2 = 3
+1 then 2 = 1 then 2
+Length("abc") = 3
+Length(1 then 2) = 2
+Point(Across = 1 & Upward = 2) = Point(Across = 1 & Upward = 2)
 Shout("hi") = "hi!"
-Some("a") = Some("a")
-X(1) -> Point(Y(2)) = X(1) -> Point(Y(2))

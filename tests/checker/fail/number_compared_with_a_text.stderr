@@ -1,0 +1,1 @@
+error[tests/checker/fail/number_compared_with_a_text.can:4:27]: a number is compared with a text

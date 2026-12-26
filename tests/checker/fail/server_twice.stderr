@@ -1,0 +1,1 @@
+error[tests/checker/fail/server_twice.can:4:1]: two passages give a `Response`

@@ -1,0 +1,10 @@
+Pair = Int 1 & Int 2
+Pairs = List(Pair)
+
+Pairs -> Wrapped
+  Wrapped = {"pairs":Pairs}
+
+Run -> 0 ! Output
+  ! new Output = old Output then Wrapped(Pairs = List(Pair(1 & 2)))
+
+Wrapped = Json

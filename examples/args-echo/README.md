@@ -1,20 +1,11 @@
 # args-echo
 
-Reading the argument vector. The entry takes no input — at the ABI
-level `wasi:cli/run.run` passes none — so argv is fetched, not
-received: `Environment -> Args` (`= List<String>`, from `canon`) reads it via
-`wasi:cli/environment`.
+Reading the argument vector. `Args(Environment)`, a list of texts, reads it
+through `wasi:cli/environment`.
 
 ```canon
-Environment * Stdout => Run {
-    Environment -> Args
-        -> length
-        -> print(Stdout)
-    Environment -> Args
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Environment & Output
+  ! new Output = old Output then Length(Args(Environment)) then Json(Args(Environment))
 ```
 
 Run it, forwarding arguments after the target:
@@ -22,9 +13,8 @@ Run it, forwarding arguments after the target:
 ```sh
 canon run examples/args-echo one two three
 # 3
-# [one,two,three]
+# ["one","two","three"]
 ```
 
-With no arguments the vector is empty (`0` and `[]`). Reaching the end
-of the body is success (process exit 0); an exact exit code is
-`Exit -> Exited(n)`.
+With no arguments the vector is empty (`0` and `[]`). `Run -> 0`
+exits with 0; an exact exit code is `Exited(3)`, with `! Exit`.

@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_listed_twice.can:6:1]: `Empty` is listed twice

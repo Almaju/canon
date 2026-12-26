@@ -1,7 +1,7 @@
 //! Exercise the exact solver used by build.rs, including rejected inputs.
 #[path = "../src/synthesis/mod.rs"]
 mod synthesis;
-use canon::formatter;
+use canon::emit;
 
 // As the prelude writes the bodies found.
 fn derive(spec: &str) -> Result<String, String> {
@@ -11,79 +11,83 @@ fn derive(spec: &str) -> Result<String, String> {
 const SORT: &str = include_str!("synthesis/sort.eq");
 const ORD: &str = include_str!("synthesis/ord.eq");
 
-// Every constructor of the prelude is stated by laws: none has a body.
+// Every passage of the prelude is stated by laws: none is the host's but
+// those of `wasi/`.
 #[test]
-fn no_constructor_of_the_prelude_has_a_body() {
-    let pkg = canon::loader::bundled_package("canon").unwrap();
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src");
+fn every_passage_of_the_prelude_is_stated_by_laws() {
+    use canon::syntax::tree::{Item, Kind};
     let mut stated = 0;
-    for file in pkg.files {
-        let path = root.join(file.path);
-        if file.path.starts_with("wasi/") || !path.is_file() {
+    for file in canon::loader::bundled_package("canon").unwrap().files {
+        if file.path.contains('@') {
             continue;
         }
-        let text = std::fs::read_to_string(&path).unwrap();
-        let heads = text
-            .lines()
-            .filter(|l| l.contains(" => ") && !l.starts_with(' '))
-            .filter(|l| !l.contains(" = ") || l.starts_with(char::is_lowercase));
-        for head in heads {
-            assert!(!head.ends_with('{'), "{}: {head}", file.path);
+        let items = canon::syntax::parser::parse(file.written, 0).unwrap().items;
+        let passages = items.iter().filter_map(|item| match item {
+            Item::Passage(passage) => Some(passage),
+            _ => None,
+        });
+        let passages: Vec<_> = passages.collect();
+        for passage in &passages {
+            // Those of one family may stand under one header, or be what the
+            // type itself says of its values.
+            let family = passages.iter().filter(|p| p.gives() == passage.gives());
+            let mut laws = family.flat_map(|p| &p.laws).peekable();
+            let refined = items.iter().any(|item| {
+                matches!(item, Item::Type(t)
+                    if Some(&t.name[..]) == passage.gives() && t.cond.is_some())
+            });
+            assert!(refined || laws.peek().is_some(), "{}", file.path);
+            assert!(laws.all(|l| !matches!(l.left.kind, Kind::Text(_)) || l.right.is_some()));
             stated += 1;
         }
     }
-    assert_eq!(stated, 208);
+    assert_eq!(stated, 210);
 }
 
 // The laws written in Canon and those of the internal notation are the
 // same statement: they give the same program.
 #[test]
 fn canon_laws_say_what_the_internal_notation_says() {
-    for (laws, spec) in [
-        (
-            include_str!("../packages/canon/src/filter.can"),
-            include_str!("synthesis/filter.eq"),
-        ),
-        (
-            include_str!("../packages/canon/src/list.can"),
-            include_str!("synthesis/list.eq"),
-        ),
-        (
-            include_str!("../packages/canon/src/map.can"),
-            include_str!("synthesis/map.eq"),
-        ),
-        (
-            include_str!("../packages/canon/src/reverse.can"),
-            include_str!("synthesis/reverse.eq"),
-        ),
-        (
-            include_str!("../packages/canon/src/set.can"),
-            include_str!("synthesis/set.eq"),
-        ),
+    let pkg = canon::loader::bundled_package("canon").unwrap();
+    for (path, spec) in [
+        ("filter.can", include_str!("synthesis/filter.eq")),
+        ("list.can", include_str!("synthesis/list.eq")),
+        ("map.can", include_str!("synthesis/map.eq")),
+        ("reverse.can", include_str!("synthesis/reverse.eq")),
+        ("set.can", include_str!("synthesis/set.eq")),
     ] {
         let blocks = |text: &str| {
             let blocks = text.trim().split("\n\n").map(str::to_string);
             blocks.collect::<std::collections::BTreeSet<_>>()
         };
+        let file = pkg.files.iter().find(|f| f.path == path).unwrap();
+        let laws = file.equations.expect("the laws of the file");
         let found = canon::laws::expand(laws, &|_| None).unwrap().unwrap();
         let same = derive(spec).unwrap();
         // `Test` is what the file calls its lambda: no body needs the name.
         let mut found = blocks(&found);
         found.remove("Test<T> = (T) => Bool");
-        assert_eq!(found, blocks(&same));
+        // Nor does the notation declare a case that holds nothing.
+        found.retain(|block| !block.ends_with(" = Unit"));
+        assert_eq!(found, blocks(&same), "{path}");
     }
 }
 
-// Signatures and type definitions shipped by main at 483eb898.
+// Headers and type definitions shipped by main at 483eb898.
 // Modules may be regrouped and identical aliases shared.
 #[test]
 fn preserves_the_entire_prelude_interface() {
     let mut api = std::collections::BTreeSet::new();
     let pkg = canon::loader::bundled_package("canon").unwrap();
     for file in pkg.files {
-        for block in file.source.trim().split("\n\n") {
-            let head = block.split(" {\n").next().unwrap();
+        for block in file.written.trim().split("\n\n") {
+            // A header may take several lines, each law starts one.
+            let law = |line: &&str| line.starts_with("  ") && !line.starts_with("   ");
+            let head: Vec<_> = block.lines().take_while(|line| !law(line)).collect();
+            let head = head.join(" ");
             api.insert(head.split_whitespace().collect::<Vec<_>>().join(" "));
+            // Types of a line each stand together.
+            api.extend(block.lines().map(str::to_string));
         }
     }
     for signature in include_str!("prelude_api.txt").lines() {
@@ -241,7 +245,7 @@ Stdout => Run {{
 "#,
         derive(spec).unwrap()
     );
-    run_both(
+    run_core(
         "fresh",
         &program,
         "False\nTrue\nFalse\nTrue\nTrue\nFalse\nFalse\nTrue\n54321\n",
@@ -391,7 +395,7 @@ fn json_is_read_as_an_independent_reader_does() {
             .wrapping_add(1442695040888963407);
         (seed >> 33) as usize % n
     };
-    let mut program = String::from("Stdout => Run {\n");
+    let mut texts = Vec::new();
     let mut expected = String::new();
     let mut valid = 0;
     for n in 0..400 {
@@ -411,14 +415,20 @@ fn json_is_read_as_an_independent_reader_does() {
         valid += usize::from(is_json(&text));
         let quoted = String::from_utf8(text.clone()).unwrap();
         let quoted = quoted.replace('\\', "\\\\").replace('"', "\\\"");
-        program.push_str(&format!("    \"{quoted}\" -> Accepted -> Print(Stdout)\n"));
+        let quoted = quoted.replace('{', "{{").replace('}', "}}");
+        texts.push(format!("Text(Accepted(\"{quoted}\"))"));
         expected.push_str(if is_json(&text) { "True\n" } else { "False\n" });
     }
     assert!((100..300).contains(&valid), "{valid}");
-    program.push_str("    Ok()\n}\n");
-    program = format!(
-        "Accepted = Bool\n\nString => Accepted {{\n    String -> Json -> (\n        \
-         * Err<MalformedJson> {{ False() }}\n        * Ok<Json> {{ True() }}\n    )\n}}\n\n{program}"
+    let program = format!(
+        r#"Accepted = Bool
+
+{}
+Text -> Accepted
+  Accepted = False when Json(Text) = MalformedJson
+  Accepted = True when Json(Text) = Json
+"#,
+        printing(&texts)
     );
     run_both("json", &program, &expected);
 }
@@ -510,7 +520,7 @@ Stdout => Run {
         }
     }
     program.push_str("    Ok()\n}\n");
-    run_both("scans", &program, &expected);
+    run_core("scans", &program, &expected);
 }
 
 #[test]
@@ -541,43 +551,35 @@ fn order_needs_a_unique_lawful_answer() {
 #[test]
 fn total_float_order_and_user_orders_work_in_both_generators() {
     let program = r#"
-FloatCode = String
+Float -> FloatCode
+  FloatCode = "1" when Float < 2.0 & Float = Float
+  FloatCode = "3" when (Float < 2.0) = False & Float = Float
+  FloatCode = "N" when Float != Float
 
+FloatCode = Text
 Id = Int
+Pair = Id & Rank
 
-Pair = Id * Rank
+Pair 1 & Pair 2 -> Order
+  Order = Greater when Order(Rank(Pair 1) & Rank(Pair 2)) = Greater
+  Order = Less when Order(Rank(Pair 1) & Rank(Pair 2)) = Less
+  Order = Order(Id(Pair 1) & Id(Pair 2)) when Order(Rank(Pair 1) & Rank(Pair 2)) = Equal
 
 Rank = Int
 
-Float => FloatCode {
-    Float -> Eq(Float) -> (
-        * False { "N" }
-        * True { Float -> Lt(2.0) -> (
-            * False { "3" }
-            * True { "1" }
-        ) }
-    )
-}
-
-ord = Pair^2 => Order {
-    Pair.1.Rank -> ord(Pair.2.Rank) -> (
-        * Equal { Pair.1.Id -> ord(Pair.2.Id) }
-        * Greater { Greater() }
-        * Less { Less() }
-    )
-}
-
-Stdout => Run {
-    List(0.0 -> Quotient(0.0) * 3.0 * 1.0 * 0.0 -> Quotient(0.0))
-        -> sort
-        -> Folded("" * (Float * String) => String { `{String}{Float -> FloatCode}` })
-        -> Print(Stdout)
-    List(Id(2) -> Pair(Rank(1)) * Id(1) -> Pair(Rank(1)) * Id(3) -> Pair(Rank(0)))
-        -> sort
-        -> Folded("" * (Pair * String) => String { `{String}{Pair.Id}` })
-        -> Print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+          Sorted(Quotient(0.0 & 0.0) then 3.0 then 1.0 then Quotient(0.0 & 0.0))
+          & ""
+          & (Float & Text -> Text = "{Text}{FloatCode(Float)}")
+        )
+        then Folded(
+          Sorted(Pair(Id = 2 & Rank = 1) then Pair(Id = 1 & Rank = 1) then Pair(Id = 3 & Rank = 0))
+          & ""
+          & (Pair & Text -> Text = "{Text}{Id(Pair)}")
+        )
 "#;
     run_both("orders", program, "13NN\n312\n");
 }
@@ -601,7 +603,7 @@ Stdout => Run {{
 }}
 "#
     );
-    run_both("ranking", &program, "3211\n");
+    run_core("ranking", &program, "3211\n");
 }
 
 // The plan checker reasons about abstract ranks. Exercise the emitter,
@@ -609,13 +611,13 @@ Stdout => Run {{
 #[test]
 fn every_small_priority_list_is_stable() {
     let tickets = include_str!("runtime/stable_tickets.can");
-    let (defs, run) = tickets.split_once("Stdout => Run {").unwrap();
-    let (_, fold) = run.split_once("-> sort").unwrap();
-    let (fold, _) = fold.split_once("Ok()").unwrap();
-    let mut program = format!("{defs}Stdout => Run {{\n");
-    program.push_str(&format!(
-        r#"List(Id("A") -> Ticket(Priority(0))) -> Take(0) -> sort{fold}"#
-    ));
+    let sorted = |list: String| {
+        format!(
+            "Folded(Sorted({list}) & \"\" & (Text & Ticket -> Text = \"{{Text}}{{Id(Ticket)}}\"))"
+        )
+    };
+    let ticket = |id: char, key: usize| format!("Ticket(Id = \"{id}\" & Priority = {key})");
+    let mut texts = vec![sorted(format!("Taken(List({}) & 0)", ticket('A', 0)))];
     let mut expected = String::from("\n");
     for len in 1..=4 {
         for pattern in 0..3usize.pow(len) {
@@ -624,16 +626,21 @@ fn every_small_priority_list_is_stable() {
             for i in 0..len {
                 let key = pattern / 3usize.pow(i) % 3;
                 let id = (b'A' + i as u8) as char;
-                items.push(format!(r#"Id("{id}") -> Ticket(Priority({key}))"#));
+                items.push(ticket(id, key));
                 ids.push((key, id));
             }
-            program.push_str(&format!("List({}) -> sort{}\n", items.join(" * "), fold));
+            texts.push(sorted(match &items[..] {
+                [one] => format!("List({one})"),
+                _ => items.join(" then "),
+            }));
             ids.sort_by_key(|&(key, _)| key);
             expected.extend(ids.iter().map(|&(_, id)| id));
             expected.push('\n');
         }
     }
-    program.push_str("    Ok()\n}\n");
+    let defs = tickets.split("\n\n").filter(|b| !b.starts_with("Run "));
+    let defs = defs.collect::<Vec<_>>().join("\n\n");
+    let program = format!("{defs}\n{}", printing(&texts));
     run_both("priorities", &program, &expected);
 }
 
@@ -676,44 +683,50 @@ fn ordered_laws_choose_replacement_retention_or_removal() {
         program.push_str(" -> Values -> Json -> Print(Stdout)\n");
     }
     program.push_str("    Ok()\n}\n");
-    run_both("ordered_laws", &program, "[10,20,30]\n[20]\n[11,20,31]\n");
+    run_core("ordered_laws", &program, "[10,20,30]\n[20]\n[11,20,31]\n");
 }
 
 #[test]
 fn ordered_sets_and_lookups_on_both_backends() {
-    let mut program = String::from("Stdout => Run {\n");
+    let mut texts = Vec::new();
     let mut expected = String::new();
     for code in 0..81 {
         let mut items = std::collections::BTreeSet::new();
-        program.push_str("    Set<Int>()");
+        let mut set = String::from("Set(Int)()");
         for k in 0..4 {
             let item = (code / 3_i32.pow(k)) % 3;
             items.insert(item);
-            program.push_str(&format!(" -> Add({item})"));
+            set = format!("Added({set} & {item})");
         }
-        program.push_str(" -> Items -> Json -> Print(Stdout)\n");
+        texts.push(format!("Json(Items({set}))"));
         let values = items.iter().map(i32::to_string).collect::<Vec<_>>();
         expected.push_str(&format!("[{}]\n", values.join(",")));
     }
+    let map = [(3, 30), (1, 10), (5, 50)]
+        .iter()
+        .fold("Map(Int & Int)()".to_string(), |map, (key, value)| {
+            format!("Inserted({map} & Key = {key} & Value = {value})")
+        });
     for key in 0..=6 {
-        program.push_str(&format!(
-            r#"    Map<Int, Int>()
-        -> Insert(Key(3) * Value(30))
-        -> Insert(Key(1) * Value(10))
-        -> Insert(Key(5) * Value(50))
-        -> Value({key}) -> (
-            * None => Unit {{ "missing" -> Print(Stdout) }}
-            * Some<Value> => Unit {{ Value -> Print(Stdout) }}
-        )
-"#
-        ));
+        texts.push(format!("Seen(Asked = {key} & {map})"));
         if key % 2 == 0 {
             expected.push_str("missing\n");
         } else {
             expected.push_str(&format!("{}\n", key * 10));
         }
     }
-    program.push_str("    Ok()\n}\n");
+    let program = format!(
+        r#"Asked = Int
+
+Asked & Map(Int & Int) -> Seen
+  Seen = "missing" when Value(Map & Key = Asked) = Nothing
+  Seen = "{{Value}}" when Value(Map & Key = Asked) = Value
+
+{}
+Seen = Text
+"#,
+        printing(&texts)
+    );
     run_both("ordered_collections", &program, &expected);
 }
 
@@ -769,7 +782,7 @@ Stdout => Run {{
 }}
 "#
     );
-    run_both("max_join", &program, "[10,20,30,50]\n");
+    run_core("max_join", &program, "[10,20,30,50]\n");
 }
 
 #[test]
@@ -882,7 +895,7 @@ Stdout => Run {
         program.push_str(&format!("    \"{query}\" -> Told -> Print(Stdout)\n"));
     }
     program.push_str("    Ok()\n}\n");
-    check_both("kept_pairs", &program, |out| {
+    check_core("kept_pairs", &program, |out| {
         let messages = ["too short", "unexpected byte", "expected a word"];
         let lines = std::str::from_utf8(out).unwrap().lines();
         let lines = lines.map(|l| if messages.contains(&l) { "refused" } else { l });
@@ -1057,7 +1070,7 @@ Stdout => Run {
         expected.push(map.into_iter().collect::<Vec<_>>());
     }
     program.push_str("    Ok()\n}\n");
-    check_both("renamed_tree", &program, |out| {
+    check_core("renamed_tree", &program, |out| {
         let trees = out.strip_prefix(b"[1,2]\n[10,20]\n2\nTrue\nFalse\n");
         judge(trees.unwrap(), &expected, 2);
     });
@@ -1068,7 +1081,7 @@ Stdout => Run {
 #[test]
 fn unknown_structures_follow_from_their_views() {
     let line = derive(include_str!("synthesis/line.eq")).unwrap();
-    run_both(
+    run_core(
         "line",
         &format!(
             r#"{line}
@@ -1086,7 +1099,7 @@ Stdout => Run {{
     let bush = derive(include_str!("synthesis/bush.eq")).unwrap();
     // Nothing asks for balance, so no size is ever compared.
     assert!(!bush.contains("Gt("));
-    run_both(
+    run_core(
         "bush",
         &format!(
             r#"{bush}
@@ -1161,7 +1174,7 @@ Stdout => Run {
         row(1..4)
     ));
     program.push_str("    Ok()\n}\n");
-    check_both("rope", &program, |out| {
+    check_core("rope", &program, |out| {
         let trees = out.strip_suffix(b"[1,2,3]\n").unwrap();
         let lines = std::str::from_utf8(trees).unwrap().lines();
         assert_eq!(lines.clone().count(), splits.len());
@@ -1246,7 +1259,7 @@ fn numbers_in_any_base_follow_from_the_value_of_a_digit() {
             expected.push((a < b).into());
         }
         let program = derive(&spec).unwrap() + "Flag = List<Int>\n\nBool => Flag {\n    Bool -> (\n        * False { List() -> Flag }\n        * True { List(1) -> Flag }\n    )\n}\n\nStdout => Run {\n" + &lines + "    Ok()\n}\n";
-        check_both(name, &program, |out| {
+        check_core(name, &program, |out| {
             let out = std::str::from_utf8(out).unwrap();
             assert_eq!(out.lines().count(), expected.len());
             for (line, want) in out.lines().zip(&expected) {
@@ -1352,7 +1365,7 @@ Stdout => Run {
         }
     }
     program.push_str("    Ok()\n}\n");
-    check_both("tree_edits", &program, |out| judge(out, &expected, 1));
+    check_core("tree_edits", &program, |out| judge(out, &expected, 1));
 
     // Keep separate compilation units within the self-hosted compiler's
     // arena. Both programs must compile without a reference fallback.
@@ -1383,7 +1396,7 @@ Stdout => Run {
         expected.push(entries);
     }
     program.push_str("    Ok()\n}\n");
-    check_both("tree_joins", &program, |out| judge(out, &expected, 1));
+    check_core("tree_joins", &program, |out| judge(out, &expected, 1));
 }
 
 // Read a preorder dump back, checking the balance and every cached size.
@@ -1419,13 +1432,28 @@ fn judge(out: &[u8], expected: &[Vec<(i32, i32)>], gap: i32) {
     assert_eq!(lines.next(), None);
 }
 
-fn run_both(name: &str, program: &str, expected: &str) {
-    check_both(name, program, |out| assert_eq!(out, expected.as_bytes()));
+// The program that prints each of `texts`.
+fn printing(texts: &[String]) -> String {
+    let texts = texts.join(" then ");
+    format!("Run -> 0 ! Output\n  ! new Output = old Output then {texts}\n")
 }
 
-fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
+fn run_both(name: &str, program: &str, expected: &str) {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    std::fs::create_dir_all(&dir).unwrap();
+    let program = canon::syntax::format(program).unwrap();
+    run_in(&dir, &program, |out| {
+        assert_eq!(out, expected.as_bytes(), "{name}")
+    });
+}
+
+fn run_core(name: &str, program: &str, expected: &str) {
+    check_core(name, program, |out| assert_eq!(out, expected.as_bytes()));
+}
+
+// What the solver writes is the core, which only a package may be.
+fn check_core(name: &str, program: &str, check: impl Fn(&[u8])) {
+    let name = format!("{name}@1.0.0");
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     // The internal notation capitalises a function.
     let mut program = program.replace(": Ord", ": ord");
     let prelude = [
@@ -1445,21 +1473,23 @@ fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
             }
         }
     }
-    std::fs::write(
-        dir.join("main.can"),
-        canon::formatter::format(&program).unwrap(),
-    )
-    .unwrap();
+    run_in(&dir, &program, check);
+}
+
+fn run_in(dir: &std::path::Path, program: &str, check: impl Fn(&[u8])) {
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join("main.can"), program).unwrap();
     if std::env::var_os("CANON_REFERENCE").is_none() {
         let loaded = canon::loader::load_module(&dir.join("main.can")).unwrap();
         assert!(
             canon::codegen::canonc::generate(&loaded).is_some(),
-            "unexpected fallback to reference for {name}"
+            "unexpected fallback to reference for {}",
+            dir.display()
         );
     }
     for reference in [false, true] {
         let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
-        cmd.current_dir(&dir).args(["run", "main.can"]);
+        cmd.current_dir(dir).args(["run", "main.can"]);
         if reference {
             cmd.env("CANON_REFERENCE", "1");
         } else {

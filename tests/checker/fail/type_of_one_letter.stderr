@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_of_one_letter.can:4:1]: `X` is any type: give this type another name

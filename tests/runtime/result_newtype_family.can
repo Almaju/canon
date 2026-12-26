@@ -1,23 +1,14 @@
-Greeting = String
+Greeting = Text
 
-Name = String
+Greeting -> Shown
+  Shown = "HELLO!"
 
-Shown = String
+Name = Text
 
-Greeting => Shown {
-    "HELLO!"
-}
+Name -> Shown
+  Shown = "Alice"
 
-Name => Shown {
-    "Alice"
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Greeting = "hi") then Shown(Name = "Alice")
 
-Stdout => Run {
-    Greeting("hi")
-        -> Shown
-        -> print(Stdout)
-    Name("Alice")
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text

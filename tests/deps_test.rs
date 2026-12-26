@@ -140,8 +140,8 @@ fn two_versions_of_a_package_are_rejected() {
 #[test]
 fn a_binding_hiding_a_wit_stream_is_rejected() {
     // A binding to `wasi:cli/stdout`'s `func(data: stream<u8>) ->
-    // future<…>` spelled `String => Result<Piped, IoError>` reads as an
-    // ordinary string function; codegen pumps a `Stream<String>` into
+    // future<…>` spelled `Text -> Piped | IoError` reads as an
+    // ordinary string function; codegen pumps a `Stream(Text)` into
     // that import, so a string where the stage belongs would build and
     // then read garbage — after passing both check and build. The
     // vendored WIT is the only place the shape is visible, so the gap
@@ -158,8 +158,8 @@ fn a_binding_hiding_a_wit_stream_is_rejected() {
 fn a_local_type_and_a_vendored_one_share_a_name() {
     // A local folder and a vendored dep both declare `Shouted`. Each
     // file names the one it means: the entry imports the local one
-    // (`Shouted <- acme.greet`), `echo/echoed.can` the dep's
-    // (`Shouted <- greet`).
+    // (`Shouted from acme.greet`), `echo/echoed.can` the dep's
+    // (`Shouted from greet`).
     let out = run_canon_subcommand("run", &entry("ok_shadowed"), &[]);
     assert_eq!(
         out.exit_code,
@@ -179,8 +179,8 @@ fn two_vendored_packages_declaring_a_type_need_an_import() {
     let msg = load_error("fail_two_packages");
     assert!(
         msg.contains("`Shouted` is ambiguous")
-            && msg.contains("`Shouted <- greet`")
-            && msg.contains("`Shouted <- loud`"),
+            && msg.contains("`Shouted from greet`")
+            && msg.contains("`Shouted from loud`"),
         "expected the two imports, got: {msg}"
     );
     // …and each file's import reaches its own package.
@@ -219,8 +219,8 @@ fn a_vendored_type_named_like_a_prelude_one_needs_an_import() {
     let msg = load_error("fail_prelude_name");
     assert!(
         msg.contains("`Key` is ambiguous")
-            && msg.contains("`Key <- canon`")
-            && msg.contains("`Key <- store`"),
+            && msg.contains("`Key from canon`")
+            && msg.contains("`Key from store`"),
         "expected the two imports, got: {msg}"
     );
     // …and each file's import names the one it means.
@@ -245,16 +245,24 @@ fn a_file_moved_in_a_dependency_is_seen() {
     let main = dir.join("src/main.can");
     std::fs::write(
         &main,
-        "Loud <- shout\n\nStdout => Run {\n    Loud(\"hi\") -> print(Stdout)\n    Ok()\n}\n",
+        r#"Loud from shout
+
+Run -> 0 ! Output
+  ! new Output = old Output then Loud("hi")
+"#,
     )
     .unwrap();
     let kept = dir.join("loud.can");
     std::fs::write(
         &kept,
-        "Loud = String\n\nString => Loud {\n    `{String}!`\n}\n",
+        r#"Loud = Text
+
+Text -> Loud
+  Loud = "{Text}!"
+"#,
     )
     .unwrap();
-    std::fs::write(package.join("quiet.can"), "Quiet = String\n").unwrap();
+    std::fs::write(package.join("quiet.can"), "Quiet = Text\n").unwrap();
     let before = run_canon_subcommand("run", &main, &[]);
     assert_ne!(before.exit_code, Some(0));
     std::fs::rename(&kept, package.join("loud.can")).unwrap();

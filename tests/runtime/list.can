@@ -1,18 +1,15 @@
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> length
-        -> print(Stdout)
-    List(10 * 20 * 30)
-        -> List((Int) => Int { Int -> product(2) })
-        -> length
-        -> print(Stdout)
-    List(7 * 8 * 9) -> first -> (
-        * None => Unit { "empty" -> print(Stdout) }
-        * Some<Int> => Unit { "non-empty" -> print(Stdout) }
-    )
-    List() -> first -> (
-        * None => Unit { "empty" -> print(Stdout) }
-        * Some<Int> => Unit { "non-empty" -> print(Stdout) }
-    )
-    Ok()
-}
+Kept = List(Int)
+
+Kept -> Peek
+  Peek = "empty" when First(Kept) = Nothing
+  Peek = "non-empty" when First(Kept) = Int
+
+Peek = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(1 then 2 then 3)
+        then Length(List((10 then 20 then 30) & (Int -> Int = Int * 2)))
+        then Peek(Kept = (7 then 8 then 9))
+        then Peek(Kept = List())

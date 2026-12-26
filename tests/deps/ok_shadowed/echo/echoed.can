@@ -1,7 +1,6 @@
-Shouted <- greet
+Shouted from greet
 
-Echoed = String
+Echoed = Text
 
-Unit => Echoed {
-    Shouted("hello") -> String
-}
+Nothing -> Echoed
+  Echoed = Text(Shouted = "hello")

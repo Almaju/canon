@@ -1,25 +1,8 @@
-Stdout => Run {
-    Turns(5)
-        -> Growth
-        -> String
-        -> print(Stdout)
-    0
-        -> difference(3)
-        -> Turns
-        -> Growth
-        -> String
-        -> print(Stdout)
-    Turns(0)
-        -> Growth
-        -> String
-        -> print(Stdout)
-    Steps(0)
-        -> Tripled
-        -> String
-        -> print(Stdout)
-    Steps(39)
-        -> Tripled
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Growth(Turns = 5))
+        then Text(Growth(Turns = 0 - 3))
+        then Text(Growth(Turns = 0))
+        then Text(Tripled = Steps(0))
+        then Text(Tripled = Steps(39))

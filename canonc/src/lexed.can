@@ -1,278 +1,134 @@
 Closing = Int
-
 Cursor = Int
 
-Fraction = Int
+Cursor & Source -> Closing
+  Closing = Closing(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & Byte = (Int without (34 | 92))
+  Closing = Closing(Cursor = Cursor + 2 & Source) when ByteAt(Source & Cursor) = Byte & Byte = 92
+  Closing = Cursor when ByteAt(Source & Cursor) = Byte & Byte = 34
+  Closing = Cursor when ByteAt(Source & Cursor) = Nothing
 
+Cursor & Source -> Fraction
+  Fraction = Cursor
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = 46
+      & ByteAt(Source & Cursor + 1) = Byte
+      & (ByteAt(Source & Cursor + 1) < 48 | ByteAt(Source & Cursor + 1) > 57)
+  Fraction = Cursor
+    when ByteAt(Source & Cursor) = Byte & Byte = 46 & ByteAt(Source & Cursor + 1) = Nothing
+  Fraction = Cursor when ByteAt(Source & Cursor) = Byte & Byte != 46
+  Fraction = Cursor when ByteAt(Source & Cursor) = Nothing
+  Fraction = Stop(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = 46
+      & ByteAt(Source & Cursor + 1) = Byte
+      & ByteAt(Source & Cursor + 1) >= 48
+      & ByteAt(Source & Cursor + 1) <= 57
+
+Cursor & Source -> Start
+  Start = Cursor when ByteAt(Source & Cursor) = Byte & Byte > 32
+  Start = Cursor when ByteAt(Source & Cursor) = Nothing
+  Start = Start(Cursor = Cursor + 1 & Source) when ByteAt(Source & Cursor) = Byte & Byte <= 32
+
+Cursor & Source -> Stop
+  Stop = Cursor when ByteAt(Source & Cursor) = Byte & IsWordByte(Byte) = False
+  Stop = Cursor when ByteAt(Source & Cursor) = Nothing
+  Stop = Stop(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & IsWordByte(Byte) = True
+
+Fraction = Int
 Head = Int
 
+Head & Source & Start -> Lexed
+  Fraction = Fraction(Cursor = Stop(Cursor = Start & Source) & Source)
+  Lexed = Lexed(Pair = Start & Source) when Head = (45 | 60 | 61)
+  Lexed = Lexeme(
+    Cursor = Closing(Cursor = Start + 1 & Source) + 1
+    & Token = Quoted(Substring(Source & From = Start + 1 & To = Closing(Cursor = Start + 1 & Source) - 1))
+  )
+    when Head = 34
+  Lexed = Lexeme(
+    Cursor = Stop(Cursor = Start & Source)
+    & Token = Word(Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1))
+  )
+    when Head = (Int without (34 | 45 | 60 | 61)) & IsWordByte(Head) = True & Head > 57
+  Lexed = Lexeme(
+    Cursor = Stop(Cursor = Start & Source)
+    & Token(
+        Number = Magnitude(
+          Numeral = Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1)
+          & Place = 1
+          & Running = 0
+        )
+      )
+  )
+    when Head = (Int without (34 | 45 | 60 | 61))
+      & IsWordByte(Head) = True
+      & Head <= 57
+      & Fraction = Stop(Cursor = Start & Source)
+      & Magnitude(
+          Numeral = Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1)
+          & Place = 1
+          & Running = 0
+        ) = Int
+  Lexed = Lexeme(Cursor = Fraction & Token = Decimal(Substring(Source & From = Start & To = Fraction - 1)))
+    when Head = (Int without (34 | 45 | 60 | 61))
+      & IsWordByte(Head) = True
+      & Head <= 57
+      & Fraction != Stop(Cursor = Start & Source)
+  Lexed = Lexeme(Cursor = Start + 1 & Token = Punct(Substring(Source & From = Start & To = Start)))
+    when Head = (Int without (34 | 45 | 60 | 61)) & IsWordByte(Head) = False
+  Lexed = Unexpected("a number too large for Int")
+    when Head = (Int without (34 | 45 | 60 | 61))
+      & IsWordByte(Head) = True
+      & Head <= 57
+      & Fraction = Stop(Cursor = Start & Source)
+      & Magnitude(
+          Numeral = Substring(Source & From = Start & To = Stop(Cursor = Start & Source) - 1)
+          & Place = 1
+          & Running = 0
+        ) = Nothing
+
+Int -> IsWordByte
+  IsWordByte = (Int >= 48 & Int <= 57) | (Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122)
+
 IsWordByte = Bool
+Lexed = Lexeme | Unexpected
+Lexeme = Cursor & Token
+Magnitude = Int
+Numeral = Text
 
-Lexed = Lexeme + Unexpected
-
-Lexeme = Cursor * Token
-
-Magnitude = Option<Int>
-
-Numeral = String
+Numeral & Place & Running -> Magnitude | Nothing
+  Magnitude = Magnitude(Numeral & Place = Place + 1 & Running = Running * 10 + (Byte - 48))
+    when ByteAt(Numeral & Place) = Byte
+      & Running <= 922337203685477580
+      & (Running != 922337203685477580 | Byte <= 55)
+  Magnitude = Running when ByteAt(Numeral & Place) = Nothing
+  Nothing
+    when ByteAt(Numeral & Place) = Byte
+      & (Running > 922337203685477580 | (Running = 922337203685477580 & Byte > 55))
 
 Offset = Int
 
+Offset & Source -> Lexed
+  Lexed = Lexed(Head = Byte & Source & Start = Start(Cursor = Offset & Source))
+    when ByteAt(Source & Start(Cursor = Offset & Source)) = Byte
+  Lexed = Lexeme(Cursor = Start(Cursor = Offset & Source) & Token = End)
+    when ByteAt(Source & Start(Cursor = Offset & Source)) = Nothing
+
 Pair = Int
 
+Pair & Source -> Lexed
+  Lexed = Lexeme(Cursor = Pair + 1 & Token = Punct(Substring(Source & From = Pair & To = Pair)))
+    when ByteAt(Source & Pair + 1) = Byte & Byte != 45 & Byte != 62
+  Lexed = Lexeme(Cursor = Pair + 1 & Token = Punct(Substring(Source & From = Pair & To = Pair)))
+    when ByteAt(Source & Pair + 1) = Nothing
+  Lexed = Lexeme(Cursor = Pair + 2 & Token = Punct(Substring(Source & From = Pair & To = Pair + 1)))
+    when ByteAt(Source & Pair + 1) = Byte & (Byte = 45 | Byte = 62)
+
 Place = Int
-
 Running = Int
-
-Source = String
-
+Source = Text
 Start = Int
-
 Stop = Int
-
-Cursor * Source => Closing {
-    Source -> byteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> (
-                * 34 { Cursor }
-                * 92 { Cursor -> sum(2) -> Cursor -> Closing(Source) }
-                * Int { Cursor -> sum(1) -> Cursor -> Closing(Source) }
-            )
-        }
-    )
-}
-
-Cursor * Source => Fraction {
-    Source -> byteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> eq(46) -> (
-                * False { Cursor }
-                * True {
-                    Source -> byteAt(Cursor -> sum(1)) -> (
-                        * None { Cursor }
-                        * Some<Byte> {
-                            Byte -> ge(48) -> and(Byte -> le(57)) -> (
-                                * False { Cursor }
-                                * True { Cursor -> sum(1) -> Cursor -> Stop(Source) }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Int => IsWordByte {
-    Int
-        -> ge(48)
-        -> and(Int -> le(57))
-        -> or(Int -> ge(65) -> and(Int -> le(90)))
-        -> or(Int -> ge(97) -> and(Int -> le(122)))
-        -> IsWordByte
-}
-
-Offset * Source => Lexed {
-    Source -> byteAt(Offset -> Cursor -> Start(Source)) -> (
-        * None { End() -> Token -> Lexeme(Offset -> Cursor -> Start(Source) -> Cursor) -> Lexed }
-        * Some<Byte> { Byte -> Head -> Lexed(Source * Offset -> Cursor -> Start(Source) -> Start) }
-    )
-}
-
-Head * Source * Start => Lexed {
-    Head -> (
-        * 34 {
-            Source
-                -> substring(
-                    Start
-                        -> sum(1)
-                        -> From
-                    * Start
-                        -> sum(1)
-                        -> Cursor
-                        -> Closing(Source)
-                        -> difference(1)
-                        -> To
-                )
-                -> Quoted
-                -> Token
-                -> Lexeme(Start -> sum(1) -> Cursor -> Closing(Source) -> sum(1) -> Cursor)
-                -> Lexed
-        }
-        * 45 { Start -> Pair -> Lexed(Source) }
-        * 60 { Start -> Pair -> Lexed(Source) }
-        * 61 { Start -> Pair -> Lexed(Source) }
-        * Int {
-            Head -> IsWordByte -> (
-                * False {
-                    Source
-                        -> substring(Start -> From * Start -> To)
-                        -> Punct
-                        -> Token
-                        -> Lexeme(Start -> sum(1) -> Cursor)
-                        -> Lexed
-                }
-                * True {
-                    Head -> le(57) -> (
-                        * False {
-                            Source
-                                -> substring(
-                                    Start -> From
-                                    * Start
-                                        -> Cursor
-                                        -> Stop(Source)
-                                        -> difference(1)
-                                        -> To
-                                )
-                                -> Word
-                                -> Token
-                                -> Lexeme(Start -> Cursor -> Stop(Source) -> Cursor)
-                                -> Lexed
-                        }
-                        * True {
-                            Start
-                                -> Cursor
-                                -> Stop(Source)
-                                -> Cursor
-                                -> Fraction(Source)
-                                -> eq(Start -> Cursor -> Stop(Source)) -> (
-                                * False {
-                                    Source
-                                        -> substring(
-                                            Start -> From
-                                            * Start
-                                                -> Cursor
-                                                -> Stop(Source)
-                                                -> Cursor
-                                                -> Fraction(Source)
-                                                -> difference(1)
-                                                -> To
-                                        )
-                                        -> Decimal
-                                        -> Token
-                                        -> Lexeme(
-                                            Start
-                                                -> Cursor
-                                                -> Stop(Source)
-                                                -> Cursor
-                                                -> Fraction(Source)
-                                                -> Cursor
-                                        )
-                                        -> Lexed
-                                }
-                                * True {
-                                    Source
-                                        -> substring(
-                                            Start -> From
-                                            * Start
-                                                -> Cursor
-                                                -> Stop(Source)
-                                                -> difference(1)
-                                                -> To
-                                        )
-                                        -> Numeral
-                                        -> Magnitude(Place(1) * Running(0)) -> (
-                                        * None { Unexpected("a number too large for Int") -> Lexed }
-                                        * Some<Int> {
-                                            Int
-                                                -> Number
-                                                -> Token
-                                                -> Lexeme(Start -> Cursor -> Stop(Source) -> Cursor)
-                                                -> Lexed
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Pair * Source => Lexed {
-    Source -> byteAt(Pair -> sum(1)) -> (
-        * None {
-            Source
-                -> substring(Pair -> From * Pair -> To)
-                -> Punct
-                -> Token
-                -> Lexeme(Pair -> sum(1) -> Cursor)
-                -> Lexed
-        }
-        * Some<Byte> {
-            Byte -> eq(45) -> or(Byte -> eq(62)) -> (
-                * False {
-                    Source
-                        -> substring(Pair -> From * Pair -> To)
-                        -> Punct
-                        -> Token
-                        -> Lexeme(Pair -> sum(1) -> Cursor)
-                        -> Lexed
-                }
-                * True {
-                    Source
-                        -> substring(Pair -> From * Pair -> sum(1) -> To)
-                        -> Punct
-                        -> Token
-                        -> Lexeme(Pair -> sum(2) -> Cursor)
-                        -> Lexed
-                }
-            )
-        }
-    )
-}
-
-Unexpected = String
-
-Numeral * Place * Running => Magnitude {
-    Numeral -> byteAt(Place) -> (
-        * None { Running -> Some }
-        * Some<Byte> {
-            Running
-                -> gt(922337203685477580)
-                -> or(Running -> eq(922337203685477580) -> and(Byte -> gt(55))) -> (
-                * False {
-                    Numeral
-                        -> Magnitude(
-                            Place
-                                -> sum(1)
-                                -> Place
-                            * Running
-                                -> product(10)
-                                -> sum(Byte -> difference(48))
-                                -> Running
-                        )
-                }
-                * True { None() }
-            )
-        }
-    )
-}
-
-Cursor * Source => Start {
-    Source -> byteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> le(32) -> (
-                * False { Cursor }
-                * True { Cursor -> sum(1) -> Cursor -> Start(Source) }
-            )
-        }
-    )
-}
-
-Cursor * Source => Stop {
-    Source -> byteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> IsWordByte -> (
-                * False { Cursor }
-                * True { Cursor -> sum(1) -> Cursor -> Stop(Source) }
-            )
-        }
-    )
-}
+Unexpected = Text

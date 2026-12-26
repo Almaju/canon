@@ -1,14 +1,10 @@
-Doc = String
+Doc = Text
 
-Stdout => Run {
-    Doc("[1, 2, 3]")
-        -> Json?
-        -> print(Stdout)
-    Doc("{\"a\":1,\"b\":[true,false,null]}")
-        -> Json?
-        -> print(Stdout)
-    Json("\"a plain string\"")? -> print(Stdout)
-    Json("42")? -> print(Stdout)
-    Json("null")? -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Json(Doc = "[1, 2, 3]")
+        then Json(Doc = "{{\"a\":1,\"b\":[true,false,null]}}")
+        then Json("\"a plain string\"")
+        then Json("42")
+        then Json("null")

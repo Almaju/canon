@@ -1,92 +1,55 @@
-Highlighted * Palette * Syntax <- highlight
-Theme <- kit
+Highlighted & Palette & Syntax from highlight
+Theme from kit
 
-Chunks = List<String>
+After = Text
+Before = Text
+Colored = Text
+Mark = Text
 
-Colored = String
+Mark & Replacement & Text -> Replaced
+  Replaced = "{Before(Mark & Text)}{Replacement}{Replaced(Mark & Replacement & Text = After)}"
+    when After(Mark & Text) = After
+  Replaced = Text when After(Mark & Text) = Nothing
 
-Chunks => Colored {
-    Chunks -> first -> (
-        * None { Colored("") }
-        * Some<String> {
-            Chunks
-                -> skip(1)
-                -> folded(
-                    String -> Kept
-                    * (Kept * String) => Kept {
-                        `{Kept}<pre><code>{
-                            String
-                                -> substring(
-                                    From(1)
-                                    * String
-                                        -> SplitAt(Separator("</code></pre>"))
-                                        -> difference(1)
-                                        -> To
-                                )
-                                -> Plain
-                                -> Highlighted(Syntax("canon"))
-                        }{
-                            String
-                                -> substring(
-                                    String
-                                        -> SplitAt(Separator("</code></pre>"))
-                                        -> From
-                                    * String
-                                        -> length
-                                        -> To
-                                )
-                        }`
-                    }
-                )
-                -> Colored
-        }
-    )
-}
+Mark & Text -> After | Nothing
+  After = Substring(Text & From = SplitAt(Separator = Mark & Text) + Length(Mark) & To = Length(Text))
+    when SplitAt(Separator = Mark & Text) != 0
+  Nothing when SplitAt(Separator = Mark & Text) = 0
 
-Glued = String
+Mark & Text -> Before
+  Before = Substring(Text & From = 1 & To = SplitAt(Separator = Mark & Text) - 1)
 
-Kept = String
+Plain = Text
+Replaced = Text
+Replacement = Text
 
-Plain = Glued
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Replaced(
+               Mark = "<style>"
+               & Replacement = "{Theme()}{Palette()}<style>"
+               & Colored(Text(Read(File = "docs/landing/index.html")))
+             )
 
-Chunks * Separator => Glued {
-    Chunks -> first -> (
-        * None { Glued("") }
-        * Some<String> {
-            Chunks
-                -> skip(1)
-                -> folded(String -> Kept * (Kept * String) => Kept { `{Kept}{Separator}{String}` })
-                -> Glued
-        }
-    )
-}
+Text -> Colored
+  Colored = "{Before(Mark = "<pre><code>" & Text)}<pre><code>{
+    Highlighted(Plain(Before(Mark = "</code></pre>" & Text = After)) & Syntax = "canon")
+  }</code></pre>{Colored(Required(After(Mark = "</code></pre>" & Text = After) & ""))}"
+    when After(Mark = "<pre><code>" & Text) = After
+  Colored = Text when After(Mark = "<pre><code>" & Text) = Nothing
 
-Stdout => Run {
-    File("docs/landing/index.html")
-        -> Read?
-        -> String
-        -> Split(Separator("<pre><code>"))
-        -> Chunks
-        -> Colored
-        -> Split(Separator("<style>"))
-        -> Chunks
-        -> Glued(Separator(`{Theme()}{Palette()}<style>`))
-        -> print(Stdout)
-    Ok()
-}
-
-String => Plain {
-    String
-        -> Split(Separator("&lt;"))
-        -> Chunks
-        -> Glued(Separator("<"))
-        -> Split(Separator("&gt;"))
-        -> Chunks
-        -> Glued(Separator(">"))
-        -> Split(Separator("&quot;"))
-        -> Chunks
-        -> Glued(Separator("\""))
-        -> Split(Separator("&amp;"))
-        -> Chunks
-        -> Glued(Separator("&"))
-}
+Text -> Plain
+  Plain = Replaced(
+    Mark = "&amp;"
+    & Replacement = "&"
+    & Text = Replaced(
+        Mark = "&quot;"
+        & Replacement = "\""
+        & Text = Replaced(
+            Mark = "&gt;"
+            & Replacement = ">"
+            & Text = Replaced(Mark = "&lt;" & Replacement = "<" & Text)
+          )
+      )
+  )

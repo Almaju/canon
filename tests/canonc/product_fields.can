@@ -1,20 +1,13 @@
 Answer = Int
-
 Area = Int
-
 Height = Int
 
-Rect = Height * Width
+Nothing -> Answer
+  Answer = Area(Rect(Height = 3 & Width = 4)) + 0
+
+Rect = Height & Width
+
+Rect -> Area
+  Area = Height(Rect) * Width(Rect)
 
 Width = Int
-
-Unit => Answer {
-    Height(3)
-        -> Rect(Width(4))
-        -> Area
-        -> sum(0)
-}
-
-Rect => Area {
-    Rect.Height -> product(Rect.Width)
-}

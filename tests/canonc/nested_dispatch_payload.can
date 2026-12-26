@@ -1,34 +1,19 @@
 Answer = Int
-
 Circle = Int
-
-Inner = Left + Right
-
+Inner = Left | Right
 Left = Int
 
+Nothing -> Answer
+  Answer = Scored(Shape = Circle(7))
+
 Right = Int
-
 Scored = Int
+Shape = Circle | Square
 
-Shape = Circle + Square
+Shape -> Scored
+  Inner = Left(2) when Shape = Circle
+  Scored = Left * 100 + Circle when Shape = Circle & Inner = Left
+  Scored = Right when Shape = Circle & Inner = Right
+  Scored = Square when Shape = Square
 
 Square = Int
-
-Unit => Answer {
-    Circle(7)
-        -> Shape
-        -> Scored
-        -> Answer
-}
-
-Shape => Scored {
-    Shape -> (
-        * Circle {
-            Left(2) -> Inner -> (
-                * Left { Left -> product(100) -> sum(Circle) }
-                * Right { Right }
-            )
-        }
-        * Square { Square }
-    )
-}

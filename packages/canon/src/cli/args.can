@@ -1,5 +1,4 @@
-Args = List<String>
+Args = List(Text)
 
-Environment => Args
-
-Environment -> Args = Environment -> GetArguments -> Args
+Environment -> Args
+  ! Args = GetArguments(Environment)

@@ -1,10 +1,7 @@
-Key = String
+Key = Text
+Pair = Key & Value
 
-Pair = Key * Value
+Run -> 0 ! Output
+  ! new Output = old Output then Value(Pair(Key = "a" & Value = "b"))
 
-Value = String
-
-Stdout => Run {
-    Key("a") -> Pair("b").Value -> print(Stdout)
-    Ok()
-}
+Value = Text

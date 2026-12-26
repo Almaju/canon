@@ -1,5 +1,3 @@
-FieldName = Option<String>
-
-FieldSize = Option<Int>
-
-FieldSizePayload = FieldName * FieldSize
+FieldName = Nothing | Text
+FieldSize = Int | Nothing
+FieldSizePayload = FieldName & FieldSize

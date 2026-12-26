@@ -67,83 +67,59 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-const ECHO: &str = "Shown = String
+const ECHO: &str = r#"Run -> 0 ! Environment & Exit & Output
+  ! Exited(3)
+  ! new Output
+    = old Output
+        then Folded(Args(Environment) & Shown("args:") & (Shown & Text -> Shown = "{Shown} {Text}"))
 
-Environment * Exit * Stdout => Run {
-    Environment
-        -> Args
-        -> folded(Shown(\"args:\") * (Shown * String) => Shown { `{Shown} {String}` })
-        -> print(Stdout)
-    Exit -> Exited(3)
-    Ok()
-}
+Shown = Text
+"#;
+
+const SPIN: &str = r"Int -> Spun
+  Spun = Int when Int = 0
+  Spun = Spun(Int + 1) when Int != 0
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Text(Spun(1))
+
+Spun = Int
 ";
 
-const SPIN: &str = "Spun = Int
+const HOG: &str = r#"Block = Text
 
-Int => Spun {
-    Int -> eq(0) -> (
-        * False { Int -> sum(1) -> Spun }
-        * True { Int }
-    )
-}
+Int -> Block
+  Block = "0123456789abcdef" when Int = 0
+  Block = "{Block(Int - 1)}{Block(Int - 1)}" when Int != 0
 
-Stdout => Run {
-    Spun(1)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
-";
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Block(30))
+"#;
 
-const HOG: &str = "Block = String
+const HOST: &str = r#"Output from canon.wasi.cli.stdout
 
-Int => Block {
-    Int -> eq(0) -> (
-        * False { Int -> difference(1) -> Block -> joined(Int -> difference(1) -> Block) }
-        * True { \"0123456789abcdef\" }
-    )
-}
+FirstLine = Text
 
-Stdout => Run {
-    Block(30)
-        -> length
-        -> print(Stdout)
-    Ok()
-}
-";
+Nothing -> FirstLine
+  FirstLine = "compiled" when Compiled(Base64("aGVsbG8=")) = Compiled
+  FirstLine = FirstLine(Text) when Compiled(Base64("aGVsbG8=")) = Text
 
-const HOST: &str = "Stdout <- canon.wasi.cli.stdout
+Path -> Shown | Text
+  Shown = "error: {Text}" when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Text
+  Shown = "exit {ExitCode(Ran)}: {Stdout(Ran)}"
+    when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Ran
 
-Shown = String
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Shown(Path("echo.b64"))
+        then Shown(Path("echo.b64"))
+        then Shown(Path("spin.b64"))
+        then Shown(Path("hog.b64"))
+        then FirstLine()
 
-Path => Result<Shown, String> {
-    Path -> String -> File -> Read? -> String -> Base64 -> Compiled? -> Ran(List(\"a\" * \"b\")) -> (
-        * Err<String> { Shown(`error: {String}`) -> Ok }
-        * Ok<Ran> { Shown(`exit {Ran.Output.ExitCode}: {Ran.Output.Stdout}`) -> Ok }
-    )
-}
-
-Stdout => Run {
-    Path(\"echo.b64\")
-        -> Shown?
-        -> print(Stdout)
-    Path(\"echo.b64\")
-        -> Shown?
-        -> print(Stdout)
-    Path(\"spin.b64\")
-        -> Shown?
-        -> print(Stdout)
-    Path(\"hog.b64\")
-        -> Shown?
-        -> print(Stdout)
-    Base64(\"aGVsbG8=\") -> Compiled -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Compiled> => Unit { \"compiled\" -> print(Stdout) }
-    )
-    Ok()
-}
-";
+Shown = Text
+"#;
 
 #[test]
 fn a_program_runs_a_command_in_the_sandbox() {
@@ -171,17 +147,29 @@ fn library(root: &Path) -> PathBuf {
     let dir = root.join("lib");
     fs::create_dir_all(dir.join("src")).expect("create src");
     for (file, source) in [
-        ("address.can", "Address = String\n"),
+        ("address.can", "Address = Text\n"),
         ("age.can", "Age = Int\n"),
-        ("name.can", "Name = String\n"),
-        ("person.can", "Person = Age * Name\n"),
+        ("name.can", "Name = Text\n"),
+        ("person.can", "Person = Age & Name\n"),
         (
             "greeting.can",
-            "Greeting = String\n\nName => Greeting {\n    `hello {Name}`\n}\n\nPerson => Greeting {\n    `{Person.Name} is {Person.Age}`\n}\n",
+            r#"Greeting = Text
+
+Name -> Greeting
+  Greeting = "hello {Name}"
+
+Person -> Greeting
+  Greeting = "{Name(Person)} is {Age(Person)}"
+"#,
         ),
         (
             "page.can",
-            "Page = String\n\nAddress * Client => Result<Page, String> {\n    Address -> Url? -> Fetched(Client) -> (\n        * Err<HttpError> { Err(\"unreachable\") }\n        * Ok<Fetched> { Fetched -> String -> Page -> Ok }\n    )\n}\n",
+            r#"Address -> Page | Text ! Client
+  ! Page = Fetched when Fetched(Url(Address)) = Fetched
+  ! Text = "unreachable" when Fetched(Url(Address)) = HttpError
+
+Page = Text
+"#,
         ),
     ] {
         fs::write(dir.join("src").join(file), source).expect("write library");
@@ -207,26 +195,28 @@ fn serve_once(body: &'static str) -> String {
     address
 }
 
-const CALLER: &str = "Stdout <- canon.wasi.cli.stdout
+const CALLER: &str = r#"Output from canon.wasi.cli.stdout
 
-Shown = String
+Arguments & Function -> Shown | Text
+  Shown = "error: {Text}"
+    when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Text
+  Shown = Shown(Called)
+    when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Called
 
-Arguments * Function => Result<Shown, String> {
-    File(\"lib.b64\") -> Read? -> String -> Base64 -> Compiled? -> Called(Arguments * Function) -> (
-        * Err<String> { `error: {String}` -> Shown -> Ok }
-        * Ok<Called> { Called -> Shown -> Ok }
-    )
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Shown(Arguments("[\"Ada\"]") & Function("greeting-from-name"))
+        then Shown(
+               Arguments("[{{\"age\": 36, \"name\": \"Ada\"}}]")
+               & Function("greeting-from-person")
+             )
+        then Shown(Arguments("[1]") & Function("greeting-from-name"))
+        then Shown(Arguments("[]") & Function("missing"))
+        then Shown(Arguments("[\"ADDRESS\"]") & Function("page"))
 
-Stdout => Run {
-    Shown(Arguments(\"[\\\"Ada\\\"]\") * Function(\"greeting-from-name\"))? -> print(Stdout)
-    Shown(Arguments(\"[{\\\"age\\\": 36, \\\"name\\\": \\\"Ada\\\"}]\") * Function(\"greeting-from-person\"))? -> print(Stdout)
-    Shown(Arguments(\"[1]\") * Function(\"greeting-from-name\"))? -> print(Stdout)
-    Shown(Arguments(\"[]\") * Function(\"missing\"))? -> print(Stdout)
-    Shown(Arguments(\"[\\\"ADDRESS\\\"]\") * Function(\"page\"))? -> print(Stdout)
-    Ok()
-}
-";
+Shown = Text
+"#;
 
 #[test]
 fn a_program_calls_a_library_function_in_the_sandbox() {

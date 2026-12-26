@@ -1,23 +1,14 @@
 Answer = Int
-
 Bonus = Int
 
+Bonus -> Answer
+  Answer = Scaled(3 & Step = (Int -> Int = Int * 2 + Bonus))
+
+Int & Step -> Scaled
+  Scaled = Step(Step(Int))
+
+Nothing -> Answer
+  Answer = Answer(Bonus = 5)
+
 Scaled = Int
-
-Step = (Int) => Int
-
-Unit => Answer {
-    Bonus(5) -> Answer
-}
-
-Bonus => Answer {
-    3
-        -> Scaled((Int) => Int { Int -> product(2) -> sum(Bonus) })
-        -> Answer
-}
-
-Int * Step => Scaled {
-    Int
-        -> Step
-        -> Step
-}
+Step = (Int -> Int)

@@ -1,45 +1,18 @@
-AccessDenied = Unit
+ErrorCode
+  = AccessDenied
+      | AddressInUse
+      | AddressNotBindable
+      | ConnectionAborted
+      | ConnectionBroken
+      | ConnectionRefused
+      | ConnectionReset
+      | DatagramTooLarge
+      | InvalidArgument
+      | InvalidState
+      | NotSupported
+      | Other
+      | OutOfMemory
+      | RemoteUnreachable
+      | Timeout
 
-AddressInUse = Unit
-
-AddressNotBindable = Unit
-
-ConnectionAborted = Unit
-
-ConnectionBroken = Unit
-
-ConnectionRefused = Unit
-
-ConnectionReset = Unit
-
-DatagramTooLarge = Unit
-
-ErrorCode = AccessDenied
-  + AddressInUse
-  + AddressNotBindable
-  + ConnectionAborted
-  + ConnectionBroken
-  + ConnectionRefused
-  + ConnectionReset
-  + DatagramTooLarge
-  + InvalidArgument
-  + InvalidState
-  + NotSupported
-  + Other
-  + OutOfMemory
-  + RemoteUnreachable
-  + Timeout
-
-InvalidArgument = Unit
-
-InvalidState = Unit
-
-NotSupported = Unit
-
-Other = Option<String>
-
-OutOfMemory = Unit
-
-RemoteUnreachable = Unit
-
-Timeout = Unit
+Other = Nothing | Text

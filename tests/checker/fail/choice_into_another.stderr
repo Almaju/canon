@@ -1,0 +1,1 @@
+error[tests/checker/fail/choice_into_another.can:16:39]: an `Other` can't become a `Winner`, another choice: say what each case gives

@@ -1,14 +1,4 @@
-Name = String
+Name = Text
 
-Stdout => Run {
-    Name("a")
-        -> Some
-        -> eq(Some("a"))
-        -> String
-        -> print(Stdout)
-    List(Name("a"))
-        -> eq(List("b"))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Name("a") = "a") then Text(List(Name("a")) = List("b"))

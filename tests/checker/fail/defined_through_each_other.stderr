@@ -1,0 +1,3 @@
+error[tests/checker/fail/defined_through_each_other.can:1:1]: `Left` is defined through itself
+error[tests/checker/fail/defined_through_each_other.can:2:1]: `Right` is defined through itself
+error[tests/checker/fail/defined_through_each_other.can:5:39]: nothing gives a `Same` from a `Left` and a `Left`

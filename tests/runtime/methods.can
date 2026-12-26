@@ -1,14 +1,9 @@
-Greeting = String
+Greeting = Text
 
-Shouted = String
+Greeting -> Shouted
+  Shouted = "HELLO"
 
-Greeting => Shouted {
-    "HELLO"
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shouted(Greeting = "howdy")
 
-Stdout => Run {
-    Greeting("howdy")
-        -> Shouted
-        -> print(Stdout)
-    Ok()
-}
+Shouted = Text

@@ -1,4 +1,0 @@
-Stdout => Run {
-    String().print(Stdout)
-    Ok()
-}

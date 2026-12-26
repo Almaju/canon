@@ -1,7 +1,2 @@
-List(1 * 2 * 3)
-    -> reverse
-    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "3 2 1 "
-List(1)
-    -> skip(1)
-    -> reverse
-    -> length = 0
+Folded(Reversed(1 then 2 then 3) & "" & (Int & Text -> Text = "{Text}{Int} ")) = "3 2 1 "
+Length(Reversed(Skipped(List(1) & 1))) = 0

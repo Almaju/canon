@@ -1,30 +1,16 @@
 Answer = Int
-
 Count = Int
 
-Pile<T> = Count * Top<T>
+Nothing -> Answer
+  Answer = Answer(Pile(Pile(Pile(Count = 0 & Top = 0) & Pushed = 5) & Pushed = 7))
 
-Pushed<T> = T
+Pile(T) = Count & Top(T)
 
-Top<T> = T
+Pile(Int) -> Answer
+  Answer = Count(Pile) * 100 + Top(Pile)
 
-Unit => Answer {
-    Count(0)
-        -> Pile(Top(0))
-        -> Pushed(5)
-        -> Pushed(7)
-        -> Answer
-}
+Pile(T) & Pushed(T) -> Pile(T)
+  Pile = Pile(Count = Count(Pile) + 1 & Top = Pushed)
 
-(Pile<Int>) => Answer {
-    Pile.Count
-        -> product(100)
-        -> sum(Pile.Top)
-}
-
-<T>(Pile<T> * Pushed<T>) => Pile<T> {
-    Pile.Count
-        -> sum(1)
-        -> Count
-        -> Pile(Pushed -> Top)
-}
+Pushed(T) = T
+Top(T) = T

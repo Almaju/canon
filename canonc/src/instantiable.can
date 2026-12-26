@@ -1,229 +1,150 @@
-Completed = Actuals
+Actuals & Arrow & Named -> Completed
+  Completed = Folded(
+    Inputs(Arrow)
+    & Actuals
+    & (Actuals & Type -> Actuals
+        Actuals = Actuals
+          when Vacant(Actuals & Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1)) = False
+        Actuals = Inferred(Actuals & Expected = Named(Type) & Formals(Arrow) & Given = Named)
+          when Vacant(Actuals & Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1)) = True
+      )
+  )
 
+Actuals & Position -> Vacant
+  Vacant = (Named = "") when At(Actuals & Position) = Named
+  Vacant = False when At(Actuals & Position) = Nothing
+
+Arity & Catalog & Handed & Items & Named & Seating & Sought -> Instantiable | Nothing
+  Fitted = Fitted(Arrow & Catalog & Items & Named & Sought)
+  Instantiable = Found
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) != 0
+      & Stem(Peeled(Arrow)) = Stem(Named = Sought)
+      & Length(Inputs(Arrow)) = Arity
+      & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = True
+      & Offer(Arrow & Fitted & Gathered & Items) = Found
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & (Length(Parameters(Arrow)) = 0
+           | Stem(Peeled(Arrow)) != Stem(Named = Sought)
+           | Length(Inputs(Arrow)) != Arity
+           | Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = False)
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) != 0
+      & Stem(Peeled(Arrow)) = Stem(Named = Sought)
+      & Length(Inputs(Arrow)) = Arity
+      & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)) = True
+      & Offer(Arrow & Fitted & Gathered & Items) = Nothing
+  Instantiable = Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Skipped(Seating & 1) & Sought)
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+
+Arrow & Catalog & Items & Named & Sought -> Fitted
+  Fitted = Completed(
+    Folded(
+      Inputs(Arrow)
+      & Inferred(
+          Actuals = List(Parameters(Arrow) & (Parameter -> Named = ""))
+          & Expected = ""
+          & Formals(Arrow)
+          & Given = Sought
+        )
+      & (Actuals & Type -> Actuals
+          Actuals = Actuals
+            when Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1) != 0
+          Actuals = Inferred(
+            Actuals
+            & Expected = Named(Type)
+            & Formals(Arrow)
+            & Given = Walked(Catalog & Items & Named & Stem(Named(Type)))
+          )
+            when Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1) = 0
+        )
+    )
+    & Arrow
+    & Named
+  )
+    when Generic(Named = Sought) = False
+  Fitted = Completed(
+    Folded(
+      Inputs(Arrow)
+      & Inferred(
+          Actuals = List(Parameters(Arrow) & (Parameter -> Named = ""))
+          & Expected = Peeled(Arrow)
+          & Formals(Arrow)
+          & Given = Sought
+        )
+      & (Actuals & Type -> Actuals
+          Actuals = Actuals
+            when Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1) != 0
+          Actuals = Inferred(
+            Actuals
+            & Expected = Named(Type)
+            & Formals(Arrow)
+            & Given = Walked(Catalog & Items & Named & Stem(Named(Type)))
+          )
+            when Position(Expected = Named(Type) & Formals(Arrow) & Gathered = 1) = 0
+        )
+    )
+    & Arrow
+    & Named
+  )
+    when Generic(Named = Sought) = True
+
+Arrow & Fitted & Gathered & Items -> Offer | Nothing
+  Nothing when Position != 0
+  Offer = Offered(Gathered & Instance(Actuals = Fitted & Arrow & Formals(Arrow) & Items) & Items)
+    when Position = 0
+  Position = Position(Expected = "" & Formals = Fitted & Gathered = 1)
+
+Arrow -> Formals
+  Formals = Named(Parameters(Arrow))
+
+Arrow -> Peeled
+  Peeled = Named(Type(Arrow)) when Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Peeled = Succeeded(Actuals(Named(Type(Arrow))))
+    when Stem(Named(Type(Arrow))) = ("Option" | "Result")
+
+Catalog & Items & Named & Stem -> Walked
+  Walked = ""
+    when Stem(Named) != Stem
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) != 1
+  Walked = ""
+    when Stem(Named) != Stem
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Nothing
+  Walked = ""
+    when Stem(Named) != Stem & Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
+  Walked = "" when Stem(Named) != Stem & Declared(Catalog & Items & Named) = Nothing
+  Walked = Named when Stem(Named) = Stem
+  Walked = Walked(Catalog & Items & Named(Type) & Stem)
+    when Stem(Named) != Stem
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+
+Completed = Actuals
 Fitted = Actuals
 
-Instantiable = Option<Found>
+Gathered & Instance & Items -> Offered | Nothing
+  Nothing when Instance = Arrow & Present = True
+  Offered = Found(Arrow & Index = 0 - Gathered) when Instance = Arrow & Present = False
+  Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
-Offer = Option<Found>
-
-Offered = Option<Found>
-
+Instantiable = Found
+Offer = Found
+Offered = Found
 Peeled = Named
-
 Vacant = Bool
-
 Walked = Named
-
-Actuals * Arrow * Named => Completed {
-    Arrow.Inputs
-        -> folded(
-            Actuals
-            * (Actuals * Type) => Actuals {
-                Actuals
-                    -> Vacant(Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1))) -> (
-                    * False { Actuals }
-                    * True {
-                        Actuals
-                            -> Inferred(Type.Named -> Expected * Arrow -> Formals * Named -> Given)
-                    }
-                )
-            }
-        )
-}
-
-Arrow * Catalog * Items * Named * Sought => Fitted {
-    Arrow.Inputs
-        -> folded(
-            Arrow.Parameters
-                -> List((Parameter) => Named { "" })
-                -> Actuals
-                -> Inferred(
-                    Sought -> Named -> Generic -> (
-                        * False => Named { "" }
-                        * True => Named { Arrow -> Peeled }
-                    ) -> Expected
-                    * Arrow -> Formals
-                    * Sought
-                        -> Named
-                        -> Given
-                )
-            * (Actuals * Type) => Actuals {
-                Arrow -> Formals -> Position(Type.Named -> Expected * Gathered(1)) -> eq(0) -> (
-                    * False { Actuals }
-                    * True {
-                        Actuals
-                            -> Inferred(
-                                Type.Named -> Expected
-                                * Arrow -> Formals
-                                * Items
-                                    -> Walked(Catalog * Named * Type.Named -> Stem)
-                                    -> Given
-                            )
-                    }
-                )
-            }
-        )
-        -> Completed(Arrow * Named)
-        -> Fitted
-}
-
-Arrow => Formals {
-    Arrow.Parameters -> List((Parameter) => Named { Parameter.Named })
-}
-
-Arity * Catalog * Items * Named * Seating * Sought => Instantiable {
-    Seating -> first -> (
-        * None { None() }
-        * Some<Gathered> {
-            Items -> at(Gathered) -> (
-                * None { None() }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow {
-                            Arrow.Parameters
-                                -> length
-                                -> eq(0)
-                                -> or(Arrow -> Peeled -> Stem -> eq(Sought -> Named -> Stem) -> not)
-                                -> or(Arrow.Inputs -> length -> eq(Arity) -> not) -> (
-                                * False {
-                                    Arrow
-                                        -> Fitted(Catalog * Items * Named * Sought)
-                                        -> Offer(Arrow * Gathered * Items) -> (
-                                        * None {
-                                            Items
-                                                -> Instantiable(
-                                                    Catalog
-                                                    * Arity
-                                                    * Named
-                                                    * Seating
-                                                        -> skip(1)
-                                                        -> Seating
-                                                    * Sought
-                                                )
-                                        }
-                                        * Some<Found> { Found -> Some }
-                                    )
-                                }
-                                * True {
-                                    Items
-                                        -> Instantiable(
-                                            Catalog
-                                            * Arity
-                                            * Named
-                                            * Seating
-                                                -> skip(1)
-                                                -> Seating
-                                            * Sought
-                                        )
-                                }
-                            )
-                        }
-                        * Import {
-                            Items
-                                -> Instantiable(
-                                    Catalog
-                                    * Arity
-                                    * Named
-                                    * Seating
-                                        -> skip(1)
-                                        -> Seating
-                                    * Sought
-                                )
-                        }
-                        * Signature {
-                            Items
-                                -> Instantiable(
-                                    Catalog
-                                    * Arity
-                                    * Named
-                                    * Seating
-                                        -> skip(1)
-                                        -> Seating
-                                    * Sought
-                                )
-                        }
-                        * Typedef {
-                            Items
-                                -> Instantiable(
-                                    Catalog
-                                    * Arity
-                                    * Named
-                                    * Seating
-                                        -> skip(1)
-                                        -> Seating
-                                    * Sought
-                                )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Arrow * Fitted * Gathered * Items => Offer {
-    Fitted -> Actuals -> Formals -> Position(Expected("") * Gathered(1)) -> eq(0) -> (
-        * False { None() }
-        * True {
-            Arrow
-                -> Instance(Fitted -> Actuals * Arrow -> Formals * Items)
-                -> Offered(Gathered * Items)
-        }
-    )
-}
-
-Gathered * Instance * Items => Offered {
-    Instance -> (
-        * None { None() }
-        * Some<Arrow> {
-            Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
-                * False { Arrow -> Found(0 -> difference(Gathered) -> Index) -> Some }
-                * True { None() }
-            )
-        }
-    )
-}
-
-Arrow => Peeled {
-    Arrow.Type.Named -> Stem -> (
-        * "Option" { Arrow.Type.Named -> Actuals -> Succeeded -> Peeled }
-        * "Result" { Arrow.Type.Named -> Actuals -> Succeeded -> Peeled }
-        * String { Arrow.Type.Named -> Peeled }
-    )
-}
-
-Actuals * Position => Vacant {
-    Actuals -> at(Position) -> (
-        * None { False() }
-        * Some<Named> { Named -> eq("") }
-    )
-}
-
-Catalog * Items * Named * Stem => Walked {
-    Named -> Stem -> eq(Stem) -> (
-        * False {
-            Items -> Declared(Catalog * Named) -> (
-                * None { "" }
-                * Some<Typedef> {
-                    Typedef.Shape -> (
-                        * Factors {
-                            Factors -> length -> eq(1) -> (
-                                * False { "" }
-                                * True {
-                                    Factors -> first -> (
-                                        * None { "" }
-                                        * Some<Type> {
-                                            Items -> Walked(Catalog * Type.Named * Stem)
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                        * Variants { "" }
-                    )
-                }
-            )
-        }
-        * True { Named }
-    )
-}

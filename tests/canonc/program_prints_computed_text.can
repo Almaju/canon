@@ -1,14 +1,12 @@
 Count = Int
 
-Stdout => Run {
-    Count(6)
-        -> product(7)
-        -> String
-        -> print(Stdout)
-    `{Count(3) -> sum(4)} items` -> print(Stdout)
-    List(1 * 2 * 3)
-        -> List((Int) => Int { Int -> product(10) })
-        -> folded("" * (Int * String) => String { `{String}{Int},` })
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Count(6) * 7)
+        then "{Count(3) + 4} items"
+        then Folded(
+               List((1 then 2 then 3) & (Int -> Int = Int * 10))
+               & ""
+               & (Int & Text -> Text = "{Text}{Int},")
+             )

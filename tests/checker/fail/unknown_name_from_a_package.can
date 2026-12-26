@@ -1,4 +1,0 @@
-Stdout => Run {
-    Seed("Hi") -> print(Stdout)
-    Ok()
-}

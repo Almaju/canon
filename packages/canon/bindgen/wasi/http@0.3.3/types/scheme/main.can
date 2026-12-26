@@ -1,9 +1,2 @@
-HTTP = Unit
-
-HTTPS = Unit
-
-Other = String
-
-Scheme = HTTP
-  + HTTPS
-  + Other
+Other = Text
+Scheme = HTTP | HTTPS | Other

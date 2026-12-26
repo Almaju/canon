@@ -1,5 +1,3 @@
-Clock = String
-
-Datetime = String
-
-now = (Clock) => Datetime
+Clock = Text
+Datetime = Text
+Now = (Clock -> Datetime)

@@ -1,0 +1,2 @@
+error[tests/checker/fail/type_the_values_do_not_tell.can:10:47]: what this `Expected` is of is not said: write it (`Expected(Int)`)
+error[tests/checker/fail/type_the_values_do_not_tell.can:10:39]: nothing gives a `Matches` from `Expected` and `Int | Nothing`: they are of one type

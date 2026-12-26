@@ -1,203 +1,82 @@
-Area * Bits * Cells * Columns * Extent * Floor * Greeted * Heading * Insertion * Line * Malformed * Metres * Octal * Octet * Offset * PairText * Pairs * PairsFailure * PairsWritten * Percent * Root * Shade * ShadeCode * Shift * Size * Slug * Tags * Version <- slug
+Area & Bits & Cells & Columns & Extent & Floor & Greeted & Heading & Insertion & Line & Malformed & Metres & Octal & Octet & Offset & PairText & Pairs & PairsFailure & PairsWritten & Percent & Root & Shade & ShadeCode & Shift & Size & Slug & Tags & Version from slug
 
-Measured = String
+Measured = Text
 
-PairsShown = String
+Option(Heading) -> Shown
+  Shown = "none" when Option = Nothing
+  Shown = Text(Heading) when Option = Heading
 
-(Result<Extent, Malformed>) => Measured {
-    Result -> (
-        * Err<Malformed> { Malformed.String }
-        * Ok<Extent> { Extent -> String }
-    )
-}
+Option(Percent) -> Shown
+  Shown = "none" when Option = Nothing
+  Shown = Text(Int(Percent)) when Option = Percent
 
-Pairs => PairsShown {
-    Pairs -> PairText -> (
-        * Err<PairsFailure> { PairsFailure }
-        * Ok<PairText> { PairText }
-    )
-}
+Option(Version) -> Shown
+  Shown = "none" when Option = Nothing
+  Shown = "{Major(Version)}/{Minor(Version)}/{Patch(Version)}" when Option = Version
 
-(Option<Heading>) => Shown {
-    Option -> (
-        * None { "none" }
-        * Some<Heading> { Heading -> String }
-    )
-}
+Pairs -> PairsShown
+  PairsShown = PairText when PairText(Pairs) = PairText
+  PairsShown = PairsFailure when PairText(Pairs) = PairsFailure
 
-(Option<Percent>) => Shown {
-    Option -> (
-        * None { "none" }
-        * Some<Percent> { Percent -> Int -> String }
-    )
-}
+PairsShown = Text
 
-(Result<Cells, Malformed>) => Shown {
-    Result -> (
-        * Err<Malformed> { Malformed.String }
-        * Ok<Cells> { Cells -> length -> String }
-    )
-}
+Result(Cells & Malformed) -> Shown
+  Shown = Text(Length(Cells)) when Result = Cells
+  Shown = Text(Malformed) when Result = Malformed
 
-Shown = String
+Result(Extent & Malformed) -> Measured
+  Measured = Text(Extent) when Result = Extent
+  Measured = Text(Malformed) when Result = Malformed
 
-(Option<Version>) => Shown {
-    Option -> (
-        * None { "none" }
-        * Some<Version> { `{Version.Major}/{Version.Minor}/{Version.Patch}` }
-    )
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Slug("hello big world")
+        then Shown(Percent(3))
+        then Shown(Percent(101))
+        then Shown(Version("1.20.3"))
+        then Shown(Version("1.-2.0"))
+        then Shown(Version("01.2.3"))
+        then Shown(Version("1.2.3.4"))
+        then Shown(Version("1.2.99999999999999999999"))
+        then Shown(Heading("north"))
+        then Shown(Heading("up"))
+        then Text(Contains(Tags(Tags(Tags(Int)() & Insertion = 4) & Insertion = 3) & 3))
+        then Length(Tags(Tags(Tags(Int)() & Insertion = 4) & Insertion = 4))
+        then Length(Columns(Required(Line("ab,,c") & "no line")))
+        then Greeted("hello Ada,Lovelace")
+        then Greeted("Ada")
+        then Text(Root = Area(0))
+        then Text(Root = Area(1))
+        then Text(Root = Area(99))
+        then Text(Root = Area(100))
+        then Text(Floor = Metres(0))
+        then Text(Floor = Metres(5))
+        then Text(Floor = Metres(6))
+        then Text(Floor = Metres(900))
+        then Text(Floor = Metres(906))
+        then Measured(Extent("12x345"))
+        then Measured(Extent("12x"))
+        then Measured(Extent("12y3"))
+        then Shown(Cells("[1;2]"))
+        then Shown(Cells("[1;2"))
+        then Shown(Cells("[1,2]"))
+        then Shown(Cells("("))
+        then Octal(Offset = 8)
+        then Octal(Offset = 0)
+        then Octal(Offset = 0 - 9223372036854775807 - 1)
+        then "[{Bits(Shift = 0)}]"
+        then Bits(Shift = 10)
+        then Octet(Shift = 10 & Size = 8)
+        then ShadeCode(Shade = 0)
+        then ShadeCode(Shade = 15)
+        then ShadeCode(Shade = 16)
+        then ShadeCode(Shade = 271)
+        then PairsWritten("abc")
+        then PairsShown(Pairs = "6162.")
+        then PairsShown(Pairs = "616263.")
+        then PairsShown(Pairs = "6A.")
+        then PairsShown(Pairs = "6A6.")
+        then PairsShown(Pairs = "6A6g")
 
-Stdout => Run {
-    Slug("hello big world") -> print(Stdout)
-    Percent(3)
-        -> Shown
-        -> print(Stdout)
-    Percent(101)
-        -> Shown
-        -> print(Stdout)
-    Version("1.20.3")
-        -> Shown
-        -> print(Stdout)
-    Version("1.-2.0")
-        -> Shown
-        -> print(Stdout)
-    Version("01.2.3")
-        -> Shown
-        -> print(Stdout)
-    Version("1.2.3.4")
-        -> Shown
-        -> print(Stdout)
-    Version("1.2.99999999999999999999")
-        -> Shown
-        -> print(Stdout)
-    Heading("north")
-        -> Shown
-        -> print(Stdout)
-    Heading("up")
-        -> Shown
-        -> print(Stdout)
-    Tags<Int>()
-        -> Insertion(4)
-        -> Insertion(3)
-        -> contains(3)
-        -> String
-        -> print(Stdout)
-    Tags<Int>()
-        -> Insertion(4)
-        -> Insertion(4)
-        -> length
-        -> print(Stdout)
-    Line("ab,,c")
-        -> Required("no line")?
-        -> Columns
-        -> length
-        -> print(Stdout)
-    Greeted("hello Ada,Lovelace") -> print(Stdout)
-    Greeted("Ada") -> print(Stdout)
-    Area(0)
-        -> Root
-        -> String
-        -> print(Stdout)
-    Area(1)
-        -> Root
-        -> String
-        -> print(Stdout)
-    Area(99)
-        -> Root
-        -> String
-        -> print(Stdout)
-    Area(100)
-        -> Root
-        -> String
-        -> print(Stdout)
-    Metres(0)
-        -> Floor
-        -> String
-        -> print(Stdout)
-    Metres(5)
-        -> Floor
-        -> String
-        -> print(Stdout)
-    Metres(6)
-        -> Floor
-        -> String
-        -> print(Stdout)
-    Metres(900)
-        -> Floor
-        -> String
-        -> print(Stdout)
-    Metres(906)
-        -> Floor
-        -> String
-        -> print(Stdout)
-    Extent("12x345")
-        -> Measured
-        -> print(Stdout)
-    Extent("12x")
-        -> Measured
-        -> print(Stdout)
-    Extent("12y3")
-        -> Measured
-        -> print(Stdout)
-    Cells("[1;2]")
-        -> Shown
-        -> print(Stdout)
-    Cells("[1;2")
-        -> Shown
-        -> print(Stdout)
-    Cells("[1,2]")
-        -> Shown
-        -> print(Stdout)
-    Cells("(")
-        -> Shown
-        -> print(Stdout)
-    Offset(8)
-        -> Octal
-        -> print(Stdout)
-    Offset(0)
-        -> Octal
-        -> print(Stdout)
-    0
-        -> difference(9223372036854775807)
-        -> difference(1)
-        -> Offset
-        -> Octal
-        -> print(Stdout)
-    `[{Shift(0) -> Bits}]` -> print(Stdout)
-    Shift(10)
-        -> Bits
-        -> print(Stdout)
-    Shift(10)
-        -> Octet(Size(8))
-        -> print(Stdout)
-    Shade(0)
-        -> ShadeCode
-        -> print(Stdout)
-    Shade(15)
-        -> ShadeCode
-        -> print(Stdout)
-    Shade(16)
-        -> ShadeCode
-        -> print(Stdout)
-    Shade(271)
-        -> ShadeCode
-        -> print(Stdout)
-    PairsWritten("abc") -> print(Stdout)
-    Pairs("6162.")
-        -> PairsShown
-        -> print(Stdout)
-    Pairs("616263.")
-        -> PairsShown
-        -> print(Stdout)
-    Pairs("6A.")
-        -> PairsShown
-        -> print(Stdout)
-    Pairs("6A6.")
-        -> PairsShown
-        -> print(Stdout)
-    Pairs("6A6g")
-        -> PairsShown
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text

@@ -27,12 +27,12 @@ mod ast;
 #[path = "src/derive.rs"]
 mod derive;
 #[allow(dead_code)]
+#[path = "src/emit.rs"]
+mod emit;
+#[allow(dead_code)]
 #[allow(clippy::enum_variant_names)]
 #[path = "src/error.rs"]
 mod error;
-#[allow(dead_code)]
-#[path = "src/formatter.rs"]
-mod formatter;
 #[allow(dead_code)]
 #[path = "src/laws.rs"]
 mod laws;
@@ -43,6 +43,9 @@ mod lexer;
 #[path = "src/parser/mod.rs"]
 mod parser;
 
+#[allow(dead_code)]
+#[path = "src/syntax/mod.rs"]
+mod syntax;
 #[path = "src/synthesis/mod.rs"]
 mod synthesis;
 
@@ -66,11 +69,12 @@ fn main() {
         "ast.rs",
         "derive.rs",
         "error.rs",
-        "formatter.rs",
+        "emit.rs",
         "laws.rs",
         "lexer",
         "parser",
         "synthesis",
+        "syntax",
     ] {
         println!("cargo:rerun-if-changed=src/{module}");
     }
@@ -87,36 +91,24 @@ fn main() {
         code.push_str("    BundledPackage {\n");
         code.push_str(&format!("        name: {:?},\n", pkg.name));
         code.push_str("        files: &[\n");
+        let cores = cores(pkg);
         // The bindings speak of the host: only what is written by hand.
-        let written = pkg.files.iter().filter(|f| !f.rel_path.contains('@'));
-        let types: BTreeMap<String, laws::Known> = written
-            .flat_map(|f| {
-                laws::types_of(&fs::read_to_string(&f.abs_path).expect("read a bundled file"))
-            })
-            .collect();
-        for file in &pkg.files {
+        let written = cores.iter().filter(|(path, _)| !path.contains('@'));
+        let types: BTreeMap<String, laws::Known> =
+            written.flat_map(|(_, core)| laws::types_of(core)).collect();
+        for (file, (_, core)) in pkg.files.iter().zip(&cores) {
             code.push_str("            BundledFile {\n");
             code.push_str(&format!("                path: {:?},\n", file.rel_path));
-            let written = fs::read_to_string(&file.abs_path).expect("read a bundled file");
-            let generated = laws::expand(&written, &|name| types.get(name).cloned())
-                .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
-            let source = if let Some(generated) = generated {
-                let output = Path::new(&out_dir).join(&file.rel_path);
-                fs::create_dir_all(output.parent().unwrap())
-                    .expect("create generated module directory");
-                fs::write(&output, generated).expect("write synthesized Canon");
-                code.push_str(&format!(
-                    "                equations: Some(include_str!({:?})),\n",
-                    file.abs_path
-                ));
-                output
-            } else {
-                code.push_str("                equations: None,\n");
-                file.abs_path.clone()
-            };
             code.push_str(&format!(
-                "                source: include_str!({source:?}),\n"
+                "                written: include_str!({:?}),\n",
+                file.abs_path
             ));
+            let generated = laws::expand(core, &|name| types.get(name).cloned())
+                .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
+            let equations = generated.is_some().then_some(core);
+            code.push_str(&format!("                equations: {equations:?},\n"));
+            let source = generated.as_ref().unwrap_or(core);
+            code.push_str(&format!("                source: {source:?},\n"));
             // Build-time absolute path. Used by the LSP for go-to-definition
             // when running against a source tree; for an installed binary
             // these paths won't exist, which is the same caveat the previous
@@ -144,6 +136,52 @@ fn main() {
     code.push_str("];\n");
 
     fs::write(&out_path, code).expect("failed to write bundled_packages.rs");
+}
+
+/// The path and the core of each file of `pkg`, which its other files help
+/// to read.
+fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
+    let trees = pkg.files.iter().map(|file| {
+        let text = fs::read_to_string(&file.abs_path).expect("read a bundled file");
+        let path = file.abs_path.to_string_lossy();
+        let tree = syntax::read(&text, error::file_id(&path), false)
+            .unwrap_or_else(|e| panic!("{path}: {e}"));
+        (file, text, tree)
+    });
+    let trees: Vec<_> = trees.collect();
+    let cores = trees.iter().map(|(file, text, tree)| {
+        let own = file.rel_path.contains('@');
+        let find = |name: &str| {
+            let import = tree
+                .imports
+                .iter()
+                .find(|i| i.names.iter().any(|(n, _)| n == name));
+            let all = |seen: &dyn Fn(&str) -> bool| -> Vec<_> {
+                let seen = trees.iter().filter(|(other, ..)| seen(&other.rel_path));
+                seen.flat_map(|(.., tree)| syntax::declaring(tree, name))
+                    .collect()
+            };
+            match import {
+                Some(import) => all(&|other| syntax::is_module(other, &import.path)),
+                // The hand-written files stand before the bindings, and a
+                // binding knows no other one it does not import.
+                None => {
+                    let mine = match own {
+                        true => syntax::declaring(tree, name),
+                        false => all(&|other| !other.contains('@')),
+                    };
+                    match mine.is_empty() {
+                        true => all(&|other| own != other.contains('@')),
+                        false => mine,
+                    }
+                }
+            }
+        };
+        let core = syntax::core(text, 0, &find)
+            .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
+        (file.rel_path.clone(), core.text)
+    });
+    cores.collect()
 }
 
 #[derive(Debug)]

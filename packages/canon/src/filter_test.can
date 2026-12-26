@@ -1,19 +1,21 @@
 FilterReadsTheValuesAroundIt = TestResult
-
 Limit = Int
 
-Unit => FilterReadsTheValuesAroundIt {
-    Limit(4) -> FilterReadsTheValuesAroundIt
-}
+Limit -> FilterReadsTheValuesAroundIt
+  FilterReadsTheValuesAroundIt = TestResult(
+    Folded(
+      Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int < Limit))
+      & ""
+      & (Int & Text -> Text = "{Text}{Int} ")
+    ) = "1 3 "
+  )
 
-Limit => FilterReadsTheValuesAroundIt {
-    List(1 * 5 * 3 * 8)
-        -> filter((Int) => Bool { Int -> lt(Limit) })
-        -> folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> eq("1 3 ")
-        -> TestResult
-}
+Nothing -> FilterReadsTheValuesAroundIt
+  FilterReadsTheValuesAroundIt = FilterReadsTheValuesAroundIt(Limit = 4)
 
-List(1 * 5 * 3 * 8)
-    -> filter((Int) => Bool { Int -> gt(2) })
-    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "5 3 8 "
+Folded(
+  Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int > 2))
+  & ""
+  & (Int & Text -> Text = "{Text}{Int} ")
+)
+  = "5 3 8 "

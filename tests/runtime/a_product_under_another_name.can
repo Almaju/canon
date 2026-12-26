@@ -1,0 +1,33 @@
+Fetch = Name & Size
+Import = Name
+Item = Fetch | Import
+Items = List(Item)
+
+Items & Name -> Told
+  Told = "none" when Owner(Items) = Nothing
+  Told = "{Name}: small {Size(Fetch)}" when Owner(Items) = Fetch & Size(Fetch) <= 2
+  Told = "{Name}: {Name(Fetch)}" when Owner(Items) = Fetch & Size(Fetch) > 2
+
+Items -> Owner | Nothing
+  Nothing when First(Items) = Item & Item = Import
+  Owner = Fetch when First(Items) = Item & Item = Fetch
+
+Items -> Weighed
+  Weighed = "none" when Owner(Items) = Nothing
+  Weighed = "{Name(Fetch)} {Size(Fetch) + Size(Fetch)}" when Owner(Items) = Fetch
+
+Name = Text
+Owner = Fetch
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Weighed(Items = List(Item(Fetch = Fetch(Name = "a" & Size = 3))))
+        then "\n"
+        then Told(Items = List(Item(Fetch = Fetch(Name = "b" & Size = 2))) & Name = "z")
+        then "\n"
+        then Told(Items = List() & Name = "q")
+
+Size = Int
+Told = Text
+Weighed = Text

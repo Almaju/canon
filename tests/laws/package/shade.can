@@ -1,44 +1,28 @@
-Hex = String
+Hex = Text
 
-HexLetter = Byte
+Hex -> HexWorth
+  HexWorth(Hex = "{HexLetter}") = HexLetter - 87
+  HexWorth(Hex = "{HexNumber}") = HexNumber - 48
 
-HexNumber = Byte
-
+HexLetter = Byte where 97 <= HexLetter <= 102
+HexNumber = Byte where 48 <= HexNumber <= 57
 HexWorth = Int
 
-Shade = Int
+Int -> HexLetter | Nothing
 
-ShadeCode = String
+Int -> HexNumber | Nothing
 
-String => Option<Hex>
+Shade = Int where 0 <= Shade <= 271
 
-Int => Option<HexLetter>
+Shade -> ShadeCode
+  Shade(ShadeCode(Shade)) = Shade
 
-Int => Option<HexNumber>
+ShadeCode = Text
 
-Hex => HexWorth
+Text -> Hex | Nothing
+  Hex("{HexLetter}") = "{HexLetter}"
+  Hex("{HexNumber}") = "{HexNumber}"
 
-String => Option<Shade>
-
-Shade => ShadeCode
-
-Hex(`{HexLetter}`) = Some(`{HexLetter}`)
-Hex(`{HexNumber}`) = Some(`{HexNumber}`)
-HexLetter -> ge(97) = True()
-HexLetter -> le(102) = True()
-HexNumber -> ge(48) = True()
-HexNumber -> le(57) = True()
-HexWorth(`{HexLetter}`) = HexLetter -> difference(87)
-HexWorth(`{HexNumber}`) = HexNumber -> difference(48)
-Shade -> ShadeCode -> Shade = Shade -> Some
-Shade -> ge(0) = True()
-Shade -> le(271) = True()
-Shade(`#{Hex.1}{Hex.2}`) = Hex.1
-    -> HexWorth
-    -> product(16)
-    -> sum(Hex.2 -> HexWorth)
-    -> sum(16)
-    -> Some
-Shade(`#{Hex}`) = Hex
-    -> HexWorth
-    -> Some
+Text -> Shade | Nothing
+  Shade("#{Hex 1}{Hex 2}") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16
+  Shade("#{Hex}") = HexWorth(Hex)

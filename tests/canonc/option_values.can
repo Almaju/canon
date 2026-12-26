@@ -1,25 +1,16 @@
-Answer = String
+Answer = Text
+Found = Nothing | Words
 
-Found = Option<Text>
+Found -> Shown
+  Shown = "-" when Found = Nothing
+  Shown = Words when Found = Words
 
-Shown = String
+Nothing -> Answer
+  Answer = "{Shown(Found(Words = "abc"))}{Shown(Found(Words = "x"))}"
 
-Unit => Answer {
-    `{Text("abc") -> Found -> Shown}{Text("x") -> Found -> Shown}`
-}
+Shown = Text
+Words = Text
 
-Text => Found {
-    Text -> length -> gt(2) -> (
-        * False { None() }
-        * True { Text -> Some }
-    )
-}
-
-Text = String
-
-Found => Shown {
-    Found -> (
-        * None { "-" }
-        * Some<Text> { Text }
-    )
-}
+Words -> Found
+  Found = Nothing when Length(Words) <= 2
+  Found = Words when Length(Words) > 2

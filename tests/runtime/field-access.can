@@ -1,11 +1,10 @@
-Birthday = String
+Birthday = Text
 
-User = Birthday * Username
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Username(User(Birthday = "1990" & Username = "alice"))
+        then Birthday(User(Birthday = "1990" & Username = "alice"))
 
-Username = String
-
-Stdout => Run {
-    Birthday("1990") -> User(Username("alice")).Username -> print(Stdout)
-    Birthday("1990") -> User(Username("alice")).Birthday -> print(Stdout)
-    Ok()
-}
+User = Birthday & Username
+Username = Text

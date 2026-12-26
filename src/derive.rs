@@ -21,6 +21,7 @@ use crate::ast::{
     substitute_type_params, type_expr_canonical, Expr, FormatLitPart, FunctionDef, HtmlLitPart,
     Item, JsonLitPart, TypeDef, TypeExpr,
 };
+use crate::syntax::written as written_name;
 
 /// One derived reader or writer: the index of the type's declaration
 /// among `items`, and the Canon source of its constructors.
@@ -121,8 +122,9 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             targets
                 .written
                 .iter()
+                .map(|t| shapes.under(t))
                 .filter(|t| shapes.writes(t))
-                .map(|t| (t.as_str(), true)),
+                .map(|t| (t, true)),
         )
         .filter_map(|(t, w)| defs.get_key_value(t).map(|(k, _)| (*k, w)))
         .collect();
@@ -230,6 +232,28 @@ impl<'a> Shapes<'a> {
     /// Whether `name` writes: each part reads, or has a writer of its own.
     fn writes(&self, name: &str) -> bool {
         self.reads_within(name, true, &mut Vec::new())
+    }
+
+    /// The shape `name` is one more name of, or `name`.
+    fn under<'b>(&self, mut name: &'b str) -> &'b str
+    where
+        'a: 'b,
+    {
+        while let Some((
+            _,
+            TypeExpr::Named {
+                name: under,
+                generics,
+                ..
+            },
+        )) = self.defs.get(name)
+        {
+            if !generics.is_empty() || !self.defs.contains_key(under.as_str()) {
+                break;
+            }
+            name = under;
+        }
+        name
     }
 
     fn reads_within(&self, name: &str, writing: bool, seen: &mut Vec<String>) -> bool {
@@ -784,7 +808,7 @@ enum Shown<'a> {
 
 /// The `T => String` a type gets when it has none of its own: its value
 /// written as Canon would build it (`NoSuchDatabase`, `Io("disk full")`,
-/// `Pair(Left("a") * Right(3))`). One per union or product a function
+/// `Pair(Left = "a" & Right = 3)`). One per union or product a function
 /// the program wrote returns as the error of a `Result`, and per type
 /// such a shape reaches, so a `?` lets that error out of a `Run` and
 /// a format hole shows it. A part with no such spelling (a list, a
@@ -849,9 +873,9 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
     let written_as = |name: &str, value: &str| -> Option<String> {
         Some(match part(name)? {
             Shown::Quoted if name == "String" => format!("\"{{{value}}}\""),
-            Shown::Quoted => format!("{name}(\"{{{value}}}\")"),
+            Shown::Quoted => format!("{}(\"{{{value}}}\")", written_name(name)),
             Shown::Bare if matches!(name, "Int" | "Float") => format!("{{{value}}}"),
-            Shown::Bare => format!("{name}({{{value}}})"),
+            Shown::Bare => format!("{}({{{value}}})", written_name(name)),
             Shown::Shape(_) => format!("{{{value}}}"),
         })
     };
@@ -872,7 +896,7 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
         }
         let mut reached = Vec::new();
         // A product reads as its construction, its parts read from
-        // `value` (`Pair(Code({Pair.Code}) * Io("{Pair.Io}"))`): written
+        // `value` (`Pair(Code = {Pair.Code} & Io = "{Pair.Io}")`): written
         // out in place even as a union's variant, whose own `-> String`
         // would be the union's.
         let built = |product: &str, fields: &[TypeExpr], reached: &mut Vec<&'a str>| {
@@ -883,10 +907,20 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
                     if let Some(Shown::Shape(s)) = part(f) {
                         reached.push(s);
                     }
-                    written_as(f, &format!("{product}.{f}"))
+                    let value = format!("{product}.{f}");
+                    Some(match part(f)? {
+                        // Among others, a part is told by its name.
+                        Shown::Quoted if f != "String" => {
+                            format!("{} = \"{{{value}}}\"", written_name(f))
+                        }
+                        Shown::Bare if !matches!(f, "Int" | "Float") => {
+                            format!("{} = {{{value}}}", written_name(f))
+                        }
+                        _ => written_as(f, &value)?,
+                    })
                 })
                 .collect::<Option<Vec<String>>>()
-                .map(|parts| format!("{product}({})", parts.join(" * ")))
+                .map(|parts| format!("{}({})", written_name(product), parts.join(" & ")))
         };
         let body = match body {
             TypeExpr::Union { variants, .. } => variants
@@ -894,8 +928,10 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
                 .map(|v| {
                     let v = named(v)?;
                     let text = match defs.get(v).map(|(_, b)| *b) {
-                        None => v.to_string(),
-                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => v.to_string(),
+                        None => written_name(v).to_string(),
+                        Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => {
+                            written_name(v).to_string()
+                        }
                         Some(TypeExpr::Product { fields, .. }) => built(v, fields, &mut reached)?,
                         Some(_) => {
                             if let Some(Shown::Shape(s)) = part(v) {

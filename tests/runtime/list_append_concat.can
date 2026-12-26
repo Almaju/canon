@@ -1,16 +1,12 @@
-Stdout => Run {
-    List(1 * 2)
-        -> append(3)
-        -> length
-        -> print(Stdout)
-    List("a")
-        -> append("b")
-        -> joined(List("c" * "d"))
-        -> Json
-        -> print(Stdout)
-    List(10 * 20) -> append(30) -> at(3) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none" when At((10 then 20 then 30) & 3) = Nothing
+  FirstLine = "{Int}" when At((10 then 20 then 30) & 3) = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(1 then 2 then 3)
+        then Json("a" then "b" then "c" then "d")
+        then FirstLine()

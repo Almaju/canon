@@ -1,17 +1,9 @@
 Answer = Int
-
 Kept = Int
-
 Limit = Int
 
-Unit => Answer {
-    Limit(15)
-        -> Kept
-        -> Answer
-}
+Limit -> Kept
+  Kept = Length(Filtered((10 then 20 then 5) & Test = (Int -> Bool = Int < Limit)))
 
-Limit => Kept {
-    List(10 * 20 * 5)
-        -> filter((Int) => Bool { Int -> lt(Limit) })
-        -> length
-}
+Nothing -> Answer
+  Answer = Kept(Limit = 15)

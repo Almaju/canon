@@ -1,14 +1,11 @@
-Request => Response {
-    Request.header("x-name") -> (
-        * None { Body(`{Request.method()} none`) -> Response(Headers() * Status(200)) }
-        * Some<String> {
-            Request.path() -> (
-                * None { Body("nopath") -> Response(Headers() * Status(200)) }
-                * Some<String> {
-                    Body(`{Request.method()} {String} {Request.body() -> String}`)
-                        -> Response(Headers() * Status(200))
-                }
-            )
-        }
-    )
-}
+Request -> Response
+  Response = Response(
+    Body = "{Method(Request)} {Path(Request)} {Text(Chunks(Request))}"
+    & Headers()
+    & Status = 200
+  )
+    when Header(Request & "x-name") != Nothing & Path(Request) != Nothing
+  Response = Response(Body = "nopath" & Headers() & Status = 200)
+    when Header(Request & "x-name") != Nothing & Path(Request) = Nothing
+  Response = Response(Body = "{Method(Request)} none" & Headers() & Status = 200)
+    when Header(Request & "x-name") = Nothing

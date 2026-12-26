@@ -1,121 +1,61 @@
-DNSErrorPayload <- wasi.http.types.dns-error-payload
-FieldSizePayload <- wasi.http.types.field-size-payload
-TLSAlertReceivedPayload <- wasi.http.types.tls-alert-received-payload
-
-ConfigurationError = Unit
-
-ConnectionLimitReached = Unit
-
-ConnectionReadTimeout = Unit
-
-ConnectionRefused = Unit
-
-ConnectionTerminated = Unit
-
-ConnectionTimeout = Unit
-
-ConnectionWriteTimeout = Unit
+DNSErrorPayload from wasi.http.types.dns-error-payload
+FieldSizePayload from wasi.http.types.field-size-payload
+TLSAlertReceivedPayload from wasi.http.types.tls-alert-received-payload
 
 DNSError = DNSErrorPayload
 
-DNSTimeout = Unit
+ErrorCode
+  = ConfigurationError
+      | ConnectionLimitReached
+      | ConnectionReadTimeout
+      | ConnectionRefused
+      | ConnectionTerminated
+      | ConnectionTimeout
+      | ConnectionWriteTimeout
+      | DNSError
+      | DNSTimeout
+      | DestinationIPProhibited
+      | DestinationIPUnroutable
+      | DestinationNotFound
+      | DestinationUnavailable
+      | HTTPProtocolError
+      | HTTPRequestBodySize
+      | HTTPRequestDenied
+      | HTTPRequestHeaderSectionSize
+      | HTTPRequestHeaderSize
+      | HTTPRequestLengthRequired
+      | HTTPRequestMethodInvalid
+      | HTTPRequestTrailerSectionSize
+      | HTTPRequestTrailerSize
+      | HTTPRequestURIInvalid
+      | HTTPRequestURITooLong
+      | HTTPResponseBodySize
+      | HTTPResponseContentCoding
+      | HTTPResponseHeaderSectionSize
+      | HTTPResponseHeaderSize
+      | HTTPResponseIncomplete
+      | HTTPResponseTimeout
+      | HTTPResponseTrailerSectionSize
+      | HTTPResponseTrailerSize
+      | HTTPResponseTransferCoding
+      | HTTPUpgradeFailed
+      | InternalError
+      | LoopDetected
+      | TLSAlertReceived
+      | TLSCertificateError
+      | TLSProtocolError
 
-DestinationIPProhibited = Unit
-
-DestinationIPUnroutable = Unit
-
-DestinationNotFound = Unit
-
-DestinationUnavailable = Unit
-
-ErrorCode = ConfigurationError
-  + ConnectionLimitReached
-  + ConnectionReadTimeout
-  + ConnectionRefused
-  + ConnectionTerminated
-  + ConnectionTimeout
-  + ConnectionWriteTimeout
-  + DNSError
-  + DNSTimeout
-  + DestinationIPProhibited
-  + DestinationIPUnroutable
-  + DestinationNotFound
-  + DestinationUnavailable
-  + HTTPProtocolError
-  + HTTPRequestBodySize
-  + HTTPRequestDenied
-  + HTTPRequestHeaderSectionSize
-  + HTTPRequestHeaderSize
-  + HTTPRequestLengthRequired
-  + HTTPRequestMethodInvalid
-  + HTTPRequestTrailerSectionSize
-  + HTTPRequestTrailerSize
-  + HTTPRequestURIInvalid
-  + HTTPRequestURITooLong
-  + HTTPResponseBodySize
-  + HTTPResponseContentCoding
-  + HTTPResponseHeaderSectionSize
-  + HTTPResponseHeaderSize
-  + HTTPResponseIncomplete
-  + HTTPResponseTimeout
-  + HTTPResponseTrailerSectionSize
-  + HTTPResponseTrailerSize
-  + HTTPResponseTransferCoding
-  + HTTPUpgradeFailed
-  + InternalError
-  + LoopDetected
-  + TLSAlertReceived
-  + TLSCertificateError
-  + TLSProtocolError
-
-HTTPProtocolError = Unit
-
-HTTPRequestBodySize = Option<Int>
-
-HTTPRequestDenied = Unit
-
-HTTPRequestHeaderSectionSize = Option<Int>
-
-HTTPRequestHeaderSize = Option<FieldSizePayload>
-
-HTTPRequestLengthRequired = Unit
-
-HTTPRequestMethodInvalid = Unit
-
-HTTPRequestTrailerSectionSize = Option<Int>
-
+HTTPRequestBodySize = Int | Nothing
+HTTPRequestHeaderSectionSize = Int | Nothing
+HTTPRequestHeaderSize = FieldSizePayload | Nothing
+HTTPRequestTrailerSectionSize = Int | Nothing
 HTTPRequestTrailerSize = FieldSizePayload
-
-HTTPRequestURIInvalid = Unit
-
-HTTPRequestURITooLong = Unit
-
-HTTPResponseBodySize = Option<Int>
-
-HTTPResponseContentCoding = Option<String>
-
-HTTPResponseHeaderSectionSize = Option<Int>
-
+HTTPResponseBodySize = Int | Nothing
+HTTPResponseContentCoding = Nothing | Text
+HTTPResponseHeaderSectionSize = Int | Nothing
 HTTPResponseHeaderSize = FieldSizePayload
-
-HTTPResponseIncomplete = Unit
-
-HTTPResponseTimeout = Unit
-
-HTTPResponseTrailerSectionSize = Option<Int>
-
+HTTPResponseTrailerSectionSize = Int | Nothing
 HTTPResponseTrailerSize = FieldSizePayload
-
-HTTPResponseTransferCoding = Option<String>
-
-HTTPUpgradeFailed = Unit
-
-InternalError = Option<String>
-
-LoopDetected = Unit
-
+HTTPResponseTransferCoding = Nothing | Text
+InternalError = Nothing | Text
 TLSAlertReceived = TLSAlertReceivedPayload
-
-TLSCertificateError = Unit
-
-TLSProtocolError = Unit

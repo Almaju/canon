@@ -1,45 +1,36 @@
-Insertion<T> = T
+Insertion(T) = T
 
-Item<T> = T
+Insertion(T) & Tags(T) -> Tags(T) where Order(T)
 
-Items<T> = List<Item<T>>
+Item(T) = T
+Items(T) = List(Item(T))
 
-Present<T> = Item<T> * Remaining<T>
+Nothing -> Tags(T)
 
-Remaining<T> = Tags<T>
+Present(T) = Item(T) & Remaining(T)
+Remaining(T) = Tags(T)
+Removal(T) = T
 
-Removal<T> = T
+Removal(T) & Tags(T) -> Tags(T)
+  Items(Tags()) = List()
+  Items(Tags(Insertion & Tags))
+    = Filtered(Items(Tags) & Test = (Item -> Bool = Item < Insertion))
+        then Insertion
+        then Filtered(Items(Tags) & Test = (Item -> Bool = Item > Insertion))
+    when Contains(Tags & Insertion) = False
+  Items(Tags(Insertion & Tags)) = Items(Tags) when Contains(Tags & Insertion) = True
+  Items(Tags(Removal & Tags)) = Filtered(Items(Tags) & Test = (Item -> Bool = Item != Removal))
 
-Tags<T> = Absent + Present<T>
+T & Tags(T) -> Contains
+  Contains = Contains(T & Items(Tags))
 
-<T>(Tags<T> * T) => Contains
+Tags(T) = Absent | Present(T)
 
-<T>(Tags<T>) => Items<T>
+Tags(T) -> Items(T)
+  Ascending(Items(Tags)) = True
+  Distinct(Items(Tags)) = True
+  Items(Absent) = List()
+  Items(Present) = Item(Present) then Items(Remaining(Present))
 
-<T>(Tags<T>) => Length
-
-<T>(Removal<T> * Tags<T>) => Tags<T>
-
-<T>(Unit) => Tags<T>
-
-<T: ord>(Insertion<T> * Tags<T>) => Tags<T>
-
-Absent() -> Items = List()
-Present -> Items = List(Present.Item) -> joined(Present.Remaining -> Items)
-Tags -> Insertion(Insertion) -> Items
-    = Tags -> contains(Insertion) -> (
-        * False => Items {
-            Tags
-                -> Items
-                -> filter((Item) => Bool { Item -> lt(Insertion) })
-                -> append(Insertion)
-                -> joined(Tags -> Items -> filter((Item) => Bool { Item -> gt(Insertion) }))
-        }
-        * True => Items { Tags -> Items }
-    )
-Tags -> Items -> Ascending = True()
-Tags -> Items -> Distinct = True()
-Tags -> Removal(Removal) -> Items = Tags -> Items -> filter((Item) => Bool { Item -> ne(Removal) })
-Tags -> contains(T) = Tags -> Items -> contains(T)
-Tags -> length = Tags -> Items -> length
-Tags() -> Items = List()
+Tags(T) -> Length
+  Length = Length(Items(Tags))

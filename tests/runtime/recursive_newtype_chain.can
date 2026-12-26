@@ -1,25 +1,12 @@
-Chain = Link + Stop
+Chain = Link | Stop
+
+Chain -> Len
+  Len = 0 when Chain = Stop
+  Len = Len(Link) + 1 when Chain = Link
 
 Len = Int
-
 Link = Next
-
 Next = Chain
 
-Chain => Len {
-    Chain -> (
-        * Link { Link.Next -> Len -> sum(1) }
-        * Stop { 0 }
-    )
-}
-
-Stdout => Run {
-    Stop()
-        -> Next
-        -> Link
-        -> Next
-        -> Link
-        -> Len
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Len(Next(Link(Next(Link(Stop)))))

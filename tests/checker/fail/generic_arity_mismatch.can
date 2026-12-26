@@ -1,6 +1,0 @@
-Wrong = Option<Int, String>
-
-Stdout => Run {
-    "hi" -> print(Stdout)
-    Ok()
-}

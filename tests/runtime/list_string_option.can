@@ -1,26 +1,14 @@
-Listed = String
+Listed = Text
 
-Stdout => Option<Listed> {
-    List("aa" * "bb")
-        -> at(2)?
-        -> print(Stdout)
-    List("aa" * "bb")
-        -> first?
-        -> print(Stdout)
-    List("aa" * "bb")
-        -> at(1)?
-        -> length
-        -> print(Stdout)
-    List(11 * 22)
-        -> at(2)?
-        -> print(Stdout)
-    Some("done")
-}
+Nothing -> Listed | Nothing ! Output
+  ! new Output
+    = old Output
+        then At(("aa" then "bb") & 2)
+        then First("aa" then "bb")
+        then Length(At(("aa" then "bb") & 1))
+        then At((11 then 22) & 2)
+  Listed = "done"
 
-Stdout => Run {
-    Stdout -> Listed -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when Listed() = Nothing
+  ! new Output = old Output then Listed when Listed() = Listed

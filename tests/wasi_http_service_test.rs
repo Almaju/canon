@@ -28,9 +28,8 @@ fn wasi_http_service_smoke() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Body("created: ok") -> Response(Headers() * Status(201))
-}
+        r#"Request -> Response
+  Response = Response(Body = "created: ok" & Headers() & Status = 201)
 "#,
     )
     .unwrap();
@@ -74,10 +73,12 @@ fn wasi_http_service_response_headers() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Body("<h1>hi</h1>")
-        -> Response(Status(200) * Headers().set("content-type" * "text/html").set("x-canon" * "1"))
-}
+        r#"Request -> Response
+  Response = Response(
+    Body = "<h1>hi</h1>"
+    & Headers(Headers(Headers() & "content-type" & "text/html") & "x-canon" & "1")
+    & Status = 200
+  )
 "#,
     )
     .unwrap();
@@ -122,13 +123,11 @@ fn wasi_http_service_method_dispatch() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Request.method() -> (
-        * "GET" { Body("got GET") -> Response(Status(200) * Headers()) }
-        * "POST" { Body("got POST") -> Response(Status(201) * Headers()) }
-        * String { Body(`no {String}`) -> Response(Headers() * Status(405)) }
-    )
-}
+        r#"Request -> Response
+  Response = Response(Body = "got GET" & Headers() & Status = 200) when Method(Request) = "GET"
+  Response = Response(Body = "got POST" & Headers() & Status = 201) when Method(Request) = "POST"
+  Response = Response(Body = "no {Method(Request)}" & Headers() & Status = 405)
+    when Method(Request) = (Text without ("GET" | "POST"))
 "#,
     )
     .unwrap();
@@ -171,20 +170,13 @@ fn wasi_http_service_router_package() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"HtmlResponse * NotFound * Segments <- router
+        r"HtmlResponse & NotFound & Segments from router
 
-Request => Response {
-    Request.path() -> (
-        * None { NotFound() }
-        * Some<String> {
-            String -> Segments -> at(2) -> (
-                * None { NotFound() }
-                * Some<String> { Html(`<p>{String}</p>`) -> HtmlResponse }
-            )
-        }
-    )
-}
-"#,
+Request -> Response
+  Response = HtmlResponse(<p>{Text}</p>) when Path(Request) = Path & At(Segments(Path) & 2) = Text
+  Response = NotFound() when Path(Request) = Nothing
+  Response = NotFound() when Path(Request) = Path & At(Segments(Path) & 2) = Nothing
+",
     )
     .unwrap();
     common::vendor_from("examples/notes-api", &workdir);
@@ -226,14 +218,9 @@ fn wasi_http_service_request_body() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Request
-        .body()
-        -> String
-        -> Body
-        -> Response(Headers() * Status(200))
-}
-"#,
+        r"Request -> Response
+  Response = Response(Body = Text(Chunks(Request)) & Headers() & Status = 200)
+",
     )
     .unwrap();
 
@@ -277,12 +264,11 @@ fn wasi_http_service_request_header() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Request.header("authorization") -> (
-        * None { Body("who?") -> Response(Headers() * Status(401)) }
-        * Some<String> { Body(`hello {String}`) -> Response(Headers() * Status(200)) }
-    )
-}
+        r#"Request -> Response
+  Response = Response(Body = "hello {Header}" & Headers() & Status = 200)
+    when Header(Request & "authorization") = Header
+  Response = Response(Body = "who?" & Headers() & Status = 401)
+    when Header(Request & "authorization") = Nothing
 "#,
     )
     .unwrap();
@@ -313,14 +299,13 @@ fn wasi_http_service_streamed_body() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"Request => Response {
-    Request
-        .body()
-        -> mapped((String) => String { String -> uppercased })
-        -> Chunks
-        -> Response(Headers() * Status(200))
-}
-"#,
+        r"Request -> Response
+  Response = Response(
+    Chunks = Mapped(Chunks(Request) & (Text -> Text = Uppercased(Text)))
+    & Headers()
+    & Status = 200
+  )
+",
     )
     .unwrap();
 
@@ -389,16 +374,11 @@ fn wasi_http_service_imports() {
     let src_path = workdir.join("service.can");
     std::fs::write(
         &src_path,
-        r#"MonotonicClock * Request * SystemClock => Response {
-    MonotonicClock -> Slept(1)
-    Request.path() -> (
-        * None { Status(404) -> Response(Body("") * Headers()) }
-        * Some<String> {
-            Status(200)
-                -> Response(Body(`{String} at {SystemClock -> Unix -> Now -> String}`) * Headers())
-        }
-    )
-}
+        r#"Request -> Response ! Clock & MonotonicClock
+  ! Response = Response(Body = "{Path} at {Now(Unix(Clock))}" & Headers() & Status = 200)
+    when Path(Request) = Path
+  ! Slept(Duration = 1)
+  Response = Response(Body = "" & Headers() & Status = 404) when Path(Request) = Nothing
 "#,
     )
     .unwrap();
@@ -445,28 +425,20 @@ fn a_handler_reaches_files_and_sockets() {
     std::fs::write(
         &src_path,
         format!(
-            r#"Answered = String
+            r#"Answered = Text
 
-Stdout => Result<Answered, String> {{
-    Contents("note") -> Written(Path("{note}"))? -> (
-        * Written {{
-            List("asking" * "\n") -> Stream -> Printed(Stdout)?
-            Host("127.0.0.1")
-                -> Socket(Port({port}))?
-                -> Bytes(File("{note}") -> Read? -> String)?
-                -> Received?
-                -> Answered
-                -> Ok
-        }}
+Nothing -> Answered | Text ! Output
+  ! Printed("asking" then "\n")
+  Answered = Received(
+    Socket(
+      Bytes = Text(Read(File = Written(Contents = "note" & Path = "{note}")))
+      & Socket(Host = "127.0.0.1" & Port = {port})
     )
-}}
+  )
 
-Request * Stdout => Response {{
-    Stdout -> Answered -> (
-        * Err<String> {{ Body(String) -> Response(Headers() * Status(500)) }}
-        * Ok<Answered> {{ Body(Answered) -> Response(Headers() * Status(200)) }}
-    )
-}}
+Request -> Response ! Output
+  ! Response = Response(Body = Answered & Headers() & Status = 200) when Answered() = Answered
+  ! Response = Response(Body = Text & Headers() & Status = 500) when Answered() = Text
 "#
         ),
     )

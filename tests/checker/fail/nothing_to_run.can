@@ -1,0 +1,4 @@
+Greeting = Text
+
+Nothing -> Greeting
+  Greeting = "hello"

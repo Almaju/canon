@@ -10,7 +10,6 @@
 //! source never names, and dropping those is a codegen panic, not a
 //! smaller binary.
 
-use canon::ast::Item;
 use canon::{checker, codegen, loader};
 use std::path::Path;
 
@@ -31,26 +30,15 @@ fn pruned(src: &str) -> canon::ast::Module {
     checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
 }
 
-/// Every `extern Wasm` path that survives the prune — the program's
-/// import block, in effect.
-fn pruned_externs(src: &str) -> Vec<String> {
-    pruned(src)
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) => f.extern_wasm.as_ref().map(|e| e.path.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
 #[test]
 fn print_of_an_int_keeps_the_string_renderer() {
     // `Print` renders through the `String` family without naming it, so
     // a purely syntactic reachability walk drops the renderer and
     // codegen panics looking it up. Generating is the assertion.
     let module = pruned(
-        "Stdout => Run {\n    5\n        -> sum(1)\n        -> print(Stdout)\n    Ok()\n}\n",
+        r"Run -> 0 ! Output
+  ! new Output = old Output then 5 + 1
+",
     );
     assert!(
         !codegen::generate(&module).is_empty(),

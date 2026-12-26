@@ -1,38 +1,36 @@
-Digits = List<Int>
+Digits = List(Int)
 
-Pair = Int^2
+Digits -> Words
+  Words = Folded(Digits & Words = "" & (Int & Words -> Words = "{Words}{Int}"))
+
+Pair = Int 1 & Int 2
+
+Pair & Step -> Pair
+  Pair = Pair(Int(Pair) 2 & Int(Pair) 1 + Step)
+
+Pair -> Digits
+  Digits = Int(Pair) 1 then Int(Pair) 2
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Words(
+               Digits(
+                 Folded(
+                   (1 then 2 then 3)
+                   & Pair(Seed = 4)
+                   & (Int & Pair -> Pair = Pair(Pair & Step = Int))
+                 )
+               )
+             )
+        then Words(
+               Folded((5 then 6) & Digits = List(7) & (Digits & Int -> Digits = Digits then Int))
+             )
 
 Seed = Int
 
+Seed -> Pair
+  Pair = Pair(Seed & Seed * 2)
+
 Step = Int
-
-Text = String
-
-Pair => Digits {
-    List(Pair.1 * Pair.2)
-}
-
-Pair * Step => Pair {
-    Pair.2 -> Pair(Pair.1 -> sum(Step))
-}
-
-Seed => Pair {
-    Seed -> Pair(Seed -> product(2))
-}
-
-Digits => Text {
-    Digits -> folded(Text("") * (Int * Text) => Text { `{Text}{Int}` })
-}
-
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> folded(Seed(4) -> Pair * (Int * Pair) => Pair { Pair -> Step(Int) })
-        -> Digits
-        -> Text
-        -> print(Stdout)
-    List(5 * 6)
-        -> folded(List(7) -> Digits * (Digits * Int) => Digits { Digits -> append(Int) })
-        -> Text
-        -> print(Stdout)
-    Ok()
-}
+Words = Text

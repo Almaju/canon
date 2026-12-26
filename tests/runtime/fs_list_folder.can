@@ -1,28 +1,21 @@
-Shown = String
+FirstLine = Text
 
-Listed => Shown {
-    Listed.Folders
-        -> folded(
-            `{
-                Listed.Files
-                    -> folded(Shown("files:") * (File * Shown) => Shown { `{Shown} {File}` })
-            } folders:`
-            * (Folder * Shown) => Shown { `{Shown} {Folder}` }
-        )
-}
+Listed -> Shown
+  Shown = Folded(
+    Folders(Listed)
+    & "{Folded(Files(Listed) & Shown = "files:" & (File & Shown -> Shown = "{Shown} {File}"))} folders:"
+    & (Folder & Shown -> Shown = "{Shown} {Folder}")
+  )
 
-Stdout => Run {
-    Folder("tests/fixtures/folder")
-        -> Listed?
-        -> Shown
-        -> print(Stdout)
-    Folder("tests/fixtures/folder/inner")
-        -> Listed?
-        -> Shown
-        -> print(Stdout)
-    Folder("tests/fixtures/missing") -> Listed -> (
-        * Err<IoError> => Unit { IoError -> print(Stdout) }
-        * Ok<Listed> => Unit { "listed" -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> FirstLine
+  FirstLine = "listed" when Listed(Folder = "tests/fixtures/missing") = Listed
+  FirstLine = IoError when Listed(Folder = "tests/fixtures/missing") = IoError
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Shown(Listed(Folder = "tests/fixtures/folder"))
+        then Shown(Listed(Folder = "tests/fixtures/folder/inner"))
+        then FirstLine()
+
+Shown = Text

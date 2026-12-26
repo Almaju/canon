@@ -1,2 +1,0 @@
-error[tests/checker/fail/unknown_newtype_field.can:4:5]: type `Greeting` has no field `Int`: `-> Int` constructs one
-error[tests/checker/fail/unknown_newtype_field.can:4:5]: no method `print` on type `Result` with 1 argument(s)

@@ -1,0 +1,1 @@
+error[tests/checker/fail/refused_of_another_type.can:11:11]: a `Twist` is asked for here, and this is a `Words`

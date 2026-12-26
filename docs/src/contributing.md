@@ -22,12 +22,12 @@ Three kinds of files live under `docs/src/`:
   (pinned as `docs/src/markdown@0.3.2`) turns into `Html`, its fenced blocks
   colored by the `highlight` package beside it, each with a copy button. Markdown stays in `.md` files, never in Canon string
   literals.
-- **`main.can`** — the app shell. It holds the router (a dispatch on the
+- **`main.can`** — the app shell. It holds the router (a law per
   page name), the sidebar and the bar above the page (components of the
   [`kit`](https://github.com/Almaju/canon-packages/tree/main/kit) package,
   pinned beside it, as on the packages site), and the `init` / `view` /
   `update` triple. Adding a page means dropping a `.md` file next to the
-  others, then wiring a dispatch arm and a sidebar `Entry` here.
+  others, then adding a law and a sidebar `Entry` here.
 - **`styles.can`** — the stylesheet, emitted as a `<style>` element from
   the `view`.
 
@@ -36,14 +36,12 @@ Three kinds of files live under `docs/src/`:
 1. Write `docs/src/<your-page>.md` (pages live in a subdirectory per
    area — `tour/`, `reference/`, `spec/`, … — but the slug is just the
    file's basename).
-2. In `main.can`, add a dispatch arm to `Page => Content`:
-   `* "<your-page>" { YourPage() -> Html }` (arms are sorted
-   alphabetically — `canon check --fix` enforces it).
-3. Add a `{Model.Page -> NavItem(Slug("<your-page>") * Label("…"))}` line
-   to `Model => Side` — or, for a spec chapter, to `Page => SpecLinks`
-   plus an arm in `Page => SpecGroup` so the group opens on it.
-4. A tour step needs two more: an arm in `Page => Section` marking it
-   `"tour"`, and a `Page => Pager` arm with the `Next`/`Prev` of its new
+2. In `main.can`, add a law to `Page -> Content`:
+   `Content = Html(YourPage()) when Page = "<your-page>"`
+   (`canon check --fix` puts it in order).
+3. Add its `Entry` to `Page -> Side`.
+4. A tour step needs two more: `Section = "tour"` in `Page -> Section`,
+   and a law of `Page -> Pager` with the `Next` and `Prev` of its new
    neighbours updated. Everything else
    is reference material and has no reading order.
 5. Add it to `results.can` so search can find it.
@@ -61,9 +59,8 @@ rule: its **first** Canon code block is the step's program. The view
 lifts it out of the prose (`Excerpt` of the `markdown` package) into the
 editor on the right, so the reader runs the program the page is about. Fence it ` ```canon,run ` for a step the
 browser can run, or ` ```canon ` for one that needs a real host — that
-variant loses its run button and says so. The step needs an arm in
-`Page => Chapter` naming its file, one in `Page => Section`, and an
-entry under the Tour group of `Page => Side`.
+variant loses its run button and says so. The step also needs a law of
+`Page -> Chapter` naming its file.
 
 ## Previewing the Docs Locally
 
@@ -78,7 +75,7 @@ and serves it at <http://127.0.0.1:8080>. Edit a `.md` page or the app
 shell, re-run `just docs`, and refresh.
 
 Under the hood `canon build docs` compiles `docs/src/main.can` — the web
-target detects the `Model => Html` view and emits a browser bundle
+target detects the `Model -> Html` view and emits a browser bundle
 (`docs.wasm` + `canon-web.js` + `index.html`) instead of a CLI or HTTP
 component. See [The Web Target](reference/web-target.md) for how that
 detection works and what gets emitted.
@@ -111,7 +108,7 @@ just ci          # fmt --check + clippy + test
 
 ### Laws
 
-The standard library has no body to edit: everything in
+Everything in
 `packages/canon/src/` is stated by [laws](reference/laws.md), and
 `cargo build` runs the solver (`src/laws.rs`, `src/synthesis/`) over
 them. `cargo run -- doc packages/canon` shows the laws of each type. The

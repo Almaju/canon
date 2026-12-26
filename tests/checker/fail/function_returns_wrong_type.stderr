@@ -1,1 +1,0 @@
-error[tests/checker/fail/function_returns_wrong_type.can:4:5]: function returns `Message` but last expression has type `String`

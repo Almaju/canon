@@ -1,21 +1,9 @@
-Closed = Unit
+Described = Text
+Mode = Closed | Opened
 
-Described = String
+Mode -> Described
+  Described = "closed" when Mode = Closed
+  Described = "opened" when Mode = Opened
 
-Mode = Closed + Opened
-
-Opened = Unit
-
-Mode => Described {
-    Mode -> (
-        * Closed { "closed" }
-        * Opened { "opened" }
-    )
-}
-
-Stdout => Run {
-    Closed()
-        -> Described
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Described(Closed)

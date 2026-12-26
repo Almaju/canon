@@ -1,10 +1,4 @@
 Answer = Int
 
-Unit => Answer {
-    7
-        -> sum(5)
-        -> product(3)
-        -> difference(4)
-        -> quotient(2)
-        -> remainder(7)
-}
+Nothing -> Answer
+  Answer = Remainder(Quotient((7 + 5) * 3 - 4 & 2) & 7)

@@ -1,47 +1,41 @@
-Checked = Unit
+Checked = Nothing
+Failure = Missing | Note | Seconds
+FirstLine = Text
+FourthLine = Text
 
-Failure = Missing
-  + Note
-  + Seconds
+Int -> Checked | Text
+  ! Report(Int)
+  Checked = Nothing
 
-Missing = Unit
+Int -> Report | Failure
+  Failure = Missing when Int = 1
+  Failure = Note("slow") when Int = 2
+  Failure = Seconds(3) when Int = 3
+  Report = "fine" when Int = (Int without (1 | 2 | 3))
 
-Note = String
+Note = Text
 
-Report = String
+Nothing -> FirstLine
+  FirstLine = "ok" when Checked(1) = Checked
+  FirstLine = Text when Checked(1) = Text
 
+Nothing -> FourthLine
+  FourthLine = "ok" when Checked(4) = Checked
+  FourthLine = Text when Checked(4) = Text
+
+Nothing -> SecondLine
+  SecondLine = "ok" when Checked(2) = Checked
+  SecondLine = Text when Checked(2) = Text
+
+Nothing -> ThirdLine
+  ThirdLine = "ok" when Checked(3) = Checked
+  ThirdLine = Text when Checked(3) = Text
+
+Report = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine() then FourthLine()
+
+SecondLine = Text
 Seconds = Int
-
-Int => Result<Checked, String> {
-    Int -> Report?
-    Ok()
-}
-
-Int => Result<Report, Failure> {
-    Int -> (
-        * 1 { Missing() -> Err }
-        * 2 { Note("slow") -> Err }
-        * 3 { Seconds(3) -> Err }
-        * Int { Report("fine") -> Ok }
-    )
-}
-
-Stdout => Run {
-    Checked(1) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
-    )
-    Checked(2) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
-    )
-    Checked(3) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
-    )
-    Checked(4) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
-    )
-    Ok()
-}
+ThirdLine = Text

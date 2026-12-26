@@ -5,10 +5,9 @@ nothing to import — referencing a stdlib type by name (`File`, `Now`,
 `Random`) loads its module automatically, and a name that clashes with
 one of your own types is a compile error.
 
-Nothing in it has a written body. Each file states [laws](./laws.md), and
-the compiler finds the bodies of about half of them, [stable
-sorting](./sorting.md) and the balancing of `Map` among them. The others
-are definitions written as equations.
+Each file states [laws](./laws.md), and the compiler finds the programs of
+about half of them, [stable sorting](./sorting.md) and the balancing of
+`Map` among them. The others are definitions.
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 
@@ -16,7 +15,7 @@ Every name `canon` declares is in scope without an import. A
 declaration of the same name in a file's own folder shadows it there
 ([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the
-[generated API reference](api/canon/index.html), which `canon doc`
+[generated API reference](https://almaju.github.io/canon-packages/canon/api/), which `canon doc`
 derives from the stdlib source itself and therefore cannot drift from
 it. This page is the prose the generator has no way to write.
 
@@ -25,405 +24,248 @@ it. This page is the prose the generator has no way to write.
 ## Clocks and Randomness
 
 ```canon
-MonotonicClock * Random * Stdout * SystemClock => Run {
-    MonotonicClock
-        -> Mark
-        -> print(Stdout)
-    Random
-        -> GetRandomU64
-        -> print(Stdout)
-    SystemClock
-        -> Unix
-        -> Now
-        -> print(Stdout)
-    MonotonicClock -> Slept(1000000)
-    Ok()
-}
+Run -> 0 ! Clock & MonotonicClock & Output & Random
+  ! new Output
+    = old Output then Mark(MonotonicClock) then GetRandomU64(Random) then Now(Unix(Clock))
 ```
 
-`MonotonicClock -> Mark` reads the monotonic clock (nanoseconds, an `Int` newtype, so
-arithmetic and comparison work directly — the name is the WASI
-interface's own `mark` type). `Random -> GetRandomU64` draws from the WASI CSPRNG.
-`SystemClock -> Unix -> Now` is the RFC 3339 wall-clock time, formatted by a calendar
-conversion written in pure Canon — the host provides only the `SystemClock -> Unix`
-clock reading. `MonotonicClock -> Slept(nanoseconds)` waits on the monotonic clock; it is
-asynchronous at the boundary, so `MonotonicClock -> Slept(1) -> parallel(MonotonicClock -> Slept(2))` and
-`-> race(…)` compose it like any other future.
+`Mark` reads the monotonic clock, in nanoseconds. `GetRandomU64` draws from
+the WASI CSPRNG. `Unix(Clock)` is the wall clock in seconds, and `Now` the
+RFC 3339 text of it, formatted by a calendar written in Canon.
+`Slept(Duration = 1000000)` waits that many nanoseconds, with
+`! MonotonicClock` in the header; two of them run at once in
+[`Parallel` or `Race`](../spec/effects-and-async.md#two-at-once).
 
 ## Dates: `Date`, `Weekday`, `Hour`, `Minute`, `Second`
 
 ```canon
-Ymd = String
-
-Civil => Ymd {
-    `{Civil.Year -> String}/{Civil.Month -> String}/{Civil.Day -> String}`
-}
-
-Stdout * SystemClock => Run {
-    SystemClock
-        -> Unix
-        -> Date
-        -> Ymd
-        -> print(Stdout)
-    SystemClock
-        -> Unix
-        -> Weekday
-        -> print(Stdout)
-    SystemClock
-        -> Unix
-        -> Hour
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Clock & Output
+  ! new Output
+    = old Output then Year(Date(Unix(Clock))) then Weekday(Unix(Clock)) then Hour(Unix(Clock))
 ```
 
-`unix -> Date` converts a Unix reading to a `Civil = Day * Month * Year`
-product (proleptic Gregorian, the same pure-Canon conversion `SystemClock -> Unix -> Now`
-formats with); declare a `Civil` receiver to read the parts back as
-fields. `Weekday` is ISO — Monday is `1`, Sunday is `7`. `Hour` /
-`Minute` / `Second` are the wall-clock time of day, in UTC like
+`Date(Unix)` is a `Civil`, made of a `Day`, a `Month` and a `Year` of the
+proleptic Gregorian calendar. `Weekday` is ISO — Monday is `1`, Sunday is
+`7`. `Hour`, `Minute` and `Second` are the time of day, in UTC like
 everything else here.
 
-## Environment: `EnvironmentVariable`
+## The Environment: `Args`, `Cwd`, `EnvironmentVariable`
 
 ```canon
-Environment * Stdout => Run {
-    Environment
-        -> EnvironmentVariable("HOME")
-        -> Required("HOME is not set")?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Environment & Output
+  ! new Output
+    = old Output
+        then Length(Args(Environment))
+        then Required(EnvironmentVariable("HOME") & "HOME is not set")
 ```
 
-`EnvironmentVariable(name)` is the variable's value, or `None` when it
-is unset, read from `wasi:cli/environment`'s `get-environment`.
+`EnvironmentVariable("HOME")` is the variable's value, or `Nothing` when it
+is unset. `Cwd(Environment)` may be `Nothing` too.
 
-## Standard input: `Stdin`
+## Standard Input: `Input`
 
 ```canon
-Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> String
-        -> Lines
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Input & Output
+  ! new Output = old Output then Length(Lines(Text(Read(Input))))
 ```
 
-`Stdin -> Read` is standard input as a `Stream<String>` (`Stdin =
-Stream<String>`), the `wasi:cli/stdin` stream pulled a chunk at a
-time. `-> String` drains it to its end, so a filter is `Stdin -> Read? ->
-String -> Lines -> …`; `-> first`, `-> folded`, `-> mapped` and
-`-> take` work on the chunks as they arrive, and `-> Printed(Stdout)?` writes
-them to standard output (`Printed = Unit`, `wasi:cli/stdout`'s
-`write-via-stream`) — see
-[Streams](../spec/effects-and-async.md#streams).
+`Read(Input)` is a `Stream(Text)`, pulled a chunk at a time, and `Text(…)`
+drains it to its end. `First`, `Folded`, `Mapped` and `Taken` work on the
+chunks as they arrive, and `Printed(Stream)` writes them out as they come —
+see [Streams](../spec/effects-and-async.md#streams).
 
 ## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
-Stdout => Run {
-    Contents("hello from canon")
-        -> Written(Path("/tmp/greeting.txt"))?
-        -> Path
-        -> File
-        -> Read?
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Text(Read(File = Written(Contents = "hello from canon" & Path = "/tmp/greeting.txt")))
 ```
 
 ```text
-File = String
-
-Read = Stream<String>
-
-File => Result<Read, IoError>
-
-Written = Path
-
-Contents * Path => Result<Written, IoError>
-
-Folder = String
-
-Listed = Files * Folders
-
-Folder => Result<Listed, IoError>
+Contents & Path -> Written | IoError
+File -> Read | IoError
+Folder -> Listed | IoError
+Listed = Files & Folders
 ```
 
-`path -> File` names the file; `file -> Read?` opens it through
-`wasi:filesystem` and hands back its contents as a `Stream<String>`,
-which `-> String` drains whole (an `IoError` is the interface's
-`error-code` case, `no-entry` for a missing file, and a relative path
-is relative to the working directory);
-`contents -> Written(path)?` creates or truncates and returns the path
-as evidence — so a write chains straight into a re-open, as above.
-`folder -> Listed?` reads a folder: its `Files` (a `List<File>`) and
-its `Folders` (a `List<Folder>`), each the folder's path, `/`, then
-the entry's name, in alphabetical order — so each entry pipes straight
-back into `-> Read` or `-> Listed`. Anything that is neither a regular
+`Read(File)` opens the file and gives its contents as a `Stream(Text)`. An
+`IoError` is the `error-code` case of `wasi:filesystem`, `no-entry` for a
+missing file, and a relative path is relative to the working directory.
+`Written(Contents & Path)` creates or truncates, and gives the path back, so
+a write leads straight into a read, as above. `Listed(Folder)` holds the
+`Files` and the `Folders` of a folder, each the folder's path, `/`, then the
+entry's name, in alphabetical order. Anything that is neither a regular
 file nor a folder (a symbolic link, a device) is left out.
 
 ## Map and Set
 
-Sorted, immutable collections in **pure Canon** — recursive unions,
-each operation stated by what it does to the list of entries
-([a view of a type](./laws.md#a-view-of-a-type)), generic over their keys
-and values
-(`Map<K, V>`, `Set<T>`; inserting takes an `ord` key). A `Map` is a
-balanced tree, so finding, inserting or removing a key walks one path
-from the root, not every key; its queries take an `ord` key too. Looking up gives a new type (`Value`, `Keys`),
-changing is a function (`insert`, `remove`, `add`);
-iteration order is alphabetical by key, whatever the insertion order
-(of course it is).
+Sorted, immutable collections in **pure Canon** — each operation stated by
+what it does to the list of entries
+([a view of a type](./laws.md#a-view-of-a-type)), for any key that has an
+`Order`. A `Map` is a balanced tree, so finding, inserting or removing a key
+walks one path from the root, not every key. Whatever the insertion order,
+the entries are in the order of their keys (of course they are).
 
 ```canon
-Stdout => Run {
-    Map<String, String>()
-        -> insert(Key("b") * Value("2"))
-        -> insert(Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> print(Stdout)
-    Map<String, String>() -> insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "absent" -> print(Stdout) }
-        * Some<Value> => Unit { Value -> print(Stdout) }
-    )
-    Set<String>()
-        -> add("b")
-        -> add("a")
-        -> add("b")
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Ages = Map(Text & Int)
+
+Nothing -> Ages
+  Ages = Inserted(Key = "bob" & Inserted(Key = "ada" & Map(Text & Int)() & Value = 36) & Value = 41)
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Json(Keys(Ages()))
+        then Required(Value(Key = "ada" & Ages()) & "absent")
+        then Length(Added(Added(Set(Text)() & "b") & "b"))
 ```
 
-Map: `insert` (a `Key<K>` and a `Value<V>`), `remove` (a `K`),
-`contains`, `length`, and the types `Value` (lookup, `Option`), `Keys`,
-`Values`. Set: `add`, `remove`, `contains`, `length`, and `Items`
-(members, in order). The empty collection is the one place the type arguments
-are written (`Map<String, Int>()`); every call after takes them from
-the value it is handed. Both double as reference
-code for [recursive types](../spec/types.md#recursive-types).
+- `Map`: `Inserted(Key & Map & Value)`, `Removed(K & Map)`,
+  `Contains(Key & Map)`, `Value(Key & Map)` or `Nothing`, `Keys`, `Values`,
+  `Length`.
+- `Set`: `Added(Set & T)`, `Removed(Set & T)`, `Contains(Set & T)`,
+  `Length`, and `Items`, its members in order.
 
-## Conversions: `Int`, `Byte`, `Case`
+The empty collection is the one place where the types are written
+(`Map(Text & Int)()`); everything after takes them from the value it is
+given. Both double as reference code for [types that contain
+themselves](../spec/types.md#types-that-contain-themselves).
 
-The infallible directions are pure Canon — `String(42)` is `"42"`, the
-text that `Int` reads back as `42`, `String(2.5)` is the shortest decimal
-that reads back as the same `Float` (`float/`, over integers of 30-bit
-limbs; never exponent notation, `NaN`, `Inf`, `-Inf` spelled so), and `String(True())` renders the same way (`print` goes
-through the same constructors); the fallible direction is a validated
-constructor in pure Canon:
+## Conversions: `Int`, `Byte`, `Lowercased`, `Uppercased`
 
-```text
-Int = (String) => Result<Int, MalformedInt>
-```
+`Text(42)` is `"42"`, which `Int` reads back as `42`. `Text(2.5)` is the
+shortest decimal that reads back as the same `Float`, never in exponent
+notation, with `NaN`, `Inf` and `-Inf` spelled so. A hole in a text converts
+the same way. The other direction may refuse: `Text -> Int | MalformedInt`.
 
-`Byte = Int` picks the character reading of `String(...)`:
-`String(42)` is `"42"`, `String(Byte(42))` is `"*"` — wrapping to mean
-the other thing is what newtypes are for. `uppercased` / `lowercased`
+`Byte` picks the character reading: `Text(Byte = 42)` is `"*"` — a name for
+the other meaning is what names are for. `Uppercased` and `Lowercased`
 map ASCII case.
 
-## Slicing: `From`, `To`
+## Cutting Texts: `Substring`, `Split`, `Lines`, `Trimmed`
 
 ```canon
-Stdout => Run {
-    "canonical"
-        -> substring(From(1) * To(5))
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Substring("canonical" & From = 1 & To = 5)
+        then Length(Split(Separator = "," & "a,b,c"))
+        then Trimmed("  # title  ")
 ```
 
-`substring`'s bounds are the `From` / `To` newtypes (both `= Int` —
-same underlying type, so the values must be tagged), 1-based and
-inclusive at both ends: this prints `canon`. A bound past either end keeps
-what lies inside the string, so `substring` never reads beyond it.
+This prints `canon`, `3` and `# title`. `Substring` counts from 1 and
+includes both ends; a bound past either end keeps what lies inside the text.
 
-## Splitting: `Split`, `Lines`
+`Split` cuts a text at every `Separator`: two in a row leave an empty
+element, and a text without any is a list of one. `Lines` is `Split` at
+`"\n"`. Both are linear, since a `Substring` is a view of the bytes it cuts.
+`Trimmed` drops the spaces, tabs, carriage returns and newlines at both ends.
 
-```canon
-Stdout => Run {
-    "a,b,c"
-        -> Split(Separator(","))
-        -> length
-        -> print(Stdout)
-    Lines("first\nsecond") -> reverse -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
-```
+## Searching: `StartsWith`, `EndsWith`, `Contains`
 
-`Split` cuts a string at every occurrence of its `Separator` into a
-`List<String>` (both `= String`, so the separator is tagged); adjacent
-separators leave an empty element, and a string with no separator is a
-one-element list. `Lines` is `Split` at `"\n"`. Both are pure Canon over
-`byteAt` and `substring`, and linear: a `substring` is a view of the
-bytes it slices, and a list appended to where it ends grows in place,
-so a split allocates each piece once and copies no text.
-
-## Searching: `startsWith`, `endsWith`, `contains`, `trimmed`
-
-```canon
-Stdout => Run {
-    trimmed("  # title  ") -> (
-        * String => Unit {
-            String
-                -> startsWith("#")
-                -> and(String -> endsWith("title"))
-                -> and(String -> contains(" "))
-                -> String
-                -> print(Stdout)
-        }
-    )
-    Ok()
-}
-```
-
-`text -> startsWith(prefix)`, `endsWith(suffix)` and `contains(part)`
-compare bytes in place, allocating nothing; a pattern longer than the
-text is `False`. `trimmed` drops the spaces, tabs, carriage returns and
-newlines at both ends with one `substring`. All four are pure Canon over
-`byteAt`, and `Split` finds its separators the same way.
+`StartsWith("canon" & "can")`, `EndsWith` and `Contains` say whether the
+second text is found in the first, comparing bytes in place, and allocating
+nothing.
 
 ## HTTP Client: `Url`, `Fetched`
 
 ```canon
-Client * Stdout => Run {
-    Url("https://example.com")?
-        -> Fetched(Client)?
-        -> print(Stdout)
-    Body("{\"q\":1}")
-        -> Fetched(
-            Client
-            * Method("POST")
-            * RequestHeaders("content-type: application/json")
-            * Url("https://example.com/search")?
-        )?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Client & Output
+  ! new Output
+    = old Output
+        then Fetched(Url("https://example.com"))
+        then Fetched(
+               Body = "{{\"q\":1}}"
+               & Method = "POST"
+               & RequestHeaders = "content-type: application/json"
+               & Url("https://example.com/search")
+             )
 ```
 
-`Url(s)` validates (scheme, non-empty host). `url -> Fetched(Client)?` is a
-GET; the five-input form takes the `Method`, the `RequestHeaders` as
-`name: value` lines, and the `Body`. HTTP and HTTPS both work. A 2xx
-answers with the response body; any other status is the `HttpError`
-(`HTTP 404: …`, the body after the colon), and a transport failure is
-`transport error-code NN: …` with the `wasi:http` `error-code` case
-number. The request goes out through `wasi:http/client` — the
-component imports the standard interface and any WASI HTTP host can
-serve it — and the chain waits for the response. A `Client * Request =>
-Response` handler fetches the same way, so a webhook can call another
-service before it answers.
+`Url(Text)` refuses what is no address (scheme, non-empty host).
+`Fetched(Url)` is a GET; with more given it takes the `Method`, the
+`RequestHeaders` as `name: value` lines, and the `Body`. HTTP and HTTPS both
+work. A 2xx answers with the response body; any other status is the
+`HttpError` (`HTTP 404: …`, the body after the colon), and a transport
+failure is `transport error-code NN: …` with the `wasi:http` `error-code`
+case number. A service fetches the same way, with `Request -> Response !
+Client`, so a webhook can call another before it answers.
 
 ## TCP: `Host`, `Port`, `Socket`
 
 ```canon
-Stdout => Run {
-    Host("localhost")
-        -> Socket(Port(6379))?
-        -> Bytes("PING\r\n")?
-        -> Received?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Received(Socket(Bytes = "PING\r\n" & Socket(Host = "localhost" & Port = 6379)))
 ```
 
-`host -> Socket(Port(n))?` looks the host up — a name or an IPv4
-address — and connects to its first IPv4 address. `socket ->
-Bytes(…)?` writes every byte and gives the socket back, so a chain
-goes on; `socket -> Received?` is the bytes that have arrived,
-up to 64 KiB, as a `String` (read with `byteAt`, build with `Byte(n) ->
-String`). A protocol's framing is ordinary Canon: read again until a
-message is whole. Every failure is the `SocketError`, named as
-`wasi:sockets` names it (`connection-refused`, `name-unresolvable`),
-and `closed` once the peer has closed.
+`Socket(Host & Port)` looks the host up — a name or an IPv4 address — and
+connects to its first IPv4 address. `Socket(Bytes & Socket)` writes every
+byte and gives the socket back. `Received(Socket)` is what has arrived, up to
+64 KiB, as a `Text` (read with `ByteAt`, build with `Text(Byte)`). A
+protocol's framing is ordinary Canon: read again until a message is whole.
+Every failure is the `SocketError`, named as `wasi:sockets` names it
+(`connection-refused`, `name-unresolvable`), and `closed` once the peer has
+closed.
 
 ## HTTP Server: `Request`, `Response`
 
 ```canon
-Request => Response {
-    Request.header("authorization") -> (
-        * None { Body("who?") -> Response(Headers() * Status(401)) }
-        * Some<String> {
-            Body(`hello {String}`)
-                -> Response(Headers().set("content-type" * "text/plain") * Status(200))
-        }
-    )
-}
+Request -> Response
+  Response = Response(
+    Body = "hello {Header(Request & "authorization")}"
+    & Headers(Headers() & "content-type" & "text/plain")
+    & Status = 200
+  )
+    when Header(Request & "authorization") != Nothing
+  Response = Response(Body = "who?" & Headers() & Status = 401)
+    when Header(Request & "authorization") = Nothing
 ```
 
-A `Request => Response` entry is the HTTP handler. The request is read
-through its bindings: `Request.method()` is the method (`"GET"`, …),
-`Request.path()` the path with its query (`None` when the request
-carries none), `Request.header(name)` the first value of that header (`None`
-when absent), and `Request.body()` the body as a `Stream<String>`. A
-response is `Response(Body * Headers * Status)`; `Headers()` starts
-empty and `.set(name * value)` adds a header. A `Chunks` body
-(`Chunks = Stream<String>`) in place of the `Body` streams the response
-chunk by chunk as the handler produces it:
+`Request -> Response` makes the program a service. `Method(Request)` is the
+method (`"GET"`, …), `Path(Request)` the path with its query, or `Nothing`,
+and `Header(Request & "…")` the first value of that header, or `Nothing`.
+`Text(Chunks(Request))` is the whole body. A response is made of a `Body`,
+`Headers` and a `Status`: `Headers()` is none, and
+`Headers(Headers() & "content-type" & "text/plain")` adds one.
+
+`Chunks` is a `Stream(Text)`: the body of a request as it arrives, and in
+place of the `Body`, a response sent piece by piece as it is made:
 
 ```canon
-Request => Response {
-    Request
-        .body()
-        -> mapped((String) => String { String -> uppercased })
-        -> Chunks
-        -> Response(Headers() * Status(200))
-}
+Request -> Response
+  Response = Response(
+    Chunks = Mapped(Chunks(Request) & (Text -> Text = Uppercased(Text)))
+    & Headers()
+    & Status = 200
+  )
 ```
 
 ## `Json`
 
-`Json = String`: JSON-encoded text. Object and array **literals are
-first-class expressions**, part of the prelude — nothing to import:
+A `Json` is a text in JSON. Objects and arrays are written as they are:
 
 ```canon
-Doc = String
+Int -> Labeled
+  Labeled = {"answer":Int,"doubled":Int * 2,"ok":True}
 
 Labeled = Json
 
-Int => Labeled {
-    {"answer":Int,"doubled":Int -> product(2),"ok":True()}
-}
-
-Stdout => Run {
-    Doc("[1, 2, 3]")
-        -> Json?
-        -> print(Stdout)
-    Encoded(42) -> print(Stdout)
-    {"a":1,"b":[true,false,null]} -> print(Stdout)
-    Labeled(42) -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Encoded(42) then Json("a" then "b") then Labeled(42)
 ```
 
-- **Static** literal members are baked into a constant at parse time
-  and work in every world, including HTTP handlers.
-- **Interpolated** members convert at runtime via `-> Encoded`
-  (`Encoded = Json`, family members for `Bool`, `Float`, `Int`,
-  `String`; newtype chains follow to their base member). `Float`
-  renders its shortest round-trip decimal; `NaN` and the infinities
-  render as `null`.
-- A list is an array: `-> Json` encodes each element through
-  `-> Encoded` (`List("a" * "b") -> Json` is `["a","b"]`).
-- `Json("…")` validates a *runtime-built* string (full JSON grammar,
-  pure Canon); feeding it a static literal the literal form can
-  express is a checker error — the literal is the one spelling.
-- Read and write a whole type by its shape — `json -> Person?` for
-  `Person = Age * Role * User` reads `{"age":…,"role":…,"user":…}`,
-  and `person -> Encoded` writes it back; `FooBar => JsonKey {
-  "fooBar" }` names a key the type's name can't spell (see [Reading and
-  Writing JSON](../spec/types.md#reading-and-writing-json)). Underneath are
-  `json -> Field("key")` (the raw text of an object field),
-  `json -> Elements` (an array's values, each one's raw text),
-  `json -> Decoded` (a JSON string's contents, escapes handled),
-  `json -> Number` (a number, as an `Int`) and `json -> Bool`.
+- A member that is not JSON's own is a value of Canon, encoded as it is
+  shown. `NaN` and the infinities become `null`.
+- `Json(List)` encodes each element: `Json("a" then "b")` is `["a","b"]`.
+- `Json(Text)` checks a text made at run time, and refuses it with
+  `MalformedJson`.
+- A whole type is read and written by its shape: `Person(Json)` and
+  `Encoded(Person)` go to and from `{"age":…,"role":…,"user":…}`, see
+  [Reading and Writing JSON](../spec/types.md#reading-and-writing-json).
+  Underneath are `Field(Json & "key")` (the raw text of an object's field),
+  `Elements(Json)` (the raw text of each value of an array), `Decoded(Json)`
+  (what a JSON string says), `Number(Json)` and `Bool(Json)`.

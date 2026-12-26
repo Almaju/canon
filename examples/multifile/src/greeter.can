@@ -1,7 +1,6 @@
-Greeter = String
+Greeter = Text
 
-Shout = String
+Greeter -> Shout
+  Shout = "HELLO from greeter"
 
-Greeter => Shout {
-    "HELLO from greeter"
-}
+Shout = Text

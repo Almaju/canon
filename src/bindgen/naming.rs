@@ -33,6 +33,15 @@ pub fn kebab_to_pascal(s: &str) -> String {
     }
 }
 
+/// The type a WIT name is given. `Text` is any text: a `text` of the
+/// interface's own is a `String`.
+pub fn kebab_to_type(s: &str) -> String {
+    match &kebab_to_pascal(s)[..] {
+        "Text" => "String".to_string(),
+        name => name.to_string(),
+    }
+}
+
 /// `monotonic-clock` → `monotonic_clock`. Used for the namespace and
 /// package directory names of a binding path.
 pub fn kebab_to_snake(s: &str) -> String {

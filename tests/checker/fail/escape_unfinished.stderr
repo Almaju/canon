@@ -1,0 +1,1 @@
+error[tests/checker/fail/escape_unfinished.can:2:35]: `\u` takes four hexadecimal digits

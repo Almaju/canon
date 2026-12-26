@@ -1,35 +1,28 @@
-RootedSubstitutesArguments = TestResult
+Pattern -> Spoken
+  Fleshed = Fleshed(Actuals = List(Named("Found<Int>")) & Variant)
+  Spoken = "" when Pattern = (Number | Quoted)
+  Spoken = Folded(Types(Fleshed) & "{Named(Fleshed)}:" & (Spoken & Type -> Spoken = "{Spoken}{Named(Type)}"))
+    when Pattern = Variant
 
-Spoken = String
+Spoken = Text
 
-Unit => RootedSubstitutesArguments {
-    Source("Box<T> = T") -> Tree(Cursor(1)) -> (
-        * Failure { Failure -> Err }
-        * Items { Items -> Rooted(Items -> Catalog * Named("Box<Int>")) -> eq("Int") -> TestResult }
-    )
-}
+Commas(
+  Inferred(Actuals = List(Named("")) & Expected = "T" & Formals = List(Named("T")) & Given = "Int")
+)
+  = "Int"
 
-Fleshed => Spoken {
-    Fleshed.Type.Types
-        -> folded(`{Fleshed.Type.Named}:` * (Spoken * Type) => Spoken { `{Spoken}{Type.Named}` })
-}
+Mangled(Named = "Pair" & Types = List(Type(Exponent = 1 & Named = "K" & Types = List())))
+  = "Pair<K>"
 
-List(Named(""))
-    -> Actuals
-    -> Inferred(Expected("T") * List(Named("T")) -> Formals * Given("Int"))
-    -> Commas = "Int"
-List(Named("Found<Int>"))
-    -> Actuals
-    -> Fleshed(
-        Exponent(1)
-            -> Type(
-                Named("Some<Found>")
-                * List(Exponent(1) -> Type(Named("Found") * List() -> Types)) -> Types
-            )
-    )
-    -> Spoken = "Some<Found>:Found<Int>"
-List(Named("K") * Named("V"))
-    -> Formals
-    -> Position(Expected("V") * Gathered(1)) = 2
-Named("Box<T>") -> Stem = "Box"
-Named("Pair") -> Mangled(List(List() -> Types -> Type(Named("K") * Exponent(1))) -> Types) = "Pair<K>"
+Position(Expected = "V" & Formals = (Named("K") then Named("V")) & Gathered = 1) = 2
+
+Spoken(
+  Pattern = Variant(
+    Exponent = 1
+    & Named = "Some<Found>"
+    & Types = List(Type(Exponent = 1 & Named = "Found" & Types = List()))
+  )
+)
+  = "Some<Found>:Found<Int>"
+
+Stem(Named = "Box<T>") = "Box"

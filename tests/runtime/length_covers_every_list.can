@@ -1,0 +1,8 @@
+Kind = Text
+
+List(Int) -> Kind
+  Kind = "none" when Length(List) = 0
+  Kind = "some" when Length(List) >= 1
+
+Run -> 0 ! Output
+  ! new Output = old Output then Kind(1 then 2)

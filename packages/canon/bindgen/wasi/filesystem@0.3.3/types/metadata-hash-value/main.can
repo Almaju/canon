@@ -1,5 +1,3 @@
 Lower = Int
-
-MetadataHashValue = Lower * Upper
-
+MetadataHashValue = Lower & Upper
 Upper = Int

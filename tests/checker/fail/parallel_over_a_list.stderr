@@ -1,2 +1,3 @@
-error[tests/checker/fail/parallel_over_a_list.can:2:5]: `parallel` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one
-error[tests/checker/fail/parallel_over_a_list.can:2:33]: `parallel` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one
+error[tests/checker/fail/parallel_over_a_list.can:5:16]: `Parallel` runs two calls to the host that take time, as `Slept` does: this is not one
+error[tests/checker/fail/parallel_over_a_list.can:6:18]: `Parallel` runs two calls to the host that take time, as `Slept` does: this is not one
+error[tests/checker/fail/parallel_over_a_list.can:2:3]: a `Text` goes on `Output`, not a `List`

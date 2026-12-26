@@ -1,0 +1,1 @@
+error[tests/checker/fail/message_with_a_value.can:9:39]: `Reset` carries nothing

@@ -1,6 +1,0 @@
-Self = Int
-
-Stdout => Run {
-    "hello" -> print(Stdout)
-    Ok()
-}

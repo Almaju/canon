@@ -1,19 +1,17 @@
 Init = Model
-
 Model = Int
 
-Model => Html {
-    <div><button data-msg="Decrement">-</button><span>{Model -> String}</span><button data-msg="Increment">+</button></div>
-}
+Model & Msg -> Model
+  Model = Model + 1 when Msg = "Increment"
+  Model = Model - 1 when Msg = "Decrement"
+  Model = Model when Msg = (Text without ("Decrement" | "Increment"))
 
-Unit => Init {
-    Model(0)
-}
+Model -> Html
+  Html = <div>
+    <button data-msg="Decrement">-</button>
+    <span>{Model}</span>
+    <button data-msg="Increment">+</button>
+  </div>
 
-Model * Msg => Model {
-    Msg -> (
-        * "Decrement" { Model -> difference(1) -> Model }
-        * "Increment" { Model -> sum(1) -> Model }
-        * String { Model }
-    )
-}
+Nothing -> Init
+  Init = 0

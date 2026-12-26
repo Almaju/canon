@@ -1,2 +1,0 @@
-error[tests/checker/fail/unknown_field_access.can:8:5]: type `User` has no field `Mystery`
-error[tests/checker/fail/unknown_field_access.can:8:5]: no method `print` on type `Mystery` with 1 argument(s)

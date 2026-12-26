@@ -1,6 +1,2 @@
-Stdout => Run {
-    "hello\tworld\n" -> print(Stdout)
-    "quote: \"hi\"" -> print(Stdout)
-    "backslash: \\" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello\tworld\n" then "quote: \"hi\"" then "backslash: \\"

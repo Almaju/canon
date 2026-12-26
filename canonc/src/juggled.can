@@ -1,266 +1,1543 @@
-Dozing = Operand * Steps
+Dozing = Operand & Steps
 
-Juggled = Compiled
+Dozing -> Slumber
+  Slumber = List() when Length(Steps(Dozing)) != 0
+  Slumber = Slumber(Operand(Dozing)) when Length(Steps(Dozing)) = 0
 
+Expr & Scope -> Juggled | Failure
+  Juggled = Lowered(
+    Code = (Code(Lowered) then Juggling)
+    & Named = "List<Slept>"
+    & Scope(
+        Scope
+        & Locals = (Locals(Lowered) then 127 then 127 then 127 then 127 then 127 then 127)
+      )
+    & Steps = Skipped(Steps(Expr) & 1)
+  )
+    when Racing(Expr) = False
+  Juggled = Lowered(
+    Code = (Code(Lowered) then Juggling)
+    & Named = "Slept"
+    & Scope(
+        Scope
+        & Locals = (Locals(Lowered) then 127 then 127 then 127 then 127 then 127 then 127)
+      )
+    & Steps = Skipped(Steps(Expr) & 1)
+  )
+    when Racing(Expr) = True
+  Juggling = Juggling(Pending = Params(Scope) + Length(Locals(Lowered)) & Racing(Expr))
+  Lowered = Lowered(Applied = List() & Sleepers(Expr) & Op(Code = List() & Named = "Int") & Scope)
+
+Expr -> Dozing
+  Dozing = Dozing(Operand = Call & Steps = Skipped(Steps(Expr) & 1))
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Call & Named(Type(Call)) = "Slept"
+  Dozing = Dozing(Operand(Expr) & Steps(Expr))
+    when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
+  Dozing = Dozing(Operand(Expr) & Steps(Expr))
+    when Operand(Expr) = Word & First(Steps(Expr)) = Nothing
+  Dozing = Dozing(Operand(Expr) & Steps(Expr))
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = (Field | Match | Method | Try)
+  Dozing = Dozing(Operand(Expr) & Steps(Expr))
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Call & Named(Type(Call)) != "Slept"
+
+Expr -> Racing
+  Racing = (Named(Type(Call)) = "Race") when First(Steps(Expr)) = Step & Step = Call
+  Racing = False when First(Steps(Expr)) = Nothing
+  Racing = False when First(Steps(Expr)) = Step & Step = (Field | Match | Method | Try)
+
+Expr -> Sleepers
+  Sleepers = Slumber(Operand(Expr)) then List() when First(Steps(Expr)) = Nothing
+  Sleepers = Slumber(Operand(Expr)) then Sleeper(Step) when First(Steps(Expr)) = Step
+
+Juggled = Lowered
 Juggling = Code
+
+Operand -> Slumber
+  Slumber = Arguments(Call)
+    when Operand = Call & Named(Type(Call)) = "Slept" & Length(Arguments(Call)) = 1
+  Slumber = List()
+    when Operand = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+  Slumber = List()
+    when Operand = Call & (Named(Type(Call)) != "Slept" | Length(Arguments(Call)) != 1)
 
 Pending = Int
 
+Pending & Racing -> Juggling
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 113
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then 65
+        then 2
+        then 16
+        then 19
+    when Racing = False & Racing = True
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 113
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then List()
+    when Racing = False & Racing = True
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 113
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then List()
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then 65
+        then 2
+        then 16
+        then 19
+    when Racing = False
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 113
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then List()
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then List()
+    when Racing = False & Racing = True
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 114
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then 65
+        then 2
+        then 16
+        then 19
+    when Racing = True & Racing = False
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 114
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 0
+        then 16
+        then 6
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000003)
+        then 26
+        then 11
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then List()
+    when Racing = True
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 114
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then List()
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then 65
+        then 2
+        then 16
+        then 19
+    when Racing = True & Racing = False
+  Juggling
+    = 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000000)
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 70
+        then 33
+        then Leb(Pending + 5)
+        then 32
+        then Leb(Pending)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 1)
+        then 65
+        then 4
+        then 118
+        then 33
+        then Leb(Pending + 1)
+        then 16
+        then 5
+        then 33
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 4)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 32
+        then Leb(Pending + 5)
+        then 69
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 6
+        then 11
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Pending + 3)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Pending + 4)
+        then 32
+        then Leb(Pending + 5)
+        then 114
+        then 13
+        then 1
+        then 32
+        then Leb(Pending + 2)
+        then 32
+        then Leb(Pending + 3)
+        then 16
+        then 7
+        then 26
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 4)
+        then 11
+        then 32
+        then Leb(Pending + 3)
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Pending + 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 1
+        then 33
+        then Leb(Pending + 5)
+        then 11
+        then 12
+        then 0
+        then 11
+        then 11
+        then List()
+        then 32
+        then Leb(Pending)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 1)
+        then 4
+        then 64
+        then 32
+        then Leb(Pending + 1)
+        then 16
+        then Leb(1000001)
+        then 11
+        then 32
+        then Leb(Pending + 2)
+        then 16
+        then 8
+        then List()
+    when Racing = True & Racing = False
+
 Racing = Bool
-
 Sleeper = Arguments
-
 Sleepers = Arguments
-
 Slumber = Arguments
 
-Expr => Dozing {
-    Expr.Operand -> (
-        * Array { Expr.Operand -> Dozing(Expr.Steps) }
-        * Arrow { Expr.Operand -> Dozing(Expr.Steps) }
-        * Call { Expr.Operand -> Dozing(Expr.Steps) }
-        * Decimal { Expr.Operand -> Dozing(Expr.Steps) }
-        * Markup { Expr.Operand -> Dozing(Expr.Steps) }
-        * Number { Expr.Operand -> Dozing(Expr.Steps) }
-        * Object { Expr.Operand -> Dozing(Expr.Steps) }
-        * Quoted { Expr.Operand -> Dozing(Expr.Steps) }
-        * Template { Expr.Operand -> Dozing(Expr.Steps) }
-        * Word {
-            Expr.Steps -> first -> (
-                * None { Expr.Operand -> Dozing(Expr.Steps) }
-                * Some<Step> {
-                    Step -> (
-                        * Call {
-                            Call.Type.Named -> eq("Slept") -> (
-                                * False { Expr.Operand -> Dozing(Expr.Steps) }
-                                * True { Call -> Operand -> Dozing(Expr.Steps -> skip(1) -> Steps) }
-                            )
-                        }
-                        * Field { Expr.Operand -> Dozing(Expr.Steps) }
-                        * Match { Expr.Operand -> Dozing(Expr.Steps) }
-                        * Method { Expr.Operand -> Dozing(Expr.Steps) }
-                        * Try { Expr.Operand -> Dozing(Expr.Steps) }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Expr * Scope => Juggled {
-    List() -> Applied -> Compiled(Expr -> Sleepers * List() -> Code -> Op(Named("Int")) * Scope) -> (
-        * Failure { Failure -> Juggled }
-        * Lowered {
-            Lowered.Code
-                -> joined(
-                    Expr
-                        -> Racing
-                        -> Juggling(Scope.Params -> sum(Lowered.Locals -> length) -> Pending)
-                )
-                -> Code
-                -> Compiled(
-                    Expr -> Racing -> (
-                        * False => Named { "List<Slept>" }
-                        * True => Named { "Slept" }
-                    )
-                    * Lowered.Locals
-                        -> joined(List(127 * 127 * 127 * 127 * 127 * 127))
-                        -> Locals
-                        -> Scope(
-                            Scope.Bindings
-                            * Scope.Items
-                            * Scope.Params
-                            * Scope.Catalog
-                            * Scope.Shelf
-                            * Scope.Yields
-                        )
-                    * Expr.Steps
-                        -> skip(1)
-                        -> Steps
-                )
-        }
-    )
-}
-
-Pending * Racing => Juggling {
-    List(16)
-        -> joined(Leb(1000000))
-        -> joined(List(33))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(16))
-        -> joined(Leb(1000000))
-        -> joined(List(33))
-        -> joined(Pending -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> Leb)
-        -> joined(List(65 * 15 * 113 * 65 * 2 * 70 * 33))
-        -> joined(Pending -> sum(4) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(65 * 15 * 113 * 65 * 2 * 70 * 33))
-        -> joined(Pending -> sum(5) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> Leb)
-        -> joined(List(65 * 4 * 118 * 33))
-        -> joined(Pending -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(65 * 4 * 118 * 33))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(16 * 5 * 33))
-        -> joined(Pending -> sum(2) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(4) -> Leb)
-        -> joined(List(69 * 4 * 64 * 32))
-        -> joined(Pending -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(2) -> Leb)
-        -> joined(List(16 * 6 * 11 * 32))
-        -> joined(Pending -> sum(5) -> Leb)
-        -> joined(List(69 * 4 * 64 * 32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(2) -> Leb)
-        -> joined(List(16 * 6 * 11 * 65 * 8 * 16 * 10 * 33))
-        -> joined(Pending -> sum(3) -> Leb)
-        -> joined(List(2 * 64 * 3 * 64 * 32))
-        -> joined(Pending -> sum(4) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(5) -> Leb)
-        -> joined(Racing -> ( * False => Code { List(113) } * True => Code { List(114) }))
-        -> joined(List(13 * 1 * 32))
-        -> joined(Pending -> sum(2) -> Leb)
-        -> joined(List(32))
-        -> joined(Pending -> sum(3) -> Leb)
-        -> joined(List(16 * 7 * 26 * 32))
-        -> joined(Pending -> sum(3) -> Leb)
-        -> joined(List(40 * 2 * 4 * 65 * 2 * 71 * 13 * 0 * 32))
-        -> joined(Pending -> sum(3) -> Leb)
-        -> joined(List(40 * 2 * 0 * 32))
-        -> joined(Pending -> Leb)
-        -> joined(List(70 * 4 * 64 * 65 * 1 * 33))
-        -> joined(Pending -> sum(4) -> Leb)
-        -> joined(List(11 * 32))
-        -> joined(Pending -> sum(3) -> Leb)
-        -> joined(List(40 * 2 * 0 * 32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(70 * 4 * 64 * 65 * 1 * 33))
-        -> joined(Pending -> sum(5) -> Leb)
-        -> joined(List(11 * 12 * 0 * 11 * 11))
-        -> joined(
-            Racing -> (
-                * False => Code { List() }
-                * True => Code {
-                    List(32)
-                        -> joined(Pending -> sum(4) -> Leb)
-                        -> joined(List(69 * 4 * 64 * 32))
-                        -> joined(Pending -> Leb)
-                        -> joined(List(65 * 0 * 16 * 6 * 32))
-                        -> joined(Pending -> Leb)
-                        -> joined(List(16))
-                        -> joined(Leb(1000003))
-                        -> joined(List(26 * 11 * 32))
-                        -> joined(Pending -> sum(5) -> Leb)
-                        -> joined(List(69 * 4 * 64 * 32))
-                        -> joined(Pending -> sum(1) -> Leb)
-                        -> joined(List(65 * 0 * 16 * 6 * 32))
-                        -> joined(Pending -> sum(1) -> Leb)
-                        -> joined(List(16))
-                        -> joined(Leb(1000003))
-                        -> joined(List(26 * 11))
-                }
-            )
-        )
-        -> joined(List(32))
-        -> joined(Pending -> Leb)
-        -> joined(List(4 * 64 * 32))
-        -> joined(Pending -> Leb)
-        -> joined(List(16))
-        -> joined(Leb(1000001))
-        -> joined(List(11 * 32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(4 * 64 * 32))
-        -> joined(Pending -> sum(1) -> Leb)
-        -> joined(List(16))
-        -> joined(Leb(1000001))
-        -> joined(List(11 * 32))
-        -> joined(Pending -> sum(2) -> Leb)
-        -> joined(List(16 * 8))
-        -> joined(Racing -> ( * False => Code { List(65 * 2 * 16 * 19) } * True => Code { List() }))
-}
-
-Expr => Racing {
-    Expr.Steps -> first -> (
-        * None { False() }
-        * Some<Step> {
-            Step -> (
-                * Call { Call.Type.Named -> eq("Race") }
-                * Field { False() }
-                * Match { False() }
-                * Method { False() }
-                * Try { False() }
-            )
-        }
-    )
-}
-
-Step => Sleeper {
-    Step -> (
-        * Call {
-            Call.Type.Named
-                -> eq("Parallel")
-                -> or(Call.Type.Named -> eq("Race"))
-                -> and(Call.Arguments -> length -> eq(1)) -> (
-                * False { List() }
-                * True {
-                    Call.Arguments -> first -> (
-                        * None { List() }
-                        * Some<Expr> { Expr -> Dozing -> Slumber }
-                    )
-                }
-            )
-        }
-        * Field { List() }
-        * Match { List() }
-        * Method { List() }
-        * Try { List() }
-    )
-}
-
-Expr => Sleepers {
-    Expr.Operand
-        -> Slumber
-        -> joined(
-            Expr.Steps -> first -> (
-                * None => Arguments { List() }
-                * Some<Step> => Arguments { Step -> Sleeper }
-            )
-        )
-}
-
-Operand => Slumber {
-    Operand -> (
-        * Array { List() }
-        * Arrow { List() }
-        * Call {
-            Call.Type.Named -> eq("Slept") -> and(Call.Arguments -> length -> eq(1)) -> (
-                * False { List() }
-                * True { Call.Arguments }
-            )
-        }
-        * Decimal { List() }
-        * Markup { List() }
-        * Number { List() }
-        * Object { List() }
-        * Quoted { List() }
-        * Template { List() }
-        * Word { List() }
-    )
-}
-
-Dozing => Slumber {
-    Dozing.Steps -> length -> eq(0) -> (
-        * False { List() }
-        * True { Dozing.Operand -> Slumber }
-    )
-}
+Step -> Sleeper
+  Sleeper = List()
+    when Step = Call
+      & ((Named(Type(Call)) != "Parallel" & Named(Type(Call)) != "Race")
+           | Length(Arguments(Call)) != 1)
+  Sleeper = List()
+    when Step = Call
+      & (Named(Type(Call)) = "Parallel" | Named(Type(Call)) = "Race")
+      & Length(Arguments(Call)) = 1
+      & First(Arguments(Call)) = Nothing
+  Sleeper = List() when Step = (Field | Match | Method | Try)
+  Sleeper = Slumber(Dozing(Expr))
+    when Step = Call
+      & (Named(Type(Call)) = "Parallel" | Named(Type(Call)) = "Race")
+      & Length(Arguments(Call)) = 1
+      & First(Arguments(Call)) = Expr

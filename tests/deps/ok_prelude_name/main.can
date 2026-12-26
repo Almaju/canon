@@ -1,10 +1,5 @@
-Plain <- echo
-Key * Labelled <- store
+Key & Labelled from store
+Plain from echo
 
-Stdout => Run {
-    Key("q")
-        -> Labelled
-        -> print(Stdout)
-    Plain() -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Labelled(Key = "q") then Plain()

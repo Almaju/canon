@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_given_to_nothing.can:2:46]: a passage written here is given to what asks for one: nothing does

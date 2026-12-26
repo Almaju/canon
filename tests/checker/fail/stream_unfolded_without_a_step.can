@@ -1,0 +1,5 @@
+Counter = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Text(Unfolded(Counter = 1 & (Counter -> Counter | Nothing = Counter + 1)))

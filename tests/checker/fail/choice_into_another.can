@@ -1,0 +1,22 @@
+Mark = Blank | O | X
+
+Mark -> Name
+  Name = "blank" when Mark = Blank
+  Name = "o" when Mark = O
+  Name = "x" when Mark = X
+
+Name = Text
+
+Nothing -> Other
+  Other = Blank()
+
+Other = Mark
+
+Run -> 0 ! Output
+  ! new Output = old Output then Name(Winner = Other())
+
+Winner = O | X
+
+Winner -> Name
+  Name = "o" when Winner = O
+  Name = "x" when Winner = X

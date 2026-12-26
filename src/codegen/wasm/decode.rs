@@ -292,9 +292,14 @@ impl Walk<'_> {
                 })
             }
             TypeDefKind::Result(r) => {
-                let [canon_ok, canon_err] = generics("Result")?.try_into().ok()?;
-                let ok = self.arm(r.ok.as_ref(), &canon_ok)?;
-                let err = self.arm(r.err.as_ref(), &canon_err)?;
+                // A refusal that says nothing is a value that is missing.
+                let bare = generics("Option").filter(|_| r.err.is_none());
+                let canon = bare.or_else(|| generics("Result"))?;
+                let ok = self.arm(r.ok.as_ref(), &canon[0])?;
+                let err = match &r.err {
+                    Some(err) => self.arm(Some(err), canon.get(1)?)?,
+                    None => None,
+                };
                 Some(Decoder::Union {
                     disc: Int::U8,
                     payload: self.payload_offset(Int::U8, [r.ok.as_ref(), r.err.as_ref()]),
@@ -842,7 +847,9 @@ impl WasmGen<'_> {
 /// another module also declares is spelled qualified
 /// (`sqlite.spin.sqlite.sqlite.value.Blob`).
 fn member<'n>(names: &'n [String], wit: &str) -> Option<&'n String> {
-    let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
-    let want = crate::bindgen::naming::kebab_to_pascal(wit);
-    names.iter().find(|n| bare(n) == want)
+    let want = crate::bindgen::naming::kebab_to_type(wit);
+    names.iter().find(|name| {
+        let bare = name.rsplit('.').next().unwrap_or(name);
+        bare == want || crate::syntax::written(bare) == want
+    })
 }

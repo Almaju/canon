@@ -1,45 +1,21 @@
 Answer = Int
-
 Flags = Int
-
 Halves = Int
-
 Letters = Int
 
-Unit => Answer {
-    Letters()
-        -> sum(Halves())
-        -> sum(Flags())
-        -> sum(List(7) -> append(8) -> length)
-}
+Nothing -> Answer
+  Answer = Letters() + Halves() + Flags() + Length(7 then 8)
 
-Unit => Flags {
-    List(False()) -> append(True()) -> at(2) -> (
-        * None { 0 }
-        * Some<Bool> {
-            Bool -> (
-                * False { 0 }
-                * True { 100 }
-            )
-        }
-    )
-}
+Nothing -> Flags
+  Flags = 0 when At((False then True) & 2) = Bool & Bool = False
+  Flags = 0 when At((False then True) & 2) = Nothing
+  Flags = 100 when At((False then True) & 2) = Bool & Bool = True
 
-Unit => Halves {
-    List(1.5) -> append(2.5) -> at(2) -> (
-        * None { 0 }
-        * Some<Float> {
-            Float -> eq(2.5) -> (
-                * False { 0 }
-                * True { 10 }
-            )
-        }
-    )
-}
+Nothing -> Halves
+  Halves = 0 when At((1.5 then 2.5) & 2) = Float & Float != 2.5
+  Halves = 0 when At((1.5 then 2.5) & 2) = Nothing
+  Halves = 10 when At((1.5 then 2.5) & 2) = Float & Float = 2.5
 
-Unit => Letters {
-    List("a" * "b") -> append("cde") -> at(3) -> (
-        * None { 0 }
-        * Some<String> { String -> length }
-    )
-}
+Nothing -> Letters
+  Letters = 0 when At(("a" then "b" then "cde") & 3) = Nothing
+  Letters = Length(Text) when At(("a" then "b" then "cde") & 3) = Text

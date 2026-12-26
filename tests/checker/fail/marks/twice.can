@@ -1,3 +1,0 @@
-twice = Int => Int
-
-Int -> twice = Int -> product(2)

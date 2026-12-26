@@ -1,5 +1,4 @@
-Cwd = String
+Cwd = Text
 
-Environment => Option<Cwd>
-
-Environment -> Cwd = Environment -> GetInitialCwd
+Environment -> Cwd | Nothing
+  ! Cwd = GetInitialCwd(Environment)

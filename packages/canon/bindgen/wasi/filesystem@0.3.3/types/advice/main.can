@@ -1,18 +1,1 @@
-Advice = DontNeed
-  + NoReuse
-  + Normal
-  + Random
-  + Sequential
-  + WillNeed
-
-DontNeed = Unit
-
-NoReuse = Unit
-
-Normal = Unit
-
-Random = Unit
-
-Sequential = Unit
-
-WillNeed = Unit
+Advice = DontNeed | NoReuse | Normal | Random | Sequential | WillNeed

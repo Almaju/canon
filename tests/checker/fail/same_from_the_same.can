@@ -1,0 +1,10 @@
+Int -> Label
+  Label = "a"
+
+Int -> Label
+  Label = "b"
+
+Label = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Label(1)

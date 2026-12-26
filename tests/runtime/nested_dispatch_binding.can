@@ -1,44 +1,28 @@
-Cons = Head * Tail
-
+Cons = Head & Tail
 Counted = Int
-
 Head = Token
+Name = Words
+Number = Words
 
-Name = Text
-
-Nil = Unit
-
-Number = Text
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Counted(
+                 Tokens = Cons(
+                   Head = Name(Words("a"))
+                   & Tokens = Cons(Head = Number(Words("b")) & Tokens = Nil)
+                 )
+               )
+             )
 
 Tail = Tokens
+Token = Name | Number
+Tokens = Cons | Nil
 
-Text = String
+Tokens -> Counted
+  Counted = 0 when Tokens = Nil
+  Counted = Counted(Tail(Cons)) + 1 when Tokens = Cons & Head(Cons) = Name
+  Counted = Counted(Tail(Cons)) + 100 when Tokens = Cons & Head(Cons) = Number
 
-Token = Name + Number
-
-Tokens = Cons + Nil
-
-Tokens => Counted {
-    Tokens -> (
-        * Cons {
-            Cons.Head -> (
-                * Name { Cons.Tail -> Counted -> sum(1) }
-                * Number { Cons.Tail -> Counted -> sum(100) }
-            )
-        }
-        * Nil { 0 }
-    )
-}
-
-Stdout => Run {
-    Nil()
-        -> Tokens
-        -> Cons(Text("b") -> Number -> Token -> Head)
-        -> Tokens
-        -> Cons(Text("a") -> Name -> Token -> Head)
-        -> Tokens
-        -> Counted
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Words = Text

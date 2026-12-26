@@ -1,20 +1,14 @@
 Age = Int
 
-AgeText = String
+Age -> AgeText
+  AgeText = "age {Text(Age)}"
 
-Wrapped = String
+Age -> Wrapped
+  Wrapped = "{AgeText(Age)}!"
 
-Age => AgeText {
-    `age {Age -> String}`
-}
+AgeText = Text
 
-Age => Wrapped {
-    `{Age -> AgeText}!`
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Wrapped(Age = 7)
 
-Stdout => Run {
-    Age(7)
-        -> Wrapped
-        -> print(Stdout)
-    Ok()
-}
+Wrapped = Text

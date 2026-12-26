@@ -1,26 +1,14 @@
-Greeting = String
+Bool -> Greeting
+  Greeting = "bool:no" when Bool = False
+  Greeting = "bool:yes" when Bool = True
 
-Unit => Greeting {
-    Greeting("hello")
-}
+Greeting = Text
 
-Bool => Greeting {
-    Bool -> (
-        * False { Greeting("bool:no") }
-        * True { Greeting("bool:yes") }
-    )
-}
+Int -> Greeting
+  Greeting = "int:{Text(Int)}"
 
-Int => Greeting {
-    Greeting(`int:{Int -> String}`)
-}
+Nothing -> Greeting
+  Greeting = "hello"
 
-Stdout => Run {
-    Greeting() -> print(Stdout)
-    Greeting(7) -> print(Stdout)
-    True()
-        -> Greeting
-        -> print(Stdout)
-    Greeting(7) -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Greeting() then Greeting(7) then Greeting(True) then Greeting(7)

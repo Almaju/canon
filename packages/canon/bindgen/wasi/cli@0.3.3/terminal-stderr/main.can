@@ -1,9 +1,7 @@
-TerminalOutput <- wasi.cli.terminal-output
+TerminalOutput from wasi.cli.terminal-output
 
-GetTerminalStderr = Option<TerminalOutput>
+GetTerminalStderr = Nothing | TerminalOutput
+TerminalStderr = Nothing
 
-TerminalStderr = Unit
-
-TerminalStderr => GetTerminalStderr {
-    "get-terminal-stderr"
-}
+TerminalStderr -> GetTerminalStderr
+  "get-terminal-stderr"

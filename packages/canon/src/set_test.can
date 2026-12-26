@@ -1,45 +1,9 @@
-Set<String>()
-    -> add("a")
-    -> add("b")
-    -> add("c")
-    -> contains("c") = True()
-Set<String>()
-    -> add("a")
-    -> add("b")
-    -> add("c")
-    -> contains("d")
-    -> not = True()
-Set<String>()
-    -> add("a")
-    -> add("b")
-    -> remove("a")
-    -> Items
-    -> Json = "[\"b\"]"
-Set<String>()
-    -> add("a")
-    -> add("b")
-    -> remove("b")
-    -> Items
-    -> Json = "[\"a\"]"
-Set<String>()
-    -> add("a")
-    -> remove("missing")
-    -> length = 1
-Set<String>()
-    -> add("b")
-    -> add("a")
-    -> add("b")
-    -> length = 2
-Set<String>()
-    -> add("b")
-    -> add("c")
-    -> add("a")
-    -> Items
-    -> Json = "[\"a\",\"b\",\"c\"]"
-Set<String>()
-    -> add("x")
-    -> contains("x") = True()
-Set<String>()
-    -> add("x")
-    -> contains("y")
-    -> not = True()
+Contains(Added(Added(Added(Set(Text)() & "a") & "b") & "c") & "c") = True
+Contains(Added(Added(Added(Set(Text)() & "a") & "b") & "c") & "d") = False
+Contains(Added(Set(Text)() & "x") & "x") = True
+Contains(Added(Set(Text)() & "x") & "y") = False
+Json(Items(Added(Added(Added(Set(Text)() & "b") & "c") & "a"))) = "[\"a\",\"b\",\"c\"]"
+Json(Items(Removed(Added(Added(Set(Text)() & "a") & "b") & "a"))) = "[\"b\"]"
+Json(Items(Removed(Added(Added(Set(Text)() & "a") & "b") & "b"))) = "[\"a\"]"
+Length(Added(Added(Added(Set(Text)() & "b") & "a") & "b")) = 2
+Length(Removed(Added(Set(Text)() & "a") & "missing")) = 1

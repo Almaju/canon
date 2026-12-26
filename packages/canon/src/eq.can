@@ -1,38 +1,24 @@
-eq<T, E> = List<E> * Result<T, E> => Bool
+List(E) & Result(T & E) -> Same
+  Same = (List = List(E)) when Result = E
+  Same = False when Result = T
 
-eq<T, E> = Option<T> * Result<T, E> => Bool
+List(T) 1 & List(T) 2 -> Same
+  Same = (First(List 1) = First(List 2) & Skipped(List 1 & 1) = Skipped(List 2 & 1))
+    when Length(List 1) = Length(List 2) & Length(List 1) != 0
+  Same = False when Length(List 1) != Length(List 2)
+  Same = True when Length(List 1) = Length(List 2) & Length(List 1) = 0
 
-eq<T, E> = Result<T, E>^2 => Bool
+Option(T) & Result(T & E) -> Same
+  Same = (Option = Option(T)) when Result = T
+  Same = False when Result = E
 
-eq<T> = List<T>^2 => Bool
+Option(T) 1 & Option(T) 2 -> Same
+  Same = (Option 2 = Nothing) when Option 1 = Nothing
+  Same = (T = Required) when Option 1 = T & Required(Option 2 & "") = Required
+  Same = False when Option 1 = T & Required(Option 2 & "") = Text
 
-eq<T> = Option<T>^2 => Bool
+Result(T & E) 1 & Result(T & E) 2 -> Same
+  Same = (List(E) = Result 2) when Result 1 = E
+  Same = (Option(T) = Result 2) when Result 1 = T
 
-E -> Err -> eq(Result.2) = Result.2 -> eq(List(E))
-List -> eq(E -> Err) = List -> eq(List(E))
-List -> eq(T -> Ok) = False()
-List.1 -> eq(List.2)
-    = List.1 -> length -> eq(List.2 -> length) -> (
-        * False => Bool { False() }
-        * True => Bool {
-            List.1 -> length -> eq(0) -> (
-                * False {
-                    List.1 -> first -> eq(List.2 -> first) -> (
-                        * False { False() }
-                        * True { List.1 -> skip(1) -> eq(List.2 -> skip(1)) }
-                    )
-                }
-                * True { True() }
-            )
-        }
-    )
-None() -> eq(None()) = True()
-None() -> eq(T -> Some) = False()
-Option -> eq(E -> Err) = False()
-Option -> eq(T -> Ok) = Option -> eq(T -> Some)
-T -> Ok -> eq(Result.2) = Result.2 -> eq(T -> Some)
-T -> Some -> eq(Option.2)
-    = Option.2 -> Required("") -> (
-        * Err<String> => Bool { False() }
-        * Ok<Required<T>> => Bool { Required -> eq(T) }
-    )
+Same = Bool

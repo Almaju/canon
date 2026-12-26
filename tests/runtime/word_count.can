@@ -1,35 +1,32 @@
-Counts = Map<String, Int>
+Counts = Map(Text & Int)
+FirstLine = Text
 
-String => Counts {
-    String
-        -> Split(Separator(" "))
-        -> folded(
-            Map<String, Int>() -> Counts
-            * (Counts * String) => Counts {
-                Counts
-                    -> insert(
-                        String -> Key
-                        * Counts -> Value(String) -> (
-                            * None => Int { 1 }
-                            * Some<Int> => Int { Int -> sum(1) }
-                        ) -> Value
-                    )
-            }
-        )
-}
+Nothing -> FirstLine
+  FirstLine = "no cat" when Value(Counts("the cat saw the other cat") & Key = "cat") = Nothing
+  FirstLine = "{Int}" when Value(Counts("the cat saw the other cat") & Key = "cat") = Int
 
-Stdout => Run {
-    Counts("the cat saw the other cat")
-        -> Keys
-        -> length
-        -> print(Stdout)
-    Counts("the cat saw the other cat") -> Value("cat") -> (
-        * None => Unit { "no cat" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List("b" * "a" * "b")
-        -> folded(Set<String>() * (Set<String> * String) => Set<String> { Set -> add(String) })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Keys(Counts("the cat saw the other cat")))
+        then FirstLine()
+        then Length(
+               Folded(
+                 ("b" then "a" then "b")
+                 & Set(Text)()
+                 & (Set(Text) & Text -> Set(Text)
+                     Set = Added(Set & Text)
+                   )
+               )
+             )
+
+Text -> Counts
+  Counts = Folded(
+    Split(Separator = " " & Text)
+    & Counts = Map(Text & Int)()
+    & (Counts & Text -> Counts
+        Counts = Inserted(Key = Text & Counts & Value = 1) when Value(Counts & Key = Text) = Nothing
+        Counts = Inserted(Key = Text & Counts & Value = Int + 1)
+          when Value(Counts & Key = Text) = Int
+      )
+  )

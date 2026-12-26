@@ -1,6 +1,5 @@
-Required<T> = T
+Option(T) & Text -> Required(T) | Text
+  Required(Nothing & Text) = Text
+  Required(T & Text) = T
 
-<T>(Option<T> * String) => Result<Required<T>, String>
-
-None() -> Required(String) = String -> Err
-T -> Some -> Required(String) = T -> Required -> Ok
+Required(T) = T

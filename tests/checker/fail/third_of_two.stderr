@@ -1,0 +1,1 @@
+error[tests/checker/fail/third_of_two.can:4:21]: there is no `Int 3`: the header has 2

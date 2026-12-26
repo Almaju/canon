@@ -1,180 +1,126 @@
+Arrow & Items -> Renamed
+  Renamed = Item(
+    Arrow(
+      Arrow
+      & Body = List(
+          Body(Arrow)
+          & (Expr -> Expr = Recast(Actuals = List() & Expr & Formals = List() & Items))
+        )
+      & Parameters = List(Parameters(Arrow) & (Parameter -> Parameter = Bounded(Parameter)))
+    )
+  )
+
 Arrowed = Items
-
 Bounded = Parameter
-
 Entitled = Type
+
+Formals & Inputs -> Trait
+  Trait = (Length(
+     Filtered(
+       Inputs
+       & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals & Gathered = 1) > 0)
+     )
+   ) > 0)
 
 Halved = Items
 
+Items & Named -> Known
+  Known = (Length(
+     Filtered(
+       Items
+       & Test = (Item -> Bool
+           Bool = (Stem(Named(Type(Typedef))) = Named) when Item = Typedef
+           Bool = False when Item = Arrow
+           Bool = False when Item = Import
+           Bool = False when Item = Signature
+         )
+     )
+   ) > 0)
+
+Items & Signature -> Halved
+  Halved = Items then Arrowed(Signature) when Known = True
+  Halved = Items then Minted(Signature) then Arrowed(Signature) when Known = False
+  Known = Known(Items & Named = Capital(Named(Signature)))
+
+Items -> Parted
+  Parted = Folded(
+    Items
+    & Parted = List()
+    & (Item & Parted -> Parted
+        Parted = Halved(Items = Parted & Signature)
+          when Item = Signature & Operation(Signature) = True
+        Parted = Parted then Item when Item = Arrow
+        Parted = Parted then Item when Item = Import
+        Parted = Parted then Item when Item = Signature & Operation(Signature) = False
+        Parted = Parted then Item when Item = Typedef
+      )
+  )
+
+Items -> Typed
+  Typed = List(
+    Parted(Items)
+    & (Item -> Item
+        Item = Item when Item = Import
+        Item = Item when Item = Signature
+        Item = Item when Item = Typedef
+        Item = Renamed(Arrow & Items) when Item = Arrow
+      )
+  )
+
 Known = Bool
-
 Mentioned = Bool
-
 Minted = Item
+
+Named & Type -> Mentioned
+  Mentioned
+    = (Named(Type) = Named
+         | Length(Filtered(Types(Type) & Test = (Type -> Bool = Mentioned(Named & Type)))) > 0)
 
 Own = Types
 
-Parted = Items
+Parameter -> Bounded
+  Bounded = Parameter when Bound(Parameter) = Nothing
+  Bounded = Parameter(Bound = Type(Type & Named = Capital(Named(Type))) & Named(Parameter))
+    when Bound(Parameter) = Type
 
+Parameters & Type -> Own
+  Own = List(
+    Filtered(Parameters & Test = (Parameter -> Bool = Mentioned(Named(Parameter) & Type)))
+    & (Parameter -> Type = Type(Exponent = 1 & Named(Parameter) & Types = List()))
+  )
+
+Parted = Items
 Renamed = Item
 
+Signature -> Arrowed
+  Arrowed = List(
+    Arrow(
+      Body(Arrow(Signature))
+      & Inputs(Arrow(Signature))
+      & Parameters(Arrow(Signature))
+      & Entitled(Signature)
+    )
+  )
+    when Trait(Signature) = False
+  Arrowed = List() when Trait(Signature) = True
+
+Signature -> Entitled
+  Entitled = Type(
+    Exponent = 1
+    & Named = Mangled(
+        Named = Capital(Named(Signature))
+        & Types = Own(Parameters(Arrow(Signature)) & Type(Arrow(Signature)))
+      )
+    & Types = Own(Parameters(Arrow(Signature)) & Type(Arrow(Signature)))
+  )
+
+Signature -> Minted
+  Minted = Item(Typedef(Shape = Factors(List(Type(Arrow(Signature)))) & Entitled(Signature)))
+
+Signature -> Trait
+  Trait
+    = (Length(Body(Arrow(Signature))) = 0
+         & Trait(Formals(Arrow(Signature)) & Inputs(Arrow(Signature))) = True)
+
 Trait = Bool
-
 Typed = Items
-
-Signature => Arrowed {
-    Signature -> Trait -> (
-        * False {
-            List(
-                Signature.Arrow.Body
-                    -> Arrow(
-                        Signature.Arrow.Inputs
-                        * Signature.Arrow.Parameters
-                        * Signature -> Entitled
-                    )
-                    -> Item
-            )
-        }
-        * True { List() }
-    )
-}
-
-Parameter => Bounded {
-    Parameter.Bound -> (
-        * None { Parameter }
-        * Some<Type> {
-            Type
-                -> Type(Type.Named -> Capital -> Named)
-                -> Some
-                -> Bound
-                -> Parameter(Parameter.Named)
-        }
-    )
-}
-
-Signature => Entitled {
-    Exponent(1)
-        -> Type(
-            Signature.Named
-                -> Capital
-                -> Named
-                -> Mangled(Signature.Arrow.Parameters -> Own(Signature.Arrow.Type) -> Types)
-                -> Named
-            * Signature.Arrow.Parameters
-                -> Own(Signature.Arrow.Type)
-                -> Types
-        )
-}
-
-Items * Signature => Halved {
-    Items -> Known(Signature.Named -> Capital -> Named) -> (
-        * False {
-            Items
-                -> append(Signature -> Minted -> Item)
-                -> Items
-                -> joined(Signature -> Arrowed -> Items)
-        }
-        * True { Items -> joined(Signature -> Arrowed -> Items) }
-    )
-}
-
-Items * Named => Known {
-    Items
-        -> filter(
-            (Item) => Bool {
-                Item -> (
-                    * Arrow { False() }
-                    * Import { False() }
-                    * Signature { False() }
-                    * Typedef { Typedef.Type.Named -> Stem -> eq(Named) }
-                )
-            }
-        )
-        -> length
-        -> gt(0)
-}
-
-Named * Type => Mentioned {
-    Type.Named
-        -> eq(Named)
-        -> or(Type.Types -> filter((Type) => Bool { Named -> Mentioned(Type) }) -> length -> gt(0))
-}
-
-Signature => Minted {
-    List(Signature.Arrow.Type)
-        -> Factors
-        -> Shape
-        -> Typedef(Signature -> Entitled)
-        -> Item
-}
-
-Parameters * Type => Own {
-    Parameters
-        -> filter((Parameter) => Bool { Parameter.Named -> Mentioned(Type) })
-        -> List((Parameter) => Type { Exponent(1) -> Type(Parameter.Named * List() -> Types) })
-}
-
-Items => Parted {
-    Items
-        -> folded(
-            List() -> Parted
-            * (Item * Parted) => Parted {
-                Item -> (
-                    * Arrow { Parted -> append(Item) }
-                    * Import { Parted -> append(Item) }
-                    * Signature {
-                        Signature.Operation -> (
-                            * False { Parted -> append(Item) }
-                            * True { Parted -> Items -> Halved(Signature) }
-                        )
-                    }
-                    * Typedef { Parted -> append(Item) }
-                )
-            }
-        )
-}
-
-Arrow * Items => Renamed {
-    Arrow.Body
-        -> List((Expr) => Expr { Expr -> Recast(List() -> Actuals * List() -> Formals * Items) })
-        -> Body
-        -> Arrow(
-            Arrow.Inputs
-            * Arrow.Parameters
-                -> List((Parameter) => Parameter { Parameter -> Bounded })
-                -> Parameters
-            * Arrow.Type
-        )
-        -> Item
-}
-
-Signature => Trait {
-    Signature.Arrow.Body
-        -> length
-        -> eq(0)
-        -> and(Signature.Arrow.Inputs -> Trait(Signature.Arrow -> Formals))
-}
-
-Formals * Inputs => Trait {
-    Inputs
-        -> filter(
-            (Type) => Bool { Formals -> Position(Type.Named -> Expected * Gathered(1)) -> gt(0) }
-        )
-        -> length
-        -> gt(0)
-}
-
-Items => Typed {
-    Items
-        -> Parted
-        -> List(
-            (Item) => Item {
-                Item -> (
-                    * Arrow { Arrow -> Renamed(Items) -> Item }
-                    * Import { Item }
-                    * Signature { Item }
-                    * Typedef { Item }
-                )
-            }
-        )
-}

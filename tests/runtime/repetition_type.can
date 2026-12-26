@@ -1,21 +1,12 @@
 Brightness = Int
-
 Channel = Int
+Rgb = Channel 1 & Channel 2 & Channel 3
 
-Rgb = Channel^3
+Rgb -> Brightness
+  Brightness = Channel(Rgb) 1 * 100 + Channel(Rgb) 2 * 10 + Channel(Rgb) 3
 
-Rgb => Brightness {
-    Rgb.1
-        -> product(100)
-        -> sum(Rgb.2 -> product(10))
-        -> sum(Rgb.3)
-}
-
-Stdout => Run {
-    2
-        -> Rgb(5 * 8)
-        -> Brightness
-        -> print(Stdout)
-    1 -> Rgb(2 * 3).3 -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Brightness(Rgb(Channel = 2 & Channel = 5 & Channel = 8))
+        then Channel(Rgb(Channel = 1 & Channel = 2 & Channel = 3)) 3

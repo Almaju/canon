@@ -1,0 +1,1 @@
+error[tests/checker/fail/law_against_the_margin.can:4:1]: `Next` is declared twice

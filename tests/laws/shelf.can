@@ -1,44 +1,36 @@
-Book<T> = Rest<T> * Title<T>
-
+Book(T) = Rest(T) & Title(T)
 Count = Int
+Lifted(T) = T
 
-Placed<T> = T
+Lifted(T) & Shelf(T) -> Shelf(T) where Order(T)
 
-Rest<T> = Shelf<T>
+Nothing -> Shelf(T)
+  Titles(Shelf()) = List()
+  Titles(Shelf(Placed & Shelf))
+    = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title < Placed))
+        then Placed
+        then Filtered(Titles(Shelf) & Test = (Title -> Bool = Title > Placed))
+  Titles(Shelf(Shelf & Lifted)) = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title != Lifted))
 
-Shelf<T> = Bare + Book<T>
+Placed(T) = T
 
-Taken<T> = T
+Placed(T) & Shelf(T) -> Shelf(T) where Order(T)
 
-Title<T> = T
+Rest(T) = Shelf(T)
+Shelf(T) = Bare | Book(T)
 
-Titles<T> = List<Title<T>>
+Shelf(T) & T -> Wanted where Order(T)
+  Wanted = Contains(T & Titles(Shelf))
 
+Shelf(T) -> Count
+  Count = Length(Titles(Shelf))
+
+Shelf(T) -> Titles(T)
+  Ascending(Titles(Shelf)) = True
+  Distinct(Titles(Shelf)) = True
+  Titles(Bare) = List()
+  Titles(Book) = Titles(Rest(Book)) then Title(Book)
+
+Title(T) = T
+Titles(T) = List(Title(T))
 Wanted = Bool
-
-<T>(Shelf<T>) => Count
-
-<T>(Unit) => Shelf<T>
-
-<T: ord>(Placed<T> * Shelf<T>) => Shelf<T>
-
-<T: ord>(Shelf<T> * Taken<T>) => Shelf<T>
-
-<T>(Shelf<T>) => Titles<T>
-
-<T: ord>(Shelf<T> * T) => Wanted
-
-Bare() -> Titles = List()
-Book -> Titles = Book.Rest -> Titles -> append(Book.Title)
-Shelf -> Count = Shelf -> Titles -> length
-Shelf -> Placed(Placed) -> Titles
-    = Shelf
-        -> Titles
-        -> filter((Title) => Bool { Title -> lt(Placed) })
-        -> append(Placed)
-        -> joined(Shelf -> Titles -> filter((Title) => Bool { Title -> gt(Placed) }))
-Shelf -> Taken(Taken) -> Titles = Shelf -> Titles -> filter((Title) => Bool { Title -> ne(Taken) })
-Shelf -> Titles -> Ascending = True()
-Shelf -> Titles -> Distinct = True()
-Shelf -> Wanted(T) = Shelf -> Titles -> contains(T)
-Shelf() -> Titles = List()

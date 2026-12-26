@@ -1,11 +1,7 @@
-Capital = Byte
+Capital = Byte where 65 <= Capital <= 90
+Greeted = Text
 
-Greeted = String
+Int -> Capital | Nothing
 
-Int => Option<Capital>
-
-String => Option<Greeted>
-
-Capital -> ge(65) = True()
-Capital -> le(90) = True()
-Greeted(`{Capital}i {Word}!`) = Word -> Some
+Text -> Greeted | Nothing
+  Greeted("{Capital}i {Word}!") = Word

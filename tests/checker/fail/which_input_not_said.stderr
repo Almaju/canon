@@ -1,0 +1,1 @@
+error[tests/checker/fail/which_input_not_said.can:8:34]: which is the `OtherUser` and which is the `User` is not said: write `Compared(OtherUser = … & User = …)`

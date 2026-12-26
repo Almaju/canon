@@ -1,1 +1,0 @@
-error[tests/checker/fail/sort_without_ord.can:9:12]: `sort` needs `Person` to satisfy `ord`: no `ord` constructor accepts a `Person`

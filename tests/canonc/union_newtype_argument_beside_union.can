@@ -1,48 +1,25 @@
 Answer = Int
+Cell = Head & Rest
+Cells = Cell | Empty
 
-Cell = Head * Rest
+Cells & Params -> Picked
+  Picked = 0 when Params = Paramnil
+  Picked = Param(Paramcell) when Params = Paramcell
 
-Cells = Cell + Empty
-
-Empty = Unit
+Cells -> Header
+  Header = Params(Paramcell(Param = Head(Cell) & Params = Paramnil)) when Cells = Cell
+  Header = Params(Paramnil) when Cells = Empty
 
 Head = Int
-
 Header = Params
 
+Nothing -> Answer
+  Answer = Picked(Cells = Cell(Head = 9 & Cells = Empty) & Header(Cells = Cell(Head = 7 & Cells = Empty)))
+    + 0
+
 Param = Int
-
-Paramcell = Param * Paramrest
-
-Paramnil = Unit
-
+Paramcell = Param & Paramrest
 Paramrest = Params
-
-Params = Paramcell + Paramnil
-
+Params = Paramcell | Paramnil
 Picked = Int
-
 Rest = Cells
-
-Unit => Answer {
-    Empty()
-        -> Cells
-        -> Cell(Head(9))
-        -> Cells
-        -> Picked(Empty() -> Cells -> Cell(Head(7)) -> Cells -> Header)
-        -> sum(0)
-}
-
-Cells => Header {
-    Cells -> (
-        * Cell { Paramnil() -> Params -> Paramcell(Cell.Head -> Param) -> Params }
-        * Empty { Paramnil() -> Params }
-    )
-}
-
-Cells * Params => Picked {
-    Params -> (
-        * Paramcell { Paramcell.Param }
-        * Paramnil { 0 }
-    )
-}

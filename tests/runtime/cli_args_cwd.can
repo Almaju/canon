@@ -1,15 +1,9 @@
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> length
-        -> print(Stdout)
-    Environment
-        -> Args
-        -> Json
-        -> print(Stdout)
-    Environment -> Cwd -> (
-        * None => Unit { "no cwd" -> print(Stdout) }
-        * Some<String> => Unit { `cwd: {String}` -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine ! Environment
+  ! FirstLine = "cwd: {Cwd}" when Cwd(Environment) = Cwd
+  ! FirstLine = "no cwd" when Cwd(Environment) = Nothing
+
+Run -> 0 ! Environment & Output
+  ! new Output
+    = old Output then Length(Args(Environment)) then Json(Args(Environment)) then FirstLine()

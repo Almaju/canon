@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_in_a_header.can:6:1]: `Stream(Int)` in this signature: the code generator does not implement `Stream(T)` beyond `Stream(Text)` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md

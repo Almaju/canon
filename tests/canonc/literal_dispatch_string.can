@@ -1,8 +1,5 @@
 Answer = Int
 
-Unit => Answer {
-    "b" -> (
-        * "a" { 1 }
-        * String { 2 }
-    )
-}
+Nothing -> Answer
+  Answer = 1 when "b" = "a"
+  Answer = 2 when "b" != "a"

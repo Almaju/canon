@@ -1,78 +1,29 @@
-Arguments = List<Expr>
-
-Arm = Body * Patterns * Returned
-
-Arms = List<Arm>
-
-Array = List<Datum>
-
-Body = List<Expr>
-
-Call = Arguments * Type
-
-Datum = Array
-  + Hole
-  + Keyword
-  + Negative
-  + Object
-
-Expr = Operand * Steps
-
-Field = String
-
+Arguments = List(Expr)
+Arm = Body & Patterns & Returned
+Arms = List(Arm)
+Array = List(Datum)
+Body = List(Expr)
+Call = Arguments & Type
+Datum = Array | Hole | Keyword | Negative | Object
+Expr = Operand & Steps
+Field = Text
 Hole = Expr
-
-Keyword = String
-
-Label = String
-
+Keyword = Text
+Label = Text
 Markup = Pieces
-
 Match = Arms
-
-Member = Datum * Label
-
-Method = Arguments * Named
-
+Member = Datum & Label
+Method = Arguments & Named
 Negative = Expr
-
-Object = List<Member>
-
-Operand = Array
-  + Arrow
-  + Call
-  + Decimal
-  + Markup
-  + Number
-  + Object
-  + Quoted
-  + Template
-  + Word
-
-Pattern = Number
-  + Quoted
-  + Variant
-
-Patterns = List<Pattern>
-
-Piece = Hole + Text
-
-Pieces = List<Piece>
-
-Returned = Option<Type>
-
-Step = Call
-  + Field
-  + Match
-  + Method
-  + Try
-
-Steps = List<Step>
-
+Object = List(Member)
+Operand = Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template | Word
+Pattern = Number | Quoted | Variant
+Patterns = List(Pattern)
+Piece = Hole | Words
+Pieces = List(Piece)
+Returned = Nothing | Type
+Step = Call | Field | Match | Method | Try
+Steps = List(Step)
 Template = Pieces
-
-Text = String
-
-Try = Unit
-
 Variant = Type
+Words = Text

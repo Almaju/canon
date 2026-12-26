@@ -1,4 +1,3 @@
-Stdout => Run {
-    "before" -> print(Stdout)
-    Err("boom")
-}
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then "before"
+  1 = "boom"

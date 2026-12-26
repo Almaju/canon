@@ -1,33 +1,17 @@
-0
-    -> difference(123)
-    -> String = "-123"
-0
-    -> difference(9223372036854775807)
-    -> difference(1)
-    -> String = "-9223372036854775808"
-0.0
-    -> difference(1.0)
-    -> quotient(0.0)
-    -> String = "-Inf"
-0.0
-    -> difference(100000000000000000000.0)
-    -> String = "-100000000000000000000"
-0.0
-    -> difference(2.5)
-    -> String = "-2.5"
-0.0
-    -> quotient(0.0)
-    -> String = "NaN"
-1.0
-    -> quotient(0.0)
-    -> String = "Inf"
-False() -> String = "False"
-String(0) = "0"
-String(0.000001) = "0.000001"
-String(0.05) = "0.05"
-String(0.5) = "0.5"
-String(100000000000000000000.0) = "100000000000000000000"
-String(2.0) = "2"
-String(3.25) = "3.25"
-String(42) = "42"
-True() -> String = "True"
+Text(0 - 123) = "-123"
+Text(0 - 9223372036854775807 - 1) = "-9223372036854775808"
+Text(0) = "0"
+Text(0.0 - 1e20) = "-100000000000000000000"
+Text(0.0 - 2.5) = "-2.5"
+Text(0.05) = "0.05"
+Text(0.5) = "0.5"
+Text(1e-6) = "0.000001"
+Text(1e20) = "100000000000000000000"
+Text(2.0) = "2"
+Text(3.25) = "3.25"
+Text(42) = "42"
+Text(False) = "False"
+Text(Quotient(0.0 & 0.0)) = "NaN"
+Text(Quotient(0.0 - 1.0 & 0.0)) = "-Inf"
+Text(Quotient(1.0 & 0.0)) = "Inf"
+Text(True) = "True"

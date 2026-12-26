@@ -1,0 +1,3 @@
+Run -> 0 ! Output
+  Second = "b"
+  ! new Output = old Output then Text(Same("ab" & Second))

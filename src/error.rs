@@ -24,10 +24,15 @@ pub fn file_id(path: &str) -> u32 {
     }
 }
 
+/// Set on the file of a span that points into the source as a person
+/// wrote it, not into the core the passes read.
+pub const SOURCE: u32 = 1 << 31;
+
 /// The path behind a span's file id; `None` for id `0`.
 pub fn file_path(id: u32) -> Option<String> {
     let files = files().lock().unwrap();
-    id.checked_sub(1)
+    (id & !SOURCE)
+        .checked_sub(1)
         .and_then(|i| files.get(i as usize).cloned())
 }
 
@@ -91,6 +96,16 @@ impl CanonError {
             CanonError::CheckError { message, .. } => message,
             CanonError::FormatError { message, .. } => message,
         }
+    }
+
+    /// The same error at another place.
+    pub fn moved(mut self, to: Span) -> Self {
+        let (CanonError::LexError { span, .. }
+        | CanonError::ParseError { span, .. }
+        | CanonError::CheckError { span, .. }
+        | CanonError::FormatError { span, .. }) = &mut self;
+        *span = to;
+        self
     }
 
     /// The same error with its message rewritten.

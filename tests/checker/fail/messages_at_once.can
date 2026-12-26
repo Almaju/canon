@@ -1,0 +1,11 @@
+Box = Int
+
+Box & Lid & Wall -> Box
+  Box = Box
+
+Lid = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Box = 1)
+
+Wall = Int

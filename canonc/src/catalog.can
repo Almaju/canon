@@ -1,210 +1,90 @@
-Catalog = Numbering * Roster
-
+Catalog = Numbering & Roster
 Cataloged = Catalog
-
 Enrolled = Roster
-
 Filed = Roster
+Folio = Key & Left & Right & Seats
 
-Folio = Key * Left * Right * Seats
+Gathered & Index & Items & Numbering & Roster -> Cataloged
+  Cataloged = Catalog(Numbering & Roster) when At(Items & Gathered) = Nothing
+  Cataloged = Cataloged(
+    Gathered = Gathered + 1
+    & Index = Later
+    & Items
+    & Numbering = (Numbering then Index)
+    & Roster = Registered(Gathered & Item & Roster)
+  )
+    when At(Items & Gathered) = Item
+  Later = Index + 1 when Item = Arrow & Length(Parameters(Arrow)) = 0
+  Later = Index when Item = (Import | Signature | Typedef)
+  Later = Index when Item = Arrow & Length(Parameters(Arrow)) != 0
+
+Gathered & Item & Roster -> Registered
+  Commanding = Folded(
+    Inputs(Arrow)
+    & Roster
+    & (Roster & Type -> Roster = Filed(Gathered & Key = "{Stem(Named(Type))}!" & Roster))
+  )
+    when Item = Arrow & Length(Inputs(Arrow)) = 2
+  Commanding = Roster when Item = Arrow & Length(Inputs(Arrow)) != 2
+  Filed = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
+  Registered = Enrolled(Gathered & Rank = 1 & Roster = Filed & Variants)
+    when Item = Typedef & Shape(Typedef) = Variants
+  Registered = Filed when Item = Typedef & Shape(Typedef) = Factors
+  Registered = Filed(
+    Gathered
+    & Key = Stem(Named(Type(Arrow)))
+    & Roster = Filed(Gathered & Key(Type(Arrow)) & Roster = Commanding)
+  )
+    when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
+  Registered = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Commanding)
+    when Item = Arrow & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Registered = Roster when Item = (Import | Signature)
+
+Gathered & Key & Roster -> Filed
+  Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
+  Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
+  Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
+  Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
+    when Roster = Bare
+
+Gathered & Rank & Roster & Variants -> Enrolled
+  Enrolled = Enrolled(
+    Gathered
+    & Rank = Rank + 1
+    & Roster = Filed(Gathered & Key = Stem(Named(Type)) & Roster)
+    & Variants
+  )
+    when At(Variants & Rank) = Type
+  Enrolled = Roster when At(Variants & Rank) = Nothing
 
 Index = Int
 
-Key = String
+Items -> Catalog
+  Catalog = Cataloged(Gathered = 1 & Index = 54 & Items & Roster = Bare & Numbering = List())
+
+Key = Text
+
+Key & Roster -> Seating
+  Seating = List() when Roster = Bare
+  Seating = Seating(Key & Roster = Left(Folio))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
+  Seating = Seating(Key & Roster = Right(Folio))
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
+  Seating = Seats(Folio)
+    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
 
 Left = Roster
-
-Numbering = List<Index>
-
+Numbering = List(Index)
 Rank = Int
-
+Registered = Roster
 Right = Roster
+Roster = Bare | Folio
+Seating = List(Gathered)
+Seats = List(Gathered)
 
-Roster = Bare + Folio
-
-Seating = List<Gathered>
-
-Seats = List<Gathered>
-
-Items => Catalog {
-    Items -> Cataloged(Gathered(1) * Index(54) * Bare() -> Roster * List() -> Numbering)
-}
-
-Gathered * Index * Items * Roster * Numbering => Cataloged {
-    Items -> at(Gathered) -> (
-        * None { Roster -> Catalog(Numbering) -> Cataloged }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Items
-                        -> Cataloged(
-                            Gathered
-                                -> sum(1)
-                                -> Gathered
-                            * Arrow.Parameters -> length -> eq(0) -> (
-                                * False => Index { Index }
-                                * True => Index { Index -> sum(1) }
-                            )
-                            * Arrow.Type.Named -> Stem -> (
-                                * "Option" => Roster {
-                                    Roster
-                                        -> Filed(Gathered * Arrow.Type -> Key)
-                                        -> Roster
-                                }
-                                * "Result" => Roster {
-                                    Roster
-                                        -> Filed(Gathered * Arrow.Type -> Key)
-                                        -> Roster
-                                }
-                                * String => Roster { Roster }
-                            ) -> Roster -> Filed(Gathered * Arrow.Type.Named -> Stem -> Key) -> Roster
-                            * Numbering
-                                -> append(Index)
-                                -> Numbering
-                        )
-                }
-                * Import {
-                    Items
-                        -> Cataloged(
-                            Gathered
-                                -> sum(1)
-                                -> Gathered
-                            * Index
-                            * Roster
-                            * Numbering
-                                -> append(Index)
-                                -> Numbering
-                        )
-                }
-                * Signature {
-                    Items
-                        -> Cataloged(
-                            Gathered
-                                -> sum(1)
-                                -> Gathered
-                            * Index
-                            * Roster
-                            * Numbering
-                                -> append(Index)
-                                -> Numbering
-                        )
-                }
-                * Typedef {
-                    Items
-                        -> Cataloged(
-                            Gathered
-                                -> sum(1)
-                                -> Gathered
-                            * Index
-                            * Typedef.Shape -> (
-                                * Factors => Roster {
-                                    Roster
-                                        -> Filed(Gathered * Typedef.Type.Named -> Stem -> Key)
-                                        -> Roster
-                                }
-                                * Variants => Roster {
-                                    Roster
-                                        -> Filed(Gathered * Typedef.Type.Named -> Stem -> Key)
-                                        -> Roster
-                                        -> Enrolled(Gathered * Rank(1) * Variants)
-                                        -> Roster
-                                }
-                            )
-                            * Numbering
-                                -> append(Index)
-                                -> Numbering
-                        )
-                }
-            )
-        }
-    )
-}
-
-Gathered * Rank * Roster * Variants => Enrolled {
-    Variants -> at(Rank) -> (
-        * None { Roster }
-        * Some<Type> {
-            Roster
-                -> Filed(Gathered * Type.Named -> Stem -> Key)
-                -> Roster
-                -> Enrolled(Gathered * Rank -> sum(1) -> Rank * Variants)
-        }
-    )
-}
-
-Gathered * Key * Roster => Filed {
-    Roster -> (
-        * Bare {
-            Key
-                -> Folio(
-                    Bare()
-                        -> Roster
-                        -> Left
-                    * Bare()
-                        -> Roster
-                        -> Right
-                    * List(Gathered) -> Seats
-                )
-                -> Roster
-        }
-        * Folio {
-            Key -> Literal -> Order(Place(1) * Folio.Key -> Pivot) -> (
-                * Greater {
-                    Folio.Key
-                        -> Folio(
-                            Folio.Left
-                            * Folio.Right
-                                -> Roster
-                                -> Filed(Gathered * Key)
-                                -> Right
-                            * Folio.Seats
-                        )
-                        -> Roster
-                }
-                * Lesser {
-                    Folio.Key
-                        -> Folio(
-                            Folio.Left
-                                -> Roster
-                                -> Filed(Gathered * Key)
-                                -> Left
-                            * Folio.Right
-                            * Folio.Seats
-                        )
-                        -> Roster
-                }
-                * Same {
-                    Folio.Key
-                        -> Folio(
-                            Folio.Left
-                            * Folio.Right
-                            * Folio.Seats
-                                -> append(Gathered)
-                                -> Seats
-                        )
-                        -> Roster
-                }
-            )
-        }
-    )
-}
-
-Type => Key {
-    Type.Named -> Actuals -> first -> (
-        * None { "" }
-        * Some<Named> { Named -> Stem }
-    )
-}
-
-Key * Roster => Seating {
-    Roster -> (
-        * Bare { List() }
-        * Folio {
-            Key -> Literal -> Order(Place(1) * Folio.Key -> Pivot) -> (
-                * Greater { Folio.Right -> Roster -> Seating(Key) }
-                * Lesser { Folio.Left -> Roster -> Seating(Key) }
-                * Same { Folio.Seats -> Seating }
-            )
-        }
-    )
-}
+Type -> Key
+  Key = "" when First(Actuals(Named(Type))) = Nothing
+  Key = Stem(Named) when First(Actuals(Named(Type))) = Named

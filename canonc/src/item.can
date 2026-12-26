@@ -1,40 +1,19 @@
-Arrow = Body * Inputs * Parameters * Type
-
-Bound = Option<Type>
-
+Arrow = Body & Inputs & Parameters & Type
+Bound = Nothing | Type
 Exponent = Int
-
-Factors = List<Type>
-
-Import = Names * Path
-
-Inputs = List<Type>
-
-Item = Arrow
-  + Import
-  + Signature
-  + Typedef
-
-Items = List<Item>
-
-Named = String
-
+Factors = List(Type)
+Import = Names & Path
+Inputs = List(Type)
+Item = Arrow | Import | Signature | Typedef
+Items = List(Item)
+Named = Text
 Operation = Bool
-
-Parameter = Bound * Named
-
-Parameters = List<Parameter>
-
-Path = String
-
-Shape = Factors + Variants
-
-Signature = Arrow * Named * Operation
-
-Type = Exponent * Named * Types
-
-Typedef = Shape * Type
-
-Types = List<Type>
-
-Variants = List<Type>
+Parameter = Bound & Named
+Parameters = List(Parameter)
+Path = Text
+Shape = Factors | Variants
+Signature = Arrow & Named & Operation
+Type = Exponent & Named & Types
+Typedef = Shape & Type
+Types = List(Type)
+Variants = List(Type)

@@ -1,17 +1,20 @@
-and = Bool^2 => Bool
+Bool -> Opposite
+  Opposite = False when Bool = True
+  Opposite = True when Bool = False
 
-eq = Bool^2 => Bool
+Bool 1 & Bool 2 -> Both
+  Both = Bool 2 when Bool 1 = True
+  Both = False when Bool 1 = False
 
-not = Bool => Bool
+Bool 1 & Bool 2 -> Either
+  Either = Bool 2 when Bool 1 = False
+  Either = True when Bool 1 = True
 
-or = Bool^2 => Bool
+Bool 1 & Bool 2 -> Same
+  Same = Bool 2 when Bool 1 = True
+  Same = False when Bool 1 = False & Bool 2 = True
+  Same = True when Bool 1 = False & Bool 2 = False
 
-False() -> and(Bool.2) = False()
-False() -> eq(False()) = True()
-False() -> eq(True()) = False()
-False() -> not = True()
-False() -> or(Bool.2) = Bool.2
-True() -> and(Bool.2) = Bool.2
-True() -> eq(Bool.2) = Bool.2
-True() -> not = False()
-True() -> or(Bool.2) = True()
+Both = Bool
+Either = Bool
+Opposite = Bool

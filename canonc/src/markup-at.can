@@ -1,0 +1,179 @@
+Angle = Int
+Closed = Int
+
+Cursor & Depth & Quote & Source & Tagged -> MarkupAt | Failure
+  MarkupAt = MarkupAt(
+    Cursor = Closed
+    & Pieces = List(Words(Substring(Source & From = Cursor & To = Closed - 1)))
+  )
+    when Scanned(Cursor & Depth & Quote & Source & Tagged) = Closed
+  MarkupAt = MarkupAt(
+    Cursor(MarkupAt)
+    & Pieces = (Words(Substring(Source & From = Cursor & To = Cursor(Opened) - 1))
+         then Piece(Hole = Expr(ExprAt))
+         then Pieces(MarkupAt))
+  )
+    when Scanned(Cursor & Depth & Quote & Source & Tagged) = Opened
+      & ExprAt(Cursor = Cursor(Opened) + 1 & Source) = ExprAt
+      & Past(Cursor(ExprAt) & Source & Wanted = "}}") = Past
+      & MarkupAt(Cursor = Past & Depth(Opened) & Quote(Opened) & Source & Tagged(Opened)) = MarkupAt
+
+Cursor & Depth & Quote & Source & Tagged -> Scanned
+  IsWordByte = IsWordByte(Following(Cursor & Source))
+  Scanned = Closed(Angle(Cursor & Source) + 1)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged = 0
+      & Byte = 60
+      & Following(Cursor & Source) = 47
+      & Depth = 1
+  Scanned = Closed(Cursor + 1)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote = 0
+      & Byte = 62
+      & Depth + Nested(Cursor & Source & Tagged) = 0
+  Scanned = Opened(Cursor & Depth & Quote & Tagged)
+    when ByteAt(Source & Cursor) = Byte & Byte = 123 & Following(Cursor & Source) != 123
+  Scanned = Scanned(
+    Cursor = Cursor + 1
+    & Depth = Depth + Nested(Cursor & Source & Tagged)
+    & Quote = 0
+    & Source
+    & Tagged = 0
+  )
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote = 0
+      & Byte = 62
+      & Depth + Nested(Cursor & Source & Tagged) != 0
+  Scanned = Scanned(Closed = Cursor) when ByteAt(Source & Cursor) = Nothing
+  Scanned = Scanned(Cursor = Angle(Cursor & Source) + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged = 0
+      & Byte = 60
+      & Following(Cursor & Source) = 33
+  Scanned = Scanned(Cursor = Angle(Cursor & Source) + 1 & Depth = Depth - 1 & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged = 0
+      & Byte = 60
+      & Following(Cursor & Source) = 47
+      & Depth != 1
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged = Cursor)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged = 0
+      & Byte = 60
+      & Following(Cursor & Source) = (Int without (33 | 47))
+      & IsWordByte = True
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote != 0
+      & Byte != Quote
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote = 0
+      & Byte = (Int without (34 | 39 | 62))
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged = 0
+      & Byte = 60
+      & Following(Cursor & Source) = (Int without (33 | 47))
+      & IsWordByte = False
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte & Byte = (Int without (123 | 125)) & Tagged = 0 & Byte != 60
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte & Byte = 125 & Following(Cursor & Source) != 125
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote = 0 & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote != 0
+      & Byte = Quote
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote = 34 & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote = 0
+      & Byte = 34
+  Scanned = Scanned(Cursor = Cursor + 1 & Depth & Quote = 39 & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte
+      & Byte = (Int without (123 | 125))
+      & Tagged != 0
+      & Quote = 0
+      & Byte = 39
+  Scanned = Scanned(Cursor = Cursor + 2 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte & Byte = 123 & Following(Cursor & Source) = 123
+  Scanned = Scanned(Cursor = Cursor + 2 & Depth & Quote & Source & Tagged)
+    when ByteAt(Source & Cursor) = Byte & Byte = 125 & Following(Cursor & Source) = 125
+
+Cursor & Source & Tagged -> Nested
+  Nested = 0 when Void(Source & Tagged) = False & ByteAt(Source & Cursor - 1) = Byte & Byte = 47
+  Nested = 0 when Void(Source & Tagged) = True
+  Nested = 1 when Void(Source & Tagged) = False & ByteAt(Source & Cursor - 1) = Byte & Byte != 47
+  Nested = 1 when Void(Source & Tagged) = False & ByteAt(Source & Cursor - 1) = Nothing
+
+Cursor & Source -> Angle
+  Angle = Angle(Cursor = Cursor + 1 & Source) when ByteAt(Source & Cursor) = Byte & Byte != 62
+  Angle = Cursor when ByteAt(Source & Cursor) = Byte & Byte = 62
+  Angle = Cursor when ByteAt(Source & Cursor) = Nothing
+
+Cursor & Source -> Following
+  Following = 0 when ByteAt(Source & Cursor + 1) = Nothing
+  Following = Byte when ByteAt(Source & Cursor + 1) = Byte
+
+Depth = Int
+Following = Int
+MarkupAt = Cursor & Pieces
+Nested = Int
+Opened = Cursor & Depth & Quote & Tagged
+Quote = Int
+Scanned = Closed | Opened
+
+Source & Tagged -> Void
+  Stop = Stop(Cursor = Tagged + 1 & Source)
+  Void = False
+    when Substring(Source & From = Tagged + 1 & To = Stop - 1)
+      = (Text
+            without ("area"
+                       | "base"
+                       | "br"
+                       | "col"
+                       | "embed"
+                       | "hr"
+                       | "img"
+                       | "input"
+                       | "link"
+                       | "meta"
+                       | "param"
+                       | "source"
+                       | "track"
+                       | "wbr"))
+  Void = True
+    when Substring(Source & From = Tagged + 1 & To = Stop - 1)
+      = ("area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr")
+
+Tagged = Int
+Void = Bool

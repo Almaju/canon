@@ -1,7 +1,0 @@
-Request => Response {
-    Response(Body("") * Headers() * Status(200))
-}
-
-Request => Response {
-    Response(Body("ok") * Headers() * Status(200))
-}

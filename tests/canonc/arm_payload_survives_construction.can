@@ -1,35 +1,22 @@
 Answer = Int
-
 Area = Int
+Box = Height & Width
 
-Box = Height * Width
+Box -> Volume
+  Volume = Height(Box) * Width(Box)
 
 Circle = Int
-
 Height = Int
 
-Shape = Circle + Square
+Nothing -> Answer
+  Answer = Area(Shape = Circle(5))
+
+Shape = Circle | Square
+
+Shape -> Area
+  Area = Square when Shape = Square
+  Area = Volume(Box(Height = 3 & Width = 2)) + Circle when Shape = Circle
 
 Square = Int
-
 Volume = Int
-
 Width = Int
-
-Unit => Answer {
-    Circle(5)
-        -> Shape
-        -> Area
-        -> Answer
-}
-
-Shape => Area {
-    Shape -> (
-        * Circle { Height(3) -> Box(Width(2)) -> Volume -> sum(Circle) }
-        * Square { Square }
-    )
-}
-
-Box => Volume {
-    Box.Height -> product(Box.Width)
-}

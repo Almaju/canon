@@ -1,9 +1,4 @@
-Box<T> = T
+Box(T) = T
 
-Stdout => Run {
-    Box(42)
-        -> String
-        -> print(Stdout)
-    Box("generic") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Box = 42) then Box("generic")

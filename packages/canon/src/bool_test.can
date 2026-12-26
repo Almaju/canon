@@ -1,16 +1,10 @@
-False()
-    -> and(1 -> quotient(0) -> eq(0))
-    -> not = True()
-False()
-    -> or(False())
-    -> not = True()
-False() -> not = True()
-False() -> or(True()) = True()
-True()
-    -> and(False())
-    -> not = True()
-True()
-    -> not
-    -> not = True()
-True() -> and(True()) = True()
-True() -> or(1 -> quotient(0) -> eq(0)) = True()
+(False & Quotient(1 & 0) = 0) = False
+(False = False) = True
+(False = True) = False
+(False | False) = False
+(False | True) = True
+Opposite(False) = True
+Opposite(Opposite(True)) = True
+(True & False) = False
+(True & True) = True
+(True | Quotient(1 & 0) = 0) = True

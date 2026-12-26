@@ -1,21 +1,12 @@
 Age = Int
+Found = Nothing | User
+Name = Text
 
-Found = Option<User>
+Nothing -> Found
+  Found = User(Age = 7 & Name = "zoe")
 
-Name = String
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when Found() = Nothing
+  ! new Output = old Output then Name(User) when Found() = User
 
-User = Age * Name
-
-Unit => Found {
-    Age(7)
-        -> User(Name("zoe"))
-        -> Some
-}
-
-Stdout => Run {
-    Found() -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<User> => Unit { User.Name -> print(Stdout) }
-    )
-    Ok()
-}
+User = Age & Name

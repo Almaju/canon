@@ -1,28 +1,11 @@
-Equal = Unit
+Order = Equal | Greater | Less
 
-Greater = Unit
+Order -> Word
+  Word = "equal" when Order = Equal
+  Word = "greater" when Order = Greater
+  Word = "less" when Order = Less
 
-Less = Unit
+Run -> 0 ! Output
+  ! new Output = old Output then Word(Equal) then Word(Greater) then Word(Less)
 
-Ord = Equal
-  + Greater
-  + Less
-
-Stdout => Run {
-    Equal() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Greater() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Less() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Ok()
-}
+Word = Text

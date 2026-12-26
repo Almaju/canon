@@ -1,47 +1,30 @@
-Graph = Pending * Size
+FirstLine = Text
+Graph = Pending & Size
+
+Graph -> Lead | Nothing
+  Lead = Pending(Graph) + 0
+
+Graph -> Shown
+  Shown = "lead {Lead}" when Lead(Graph) = Lead
+  Shown = "none" when Lead(Graph) = Nothing
 
 Lead = Int
 
-Pending = Option<Lead>
+Nothing -> FirstLine
+  FirstLine = "no size" when Size(Pending = Lead(3)) = Nothing
+  FirstLine = "{Size}" when Size(Pending = Lead(3)) = Size
 
+Pending = Lead | Nothing
+
+Pending -> Size | Nothing
+  Size = Size(Pending + 1)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Graph(Pending = Lead(3) & Size = 2))
+        then Shown(Graph(Pending = Nothing & Size = 2))
+        then FirstLine()
+
+Shown = Text
 Size = Int
-
-Graph => Option<Lead> {
-    Graph.Pending?
-        -> sum(0)
-        -> Lead
-        -> Some
-}
-
-shown = Graph => String {
-    Graph -> Lead -> (
-        * None { "none" }
-        * Some<Lead> { `lead {Lead}` }
-    )
-}
-
-Pending => Option<Size> {
-    Pending?
-        -> sum(1)
-        -> Size
-        -> Some
-}
-
-Stdout => Run {
-    Lead(3)
-        -> Some
-        -> Pending
-        -> Graph(Size(2))
-        -> shown
-        -> print(Stdout)
-    None()
-        -> Pending
-        -> Graph(Size(2))
-        -> shown
-        -> print(Stdout)
-    Lead(3) -> Some -> Pending -> Size -> (
-        * None => Unit { "no size" -> print(Stdout) }
-        * Some<Size> => Unit { Size -> print(Stdout) }
-    )
-    Ok()
-}

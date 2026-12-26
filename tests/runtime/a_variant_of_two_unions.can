@@ -1,38 +1,18 @@
-Mark = Blank
-  + O
-  + X
+Mark = Blank | Cross | Nought
 
-Name = String
+Mark -> Name
+  Name = "blank" when Mark = Blank
+  Name = "o" when Mark = Nought
+  Name = "x" when Mark = Cross
 
-Winner = O + X
+Name = Text
 
-Mark => Name {
-    Mark -> (
-        * Blank { "blank" }
-        * O { "o" }
-        * X { "x" }
-    )
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Name(Mark = Nought) then Name(Winner = Nought) then Name(Winner = Cross)
 
-Winner => Name {
-    Winner -> (
-        * O { "o" }
-        * X { "x" }
-    )
-}
+Winner = Cross | Nought
 
-Stdout => Run {
-    O()
-        -> Mark
-        -> Name
-        -> print(Stdout)
-    O()
-        -> Winner
-        -> Name
-        -> print(Stdout)
-    X()
-        -> Winner
-        -> Name
-        -> print(Stdout)
-    Ok()
-}
+Winner -> Name
+  Name = "o" when Winner = Nought
+  Name = "x" when Winner = Cross

@@ -1,0 +1,1 @@
+error[tests/checker/fail/part_nothing_has.can:4:34]: `Mystery` is not known here

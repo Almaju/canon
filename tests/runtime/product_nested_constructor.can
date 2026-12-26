@@ -1,16 +1,13 @@
-City = String
+City = Text
+Home = City & Zip
+Label = Text
+Profile = Home & Label
 
-Home = City * Zip
-
-Label = String
-
-Profile = Home * Label
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Label(Profile(Home(City = "paris" & Zip = 75) & Label = "primary"))
+        then City(Home(Profile(Home(City = "paris" & Zip = 75) & Label = "primary")))
+        then Zip(Home(Profile(Home(City = "paris" & Zip = 75) & Label = "primary")))
 
 Zip = Int
-
-Stdout => Run {
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Label -> print(Stdout)
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.City -> print(Stdout)
-    City("paris") -> Home(Zip(75)) -> Profile(Label("primary")).Home.Zip -> print(Stdout)
-    Ok()
-}

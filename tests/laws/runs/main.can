@@ -1,23 +1,7 @@
-Stdout => Run {
-    From(100000)
-        -> Countdown
-        -> length
-        -> print(Stdout)
-    From(3)
-        -> Countdown
-        -> Json
-        -> print(Stdout)
-    From(7)
-        -> Countdown
-        -> Runs(Span(3))
-        -> length
-        -> print(Stdout)
-    From(7)
-        -> Countdown
-        -> Runs(Span(3))
-        -> at(3)
-        -> Required("no run")?
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Length(Countdown(From = 100000))
+        then Json(Countdown(From = 3))
+        then Length(Runs(Countdown(From = 7) & Span = 3))
+        then Json(Required(At(Runs(Countdown(From = 7) & Span = 3) & 3) & "no run"))

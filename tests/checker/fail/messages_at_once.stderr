@@ -1,0 +1,1 @@
+error[tests/checker/fail/messages_at_once.can:3:1]: a passage from a `Box` to a `Box` takes one other thing, its message: name it (`Insertion = Key & Value`) and write `Insertion & Box -> Box`

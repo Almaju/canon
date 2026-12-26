@@ -1,0 +1,3310 @@
+Accepts = Bool
+
+Actuals & Bindings & Type & Typedef & Types -> Matching
+  Matching = Folded(
+    Bindings
+    & Actuals
+    & (Actuals & Binding -> Actuals
+        Actuals = Actuals
+          when Position(Expected = Named(Type) & Formals(Typedef) & Gathered = 1) != 0
+            & Position(Expected = Stem(Named(Binding)) & Stems(Types) & Gathered = 1) != 0
+        Actuals = Actuals
+          when Position(Expected = Named(Type) & Formals(Typedef) & Gathered = 1) = 0
+            & Stem(Named(Binding)) != Stem(Named(Type))
+        Actuals = Inferred(Actuals & Expected = Named(Type) & Formals(Typedef) & Given = Named(Binding))
+          when Position(Expected = Named(Type) & Formals(Typedef) & Gathered = 1) != 0
+            & Position(Expected = Stem(Named(Binding)) & Stems(Types) & Gathered = 1) = 0
+        Actuals = Inferred(Actuals & Expected = Named(Type) & Formals(Typedef) & Given = Named(Binding))
+          when Position(Expected = Named(Type) & Formals(Typedef) & Gathered = 1) = 0
+            & Stem(Named(Binding)) = Stem(Named(Type))
+      )
+  )
+
+Actuals & Receiver -> Leading
+  Leading = (Length(
+     Filtered(
+       Taken(Actuals & 1)
+       & Test = (Named -> Bool
+           = (Named = Receiver | (Generic(Named = Receiver) = False & Stem(Named) = Receiver))
+         )
+     )
+   ) > 0)
+
+Actuals & Typedef -> Guessed
+  Guessed = "" when Position != 0
+  Guessed = "{Stem(Named(Type(Typedef)))}<{Commas(Actuals)}>" when Position = 0
+  Position = Position(Expected = "" & Formals = Actuals & Gathered = 1)
+
+Actuals -> Faulted
+  Faulted = Folded(Skipped(Actuals & 1) & "" & (Named & Text -> Text = Named))
+
+Actuals -> Members
+  Members = List(Taken(Actuals & 1) & (Named -> Type = Type(Exponent = 1 & Named & Types = List())))
+
+Actuals -> Succeeded
+  Succeeded = Folded(Taken(Actuals & 1) & "" & (Named & Text -> Text = Named))
+
+Aimed = Named
+Alike = Int
+Applied = Code
+
+Applied & Arguments & Op & Scope -> Lowered | Failure
+  Lowered = Lowered(
+    Applied = (Applied then Code(Lowered))
+    & Arguments = Skipped(Arguments & 1)
+    & Op
+    & Scope(Scope & Locals(Lowered))
+  )
+    when First(Arguments) = Expr & Lowered(Expr & Scope) = Lowered
+  Lowered = Lowered(Code = (Applied then Code(Op)) & Locals(Scope) & Named(Op))
+    when First(Arguments) = Nothing
+
+Applied & Expr & Named & Op & Scope -> Shorted | Failure
+  Arithmetic = Arithmetic(Catalog(Scope) & Items(Scope) & Named)
+  Hexed = Hexed(Code = Valtypes)
+  Leb = Leb(Params(Scope) + Length(Locals(Lowered)))
+  Shorted = Lowered(
+    Code = (Applied
+       then Code(Lowered)
+       then 33
+       then Leb
+       then 173
+       then 32
+       then Leb
+       then 173
+       then 66
+       then 32
+       then 134
+       then 132
+       then Code(Op))
+    & Locals = (Locals(Lowered) then 127)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = (Text without ("" | "7c" | "7e" | "7f"))
+      & Length(Valtypes) > 1
+  Shorted = Lowered(
+    Code = (Applied
+       then Code(Lowered)
+       then 33
+       then Leb
+       then 173
+       then 32
+       then Leb
+       then 173
+       then 66
+       then 32
+       then 134
+       then 132
+       then Code(Op))
+    & Locals(Lowered)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = (Text without ("" | "7c" | "7e" | "7f"))
+      & Length(Valtypes) <= 1
+  Shorted = Lowered(
+    Code = (Applied then 4 then 127 then 65 then 1 then 5 then Code(Lowered) then 11)
+    & Locals(Lowered)
+    & Named = "Bool"
+  )
+    when Lowered(Expr & Scope) = Lowered & Hexed(Code(Op)) = "72"
+  Shorted = Lowered(
+    Code = (Applied then 4 then 127 then Code(Lowered) then 5 then 65 then 0 then 11)
+    & Locals(Lowered)
+    & Named = "Bool"
+  )
+    when Lowered(Expr & Scope) = Lowered & Hexed(Code(Op)) = "71"
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then 173 then Code(Op))
+    & Locals = (Locals(Lowered) then 127)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7f"
+      & Length(Valtypes) > 1
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then 189 then Code(Op))
+    & Locals = (Locals(Lowered) then 127)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7c"
+      & Length(Valtypes) > 1
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then 66 then 0 then Code(Op))
+    & Locals = (Locals(Lowered) then 127)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = ""
+      & Length(Valtypes) > 1
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then 66 then 0 then Code(Op))
+    & Locals(Lowered)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = ""
+      & Length(Valtypes) <= 1
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then List() then Code(Op))
+    & Locals = (Locals(Lowered) then 127)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7e"
+      & Length(Valtypes) > 1
+  Shorted = Lowered(
+    Code = (Applied then Code(Lowered) then List() then Code(Op))
+    & Locals(Lowered)
+    & Arithmetic
+  )
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7e"
+      & Length(Valtypes) <= 1
+  Shorted = Lowered(Code = (Applied then Code(Lowered) then 173 then Code(Op)) & Locals(Lowered) & Arithmetic)
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7f"
+      & Length(Valtypes) <= 1
+  Shorted = Lowered(Code = (Applied then Code(Lowered) then 189 then Code(Op)) & Locals(Lowered) & Arithmetic)
+    when Lowered(Expr & Scope) = Lowered
+      & Hexed(Code(Op)) = (Text without ("71" | "72"))
+      & Hexed = "7c"
+      & Length(Valtypes) <= 1
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named(Lowered))
+
+Argued = Code
+
+Arguments & Bindings & Code & Gathered & Locals & Scope -> Parked | Failure
+  Parked = Parked(
+    Arguments
+    & Bindings = (Bindings then Binding(Local = Params(Scope) + Length(Locals(Lowered)) & Named(Lowered)))
+    & Code = (Code then Stored(Code(Lowered) & Named(Lowered) & Scope(Scope & Locals(Lowered))))
+    & Gathered = Gathered + 1
+    & Locals = (Locals(Lowered) then Valtypes(Catalog(Scope) & Items(Scope) & Named(Lowered)))
+    & Scope
+  )
+    when At(Arguments & Gathered) = Expr & Lowered(Expr & Scope(Scope & Locals)) = Lowered
+  Parked = Parked(Bindings & Code & Locals) when At(Arguments & Gathered) = Nothing
+
+Arguments & Code & Found & Named & Scope & Type -> Invoked | Failure
+  Failure = Wish(Found) when Index(Found) < 0
+  Fits = Fits(Bindings(Parked) & Catalog(Scope) & Gathered = 1 & Inputs(Arrow(Found)) & Items(Scope))
+  Invoked = Constructed(Arguments & Code & Named & Scope & Type)
+    when Index(Found) >= 0 & Fits = False
+  Invoked = Lowered(
+    Code = (Code(Parked)
+       then Fetched(
+              Bindings(Parked)
+              & Catalog(Scope)
+              & Gathered = 1
+              & Inputs(Arrow(Found))
+              & Items(Scope)
+              & Spare = Params(Scope) + Length(Locals(Parked))
+            )
+       then Opcode(Found & Scope & Type)
+       then Leb(Index(Found)))
+    & Locals = (Locals(Parked) then 127)
+    & Named = Named(Type(Arrow(Found)))
+  )
+    when Index(Found) >= 0 & Fits = True
+  Parked = Parked(
+    Arguments
+    & Bindings = List(Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named))
+    & Stored(Code & Named & Scope)
+    & Gathered = 1
+    & Locals = (Locals(Scope) then Valtypes(Catalog(Scope) & Items(Scope) & Named))
+    & Scope
+  )
+
+Arguments & Code & Named & Scope & Through & Type -> Onward | Failure
+  Lowered = Lowered(Arguments = List() & Code & Named & Scope & Type = Through)
+  Onward = Lowered(
+    Arguments
+    & Code(Lowered)
+    & Named(Lowered)
+    & Scope = Scope(Scope & Locals(Lowered))
+    & Type
+  )
+
+Arguments & Code & Named & Scope & Type -> Borne | Failure
+  Bearer = Bearer(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
+  Borne = Constructed
+    when Bearer != ""
+      & (Length(Arguments) != 0 | Rooted = "Unit")
+      & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Nothing
+  Borne = Constructed when Bearer = "" | (Length(Arguments) = 0 & Rooted != "Unit")
+  Borne = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found & Named = Bearer & Scope & Type)
+    when Bearer != ""
+      & (Length(Arguments) != 0 | Rooted = "Unit")
+      & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Found
+  Constructed = Constructed(Arguments & Code & Named & Scope & Type)
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
+
+Arguments & Code & Named & Scope & Type -> Called | Failure
+  Bool = (Rooted(Catalog(Scope) & Items(Scope) & Named) = "Float" & Named(Type) = "Print")
+  Called = Lowered(Applied = Code & Arguments & Op = Titled(Named & Op & Scope) & Scope)
+    when Bool = False & Builtin(Rooted & Scope & Type) = Op & Short(Arguments & Op) = Nothing
+  Called = Onward(
+    Arguments
+    & Code
+    & Named
+    & Scope
+    & Through = Type(Exponent = 1 & Named = "String" & Types = List())
+    & Type
+  )
+    when Bool = True
+  Called = Shorted(Applied = Code & Expr & Named & Op & Scope)
+    when Bool = False & Builtin(Rooted & Scope & Type) = Op & Short(Arguments & Op) = Expr
+  Called = Told(Arguments & Code & Named & Scope & Type)
+    when Bool = False & Builtin(Rooted & Scope & Type) = Nothing
+  Rooted = "" when Length(Arguments) != 0 & Named(Type) = ("Float" | "Int" | "String")
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+    when Length(Arguments) = 0 | Named(Type) = (Text without ("Float" | "Int" | "String"))
+
+Arguments & Code & Named & Scope & Type -> Constructed | Failure
+  Constructed = Formed
+    when Length(Actuals(Named(Type))) = 0
+      & Parametric = True
+      & Declared(Catalog(Scope) & Items(Scope) & Named(Type)) = Nothing
+  Constructed = Formed
+    when Length(Actuals(Named(Type))) = 0
+      & Parametric = True
+      & Declared(Catalog(Scope) & Items(Scope) & Named(Type)) = Typedef
+      & Guessed = ""
+  Constructed = Formed when Length(Actuals(Named(Type))) != 0 | Parametric = False
+  Constructed = Formed(Arguments & Code & Named & Scope & Type(Type & Named = Guessed))
+    when Length(Actuals(Named(Type))) = 0
+      & Parametric = True
+      & Declared(Catalog(Scope) & Items(Scope) & Named(Type)) = Typedef
+      & Guessed != ""
+  Formed = Formed(Arguments & Code & Named & Scope & Type)
+  Guessed = Guessed(Bindings(Parked) & Items(Scope) & Typedef)
+  Parametric = Parametric(Declared(Catalog(Scope) & Items(Scope) & Named(Type)))
+  Parked = Parked(
+    Arguments
+    & Bindings = List(Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named))
+    & Stored(Code & Named & Scope)
+    & Gathered = 1
+    & Locals = (Locals(Scope) then Valtypes(Catalog(Scope) & Items(Scope) & Named))
+    & Scope
+  )
+
+Arguments & Code & Named & Scope & Type -> Formed | Failure
+  Failure = "a {Named} is not a {Named(Type)}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = False
+      & Rooted != "Unknown"
+      & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) != Hexed
+      & Length(Valtypes) != 0
+  Failure = "an unknown type {Named(Type)}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = False
+      & Rooted = "Unknown"
+  Failure = "no {Named(Type)} takes a {Named}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing & Length(Arguments) != 0
+  Failure = "no {Named(Type)} takes a {Named}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Arguments) != 0
+      & Holds = False
+      & Origin(Catalog(Scope) & Items(Scope) & Named) != Origin
+  Failure = "no {Named(Type)} takes a {Named}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Variants
+      & Length(Arguments) != 0
+  Formed = Boxing(Code & Named & Scope & Type)
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = True
+  Formed = Lowered(
+    Code = (Code then List(Valtypes(Catalog(Scope) & Items(Scope) & Named) & (Int -> Int = 26)))
+    & Locals(Scope)
+    & Named(Type)
+  )
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = False
+      & Rooted != "Unknown"
+      & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) != Hexed
+      & Length(Valtypes) = 0
+  Formed = Lowered(Code & Locals(Scope) & Named(Type))
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = False
+      & Rooted != "Unknown"
+      & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) = Hexed
+  Formed = Lowered(Factors & Parked & Scope & Type)
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Factors
+      & (Length(Arguments) = 0
+           | Holds = True
+           | Origin(Catalog(Scope) & Items(Scope) & Named) = Origin)
+  Formed = Lowered(Parked & Scope & Type & Variants)
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Variants
+      & Length(Arguments) = 0
+  Hexed = Hexed(Code = Valtypes)
+  Holds = Holds(Catalog(Scope) & Factors & Items(Scope) & Named)
+  Origin = Origin(Catalog(Scope) & Items(Scope) & Named(Type))
+  Parked = Parked(
+    Arguments
+    & Bindings = List(Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named))
+    & Stored(Code & Named & Scope)
+    & Gathered = 1
+    & Locals = (Locals(Scope) then Valtypes(Catalog(Scope) & Items(Scope) & Named))
+    & Scope
+  )
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type))
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named(Type))
+
+Arguments & Code & Named & Scope & Type -> Lowered | Failure
+  Lowered = Called(Arguments & Code & Named & Scope & Type)
+    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Nothing
+  Lowered = Looped(Arguments & Arrow & Code & Scope & Type)
+    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Arrow
+  Lowered = Supplied when Supplied(Code & Named & Scope & Type) = Supplied
+
+Arguments & Code & Named & Scope & Type -> Relayed | Failure
+  Handed = Gauged(Arguments & Named(Type(Typedef)) & Scope & Type)
+  Relayed = Borne(Arguments & Code & Named & Scope & Type)
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Nothing
+  Relayed = Constructed(Arguments & Code & Named & Scope & Type)
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef
+      & Direct(Arguments & Handed & Named(Type(Typedef)) & Scope & Type) = Nothing
+  Relayed = Onward(Arguments & Code & Named & Scope & Through = Type(Typedef) & Type)
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef
+      & Direct(Arguments & Handed & Named(Type(Typedef)) & Scope & Type) = Found
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+  Seating = List() when Rooted = Named(Type)
+  Seating = Seating(Key = Stem(Named) & Roster(Catalog(Scope))) when Rooted != Named(Type)
+
+Arguments & Code & Named & Scope & Type -> Told | Failure
+  Handed = Gauged(Arguments & Named & Scope & Type)
+  Told = Invoked(Arguments & Code & Found & Named & Scope & Type)
+    when Bidden(Arguments & Named & Scope & Type) = Nothing
+      & Direct(Arguments & Handed & Named & Scope & Type) = Found
+  Told = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found = Bidden & Named & Scope & Type)
+    when Bidden(Arguments & Named & Scope & Type) = Bidden
+  Told = Relayed(Arguments & Code & Named & Scope & Type)
+    when Bidden(Arguments & Named & Scope & Type) = Nothing
+      & Direct(Arguments & Handed & Named & Scope & Type) = Nothing
+
+Arguments & Handed & Named & Scope & Type -> Direct | Nothing
+  Direct = Callee(
+    Arity = Length(Arguments) + 1
+    & Catalog(Scope)
+    & Handed
+    & Items(Scope)
+    & Named
+    & Sought = Named(Type)
+    & Vouched(Arguments)
+  )
+
+Arguments & Named & Scope & Type -> Bidden | Nothing
+  Bidden = Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = Named(Type))
+    when Stem(Named) != Stem(Named(Type)) & (Length(Arguments) != 0 | Rooted = "Unit")
+  Nothing when Stem(Named) = Stem(Named(Type)) | (Length(Arguments) = 0 & Rooted != "Unit")
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type))
+
+Arguments & Named & Scope & Type -> Gauged | Failure
+  Gauged = Handed(Arguments) when Contested(Items(Scope) & Led) = False
+  Gauged = Weighed(Arguments & Scope) when Contested(Items(Scope) & Led) = True
+  Led = Led(Items(Scope) & Named & Seating(Key = Stem(Named = Named(Type)) & Roster(Catalog(Scope))))
+
+Arguments & Op -> Short | Nothing
+  Nothing when Length(Arguments) != 1
+  Nothing when Length(Arguments) = 1 & Hexed(Code(Op)) = (Text without ("101f" | "71" | "72"))
+  Short = First(Arguments) when Length(Arguments) = 1 & Hexed(Code(Op)) = ("101f" | "71" | "72")
+
+Arguments & Scope & Type -> Sent
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type))
+  Sent = List(Expr(Operand = Call(Arguments & Type(Type & Exponent = 1)) & Steps = List()))
+    when Rooted != "Unit"
+  Sent = List(Expr(Operand(Word = Named(Type)) & Steps = List())) when Rooted = "Unit"
+
+Arguments & Scope -> Weighed | Failure
+  Failure = Failure
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Failure
+      & Substring(Failure & From = 1 & To = 1) = "~"
+  Weighed
+    = Holder(Catalog(Scope) & Items(Scope) & Named(Lowered))
+        then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Lowered
+  Weighed = "" then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr
+      & First(Handed(Arguments = List(Expr))) = Named
+      & Named = ""
+      & Lowered(Expr & Scope) = Failure
+      & Substring(Failure & From = 1 & To = 1) != "~"
+  Weighed = Handed(Arguments = List(Expr)) then Weighed(Arguments = Skipped(Arguments & 1) & Scope)
+    when First(Arguments) = Expr & First(Handed(Arguments = List(Expr))) = Named & Named != ""
+  Weighed = List() when First(Arguments) = Expr & First(Handed(Arguments = List(Expr))) = Nothing
+  Weighed = List() when First(Arguments) = Nothing
+
+Arguments & Type -> Converter
+  Converter = Call(Arguments & Type)
+
+Arithmetic = Named
+Arity = Int
+
+Arity & Arrow & Sought -> Meant
+  Meant = False when Length(Inputs(Arrow)) != Arity | Length(Parameters(Arrow)) != 0
+  Meant = Receives(Receiver = Sought & Type(Arrow))
+    when Length(Inputs(Arrow)) = Arity & Length(Parameters(Arrow)) = 0 & Named != Sought
+  Meant = True when Length(Inputs(Arrow)) = Arity & Length(Parameters(Arrow)) = 0 & Named = Sought
+  Named = Named(Type(Arrow)) when Generic(Named = Sought) = True
+  Named = Stem(Named(Type(Arrow))) when Generic(Named = Sought) = False
+
+Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vouched -> Suited
+  Refused = Filtered(
+    Handed
+    & Test = (Named -> Bool
+        = (Named != ""
+             & Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict = False)
+                 = False)
+      )
+  )
+  Suited
+    = (Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict)
+         & Length(Refused) = 0
+         & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
+    when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = False
+  Suited
+    = (Alike(Inputs(Arrow) & Named) > 0
+         & Length(Refused) = 0
+         & Snug(Inputs(Arrow) & Vouched)
+         & Welcome(Handed = (Holder(Catalog & Items & Named) then Handed) & Inputs(Arrow)))
+    when Item = Arrow & Meant(Arity & Arrow & Sought) = True & Precise = True
+  Suited = False when Item = (Import | Signature | Typedef)
+  Suited = False when Item = Arrow & Meant(Arity & Arrow & Sought) = False
+
+Arity & Catalog & Handed & Items & Led & Named & Sought & Vouched -> Frontal | Nothing
+  Frontal = Fallen(Arity & Catalog & Handed & Items & Named & Sought & Vouched)
+    when Candidate(
+        Arity
+        & Catalog
+        & Handed
+        & Items
+        & Named
+        & Precise = True
+        & Seating = Led
+        & Sought
+        & Strict = True
+        & Vouched
+      ) = Nothing
+      & Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Led & Sought) = Nothing
+  Frontal = Found
+    when Candidate(
+        Arity
+        & Catalog
+        & Handed
+        & Items
+        & Named
+        & Precise = True
+        & Seating = Led
+        & Sought
+        & Strict = True
+        & Vouched
+      ) = Nothing
+      & Instantiable(Arity & Catalog & Handed & Items & Named & Seating = Led & Sought) = Found
+  Frontal = Found
+    when Candidate(
+      Arity
+      & Catalog
+      & Handed
+      & Items
+      & Named
+      & Precise = True
+      & Seating = Led
+      & Sought
+      & Strict = True
+      & Vouched
+    ) = Found
+
+Arity & Catalog & Handed & Items & Named & Precise & Seating & Sought & Strict & Vouched
+    -> Candidate | Nothing
+  Candidate = Candidate(
+    Arity
+    & Catalog
+    & Handed
+    & Items
+    & Named
+    & Precise
+    & Seating = Skipped(Seating & 1)
+    & Sought
+    & Strict
+    & Vouched
+  )
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Suited = False
+  Candidate = Found(Arrow & Index = At(Numbering(Catalog) & Gathered))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Suited = True
+      & Injects = False
+      & Item = Arrow
+  Injects = Injects(Catalog & Items & Named & Sought)
+  Nothing
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Suited = True
+      & (Injects = True | Item = (Import | Signature | Typedef))
+  Suited = Suited(Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vouched)
+
+Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Callee | Nothing
+  Callee = Fallen(Arity & Catalog & Handed & Items & Named & Sought & Vouched) when Arity <= 1
+  Callee = Frontal(
+    Arity
+    & Catalog
+    & Handed
+    & Items
+    & Led(Items & Named & Seating(Key = Stem(Named = Sought) & Roster(Catalog)))
+    & Named
+    & Sought
+    & Vouched
+  )
+    when Arity > 1
+
+Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Fallen | Nothing
+  Fallen = Found
+    when Nearest(Arity & Catalog & Handed & Items & Named & Sought & Vouched) = Nothing
+      & (Arity != 1
+           | (Rooted != Named & (Rooted(Catalog & Items & Named) != Named | Rooted != "Unit")))
+      & Candidate(
+          Arity
+          & Catalog
+          & Handed
+          & Items
+          & Named
+          & Precise = False
+          & Seating
+          & Sought
+          & Strict = False
+          & Vouched
+        ) = Found
+  Fallen = Found when Nearest(Arity & Catalog & Handed & Items & Named & Sought & Vouched) = Found
+  Fallen = Instantiable(Arity & Catalog & Handed & Items & Named & Seating & Sought)
+    when Nearest(Arity & Catalog & Handed & Items & Named & Sought & Vouched) = Nothing
+      & (Arity != 1
+           | (Rooted != Named & (Rooted(Catalog & Items & Named) != Named | Rooted != "Unit")))
+      & Candidate(
+          Arity
+          & Catalog
+          & Handed
+          & Items
+          & Named
+          & Precise = False
+          & Seating
+          & Sought
+          & Strict = False
+          & Vouched
+        ) = Nothing
+  Rooted = Rooted(Catalog & Items & Named = Sought)
+  Seating = Seating(Key = Stem(Named = Sought) & Roster(Catalog))
+
+Arity & Catalog & Handed & Items & Named & Sought & Vouched -> Nearest | Nothing
+  Nearest = Found
+    when Candidate(
+        Arity
+        & Catalog
+        & Handed
+        & Items
+        & Named
+        & Precise = True
+        & Seating
+        & Sought
+        & Strict = True
+        & Vouched
+      ) = Nothing
+      & Candidate(
+          Arity
+          & Catalog
+          & Handed
+          & Items
+          & Named
+          & Precise = False
+          & Seating
+          & Sought
+          & Strict = True
+          & Vouched
+        ) = Found
+  Nearest = Found
+    when Candidate(
+      Arity
+      & Catalog
+      & Handed
+      & Items
+      & Named
+      & Precise = True
+      & Seating
+      & Sought
+      & Strict = True
+      & Vouched
+    ) = Found
+  Nearest = Nearest(
+    Arity
+    & Catalog
+    & Handed
+    & Items
+    & Named = Bared(Catalog & Items & Named)
+    & Sought
+    & Vouched
+  )
+    when Candidate(
+        Arity
+        & Catalog
+        & Handed
+        & Items
+        & Named
+        & Precise = True
+        & Seating
+        & Sought
+        & Strict = True
+        & Vouched
+      ) = Nothing
+      & Candidate(
+          Arity
+          & Catalog
+          & Handed
+          & Items
+          & Named
+          & Precise = False
+          & Seating
+          & Sought
+          & Strict = True
+          & Vouched
+        ) = Nothing
+      & Bared(Catalog & Items & Named) != ""
+      & Injects(Catalog & Items & Named & Sought) = False
+  Seating = Seating(Key = Stem(Named = Sought) & Roster(Catalog))
+
+Arms & Binding & Gathered & Scope -> Lowerings | Failure
+  Lowerings = List() when At(Arms & Gathered) = Nothing
+  Lowerings = Lowerings(Lowered then Lowerings)
+    when At(Arms & Gathered) = Arm
+      & Lowered(
+          Body(Arm)
+          & Scope(Scope & Bindings = (Bindings(Scope) then Bindings(Binding & Patterns(Arm))))
+        ) = Lowered
+      & Lowerings(Arms & Gathered = Gathered + 1 & Scope(Scope & Locals(Lowered)) & Binding)
+          = Lowerings
+
+Arms & Catalog & Gathered & Items & Local & Lowerings & Shelf -> Chained
+  Chained
+    = Tested
+        then 4
+        then Blocktype(Catalog & Items & Named(Lowered))
+        then Code(Lowered)
+        then 5
+        then Chained(Arms & Catalog & Gathered = Gathered + 1 & Items & Local & Lowerings & Shelf)
+        then 11
+    when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Tested) != 0
+  Chained = Code(Lowered)
+    when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Tested) = 0
+  Chained = List() when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Nothing
+  Chained = List() when At(Arms & Gathered) = Nothing
+  Tested = Tested(Local & Patterns(Arm) & Shelf)
+
+Arms & Code & Named & Scope -> Lowered | Failure
+  Chained = Chained(
+    Arms
+    & Catalog(Scope)
+    & Gathered = 1
+    & Items(Scope)
+    & Local = Params(Scope) + Length(Locals(Scope))
+    & Lowerings
+    & Shelf(Scope)
+  )
+  Dealt = Dealt(Arms & Named & Scope)
+  Failure = "a dispatch on {Named}" when Dealt = "Unknown"
+  Failure = "no union {Named}"
+    when Dealt = "Union" & Choices(Catalog(Scope) & Items(Scope) & Named) = Nothing
+  Kept = Kept(Catalog(Scope) & Items(Scope) & Local = Params(Scope) + Length(Locals(Scope)) & Named)
+  Lowered = Lowered(
+    Lowerings = Unioned
+    & Scrutinized = (Code
+         then 33
+         then Leb(Params(Scope) + Length(Locals(Scope)))
+         then Switched(
+                Arms = Actualized(Actuals(Named) & Specified(Arms & Variants))
+                & Gathered = 1
+                & Local = Params(Scope) + Length(Locals(Scope))
+                & Lowerings = Unioned
+                & Scope(Scope & Locals = (Locals(Scope) then 127))
+                & Variants
+              ))
+  )
+    when Dealt = "Union"
+      & Choices(Catalog(Scope) & Items(Scope) & Named) = Variants
+      & Unioned(
+          Arms = Actualized(Actuals(Named) & Specified(Arms & Variants))
+          & Gathered = 1
+          & Scope(Scope & Locals = (Locals(Scope) then 127))
+        ) = Unioned
+  Lowered = Lowered(Lowerings & Scrutinized = (Code then Ifs(Catalog(Scope) & Items(Scope) & Lowerings)))
+    when Dealt = "Bool"
+      & Lowerings(Arms & Gathered = 1 & Scope & Binding(Local = 0 & Named = "Bool")) = Lowerings
+  Lowered = Lowered(Lowerings & Scrutinized = (Code then Kept then Chained))
+    when Dealt = "Byte"
+      & Lowerings(
+          Arms
+          & Gathered = 1
+          & Scope(Scope & Locals = (Locals(Scope) then Valtypes))
+          & Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named)
+        ) = Lowerings
+  Lowered = Lowered(Lowerings & Scrutinized = (Code then Kept then Chained))
+    when Dealt = (Text without ("Bool" | "Byte" | "Union" | "Unknown"))
+      & Lowerings(
+          Arms
+          & Gathered = 1
+          & Scope(Scope & Locals = (Locals(Scope) then Valtypes))
+          & Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named)
+        ) = Lowerings
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named)
+
+Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
+  Kept = Kept(
+    Catalog(Scope)
+    & Items(Scope)
+    & Local = Params(Scope) + Length(Locals(Scope))
+    & Named = Carried(Patterns(Arm))
+  )
+  Loaded = Loaded(Catalog(Scope) & Items(Scope) & Local & Named = Carried(Patterns(Arm)) & Offset = 8)
+  Switched
+    = 32
+        then Leb(Local)
+        then 40
+        then 2
+        then 0
+        then 65
+        then Sleb(Tag(Gathered = 1 & Named = Caught(Patterns(Arm)) & Variants))
+        then 70
+        then 4
+        then Blocktype(Catalog(Scope) & Items(Scope) & Named(Lowered))
+        then Loaded
+        then Kept
+        then Code(Lowered)
+        then 5
+        then Switched(
+               Arms
+               & Gathered = Gathered + 1
+               & Local
+               & Lowerings
+               & Scope(Scope & Locals(Lowered))
+               & Variants
+             )
+        then 11
+    when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Arms) != Gathered
+  Switched = List() when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Nothing
+  Switched = List() when At(Arms & Gathered) = Nothing
+  Switched = Loaded then Kept then Code(Lowered)
+    when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Arms) = Gathered
+
+Arms & Gathered & Scope -> Unioned | Failure
+  Unioned = List() when At(Arms & Gathered) = Nothing
+  Unioned = Lowered then Unioned
+    when At(Arms & Gathered) = Arm
+      & Lowered(
+          Body(Arm)
+          & Scope(
+              Scope
+              & Bindings = (Bindings(Scope)
+                   then Binding(
+                          Local = Params(Scope) + Length(Locals(Scope))
+                          & Named = Carried(Patterns(Arm))
+                        ))
+              & Locals = (Locals(Scope)
+                   then Valtypes(Catalog(Scope) & Items(Scope) & Named = Carried(Patterns(Arm))))
+            )
+        ) = Lowered
+      & Unioned(Arms & Gathered = Gathered + 1 & Scope(Scope & Locals(Lowered))) = Unioned
+
+Arms & Named & Scope -> Dealt
+  Caught = Caught(Patterns(Arm))
+  Dealt = "Whole"
+    when First(Arms) = Arm
+      & Caught != Stem(Named)
+      & Unwrapped(Catalog(Scope) & Field = Caught & Items(Scope) & Named) = Unwrapped
+  Dealt = "Whole" when First(Arms) = Arm & Caught = Stem(Named)
+  Dealt = Rooted
+    when First(Arms) = Arm
+      & Caught != Stem(Named)
+      & Unwrapped(Catalog(Scope) & Field = Caught & Items(Scope) & Named) = Nothing
+  Dealt = Rooted when First(Arms) = Nothing
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+
+Arms & Variants -> Specified
+  Specified = List(
+    Arms
+    & (Arm -> Arm
+        = Arm(
+            Arm
+            & Patterns = List(
+                Patterns(Arm)
+                & (Pattern -> Pattern
+                    Pattern = Number when Pattern = Number
+                    Pattern = Quoted when Pattern = Quoted
+                    Pattern = Variant(Concrete(Variant & Variants)) when Pattern = Variant
+                  )
+              )
+          )
+      )
+  )
+
+Arrow & Catalog & Gathered & Items & Named -> Bid | Nothing
+  Aimed = Aimed(Arrow & Catalog & Items & Named)
+  Bid = Found(Arrow & Index)
+    when Length(Parameters(Arrow)) = 0
+      & Receives(Receiver = Aimed & Type(Arrow)) = True
+      & Length(Kindred) != 0
+      & At(Numbering(Catalog) & Gathered) = Index
+  Bid = Offer(Arrow & Fitted(Arrow & Catalog & Items & Named & Sought = Aimed) & Gathered & Items)
+    when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) = Stem(Named = Aimed)
+  Kindred = Filtered(
+    Inputs(Arrow)
+    & Test = (Type -> Bool
+        = (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
+             | (Named = "List" & Stem(Named(Type)) = "List"))
+      )
+  )
+  Nothing
+    when Length(Parameters(Arrow)) = 0
+      & (Receives(Receiver = Aimed & Type(Arrow)) = False | Length(Kindred) = 0)
+  Nothing when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) != Stem(Named = Aimed)
+
+Arrow & Catalog & Items & Named -> Aimed
+  Aimed = Aimed(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named)
+    when Generic(Named(Type(Arrow))) = True | Length(Parameters(Arrow)) > 0
+  Aimed = Text(Named) when Generic(Named(Type(Arrow))) = False & Length(Parameters(Arrow)) <= 0
+
+Awaiting = Code
+Bared = Text
+Base = Binding
+Bearer = Text
+Before = Code
+
+Before & Body & Scope -> Lowered | Failure
+  Lowered = Lowered(Lowered & Code = (Before then Code(Lowered)))
+    when Lowered(Body & Scope) = Lowered
+
+Bid = Found
+Bidden = Found
+Binding = Local & Named
+
+Binding & Catalog & Items & Local & Offset -> Written
+  Valtypes = Valtypes(Catalog & Items & Named(Binding))
+  Written
+    = 32
+        then Leb(Local)
+        then 32
+        then Leb(Local(Binding))
+        then 54
+        then 2
+        then Leb(Offset)
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local(Binding) + 1)
+        then 54
+        then 2
+        then Leb(Offset + 4)
+    when First(Valtypes) = Int & Int >= 127 & Length(Valtypes) != 1
+  Written
+    = 32 then Leb(Local) then 32 then Leb(Local(Binding)) then 181 - Int then 3 then Leb(Offset)
+    when First(Valtypes) = Int & Int < 127
+  Written = 32 then Leb(Local) then 32 then Leb(Local(Binding)) then 54 then 2 then Leb(Offset)
+    when First(Valtypes) = Int & Int >= 127 & Length(Valtypes) = 1
+  Written = List() when First(Valtypes) = Nothing
+
+Binding & Catalog & Items & Spare -> Lift
+  Lift
+    = 65
+        then 16
+        then 16
+        then 10
+        then 33
+        then Leb(Spare)
+        then 32
+        then Leb(Spare)
+        then 65
+        then Sleb(Tag(Gathered = 1 & Named(Binding) & Variants))
+        then 54
+        then 2
+        then 0
+        then Written(Binding & Catalog & Items & Local = Spare & Offset = 8)
+    when Owner(Catalog & Items & Named(Binding) & Seating) = Typedef & Shape(Typedef) = Variants
+  Lift = List()
+    when Owner(Catalog & Items & Named(Binding) & Seating) = Typedef & Shape(Typedef) = Factors
+  Lift = List() when Owner(Catalog & Items & Named(Binding) & Seating) = Nothing
+  Seating = Seating(Key = Stem(Named(Binding)) & Roster(Catalog))
+
+Binding & Catalog & Items -> Fetched
+  Fetched = 32 then Leb(Local(Binding)) then 32 then Leb(Local(Binding) + 1)
+    when Length(Valtypes) = (Int without (0 | 1))
+  Fetched = 32 then Leb(Local(Binding)) when Length(Valtypes) = 1
+  Fetched = List() when Length(Valtypes) = 0
+  Valtypes = Valtypes(Catalog & Items & Named(Binding))
+
+Binding & Patterns -> Bindings
+  Bindings = List() when First(Patterns) = Nothing
+  Bindings = List() when First(Patterns) = Pattern & Pattern = (Number | Quoted)
+  Bindings = List(Binding(Local(Binding) & Named(Variant)))
+    when First(Patterns) = Pattern & Pattern = Variant
+
+Bindings = List(Binding)
+
+Bindings & Catalog & Factors & Gathered & Items & Local & Offset & Spare -> Filled
+  Filled
+    = Lift(Binding & Catalog & Items & Spare)
+        then Written(Binding(Local = Spare & Named = Origin) & Catalog & Items & Local & Offset)
+        then Filled(
+               Bindings
+               & Catalog
+               & Factors
+               & Gathered = Gathered + 1
+               & Items
+               & Local
+               & Offset = Offset + Size
+               & Spare
+             )
+    when At(Factors & Gathered) = Type
+      & Chosen(Bindings & Catalog & Factors & Gathered & Items & Type) = Nothing
+      & Lifted(Bindings & Catalog & Gathered = 1 & Items & Sought = Origin & Types = Factors)
+          = Binding
+  Filled
+    = List()
+        then Filled(
+               Bindings
+               & Catalog
+               & Factors
+               & Gathered = Gathered + 1
+               & Items
+               & Local
+               & Offset = Offset + Size
+               & Spare
+             )
+    when At(Factors & Gathered) = Type
+      & Chosen(Bindings & Catalog & Factors & Gathered & Items & Type) = Nothing
+      & Lifted(Bindings & Catalog & Gathered = 1 & Items & Sought = Origin & Types = Factors)
+          = Nothing
+  Filled
+    = Written(Binding & Catalog & Items & Local & Offset)
+        then Filled(
+               Bindings
+               & Catalog
+               & Factors
+               & Gathered = Gathered + 1
+               & Items
+               & Local
+               & Offset = Offset + Size
+               & Spare
+             )
+    when At(Factors & Gathered) = Type
+      & Chosen(Bindings & Catalog & Factors & Gathered & Items & Type) = Binding
+  Filled = List() when At(Factors & Gathered) = Nothing
+  Origin = Origin(Catalog & Items & Named(Type))
+  Size = Size(Catalog & Items & Named(Type))
+
+Bindings & Catalog & Factors & Gathered & Items & Type -> Chosen | Nothing
+  Alike = Alike(Inputs = Factors & Named(Type))
+  Chosen = At(
+    Filtered(
+      Bindings
+      & Test = (Binding -> Bool
+          = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
+        )
+    )
+    & Alike(Inputs = Taken(Factors & Gathered) & Named(Type))
+  )
+    when Alike > 1
+  Chosen = Picked(Bindings & Catalog & Items & Named(Type) & Types = Factors) when Alike <= 1
+
+Bindings & Catalog & Gathered & Inputs & Items & Spare -> Fetched
+  Alike = Alike(Inputs = Taken(Inputs & Gathered) & Named(Type))
+  Fetched
+    = Fetched(Binding & Catalog & Items)
+        then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) <= 1
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Binding
+  Fetched
+    = Fetched(Binding & Catalog & Items)
+        then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) > 1
+      & At(
+          Filtered(
+            Bindings
+            & Test = (Binding -> Bool
+                = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
+              )
+          )
+          & Alike
+        ) = Binding
+  Fetched
+    = Lift(Binding & Catalog & Items & Spare)
+        then Fetched(
+               Binding(Local = Spare & Named = Origin(Catalog & Items & Named(Type)))
+               & Catalog
+               & Items
+             )
+        then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) <= 1
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Nothing
+      & Lifted(
+          Bindings
+          & Catalog
+          & Gathered = 1
+          & Items
+          & Sought = Origin(Catalog & Items & Named(Type))
+          & Types = Inputs
+        ) = Binding
+  Fetched
+    = List() then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) <= 1
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Nothing
+      & Lifted(
+          Bindings
+          & Catalog
+          & Gathered = 1
+          & Items
+          & Sought = Origin(Catalog & Items & Named(Type))
+          & Types = Inputs
+        ) = Nothing
+  Fetched
+    = List() then Fetched(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items & Spare)
+    when At(Inputs & Gathered) = Type
+      & Alike(Inputs & Named(Type)) > 1
+      & At(
+          Filtered(
+            Bindings
+            & Test = (Binding -> Bool
+                = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
+              )
+          )
+          & Alike
+        ) = Nothing
+  Fetched = List() when At(Inputs & Gathered) = Nothing
+
+Bindings & Catalog & Gathered & Inputs & Items -> Fits
+  Fits = False
+    when At(Inputs & Gathered) = Type
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Nothing
+      & Lifted(Bindings & Catalog & Gathered = 1 & Items & Sought = Origin & Types = Inputs)
+          = Nothing
+  Fits = Fits(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items)
+    when At(Inputs & Gathered) = Type
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Binding
+  Fits = Fits(Bindings & Catalog & Gathered = Gathered + 1 & Inputs & Items)
+    when At(Inputs & Gathered) = Type
+      & Picked(Bindings & Catalog & Items & Named(Type) & Types = Inputs) = Nothing
+      & Lifted(Bindings & Catalog & Gathered = 1 & Items & Sought = Origin & Types = Inputs)
+          = Binding
+  Fits = True when At(Inputs & Gathered) = Nothing
+  Origin = Origin(Catalog & Items & Named(Type))
+
+Bindings & Catalog & Gathered & Items & Local -> Slotted
+  Slotted
+    = Written(Binding & Catalog & Items & Local & Offset = Gathered * 8)
+        then Slotted(Bindings & Catalog & Gathered = Gathered + 1 & Items & Local)
+    when At(Bindings & Gathered) = Binding
+  Slotted = List() when At(Bindings & Gathered) = Nothing
+
+Bindings & Catalog & Gathered & Items & Origin & Types -> Matched | Nothing
+  Claimed = Claimed(Gathered = 1 & Named(Binding) & Types)
+  Injects = Injects(Catalog & Items & Named(Binding) & Sought = Origin)
+  Matched = Binding
+    when At(Bindings & Gathered) = Binding
+      & (Origin(Catalog & Items & Named(Binding)) = Origin
+           | (Origin(Catalog & Items & Named(Binding)) = "Byte" & Origin = "Int"))
+      & Claimed = False
+      & Injects = False
+  Matched = Matched(Bindings & Catalog & Gathered = Gathered + 1 & Items & Origin & Types)
+    when At(Bindings & Gathered) = Binding
+      & ((Origin(Catalog & Items & Named(Binding)) != Origin
+              & (Origin(Catalog & Items & Named(Binding)) != "Byte" | Origin != "Int"))
+           | Claimed = True
+           | Injects = True)
+
+Bindings & Catalog & Gathered & Items & Sought & Types -> Lifted | Nothing
+  Claimed = Claimed(Gathered = 1 & Named(Binding) & Types)
+  Injects = Injects(Catalog & Items & Named(Binding) & Sought)
+  Lifted = Binding when At(Bindings & Gathered) = Binding & Injects = True & Claimed = False
+  Lifted = Lifted(Bindings & Catalog & Gathered = Gathered + 1 & Items & Sought & Types)
+    when At(Bindings & Gathered) = Binding & (Injects = False | Claimed = True)
+
+Bindings & Catalog & Items & Named & Types -> Fitting
+  Fitting = Filtered(
+    Bindings
+    & Test = (Binding -> Bool
+        = (Reaches(Catalog & Items & Named(Binding) & Sought = Named) = True
+             & Length(
+                 Filtered(
+                   Types
+                   & Test = (Type -> Bool
+                       = (Named(Type) != Named
+                            & Reaches(Catalog & Items & Named(Binding) & Sought = Named(Type))
+                                = True
+                            & Reaches(Catalog & Items & Named(Type) & Sought = Named) = True)
+                     )
+                 )
+               ) = 0)
+      )
+  )
+
+Bindings & Catalog & Items & Named & Types -> Picked | Nothing
+  Fitting = Fitting(Bindings & Catalog & Items & Named & Types)
+  Picked = Binding when Looked(Bindings & Gathered = 1 & Named) = Binding
+  Picked = Binding when Looked(Bindings & Gathered = 1 & Named) = Nothing & First(Fitting) = Binding
+  Picked = Matched(Bindings & Catalog & Gathered = 1 & Items & Origin(Catalog & Items & Named) & Types)
+    when Looked(Bindings & Gathered = 1 & Named) = Nothing & First(Fitting) = Nothing
+
+Bindings & Gathered & Named -> Looked | Nothing
+  Looked = Binding
+    when At(Bindings & Gathered) = Binding
+      & (Named(Binding) = Named | (Generic(Named(Binding)) = True & Stem(Named(Binding)) = Named))
+  Looked = Looked(Bindings & Gathered = Gathered + 1 & Named)
+    when At(Bindings & Gathered) = Binding
+      & Named(Binding) != Named
+      & (Generic(Named(Binding)) = False | Stem(Named(Binding)) != Named)
+
+Bindings & Gathered -> Repeated | Nothing
+  Nothing when Length(Bindings) <= 1
+  Repeated = At(Bindings & Gathered) when Length(Bindings) > 1
+
+Bindings & Items & Typedef -> Guessed
+  Guessed = Reading(Bindings & Typedef & Types = Factors) when Shape(Typedef) = Factors
+  Guessed = Reading(Bindings & Typedef & Types = Variants) when Shape(Typedef) = Variants
+
+Bindings & Named -> Base | Nothing
+  Base = First(Reversed(Filtered(Bindings & (Binding -> Bool = Named(Binding) = Named))))
+
+Bindings & Typedef & Types -> Reading
+  Reading = Guessed(
+    Folded(
+      Types
+      & Actuals = List(Types(Type(Typedef)) & (Type -> Named = ""))
+      & (Actuals & Type -> Actuals = Matching(Actuals & Bindings & Type & Typedef & Types))
+    )
+    & Typedef
+  )
+
+Bindings -> Uniform
+  Uniform = "List" when First(Bindings) = Nothing
+  Uniform = "List<{Named(Binding)}>" when First(Bindings) = Binding
+
+Blocktype = Code
+
+Body & Scope -> Lowered | Failure
+  Failure = "an empty body" when First(Body) = Nothing
+  Lowered = Delivered(Lowered & Scope)
+    when First(Body) = Expr
+      & Lowered(Expr & Scope) = Lowered
+      & Length(Body) = 1
+      & Delivered(Lowered & Scope) = Lowered
+  Lowered = Lowered(
+    Before = (Code(Lowered)
+       then List(Valtypes(Catalog(Scope) & Items(Scope) & Named(Lowered)) & (Int -> Int = 26)))
+    & Body = Skipped(Body & 1)
+    & Scope(Scope & Locals(Lowered))
+  )
+    when First(Body) = Expr & Lowered(Expr & Scope) = Lowered & Length(Body) != 1
+
+Borne = Lowered
+Boxed = Bool
+Boxing = Lowered
+Branch = Code
+Builtin = Op
+
+Call & Scope & Type -> Shared | Nothing
+  Nothing when Tag < 0 | Length(Arguments(Call)) > 0
+  Shared = Shared(Items(Scope) & Named(Type(Call)) & Scope & Tag & Type)
+    when Tag >= 0 & Length(Arguments(Call)) <= 0
+  Tag = Tag(Gathered = 1 & Named(Type) & Variants)
+  Variants = Choices(Catalog(Scope) & Items(Scope) & Named(Type(Call)))
+
+Call & Steps -> Fused
+  Capping = Capping(Steps = Skipped(Steps & 1))
+  Fused = Steps
+    when Named(Type(Call)) != "Unfolded" | Length(Arguments(Call)) != 1 | Length(Capping) != 1
+  Fused = Steps(
+    Stepped(Converter(Arguments = (Arguments(Call) then Capping) & Type(Call)))
+      then Skipped(Steps & 2)
+  )
+    when Named(Type(Call)) = "Unfolded" & Length(Arguments(Call)) = 1 & Length(Capping) = 1
+
+Called = Lowered
+Callee = Found
+Candidate = Found
+Capping = Arguments
+Carried = Text
+
+Catalog & Factors & Gathered & Items & Named & Offset -> Located | Nothing
+  Located = Located(
+    Catalog
+    & Factors
+    & Gathered = Gathered + 1
+    & Items
+    & Named
+    & Offset = Offset + Size(Catalog & Items & Named(Type))
+  )
+    when At(Factors & Gathered) = Type & Stem(Named(Type)) != Named & Text(Gathered) != Named
+  Located = Spot(Offset & Type)
+    when At(Factors & Gathered) = Type & (Stem(Named(Type)) = Named | Text(Gathered) = Named)
+
+Catalog & Factors & Gathered & Items -> Extent
+  Extent = 0 when At(Factors & Gathered) = Nothing
+  Extent = Size(Catalog & Items & Named(Type)) + Extent(Catalog & Factors & Gathered = Gathered + 1 & Items)
+    when At(Factors & Gathered) = Type
+
+Catalog & Factors & Items & Named -> Holds
+  Holds = (Length(
+     Filtered(
+       Factors
+       & Test = (Type -> Bool
+           = (Origin(Catalog & Items & Named(Type)) = Origin(Catalog & Items & Named)
+                | Injects(Catalog & Items & Named & Sought = Origin(Catalog & Items & Named(Type)))
+                    = True)
+         )
+     )
+   ) > 0)
+
+Catalog & Field & Items & Named -> Unwrapped | Nothing
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  Nothing when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
+  Unwrapped = Named(Type)
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Stem(Named(Type)) = Field
+  Unwrapped = Unwrapped(Catalog & Field & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Stem(Named(Type)) != Field
+
+Catalog & Gathered & Inputs & Items & Named & Strict -> Accepts
+  Accepts = Accepts(Catalog & Gathered = Gathered + 1 & Inputs & Items & Named & Strict)
+    when At(Inputs & Gathered) = Type & Suits = False & Strict = False
+  Accepts = False when At(Inputs & Gathered) = Nothing
+  Accepts = False when At(Inputs & Gathered) = Type & Suits = False & Strict = True
+  Accepts = True when At(Inputs & Gathered) = Type & Suits = True
+  Suits = Suits(Catalog & Items & Named & Sought = Named(Type) & Strict)
+
+Catalog & Gathered & Inputs & Items & Named -> Aimed
+  Aimed = "" when At(Inputs & Gathered) = Nothing
+  Aimed = Aimed(Catalog & Gathered = Gathered + 1 & Inputs & Items & Named)
+    when At(Inputs & Gathered) = Type & Walked = ""
+  Aimed = Text(Walked) when At(Inputs & Gathered) = Type & Walked != ""
+  Walked = Walked(Catalog & Items & Named & Stem(Named(Type)))
+
+Catalog & Items & Local & Named & Offset -> Loaded
+  Loaded
+    = 32
+        then Leb(Local)
+        then 40
+        then 2
+        then Leb(Offset)
+        then 32
+        then Leb(Local)
+        then 40
+        then 2
+        then Leb(Offset + 4)
+    when First(Valtypes(Catalog & Items & Named)) = Int
+      & Int >= 127
+      & Length(Valtypes(Catalog & Items & Named)) != 1
+  Loaded = 32 then Leb(Local) then 167 - Int then 3 then Leb(Offset)
+    when First(Valtypes(Catalog & Items & Named)) = Int & Int < 127
+  Loaded = 32 then Leb(Local) then 40 then 2 then Leb(Offset)
+    when First(Valtypes(Catalog & Items & Named)) = Int
+      & Int >= 127
+      & Length(Valtypes(Catalog & Items & Named)) = 1
+  Loaded = List() when First(Valtypes(Catalog & Items & Named)) = Nothing
+
+Catalog & Items & Local & Named -> Kept
+  Kept = 33 then Leb(Local + 1) then 33 then Leb(Local)
+    when Length(Valtypes(Catalog & Items & Named)) = (Int without (0 | 1))
+  Kept = 33 then Leb(Local) when Length(Valtypes(Catalog & Items & Named)) = 1
+  Kept = List() when Length(Valtypes(Catalog & Items & Named)) = 0
+
+Catalog & Items & Local -> Concatenated
+  Concatenated
+    = Held(Local)
+        then 65
+        then 0
+        then 33
+        then Leb(Local + 3)
+        then 65
+        then 0
+        then 33
+        then Leb(Local + 4)
+        then Header(Local)
+        then 32
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 4)
+        then Loaded(Catalog & Items & Local = Local + 2 & Named = "String" & Offset = 8)
+        then 16
+        then 12
+        then 33
+        then Leb(Local + 4)
+        then 33
+        then Leb(Local + 3)
+        then Footer(Local)
+        then 32
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 4)
+
+Catalog & Items & Lowerings -> Ifs
+  Ifs
+    = 4
+        then Blocktype(Catalog & Items & Named(Lowered))
+        then Branch(At(Lowerings & 2))
+        then 5
+        then Code(Lowered)
+        then 11
+    when At(Lowerings & 1) = Lowered
+  Ifs = List() when At(Lowerings & 1) = Nothing
+
+Catalog & Items & Named & Op -> Optioned
+  Optioned = "Option<{Element(Catalog & Items & Named)}>"
+    when Named(Op) = "Option" & Element(Catalog & Items & Named) != ""
+  Optioned = Named(Op) when Named(Op) != "Option" | Element(Catalog & Items & Named) = ""
+
+Catalog & Items & Named & Seating -> Heeded | Nothing
+  Heeded = Bid
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Bid(Arrow & Catalog & Gathered & Items & Named) = Bid
+  Heeded = Heeded(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Arrow
+      & Bid(Arrow & Catalog & Gathered & Items & Named) = Nothing
+  Heeded = Heeded(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+
+Catalog & Items & Named & Seating -> Owner | Nothing
+  Owner = Declared(Catalog & Items & Named = "Option")
+    when First(Seating) = Nothing & Named = "None"
+  Owner = Declared(Catalog & Items & Named = "Result")
+    when First(Seating) = Nothing & Named = ("Err" | "Ok")
+  Owner = Owner(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  Owner = Owner(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Variants
+      & Tag < 0
+  Owner = Owner(Catalog & Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Import | Signature)
+  Owner = Typedef
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Variants
+      & Tag >= 0
+  Tag = Tag(Gathered = 1 & Named & Variants)
+
+Catalog & Items & Named & Sought & Strict -> Suits
+  Alone = (Generic(Named) = False | Generic(Named = Sought) = False | Named = Sought)
+  Bool = (Erased(Named) = Erased(Named = Sought) & Alone = True)
+  Rooted = Rooted(Catalog & Items & Named = Sought)
+  Suits = (Reaches(Catalog & Items & Named & Sought) = True)
+    when Bool = False & Named = (Text without ("Int" | "List" | "String")) & Strict = False
+  Suits = (Rooted = Named) when Bool = False & Named = ("Int" | "String") & Strict = False
+  Suits = (Stem(Named = Rooted) = Named) when Bool = False & Named = "List" & Strict = False
+  Suits = False when Bool = False & Strict = True
+  Suits = True when Bool = True
+
+Catalog & Items & Named & Sought -> Bearer
+  Bearer = "" when Bared(Catalog & Items & Named) = ""
+  Bearer = Bared(Catalog & Items & Named)
+    when Bared(Catalog & Items & Named) != ""
+      & Commanded(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought) = Found
+  Bearer = Bearer(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought)
+    when Bared(Catalog & Items & Named) != ""
+      & Commanded(Catalog & Items & Named = Bared(Catalog & Items & Named) & Sought) = Nothing
+
+Catalog & Items & Named & Sought -> Commanded | Nothing
+  Commanded = Heeded(Catalog & Items & Named & Seating(Key = "{Stem(Named = Sought)}!" & Roster(Catalog)))
+
+Catalog & Items & Named & Sought -> Injects
+  Injects = (Tag(Gathered = 1 & Named & Variants) >= 0)
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Variants
+  Injects = False
+    when Declared(Catalog & Items & Named = Sought) = Typedef & Shape(Typedef) = Factors
+  Injects = False when Declared(Catalog & Items & Named = Sought) = Nothing
+
+Catalog & Items & Named & Sought -> Reaches
+  Injects = Injects(Catalog & Items & Named & Sought)
+  Reaches = False
+    when Named != Sought
+      & (Named != "Byte" | Sought != "Int")
+      & Injects = False
+      & Declared(Catalog & Items & Named) = Nothing
+  Reaches = False
+    when Named != Sought
+      & (Named != "Byte" | Sought != "Int")
+      & Injects = False
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) != 1
+  Reaches = False
+    when Named != Sought
+      & (Named != "Byte" | Sought != "Int")
+      & Injects = False
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Nothing
+  Reaches = False
+    when Named != Sought
+      & (Named != "Byte" | Sought != "Int")
+      & Injects = False
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+  Reaches = False when Named != Sought & (Named != "Byte" | Sought != "Int") & Injects = True
+  Reaches = Reaches(Catalog & Items & Named(Type) & Sought)
+    when Named != Sought
+      & (Named != "Byte" | Sought != "Int")
+      & Injects = False
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+  Reaches = True when Named = Sought | (Named = "Byte" & Sought = "Int")
+
+Catalog & Items & Named & Variants -> Tag
+  Bared = Bared(Catalog & Items & Named)
+  Tag = Tag(Catalog & Items & Named = Bared & Variants)
+    when Tag(Gathered = 1 & Named & Variants) < 0 & Bared != ""
+  Tag = Tag(Gathered = 1 & Named & Variants)
+    when Tag(Gathered = 1 & Named & Variants) >= 0 | Bared = ""
+
+Catalog & Items & Named -> Arithmetic
+  Arithmetic = "Float" when Rooted(Catalog & Items & Named) = "Float"
+  Arithmetic = "Int" when Rooted(Catalog & Items & Named) = "Int"
+  Arithmetic = Named when Rooted(Catalog & Items & Named) = (Text without ("Float" | "Int"))
+
+Catalog & Items & Named -> Bared
+  Bared = ""
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Nothing
+  Bared = ""
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) != 1
+  Bared = ""
+    when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  Bared = "" when Declared(Catalog & Items & Named) = Nothing
+  Bared = "" when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
+  Bared = Text(Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) = 1
+
+Catalog & Items & Named -> Blocktype
+  Blocktype = List(4) when Length(Valtypes(Catalog & Items & Named)) = (Int without (0 | 1))
+  Blocktype = List(64) when Length(Valtypes(Catalog & Items & Named)) = 0
+  Blocktype = Valtypes(Catalog & Items & Named) when Length(Valtypes(Catalog & Items & Named)) = 1
+
+Catalog & Items & Named -> Choices | Nothing
+  Choices = Variants
+    when Declared(Catalog & Items & Named = Origin(Catalog & Items & Named)) = Typedef
+      & Shape(Typedef) = Variants
+  Nothing
+    when Declared(Catalog & Items & Named = Origin(Catalog & Items & Named)) = Typedef
+      & Shape(Typedef) = Factors
+
+Catalog & Items & Named -> Element
+  Element = "" when Stem(Named) != "List" & Bared(Catalog & Items & Named) = ""
+  Element = "" when Stem(Named) = "List" & First(Actuals(Named)) = Nothing
+  Element = Element(Catalog & Items & Named = Bared(Catalog & Items & Named))
+    when Stem(Named) != "List" & Bared(Catalog & Items & Named) != ""
+  Element = First(Actuals(Named)) when Stem(Named) = "List" & First(Actuals(Named)) = Named
+
+Catalog & Items & Named -> Origin
+  Origin = "List" when Stem(Named) = "List"
+  Origin = "Option" when Stem(Named) = "Option"
+  Origin = "Result" when Stem(Named) = "Result"
+  Origin = Origin(Catalog & Items & Named(Type))
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) = 1
+  Origin = Text(Named)
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Nothing
+  Origin = Text(Named)
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) != 1
+  Origin = Text(Named)
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Nothing
+  Origin = Text(Named)
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) != 1
+  Origin = Text(Named)
+    when Stem(Named) = (Text without ("List" | "Option" | "Result"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+
+Catalog & Items & Named -> Size
+  Size = 0 when First(Valtypes(Catalog & Items & Named)) = Nothing
+  Size = 8 when First(Valtypes(Catalog & Items & Named)) = Int & Int < 127
+  Size = Length(Valtypes(Catalog & Items & Named)) * 4
+    when First(Valtypes(Catalog & Items & Named)) = Int & Int >= 127
+
+Catalog & Items & Named -> Underlying
+  Underlying = Text(Named)
+    when Stem(Named) != "List"
+      & Stem(Named) != "Option"
+      & Stem(Named) != "Result"
+      & Bared(Catalog & Items & Named) = ""
+  Underlying = Text(Named)
+    when Stem(Named) = "List" | Stem(Named) = "Option" | Stem(Named) = "Result"
+  Underlying = Underlying(Catalog & Items & Named = Bared(Catalog & Items & Named))
+    when Stem(Named) != "List"
+      & Stem(Named) != "Option"
+      & Stem(Named) != "Result"
+      & Bared(Catalog & Items & Named) != ""
+
+Catalog & Items & Named -> Valtypes
+  Valtypes = 127 then 127 when Rooted(Catalog & Items & Named) = "String"
+  Valtypes = List() when Rooted(Catalog & Items & Named) = "Unit"
+  Valtypes = List(124) when Rooted(Catalog & Items & Named) = "Float"
+  Valtypes = List(126) when Rooted(Catalog & Items & Named) = ("Byte" | "Int")
+  Valtypes = List(127)
+    when Rooted(Catalog & Items & Named)
+      = (Text without ("Bool" | "Byte" | "Float" | "Int" | "String" | "Unit"))
+  Valtypes = List(127) when Rooted(Catalog & Items & Named) = "Bool"
+
+Caught = Text
+Celled = Code
+Chained = Code
+Choices = Variants
+Chosen = Picked
+Claimed = Bool
+
+Code & Field & Named & Scope -> Projected | Failure
+  Failure = "{Named} has no field {Field}"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Factors
+      & Located(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope) & Named = Field & Offset = 0)
+          = Nothing
+  Failure = "{Named} has no fields"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+  Failure = "{Named} is a union, not a product"
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef & Shape(Typedef) = Variants
+  Local = Params(Scope) + Length(Locals(Scope))
+  Origin = Origin(Catalog(Scope) & Items(Scope) & Named)
+  Projected = Lowered(
+    Code = (Code
+       then 33
+       then Leb(Local)
+       then Loaded(Catalog(Scope) & Items(Scope) & Local & Named = Named(Type(Spot)) & Offset(Spot)))
+    & Locals = (Locals(Scope) then 127)
+    & Named = Named(Type(Spot))
+  )
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
+      & Shape(Typedef) = Factors
+      & Located(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope) & Named = Field & Offset = 0)
+          = Spot
+
+Code & Members & Named & Scope -> Leaving | Failure
+  Failure = "a ? in a declaration returning {Yields(Scope)}, which is not a union"
+    when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Nothing
+  Failure = "every variant of {Named} leaves through ?"
+    when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Variants
+      & Staying(Gathered = 1 & Members & Variants) = Nothing
+  Leaving = Lowered(
+    Code = (Code
+       then 33
+       then Leb(Params(Scope) + Length(Locals(Scope)))
+       then Escapes(
+              Gathered = 1
+              & Local = Params(Scope) + Length(Locals(Scope))
+              & Members
+              & Variants
+            )
+       then Loaded(
+              Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope))
+              & Named(Type)
+              & Offset = 8
+            ))
+    & Locals = (Locals(Scope) then 127 then 127)
+    & Named(Type)
+  )
+    when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Variants
+      & Staying(Gathered = 1 & Members & Variants) = Type
+
+Code & Method & Scope -> Requested | Failure
+  Failure = "a method {Named(Method)}"
+    when Named(Method) = (Text without ("body" | "header" | "method" | "path" | "set"))
+  Op = Op(Code = (16 then 43) & Named = "Headers") when Named(Method) = "set"
+  Op = Op(Code = (16 then 46) & Named = "Option<String>") when Named(Method) = "path"
+  Op = Op(Code = (16 then 47) & Named = "String") when Named(Method) = "method"
+  Op = Op(Code = (16 then 48) & Named = "Option<String>") when Named(Method) = "header"
+  Op = Op(Code = (16 then 49) & Named = "Stream<String>") when Named(Method) = "body"
+  Requested = Lowered(Applied = Code & Arguments(Method) & Op & Scope)
+    when Named(Method) = ("body" | "header" | "method" | "path" | "set")
+
+Code & Named & Scope & Step -> Stridden | Failure
+  Stridden = Lowered(Arguments(Call) & Code & Named & Scope & Type(Call)) when Step = Call
+  Stridden = Lowered(Arms = Match & Code & Named & Scope) when Step = Match
+  Stridden = Lowered(Code & Locals(Scope) & Named = Unwrapped)
+    when Step = Field & Unwrapped(Catalog(Scope) & Field & Items(Scope) & Named) = Unwrapped
+  Stridden = Projected(Code & Field & Named & Scope)
+    when Step = Field & Unwrapped(Catalog(Scope) & Field & Items(Scope) & Named) = Nothing
+  Stridden = Requested(Code & Method & Scope) when Step = Method
+  Stridden = Tried(Code & Named = Underlying(Catalog(Scope) & Items(Scope) & Named) & Scope)
+    when Step = Try
+
+Code & Named & Scope & Steps -> Lowered | Failure
+  Lowered = Lowered(
+    Code(Stridden)
+    & Named(Stridden)
+    & Scope = Scope(Scope & Locals(Stridden))
+    & Steps = Skipped(Fused(Steps) & 1)
+  )
+    when First(Fused(Steps)) = Step & Stridden(Code & Named & Scope & Step) = Stridden
+  Lowered = Lowered(Code & Locals(Scope) & Named) when First(Fused(Steps)) = Nothing
+
+Code & Named & Scope & Steps -> Raising | Failure
+  Raising = Lowered(
+    Code = (Code
+       then 33
+       then Leb(Params(Scope) + Length(Locals(Scope)))
+       then 32
+       then Leb(Params(Scope) + Length(Locals(Scope)))
+       then 40
+       then 2
+       then 0
+       then 69
+       then 4
+       then 64
+       then Code(Lowered)
+       then 15
+       then 11
+       then Loaded(
+              Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope))
+              & Named = Succeeded(Actuals(Named))
+              & Offset = 8
+            ))
+    & Locals(Lowered)
+    & Named = Succeeded(Actuals(Named))
+  )
+    when Lowered(
+      Code = Loaded(
+        Catalog(Scope)
+        & Items(Scope)
+        & Local = Params(Scope) + Length(Locals(Scope))
+        & Named = Faulted(Actuals(Named))
+        & Offset = 8
+      )
+      & Named = Faulted(Actuals(Named))
+      & Scope(Scope & Locals = (Locals(Scope) then 127))
+      & Steps
+    ) = Lowered
+
+Code & Named & Scope & Type -> Boxing | Failure
+  Boxing = Wrapped(Code & Named & Scope & Type) when Injects = False
+  Boxing = Wrapped(Code(Lowered) & Named(Lowered) & Scope(Scope & Locals(Lowered)) & Type)
+    when Injects = True
+      & Lowered(
+          Arguments = List()
+          & Code
+          & Named
+          & Scope
+          & Type(Exponent = 1 & Named = Origin & Types = List())
+        ) = Lowered
+  Injects = Injects(Catalog(Scope) & Items(Scope) & Named & Sought = Origin)
+  Origin = Origin(Catalog(Scope) & Items(Scope) & Payload(Scope & Type))
+
+Code & Named & Scope & Type -> Supplied | Nothing
+  Nothing
+    when Named(Type)
+      = (Text
+            without ("String"
+                       | "get-arguments"
+                       | "get-environment"
+                       | "get-initial-cwd"
+                       | "get-random-bytes"
+                       | "system-now"
+                       | "wait-for"))
+  Nothing
+    when Named(Type) = "String"
+      & (Rooted(Catalog(Scope) & Items(Scope) & Named) != "List" | Rooted != "String")
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named = Element(Catalog(Scope) & Items(Scope) & Named))
+  Supplied = Lowered(
+    Code = (Code
+       then Concatenated(
+              Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope))
+            ))
+    & Locals = (Locals(Scope) then 127 then 127 then 127 then 127 then 127)
+    & Named = "String"
+  )
+    when Named(Type) = "String"
+      & Rooted(Catalog(Scope) & Items(Scope) & Named) = "List"
+      & Rooted = "String"
+  Supplied = Lowered(
+    Code = (Code then Argued(Scope))
+    & Locals = (Locals(Scope) then 127 then 127)
+    & Named = "List<String>"
+  )
+    when Named(Type) = "get-arguments"
+  Supplied = Lowered(
+    Code = (Code then Awaiting(Scope))
+    & Locals = (Locals(Scope) then 127 then 127 then 127)
+    & Named = "Unit"
+  )
+    when Named(Type) = "wait-for"
+  Supplied = Lowered(
+    Code = (Code then Drawn(Scope))
+    & Locals = (Locals(Scope) then 127 then 127 then 127)
+    & Named = "List<Int>"
+  )
+    when Named(Type) = "get-random-bytes"
+  Supplied = Lowered(
+    Code = (Code then Environed(Scope))
+    & Locals = (Locals(Scope) then 127 then 127 then 127)
+    & Named = "List<GetEnvironmentItem>"
+  )
+    when Named(Type) = "get-environment"
+  Supplied = Lowered(
+    Code = (Code then Situated(Scope))
+    & Locals = (Locals(Scope) then 127)
+    & Named = "Option<String>"
+  )
+    when Named(Type) = "get-initial-cwd"
+  Supplied = Lowered(Code = (Code then Dated(Scope)) & Locals = (Locals(Scope) then 127) & Named = "Instant")
+    when Named(Type) = "system-now"
+
+Code & Named & Scope & Type -> Wrapped | Failure
+  Leb = Leb(Params(Scope) + Length(Locals(Scope)) + Length(Valtypes))
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named)
+  Wrapped = Lowered(
+    Code = (Stored(Code & Named & Scope)
+       then 65
+       then 16
+       then 16
+       then 10
+       then 33
+       then Leb
+       then 32
+       then Leb
+       then 65
+       then 0
+       then 54
+       then 2
+       then 0
+       then Written
+       then 32
+       then Leb)
+    & Locals = (Locals(Scope) then Valtypes then 127)
+    & Named = "Option<{Named}>"
+  )
+    when Named(Type) = "Err" & Named(Type) = "Some"
+  Wrapped = Lowered(
+    Code = (Stored(Code & Named & Scope)
+       then 65
+       then 16
+       then 16
+       then 10
+       then 33
+       then Leb
+       then 32
+       then Leb
+       then 65
+       then 0
+       then 54
+       then 2
+       then 0
+       then Written
+       then 32
+       then Leb)
+    & Locals = (Locals(Scope) then Valtypes then 127)
+    & Named = "Result"
+  )
+    when Named(Type) = "Err" & Named(Type) != "Some"
+  Wrapped = Lowered(
+    Code = (Stored(Code & Named & Scope)
+       then 65
+       then 16
+       then 16
+       then 10
+       then 33
+       then Leb
+       then 32
+       then Leb
+       then 65
+       then 1
+       then 54
+       then 2
+       then 0
+       then Written
+       then 32
+       then Leb)
+    & Locals = (Locals(Scope) then Valtypes then 127)
+    & Named = "Option<{Named}>"
+  )
+    when Named(Type) != "Err" & Named(Type) = "Some"
+  Wrapped = Lowered(
+    Code = (Stored(Code & Named & Scope)
+       then 65
+       then 16
+       then 16
+       then 10
+       then 33
+       then Leb
+       then 32
+       then Leb
+       then 65
+       then 1
+       then 54
+       then 2
+       then 0
+       then Written
+       then 32
+       then Leb)
+    & Locals = (Locals(Scope) then Valtypes then 127)
+    & Named = "Result"
+  )
+    when Named(Type) != "Err" & Named(Type) != "Some"
+  Written = Written(
+    Binding(Local = Params(Scope) + Length(Locals(Scope)) & Named)
+    & Catalog(Scope)
+    & Items(Scope)
+    & Local = Params(Scope) + Length(Locals(Scope)) + Length(Valtypes)
+    & Offset = 8
+  )
+
+Code & Named & Scope -> Exiting | Failure
+  Exiting = Lowered(
+    Code = (Code
+       then 33
+       then Leb(Params(Scope) + Length(Locals(Scope)))
+       then 32
+       then Leb(Params(Scope) + Length(Locals(Scope)))
+       then 40
+       then 2
+       then 0
+       then 69
+       then 4
+       then 64
+       then Code(Lowered)
+       then 15
+       then 11
+       then Loaded(
+              Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope))
+              & Named = Succeeded(Actuals(Named))
+              & Offset = 8
+            ))
+    & Locals(Lowered)
+    & Named = Succeeded(Actuals(Named))
+  )
+    when Lowered(
+      Code = (32 then Leb(Params(Scope) + Length(Locals(Scope))))
+      & Named = "None"
+      & Scope(Scope & Locals = (Locals(Scope) then 127))
+      & Stepped(Converter(Named = Yields(Scope)))
+    ) = Lowered
+
+Code & Named & Scope -> Stored
+  Leb = Leb(Params(Scope) + Length(Locals(Scope)))
+  Stored = Code then 33 then Leb when Length(Valtypes) = 1
+  Stored = Code then 33 then Leb(Params(Scope) + Length(Locals(Scope)) + 1) then 33 then Leb
+    when Length(Valtypes) = (Int without (0 | 1))
+  Stored = Code then List() when Length(Valtypes) = 0
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named)
+
+Code & Named & Scope -> Tried | Failure
+  Failure = "a ? on {Named}, which is not a union"
+    when Stem(Named) = (Text without ("Option" | "Result"))
+      & Choices(Catalog(Scope) & Items(Scope) & Named) = Nothing
+  Tried = Exiting(Code & Named & Scope)
+    when Stem(Named) = "Option" & Exits(Named = "None" & Scope) = False
+  Tried = Leaving(
+    Code
+    & Members = (Type(Exponent = 1 & Named = "None" & Types = List()) then Members(Actuals(Named)))
+    & Named
+    & Scope
+  )
+    when Stem(Named) = "Option" & Exits(Named = "None" & Scope) = True
+  Tried = Leaving(Code & Members = Variants & Named & Scope)
+    when Stem(Named) = (Text without ("Option" | "Result"))
+      & Choices(Catalog(Scope) & Items(Scope) & Named) = Variants
+  Tried = Raising(
+    Code
+    & Named
+    & Scope
+    & Steps = (Stepped(Converter(Named = Erring(Scope))) then Stepped(Converter(Named = "Err")))
+  )
+    when Stem(Named) = "Result" & Exits(Named = "Err" & Scope) = True
+  Tried = Raising(Code & Named & Scope & Stepped(Converter(Named = Yields(Scope))))
+    when Stem(Named) = "Result" & Exits(Named = "Err" & Scope) = False
+
+Commanded = Found
+Concatenated = Code
+Concrete = Variant
+Constructed = Lowered
+Contested = Bool
+Converter = Call | Nothing
+
+Converter -> Stepped
+  Stepped = List() when Converter = Nothing
+  Stepped = List(Call) when Converter = Call
+
+Dated = Code
+Dealt = Text
+Delivered = Lowered
+Direct = Found
+
+Dozing & Expr & Scope -> Operated | Failure
+  Operated = Juggled(Expr(Operand(Dozing) & Steps(Dozing)) & Scope) when Length(Sleepers) = 2
+  Operated = Lowered(Code(Lowered) & Named(Lowered) & Scope(Scope & Locals(Lowered)) & Steps(Expr))
+    when Length(Sleepers) != 2 & Lowered(Operand(Expr) & Scope) = Lowered
+  Sleepers = Sleepers(Expr(Operand(Dozing) & Steps(Dozing)))
+
+Drawn = Code
+Element = Text
+Environed = Code
+Erring = Named
+Escapes = Code
+Exiting = Lowered
+Exits = Bool
+
+Expr & Scope -> Lowered | Failure
+  Lowered = Lowered(
+    Code = Fetched(Binding & Catalog(Scope) & Items(Scope))
+    & Named(Binding)
+    & Scope
+    & Steps = Skipped(Steps(Expr) & 1)
+  )
+    when Repeated(Expr & Scope) = Binding
+  Lowered = Lowered(Code(Lowered) & Named(Lowered) & Scope & Steps = Skipped(Steps(Expr) & 1))
+    when Repeated(Expr & Scope) = Nothing & Shared(Expr & Scope) = Lowered
+  Lowered = Operated(Expr & Scope)
+    when Repeated(Expr & Scope) = Nothing & Shared(Expr & Scope) = Nothing
+
+Expr & Scope -> Operated | Failure
+  Operated = Operated(Dozing(Expr) & Expr & Scope)
+
+Expr & Scope -> Repeated | Nothing
+  Nothing
+    when Operand(Expr) = (Array | Arrow | Call | Decimal | Markup | Number | Object | Quoted | Template)
+  Nothing
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
+  Repeated = Repeated(
+    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
+    & Gathered = 0
+  )
+    when Operand(Expr) = Word
+      & First(Steps(Expr)) = Step
+      & Step = Field
+      & Field = (Text without ("1" | "2" | "3" | "4"))
+  Repeated = Repeated(
+    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
+    & Gathered = 1
+  )
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "1"
+  Repeated = Repeated(
+    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
+    & Gathered = 2
+  )
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "2"
+  Repeated = Repeated(
+    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
+    & Gathered = 3
+  )
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "3"
+  Repeated = Repeated(
+    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
+    & Gathered = 4
+  )
+    when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "4"
+
+Expr & Scope -> Shared | Nothing
+  Nothing
+    when Operand(Expr) = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+  Nothing when Operand(Expr) = Call & Length(Arguments(Call)) != 0
+  Shared = Shared(Scope & Steps(Expr) & Type(Call))
+    when Operand(Expr) = Call & Length(Arguments(Call)) = 0
+
+Extent = Size
+
+Factors & Parked & Scope & Type -> Lowered | Failure
+  Extent = Extent(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope))
+  Fetched = Fetched(Binding & Catalog(Scope) & Items(Scope)) when First(Bindings(Parked)) = Binding
+  Fetched = List() when First(Bindings(Parked)) = Nothing
+  Local = Params(Scope) + Length(Locals(Parked))
+  Lowered = Lowered(
+    Code = (Code(Parked)
+       then 65
+       then Sleb(Extent)
+       then 16
+       then 10
+       then 33
+       then Leb(Local)
+       then Prefilled
+       then Filled(
+              Bindings = Filtered(Bindings(Parked) & Test = (Binding -> Bool = Named(Binding) != Named(Type)))
+              & Catalog(Scope)
+              & Factors
+              & Gathered = 1
+              & Items(Scope)
+              & Local
+              & Offset = 0
+              & Spare = Local + 1
+            )
+       then 32
+       then Leb(Local))
+    & Locals = (Locals(Parked) then 127 then 127)
+    & Named(Type)
+  )
+    when Base(Bindings(Parked) & Named(Type)) = Binding | Length(Factors) = Length(Bindings(Parked))
+  Lowered = Lowered(Code = (Code(Parked) then Fetched) & Locals(Parked) & Named(Type))
+    when Base(Bindings(Parked) & Named(Type)) = Nothing & Length(Factors) != Length(Bindings(Parked))
+  Prefilled
+    = 32
+        then Leb(Local)
+        then 32
+        then Leb(Local(Binding))
+        then 65
+        then Sleb(Extent)
+        then 252
+        then 10
+        then 0
+        then 0
+    when Base(Bindings(Parked) & Named(Type)) = Binding
+  Prefilled = Code(List()) when Base(Bindings(Parked) & Named(Type)) = Nothing
+
+Fallen = Found
+Faulted = Named
+Fetched = Code
+Filled = Code
+Fits = Bool
+Fitting = Bindings
+Formed = Lowered
+Found = Arrow & Index
+Frontal = Found
+Fused = Steps
+
+Gathered & Local & Members & Variants -> Escapes
+  Escapes
+    = 32
+        then Leb(Local)
+        then 40
+        then 2
+        then 0
+        then 65
+        then Sleb(Gathered - 1)
+        then 70
+        then 4
+        then 64
+        then 65
+        then 16
+        then 16
+        then 10
+        then 34
+        then Leb(Local + 1)
+        then 65
+        then Sleb(Tag)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 41
+        then 3
+        then 8
+        then 55
+        then 3
+        then 8
+        then 32
+        then Leb(Local + 1)
+        then 15
+        then 11
+        then Escapes(Gathered = Gathered + 1 & Local & Members & Variants)
+    when At(Members & Gathered) = Type & Tag >= 0
+  Escapes = List() then Escapes(Gathered = Gathered + 1 & Local & Members & Variants)
+    when At(Members & Gathered) = Type & Tag < 0
+  Escapes = List() when At(Members & Gathered) = Nothing
+  Tag = Tag(Gathered = 1 & Named(Type) & Variants)
+
+Gathered & Members & Variants -> Staying | Nothing
+  Staying = Staying(Gathered = Gathered + 1 & Members & Variants)
+    when At(Members & Gathered) = Type & Tag >= 0
+  Staying = Type when At(Members & Gathered) = Type & Tag < 0
+  Tag = Tag(Gathered = 1 & Named(Type) & Variants)
+
+Gathered & Named & Types -> Claimed
+  Claimed = (Named(Type) = Named | Claimed(Gathered = Gathered + 1 & Named & Types) = True)
+    when At(Types & Gathered) = Type
+  Claimed = False when At(Types & Gathered) = Nothing
+
+Gathered & Named & Variants -> Tag
+  Tag = 0 - 1 when At(Variants & Gathered) = Nothing
+  Tag = Gathered - 1 when At(Variants & Gathered) = Type & Stem(Named(Type)) = Stem(Named)
+  Tag = Tag(Gathered = Gathered + 1 & Named & Variants)
+    when At(Variants & Gathered) = Type & Stem(Named(Type)) != Stem(Named)
+
+Gauged = List(Named)
+Guessed = Named
+Heeded = Found
+Holds = Bool
+Ifs = Code
+Injects = Bool
+
+Inputs & Named -> Alike
+  Alike = Length(Filtered(Inputs & Test = (Type -> Bool = Named(Type) = Named)))
+
+Inputs & Vouched -> Snug
+  Snug = (Length(Filtered(Vouched & Test = (Named -> Bool = Named != "" & Alike(Inputs & Named) <= 0)))
+     = 0)
+
+Invoked = Lowered
+
+Items & Led -> Contested
+  Contested = (Length(
+     Filtered(
+       Led
+       & Test = (Gathered -> Bool
+           Bool = (Length(Parameters(Arrow)) != 0) when At(Items & Gathered) = Item & Item = Arrow
+           Bool = False when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+           Bool = False when At(Items & Gathered) = Nothing
+         )
+     )
+   ) > 1)
+
+Items & Named & Scope & Tag & Type -> Shared | Nothing
+  Nothing
+    when Rooted != "Unknown"
+      | Stem = Stem(Named(Type(Typedef)))
+      | Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items
+          & Named(Type(Typedef))
+          & Sought = Named
+          & Vouched(Arguments = List())
+        ) = Found
+  Rooted = Rooted(Catalog(Scope) & Items & Named(Type))
+  Shared = Lowered(Code = Celled(Params(Scope) & Tag) & Locals(Scope) & Named)
+    when Rooted = "Unknown"
+      & Stem != Stem(Named(Type(Typedef)))
+      & Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items
+          & Named(Type(Typedef))
+          & Sought = Named
+          & Vouched(Arguments = List())
+        ) = Nothing
+  Stem = Stem(Named = Origin(Catalog(Scope) & Items & Named))
+  Typedef = Owner(
+    Catalog(Scope)
+    & Items
+    & Named(Type)
+    & Seating(Key = Stem(Named(Type)) & Roster(Catalog(Scope)))
+  )
+
+Items & Named & Seating -> Led
+  Led = Filtered(
+    Seating
+    & Test = (Gathered -> Bool
+        Bool = (Stem(Named(Type)) = Stem(Named))
+          when At(Items & Gathered) = Item & Item = Arrow & First(Inputs(Arrow)) = Type
+        Bool = False
+          when At(Items & Gathered) = Item & Item = Arrow & First(Inputs(Arrow)) = Nothing
+        Bool = False when At(Items & Gathered) = Item & Item = Import
+        Bool = False when At(Items & Gathered) = Item & Item = Signature
+        Bool = False when At(Items & Gathered) = Item & Item = Typedef
+        Bool = False when At(Items & Gathered) = Nothing
+      )
+  )
+
+Kept = Code
+Leading = Bool
+Leaving = Lowered
+Led = List(Gathered)
+Lift = Code
+Lifted = Binding
+Listed = Lowered
+Loaded = Code
+Local = Int
+
+Local & Patterns & Shelf -> Tested
+  Sleb = Sleb(Address(Shelf & Sought = Unescaped(Quoted)))
+  Tested
+    = 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 1)
+        then 65
+        then Sleb
+        then 65
+        then Sleb(Length(Unescaped(Quoted)))
+        then 16
+        then 11
+        then List()
+    when First(Patterns) = Pattern & Pattern = Quoted & Length(Patterns) = 1
+  Tested
+    = 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 1)
+        then 65
+        then Sleb
+        then 65
+        then Sleb(Length(Unescaped(Quoted)))
+        then 16
+        then 11
+        then Tested(Local & Patterns = Skipped(Patterns & 1) & Shelf)
+        then 114
+    when First(Patterns) = Pattern & Pattern = Quoted & Length(Patterns) != 1
+  Tested
+    = 32
+        then Leb(Local)
+        then 66
+        then Sleb(Int = Number)
+        then 81
+        then Tested(Local & Patterns = Skipped(Patterns & 1) & Shelf)
+        then 114
+    when First(Patterns) = Pattern & Pattern = Number & Length(Patterns) != 1
+  Tested = 32 then Leb(Local) then 66 then Sleb(Int = Number) then 81 then List()
+    when First(Patterns) = Pattern & Pattern = Number & Length(Patterns) = 1
+  Tested = List() when First(Patterns) = Nothing
+  Tested = List() when First(Patterns) = Pattern & Pattern = Variant
+
+Locals = List(Int)
+Located = Spot
+Looked = Binding
+Lowered = Code & Locals & Named
+
+Lowered & Scope -> Delivered | Failure
+  Delivered = Lowered when Injects = False
+  Delivered = Lowered(
+    Arguments = List()
+    & Code(Lowered)
+    & Named(Lowered)
+    & Scope(Scope & Locals(Lowered))
+    & Type(Exponent = 1 & Named = Origin & Types = List())
+  )
+    when Injects = True
+  Injects = Injects(Catalog(Scope) & Items(Scope) & Named(Lowered) & Sought = Origin)
+  Origin = Origin(Catalog(Scope) & Items(Scope) & Named = Yields(Scope))
+
+Lowerings = List(Lowered)
+
+Lowerings & Scrutinized -> Lowered | Failure
+  Failure = "a dispatch without arms" when First(Lowerings) = Nothing
+  Lowered = Lowered(Code = Scrutinized & Locals = Settled(Lowerings) & Named(Lowered))
+    when First(Lowerings) = Lowered
+
+Lowerings -> Settled
+  Settled = List() when First(Reversed(Lowerings)) = Nothing
+  Settled = Locals(Lowered) when First(Reversed(Lowerings)) = Lowered
+
+Matched = Binding
+Matching = Actuals
+Meant = Bool
+Members = List(Type)
+
+Named & Op & Scope -> Titled
+  Titled = Op(Code(Op) & Named = Arithmetic(Catalog(Scope) & Items(Scope) & Named))
+    when Named(Op) = ""
+  Titled = Op(Code(Op) & Named = Optioned(Catalog(Scope) & Items(Scope) & Named & Op))
+    when Named(Op) != ""
+
+Named & Scope -> Exits
+  Exits = (Tag(Gathered = 1 & Named & Variants) >= 0)
+    when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Variants
+  Exits = False when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Nothing
+
+Named & Scope -> Uncased | Failure
+  Failure = "no {Named} takes no input"
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Nothing
+  Seating = Seating(Key = Stem(Named) & Roster(Catalog(Scope)))
+  Uncased = Lowered(
+    Code = Celled(Params(Scope) & Tag(Gathered = 1 & Named & Variants))
+    & Locals(Scope)
+    & Owned(Scope & Typedef)
+  )
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef & Shape(Typedef) = Variants
+  Uncased = Lowered(Code = Celled(Params(Scope) & Tag = 0) & Locals(Scope) & Owned(Scope & Typedef))
+    when Owner(Catalog(Scope) & Items(Scope) & Named & Seating) = Typedef & Shape(Typedef) = Factors
+
+Named -> Boxed
+  Boxed = False when Named = (Text without ("Err" | "Ok" | "Some"))
+  Boxed = True when Named = ("Err" | "Ok" | "Some")
+
+Named -> Converter
+  Converter = Call(Arguments = List() & Type(Exponent = 1 & Named & Types = List()))
+
+Nearest = Found
+Onward = Lowered
+Op = Code & Named
+
+Operand & Scope -> Lowered | Failure
+  Failure = "a decimal past 2^53 or 18 places" when Operand = Decimal & Length(Floated(Decimal)) = 0
+  Failure = "a lambda" when Operand = Arrow
+  Failure = "{Word} is not in scope"
+    when Operand = Word
+      & Looked(Bindings = Reversed(Bindings(Scope)) & Gathered = 1 & Named = Word) = Nothing
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Word) != "Unit"
+  Failure = Wish(Found)
+    when Operand = Call
+      & First(Arguments(Call)) = Nothing
+      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items(Scope)
+          & Named = "Unit"
+          & Sought = Named(Type(Call))
+          & Vouched(Arguments = List())
+        ) = Found
+      & Index(Found) < 0
+  Lowered = Listed(Parked & Scope)
+    when Operand = Call
+      & First(Arguments(Call)) = Expr
+      & Named(Type(Call)) = "List"
+      & Parked(
+          Arguments(Call)
+          & Bindings = List()
+          & Code = List()
+          & Gathered = 1
+          & Locals(Scope)
+          & Scope
+        ) = Parked
+  Lowered = Lowered(
+    Arguments = Skipped(Arguments(Call) & 1)
+    & Code(Lowered)
+    & Named(Lowered)
+    & Scope(Scope & Locals(Lowered))
+    & Type(Call)
+  )
+    when Operand = Call
+      & First(Arguments(Call)) = Expr
+      & Named(Type(Call)) != "List"
+      & Lowered(Expr & Scope) = Lowered
+  Lowered = Lowered(
+    Code = (65
+       then Sleb(Address(Shelf(Scope) & Sought = Unescaped(Quoted)))
+       then 65
+       then Sleb(Length(Unescaped(Quoted))))
+    & Locals(Scope)
+    & Named = "String"
+  )
+    when Operand = Quoted
+  Lowered = Lowered(Code = (16 then Leb(Index(Found))) & Locals(Scope) & Named = Named(Type(Arrow(Found))))
+    when Operand = Call
+      & First(Arguments(Call)) = Nothing
+      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items(Scope)
+          & Named = "Unit"
+          & Sought = Named(Type(Call))
+          & Vouched(Arguments = List())
+        ) = Found
+      & Index(Found) >= 0
+  Lowered = Lowered(Code = (65 then 0 then 16 then 19) & Locals(Scope) & Named = "List")
+    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "List"
+  Lowered = Lowered(Code = (65 then 0) & Locals(Scope) & Named = "Bool")
+    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "False"
+  Lowered = Lowered(Code = (65 then 1) & Locals(Scope) & Named = "Bool")
+    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "True"
+  Lowered = Lowered(Code = (66 then Sleb(Int = Number)) & Locals(Scope) & Named = "Int")
+    when Operand = Number
+  Lowered = Lowered(Code = Floated(Decimal) & Locals(Scope) & Named = "Float")
+    when Operand = Decimal & Length(Floated(Decimal)) != 0
+  Lowered = Lowered(Code = List() & Locals(Scope) & Named = Word)
+    when Operand = Word
+      & Looked(Bindings = Reversed(Bindings(Scope)) & Gathered = 1 & Named = Word) = Nothing
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Word) = "Unit"
+  Lowered = Lowered(Code = List() & Locals(Scope) & Named(Type(Call)))
+    when Operand = Call
+      & First(Arguments(Call)) = Nothing
+      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items(Scope)
+          & Named = "Unit"
+          & Sought = Named(Type(Call))
+          & Vouched(Arguments = List())
+        ) = Nothing
+      & Rooted = "Unit"
+  Lowered = Lowered(Fetched(Binding & Catalog(Scope) & Items(Scope)) & Locals(Scope) & Named(Binding))
+    when Operand = Word
+      & Looked(Bindings = Reversed(Bindings(Scope)) & Gathered = 1 & Named = Word) = Binding
+  Lowered = Lowered(Lowered & Named = "Html")
+    when Operand = Markup & Lowered(Pieces = Marked(Markup) & Prefix = (16 then 14) & Scope) = Lowered
+  Lowered = Lowered(Lowered & Named = "Json")
+    when Operand = Array
+      & Lowered(Pieces = Spliced(Datum = Array) & Prefix = (16 then 14) & Scope) = Lowered
+  Lowered = Lowered(Lowered & Named = "Json")
+    when Operand = Object
+      & Lowered(Pieces = Spliced(Datum = Object) & Prefix = (16 then 14) & Scope) = Lowered
+  Lowered = Lowered(Pieces = Template & Prefix = (16 then 14) & Scope) when Operand = Template
+  Lowered = Uncased(Named(Type(Call)) & Scope)
+    when Operand = Call
+      & First(Arguments(Call)) = Nothing
+      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Callee(
+          Arity = 1
+          & Catalog(Scope)
+          & Handed(Arguments = List())
+          & Items(Scope)
+          & Named = "Unit"
+          & Sought = Named(Type(Call))
+          & Vouched(Arguments = List())
+        ) = Nothing
+      & Rooted != "Unit"
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type(Call)))
+
+Operated = Lowered
+
+Option(Lowered) -> Branch
+  Branch = Code(Lowered) when Option = Lowered
+  Branch = List() when Option = Nothing
+
+Optioned = Named
+Origin = Text
+Owned = Named
+Owner = Typedef
+Params = Int
+
+Params & Tag -> Celled
+  Celled
+    = 65
+        then 16
+        then 16
+        then 10
+        then 33
+        then Leb(Params)
+        then 32
+        then Leb(Params)
+        then 65
+        then Sleb(Tag)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Params)
+    when Tag >= 64
+  Celled = 65 then Sleb(Tag * 16 + 4120) when Tag < 64
+
+Parked = Bindings & Code & Locals
+
+Parked & Scope & Type & Variants -> Lowered | Failure
+  Failure = "nothing to make a {Named(Type)}" when First(Bindings(Parked)) = Nothing
+  Lowered = Lowered(
+    Code = (Code(Parked)
+       then 65
+       then 16
+       then 16
+       then 10
+       then 33
+       then Leb(Params(Scope) + Length(Locals(Parked)))
+       then 32
+       then Leb(Params(Scope) + Length(Locals(Parked)))
+       then 65
+       then Sleb(Tag)
+       then 54
+       then 2
+       then 0
+       then Written(
+              Binding
+              & Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Parked))
+              & Offset = 8
+            )
+       then 32
+       then Leb(Params(Scope) + Length(Locals(Parked))))
+    & Locals = (Locals(Parked) then 127)
+    & Named(Type)
+  )
+    when First(Bindings(Parked)) = Binding & Tag >= 0
+  Lowered = Lowered(
+    Code = (Code(Parked) then Fetched(Binding & Catalog(Scope) & Items(Scope)))
+    & Locals(Parked)
+    & Named(Type)
+  )
+    when First(Bindings(Parked)) = Binding & Tag < 0
+  Tag = Tag(Catalog(Scope) & Items(Scope) & Named(Binding) & Variants)
+
+Parked & Scope -> Listed | Failure
+  Listed = Lowered(
+    Code = (Code(Parked)
+       then 65
+       then Sleb(Length(Bindings(Parked)))
+       then 16
+       then 19
+       then 33
+       then Leb(Params(Scope) + Length(Locals(Parked)))
+       then Slotted(
+              Bindings(Parked)
+              & Catalog(Scope)
+              & Gathered = 1
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Parked))
+            )
+       then 32
+       then Leb(Params(Scope) + Length(Locals(Parked))))
+    & Locals = (Locals(Parked) then 127)
+    & Uniform(Bindings(Parked))
+  )
+
+Patterns -> Carried
+  Boxed = Boxed(Named = Stem(Named(Variant)))
+  Carried = "" when First(Patterns) = Nothing
+  Carried = "" when First(Patterns) = Pattern & Pattern = (Number | Quoted)
+  Carried = Text(Named(Type))
+    when First(Patterns) = Pattern & Pattern = Variant & Boxed = True & First(Types(Variant)) = Type
+  Carried = Text(Named(Variant))
+    when First(Patterns) = Pattern & Pattern = Variant & Boxed = True & First(Types(Variant)) = Nothing
+  Carried = Text(Named(Variant)) when First(Patterns) = Pattern & Pattern = Variant & Boxed = False
+
+Patterns -> Caught
+  Caught = "" when First(Patterns) = Nothing
+  Caught = "" when First(Patterns) = Pattern & Pattern = (Number | Quoted)
+  Caught = Stem(Named(Variant)) when First(Patterns) = Pattern & Pattern = Variant
+
+Payload = Named
+Picked = Binding
+
+Piece & Scope -> Pieced | Failure
+  Pieced = Lowered(
+    Code = (65
+       then Sleb(Address(Shelf(Scope) & Sought = Unslashed(Cursor = 1 & Raw = Braced(Words))))
+       then 65
+       then Sleb(Length(Unslashed(Cursor = 1 & Raw = Braced(Words)))))
+    & Locals(Scope)
+    & Named = "String"
+  )
+    when Piece = Words
+  Pieced = Lowered(Printing(Hole) & Scope) when Piece = Hole
+
+Pieced = Lowered
+
+Pieces & Prefix & Scope -> Lowered | Failure
+  Lowered = Lowered(
+    Pieces = Skipped(Pieces & 1)
+    & Prefix = (Prefix then Code(Pieced) then 16 then 12)
+    & Scope = Scope(Scope & Locals(Pieced))
+  )
+    when First(Pieces) = Piece & Pieced(Piece & Scope) = Pieced
+  Lowered = Lowered(Code = Prefix & Locals(Scope) & Named = "String") when First(Pieces) = Nothing
+
+Polled = Code
+
+Polled & Subtask & Waitables -> Awaiting
+  Awaiting
+    = 16
+        then Leb(1000000)
+        then 33
+        then Subtask
+        then 32
+        then Subtask
+        then 65
+        then 15
+        then 113
+        then 65
+        then 2
+        then 71
+        then 4
+        then 64
+        then 32
+        then Subtask
+        then 65
+        then 4
+        then 118
+        then 33
+        then Subtask
+        then 16
+        then 5
+        then 33
+        then Waitables
+        then 32
+        then Subtask
+        then 32
+        then Waitables
+        then 16
+        then 6
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Polled
+        then 3
+        then 64
+        then 32
+        then Waitables
+        then 32
+        then Polled
+        then 16
+        then 7
+        then 26
+        then 32
+        then Polled
+        then 40
+        then 2
+        then 4
+        then 65
+        then 2
+        then 71
+        then 13
+        then 0
+        then 11
+        then 32
+        then Subtask
+        then 16
+        then Leb(1000001)
+        then 32
+        then Waitables
+        then 16
+        then 8
+        then 11
+
+Precise = Bool
+Prefix = Code
+Projected = Lowered
+Raising = Lowered
+Reaches = Bool
+Reading = Named
+Receiver = Named
+
+Receiver & Type -> Receives
+  Receives = (Receiver = "List") when Named(Type) != Receiver & Stem(Named(Type)) = "List"
+  Receives = False
+    when Named(Type) != Receiver & Stem(Named(Type)) = (Text without ("List" | "Option" | "Result"))
+  Receives = Leading(Actuals(Named(Type)) & Receiver)
+    when Named(Type) != Receiver & Stem(Named(Type)) = ("Option" | "Result")
+  Receives = True when Named(Type) = Receiver
+
+Receives = Bool
+Relayed = Lowered
+Repeated = Binding
+Requested = Lowered
+
+Rooted & Scope & Type -> Builtin | Nothing
+  Builtin = Builtin(Rooted = "Int" & Scope & Type) when Rooted = "Byte" & Named(Type) != "String"
+  Builtin = Op(
+    Code = (33 then Leb(Params(Scope)) then 26 then 32 then Leb(Params(Scope)) then 173)
+    & Named = "Int"
+  )
+    when Rooted = "String" & Named(Type) = "Length"
+  Builtin = Op(Code = (16 then 11 then 69) & Named = "Bool")
+    when Rooted = "String" & Named(Type) = "Ne"
+  Builtin = Op(Code = (16 then 11) & Named = "Bool") when Rooted = "String" & Named(Type) = "Eq"
+  Builtin = Op(Code = (16 then 12) & Named = "String")
+    when Rooted = "String" & Named(Type) = "Joined"
+  Builtin = Op(Code = (16 then 13 then 16 then 25) & Named = "Unit")
+    when Rooted = "Int" & Named(Type) = "Print"
+  Builtin = Op(Code = (16 then 13) & Named = "String") when Rooted = "Int" & Named(Type) = "String"
+  Builtin = Op(Code = (16 then 15) & Named = "String")
+    when Rooted = "String" & Named(Type) = "Substring"
+  Builtin = Op(Code = (16 then 16) & Named = "Option<Byte>")
+    when Rooted = "String" & Named(Type) = "ByteAt"
+  Builtin = Op(Code = (16 then 17) & Named = "String") when Rooted = "Byte" & Named(Type) = "String"
+  Builtin = Op(Code = (16 then 18) & Named = "Option") when Rooted = "List" & Named(Type) = "At"
+  Builtin = Op(Code = (16 then 21) & Named = "") when Rooted = "List" & Named(Type) = "Skip"
+  Builtin = Op(Code = (16 then 22) & Named = "") when Rooted = "List" & Named(Type) = "Take"
+  Builtin = Op(Code = (16 then 23) & Named = "") when Rooted = "List" & Named(Type) = "Reverse"
+  Builtin = Op(Code = (16 then 24) & Named = "") when Rooted = "List" & Named(Type) = "Joined"
+  Builtin = Op(Code = (16 then 25) & Named = "Unit") when Rooted = "String" & Named(Type) = "Print"
+  Builtin = Op(Code = (16 then 28 then 16 then 25) & Named = "Unit")
+    when Rooted = "Bool" & Named(Type) = "Print"
+  Builtin = Op(Code = (16 then 28) & Named = "String") when Rooted = "Bool" & Named(Type) = "String"
+  Builtin = Op(Code = (16 then 30 then 65 then 0 then 72) & Named = "Bool")
+    when Rooted = "String" & Named(Type) = "Lt"
+  Builtin = Op(Code = (16 then 30 then 65 then 0 then 74) & Named = "Bool")
+    when Rooted = "String" & Named(Type) = "Gt"
+  Builtin = Op(Code = (16 then 30 then 65 then 0 then 76) & Named = "Bool")
+    when Rooted = "String" & Named(Type) = "Le"
+  Builtin = Op(Code = (16 then 30 then 65 then 0 then 78) & Named = "Bool")
+    when Rooted = "String" & Named(Type) = "Ge"
+  Builtin = Op(Code = (16 then 31) & Named = "") when Rooted = "List" & Named(Type) = "Append"
+  Builtin = Op(Code = (16 then 32) & Named = "") when Rooted = "Float" & Named(Type) = "Remainder"
+  Builtin = Op(Code = (16 then 33) & Named = "Unit")
+    when Rooted = "String" & Named(Type) = "write-via-stream"
+  Builtin = Op(Code = (16 then 35) & Named = "Result<Streamed,FsCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.read-via-stream"
+  Builtin = Op(Code = (16 then 36) & Named = "Result<Stored,FsCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.write-via-stream"
+  Builtin = Op(Code = (16 then 37) & Named = "Result<ReadDirectory,FsCode>")
+    when Rooted = "String" & Named(Type) = "[method]descriptor.read-directory"
+  Builtin = Op(Code = (16 then 42) & Named = "Response")
+    when Rooted = "String" & Named(Type) = "[static]response.new"
+  Builtin = Op(Code = (16 then 50) & Named = "Result<Exchanged,HttpError>")
+    when Rooted = "String" & Named(Type) = "send"
+  Builtin = Op(Code = (16 then 51) & Named = "Result<Socket,SocketError>")
+    when Rooted = "String" & Named(Type) = "[method]tcp-socket.connect"
+  Builtin = Op(Code = (16 then 52) & Named = "Result<Socket,SocketError>")
+    when Rooted = "String" & Named(Type) = "[method]tcp-socket.send"
+  Builtin = Op(Code = (16 then 53) & Named = "Result<Received,SocketError>")
+    when Rooted = "String" & Named(Type) = "[method]tcp-socket.receive"
+  Builtin = Op(Code = (16 then Leb(1000002)) & Named = "Int")
+    when Rooted = "Unit" & Named(Type) = "now"
+  Builtin = Op(Code = (16 then Leb(1000023)) & Named = "Int")
+    when Rooted = "Unit" & Named(Type) = "get-random-u64"
+  Builtin = Op(Code = (16 then Leb(1000024) then 173) & Named = "Headers")
+    when Rooted = "Unit" & Named(Type) = "[constructor]fields"
+  Builtin = Op(Code = (40 then 2 then 0 then 173) & Named = "Int")
+    when Rooted = "List" & Named(Type) = "Length"
+  Builtin = Op(Code = (66 then 1 then 16 then 18) & Named = "Option")
+    when Rooted = "List" & Named(Type) = "First"
+  Builtin = Op(Code = List(100) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Gt"
+  Builtin = Op(Code = List(101) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Le"
+  Builtin = Op(Code = List(102) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Ge"
+  Builtin = Op(Code = List(113) & Named = "Bool") when Rooted = "Bool" & Named(Type) = "And"
+  Builtin = Op(Code = List(114) & Named = "Bool") when Rooted = "Bool" & Named(Type) = "Or"
+  Builtin = Op(Code = List(124) & Named = "") when Rooted = "Int" & Named(Type) = "Sum"
+  Builtin = Op(Code = List(125) & Named = "") when Rooted = "Int" & Named(Type) = "Difference"
+  Builtin = Op(Code = List(126) & Named = "") when Rooted = "Int" & Named(Type) = "Product"
+  Builtin = Op(Code = List(127) & Named = "") when Rooted = "Int" & Named(Type) = "Quotient"
+  Builtin = Op(Code = List(129) & Named = "") when Rooted = "Int" & Named(Type) = "Remainder"
+  Builtin = Op(Code = List(131) & Named = "") when Rooted = "Int" & Named(Type) = "BitAnd"
+  Builtin = Op(Code = List(132) & Named = "") when Rooted = "Int" & Named(Type) = "BitOr"
+  Builtin = Op(Code = List(133) & Named = "") when Rooted = "Int" & Named(Type) = "BitXor"
+  Builtin = Op(Code = List(134) & Named = "") when Rooted = "Int" & Named(Type) = "ShiftedLeft"
+  Builtin = Op(Code = List(135) & Named = "") when Rooted = "Int" & Named(Type) = "ShiftedRight"
+  Builtin = Op(Code = List(160) & Named = "") when Rooted = "Float" & Named(Type) = "Sum"
+  Builtin = Op(Code = List(161) & Named = "") when Rooted = "Float" & Named(Type) = "Difference"
+  Builtin = Op(Code = List(162) & Named = "") when Rooted = "Float" & Named(Type) = "Product"
+  Builtin = Op(Code = List(163) & Named = "") when Rooted = "Float" & Named(Type) = "Quotient"
+  Builtin = Op(Code = List(176) & Named = "Int") when Rooted = "Float" & Named(Type) = "Int"
+  Builtin = Op(Code = List(185) & Named = "Float") when Rooted = "Int" & Named(Type) = "Float"
+  Builtin = Op(Code = List(69) & Named = "Bool") when Rooted = "Bool" & Named(Type) = "Not"
+  Builtin = Op(Code = List(70) & Named = "Bool") when Rooted = "Bool" & Named(Type) = "Eq"
+  Builtin = Op(Code = List(81) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Eq"
+  Builtin = Op(Code = List(82) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Ne"
+  Builtin = Op(Code = List(83) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Lt"
+  Builtin = Op(Code = List(85) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Gt"
+  Builtin = Op(Code = List(87) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Le"
+  Builtin = Op(Code = List(89) & Named = "Bool") when Rooted = "Int" & Named(Type) = "Ge"
+  Builtin = Op(Code = List(97) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Eq"
+  Builtin = Op(Code = List(98) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Ne"
+  Builtin = Op(Code = List(99) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Lt"
+  Nothing
+    when Rooted = "Bool"
+      & Named(Type) = (Text without ("And" | "Eq" | "Not" | "Or" | "Print" | "String"))
+  Nothing
+    when Rooted = "Float"
+      & Named(Type)
+          = (Text
+                without ("Difference"
+                           | "Eq"
+                           | "Ge"
+                           | "Gt"
+                           | "Int"
+                           | "Le"
+                           | "Lt"
+                           | "Ne"
+                           | "Product"
+                           | "Quotient"
+                           | "Remainder"
+                           | "Sum"))
+  Nothing
+    when Rooted = "Int"
+      & Named(Type)
+          = (Text
+                without ("BitAnd"
+                           | "BitOr"
+                           | "BitXor"
+                           | "Difference"
+                           | "Eq"
+                           | "Float"
+                           | "Ge"
+                           | "Gt"
+                           | "Le"
+                           | "Lt"
+                           | "Ne"
+                           | "Print"
+                           | "Product"
+                           | "Quotient"
+                           | "Remainder"
+                           | "ShiftedLeft"
+                           | "ShiftedRight"
+                           | "String"
+                           | "Sum"))
+  Nothing
+    when Rooted = "List"
+      & Named(Type)
+          = (Text
+                without ("Append"
+                           | "At"
+                           | "First"
+                           | "Joined"
+                           | "Length"
+                           | "Reverse"
+                           | "Skip"
+                           | "Take"))
+  Nothing
+    when Rooted = "String"
+      & Named(Type)
+          = (Text
+                without ("ByteAt"
+                           | "Eq"
+                           | "Ge"
+                           | "Gt"
+                           | "Joined"
+                           | "Le"
+                           | "Length"
+                           | "Lt"
+                           | "Ne"
+                           | "Print"
+                           | "Substring"
+                           | "[method]descriptor.read-directory"
+                           | "[method]descriptor.read-via-stream"
+                           | "[method]descriptor.write-via-stream"
+                           | "[method]tcp-socket.connect"
+                           | "[method]tcp-socket.receive"
+                           | "[method]tcp-socket.send"
+                           | "[static]response.new"
+                           | "send"
+                           | "write-via-stream"))
+  Nothing
+    when Rooted = "Unit"
+      & Named(Type) = (Text without ("[constructor]fields" | "get-random-u64" | "now"))
+  Nothing
+    when Rooted = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit"))
+
+Scope = Bindings & Catalog & Items & Locals & Params & Shelf & Yields
+
+Scope & Steps & Type -> Shared | Nothing
+  Nothing when First(Steps) = Step & Step = (Field | Match | Method | Try)
+  Shared = Shared(Call & Scope & Type) when First(Steps) = Step & Step = Call
+
+Scope & Type -> Payload
+  Payload = Erring(Scope) when Named(Type) = "Err"
+  Payload = Succeeded(Actuals(Named = Underlying(Catalog(Scope) & Items(Scope) & Named = Yields(Scope))))
+    when Named(Type) != "Err"
+
+Scope & Typedef -> Owned
+  Owned = Named(Type(Typedef))
+    when Length(Types(Type(Typedef))) <= 0 | Stem(Named(Type(Typedef))) != Stem(Named = Yields(Scope))
+  Owned = Yields(Scope)
+    when Length(Types(Type(Typedef))) > 0 & Stem(Named(Type(Typedef))) = Stem(Named = Yields(Scope))
+
+Scope -> Argued
+  Argued
+    = 65
+        then 8
+        then 16
+        then 10
+        then 34
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 16
+        then Leb(1000004)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 16
+        then 19
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 40
+        then 2
+        then 4
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+
+Scope -> Awaiting
+  Awaiting = Awaiting(
+    Polled = Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+    & Waitables = Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+    & Subtask = Leb(Params(Scope) + Length(Locals(Scope)))
+  )
+
+Scope -> Dated
+  Dated
+    = 65
+        then 24
+        then 16
+        then 10
+        then 34
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 65
+        then 8
+        then 106
+        then 16
+        then Leb(1000048)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 53
+        then 2
+        then 16
+        then 55
+        then 3
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+
+Scope -> Drawn
+  Drawn
+    = 65
+        then 8
+        then 16
+        then 10
+        then 34
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 16
+        then Leb(1000049)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 16
+        then 19
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 65
+        then 0
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 79
+        then 13
+        then 1
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 65
+        then 3
+        then 116
+        then 106
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 106
+        then 49
+        then 0
+        then 0
+        then 55
+        then 3
+        then 8
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 65
+        then 1
+        then 106
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+
+Scope -> Environed
+  Environed
+    = 65
+        then 8
+        then 16
+        then 10
+        then 34
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 16
+        then Leb(1000072)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 16
+        then 19
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 65
+        then 0
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 79
+        then 13
+        then 1
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 65
+        then 3
+        then 116
+        then 106
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 65
+        then 4
+        then 116
+        then 106
+        then 54
+        then 2
+        then 8
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 65
+        then 1
+        then 106
+        then 33
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+        then 12
+        then 0
+        then 11
+        then 11
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)) + 1)
+
+Scope -> Erring
+  Erring = "String" when Stem != "Result"
+  Erring = Faulted(Actuals(Named = Underlying)) when Stem = "Result"
+  Stem = Stem(Named = Underlying)
+  Underlying = Underlying(Catalog(Scope) & Items(Scope) & Named = Yields(Scope))
+
+Scope -> Situated
+  Situated
+    = 65
+        then 16
+        then 16
+        then 10
+        then 34
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 16
+        then Leb(1000005)
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 8
+        then 54
+        then 2
+        then 12
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 40
+        then 2
+        then 4
+        then 54
+        then 2
+        then 8
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+        then 45
+        then 0
+        then 0
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Params(Scope) + Length(Locals(Scope)))
+
+Scrutinized = Code
+Sent = Arguments
+Settled = Locals
+Shared = Lowered
+Short = Expr
+Shorted = Lowered
+Situated = Code
+Size = Int
+Slotted = Code
+Snug = Bool
+Sought = Text
+Spare = Int
+Specified = Arms
+Spot = Offset & Type
+Staying = Type
+Stems = Formals
+Stepped = Steps
+
+Steps -> Capping
+  Capping = Arguments(Call) when First(Steps) = Step & Step = Call & Named(Type(Call)) = "Take"
+  Capping = Arguments(List()) when First(Steps) = Nothing
+  Capping = Arguments(List()) when First(Steps) = Step & Step = (Field | Match | Method | Try)
+  Capping = Arguments(List()) when First(Steps) = Step & Step = Call & Named(Type(Call)) != "Take"
+
+Steps -> Fused
+  Fused = Fused(Call & Steps) when First(Steps) = Step & Step = Call
+  Fused = Steps when First(Steps) = Nothing
+  Fused = Steps when First(Steps) = Step & Step = (Field | Match | Method | Try)
+
+Stored = Code
+Strict = Bool
+Stridden = Lowered
+Subtask = Code
+Succeeded = Named
+Suited = Bool
+Suits = Bool
+Supplied = Lowered
+Switched = Code
+Tag = Int
+Tested = Code
+Through = Type
+Titled = Op
+Told = Lowered
+Tried = Lowered
+
+Types -> Stems
+  Stems = Formals(List(Types & (Type -> Named = Stem(Named(Type)))))
+
+Uncased = Lowered
+Underlying = Text
+Uniform = Named
+Unioned = Lowerings
+Unwrapped = Named
+Valtypes = List(Int)
+
+Variant & Variants -> Concrete
+  Concrete = Folded(
+    Variants
+    & Concrete = Variant
+    & (Concrete & Type -> Concrete
+        Concrete = Concrete when Stem(Named(Type)) != Named(Variant)
+        Concrete = Type when Stem(Named(Type)) = Named(Variant)
+      )
+  )
+    when Length(Types(Variant)) = 0
+  Concrete = Variant when Length(Types(Variant)) != 0
+
+Waitables = Code
+Weighed = List(Named)
+Wrapped = Lowered
+Written = Code
+Yields = Named

@@ -1,7 +1,7 @@
 # Tests Are Equations
 
-A test is an equation: a value, `=`, and what it must equal. Tests live
-in a file of their own beside the code, `shout_test.can` for
+A test is a line that starts with a value, `=`, and what it must equal.
+Tests live in a file of their own beside the code, `shout_test.can` for
 `shout.can`:
 
 ```text
@@ -11,30 +11,19 @@ Shout("hi") = "hi!"
 
 `canon test` checks each one and reports it as written: `[ ok ]
 Shout("hi") = "hi!"`. Both sides must be the same type; the checker says
-so before anything runs. `canon doc` shows each equation on the page of
-every type it names, so the examples a reader sees are the ones the
-suite checks.
+so before anything runs. A comparison is a test too: `Length("hi") < 3`.
 
-What an equation asks is whether `eq` answers `True`. The program below
-asks it by hand. Break one and run it again.
+The program below asks the same questions by hand. Break one and run it
+again.
 
 ```canon,run
-Shout = String
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Shout("hi") = "hi!") then Text(21 * 2 = 42)
 
-String => Shout {
-    `{String}!`
-}
+Shout = Text
 
-Stdout => Run {
-    Shout("hi")
-        -> eq("hi!")
-        -> print(Stdout)
-    21
-        -> product(2)
-        -> eq(42)
-        -> print(Stdout)
-    Ok()
-}
+Text -> Shout
+  Shout = "{Text}!"
 ```
 
 These equations speak of one value each. Put a type name in place of the
@@ -42,23 +31,16 @@ value and an equation speaks of all of them, which is the next step.
 
 ## Tests as Types
 
-Some tests need more than two sides: a capability, a `?`, or a failure
-message of their own. Those are newtypes of `TestResult`, named for the
-behaviour they assert, with a constructor from the capabilities they use
-(`Unit` for none):
+Some tests need more than two sides: something of the world, or a
+failure message of their own. Those are names for a `TestResult`, called
+after the behaviour they check:
 
 ```text
-DoublingWorks = TestResult
+MarkMovesForward = TestResult
 
-Unit => DoublingWorks {
-    21
-        -> product(2)
-        -> eq(42)
-        -> TestResult
-}
+MonotonicClock -> MarkMovesForward
+  ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
 ```
 
 `canon test` finds them by shape. There are no attributes, no macros and
-no runner config. `TestResult = Result<Unit, String>`, so piping a
-`Bool` into it is the assertion, and a `?` lets any error out as the
-failure message.
+no runner config.

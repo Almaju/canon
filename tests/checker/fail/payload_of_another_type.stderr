@@ -1,2 +1,0 @@
-error[tests/checker/fail/payload_of_another_type.can:10:5]: declared to return `Option<Size>`, and this is a `Option<String>`
-error[tests/checker/fail/payload_of_another_type.can:14:5]: declared to return `Result<Told, IoError>`, and this is a `Result<Read, IoError>`

@@ -1,1 +1,1 @@
-Swatches = List<Swatch>
+Swatches = List(Swatch)

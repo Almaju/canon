@@ -1,51 +1,53 @@
-Attempted = Compiled
+Arrow & Catalog & Gathered & Items & Shelf -> Attempted | Failure
+  Attempted = Lowered
+    when Lowered(
+        Body = Tailed(Body(Arrow))
+        & Scope(
+            Bindings
+            & Catalog
+            & Items
+            & Locals = List(127)
+            & Params = Breadth
+            & Shelf
+            & Yields = Named(Type(Arrow))
+          )
+      ) = Lowered
+      & Hexed(Code = Valtypes) = Hexed
+  Attempted = Lowered(
+    Code = List(0)
+    & Locals = List()
+    & Named = "!{Named(Type(Arrow))}: a {Named(Lowered)} is not a {Named(Type(Arrow))}"
+  )
+    when Lowered(
+        Body = Tailed(Body(Arrow))
+        & Scope(
+            Bindings
+            & Catalog
+            & Items
+            & Locals = List(127)
+            & Params = Breadth
+            & Shelf
+            & Yields = Named(Type(Arrow))
+          )
+      ) = Lowered
+      & Hexed(Code = Valtypes) != Hexed
+  Attempted = Lowered(Code = List(0) & Locals = List() & Named = "!{Named(Type(Arrow))}: {Failure}")
+    when Lowered(
+        Body = Tailed(Body(Arrow))
+        & Scope(
+            Bindings
+            & Catalog
+            & Items
+            & Locals = List(127)
+            & Params = Breadth
+            & Shelf
+            & Yields = Named(Type(Arrow))
+          )
+      ) = Failure
+      & Substring(Failure & From = 1 & To = 1) != "~"
+  Bindings = Bindings(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Params = 0)
+  Breadth = Breadth(Catalog & Gathered = 1 & Inputs(Arrow) & Items)
+  Hexed = Hexed(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+  Valtypes = Valtypes(Catalog & Items & Named(Lowered))
 
-Arrow * Catalog * Gathered * Items * Shelf => Attempted {
-    Arrow.Body
-        -> Tailed
-        -> Body
-        -> Compiled(
-            Arrow.Inputs
-                -> Bindings(Catalog * Gathered(1) * Items * Params(0))
-                -> Scope(
-                    Catalog
-                    * Items
-                    * List(127) -> Locals
-                    * Arrow.Inputs
-                        -> Breadth(Catalog * Gathered(1) * Items)
-                        -> Params
-                    * Shelf
-                    * Arrow.Type.Named -> Yields
-                )
-        ) -> (
-        * Failure {
-            Failure -> substring(From(1) * To(1)) -> eq("~") -> (
-                * False {
-                    List(0)
-                        -> Code
-                        -> Lowered(List() -> Locals * Named(`!{Arrow.Type.Named}: {Failure}`))
-                        -> Compiled
-                }
-                * True { Failure -> Compiled }
-            )
-        }
-        * Lowered {
-            Items
-                -> Valtypes(Catalog * Lowered.Named)
-                -> Code
-                -> Hexed
-                -> eq(Items -> Valtypes(Catalog * Arrow.Type.Named) -> Code -> Hexed) -> (
-                * False {
-                    List(0)
-                        -> Code
-                        -> Lowered(
-                            List() -> Locals
-                            * Named(`!{Arrow.Type.Named}: a {Lowered.Named} is not a {Arrow.Type.Named}`)
-                        )
-                        -> Compiled
-                }
-                * True { Lowered -> Compiled }
-            )
-        }
-    )
-}
+Attempted = Lowered

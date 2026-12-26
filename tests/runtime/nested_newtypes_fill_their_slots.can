@@ -1,55 +1,28 @@
 Bottom = Divisor
-
 Divisor = Whole
+
+Divisor & Whole -> Floor
+  Floor = Length(Whole) * 10 + Length(Divisor)
 
 Floor = Int
 
+Nothing -> Bottom
+  Bottom = List(1)
+
+Nothing -> Top
+  Top = 1 then 2 then 3
+
 Pushed = Int
 
+Pushed & Whole -> Whole
+  Whole = Whole then Pushed
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Floor(Bottom() & Top()))
+        then Text(Floor(Bottom() & Top()))
+        then Text(Length(Whole(Pushed = 30 & Bottom())))
+
 Top = Whole
-
-Whole = List<Int>
-
-Unit => Bottom {
-    List(1)
-        -> Whole
-        -> Divisor
-        -> Bottom
-}
-
-Divisor * Whole => Floor {
-    Whole
-        -> length
-        -> product(10)
-        -> sum(Divisor -> length)
-        -> Floor
-}
-
-Unit => Top {
-    List(1 * 2 * 3)
-        -> Whole
-        -> Top
-}
-
-Pushed * Whole => Whole {
-    Whole
-        -> append(Pushed)
-        -> Whole
-}
-
-Stdout => Run {
-    Top()
-        -> Floor(Bottom())
-        -> String
-        -> print(Stdout)
-    Bottom()
-        -> Floor(Top())
-        -> String
-        -> print(Stdout)
-    Bottom()
-        -> Pushed(Pushed(30))
-        -> length
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Whole = List(Int)

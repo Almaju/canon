@@ -1,18 +1,9 @@
-NotFound * TextResponse <- router
+NotFound & TextResponse from router
 
-Request => Response {
-    Request.method() -> (
-        * "GET" {
-            Request.path() -> (
-                * None { Status(400) -> TextResponse("bad request") }
-                * Some<String> {
-                    String -> (
-                        * "/todos" { Seeded() -> String -> TextResponse }
-                        * String { NotFound() }
-                    )
-                }
-            )
-        }
-        * String { Status(405) -> TextResponse("method not allowed") }
-    )
-}
+Request -> Response
+  Response = NotFound()
+    when Method(Request) = "GET" & Path(Request) != Nothing & Path(Request) != "/todos"
+  Response = TextResponse(Seeded()) when Method(Request) = "GET" & Path(Request) = "/todos"
+  Response = TextResponse(Status = 400 & "bad request")
+    when Method(Request) = "GET" & Path(Request) = Nothing
+  Response = TextResponse(Status = 405 & "method not allowed") when Method(Request) != "GET"

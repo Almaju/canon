@@ -1,18 +1,12 @@
-Marks = List<String>
+Marks = List(Text)
+
+Marks & Text -> Matched
+  Matched = (Length(Marks) = 1)
 
 Matched = Bool
 
-Marks * String => Matched {
-    Marks
-        -> length
-        -> eq(1)
-}
+Text 1 & Text 2 -> Matched
+  Matched = (Text 1 = Text 2)
 
-String^2 => Matched {
-    String.1 -> eq(String.2)
-}
-
-"a" -> Matched("a") = True()
-List("a")
-    -> Marks
-    -> Matched("b") = True()
+Matched("a" & "a") = True
+Matched(Marks = List("a") & "b") = True

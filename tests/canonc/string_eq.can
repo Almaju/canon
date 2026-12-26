@@ -1,13 +1,6 @@
 Answer = Int
 
-Unit => Answer {
-    "abc" -> eq("abc") -> (
-        * False { 0 }
-        * True {
-            "abc" -> eq("abd") -> (
-                * False { 42 }
-                * True { 1 }
-            )
-        }
-    )
-}
+Nothing -> Answer
+  Answer = 0 when "abc" != "abc"
+  Answer = 1 when "abc" = "abc" & "abc" = "abd"
+  Answer = 42 when "abc" = "abc" & "abc" != "abd"

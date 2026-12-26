@@ -1,6 +1,0 @@
-Stdout => Run {
-    True() -> (
-        * True => Unit { "yes" -> print(Stdout) }
-    )
-    Ok()
-}

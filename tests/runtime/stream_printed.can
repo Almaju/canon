@@ -1,10 +1,6 @@
-Stdout => Run {
-    List("ab" * "c" * "\n")
-        -> Stream
-        -> Printed(Stdout)?
-    List()
-        -> Stream
-        -> Printed(Stdout)?
-    "after" -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Printed(Stream = ("ab" then "c" then "\n"))
+        then Printed(Stream = List())
+        then "after"

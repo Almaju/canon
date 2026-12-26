@@ -1,15 +1,9 @@
-ReplacedAt <- lists
+ReplacedAt from lists
+
+Board & Play -> Board
+  Board = Board when Over(Board) = False & Piece(Square = Play & Board) != "."
+  Board = Board when Over(Board) = True
+  Board = Board(Board = ReplacedAt(Board & Position = Play & Cross) & Reply)
+    when Over(Board) = False & Piece(Square = Play & Board) = "."
 
 Play = Square
-
-Board * Play => Board {
-    Board -> Over -> (
-        * False {
-            Play -> Square -> Piece(Board) -> eq(".") -> (
-                * False { Board }
-                * True { Board -> ReplacedAt(Play -> Position * X()) -> Board -> Reply }
-            )
-        }
-        * True { Board }
-    )
-}

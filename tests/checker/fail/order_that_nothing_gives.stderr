@@ -1,0 +1,1 @@
+error[tests/checker/fail/order_that_nothing_gives.can:11:34]: `Shown` needs `List` to satisfy `Order`: nothing gives an `Order` from two `List`

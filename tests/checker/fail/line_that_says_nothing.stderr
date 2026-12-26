@@ -1,0 +1,1 @@
+error[tests/checker/fail/line_that_says_nothing.can:2:3]: `Prnt` is said here and nothing speaks of it

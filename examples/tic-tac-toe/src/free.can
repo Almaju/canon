@@ -1,7 +1,4 @@
-Free = List<Square>
+Board -> Free
+  Free = Filtered(Squares() & Test = (Square -> Bool = Piece(Square & Board) = "."))
 
-Board => Free {
-    Squares()
-        -> filter((Square) => Bool { Square -> Piece(Board) -> eq(".") })
-        -> Free
-}
+Free = List(Square)

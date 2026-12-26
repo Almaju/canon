@@ -1,36 +1,27 @@
-Attribute = String^2
+Attribute = Text 1 & Text 2
 
-Attributes = List<Attribute>
+Attribute -> Encoded
+  Encoded = {"key":Text(Attribute) 1,"value":{"stringValue":Text(Attribute) 2}}
+
+Attributes = List(Attribute)
+
+Attributes & Entries & Status -> Body
+  Body = {"attributes":Attributes,"entries":Entries,"status":Status}
 
 Body = Json
-
 Code = Int
+Entries = List(Entry)
+Entry = Key(Text) & Value(Text)
+Reply = Code & Status
 
-Entries = List<Entry>
-
-Entry = Key<String> * Value<String>
-
-Stdout => Run {
-    List("cart.items" -> Attribute("3") * "region" -> Attribute("eu"))
-        -> Attributes
-        -> Body(List(Key("a") -> Entry(Value("1"))) -> Entries * {"code":2} -> Status)
-        -> print(Stdout)
-    {"retry":True()}
-        -> Status
-        -> Reply(Code(503))
-        -> Encoded
-        -> print(Stdout)
-    Ok()
-}
-
-Reply = Code * Status
-
-Attributes * Entries * Status => Body {
-    {"attributes":Attributes,"entries":Entries,"status":Status}
-}
-
-Attribute => Encoded {
-    {"key":Attribute.1,"value":{"stringValue":Attribute.2}}
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Body(
+               Attributes = (Attribute("cart.items" & "3") then Attribute("region" & "eu"))
+               & Entries = List(Entry(Key = "a" & Value = "1"))
+               & Status = {"code":2}
+             )
+        then Encoded(Reply(Code = 503 & Status = {"retry":True}))
 
 Status = Json

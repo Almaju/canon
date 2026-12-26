@@ -1,29 +1,24 @@
-Fail = String
-
+Fail = Text
+FirstLine = Text
 MakeFail = TestResult
-
 MakePass = TestResult
 
-Pass = Unit
+Nothing -> FirstLine
+  FirstLine = "got pass" when MakeFail() = Pass
+  FirstLine = Fail when MakeFail() = Fail
 
-TestResult = Fail + Pass
+Nothing -> MakeFail
+  MakeFail = Fail("the message")
 
-Unit => MakeFail {
-    Fail("the message")
-}
+Nothing -> MakePass
+  MakePass = Pass
 
-Unit => MakePass {
-    Pass()
-}
+Nothing -> SecondLine
+  SecondLine = "got pass" when MakePass() = Pass
+  SecondLine = Fail when MakePass() = Fail
 
-Stdout => Run {
-    MakeFail() -> (
-        * Fail => Unit { Fail -> print(Stdout) }
-        * Pass => Unit { "got pass" -> print(Stdout) }
-    )
-    MakePass() -> (
-        * Fail => Unit { Fail -> print(Stdout) }
-        * Pass => Unit { "got pass" -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+TestResult = Fail | Pass

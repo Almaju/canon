@@ -1,1 +1,0 @@
-error[tests/checker/fail/format_hole_without_string.can:2:14]: a `{…}` hole renders its value with `-> String`, and `List` has none: fold it into a `String` inside the hole

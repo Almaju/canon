@@ -1,14 +1,4 @@
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> at(1)
-        -> Required("usage: canonc <file.can> [check|format]")?
-        -> Path
-        -> File
-        -> Read?
-        -> String
-        -> Source
-        -> Shown(Environment -> Args -> at(2) -> Mode)
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Environment & Output
+  ! new Output
+    = old Output
+        then Emitted(Source = Text(Read(File = Required(At(Args(Environment) & 1) & "a file"))))

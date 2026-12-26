@@ -39,11 +39,15 @@ fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
     )
 }
 
-const MAIN: &str =
-    "Stdout => Run {\n    Greeting(\"hi\")\n        -> Loud\n        -> print(Stdout)\n    Ok()\n}\n";
-const GREETING: &str = "Greeting = String\n";
-const LOUD: &str =
-    "Loud = String\n\nGreeting => Loud {\n    Greeting\n        -> uppercased\n        -> Loud\n}\n";
+const MAIN: &str = r#"Run -> 0 ! Output
+  ! new Output = old Output then Loud(Greeting("hi"))
+"#;
+const GREETING: &str = "Greeting = Text\n";
+const LOUD: &str = r"Greeting -> Loud
+  Loud = Uppercased(Greeting)
+
+Loud = Text
+";
 
 #[test]
 fn an_unreachable_file_is_named_along_with_the_rename_that_fixes_it() {
@@ -100,11 +104,13 @@ fn a_file_reached_through_one_of_its_names_is_not_reported_for_the_others() {
         &[
             (
                 "main.can",
-                "Stdout => Run {\n    Resume(\"cv\")\n        -> WantedRole\n        -> print(Stdout)\n    Ok()\n}\n",
+                r#"Run -> 0 ! Output
+  ! new Output = old Output then WantedRole(Resume("cv"))
+"#,
             ),
             (
                 "resume.can",
-                "Resume = String\n\nWantedPay = Resume\n\nWantedRole = Resume\n",
+                "Resume = Text\nWantedPay = Resume\nWantedRole = Resume\n",
             ),
         ],
     );
@@ -121,10 +127,30 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
         &[
             (
                 "main.can",
-                "Stdout => Run {\n    List(\"a\" * \"b\") -> first -> (\n        * None => Unit { \"none\" -> print(Stdout) }\n        * Some => Unit { \"some\" -> print(Stdout) }\n    )\n    Ok()\n}\n",
+                r#"Run -> 0 ! Output
+  ! new Output = old Output then "none" when First("a" then "b") = Nothing
+  ! new Output = old Output then "some" when First("a" then "b") = Text
+"#,
             ),
-            ("first_holder.can", "First = String\n"),
+            ("first_holder.can", "First = Text\n"),
         ],
     );
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
+}
+
+/// `Errors` has another name in the core, and its file keeps the one the
+/// source gives it.
+#[test]
+fn a_file_is_found_by_the_name_its_source_writes() {
+    let (code, stderr) = check_package(
+        "errors",
+        &[
+            (
+                "main.can",
+                "Run -> 0 ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
+            ),
+            ("errors.can", "Errors = Int & Text\n"),
+        ],
+    );
+    assert_eq!(code, Some(0), "{stderr}");
 }

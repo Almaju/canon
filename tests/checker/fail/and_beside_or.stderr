@@ -1,0 +1,1 @@
+error[tests/checker/fail/and_beside_or.can:1:25]: `&` and `|` in one group: one of them needs parentheses

@@ -1,23 +1,16 @@
 Item = Html
+Model = Text
 
-Model = String
+Model -> View
+  View = <div>
+        <h1>Notes</h1>
+        <ul>{Item(Model)}</ul>
+    </div>
+
+Run -> 0 ! Output
+  ! new Output = old Output then View(Model = "groceries")
+
+Text -> Item
+  Item = <li>{Escaped(Text)}</li>
 
 View = Html
-
-String => Item {
-    <li>{String -> Escaped}</li>
-}
-
-Model => View {
-    <div>
-        <h1>Notes</h1>
-        <ul>{Model -> Item}</ul>
-    </div>
-}
-
-Stdout => Run {
-    Model("groceries")
-        -> View
-        -> print(Stdout)
-    Ok()
-}

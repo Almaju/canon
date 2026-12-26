@@ -82,7 +82,7 @@ impl<'m> WasmGen<'m> {
             // real `wasi:http/types` calls (see `compile_http`). The
             // stdlib's binding declarations for these names exist only
             // for the checker; codegen owns the calling convention.
-            "Headers" if self.http_mode => {
+            "Headers" if self.http_mode && args.is_empty() => {
                 f.instruction(&Instruction::Call(FN_HTTP_FIELDS_CTOR));
                 Ty::NamedPtr("Headers".to_string())
             }
@@ -330,6 +330,7 @@ impl<'m> WasmGen<'m> {
                             let repr = self.resolve_repr(name);
                             if !args.is_empty() {
                                 let arg_ty = self.compile_expr(&args[0], scope, f);
+                                self.unwrap_named(&arg_ty, &args[0], name, scope, f);
                                 match &repr {
                                     Ty::NamedStr(_) => {
                                         let _ = arg_ty;
@@ -748,6 +749,21 @@ impl<'m> WasmGen<'m> {
             return self.build_union_value(union_name, variant, tag, total, args, scope, f);
         }
         let _ = self.compile_expr(payload, scope, f);
+        self.tag_product(union_name, tag, scope, f)
+    }
+
+    /// The product `name` on the stack, as `name` built anew is: its
+    /// union's struct where it is a case.
+    pub(super) fn built_product(&self, name: &str, scope: &LocalScope, f: &mut Function) -> Ty {
+        match self.variant_parent.get(name) {
+            Some(union) => self.tag_product(union, self.variant_tag[name], scope, f),
+            None => Ty::NamedPtr(name.to_string()),
+        }
+    }
+
+    /// The struct of `union_name` around the product on the stack.
+    fn tag_product(&self, union_name: &str, tag: u32, scope: &LocalScope, f: &mut Function) -> Ty {
+        let total = self.union_total_size(union_name);
         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));
         f.instruction(&Instruction::I32Const(total as i32));
         f.instruction(&Instruction::Call(self.fn_alloc));
@@ -1192,7 +1208,7 @@ impl<'m> WasmGen<'m> {
     /// Order a call's inputs to match the callee's declared components.
     ///
     /// Commutative calling lets any component pipe in on the left of
-    /// `->` (`docs/src/spec/functions.md`), so written order is not slot
+    /// `->` (`docs/src/spec/passages.md`), so written order is not slot
     /// order: `Sep(124) -> Tail(text)` and `text -> Tail(Sep(124))` are
     /// the same call. Binding is by type, so the caller can compile the
     /// inputs in parameter order.
@@ -1219,9 +1235,14 @@ impl<'m> WasmGen<'m> {
         if inputs.len() < 2 || input_types.len() != inputs.len() {
             return None;
         }
+        // A case built here fills the input of its own name, not its union's.
+        let is_input = |name: &&str| input_types.iter().any(|input| input == name);
         let value_names: Vec<Option<String>> = inputs
             .iter()
-            .map(|e| self.infer_ctor_arg_type_name(e))
+            .map(|e| match syntactic_type_name(e).filter(is_input) {
+                Some(name) => Some(name.to_string()),
+                None => self.infer_ctor_arg_type_name(e),
+            })
             .collect();
         // A repetition (`Int^2 => Gt`) binds positionally: written order
         // is its meaning.

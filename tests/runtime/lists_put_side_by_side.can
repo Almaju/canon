@@ -1,0 +1,18 @@
+Grid = List(Row)
+Joint = List(Int)
+
+Nothing -> Grid
+  Grid = Row(1 then 2) then Row(List(3))
+
+Nothing -> Joint
+  Joint = Row(1 then 2) then Row(List(3))
+
+Row = List(Int)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Grid())
+        then Length(Joint())
+        then Length(List(1 then 2))
+        then Length(Grid() then List(List(4)))

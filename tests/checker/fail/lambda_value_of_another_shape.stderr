@@ -1,2 +1,0 @@
-error[tests/checker/fail/lambda_value_of_another_shape.can:3:36]: this lambda is a `List`, but its value is a `Int`
-error[tests/checker/fail/lambda_value_of_another_shape.can:7:36]: this lambda is a `Json`, a `String`, but its value is a `Result`

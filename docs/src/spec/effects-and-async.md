@@ -1,211 +1,146 @@
-# Effects and the Async Model
+# The World and Waiting
 
-Canon has no effect annotations and no `async` / `await` keywords.
-Both "what can this function touch?" and "can this function suspend?"
-are answered by **types and inference**, never by syntax.
+Two questions matter when reading a passage: what can it touch, and can it
+wait? The header answers the first. Nobody has to ask the second: the
+compiler works it out.
 
-## Capabilities
+## The Header Says What It Touches
 
-Effects are values a function requires, and the host is the one thing a
-value cannot be built from. Each WASI interface a program reaches is a
-**capability**: a zero-data type its binding file names after the
-interface (`Environment`, `Stdout`, `SystemClock`, `Client` for
-`wasi:http/client`, …).
-Every binding of the interface takes it first (`SystemClock => Now`),
-and only the entry receives one:
+What a passage touches stands after `!` in its header, and each line that
+touches it starts with `!`:
 
 ```canon
+Greeted = Nothing
+Name = Text
+
+Name -> Greeted ! Output
+  ! new Output = old Output then "hello, {Name}"
+
+Run -> 0 ! Output
+  ! Greeted(Name = "ada")
+```
+
+- A passage that asks another that touches something touches it too, and
+  its header says so. One without `!` only computes.
+- The compiler holds the two together: a line that touches the world
+  without `!` is refused, a `!` on a line that only computes is refused,
+  and so is touching what the header leaves out.
+- Lines that act come first, so a review sees them together.
+
+`new Output = old Output then X` is a law about the screen before and
+after: what was there stays, and X comes next, on a line of its own. X may
+be a text, a number, a `Bool`, JSON or HTML. What must appear in order goes
+in one line, joined by `then`. `Errors` is the error output, written the
+same way.
+
+## What Can Be Touched
+
+Each WASI interface a program reaches has a name: `Output`, `Errors`,
+`Input`, `Environment`, `Exit`, `Clock`, `MonotonicClock`, `Random`,
+`Client` for the network. The system gives them to the entry, and to
+nothing else: what `Run` lists after `!` is the whole authority of the
+program, and its component imports those interfaces and no others. A
+passage gets one from whoever asks it.
+
+One that only reads takes the thing as an input:
+
+```canon
+Clock -> Stamped
+  ! Stamped = Unix(Clock)
+
+Run -> 0 ! Clock & Output
+  ! new Output = old Output then Stamped(Clock)
+
 Stamped = Unix
-
-SystemClock => Stamped {
-    SystemClock
-        -> Unix
-        -> Stamped
-}
-
-Stdout * SystemClock => Run {
-    SystemClock
-        -> Stamped
-        -> print(Stdout)
-    Ok()
-}
 ```
 
-A capability's name is a value only where a parameter binds it, so a
-declaration that reaches the host says so in its signature. The entry's
-inputs are the program's authority: its world imports those interfaces
-and no others. `print` and `eprint` write through theirs (`-> print(Stdout)`,
-`-> eprint(Stderr)`); a test receives those it names (`Unit => X`: pure).
-Files remain a gap: a `Path` still comes from a `String`, not a host
-preopen.
+`Clock -> Stamped` shows where its answer comes from. A test receives what
+its header names in the same way.
 
-## Dependencies Thread Explicitly
+Files remain a gap: a `Path` still comes from a `Text`, not from what the
+host opened for the program, and the header does not say that a file is
+read.
 
-A value carrying an effect appears in the signature of every function
-that touches it, **and at every call site that passes it on**:
+## Waiting Is Inferred
+
+A passage **waits** if it asks for a host function that waits, reads a
+[stream](#streams), or asks another passage that waits. The compiler
+computes this over the whole program, and inserts the waiting where the
+answer is used:
 
 ```canon
-Main = Query
-
-Query = String
-
-SqliteConnection = Int
-
-SqliteConnection => Main {
-    SqliteConnection -> Query
-}
-
-SqliteConnection => Query {
-    "SELECT 1"
-}
+Run -> 0 | 1 ! Client & Output
+  ! new Output = old Output then Fetched(Url("https://example.com"))
 ```
 
-The signature declares the requirement; the pipe shows the flow. There
-is no inferred filling of an omitted argument from the enclosing scope:
-it would make the call site's spelling optional (`Query()` and
-`SqliteConnection -> Query` the same program), and `canon check --fix`,
-being purely syntactic, could never canonicalise it. A call names every
-value it consumes; an omitted argument is a missing-argument error.
+- **No function coloring.** A passage that waits is asked as any other. If
+  one starts to wait tomorrow, nothing that asks it changes.
+- **No executor to choose.** The runtime is the host's implementation of
+  WASI Preview 3's async ABI, fixed by the Component Model.
 
-## Suspension Is Inferred
-
-A function is **suspending** if any of the following holds:
-
-1. It is a body-less declaration in a [binding file](./compilation.md#binding-files)
-   whose WIT entry is `async func`; the mechanical mapping gives it a
-   `Future<T>` return type.
-2. Its body consumes a `Future<T>` or iterates a `Stream<T>`.
-3. It transitively calls a suspending function.
-
-The compiler computes this set bottom-up over the call graph and lifts
-affected functions as `async func(...)` in the emitted component world.
-The entry point is lifted **async** and blocks where it waits, so
-suspension anywhere beneath it yields to the host instead of trapping.
-
-## Auto-Await
-
-Wherever a `Future<T>` value is used in a position that expects `T`
-(as a method receiver, as the operand of `?`, or as an argument whose
-declared parameter type is `T`), the checker inserts the await:
-
-```canon
-Client * Stdout => Run {
-    Url("https://example.com")?
-        -> Fetched(Client)?
-        -> print(Stdout)
-    Ok()
-}
-```
-
-`Url` and `Fetched` return futures; the user writes a flat chain. The
-two keywords other languages build their async story on do not exist in
-the grammar. `Future<T>` appears in **binding signatures only**;
-ordinary code consumes the unwrapped `T`.
-
-Two precise consequences:
-
-- **No function coloring.** `f(x)` is `f(x)`; the calling convention is
-  decided at codegen from the suspending set, not at the source level.
-- **No executor choice.** The runtime is the host's implementation of
-  WASI Preview 3's async ABI, fixed by the Component Model, not
-  selectable by libraries.
+`Future(T)`, the type of an answer that is not there yet, appears only in
+[binding files](./compilation.md#binding-files).
 
 ## Streams
 
-A `Stream<String>` is a value that yields its chunks one pull at a time.
-The chunks come from wherever the stream does: a host stream yields what
-each host read returns — a chunk is not a line, and may end inside a
-multi-byte character — and a list yields its elements.
+A `Stream(Text)` is a text that comes in pieces, one at a time, as they are
+asked for. A piece of `Read(Input)` or of a file is whatever the host read
+at once: it is not a line, and may end inside a multi-byte character.
 
 ```canon
-Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> mapped((String) => String { String -> uppercased })
-        -> Printed(Stdout)?
-    Ok()
-}
+Run -> 0 | 1 ! Input & Output
+  ! new Output
+    = old Output then Printed(Stream = Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
 ```
 
-Producers: `Stdin -> Read` and `file -> Read` (both `Result`s whose `Ok` is
-the stream), `Request.body()` in an HTTP handler, `list -> Stream` over
-a `List<String>`, and `seed -> unfolded(lambda)`, which steps any value:
-the lambda takes the seed and answers `Option<Step>`, `Step` a product
-of the chunk and the next seed (told apart by their newtypes), and
-`None` ends the stream —
+This program never holds more than one piece, because `Printed` writes each
+as it comes.
+
+A stream comes from `Read(Input)`, `Read(File)`, the `Chunks` of a request,
+a list (`Stream = ("a" then "b")`), or from a value that is stepped until
+it gives `Nothing`:
 
 ```canon
 Counter = Int
+Line = Text
 
-Line = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Taken(
+                 Unfolded(
+                   Counter = 1
+                   & (Counter -> Step | Nothing = Step(Counter = Counter + 1 & Line = "{Counter} "))
+                 )
+                 & 3
+               )
+             )
 
-Step = Counter * Line
-
-Stdout => Run {
-    Counter(1)
-        -> unfolded(
-            (Counter) => Option<Step> {
-                Line(`{Counter}`)
-                    -> Step(Counter -> sum(1) -> Counter)
-                    -> Some
-            }
-        )
-        -> take(3)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Step = Counter & Line
 ```
 
-Consumers:
-`-> first` pulls one chunk as an `Option<String>`; `-> folded(init *
-lambda)` pulls every chunk into an accumulator, as a list's `folded`
-does; `-> String` drains the rest into one string; `-> Printed(Stdout)?` writes
-each chunk to standard output as it is pulled, so the filter above
-never holds more than one chunk; and an HTTP handler's
-`Response(Chunks * Headers * Status)`, `Chunks = Stream<String>`,
-sends each chunk as the response body as it is pulled. Transforms:
-`-> mapped(lambda)` applies the lambda to each chunk as it is pulled
-and `-> take(n)` stops after `n` chunks. Nothing is read until a
-consumer pulls, and a stream nothing pulls from is never read; the
-host's handles are dropped when the stream ends. `Stream<T>` for any
-other `T` is a checker error — see the [codegen
-gaps](../reference/codegen-gaps.md).
+- `First(Stream)` takes one piece, or `Nothing` at the end.
+- `Folded(Stream & Start & …)` goes through all of them.
+- `Text(Stream)` puts the rest together.
+- `Mapped(Stream & …)` changes each piece, and `Taken(Stream & 3)` stops
+  after three.
+- A response whose body is `Chunks` is sent piece by piece.
 
-## Concurrency
+Nothing is read until something asks, and a stream nobody asks is never
+read. A `Stream` of anything but `Text` is refused: see the
+[codegen gaps](../reference/codegen-gaps.md).
 
-Fan-out is expressed as combinators over the futures themselves, not
-keywords: the same pipe shape as every other Canon call:
+## Two at Once
 
-```
-Parallel = <T>(Future<T> * Future<T>) => Future<List<T>>
-Race     = <T>(Future<T> * Future<T>) => Future<T>
+Two host calls that wait run at once when they are asked together:
+
+```canon
+Run -> 0 ! MonotonicClock & Output
+  ! new Output = old Output then Length(Parallel(Slept(Duration = 1) & Slept(Duration = 2)))
 ```
 
-`a -> parallel(b)` awaits both and returns results in receiver-then-argument
-order; `a -> race(b)` returns the first and cancels the loser. There is no
-bare call form: `parallel(a * b)` is a compile error. The auto-await
-rule fires when the composed future is consumed, still with no keyword.
-
-(The runtime fixtures exercise these through `Slept`, the binding to
-`wasi:clocks`' asynchronous `wait-for`; `parallel`/`race` themselves
-are the language surface.)
-
-**Cancellation** has no primitive. It is a consequence of composition:
-`race` cancels its losing branch; a stream nothing pulls from is never
-read. To abandon a future, stop using it.
-
-## Where Async Is Visible
-
-Three places, all diagnostic:
-
-1. **Binding files**: `Future<T>` in a generated signature is the
-   ground truth of "this interface suspends".
-2. **Type errors**: pathological cases can surface `Future<T>` in a
-   message before auto-await resolves it.
-3. **`canon inspect`**: shows which functions the compiler marked
-   suspending.
-
-Day-to-day code sees none of it. See the [Async
-chapter](../tour/async.md) for the working
-introduction.
+`Parallel(A & B)` waits for both and gives a list, A's answer first.
+`Race(A & B)` gives the first answer and cancels the other. Each side is
+the call of a host function that waits, as `Slept` is; anything else is
+refused. There is nothing else to cancel: what nobody asks for never runs.

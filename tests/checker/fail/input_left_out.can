@@ -1,0 +1,13 @@
+Db = Text
+
+Db -> Deep
+  Deep = "row for {Db}"
+
+Db -> Mid
+  Mid = Deep()
+
+Deep = Text
+Mid = Deep
+
+Run -> 0 ! Output
+  ! new Output = old Output then Mid(Db = "users-db")

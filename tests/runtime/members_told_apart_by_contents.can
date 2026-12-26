@@ -1,21 +1,10 @@
-Same = Bool
+List(Int) -> Numeric
+  Numeric = True
 
-(List<Int>) => Same {
-    True()
-}
+List(Text) -> Numeric
+  Numeric = False
 
-(List<String>) => Same {
-    False()
-}
+Numeric = Bool
 
-Stdout => Run {
-    List(1)
-        -> Same
-        -> String
-        -> print(Stdout)
-    List("a")
-        -> Same
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Numeric(List(1))) then Text(Numeric(List("a")))

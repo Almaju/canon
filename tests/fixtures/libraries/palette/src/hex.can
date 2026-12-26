@@ -1,19 +1,14 @@
-Hex = String
+Hex = Text
+HexDigit = Byte where 48 <= HexDigit <= 57
+HexDigits = Text
 
-HexDigit = Byte
+Int -> HexDigit | Nothing
 
-HexDigits = String
+NotHex = Text
 
-NotHex = String
+Text -> Hex | NotHex
+  Hex("#{HexDigits}") = HexDigits
 
-String => Result<Hex, NotHex>
-
-Int => Option<HexDigit>
-
-String => Option<HexDigits>
-
-Hex(`#{HexDigits}`) = HexDigits -> Ok
-HexDigit -> ge(48) = True()
-HexDigit -> le(57) = True()
-HexDigits(`{HexDigit}`) = Some(`{HexDigit}`)
-HexDigits(`{HexDigit}{HexDigits}`) = Some(`{HexDigit}{HexDigits}`)
+Text -> HexDigits | Nothing
+  HexDigits("{HexDigit}") = "{HexDigit}"
+  HexDigits("{HexDigit}{HexDigits}") = "{HexDigit}{HexDigits}"

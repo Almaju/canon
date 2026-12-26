@@ -1,6 +1,0 @@
-Stdout => Run {
-    "hi"
-        -> joined(3)
-        -> print(Stdout)
-    Ok()
-}

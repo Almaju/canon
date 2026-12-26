@@ -1,38 +1,34 @@
-Stdout => Run {
-    "a,b,,c"
-        -> Split(Separator(","))
-        -> length
-        -> print(Stdout)
-    "a,b,,c" -> Split(Separator(",")) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    "a,b,,c" -> Split(Separator(",")) -> at(3) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> length -> print(Stdout) }
-    )
-    "one::two::three" -> Split(Separator("::")) -> reverse -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    "solo"
-        -> Split(Separator(","))
-        -> length
-        -> print(Stdout)
-    ""
-        -> Split(Separator(","))
-        -> length
-        -> print(Stdout)
-    "x"
-        -> Split(Separator(""))
-        -> length
-        -> print(Stdout)
-    Lines("first\nsecond\n")
-        -> length
-        -> print(Stdout)
-    Lines("first\nsecond\n") -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+FourthLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none" when At(Split(Separator = "," & "a,b,,c") & 2) = Nothing
+  FirstLine = Text when At(Split(Separator = "," & "a,b,,c") & 2) = Text
+
+Nothing -> FourthLine
+  FourthLine = "none" when At(Lines("first\nsecond\n") & 2) = Nothing
+  FourthLine = Text when At(Lines("first\nsecond\n") & 2) = Text
+
+Nothing -> SecondLine
+  SecondLine = "none" when At(Split(Separator = "," & "a,b,,c") & 3) = Nothing
+  SecondLine = "{Length(Text)}" when At(Split(Separator = "," & "a,b,,c") & 3) = Text
+
+Nothing -> ThirdLine
+  ThirdLine = "none" when First(Reversed(Split(Separator = "::" & "one::two::three"))) = Nothing
+  ThirdLine = Text when First(Reversed(Split(Separator = "::" & "one::two::three"))) = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Split(Separator = "," & "a,b,,c"))
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then Length(Split(Separator = "," & "solo"))
+        then Length(Split(Separator = "," & ""))
+        then Length(Split(Separator = "" & "x"))
+        then Length(Lines("first\nsecond\n"))
+        then FourthLine()
+
+SecondLine = Text
+ThirdLine = Text

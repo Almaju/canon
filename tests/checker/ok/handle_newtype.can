@@ -1,14 +1,19 @@
 Counter = Handle
+CounterSlot = Counter | Nothing
 
-CounterSlot = Option<Counter>
+CounterSlot -> Shown
+  Shown = "a counter" when CounterSlot = Counter
+  Shown = "no counter" when CounterSlot = Nothing
 
 Gauge = Handle
+GaugeSlot = Gauge | Nothing
 
-GaugeSlot = Option<Gauge>
+GaugeSlot -> Shown
+  Shown = "a gauge" when GaugeSlot = Gauge
+  Shown = "no gauge" when GaugeSlot = Nothing
 
-Stdout => Run {
-    None() -> CounterSlot
-    None() -> GaugeSlot
-    "ok" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Shown(CounterSlot(Nothing)) then Shown(GaugeSlot(Nothing)) then "ok"
+
+Shown = Text

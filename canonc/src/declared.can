@@ -1,104 +1,98 @@
-Beheld = Option<Typedef>
+Beheld = Typedef
 
-Declared = Option<Typedef>
+Catalog & Items & Named -> Declared
+  Declared = Nothing
+    when Stem(Named)
+        = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
+      & Beheld(Items & Named & Seating) = Nothing
+  Declared = Prelude(Named & Source = "From = Int") when Stem(Named) = "From"
+  Declared = Prelude(Named & Source = "Html = String") when Stem(Named) = "Html"
+  Declared = Prelude(Named & Source = "Json = String") when Stem(Named) = "Json"
+  Declared = Prelude(Named & Source = "Option = None + Some") when Stem(Named) = "Option"
+  Declared = Prelude(Named & Source = "Result = Err + Ok") when Stem(Named) = "Result"
+  Declared = Prelude(Named & Source = "Run = Err + Ok") when Stem(Named) = "Run"
+  Declared = Prelude(Named & Source = "Stream<T> = List<T>") when Stem(Named) = "Stream"
+  Declared = Prelude(Named & Source = "To = Int") when Stem(Named) = "To"
+  Declared = Specialized(Named & Typedef)
+    when Stem(Named)
+        = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
+      & Beheld(Items & Named & Seating) = Typedef
+  Seating = Seating(Key = Stem(Named) & Roster(Catalog))
 
+Declared = Nothing | Typedef
 Hunting = Named
 
-Prelude = Option<Typedef>
+Items & Named & Seating -> Beheld | Nothing
+  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Length(Types(Type(Typedef))) != 0
+      & Stem(Named(Type(Typedef))) != Stem(Named)
+  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Length(Types(Type(Typedef))) = 0
+      & Named(Type(Typedef)) != Stem(Named)
+  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Import | Signature)
+  Beheld = Typedef
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Length(Types(Type(Typedef))) != 0
+      & Stem(Named(Type(Typedef))) = Stem(Named)
+  Beheld = Typedef
+    when First(Seating) = Gathered
+      & At(Items & Gathered) = Item
+      & Item = Typedef
+      & Length(Types(Type(Typedef))) = 0
+      & Named(Type(Typedef)) = Stem(Named)
 
-Search = Hunting + Typedef
-
-Seen = Option<Typedef>
-
-Items * Named * Seating => Beheld {
-    Seating -> first -> (
-        * None { None() }
-        * Some<Gathered> {
-            Items -> at(Gathered) -> (
-                * None { None() }
-                * Some<Item> {
-                    Item -> (
-                        * Arrow { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
-                        * Import { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
-                        * Signature { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
-                        * Typedef {
-                            Typedef.Type.Types -> length -> eq(0) -> (
-                                * False => Named { Typedef.Type.Named -> Stem }
-                                * True => Named { Typedef.Type.Named }
-                            ) -> eq(Named -> Stem) -> (
-                                * False { Items -> Beheld(Named * Seating -> skip(1) -> Seating) }
-                                * True { Typedef -> Some }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Catalog * Items * Named => Declared {
-    Named -> Stem -> (
-        * "From" { Named -> Prelude(Source("From = Int")) }
-        * "Handle" { Named -> Prelude(Source("Handle = Int")) }
-        * "Html" { Named -> Prelude(Source("Html = String")) }
-        * "Json" { Named -> Prelude(Source("Json = String")) }
-        * "Option" { Named -> Prelude(Source("Option = None + Some")) }
-        * "Result" { Named -> Prelude(Source("Result = Err + Ok")) }
-        * "Run" { Named -> Prelude(Source("Run = Err + Ok")) }
-        * "Stream" { Named -> Prelude(Source("Stream<T> = List<T>")) }
-        * "To" { Named -> Prelude(Source("To = Int")) }
-        * String {
-            Items -> Beheld(Named * Catalog.Roster -> Seating(Named -> Stem -> Key)) -> (
-                * None { None() }
-                * Some<Typedef> { Typedef -> Specialized(Named) -> Some }
-            )
-        }
-    )
-}
-
-Named * Source => Prelude {
-    Source -> Tree(Cursor(1)) -> (
-        * Failure { None() }
-        * Items { Items -> Seen(Named) }
-    )
-}
-
-Items * Named => Seen {
-    Items
-        -> folded(
-            Named
-                -> Stem
-                -> Hunting
-                -> Search
-            * (Item * Search) => Search {
-                Search -> (
-                    * Hunting {
-                        Item -> (
-                            * Arrow { Search }
-                            * Import { Search }
-                            * Signature { Search }
-                            * Typedef {
-                                Typedef.Type.Types -> length -> eq(0) -> (
-                                    * False => Named { Typedef.Type.Named -> Stem }
-                                    * True => Named { Typedef.Type.Named }
-                                ) -> eq(Hunting) -> (
-                                    * False { Search }
-                                    * True { Typedef -> Search }
-                                )
-                            }
-                        )
-                    }
-                    * Typedef { Search }
-                )
-            }
+Items & Named -> Seen | Nothing
+  Seen = Seen(
+    Folded(
+      Items
+      & Search(Hunting = Stem(Named))
+      & (Item & Search -> Search
+          Search = Search
+            when Search = Hunting
+              & Item = Typedef
+              & Length(Types(Type(Typedef))) != 0
+              & Stem(Named(Type(Typedef))) != Hunting
+          Search = Search
+            when Search = Hunting
+              & Item = Typedef
+              & Length(Types(Type(Typedef))) = 0
+              & Named(Type(Typedef)) != Hunting
+          Search = Search when Search = Hunting & Item = Arrow
+          Search = Search when Search = Hunting & Item = Import
+          Search = Search when Search = Hunting & Item = Signature
+          Search = Search when Search = Typedef
+          Search = Typedef
+            when Search = Hunting
+              & Item = Typedef
+              & Length(Types(Type(Typedef))) != 0
+              & Stem(Named(Type(Typedef))) = Hunting
+          Search = Typedef
+            when Search = Hunting
+              & Item = Typedef
+              & Length(Types(Type(Typedef))) = 0
+              & Named(Type(Typedef)) = Hunting
         )
-        -> Seen
-}
-
-Search => Seen {
-    Search -> (
-        * Hunting { None() }
-        * Typedef { Typedef -> Some }
     )
-}
+  )
+
+Named & Source -> Prelude | Nothing
+  Nothing when Parsed(Source) = Failure
+  Prelude = Seen(Items & Named) when Parsed(Source) = Items
+
+Prelude = Typedef
+Search = Hunting | Typedef
+
+Search -> Seen | Nothing
+  Nothing when Search = Hunting
+  Seen = Typedef when Search = Typedef
+
+Seen = Typedef

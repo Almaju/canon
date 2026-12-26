@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_asked_with_other_inputs.can:2:39]: nothing gives a `Bytes` from `Socket | SocketError` and `Text`: there is `Bytes & Socket -> Socket | SocketError`

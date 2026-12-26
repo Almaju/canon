@@ -1,8 +1,5 @@
-Name = String
+Name = Text
 
-Shade => Name {
-    Shade -> (
-        * Dark { Name("dark") }
-        * Light { Name("light") }
-    )
-}
+Shade -> Name
+  Name = "dark" when Shade = Dark
+  Name = "light" when Shade = Light

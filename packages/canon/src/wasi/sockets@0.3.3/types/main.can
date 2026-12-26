@@ -1,23 +1,18 @@
-Bytes = String
+Bytes = Text
 
-Host = String
+Bytes & Socket -> Socket | SocketError
+  "[method]tcp-socket.send"
+
+Host = Text
+
+Host & Port -> Socket | SocketError
+  "[method]tcp-socket.connect"
 
 Port = Int
-
-Received = String
-
+Received = Text
 Socket = Handle
 
-SocketError = String
+Socket -> Received | SocketError
+  "[method]tcp-socket.receive"
 
-Socket => Result<Received, SocketError> {
-    "[method]tcp-socket.receive"
-}
-
-Host * Port => Result<Socket, SocketError> {
-    "[method]tcp-socket.connect"
-}
-
-Bytes * Socket => Result<Socket, SocketError> {
-    "[method]tcp-socket.send"
-}
+SocketError = Text

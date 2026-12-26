@@ -1,0 +1,8 @@
+Int -> Size
+  Size = "big" when Int > 100
+  Size = "small" when Int < 200
+
+Run -> 0 ! Output
+  ! new Output = old Output then Size(100)
+
+Size = Text

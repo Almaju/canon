@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_of_a_list.can:2:43]: nothing says how a `List` is written in a text: fold it into a `Text`

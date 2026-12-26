@@ -1,59 +1,47 @@
 Pair = PairDigits
+PairDigit = Text
 
-PairDigit = String
+PairDigit -> PairWorth
+  PairWorth(PairDigit = "{IntDigit}") = IntDigit - 48
+  PairWorth(PairDigit = "{Letter}") = Letter - 87
 
-PairDigits = String
+PairDigits = Text
+
+PairDigits -> PairNumber
+  PairNumber >= 0
+  PairNumber(PairDigits = "{PairDigits}{PairDigit}") = PairNumber(PairDigits) * 16 + PairWorth(PairDigit)
+  PairNumber(PairDigits = "{PairDigit}") = PairWorth(PairDigit)
 
 PairNumber = Int
 
+PairNumber & PairWidth -> Pair
+  Length(Pair(PairNumber & PairWidth)) >= PairWidth
+  PairNumber(Pair(PairNumber & PairWidth)) = PairNumber
+
 PairText = PairsRead
-
 PairWidth = Int
-
 PairWorth = Int
+Pairs = Text
 
-Pairs = String
+Pairs -> PairText | PairsFailure
+  PairText = PairsRead(Pairs = Lowercased(Pairs))
 
-PairsFailure = String
+Pairs -> PairsRead | PairsFailure
+  PairsRead(PairsWritten(Text)) = Text
 
-PairsRead = String
-
+PairsFailure = Text
+PairsRead = Text
 PairsWritten = Pairs
 
-PairNumber * PairWidth => Pair
+Text -> PairDigit | Nothing
+  PairDigit("{IntDigit}") = "{IntDigit}"
+  PairDigit("{Letter}") = "{Letter}"
 
-String => Option<PairDigit>
+Text -> PairDigits | Nothing
+  PairDigits("{PairDigits}{PairDigit}") = "{PairDigits}{PairDigit}"
+  PairDigits("{PairDigit}") = "{PairDigit}"
 
-String => Option<PairDigits>
-
-PairDigits => PairNumber
-
-Pairs => Result<PairText, PairsFailure>
-
-PairDigit => PairWorth
-
-Pairs => Result<PairsRead, PairsFailure>
-
-String => PairsWritten
-
-PairDigit(`{IntDigit}`) = Some(`{IntDigit}`)
-PairDigit(`{Letter}`) = Some(`{Letter}`)
-PairDigits(`{PairDigits}{PairDigit}`) = Some(`{PairDigits}{PairDigit}`)
-PairDigits(`{PairDigit}`) = Some(`{PairDigit}`)
-PairNumber -> Pair(PairWidth) -> PairNumber = PairNumber
-PairNumber -> Pair(PairWidth) -> length -> ge(PairWidth) = True()
-PairNumber -> ge(0) = True()
-PairNumber(`{PairDigits}{PairDigit}`) = PairDigits
-    -> PairNumber
-    -> product(16)
-    -> sum(PairDigit -> PairWorth)
-PairNumber(`{PairDigit}`) = PairDigit
-    -> PairWorth
-    -> PairNumber
-PairWorth(`{IntDigit}`) = IntDigit -> difference(48)
-PairWorth(`{Letter}`) = Letter -> difference(87)
-Pairs -> PairText = Pairs -> lowercased -> Pairs -> PairsRead? -> Ok
-PairsWritten("") = ""
-PairsWritten(`{Byte.1}{Byte.2}{String}`) = `{Byte.1 -> product(256) -> sum(Byte.2) -> PairNumber -> Pair(PairWidth(4))}{String -> PairsWritten}`
-PairsWritten(`{Byte}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}.`
-String -> PairsWritten -> PairsRead = String -> Ok
+Text -> PairsWritten
+  PairsWritten("") = ""
+  PairsWritten("{Byte 1}{Byte 2}{Text}") = "{Pair(PairNumber = Byte 1 * 256 + Byte 2 & PairWidth = 4)}{PairsWritten(Text)}"
+  PairsWritten("{Byte}") = "{Pair(PairNumber = Byte & PairWidth = 2)}."

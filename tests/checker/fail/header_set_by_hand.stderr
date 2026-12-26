@@ -1,0 +1,1 @@
+error[tests/checker/fail/header_set_by_hand.can:2:14]: nothing gives a `Response` from `Body` and `Set` and `Status`: there is `Request -> Response` and `Body & Headers & Status -> Response` and `Chunks & Headers & Status -> Response`

@@ -1,5 +1,4 @@
-Opening = Lexeme
+Nothing -> Opening
+  Opening = Lexeme(Remark())
 
-Unit => Opening {
-    Remark() -> Lexeme
-}
+Opening = Lexeme

@@ -1,13 +1,10 @@
-GetRandomBytes = List<Int>
-
+GetRandomBytes = List(Int)
 GetRandomU64 = Int
 
-Random * Int => GetRandomBytes {
-    "get-random-bytes"
-}
+Int -> GetRandomBytes ! Random
+  "get-random-bytes"
 
-Random = Unit
+Random = Nothing
 
-Random => GetRandomU64 {
-    "get-random-u64"
-}
+Random -> GetRandomU64
+  "get-random-u64"

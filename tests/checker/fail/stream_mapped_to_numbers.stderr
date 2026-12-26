@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_mapped_to_numbers.can:2:39]: `Mapped` on a stream gives `Text`, not `Int`

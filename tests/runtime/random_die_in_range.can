@@ -1,11 +1,2 @@
-Random * Stdout => Run {
-    Random
-        -> GetRandomU64
-        -> remainder(6)
-        -> sum(6)
-        -> remainder(6)
-        -> sum(1)
-        -> ge(1)
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output & Random
+  ! new Output = old Output then (Remainder(Remainder(GetRandomU64(Random) & 6) + 6 & 6) + 1 >= 1)

@@ -1,196 +1,101 @@
 Address = Int
 
-Bare = Unit
+Address & Gathered & Pool & Shelf -> Stocked
+  Stocked = Shelf when At(Pool & Gathered) = Nothing
+  Stocked = Stocked(
+    Address = Address + Length(Text)
+    & Gathered = Gathered + 1
+    & Pool
+    & Shelf = Placed(Address & Literal = Text & Shelf)
+  )
+    when At(Pool & Gathered) = Text
+
+Address & Literal & Shelf -> Placed
+  Placed = Shelf(Nook(Address & Literal & Lower = Bare & Upper = Bare)) when Shelf = Bare
+  Placed = Shelf(Nook(Nook & Lower = Placed(Address & Literal & Shelf = Lower(Nook))))
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Less
+  Placed = Shelf(Nook(Nook & Upper = Placed(Address & Literal & Shelf = Upper(Nook))))
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater
+  Placed = Shelf(Nook)
+    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Equal
+
+Arguments -> Pool
+  Pool = List() when First(Arguments) = Nothing
+  Pool = Pool(Expr) then Pool(Arguments = Skipped(Arguments & 1)) when First(Arguments) = Expr
+
+Arms -> Pool
+  Pool = List() when First(Arms) = Nothing
+  Pool = Pool(Patterns(Arm)) then Pool(Body(Arm)) then Pool(Arms = Skipped(Arms & 1))
+    when First(Arms) = Arm
+
+Body -> Pool
+  Pool = List() when First(Body) = Nothing
+  Pool = Pool(Expr) then Pool(Body = Skipped(Body & 1)) when First(Body) = Expr
+
+Expr -> Pool
+  Pool = Pool(Operand(Expr)) then Pool(Steps(Expr))
+
+Gathered & Items -> Pool
+  Pool = List() then Pool(Gathered = Gathered + 1 & Items)
+    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+  Pool = List() when At(Items & Gathered) = Nothing
+  Pool = Pool(Body(Arrow)) then Pool(Gathered = Gathered + 1 & Items)
+    when At(Items & Gathered) = Item & Item = Arrow
 
 Lower = Shelf
+Nook = Address & Literal & Lower & Upper
 
-Nook = Address * Literal * Lower * Upper
+Operand -> Pool
+  Pool = List() when Operand = (Decimal | Number | Word)
+  Pool = List(Unescaped(Quoted)) when Operand = Quoted
+  Pool = Pool(Arguments(Call)) when Operand = Call
+  Pool = Pool(Body(Arrow)) when Operand = Arrow
+  Pool = Pool(Pieces = Marked(Markup)) when Operand = Markup
+  Pool = Pool(Pieces = Spliced(Datum = Array)) when Operand = Array
+  Pool = Pool(Pieces = Spliced(Datum = Object)) when Operand = Object
+  Pool = Pool(Pieces = Template) when Operand = Template
+
+Patterns -> Pool
+  Pool = List() then Pool(Patterns = Skipped(Patterns & 1))
+    when First(Patterns) = Pattern & Pattern = (Number | Variant)
+  Pool = List() when First(Patterns) = Nothing
+  Pool = Unescaped(Quoted) then Pool(Patterns = Skipped(Patterns & 1))
+    when First(Patterns) = Pattern & Pattern = Quoted
+
+Pieces -> Pool
+  Pool = List() when First(Pieces) = Nothing
+  Pool = Pool(Hole) then Pool(Pieces = Skipped(Pieces & 1))
+    when First(Pieces) = Piece & Piece = Hole
+  Pool = Unslashed(Cursor = 1 & Raw = Braced(Words)) then Pool(Pieces = Skipped(Pieces & 1))
+    when First(Pieces) = Piece & Piece = Words
 
 Placed = Shelf
+Pool = List(Text)
 
-Pool = List<String>
+Pool -> Shelf
+  Shelf = Stocked(Address = 5144 & Gathered = 1 & Pool & Shelf = Bare)
 
-Shelf = Bare + Nook
+Shelf = Bare | Nook
+
+Shelf & Sought -> Address
+  Address = 8 when Shelf = Bare
+  Address = Address(Nook)
+    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Equal
+  Address = Address(Shelf = Lower(Nook) & Sought)
+    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Less
+  Address = Address(Shelf = Upper(Nook) & Sought)
+    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Greater
+
+Steps -> Pool
+  Pool = List() then Pool(Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = (Field | Try)
+  Pool = List() when First(Steps) = Nothing
+  Pool = Pool(Arguments(Call)) then Pool(Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = Call
+  Pool = Pool(Arguments(Method)) then Pool(Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = Method
+  Pool = Pool(Arms = Match) then Pool(Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = Match
 
 Stocked = Shelf
-
 Upper = Shelf
-
-Shelf * Sought => Address {
-    Shelf -> (
-        * Bare { 8 }
-        * Nook {
-            Sought -> Literal -> Order(Place(1) * Nook.Literal -> Pivot) -> (
-                * Greater { Nook.Upper -> Shelf -> Address(Sought) }
-                * Lesser { Nook.Lower -> Shelf -> Address(Sought) }
-                * Same { Nook.Address }
-            )
-        }
-    )
-}
-
-Address * Literal * Shelf => Placed {
-    Shelf -> (
-        * Bare {
-            Address
-                -> Nook(Bare() -> Shelf -> Lower * Bare() -> Shelf -> Upper * Literal)
-                -> Shelf
-        }
-        * Nook {
-            Literal -> Order(Place(1) * Nook.Literal -> Pivot) -> (
-                * Greater {
-                    Nook.Address
-                        -> Nook(
-                            Nook.Literal
-                            * Nook.Lower
-                            * Nook.Upper
-                                -> Shelf
-                                -> Placed(Address * Literal)
-                                -> Shelf
-                                -> Upper
-                        )
-                        -> Shelf
-                }
-                * Lesser {
-                    Nook.Address
-                        -> Nook(
-                            Nook.Literal
-                            * Nook.Lower
-                                -> Shelf
-                                -> Placed(Address * Literal)
-                                -> Shelf
-                                -> Lower
-                            * Nook.Upper
-                        )
-                        -> Shelf
-                }
-                * Same { Nook -> Shelf }
-            )
-        }
-    )
-}
-
-Arguments => Pool {
-    Arguments -> first -> (
-        * None { List() }
-        * Some<Expr> { Expr -> Pool -> joined(Arguments -> skip(1) -> Arguments -> Pool) }
-    )
-}
-
-Arms => Pool {
-    Arms -> first -> (
-        * None { List() }
-        * Some<Arm> {
-            Arm.Patterns
-                -> Pool
-                -> joined(Arm.Body -> Pool)
-                -> joined(Arms -> skip(1) -> Arms -> Pool)
-        }
-    )
-}
-
-Body => Pool {
-    Body -> first -> (
-        * None { List() }
-        * Some<Expr> { Expr -> Pool -> joined(Body -> skip(1) -> Body -> Pool) }
-    )
-}
-
-Expr => Pool {
-    Expr.Operand
-        -> Pool
-        -> joined(Expr.Steps -> Pool)
-}
-
-Gathered * Items => Pool {
-    Items -> at(Gathered) -> (
-        * None { List() }
-        * Some<Item> {
-            Item -> (
-                * Arrow => Pool { Arrow.Body -> Pool }
-                * Import => Pool { List() }
-                * Signature => Pool { List() }
-                * Typedef => Pool { List() }
-            ) -> joined(Items -> Pool(Gathered -> sum(1) -> Gathered))
-        }
-    )
-}
-
-Operand => Pool {
-    Operand -> (
-        * Array { Array -> Datum -> Spliced -> Pieces -> Pool }
-        * Arrow { Arrow.Body -> Pool }
-        * Call { Call.Arguments -> Pool }
-        * Decimal { List() }
-        * Markup { Markup -> Marked -> Pieces -> Pool }
-        * Number { List() }
-        * Object { Object -> Datum -> Spliced -> Pieces -> Pool }
-        * Quoted { List(Quoted -> Unescaped -> String) }
-        * Template { Template -> Pieces -> Pool }
-        * Word { List() }
-    )
-}
-
-Patterns => Pool {
-    Patterns -> first -> (
-        * None { List() }
-        * Some<Pattern> {
-            Pattern -> (
-                * Number => Pool { List() }
-                * Quoted => Pool { List(Quoted -> Unescaped -> String) }
-                * Variant => Pool { List() }
-            ) -> joined(Patterns -> skip(1) -> Patterns -> Pool)
-        }
-    )
-}
-
-Pieces => Pool {
-    Pieces -> first -> (
-        * None { List() }
-        * Some<Piece> {
-            Piece -> (
-                * Hole => Pool { Hole -> Pool }
-                * Text => Pool { List(Text -> Braced -> Raw -> Unslashed(Cursor(1)) -> String) }
-            ) -> joined(Pieces -> skip(1) -> Pieces -> Pool)
-        }
-    )
-}
-
-Steps => Pool {
-    Steps -> first -> (
-        * None { List() }
-        * Some<Step> {
-            Step -> (
-                * Call => Pool { Call.Arguments -> Pool }
-                * Field => Pool { List() }
-                * Match => Pool { Match -> Arms -> Pool }
-                * Method => Pool { Method.Arguments -> Pool }
-                * Try => Pool { List() }
-            ) -> joined(Steps -> skip(1) -> Steps -> Pool)
-        }
-    )
-}
-
-Pool => Shelf {
-    Pool -> Stocked(Address(5144) * Gathered(1) * Bare() -> Shelf)
-}
-
-Address * Gathered * Pool * Shelf => Stocked {
-    Pool -> at(Gathered) -> (
-        * None { Shelf }
-        * Some<String> {
-            Pool
-                -> Stocked(
-                    Address
-                        -> sum(String -> length)
-                        -> Address
-                    * Gathered
-                        -> sum(1)
-                        -> Gathered
-                    * Shelf
-                        -> Placed(Address * String -> Literal)
-                        -> Shelf
-                )
-        }
-    )
-}

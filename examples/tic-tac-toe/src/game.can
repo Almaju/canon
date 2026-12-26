@@ -1,26 +1,19 @@
-Button * Class <- ui
+Button & Class from ui
+
+Board & Message -> Board
+  Board = Board(Board & Play) when Message = Play
+  Board = Init() when Message = Reset
+
+Board -> Html
+  Html = <div class="game">
+        {Styles()}
+        <h1>Tic-tac-toe</h1>
+        <p class="verdict">{Verdict(Board)}</p>
+        <div class="grid">{Cells(Cursor = 1 & Board)}</div>
+        {Html(Button(Msg(Message = Reset) & "Play again") & Class("reset"))}
+    </div>
 
 Init = Board
 
-Board * Message => Board {
-    Message -> (
-        * Play { Board -> Play(Play) }
-        * Reset { Init() -> Board }
-    )
-}
-
-Board => Html {
-    <div class="game">
-        {Styles()}
-        <h1>Tic-tac-toe</h1>
-        <p class="verdict">{Board -> Verdict}</p>
-        <div class="grid">{Cursor(1) -> Cells(Board)}</div>
-        {Reset() -> Message -> Msg -> Button("Play again") -> Class("reset")}
-    </div>
-}
-
-Unit => Init {
-    Squares()
-        -> List((Square) => Mark { Blank() })
-        -> Init
-}
+Nothing -> Init
+  Init = List(Squares() & (Square -> Mark = Blank()))

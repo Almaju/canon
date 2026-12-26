@@ -1,7 +1,6 @@
-Each<T, U> = (T) => U
+Each(T & U) = (T -> U)
 
-<T, U>(Each<T, U> * List<T>) => List<U>
-
-List() -> List(Each) = List()
-List(T) -> List(Each) = List(T -> Each)
-List.1 -> joined(List.2) -> List(Each) = List.1 -> List(Each) -> joined(List.2 -> List(Each))
+Each(T & U) & List(T) -> List(U)
+  List(Each & (List 1 then List 2)) = List(Each & List 1) then List(Each & List 2)
+  List(Each & List()) = List()
+  List(Each & List(T)) = List(Each(T))

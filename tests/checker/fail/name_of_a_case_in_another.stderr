@@ -1,0 +1,1 @@
+error[tests/checker/fail/name_of_a_case_in_another.can:11:16]: `Leaf` is not known here: nothing the header names has one

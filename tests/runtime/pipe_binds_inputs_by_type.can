@@ -1,36 +1,20 @@
 Count = Int
 
+Count & Gathered & Named -> Total
+  Total = Length(Named) * Gathered + Count
+
 Gathered = Int
 
-Named = String
+Gathered & Text -> Spelt
+  Spelt = Length(Text) + Gathered
+
+Named = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Spelt(Gathered = 10 & Text = Named("abc")))
+        then Text(Total(Count = Count(1) + 2 & Gathered = 100 & Named = "ab"))
 
 Spelt = Int
-
 Total = Int
-
-Gathered * String => Spelt {
-    String
-        -> length
-        -> sum(Gathered)
-}
-
-Count * Gathered * Named => Total {
-    Named
-        -> String
-        -> length
-        -> product(Gathered)
-        -> sum(Count)
-}
-
-Stdout => Run {
-    Named("abc")
-        -> String
-        -> Spelt(Gathered(10))
-        -> String
-        -> print(Stdout)
-    Named("ab")
-        -> Total(Gathered(100) * Count(1) -> sum(2))
-        -> String
-        -> print(Stdout)
-    Ok()
-}

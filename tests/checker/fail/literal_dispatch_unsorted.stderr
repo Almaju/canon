@@ -1,1 +1,0 @@
-error[tests/checker/fail/literal_dispatch_unsorted.can:6:11]: literal dispatch arms must be in alphabetical order: `"/a"` should come before `"/b"`

@@ -1,36 +1,22 @@
-Answer = String
+Answer = Text
+Bulk = Text
+Fault = Text
 
-Bulk = String
+Int -> Reply | Fault
+  Fault = "neg" when Int <= 0
+  Reply = Bulk("b") when Int > 0
 
-Fault = String
+Nothing -> Answer
+  Answer = "{Shown(Reply(0))} {Shown(Reply(1))}"
 
-Nil = Unit
+Reply = Bulk | Nil
 
-Reply = Bulk + Nil
+Reply -> Shown
+  Shown = "bulk {Bulk}" when Reply = Bulk
+  Shown = "nil" when Reply = Nil
 
-Shown = String
+Result(Reply & Fault) -> Shown
+  Shown = "err {Fault}" when Result = Fault
+  Shown = Shown(Reply) when Result = Reply
 
-Unit => Answer {
-    `{Reply(0) -> Shown} {Reply(1) -> Shown}`
-}
-
-Int => Result<Reply, Fault> {
-    Int -> gt(0) -> (
-        * False { Fault("neg") -> Err }
-        * True { Bulk("b") -> Reply -> Ok }
-    )
-}
-
-Reply => Shown {
-    Reply -> (
-        * Bulk { `bulk {Bulk}` }
-        * Nil { "nil" }
-    )
-}
-
-(Result<Reply, Fault>) => Shown {
-    Result -> (
-        * Err<Fault> { `err {Fault}` }
-        * Ok<Reply> { Reply -> Shown }
-    )
-}
+Shown = Text

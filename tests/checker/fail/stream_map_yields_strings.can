@@ -1,8 +1,0 @@
-Stdout => Run {
-    List("a")
-        -> Stream
-        -> mapped((String) => Int { String -> length })
-        -> String
-        -> print(Stdout)
-    Ok()
-}

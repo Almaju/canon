@@ -1,42 +1,22 @@
-Chain = Link + Stop
+Chain = Link | Stop
 
-Label = String
+Chain -> LastLabel
+  LastLabel = "" when Chain = Stop
+  LastLabel = Label(Link) when Chain = Link & Length(Next(Link)) = 0
+  LastLabel = LastLabel(Next(Link)) when Chain = Link & Length(Next(Link)) != 0
 
-LastLabel = String
+Chain -> Length
+  Length = 0 when Chain = Stop
+  Length = Length(Next(Link)) + 1 when Chain = Link
 
+Label = Text
+LastLabel = Text
 Length = Int
-
-Link = Label * Next
-
+Link = Label & Next
 Next = Chain
 
-Chain => LastLabel {
-    Chain -> (
-        * Link {
-            Link.Next -> Length -> eq(0) -> (
-                * False { Link.Next -> LastLabel }
-                * True { Link.Label }
-            )
-        }
-        * Stop { "" }
-    )
-}
-
-Chain => Length {
-    Chain -> (
-        * Link { Link.Next -> Length -> sum(1) }
-        * Stop { 0 }
-    )
-}
-
-Stdout => Run {
-    "a"
-        -> Link("b" -> Link("c" -> Link(Stop())))
-        -> Length
-        -> print(Stdout)
-    "a"
-        -> Link("b" -> Link(Stop()))
-        -> LastLabel
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Link(Label = "a" & Link(Label = "b" & Link(Label = "c" & Stop))))
+        then LastLabel(Link(Label = "a" & Link(Label = "b" & Stop)))

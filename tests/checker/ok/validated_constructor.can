@@ -1,18 +1,11 @@
-InvalidUrl = String
+InvalidUrl = Text
+Raw = Text
 
-Raw = String
+Raw -> Url | InvalidUrl
+  InvalidUrl = Raw when Raw = ""
+  Url = Raw when Raw != ""
 
-Url = String
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Url(Raw = "https://example.com") then "validated ctor declared"
 
-Raw => Result<Url, InvalidUrl> {
-    Raw
-        -> String
-        -> Url
-        -> Ok
-}
-
-Stdout => Run {
-    Raw("https://example.com") -> Url
-    "validated ctor declared" -> print(Stdout)
-    Ok()
-}
+Url = Text

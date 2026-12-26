@@ -1,2 +1,0 @@
-error[tests/checker/fail/user_shape_declaration.can:5:1]: `Show` is not the type this declaration constructs: mint a result newtype (`Show = String`) and construct it with an anonymous arrow — a name carries no information the types don't
-error[tests/checker/fail/user_shape_declaration.can:11:12]: `Show` is a function type: only an input of that type, in scope as `Show`, can be applied

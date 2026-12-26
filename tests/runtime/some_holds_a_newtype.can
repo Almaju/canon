@@ -1,24 +1,14 @@
 Halved = Int
 
-Shown = String
+Int -> Halved | Nothing
+  Halved = Quotient(Int & 2) when Remainder(Int & 2) = 0
+  Nothing when Remainder(Int & 2) != 0
 
-Int => Option<Halved> {
-    Int -> remainder(2) -> eq(0) -> (
-        * False { None() }
-        * True { Int -> quotient(2) -> Some }
-    )
-}
+Option(Halved) -> Shown
+  Shown = "none" when Option = Nothing
+  Shown = Text(Halved) when Option = Halved
 
-(Option<Halved>) => Shown {
-    Option -> (
-        * None { "none" }
-        * Some<Halved> { Halved -> String }
-    )
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Halved(10))
 
-Stdout => Run {
-    Halved(10)
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text

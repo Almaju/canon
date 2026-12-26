@@ -1,5 +1,10 @@
-MonotonicClock * Stdout => Run {
-    List(1 * 2 * 3) -> parallel((Int) => Slept { MonotonicClock -> Slept(Int) })
-    "x" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! MonotonicClock & Output
+  ! new Output
+    = old Output
+        then Parallel(
+               (1 then 2 then 3)
+               & (Int -> Slept
+                   ! Slept = Slept(Duration = Int)
+                 )
+             )
+        then "x"

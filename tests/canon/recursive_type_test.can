@@ -1,20 +1,14 @@
-Branch = Left * Right * Value
-
-DispatchSelectsLeafArm = TestResult
-
-Leaf = Unit
-
+Branch = Left & Right & Value
 Left = Tree
-
 Right = Tree
+Size = Int
+Tree = Branch | Leaf
 
-Tree = Branch + Leaf
+Tree -> Size
+  Size = 0 when Tree = Leaf
+  Size = Size(Left(Branch)) + Size(Right(Branch)) + 1 when Tree = Branch
 
 Value = Int
 
-Unit => DispatchSelectsLeafArm {
-    Leaf() -> (
-        * Branch { Err() }
-        * Leaf { Ok() }
-    )
-}
+Size(Tree(Branch(Left = Leaf & Right = Leaf & Value = 1))) = 1
+Size(Tree(Leaf)) = 0

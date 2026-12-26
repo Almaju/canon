@@ -1,5 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    `{"canonical" -> substring(1 * 5)}!`
-}
+Nothing -> Answer
+  Answer = "{Substring("canonical" & 1 & 5)}!"

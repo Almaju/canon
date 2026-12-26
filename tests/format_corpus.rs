@@ -17,8 +17,11 @@ const CANONICAL_TREES: &[&str] = &[
     "packages",
     "examples",
     "tests/canon",
+    "tests/canonc",
     "tests/runtime",
     "tests/checker/ok",
+    "tests/laws",
+    "canonc/src",
 ];
 
 fn collect_can_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -52,7 +55,7 @@ fn corpus_is_canonically_formatted() {
     let mut drifted = Vec::new();
     for path in &files {
         let src = std::fs::read_to_string(path).expect("read corpus file");
-        match canon::formatter::format(&src) {
+        match canon::syntax::format(&src) {
             Ok(formatted) if formatted == src => {}
             Ok(_) => drifted.push(format!("{}: not canonically formatted", path.display())),
             Err(e) => drifted.push(format!("{}: does not parse: {}", path.display(), e)),

@@ -1,35 +1,26 @@
 Content = Html
-
 Init = Page
 
-Page = String
+Json & Page -> Page
+  Page = Decoded when Decoded(Json) = Decoded
+  Page = Page when Decoded(Json) = MalformedJson
 
-Page => Content {
-    Page -> (
-        * "guide" { Guide() -> Html }
-        * String { Intro() -> Html }
-    )
-}
+Nothing -> Init
+  Init = Page("intro")
 
-Page => Html {
-    <div class="doc">
+Page = Text
+
+Page -> Content
+  Content = Html(Guide()) when Page = "guide"
+  Content = Html(Intro()) when Page != "guide"
+
+Page -> Html
+  Html = <div class="doc">
         {Styles()}
         <nav>
             <button data-msg='"intro"'>Intro</button>
             <button data-msg='"guide"'>Guide</button>
         </nav>
         <hr>
-        {Page -> Content}
+        {Content(Page)}
     </div>
-}
-
-Unit => Init {
-    Page("intro")
-}
-
-Page * Json => Page {
-    Json -> Decoded -> (
-        * Err<MalformedJson> { Page }
-        * Ok<Decoded> { Decoded -> Page }
-    )
-}

@@ -1,44 +1,22 @@
-Add = String
-
-Clear = Unit
-
+Added = Text
 Delete = Int
+FirstLine = Text
+Message = Added | Clear | Delete | Rename
+Name = Text
 
-Stdout => Run {
-    Delete(3)
-        -> Message
-        -> Encoded
-        -> print(Stdout)
-    Clear()
-        -> Message
-        -> Encoded
-        -> print(Stdout)
-    {"add":"milk \"2%\""}
-        -> Message?
-        -> Encoded
-        -> print(Stdout)
-    Json("\"clear\"")?
-        -> Message?
-        -> Encoded
-        -> print(Stdout)
-    {"rename":{"name":"bread","place":2}}
-        -> Message?
-        -> Encoded
-        -> print(Stdout)
-    {"remove":1} -> Message -> (
-        * Err<MalformedJson> => Unit { MalformedJson -> print(Stdout) }
-        * Ok<Message> => Unit { "read" -> print(Stdout) }
-    )
-    Ok()
-}
-
-Message = Add
-  + Clear
-  + Delete
-  + Rename
-
-Name = String
+Nothing -> FirstLine
+  FirstLine = "read" when Message({"remove":1}) = Message
+  FirstLine = MalformedJson when Message({"remove":1}) = MalformedJson
 
 Place = Int
+Rename = Name & Place
 
-Rename = Name * Place
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Encoded(Message = Delete(3))
+        then Encoded(Message = Clear)
+        then Encoded(Message({"add":"milk \"2%\""}))
+        then Encoded(Message(Json("\"clear\"")))
+        then Encoded(Message({"rename":{"name":"bread","place":2}}))
+        then FirstLine()

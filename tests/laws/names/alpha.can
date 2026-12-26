@@ -1,18 +1,12 @@
-Alpha = String
-
-AlphaByte = Byte
-
+Alpha = Text
+AlphaByte = Byte where 97 <= AlphaByte <= 122
 AlphaRead = Int
 
-String => Option<Alpha>
+Int -> AlphaByte | Nothing
 
-Int => Option<AlphaByte>
+Int -> AlphaRead
+  AlphaRead = Int + 1
 
-Int => AlphaRead {
-    Int -> sum(1)
-}
-
-Alpha("") = Some("")
-Alpha(`{AlphaByte}{Alpha}`) = Some(`{AlphaByte}{Alpha}`)
-AlphaByte -> ge(97) = True()
-AlphaByte -> le(122) = True()
+Text -> Alpha | Nothing
+  Alpha("") = ""
+  Alpha("{AlphaByte}{Alpha}") = "{AlphaByte}{Alpha}"

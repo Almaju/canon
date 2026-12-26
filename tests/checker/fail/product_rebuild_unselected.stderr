@@ -1,3 +1,0 @@
-error[tests/checker/fail/product_rebuild_unselected.can:10:5]: cannot rebuild `Scan`: a `String` could replace `Mode` or `Prev`; tag it with the field's newtype
-error[tests/checker/fail/product_rebuild_unselected.can:10:5]: cannot rebuild `Scan`: `Hits` is replaced twice
-error[tests/checker/fail/product_rebuild_unselected.can:10:5]: `Hits` is a field of `Scan` — read it with `.Hits`; `-> Hits` is construction, and no `Scan => Hits` constructor exists

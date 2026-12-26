@@ -1,0 +1,8 @@
+Routed = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Routed("/a")
+
+Text -> Routed
+  Routed = "a" when Text = "/a"
+  Routed = "b" when Text = "/b"

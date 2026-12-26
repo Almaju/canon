@@ -1,0 +1,1 @@
+error[tests/checker/fail/refusal_in_a_passage_here.can:2:64]: this may be refused, and a passage written here has nowhere to say it: say what it gives then

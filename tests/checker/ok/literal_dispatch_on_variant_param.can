@@ -1,24 +1,16 @@
-Name = Text
+Name = Words
 
-Number = Text
+Name -> Opcode
+  Opcode = "" when Name != "Sum"
+  Opcode = "6a" when Name = "Sum"
 
-Opcode = String
+Number = Words
+Opcode = Text
 
-Text = String
+Run -> 0 ! Output
+  ! new Output = old Output then Number when Token = Number
+  ! new Output = old Output then Opcode(Name) when Token = Name
+  Token = Name(Words("Sum"))
 
-Token = Name + Number
-
-Name => Opcode {
-    Name -> (
-        * "Sum" { "6a" }
-        * String { "" }
-    )
-}
-
-Stdout => Run {
-    Text("Sum") -> Name -> Token -> (
-        * Name => Unit { Name -> Opcode -> print(Stdout) }
-        * Number => Unit { Number -> print(Stdout) }
-    )
-    Ok()
-}
+Token = Name | Number
+Words = Text

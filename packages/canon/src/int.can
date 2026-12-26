@@ -1,40 +1,29 @@
 Digits = Int
 
-IntDigit = Byte
+Int & Width -> Padded
+  Int(Padded(Int & Width)) = Int
+  Length(Padded(Int & Width)) >= Width
 
-IntDigits = String
+Int -> IntDigit | Nothing
 
-Padded = String
+Int -> Text
+  Int(Text(Int)) = Int
+
+IntDigit = Byte where 48 <= IntDigit <= 57
+IntDigits = Text
+
+IntDigits -> Digits
+  Digits(IntDigits = "{IntDigits}{IntDigit}") = Digits(IntDigits) * 10 + (IntDigit - 48)
+  Digits(IntDigits = "{IntDigit}") = IntDigit - 48
+
+Padded = Text
+
+Text -> Int | MalformedInt
+  Int("-{IntDigits}") = 0 - Digits(IntDigits)
+  Int("{IntDigits}") = Digits(IntDigits)
+
+Text -> IntDigits | Nothing
+  IntDigits("{IntDigits}{IntDigit}") = "{IntDigits}{IntDigit}"
+  IntDigits("{IntDigit}") = "{IntDigit}"
 
 Width = Int
-
-IntDigits => Digits
-
-String => Result<Int, MalformedInt>
-
-Int => Option<IntDigit>
-
-String => Option<IntDigits>
-
-Int * Width => Padded
-
-Int => String
-
-Digits(`{IntDigits}{IntDigit}`) = IntDigits
-    -> Digits
-    -> product(10)
-    -> sum(IntDigit -> difference(48))
-Digits(`{IntDigit}`) = IntDigit -> difference(48)
-Int -> Padded(Width) -> Int = Int -> Ok
-Int -> Padded(Width) -> length -> ge(Width) = True()
-Int -> String -> Int = Int -> Ok
-Int(`-{IntDigits}`) = 0
-    -> difference(IntDigits -> Digits)
-    -> Ok
-Int(`{IntDigits}`) = IntDigits
-    -> Digits
-    -> Ok
-IntDigit -> ge(48) = True()
-IntDigit -> le(57) = True()
-IntDigits(`{IntDigits}{IntDigit}`) = Some(`{IntDigits}{IntDigit}`)
-IntDigits(`{IntDigit}`) = Some(`{IntDigit}`)

@@ -1,13 +1,5 @@
-Annotated * Remark <- github
-Lexeme * Opening * Tagged <- rust
+Annotated & Remark from github
+Lexeme & Opening & Tagged from rust
 
-Stdout => Run {
-    Remark("hi")
-        -> Annotated
-        -> print(Stdout)
-    Opening()
-        -> Lexeme
-        -> Tagged
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Annotated(Remark = "hi") then Tagged(Lexeme = Opening())

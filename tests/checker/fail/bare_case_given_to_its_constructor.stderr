@@ -1,1 +1,0 @@
-error[tests/checker/fail/bare_case_given_to_its_constructor.can:14:5]: `O()` is a `Mark`, and `Shown` takes the `O` an arm binds: dispatch on the `Mark`, and write `O -> Shown` in the arm

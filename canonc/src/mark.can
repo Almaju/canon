@@ -1,17 +1,8 @@
+Cursor & Raw & Sign -> Mark
+  Mark = Cursor when ByteAt(Raw & Cursor) = Byte & Byte = Sign
+  Mark = Cursor when ByteAt(Raw & Cursor) = Nothing
+  Mark = Mark(Cursor = Cursor + 1 & Raw & Sign) when ByteAt(Raw & Cursor) = Byte & Byte != Sign
+
 Mark = Int
-
-Raw = String
-
+Raw = Text
 Sign = Int
-
-Cursor * Raw * Sign => Mark {
-    Raw -> byteAt(Cursor) -> (
-        * None { Cursor }
-        * Some<Byte> {
-            Byte -> eq(Sign) -> (
-                * False { Cursor -> sum(1) -> Cursor -> Mark(Raw * Sign) }
-                * True { Cursor }
-            )
-        }
-    )
-}

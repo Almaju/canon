@@ -1,0 +1,1 @@
+error[tests/checker/fail/nested_too_deeply.can:2:234]: nested too deeply (limit: 200 levels)

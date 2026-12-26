@@ -6,9 +6,10 @@ use crate::ast::{
     Block, Expr, FormatLitPart, FunctionDef, GenericParam, HtmlLitPart, Ident, Item, JsonLitPart,
     Module, Param, TypeExpr,
 };
-use crate::formatter::{emit_item, emit_type_expr};
+use crate::emit::{emit_expr, emit_item, emit_type_expr};
 use crate::lexer::{Scanner, TokenKind};
 use crate::parser::Parser;
+use crate::syntax::written;
 use crate::synthesis;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -39,9 +40,7 @@ impl Term {
         Ok(match e {
             Expr::Ident(name) => Name(name.name.clone()),
             Expr::IntLit { value, .. } => Number(*value),
-            Expr::FloatLit { .. } | Expr::StringLit { .. } => {
-                Literal(crate::formatter::emit_expr(e, 0))
-            }
+            Expr::FloatLit { .. } | Expr::StringLit { .. } => Literal(crate::emit::emit_expr(e)),
             Expr::Constructor { name, args, .. } => Call(name.name.clone(), all(args)?),
             Expr::MethodCall {
                 receiver,
@@ -73,7 +72,7 @@ impl Term {
                 let arms = arms.iter().map(arm).collect::<Result<_, String>>()?;
                 Case(Box::new(Term::new(scrutinee)?), arms)
             }
-            e => Text(crate::formatter::emit_expr(e, 0)),
+            e => Text(crate::emit::emit_expr(e)),
         })
     }
 
@@ -269,10 +268,13 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
     for item in &written.items {
         let params = match item {
             Item::Function(f) => {
+                let is_one = f.generic_params.is_empty();
                 for p in &f.params {
                     match &p.ty {
-                        TypeExpr::Product { fields, .. } => inputs.extend(fields.clone()),
-                        ty => inputs.push(ty.clone()),
+                        TypeExpr::Product { fields, .. } => {
+                            inputs.extend(fields.iter().map(|ty| (is_one, ty.clone())))
+                        }
+                        ty => inputs.push((is_one, ty.clone())),
                     }
                 }
                 &f.generic_params
@@ -355,8 +357,10 @@ pub fn state(module: &mut Module, source: &str, file: u32) -> crate::error::Resu
             continue;
         }
         let params = free.iter().map(|(name, (whole, repeated))| {
-            let input = inputs.iter().find(|i| stem(&emit_type_expr(i)) == name);
-            let ty = Box::new(input.cloned().unwrap_or(named(name, law.span)));
+            // Any `Agenda<S, T>`, before an `Agenda<Int, Int>`.
+            let input = { inputs.iter() }.filter(|(_, ty)| stem(&emit_type_expr(ty)) == name);
+            let input = input.min_by_key(|(is_one, _)| *is_one);
+            let ty = Box::new(input.map_or(named(name, law.span), |(_, ty)| ty.clone()));
             let (count, span) = (*repeated, law.span);
             // `Attribute` beside `Attribute.1` is one value and its part.
             let ty = match count {
@@ -538,33 +542,53 @@ pub fn expand_in(
     file: u32,
     outside: &dyn Fn(&str) -> Option<Known>,
 ) -> crate::error::Result<Option<String>> {
-    expand(source, outside).map_err(|message| {
-        let mut parser = Parser::new(Scanner::new(source).scan_tokens().unwrap_or_default());
+    expand(source, outside).map_err(|refusal| {
+        let mut parser = Parser::new(
+            Scanner::in_file(source, file)
+                .scan_tokens()
+                .unwrap_or_default(),
+        );
         let (module, _) = parser.parse_recover();
-        // The declaration a law failed, as the source writes it.
-        let written = module.items.iter().find_map(|item| {
-            let Item::Function(f) = item else { return None };
-            let said = message.strip_prefix(&Operation::new(f).head)?;
-            let line = source.lines().nth(f.span.line as usize - 1)?;
-            said.starts_with(": ").then(|| format!("{line}{said}"))
-        });
-        let functions = parser.functions().0.iter().map(|f| &f.name[..]).collect();
-        let message = crate::ast::in_lowercase(&written.unwrap_or(message), &functions);
-        let subject = message.split(": ").next().unwrap_or_default();
-        let subject = subject
-            .strip_prefix("no constructor follows from ")
-            .unwrap_or(subject);
-        let line = (source.lines())
-            .position(|l| l == subject)
-            .map_or(1, |i| i as u32 + 1);
-        let mut span = Scanner::in_file(source, file)
-            .scan_tokens()
-            .ok()
-            .and_then(|all| all.iter().find(|t| t.span.line == line).map(|t| t.span))
-            .unwrap_or_default();
-        span.file = file;
+        let (message, span) = reported(refusal, &module.items);
         crate::error::CanonError::CheckError { message, span }
     })
+}
+
+/// Why no body follows from a law, and where: the law that `refusal`
+/// quotes, or the constructor it is about.
+fn reported(refusal: String, items: &[Item]) -> (String, crate::error::Span) {
+    let mut message = refusal;
+    let mut span = crate::error::Span::default();
+    for item in items {
+        let Item::Function(f) = item else { continue };
+        let quoted = match f.sides() {
+            None => format!("{}: ", Operation::new(f).head),
+            Some((left, right)) => match (Term::new(left), Term::new(right)) {
+                (Ok(left), Ok(right)) => format!("{left} = {right}"),
+                _ => continue,
+            },
+        };
+        if message.contains(&quoted) {
+            let this = if f.sides().is_some() { "this law" } else { "" };
+            message = message.replace(&quoted, this).replace("this law: ", "");
+            // The law says more than the constructor does.
+            if span.line == 0 || f.sides().is_some() {
+                span = f.span;
+            }
+        }
+    }
+    // The names it speaks of are the core's: they are read as quoted.
+    let mut quoted = false;
+    let mut words = message.split(' ').map(|word| {
+        let at_start = !quoted;
+        quoted ^= word.matches(['`', '"']).count() % 2 == 1;
+        let name = word.trim_end_matches([',', ':', ';', '.', ')']);
+        match at_start && name.starts_with(|c: char| c.is_ascii_uppercase()) {
+            true => format!("`{name}`{}", &word[name.len()..]),
+            false => word.to_string(),
+        }
+    });
+    (words.by_ref().collect::<Vec<_>>().join(" "), span)
 }
 
 /// The module with every body found, or none if it has no law to solve.
@@ -582,9 +606,13 @@ pub fn expand(
         .split(|c: char| !c.is_ascii_alphanumeric())
         .map(str::to_string)
         .collect();
-    let taken = match bodies(&module, source, &named, outside)? {
-        Ok(found) => return Ok(found),
-        Err(taken) => taken,
+    let taken = loop {
+        match bodies(&module, source, &named, outside) {
+            Ok(Ok(found)) => return Ok(found),
+            Ok(Err(taken)) => break taken,
+            Err(refusal) if !computed(&mut module, source, &refusal) => return Err(refusal),
+            Err(_) => {}
+        }
     };
     // A type found would have the name of one that the file speaks of: that
     // one steps aside while the bodies are found, then the other does.
@@ -631,8 +659,48 @@ pub fn expand(
     Ok(Some(text))
 }
 
+/// Whether one law alone speaks of the constructor that `refusal` is about,
+/// and says what it gives for any input: that is its body then.
+fn computed(module: &mut Module, source: &str, refusal: &str) -> bool {
+    let ops = module
+        .items
+        .iter()
+        .enumerate()
+        .filter_map(|(at, item)| match item {
+            Item::Function(f) if is_bare(f, source) => Some((at, Operation::new(f))),
+            _ => None,
+        });
+    let found = { ops }.find_map(|(at, op)| {
+        let mine = module.items.iter().enumerate().filter_map(|(law, item)| {
+            let Item::Function(f) = item else { return None };
+            let (left, right) = f.sides()?;
+            let of = |e| Term::new(e).is_ok_and(|t| t.mentions(&op.name));
+            (of(left) || of(right)).then(|| (law, emit_expr(left), left, right))
+        });
+        let mine: Vec<_> = mine.collect();
+        let [(law, left, inputs, right)] = &mine[..] else {
+            return None;
+        };
+        let inputs = called(inputs, &op)?;
+        let is_any =
+            { inputs.iter().map(emit_expr) }.eq(op.inputs.iter().map(|i| stem(i).to_string()));
+        let is_refused =
+            refusal.starts_with(&format!("{left} = ")) || refusal.starts_with(&op.head);
+        let is_itself = emit_expr(right).contains(left);
+        (is_any && is_refused && !is_itself).then(|| (at, *law, (*right).clone()))
+    });
+    let Some((at, law, body)) = found else {
+        return false;
+    };
+    if let Item::Function(f) = &mut module.items[at] {
+        f.body.exprs = vec![body];
+    }
+    module.items.remove(law);
+    true
+}
+
 /// `items` in canonical form. The tree they come from names a builtin
-/// as it does a type (`Length`), which the formatter would write as a
+/// as it does a type (`Length`), which `emit` would write as a
 /// construction.
 pub fn canonical(items: &[String]) -> Result<String, String> {
     let mut text = items.join("\n\n");
@@ -644,7 +712,7 @@ pub fn canonical(items: &[String]) -> Result<String, String> {
             text.replace_range(start..start + name.len(), &crate::ast::lowercased(name));
         }
     }
-    crate::formatter::format(&text).map_err(|e| e.to_string())
+    crate::emit::rewritten(&text).map_err(|e| e.to_string())
 }
 
 // The file with the bodies its laws ask for, or the names that they take
@@ -972,7 +1040,7 @@ impl Laws {
         for &i in &rest {
             let (l, r) = &self.laws[i];
             if l.open() || r.open() {
-                return Err(format!("no constructor follows from {l} = {r}"));
+                return Err(format!("no passage follows from {l} = {r}"));
             }
         }
         Ok((out, rest))
@@ -1014,19 +1082,20 @@ impl Laws {
             let Some(row) = row(l, r, &op.name, &subjects) else {
                 continue;
             };
-            let (said, value) = (emit(l), emit(r));
-            let again = |(at, _): (usize, &str)| {
-                let next = value[at + said.len()..].chars().next();
+            let said = emit(l);
+            let (value, mark) = (marked(r, &said), marked(l, &said));
+            let again = value.match_indices(&mark).any(|(at, _)| {
+                let next = value[at + mark.len()..].chars().next();
                 !value[..at].trim_end().ends_with("->")
                     && !next.is_some_and(|c| c == '(' || c.is_ascii_alphanumeric())
-            };
+            });
             // A hole is converted by the same constructor.
             let itself = op.name == "String"
                 && matches!(r, Expr::FormatLit { parts, .. } if parts.iter().any(|p| {
                     matches!(p, FormatLitPart::Interp(e) if said == format!("{} -> String", emit(e)))
                 }));
-            if itself || value.match_indices(&said).any(again) {
-                return Err(format!("{}: {said} = {value} says nothing", op.head));
+            if itself || again {
+                return Err(format!("{}: {said} = {} says nothing", op.head, emit(r)));
             }
             used[at] = true;
             rows.push(row);
@@ -1466,7 +1535,7 @@ impl Laws {
                 (Some(_), ..) | (None, Some(None), None) => {}
                 _ if error.is_some() || known.is_none() && op.wrapped() == Some("Some") => {}
                 (_, Some(Some(shape)), _) => {
-                    return Err(format!("{}: no law speaks of {}", op.head, spelt(shape)))
+                    return Err(format!("{}: no law speaks of {}", op.head, quoted(shape)))
                 }
                 (_, _, Some(row)) => {
                     return Err(format!("{}: {} is no shape of {input}", op.head, row.2))
@@ -1524,7 +1593,7 @@ impl Laws {
                 let said = |s: &&Vec<Shape>| rows.iter().any(|(row, _)| row == *s);
                 match all.iter().find(|s| !said(s)) {
                     Some(shape) => {
-                        return Err(format!("{head}: no law speaks of {}", spelt(shape)))
+                        return Err(format!("{head}: no law speaks of {}", quoted(shape)))
                     }
                     None if all.is_empty() => {
                         return Err(format!("{head}: no law speaks of any other {input}"))
@@ -1982,12 +2051,12 @@ String => {name}Start {{ {begin} }}
             if ends.get(left).is_none_or(|e| e.0.len() != left) {
                 let number = |n: usize| (left > 1).then(|| n.to_string());
                 let bytes = (1..=left).map(|n| Shape::Hole("Byte".into(), number(n)));
-                let shape = spelt(&bytes.collect::<Vec<_>>());
+                let shape = quoted(&bytes.collect::<Vec<_>>());
                 return Err(format!("{head}: no law speaks of {shape}"));
             }
         }
         if let Some((shape, _)) = ends.get(block.0.len()) {
-            return Err(format!("{head}: two laws speak of {}", spelt(shape)));
+            return Err(format!("{head}: two laws speak of {}", quoted(shape)));
         }
         laws.into_iter().for_each(|i| used[i] = true);
         Ok(Some(Blocks { op, block, ends }))
@@ -2208,7 +2277,7 @@ String => {name}Start {{ {begin} }}
                 }
                 FormatLitPart::Interp(value) => Term::new(&value)?,
             };
-            let wrong = || format!("{head}: cannot read {{{value}}} back");
+            let wrong = || format!("{head}: nothing reads back what a hole says");
             let Call(writer, args) = &value else {
                 return Err(wrong());
             };
@@ -2264,7 +2333,9 @@ String => {name}Start {{ {begin} }}
                 .ok()
                 .and_then(|w| digits.base.checked_pow(w));
             if room.is_none_or(|room| most >= room) {
-                return Err(format!("{head}: {width} digits do not hold {{{value}}}"));
+                return Err(format!(
+                    "{head}: {width} digits do not hold what a hole says"
+                ));
             }
             texts.push((sets.len(), width, reader, text));
             let bytes = digits
@@ -2276,7 +2347,7 @@ String => {name}Start {{ {begin} }}
             sets.extend((0..width).map(|_| set.clone()));
         }
         if left.next().is_some() {
-            return Err(format!("{head}: {} is not written in full", spelt(shape)));
+            return Err(format!("{head}: {} is not written in full", quoted(shape)));
         }
         let mut body = Vec::new();
         for (n, (at, width, reader, text)) in texts.iter().enumerate() {
@@ -2361,7 +2432,7 @@ String => {name}Start {{ {begin} }}
         let mut heads = String::new();
         let mut choices = Vec::new();
         for (at, (shape, value)) in rows.iter().enumerate() {
-            let wrong = || format!("{head}: cannot write {} back", spelt(shape));
+            let wrong = || format!("{head}: cannot write {} back", quoted(shape));
             let (start, terms) = linear(value).ok_or_else(wrong)?;
             // One hole of any number of digits.
             if let [(sign @ (1 | -1), Call(of, args))] = &terms[..] {
@@ -2420,7 +2491,7 @@ String => {name}Start {{ {begin} }}
                 if *times != factor {
                     return Err(format!(
                         "{head}: {of} counts {times} times in {}, and {factor} would leave no gap",
-                        spelt(shape)
+                        quoted(shape)
                     ));
                 }
                 factor = factor.checked_mul(to - from + 1).ok_or_else(wrong)?;
@@ -2863,8 +2934,7 @@ String => {name}Start {{ {begin} }}
         };
         let Some((than, greatest, order)) = most else {
             return Err(format!(
-                "{head}: several values may obey {}, no law says which",
-                emit(&self.raw[at].0)
+                "{head}: several {name} may obey these laws, none says which"
             ));
         };
         if than != emit(&test) {
@@ -2872,7 +2942,7 @@ String => {name}Start {{ {begin} }}
         }
         let (Some((low, from)), Some((high, to))) = (low, high) else {
             return Err(format!(
-                "{head}: {name} -> Ge and {name} -> Le have to bound it"
+                "{head}: one law has to say the least {name}, one the greatest"
             ));
         };
         for i in [rest, at, order, from, to] {
@@ -3210,7 +3280,7 @@ String => {name}Start {{ {begin} }}
         let (at, mine): (Vec<_>, Vec<_>) = mine.unzip();
         at.into_iter().for_each(|i| used[i] = true);
         if mine.is_empty() {
-            return Err(format!("{}: no law says what it returns", op.head));
+            return Err(format!("{}: no law says what it gives", op.head));
         }
         let list = op.inputs.iter().find(|i| i.starts_with("List<"));
         if list.is_some() && op.inputs.len() == 1 && !op.ordered.is_empty() {
@@ -3468,7 +3538,7 @@ String => {name}Start {{ {begin} }}
                         {
                             name.clone()
                         }
-                        t => return Err(format!("{head}: nothing reads {{{t}}} back")),
+                        _ => return Err(format!("{head}: nothing reads back what a hole says")),
                     };
                     let root = self.root(&field);
                     if fields.contains(&(field.clone(), root.clone())) {
@@ -3595,7 +3665,7 @@ String => {name}Start {{ {begin} }}
                 used[at] = true;
                 self.beginning(value, name, writing, &whole)
                     .ok_or(wrong(format!(
-                        "the beginning of a {writing} is told by {name} -> {writing} -> Length"
+                        "the beginning of a {writing} is told by its length"
                     )))?
             }
         };
@@ -3767,8 +3837,8 @@ String => {name}Start {{ {begin} }}
         )))
     }
 
-    // What `Int -> Lt(X -> W -> Length)` gives when it holds, if the whole
-    // is read when it does not.
+    // What a text of `Int < Length(W(X))` gives, if the whole is read when
+    // it is as long.
     fn beginning(&self, value: &Expr, name: &str, writing: &str, whole: &str) -> Option<String> {
         let Expr::Match {
             scrutinee, arms, ..
@@ -3776,12 +3846,17 @@ String => {name}Start {{ {begin} }}
         else {
             return None;
         };
-        let asked = format!("Int -> Lt({name} -> {writing} -> Length)");
+        let asked = |sign: &str| format!("Int -> {sign}({name} -> {writing} -> Length)");
         let [no, yes] = &arms[..] else { return None };
-        let ([all], [begun]) = (&no.body.exprs[..], &yes.body.exprs[..]) else {
+        let ([no], [yes]) = (&no.body.exprs[..], &yes.body.exprs[..]) else {
             return None;
         };
-        (on_one_line(scrutinee) == asked && on_one_line(all) == whole).then(|| emit(begun))
+        let (all, begun) = match on_one_line(scrutinee) {
+            it if it == asked("Lt") => (no, yes),
+            it if it == asked("Ge") => (yes, no),
+            _ => return None,
+        };
+        (on_one_line(all) == whole).then(|| emit(begun))
     }
 
     // How a variant is written: fixed bytes, then at most one part that is
@@ -3846,7 +3921,7 @@ String => {name}Start {{ {begin} }}
                     Call(each, of) if entries && of[..] == [me.clone()] => {
                         self.one_by_one(each, &op.name, writing)?;
                     }
-                    t => return Err(format!("nothing reads {{{t}}} back")),
+                    _ => return Err("nothing reads back what a hole says".into()),
                 }
                 row.kind = Kind::Measured(vec![]);
             } else if itself && row.held.is_none() && root == "Int" {
@@ -3863,7 +3938,7 @@ String => {name}Start {{ {begin} }}
                 row.held = Some(shapes.inlined(&ty, &mut vec![])?);
                 row.kind = Kind::Text(ty);
             } else {
-                return Err(format!("nothing reads {{{hole}}} back"));
+                return Err("nothing reads back what a hole says".into());
             }
         }
         match (&row.kind, sized) {
@@ -4218,7 +4293,7 @@ pub fn types_of(source: &str) -> Vec<(String, Known)> {
 }
 
 fn emit(e: &Expr) -> String {
-    crate::formatter::emit_expr(e, 0)
+    crate::emit::emit_expr(e)
 }
 
 // To compare it, wherever its lines were broken.
@@ -4430,6 +4505,22 @@ fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
     Some(again)
 }
 
+// `e` with the inputs that `said` names marked, but not another value of the
+// same name that an arm or a lambda binds.
+fn marked(e: &Expr, said: &str) -> String {
+    let names = said.split(|c: char| !c.is_alphanumeric());
+    let marks = names.map(|name| {
+        let mark = Ident {
+            name: format!("@{name}"),
+            span: crate::error::Span::default(),
+        };
+        (name.to_string(), Expr::Ident(mark))
+    });
+    let mut e = e.clone();
+    crate::ast::replace_in(&mut e, &marks.collect(), &Default::default());
+    emit(&e)
+}
+
 // Whether a constructor is called anywhere in a value.
 fn calls(e: &Expr, op: &Operation) -> bool {
     let text = emit(e);
@@ -4515,7 +4606,7 @@ fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
                 "two laws hold at once, they give {} and {}",
                 one.1, other.1
             )),
-            [] => Err("no law says what it returns".into()),
+            [] => Err("no law says what it gives".into()),
         };
     };
     let mut arms = Vec::new();
@@ -4529,7 +4620,7 @@ fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<String, String> {
             }
         }
         if left.is_empty() {
-            return Err(format!("no law says what it returns for {tag}"));
+            return Err(format!("no law says what it gives for {tag}"));
         }
         arms.push(format!("* {arm} {{ {} }}", dispatched(subjects, &left)?));
     }
@@ -4722,6 +4813,16 @@ fn spelt(shape: &[Shape]) -> String {
         Shape::Hole(n, Some(i)) => format!("{{{n}.{i}}}"),
     };
     format!("`{}`", shape.iter().map(one).collect::<String>())
+}
+
+/// `shape` as the source writes it.
+fn quoted(shape: &[Shape]) -> String {
+    let one = |s: &Shape| match s {
+        Shape::Byte(b) => (*b as char).to_string(),
+        Shape::Hole(n, None) | Shape::As(n) => format!("{{{}}}", written(n)),
+        Shape::Hole(n, Some(i)) => format!("{{{} {i}}}", written(n)),
+    };
+    format!("`\"{}\"`", shape.iter().map(one).collect::<String>())
 }
 
 impl Shapes<'_> {
@@ -5154,7 +5255,7 @@ impl View<'_> {
                 continue;
             }
             let Some(lines) = blocks.get(&at) else {
-                return Err(format!("{}: no law says what it returns", op.head));
+                return Err(format!("{}: no law says what it gives", op.head));
             };
             done[at] = true;
             spec.push(format!("{} {{\n{}\n}}", op.head, lines.join("\n")));
@@ -5413,12 +5514,12 @@ impl View<'_> {
                 };
                 if test == "Ne" && !self.sorted && !self.distinct {
                     return Err(format!(
-                        "{t}: {} may hold an entry several times, add Distinct",
+                        "{} may hold an entry several times, add Distinct",
                         stem(self.carrier)
                     ));
                 }
                 if matches!(&test[..], "Gt" | "Lt") && !seen.is_some_and(|s| s.ordered) {
-                    return Err(format!("{t}: nothing orders the keys, ask for Ord"));
+                    return Err("nothing orders the keys, ask for Ord".into());
                 }
                 let side = |name: &str| Piece::Many(name.into());
                 let all = list(&a[0])?.into_iter();

@@ -1,0 +1,1 @@
+error[tests/checker/fail/comparison_of_two_containers.can:2:58]: nothing gives a `Same` from `List(Int)` and `List(Text)`: they are of one type

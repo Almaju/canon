@@ -1,18 +1,2 @@
-RequiredPassesSomeThrough = TestResult
-
-Unit => RequiredPassesSomeThrough {
-    List(7)
-        -> at(1)
-        -> Required("empty")?
-        -> eq(7)
-        -> TestResult
-}
-
-RequiredTurnsNoneIntoErr = TestResult
-
-Unit => RequiredTurnsNoneIntoErr {
-    List(7) -> at(2) -> Required("out of range") -> (
-        * Err<String> { String -> eq("out of range") -> TestResult }
-        * Ok<Required<Int>> { Err("got a value") }
-    )
-}
+Required(At(List(7) & 1) & "empty") = 7
+Required(At(List(7) & 2) & "out of range") = "out of range"

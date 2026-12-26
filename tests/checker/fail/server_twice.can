@@ -1,0 +1,5 @@
+Request -> Response
+  Response = Response(Body = "" & Headers() & Status = 200)
+
+Request -> Response
+  Response = Response(Body = "ok" & Headers() & Status = 200)

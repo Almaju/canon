@@ -1,19 +1,13 @@
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> take(2)
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3)
-        -> take(9)
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3)
-        -> take(0)
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3) -> take(2) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none" when At(Taken((1 then 2 then 3) & 2) & 2) = Nothing
+  FirstLine = "{Int}" when At(Taken((1 then 2 then 3) & 2) & 2) = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Taken((1 then 2 then 3) & 2))
+        then Length(Taken((1 then 2 then 3) & 9))
+        then Length(Taken((1 then 2 then 3) & 0))
+        then FirstLine()

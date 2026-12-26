@@ -1,0 +1,32 @@
+Address = Text
+
+Address & Text -> Link
+  Link = "address {Address} says {Text}"
+
+Label = Text
+Link = Text
+Message = Text
+
+Message & Text -> Link
+  Link = "message {Message} says {Text}"
+
+Message -> Tag
+  Tag = "message {Message}"
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Link(Visit("home") & Label = "Home")
+        then Link(Address = "/" & Label = "Home")
+        then Tag(Visit("home"))
+        then Tag(Label = "Home")
+
+Tag = Text
+
+Text -> Tag
+  Tag = "text {Text}"
+
+Text -> Visit
+  Visit = Text
+
+Visit = Message

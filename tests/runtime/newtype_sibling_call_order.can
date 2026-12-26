@@ -1,24 +1,16 @@
 Base = Int
 
+Base -> Scratch
+  Scratch = Base + 100
+
 Depth = Int
 
+Depth & Scratch & Tag -> Shown
+  Shown = "d{Text(Depth)} t{Text(Tag)} s{Text(Scratch)}"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Depth = 0 & Scratch(Base = 9) & Tag = 1)
+
 Scratch = Int
-
-Shown = String
-
+Shown = Text
 Tag = Int
-
-Base => Scratch {
-    Base -> sum(100)
-}
-
-Depth * Scratch * Tag => Shown {
-    `d{Depth -> String} t{Tag -> String} s{Scratch -> String}`
-}
-
-Stdout => Run {
-    Tag(1)
-        -> Shown(Depth(0) * Base(9) -> Scratch)
-        -> print(Stdout)
-    Ok()
-}

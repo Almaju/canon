@@ -1,0 +1,1 @@
+error[tests/checker/fail/printed_nowhere.can:2:5]: nothing gives a `Printed` from `Stream(?)` and `Output`: `Output` is not given, the header of this passage names it after `!`

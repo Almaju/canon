@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_missing.can:3:1]: no answer when `Color = Green`

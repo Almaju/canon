@@ -1,54 +1,29 @@
-Fault = Half
-  + Lost
-  + Note
-  + Seconds
+Fault = Half | Lost | Note | Seconds
+
+Fault -> Shown ! Output
+  ! new Output = old Output then "<{Fault}>"
+
+Fault -> Text
+  Text = "Half({Half})" when Fault = Half
+  Text = "Note(\"{Note}\")" when Fault = Note
+  Text = "Seconds({Seconds})" when Fault = Seconds
+  Text = "lost" when Fault = Lost
 
 Half = Float
+Note = Text
 
-Lost = Unit
+Note -> Told
+  Told = Note
 
-Fault * Stdout => Shown {
-    `<{Fault}>` -> print(Stdout)
-}
-
-Note = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Note = "slow")
+        then Shown(Fault = Half(1.5))
+        then Shown(Fault = Lost)
+        then Shown(Fault = Note("slow"))
+        then Shown(Fault = Seconds(3))
 
 Seconds = Int
-
-Fault => String {
-    Fault -> (
-        * Half { `Half({Half})` }
-        * Lost { "lost" }
-        * Note { `Note("{Note}")` }
-        * Seconds { `Seconds({Seconds})` }
-    )
-}
-
-Shown = Unit
-
-Note => Told {
-    Note
-        -> String
-        -> Told
-}
-
-Told = String
-
-Stdout => Run {
-    Note("slow")
-        -> Told
-        -> print(Stdout)
-    Half(1.5)
-        -> Fault
-        -> Shown(Stdout)
-    Lost()
-        -> Fault
-        -> Shown(Stdout)
-    Note("slow")
-        -> Fault
-        -> Shown(Stdout)
-    Seconds(3)
-        -> Fault
-        -> Shown(Stdout)
-    Ok()
-}
+Shown = Nothing
+Told = Text

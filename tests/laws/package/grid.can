@@ -1,28 +1,19 @@
-Cell = String
-
-CellByte = Byte
-
-Cells = List<Cell>
-
+Cell = Text
+CellByte = Byte where 48 <= CellByte <= 57
+Cells = List(Cell)
 Extent = Int
 
-Malformed = String
+Int -> CellByte | Nothing
 
-String => Option<Cell>
+Malformed = Text
 
-Int => Option<CellByte>
+Text -> Cell | Nothing
+  Cell("{CellByte}") = "{CellByte}"
+  Cell("{CellByte}{Cell}") = "{CellByte}{Cell}"
 
-String => Result<Cells, Malformed>
+Text -> Cells | Malformed
+  Cells("[]") = List()
+  Cells("[{Cell 1};{Cell 2}]") = Cell 1 then Cell 2
 
-String => Result<Extent, Malformed>
-
-Cell(`{CellByte}`) = Some(`{CellByte}`)
-Cell(`{CellByte}{Cell}`) = Some(`{CellByte}{Cell}`)
-CellByte -> ge(48) = True()
-CellByte -> le(57) = True()
-Cells("[]") = List() -> Ok
-Cells(`[{Cell.1};{Cell.2}]`) = List(Cell.1 * Cell.2) -> Ok
-Extent(`{Cell.1}x{Cell.2}`) = Cell.1
-    -> length
-    -> product(Cell.2 -> length)
-    -> Ok
+Text -> Extent | Malformed
+  Extent("{Cell 1}x{Cell 2}") = Length(Cell 1) * Length(Cell 2)

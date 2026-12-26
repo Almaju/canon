@@ -1,6 +1,0 @@
-Stdout => Run {
-    "a" -> eq("b") -> (
-        * False { "no" -> print(Stdout) }
-        * True { Ok() }
-    )
-}

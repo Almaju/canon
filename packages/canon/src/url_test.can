@@ -1,62 +1,6 @@
-UrlAcceptsHttp = TestResult
-
-Unit => UrlAcceptsHttp {
-    Url("http://example.com") -> (
-        * Err<InvalidUrl> { Err("http URL should validate") }
-        * Ok<Url> { Url -> eq("http://example.com") -> TestResult }
-    )
-}
-
-UrlAcceptsHttps = TestResult
-
-Unit => UrlAcceptsHttps {
-    Url("https://a.test/x") -> (
-        * Err<InvalidUrl> { Err("https URL should validate") }
-        * Ok<Url> { Url -> eq("https://a.test/x") -> TestResult }
-    )
-}
-
-UrlRejectsDoubleSlashHost = TestResult
-
-Unit => UrlRejectsDoubleSlashHost {
-    Url("http:///path") -> (
-        * Err<InvalidUrl> { Ok() }
-        * Ok<Url> { Err("\"http:///path\" should not validate") }
-    )
-}
-
-UrlRejectsEmptyHost = TestResult
-
-Unit => UrlRejectsEmptyHost {
-    Url("http://") -> (
-        * Err<InvalidUrl> { Ok() }
-        * Ok<Url> { Err("\"http://\" should not validate") }
-    )
-}
-
-UrlRejectsEmptyHostBeforeSlash = TestResult
-
-Unit => UrlRejectsEmptyHostBeforeSlash {
-    Url("http:///path") -> (
-        * Err<InvalidUrl> { Ok() }
-        * Ok<Url> { Err("\"http:///path\" should not validate") }
-    )
-}
-
-UrlRejectsShortString = TestResult
-
-Unit => UrlRejectsShortString {
-    Url("http") -> (
-        * Err<InvalidUrl> { Ok() }
-        * Ok<Url> { Err("\"http\" should not validate") }
-    )
-}
-
-UrlRejectsWrongScheme = TestResult
-
-Unit => UrlRejectsWrongScheme {
-    Url("ftp://nope") -> (
-        * Err<InvalidUrl> { Ok() }
-        * Ok<Url> { Err("\"ftp://nope\" should not validate") }
-    )
-}
+Url("ftp://nope") = InvalidUrl
+Url("http") = InvalidUrl
+Url("http://") = InvalidUrl
+Url("http:///path") = InvalidUrl
+Url("http://example.com") = "http://example.com"
+Url("https://a.test/x") = "https://a.test/x"

@@ -1,6 +1,4 @@
-Labelled <- store
+Labelled from store
 
-Stdout => Run {
-    Key("q") -> Labelled -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Labelled(Key = "q")

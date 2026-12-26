@@ -1,31 +1,20 @@
-Attempt = (Tries) => Result<Int, String>
+Attempt = (Tries -> Int | Text)
+
+Attempt & Tries -> Retried | Text
+  Retried = Int when Attempt(Tries) = Int
+  Retried = Retried(Attempt & Tries = Tries + 1) when Attempt(Tries) = Text & Tries < 5
 
 Retried = Int
 
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Retried(
+               Attempt = (Tries -> Int | Text
+                 Int = Tries * 10 when Tries >= 3
+                 Text = "not yet" when Tries < 3
+               )
+               & Tries = 1
+             )
+
 Tries = Int
-
-Attempt * Tries => Result<Retried, String> {
-    Tries -> Attempt -> (
-        * Err<String> {
-            Tries -> lt(5) -> (
-                * False { String -> Err }
-                * True { Attempt -> Retried(Tries -> sum(1) -> Tries) }
-            )
-        }
-        * Ok<Int> { Int -> Retried -> Ok }
-    )
-}
-
-Stdout => Run {
-    Tries(1)
-        -> Retried(
-            (Tries) => Result<Int, String> {
-                Tries -> lt(3) -> (
-                    * False { Tries -> product(10) -> Ok }
-                    * True { Err("not yet") }
-                )
-            }
-        )?
-        -> print(Stdout)
-    Ok()
-}

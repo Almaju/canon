@@ -9,10 +9,8 @@ fn write(name: &str, laws: &str, main: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("main.can");
-    // Equations come last.
-    let (declared, laws) = laws.trim().rsplit_once("\n\n").unwrap();
-    let source = format!("{declared}\n\n{main}\n\n{laws}\n");
-    std::fs::write(&path, canon::formatter::format(&source).unwrap()).unwrap();
+    let source = format!("{laws}\n{main}\n");
+    std::fs::write(&path, canon::syntax::format(&source).unwrap()).unwrap();
     path
 }
 
@@ -43,9 +41,8 @@ fn lines(name: &str, laws: &str, main: &str) -> Vec<String> {
 // `contains.can` comes along.
 fn prelude(laws: &str) -> String {
     let contains = include_str!("../packages/canon/src/contains.can");
-    let contains = contains.replace("Contains = Bool\n\n", "");
-    let (declared, laws) = laws.trim().rsplit_once("\n\n").unwrap();
-    format!("{declared}\n\n{}\n\n{laws}\n", contains.trim())
+    let contains = contains.replace("Contains = Bool\n", "");
+    format!("{laws}\n{contains}")
 }
 
 fn random(seed: &mut u32, below: u32) -> u32 {
@@ -53,8 +50,10 @@ fn random(seed: &mut u32, below: u32) -> u32 {
     (*seed >> 16) % below
 }
 
-fn main_of(steps: &[String]) -> String {
-    format!("Stdout => Run {{\n{}    Ok()\n}}", steps.concat())
+// The program that prints each of `texts`.
+fn main_of(texts: &[String]) -> String {
+    let all = texts.join(" then ");
+    format!("Run -> 0 | 1 ! Output\n  ! new Output = old Output then {all}\n")
 }
 
 fn json<T: std::fmt::Display>(all: impl IntoIterator<Item = T>) -> String {
@@ -82,47 +81,43 @@ fn sound(tokens: &mut std::str::SplitWhitespace, gap: i32, held: usize) -> i32 {
 
 #[test]
 fn an_agenda_is_a_balanced_tree_that_keeps_the_first_booking() {
-    let shape = r#"Booked = String
+    let shape = r#"
+Agenda(Int & Int) & Slot(Int) -> Booked
+  Booked = "none" when Task(Agenda & Slot) = Nothing
+  Booked = Text(Task) when Task(Agenda & Slot) = Task
 
-Report = String
+Agenda(Int & Int) -> Report
+  Report = "{Json(Slots(Agenda))}/{Booked(Agenda & Slot = 0)}/{Booked(Agenda & Slot = 7)}/{Shape(Agenda)}"
 
-Shape = String
+Agenda(S & T) -> Shape
+  Shape = "." when Agenda = Free
+  Shape = "{Depth(Day)} {Slot(Day)} {Task(Day)} {Shape(Earlier(Day))} {Shape(Later(Day))}"
+    when Agenda = Day
 
-(Agenda<Int, Int>) => Report {
-    `{Agenda -> Slots -> Json}/{Agenda -> Task(Slot(0)) -> Booked}/{Agenda -> Task(Slot(7)) -> Booked}/{Agenda -> Shape}`
-}
-
-(Option<Task<Int>>) => Booked {
-    Option -> (
-        * None { "none" }
-        * Some<Task<Int>> { Task -> String }
-    )
-}
-
-<S, T>(Agenda<S, T>) => Shape {
-    Agenda -> (
-        * Day { `{Day.Depth} {Day.Slot} {Day.Task} {Day.Earlier -> Shape} {Day.Later -> Shape}` }
-        * Free { "." }
-    )
-}
+Booked = Text
+Report = Text
+Shape = Text
 
 "#;
     let (mut seed, mut steps, mut expected) = (7, vec![], vec![]);
     for run in 0..6 {
         let mut agenda = BTreeMap::new();
-        let mut code = String::from("    Agenda<Int, Int>()");
+        let mut code = String::from("Agenda(Int & Int)()");
         for i in 0..24 {
             // One run in order, the rest at random.
             let slot = if run == 0 { i } else { random(&mut seed, 20) };
             if run > 0 && random(&mut seed, 4) == 0 {
                 agenda.remove(&slot);
-                code += &format!(" -> Cancel({slot})");
+                code = format!("Agenda({code} & Cancel = {slot})");
             } else {
                 agenda.entry(slot).or_insert(100 + i);
-                code += &format!(" -> Reserve(Slot({slot}) * Task({}))", 100 + i);
+                code = format!(
+                    "Agenda({code} & Reserve(Slot = {slot} & Task = {}))",
+                    100 + i
+                );
             }
         }
-        steps.push(format!("{code} -> Report -> print(Stdout)\n"));
+        steps.push(format!("Report({code})"));
         let booked = |slot| {
             agenda
                 .get(slot)
@@ -143,35 +138,34 @@ Shape = String
 
 #[test]
 fn a_playlist_joins_and_stays_balanced() {
-    let shape = r#"Shape = String
+    let shape = r#"
+Playlist(T) -> Shape
+  Shape = "." when Playlist = Silence
+  Shape = "leaf" when Playlist = Single
+  Shape = "{Tall(Mix)} {Shape(Opening(Mix))} {Shape(Closing(Mix))}" when Playlist = Mix
 
-<T>(Playlist<T>) => Shape {
-    Playlist -> (
-        * Mix { `{Mix.Tall} {Mix.Opening -> Shape} {Mix.Closing -> Shape}` }
-        * Silence { "." }
-        * Single { "leaf" }
-    )
-}
+Shape = Text
 
 "#;
     let (mut seed, mut steps, mut expected) = (3, vec![], vec![]);
     for (a, b) in [(0, 0), (0, 5), (5, 0), (1, 30), (30, 1), (9, 17)] {
         let mut row = |n: u32| {
             let tracks = (0..n).map(|_| random(&mut seed, 9)).collect::<Vec<_>>();
-            let code = tracks.iter().map(|t| format!(" -> Added({t})"));
-            (
-                format!("Playlist<Int>(){}", code.collect::<String>()),
-                tracks,
-            )
+            let code = tracks
+                .iter()
+                .fold("Playlist(Int)()".to_string(), |code, t| {
+                    format!("Playlist(Added = {t} & {code})")
+                });
+            (code, tracks)
         };
         let ((left, first), (right, second)) = (row(a), row(b));
-        let code = format!("    {left} -> Opening -> Medley({right} -> Closing)");
+        let code = format!("Medley(Closing = {right} & Opening = {left})");
         let all = [first, second].concat();
-        steps.push(format!("{code} -> Tracks -> Json -> print(Stdout)\n"));
+        steps.push(format!("Json(Tracks({code}))"));
         expected.push(json(&all));
-        steps.push(format!("{code} -> Calls -> print(Stdout)\n"));
+        steps.push(format!("Calls({code})"));
         expected.push(all.len().to_string());
-        steps.push(format!("{code} -> Shape -> print(Stdout)\n"));
+        steps.push(format!("Shape({code})"));
         expected.push("shape".into());
     }
     let laws = include_str!("laws/playlist.can");
@@ -195,22 +189,22 @@ fn a_shelf_is_sorted_from_its_far_end() {
     let (mut seed, mut steps, mut expected) = (11, vec![], vec![]);
     for _ in 0..8 {
         let mut shelf = BTreeSet::new();
-        let mut code = String::from("    Shelf<Int>()");
+        let mut code = String::from("Shelf(Int)()");
         for _ in 0..16 {
             let title = random(&mut seed, 9);
             if random(&mut seed, 3) == 0 {
                 shelf.remove(&title);
-                code += &format!(" -> Taken({title})");
+                code = format!("Shelf({code} & Lifted = {title})");
             } else {
                 shelf.insert(title);
-                code += &format!(" -> Placed({title})");
+                code = format!("Shelf(Placed = {title} & {code})");
             }
         }
-        steps.push(format!("{code} -> Titles -> Json -> print(Stdout)\n"));
+        steps.push(format!("Json(Titles({code}))"));
         expected.push(json(&shelf));
-        steps.push(format!("{code} -> Count -> print(Stdout)\n"));
+        steps.push(format!("Count({code})"));
         expected.push(shelf.len().to_string());
-        steps.push(format!("{code} -> Wanted(4) -> String -> print(Stdout)\n"));
+        steps.push(format!("Text(Wanted({code} & 4))"));
         expected.push(if shelf.contains(&4) { "True" } else { "False" }.into());
     }
     let laws = include_str!("laws/shelf.can");
@@ -223,11 +217,10 @@ fn a_program_uses_a_file_of_laws() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_beside");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("shelf.can"), include_str!("laws/shelf.can")).unwrap();
-    let main = main_of(&[
-        "    Shelf<Int>() -> Placed(2) -> Placed(1) -> Titles -> Json -> print(Stdout)\n".into(),
-    ]);
+    let main =
+        main_of(&["Json(Titles(Shelf(Placed = 1 & Shelf(Placed = 2 & Shelf(Int)()))))".into()]);
     let path = dir.join("main.can");
-    std::fs::write(&path, canon::formatter::format(&main).unwrap()).unwrap();
+    std::fs::write(&path, canon::syntax::format(&main).unwrap()).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
         .arg("run")
         .arg(&path)
@@ -309,8 +302,20 @@ fn a_law_speaks_of_an_imported_type() {
         include_str!("laws/package/letter.can"),
     )
     .unwrap();
-    std::fs::write(src.join("hue.can"), "Letter <- dye\n\nHue = String\n\nString => Option<Hue>\n\nHue(`#{Letter}`) = Some(`#{Letter}`)\n").unwrap();
-    std::fs::write(src.join("main.can"), canon::formatter::format("Shown = String\n\n(Option<Hue>) => Shown {\n    Option -> (\n        * None { \"none\" }\n        * Some<Hue> { Hue }\n    )\n}\n\nStdout => Run {\n    Hue(\"#b\") -> Shown -> print(Stdout)\n    Hue(\"#g\") -> Shown -> print(Stdout)\n    Ok()\n}\n").unwrap()).unwrap();
+    std::fs::write(src.join("hue.can"), "Letter from dye\n\nHue = Text\n\nText -> Hue | Nothing\n  Hue(\"#{Letter}\") = \"#{Letter}\"\n").unwrap();
+    std::fs::write(
+        src.join("main.can"),
+        "Run -> 0 | 1 ! Output
+  ! new Output = old Output then Shown(\"#b\") then Shown(\"#g\")
+
+Shown = Text
+
+Text -> Shown
+  Shown = \"none\" when Hue(Text) = Nothing
+  Shown = Hue when Hue(Text) = Hue
+",
+    )
+    .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
         .arg("run")
         .arg(src.parent().unwrap())
@@ -373,7 +378,7 @@ fn answer(seed: &mut u32, depth: u32) -> String {
 // Where the answer that starts a text ends: an independent reader. Err says
 // whether it only lacks its end.
 fn answered(text: &[u8]) -> Result<usize, bool> {
-    let end = text.iter().position(|b| [b'\r', b'\n'].contains(b));
+    let end = text.iter().position(|b| b"\r\n".contains(b));
     let line = end.map_or(text, |end| &text[..end]);
     let (kind, held) = line.split_first().ok_or(text.is_empty())?;
     let held = std::str::from_utf8(held).unwrap();
@@ -533,7 +538,7 @@ fn a_number_too_large_is_refused() {
         "00000000000000000000000017",
         "8",
     ];
-    let steps = steps.map(|text| format!("    Shown(\"{text}\") -> print(Stdout)\n"));
+    let steps = steps.map(|text| format!("Shown(\"{text}\")"));
     assert_eq!(
         lines("laws_octal", laws, &main_of(&steps)),
         ["no", "9223372036854775807", "no", "15", "no"]
@@ -543,9 +548,21 @@ fn a_number_too_large_is_refused() {
 // The byte that says which field it is need not be in the value.
 #[test]
 fn a_hole_may_be_left_out_of_the_value() {
-    let laws = "Field = String\n\nFieldCode = Byte\n\nShown = String\n\nInt => Option<FieldCode>\n\nString => Option<Field>\n\n(Option<Field>) => Shown { Option -> ( * None { \"none\" } * Some<Field> { Field } ) }\n\nField(`{FieldCode}{String}`) = Some(`{String}`)\nFieldCode -> eq(77) = False()\nFieldCode -> ge(1) = True()\nFieldCode -> le(255) = True()";
-    let steps = ["Sfatal", "Mfatal"]
-        .map(|text| format!("    Field(\"{text}\") -> Shown -> print(Stdout)\n"));
+    let laws = "Field = Text
+FieldCode = Byte where 1 <= FieldCode <= 255 & FieldCode != 77
+
+Int -> FieldCode | Nothing
+
+Shown = Text
+
+Text -> Field | Nothing
+  Field(\"{FieldCode}{Text}\") = Text
+
+Text -> Shown
+  Shown = \"none\" when Field(Text) = Nothing
+  Shown = Field when Field(Text) = Field
+";
+    let steps = ["Sfatal", "Mfatal"].map(|text| format!("Shown(\"{text}\")"));
     assert_eq!(
         lines("laws_field", laws, &main_of(&steps)),
         ["fatal", "none"]
@@ -554,12 +571,14 @@ fn a_hole_may_be_left_out_of_the_value() {
 
 #[test]
 fn a_number_out_of_bounds_gives_the_error_a_law_says() {
-    let steps = ["-1", "0", "100", "101"].map(|n| match n.strip_prefix('-') {
-        Some(n) => format!("    0 -> difference({n}) -> Percent -> Shown -> print(Stdout)\n"),
-        None => format!("    {n} -> Percent -> Shown -> print(Stdout)\n"),
-    });
+    let steps = ["0 - 1", "0", "100", "101"].map(|n| format!("Shown({n})"));
     let said = include_str!("fixtures/libraries/palette/src/percent.can");
-    let shown = "Shown = String\n\n(Result<Percent, NotPercent>) => Shown { Result -> ( * Err<NotPercent> { NotPercent } * Ok<Percent> { Percent -> String } ) }";
+    let shown = "Shown = Text
+
+Int -> Shown
+  Shown = NotPercent when Percent(Int) = NotPercent
+  Shown = Text(Percent) when Percent(Int) = Percent
+";
     assert_eq!(
         lines(
             "laws_percent",
@@ -575,9 +594,13 @@ fn a_number_out_of_bounds_gives_the_error_a_law_says() {
 #[test]
 fn a_hole_is_what_a_text_gives() {
     let said = include_str!("fixtures/libraries/palette/src/hex.can");
-    let shown = "Shown = String\n\n(Result<Hex, NotHex>) => Shown { Result -> ( * Err<NotHex> { `not {NotHex}` } * Ok<Hex> { Hex } ) }";
-    let steps =
-        ["#12", "12"].map(|text| format!("    Hex(\"{text}\") -> Shown -> print(Stdout)\n"));
+    let shown = "Shown = Text
+
+Text -> Shown
+  Shown = \"not {NotHex}\" when Hex(Text) = NotHex
+  Shown = Hex when Hex(Text) = Hex
+";
+    let steps = ["#12", "12"].map(|text| format!("Shown(\"{text}\")"));
     assert_eq!(
         lines("laws_hex", &format!("{shown}\n\n{said}"), &main_of(&steps)),
         ["12", "not expected `#` at 1"]
@@ -587,9 +610,9 @@ fn a_hole_is_what_a_text_gives() {
 // Laws that do not say one thing are refused, never guessed at.
 #[test]
 fn laws_that_cannot_be_followed_are_refused() {
-    let list = |laws: &str| format!("Twice<T> = List<T>\n\n<T>(List<T>) => Twice<T>\n\n{laws}\n");
-    let int = |laws: &str| format!("Small = Int\n\nInt => Option<Small>\n\n{laws}\n");
-    let joined = "List(T) -> Twice = List(T)\nList.1 -> joined(List.2) -> Twice = List.1 -> Twice -> joined(List.2 -> Twice)";
+    let list = |laws: &str| format!("List(T) -> Twice(T)\n{laws}\n\nTwice(T) = List(T)\n");
+    let small = |cond: &str| format!("Int -> Small | Nothing\n\nSmall = Int where {cond}\n");
+    let joined = "  Twice(List 1 then List 2) = Twice(List 1) then Twice(List 2)\n  Twice(List(T)) = List(T)";
     let map = &prelude(include_str!("../packages/canon/src/map.can"));
     let set = &prelude(include_str!("../packages/canon/src/set.can"));
     let sort = include_str!("../packages/canon/src/sort.can");
@@ -602,107 +625,113 @@ fn laws_that_cannot_be_followed_are_refused() {
     let version = include_str!("laws/package/version.can");
     let growth = include_str!("laws/powers/growth.can");
     let wire = include_str!("laws/wire/answer.can");
-    // The law that starts so, replaced. A long one is broken over lines.
+    // The law that starts so, replaced, with the lines it goes on over.
     let with = |text: &str, start: &str, new: &str| {
-        let (declared, laws) = text.trim().rsplit_once("\n\n").unwrap();
-        let mut all: Vec<String> = vec![];
-        for line in laws.lines() {
-            let begins = line.starts_with(|c: char| c.is_ascii_uppercase());
-            if begins {
-                all.push(line.to_string());
-            } else if let Some(law) = all.last_mut() {
-                *law = format!("{law} {}", line.trim());
-            }
-        }
-        let law = all.iter_mut().find(|l| l.starts_with(start));
-        *law.unwrap_or_else(|| panic!("no law starts with {start}")) = new.to_string();
-        format!("{declared}\n\n{}\n", all.join("\n"))
+        let mut lines: Vec<&str> = text.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with(&format!("  {start}")));
+        let at = at.unwrap_or_else(|| panic!("no law starts with {start}"));
+        let rest = lines[at + 1..].iter().take_while(|l| l.starts_with("   "));
+        let end = at + 1 + rest.count();
+        lines.splice(at..end, new.lines());
+        lines.join("\n") + "\n"
     };
+    let mut wrong = vec![];
     for (case, laws, reason) in [
         // Contradictory.
-        ("no value", int("Small -> ge(9) = True()\nSmall -> le(1) = True()"), "contradict each other"),
-        ("empty list", list(&format!("List() -> Twice = List(1)\n{joined}")), "contradicts the law of a concatenation"),
-        ("empty text", "told = List<String> => String\n\nList() -> told = \"x\"\nList(String) -> told = String\nList.1 -> joined(List.2) -> told = List.1 -> told -> joined(List.2 -> told)\n".into(), "told = List<String> => String: List() -> told = \"x\" contradicts the law of a concatenation"),
-        ("no join of any", "mirrored<T> = List<T> => List<T>\n\nList() -> mirrored = List()\nList(T) -> mirrored = List(T)\n".into(), "mirrored<T> = List<T> => List<T>: missing concatenation law"),
-        ("two images", list(&format!("{joined}\nList.1 -> joined(List.2) -> Twice = List.2 -> Twice -> joined(List.1 -> Twice)")), "contradicts another law"),
-        ("two results", with(set, "Set -> contains(T)", "Set -> contains(T) = Set -> Items -> contains(T)\nSet -> contains(T) = Set -> Items -> contains(T) -> (* False => Bool { True() } * True => Bool { True() })"), "contradict each other"),
+        ("no value", small("9 <= Small & Small <= 1"), "contradict each other"),
+        ("empty list", list(&format!("  Twice(List()) = List(1)\n{joined}")), "contradicts the law of a concatenation"),
+        ("empty text", "List(Text) -> Told\n  Told(List 1 then List 2) = \"{Told(List 1)}{Told(List 2)}\"\n  Told(List()) = \"x\"\n  Told(List(Text)) = Text\n\nTold = Text\n".into(), "contradicts the law of a concatenation"),
+        ("no join of any", "List(T) -> Mirrored(T)\n  Mirrored(List()) = List()\n  Mirrored(List(T)) = List(T)\n\nMirrored(T) = List(T)\n".into(), "missing concatenation law"),
+        ("two images", list(&format!("{joined}\n  Twice(List 1 then List 2) = Twice(List 2) then Twice(List 1)")), "two answers"),
         // Incomplete.
-        ("nothing", int(""), "no law says what it returns"),
-        ("no join", list("List(T) -> Twice = List(T)"), "missing concatenation law"),
-        ("no variant", with(set, "Absent()", ""), "no law gives the Items of Absent"),
-        ("no order", with(map, "Map -> Keys -> Ascending", ""), "none says they are in order"),
-        ("one side", with(map, "Node.Left -> Height", ""), "nothing bounds"),
+        ("nothing", "Int -> Small | Nothing\n\nSmall = Int\n".into(), "no law says what it gives"),
+        ("no join", list("  Twice(List(T)) = List(T)"), "missing concatenation law"),
+        ("no variant", with(set, "Items(Absent)", ""), "no law gives the `Items` of `Absent`"),
+        ("no order", map.replace("Ascending(Keys(Map))\n    & ", ""), "none says they are in order"),
+        ("one side", map.replace("    & Height(Left(Node)) <= Height(Right(Node)) + 1\n", ""), "nothing bounds"),
         // Several results.
-        ("any order", with(sort, "List -> sort -> Ascending", ""), "both preserve distinct keys"),
-        ("any entries", with(sort, "List -> sort -> Ties", ""), "both satisfy the order"),
+        ("any order", with(sort, "Ascending(Sorted", ""), "both preserve distinct keys"),
+        ("any entries", with(sort, "Ties(Tied", ""), "both satisfy the order"),
         // A definition that calls itself without end.
-        ("circular", list("List -> Twice = List -> Twice"), "says nothing"),
-        ("circular view", with(map, "Map -> remove(K)", "Map -> remove(K) -> Entries = Map -> remove(K) -> Entries"), "nothing says what"),
+        ("circular", list("  Twice(List) = Twice(List)"), "says nothing"),
+        ("circular view", with(map, "Entries(Removed", "  Entries(Removed(K & Map)) = Entries(Removed(K & Map))"), "nothing says what"),
         // Duplicates and order.
-        ("duplicates", with(set, "Set -> Items -> Distinct", ""), "may appear twice"),
-        ("out of order", with(map, "Map -> insert(Key * Value)", "Map -> insert(Key * Value) -> Entries = Map -> Entries -> append(Key -> Entry(Value))"), "out of order"),
-        ("no order", set.replace("<T: ord>", "<T>"), "ask for Ord"),
+        ("duplicates", with(set, "Distinct(Items", ""), "may appear twice"),
+        ("out of order", with(map, "Entries(Inserted", "  Entries(Inserted(Key & Map & Value)) = Entries(Map) then Entry(Key & Value)"), "out of order"),
+        ("no order", set.replace(" where Order(T)", ""), "ask for `Order`"),
         // Int bounds.
-        ("overflow", int("Small -> gt(9223372036854775807) = True()"), "no Int satisfies"),
+        ("overflow", small("Small > 9223372036854775807"), "no `Int` satisfies"),
         // A text that two values share, or that says itself.
-        ("ambiguous", "Host = String\n\nPath = String\n\nPlace = Host * Path\n\nPlace => String\n\nString => Option<Place>\n\nPlace -> String = `{Place.Host}/{Place.Path}`\nPlace -> String -> Place = Some(Place)\n".into(), "two values may be written alike"),
+        ("ambiguous", "Host = Text\nPath = Text\nPlace = Host & Path\n\nPlace -> Text\n  Text = \"{Host(Place)}/{Path(Place)}\"\n\nText -> Place | Nothing\n  Place(Text(Place)) = Place\n".into(), "two values may be written alike"),
         ("alike", heading.replace("\"west\"", "\"east\""), "are both written \"east\""),
-        ("incomplete", version.replace(".{Version.Patch}", ""), "does not say every part"),
-        ("itself", "Percent = Int\n\nPercent => String\n\nPercent -> String = `{Percent}%`\n".into(), "says nothing"),
-        ("missing case", heading.replace("West() -> String = \"west\"\n", ""), "for West"),
-        ("two readings", columns.replace("ColumnByte -> eq(44) = False()\n", ""), "may"),
-        ("same text", columns.replace("{Column.1},{Column.2}", "{Column},{Column}").replace("{Column.2} {Column.1}", "{Column}"), "the same text twice"),
-        ("no other text", columns.replace("String -> Greeted = `who is {String}?`\n", ""), "no law speaks of any other String"),
-        ("missing shape", columns.replace("Rank(`{Column},{Line}`) = 2\n", ""), "no law speaks of `{Column},{Line}`"),
-        ("a list left out", columns.replace("Columns(`{Column},{Line}`) = List(Column) -> joined(Line -> Columns)\n", ""), "no law speaks of `{Column},{Line}`"),
+        ("incomplete", version.replace(".{Patch(Version)}", ""), "does not say every part"),
+        ("missing case", heading.replace("  Text(West) = \"west\"\n", ""), "for `West`"),
+        ("two readings", columns.replace(" & ColumnByte != 44", ""), "may"),
+        ("same text", columns.replace("{Column 1},{Column 2}", "{Column},{Column}").replace("{Column 2} {Column 1}", "{Column}"), "the same text twice"),
+        ("no other text", with(columns, "Greeted = ", ""), "no law speaks of any other `Text`"),
+        ("missing shape", with(columns, "Rank(Line = \"{Column},", ""), "no law speaks of `\"{Column},{Line}\"`"),
+        ("a list left out", with(columns, "Columns(Line = \"{Column},", ""), "no law speaks of `\"{Column},{Line}\"`"),
         // The greatest value that obeys, of many.
-        ("which root", root.replace("Root -> product(Root) -> le(Area) -> not -> or(Area -> Root -> ge(Root)) = True()\n", ""), "no law says which"),
-        ("no end", root.replace("Root -> le(Area) = True()\n", ""), "have to bound it"),
-        ("another root", root.replace("Root -> product(Root) -> le(Area) -> not", "Root -> product(3) -> le(Area) -> not"), "is not what Root obeys"),
+        ("which root", with(root, "(Root * Root", ""), "none says which"),
+        ("no end", with(root, "Root <= Area", ""), "one the greatest"),
+        ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not what `Root` obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
-        ("zero", growth.replace("Growth = 1.0", "Growth = 2.0"), "no solver reads"),
-        ("back", growth.replace("Growth = 0.25", "Growth = 0.5"), "no solver reads"),
-        ("below zero", growth.replace("Steps -> ge(0) = True()\n", ""), "what a negative Steps gives"),
+        ("zero", growth.replace("= 1.0", "= 2.0"), "no solver reads"),
+        ("back", growth.replace("= 0.25", "= 0.5"), "no solver reads"),
+        ("below zero", growth.replace(" where Steps >= 0", ""), "what a negative `Steps` gives"),
         // A number that cannot be written as it is read.
-        ("another base", octal.replace("product(8)", "product(10)"), "in base 10 a OctalDigit has to be worth 0 to 9"),
-        ("no negative", octal.replace("Shift -> ge(0) = True()\n", ""), "no text is read as a negative Shift"),
-        ("no last digit", octal.replace("Shift(\"\") = 0\n", "Shift(\"\") = 1\n"), "is not read digit by digit"),
-        ("no width", with(octal, "Shift -> Octet(Size) -> length", ""), "no law says what Size does"),
-        ("a gap", shade.replace("product(16)", "product(15)"), "Hex.1 counts 15 times"),
-        ("no text", shade.replace("le(271)", "le(272)"), "no text is read as 272"),
-        ("two texts", shade.replace("Shade(`#{Hex}`)", "Shade(`0{Hex.1}{Hex.2}`) = Some(Hex.1 -> HexWorth -> product(16) -> sum(Hex.2 -> HexWorth) -> sum(16))\nShade(`#{Hex}`)"), "two texts of one length are read alike"),
+        ("another base", octal.replace("* 8", "* 10"), "in base 10 an `OctalDigit` has to be worth 0 to 9"),
+        ("no negative", with(octal, "Shift >= 0", ""), "no text is read as a negative `Shift`"),
+        ("no last digit", octal.replace("Shift(Bits = \"\") = 0", "Shift(Bits = \"\") = 1"), "is not read digit by digit"),
+        ("no width", with(octal, "Length(Octet", ""), "no law says what `Size` does"),
+        ("a gap", shade.replace("* 16", "* 15"), "`Hex 1` counts 15 times"),
+        ("no text", shade.replace("<= 271", "<= 272"), "no text is read as 272"),
+        ("two texts", with(shade, "Shade(\"#{Hex}\")", "  Shade(\"#{Hex}\") = HexWorth(Hex)\n  Shade(\"0{Hex 1}{Hex 2}\") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16"), "two texts of one length are read alike"),
         // A text that says its own length.
-        ("no length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob}\r\n`"), "nothing says where the text of Blob ends"),
-        ("a late length", with(wire, "Blob -> Frame", r"Blob -> Frame = `{Blob}${Blob -> length}\r\n`"), "nothing says where the text of Blob ends"),
-        ("a length run on", with(wire, "Blob -> Frame", "Blob -> Frame = `${Blob -> length}{Blob}`"), "may be written alike"),
+        ("no length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Blob}\r\n""#), "nothing says where the text of `Blob` ends"),
+        ("a late length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "{Blob}${Length(Blob)}\r\n""#), "nothing says where the text of `Blob` ends"),
+        ("a length run on", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Length(Blob)}{Blob}""#), "may be written alike"),
         ("one start", wire.replace("$-1", "$3"), "may be written alike"),
         ("no end of line", wire.replace(r"+{Status}\r\n", "+{Status}"), "may be written alike"),
-        ("backwards", with(wire, "List.1 -> joined", "List.1 -> joined(List.2) -> Frames = List.2 -> Frames -> joined(List.1 -> Frames)"), "in turn"),
-        ("only its length", with(wire, "Blob -> Frame", r"Blob -> Frame = `${Blob -> length}\r\n`"), "does not say what Blob holds"),
-        ("another beginning", wire.replace("Int -> lt(", "Int -> le("), "the beginning of a Frame"),
-        ("no other answer", with(wire, "Frame -> Answer", ""), "no law speaks of any other Frame"),
+        ("backwards", with(wire, "Frames(List 1", "  Frames(List 1 then List 2) = \"{Frames(List 2)}{Frames(List 1)}\""), "in turn"),
+        ("only its length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Length(Blob)}\r\n""#), "does not say what `Blob` holds"),
+        ("another beginning", wire.replace("Int < Length", "Int <= Length").replace("Int >= Length", "Int > Length"), "the beginning of a `Frame`"),
+        ("no other answer", with(wire, "Unread", ""), "no law speaks of any other `Frame`"),
         // A text written block by block.
-        ("no end", with(pairs, "PairsWritten(`{Byte}`)", ""), "no law speaks of `{Byte}`"),
-        ("two blocks", with(pairs, "PairsWritten(`{Byte.1}", "PairsWritten(`{Byte}{String}`) = `{Byte -> PairNumber -> Pair(PairWidth(2))}{String -> PairsWritten}`"), "two laws speak of `{Byte}`"),
-        ("a short block", pairs.replace("(PairWidth(4))", "(PairWidth(3))"), "3 digits do not hold"),
-        ("which end", pairs.replace("(PairWidth(2))}.`", "(PairWidth(4))}`"), "two texts may be written alike"),
-        ("half a byte", pairs.replace("product(256)", "product(128)"), "cannot read"),
-        ("no word for the others", "NotSmall = String\n\nSmall = Int\n\nInt => Result<Small, NotSmall>\n\nSmall -> ge(3) = True()".into(), "no law speaks of any other Int"),
-        ("no first value", "Seed = Int\n\nString => Seed\n\nSeed(`{String}{Byte}`) = String -> Seed -> sum(Byte)".into(), "no law speaks of"),
+        ("no end", with(pairs, "PairsWritten(\"{Byte}\")", ""), "no law speaks of `\"{Byte}\"`"),
+        ("two blocks", with(pairs, "PairsWritten(\"{Byte 1}", "  PairsWritten(\"{Byte}{Text}\") = \"{Pair(PairNumber = Byte & PairWidth = 2)}{PairsWritten(Text)}\""), "two laws speak of `\"{Byte}\"`"),
+        ("a short block", pairs.replace("PairWidth = 4", "PairWidth = 3"), "3 digits do not hold"),
+        ("which end", pairs.replace("PairWidth = 2)}.", "PairWidth = 4)}"), "two texts may be written alike"),
+        ("half a byte", pairs.replace("* 256", "* 128"), "nothing reads back"),
+        ("no word for the others", "Int -> Small | NotSmall\n  Small >= 3\n\nNotSmall = Text\nSmall = Int\n".into(), "no law speaks of any other `Int`"),
+        ("no first value", "Seed = Int\n\nText -> Seed\n  Seed(\"{Text}{Byte}\") = Seed(Text) + Byte\n".into(), "no law speaks of"),
         // Nothing found is not a proof that nothing exists.
-        ("stale size", with(map, "Node -> Height", "Node -> Height = Node.Left -> Height -> maximum(Node.Right -> Height)"), "no derivation within the search bounds"),
-        ("too balanced", map.replace("sum(1)", "sum(0)"), "allow a gap of 1"),
+        ("stale size", with(map, "Height(Node)", "  Height(Node) = Maximum(Height(Left(Node)) & Height(Right(Node)))"), "no derivation within the search bounds"),
+        ("too balanced", map.replace("+ 1\n    &", "+ 0\n    &").replace("(Left(Node)) + 1\n", "(Left(Node)) + 0\n"), "allow a gap of 1"),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("laws_refused");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("letter.can"), include_str!("laws/package/letter.can")).unwrap();
         let path = dir.join("main.can");
-        std::fs::write(&path, format!("{laws}\n")).unwrap();
-        let loaded = canon::loader::load_module(&path).unwrap();
-        let errors = canon::checker::check_semantics(&loaded);
-        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
-        assert!(error.message().contains(reason), "{case}: {}", error.message());
+        std::fs::write(&path, laws).unwrap();
+        let said = refusal(&path).unwrap_or_else(|| panic!("{case}: accepted"));
+        if !said.message().contains(reason) {
+            wrong.push(format!("{case}: {}", said.message()));
+        }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// The first error of the program at `path`, as the source has it.
+fn refusal(path: &Path) -> Option<canon::error::CanonError> {
+    let loaded = match canon::loader::load_module(path) {
+        Ok(loaded) => loaded,
+        Err(error) => return Some(error),
+    };
+    let errors = canon::checker::check_semantics(&loaded);
+    errors.into_iter().next()
 }
 
 #[test]
@@ -730,7 +759,15 @@ fn the_laws_of_the_prelude_are_well_typed() {
         assert!(loaded.refusal.is_none(), "{name}: {:?}", loaded.refusal);
         let file = canon::loader::file_id_of(&path);
         let errors = canon::checker::check_semantics(&loaded);
-        let errors = errors.iter().filter(|e| e.span().file == file);
+        // The headers meet the prelude's own, of the same name.
+        let is_law = |line: u32| {
+            laws.lines()
+                .nth(line as usize - 1)
+                .is_some_and(|l| l.starts_with(' '))
+        };
+        let errors = errors
+            .iter()
+            .filter(|e| e.span().file == file && is_law(e.span().line));
         let errors = errors.map(|e| format!("{}: {}", e.span().line, e.message()));
         assert_eq!(errors.collect::<Vec<_>>(), Vec::<String>::new(), "{name}");
     }
@@ -747,36 +784,36 @@ fn a_law_is_well_typed() {
         (
             "two types",
             shelf,
-            "Titles -> length",
-            "Titles",
-            "the same type",
+            "Length(Titles(Shelf))",
+            "Titles(Shelf)",
+            "Count",
         ),
         (
             "no such name",
             shelf,
-            "Shelf -> Titles -> length",
-            "Shelf -> Titles -> Lenght",
+            "Length(Titles(Shelf))",
+            "Lenght(Titles(Shelf))",
             "Lenght",
         ),
         (
             "not a value here",
             shelf,
-            "= Shelf -> Titles -> length",
-            "= Other -> Titles -> length",
+            "Length(Titles(Shelf))",
+            "Length(Titles(Other))",
             "Other",
         ),
         (
             "another entry",
             playlist,
-            "append(Added -> Track)",
-            "append(Added)",
-            "takes `Track<Int>`",
+            "then Track(Added)",
+            "then Tall(Added)",
+            "Tall",
         ),
         (
             "too many inputs",
             agenda,
-            "Agenda -> Slots -> Ascending",
-            "Agenda -> Slots(1) -> Ascending",
+            "Ascending(Slots(Agenda))",
+            "Ascending(Slots(Agenda & 1))",
             "Slots",
         ),
     ] {
@@ -785,9 +822,7 @@ fn a_law_is_well_typed() {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("main.can");
         std::fs::write(&path, laws.replacen(old, new, 1)).unwrap();
-        let loaded = canon::loader::load_module(&path).unwrap();
-        let errors = canon::checker::check_semantics(&loaded);
-        let error = errors.first().unwrap_or_else(|| panic!("{case}: accepted"));
+        let error = refusal(&path).unwrap_or_else(|| panic!("{case}: accepted"));
         let line = laws.lines().position(|l| l.contains(old)).unwrap() as u32 + 1;
         assert!(
             error.message().contains(reason),
@@ -800,7 +835,7 @@ fn a_law_is_well_typed() {
             "{case}"
         );
         assert!(
-            error.span().line.abs_diff(line) < 12,
+            error.span().line.abs_diff(line) < 2,
             "{case}: line {}",
             error.span().line
         );
@@ -809,33 +844,42 @@ fn a_law_is_well_typed() {
 
 #[test]
 fn a_law_holds_at_the_edges_of_its_type() {
-    let source = |ty: &str, kept: &str, laws: &str, values: &[&str]| {
-        let shown = values
-            .iter()
-            .map(|v| format!("    {v} -> Shown -> print(Stdout)\n"));
+    let source = |ty: &str, kept: &str, low: &str, high: &str| {
         format!(
-            "{kept} = {ty}\n\nShown = String\n\n{ty} => Option<{kept}>\n\n{ty} => Shown {{\n    {ty} -> {kept} -> (\n        * None {{ \"no\" }}\n        * Some<{kept}> {{ {kept} -> String }}\n    )\n}}\n\n{}",
-            main_of(&shown.collect::<Vec<_>>())
-        ) + "\n\n" + laws
+            "{kept} = {ty} where {low} {kept} {high}
+
+Shown = Text
+
+{ty} -> Shown
+  Shown = \"no\" when {kept}({ty}) = Nothing
+  Shown = Text({kept}) when {kept}({ty}) = {kept}
+
+{ty} -> {kept} | Nothing
+"
+        )
     };
-    let ints = source(
-        "Int",
-        "Small",
-        "Small -> ge(3) = True()\nSmall -> lt(9223372036854775807) = True()",
-        &["2", "3", "9223372036854775806", "9223372036854775807"],
-    );
+    let ints = source("Int", "Small", "3 <=", "< 9223372036854775807");
     // NaN compares false with everything, so it never meets a law.
-    let floats = source(
-        "Float",
-        "Ratio",
-        "Ratio -> ge(0.0) = True()\nRatio -> le(1.0) = True()",
-        &["0.0 -> quotient(0.0)", "1.0 -> quotient(0.0)", "0.5", "1.5"],
-    );
-    for (name, program, expected) in [
-        ("laws_ints", ints, ["no", "3", "9223372036854775806", "no"]),
-        ("laws_floats", floats, ["no", "no", "0.5", "no"]),
+    let floats = source("Float", "Ratio", "0.0 <=", "<= 1.0");
+    let large = "9223372036854775806";
+    let larger = "9223372036854775807";
+    let nan = "Quotient(0.0 & 0.0)";
+    let infinite = "Quotient(1.0 & 0.0)";
+    for (name, laws, given, expected) in [
+        (
+            "laws_ints",
+            ints,
+            ["2", "3", large, larger],
+            ["no", "3", large, "no"],
+        ),
+        (
+            "laws_floats",
+            floats,
+            [nan, infinite, "0.5", "1.5"],
+            ["no", "no", "0.5", "no"],
+        ),
     ] {
-        let (main, laws) = program.rsplit_once("\n\n").unwrap();
-        assert_eq!(lines(name, &format!("{main}\n\n{laws}"), ""), expected);
+        let main = main_of(&given.map(|value| format!("Shown({value})")));
+        assert_eq!(lines(name, &laws, &main), expected);
     }
 }

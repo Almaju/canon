@@ -1,0 +1,12 @@
+Box = Lid & Wall
+
+Box & Lid -> Box
+  Box = Box
+
+Lid = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Lid(Box))
+  Box = Box(Box(Lid = 1 & Wall = 2) & Lid = 3)
+
+Wall = Int

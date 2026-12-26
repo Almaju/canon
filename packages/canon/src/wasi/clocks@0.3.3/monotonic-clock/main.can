@@ -1,23 +1,17 @@
-Duration <- wasi.clocks.types
+Duration from wasi.clocks.types
+
+Duration -> Future(Slept) ! MonotonicClock
+  "wait-for"
 
 GetResolution = Duration
-
 Mark = Int
+MonotonicClock = Nothing
 
-MonotonicClock = Unit
+MonotonicClock -> GetResolution
+  "get-resolution"
 
-MonotonicClock => GetResolution {
-    "get-resolution"
-}
+MonotonicClock -> Now
+  "now"
 
 Now = Mark
-
-MonotonicClock => Now {
-    "now"
-}
-
-Slept = Unit
-
-Duration * MonotonicClock => Future<Slept> {
-    "wait-for"
-}
+Slept = Nothing

@@ -1,6 +1,3 @@
-Letter = Byte
+Int -> Letter | Nothing
 
-Int => Option<Letter>
-
-Letter -> ge(97) = True()
-Letter -> le(102) = True()
+Letter = Byte where 97 <= Letter <= 102

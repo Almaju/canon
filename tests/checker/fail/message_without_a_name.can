@@ -1,0 +1,7 @@
+Box = Int
+
+Box & Text -> Box
+  Box = Box
+
+Run -> 0 ! Output
+  ! new Output = old Output then Box(Box = 1 & Text)

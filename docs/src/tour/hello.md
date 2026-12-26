@@ -1,25 +1,23 @@
 # Hello, Canon
 
-Nothing here is called `main`. The compiler reads the signature —
-`Stdout => Run` — and *that shape is the entry point*, the same way
-`Request => Response` is an HTTP service.
+`Run` is the entry point: a command that starts. `0` is what it answers,
+the exit code. `! Output` says what it touches, the screen.
 
-`Run` is what the arrow returns, named after the `run` export of WASI's
-command world. `Stdout` is what it receives: the capability to write to
-standard output, which no other declaration can make up — a function
-that prints takes it as an input. `"hello, world"` is sugar for
-`String("hello, world")`, and `->` pipes it into `print(Stdout)`.
+The second line is a **law** about the screen, before and after. After,
+it holds what it held before, then one more text. The `!` in front marks
+a line that changes the world.
 
-There is no import line either: `print` and `Run` belong to the
-standard library, whose names are in scope everywhere.
+Nothing here says "print". The line says what is true once the program
+has run, and the compiler does it.
+
+There is no import line either: `Output` belongs to the standard
+library, whose names are in scope everywhere.
 
 Press **run**. The Canon compiler is a WebAssembly module inside this
 tab, so your program is compiled to a component and executed here —
 nothing is sent to a server. Then change the message and run it again.
 
 ```canon,run
-Stdout => Run {
-    "hello, world" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello, world"
 ```

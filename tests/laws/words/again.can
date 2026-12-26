@@ -1,9 +1,4 @@
-Again<T> = T
+Again(T) = T
 
-<T, E>(Try<T, E> * Bool) => Result<Again<T>, E>
-
-Try -> Again(Bool)
-    = Unit -> Try -> (
-        * Err<E> => Result<Again<T>, E> { E -> Err }
-        * Ok<T> => Result<Again<T>, E> { T -> Again -> Ok }
-    )
+Bool & Try(T & E) -> Again(T) | E
+  Again = T when Try() = T

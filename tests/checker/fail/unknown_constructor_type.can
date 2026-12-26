@@ -1,4 +1,0 @@
-Stdout => Run {
-    Mystery("hi").print(Stdout)
-    Ok()
-}

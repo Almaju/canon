@@ -1,8 +1,0 @@
-double = (Int) => Int {
-    Int -> product(2)
-}
-
-Stdout => Run {
-    2.double() -> String -> print(Stdout)
-    Ok()
-}

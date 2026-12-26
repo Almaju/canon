@@ -1,0 +1,1 @@
+error[tests/checker/fail/input_left_out.can:7:9]: nothing gives a `Deep` from `Nothing`

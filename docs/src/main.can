@@ -1,350 +1,37 @@
-Base64 * Base64Decoded * Base64Encoded * MalformedBase64 <- encoding
-BuildingAndRunning * Installation <- getting-started
-Highlighted * Palette * Syntax <- highlight
-Address * AppBar * Brand * Canvas * CurrentTab * Ghost * Layout * Main * NavCurrent * NavItem * Prose * Sidebar * Spacer * Tab * Tabs * Theme <- kit
-Excerpt * Language * Markdown <- markdown
-Builtins * CodegenGaps * Deploying * Laws * Packages * Sorting * Stability * Stdlib * Wasi * WebTarget <- reference
-Compilation * EffectsAndAsync * Expressions * Functions * LexicalStructure * Modules * Numerics * Ordering * Overview * Types * TypesAndFunctions <- spec
-Async * Calls * Capabilities * Constructors * Dispatch * Errors * FormatStrings * Hello * LiteralDispatch * Messages * Newtypes * Pipes * Recursion * StatingLaws * Testing * ValidatedConstructors * Worlds <- tour
+Address & AppBar & Brand & Canvas & CurrentTab & Ghost & Layout & Main & NavCurrent & NavItem & Prose & Sidebar & Spacer & Tab & Tabs & Theme from kit
+Async & Capabilities & Cases & Conditions & Hello & Holes & Inputs & Messages & Naming & Recursion & Refusals & Signs & StatingLaws & Testing & TextsAndNumbers & Vocabulary & Worlds from tour
+Base64 & Base64Decoded & MalformedBase64 from encoding
+BuildingAndRunning & Installation from getting-started
+Builtins & CodegenGaps & Deploying & Laws & Packages & Sorting & Stability & Stdlib & Wasi & WebTarget from reference
+Compilation & EffectsAndAsync & Expressions & LexicalStructure & Modules & Numerics & Ordering & Overview & Passages & Types from spec
+Excerpt & Language & Markdown from markdown
+Highlighted & Palette & Syntax from highlight
 
 Bar = Html
-
 Body = Html
 
+Bool -> RunControl
+  RunControl = <span class="pg-go"><button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button><span class="pg-hint">&#8984;/Ctrl + Enter</span></span>
+    when Bool = True
+  RunControl = <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>
+    when Bool = False
+
 Chapter = Markdown
-
 Content = Html
+Draft = Text
+Drawer = Html
+Editing = Text
 
-Draft = String
-
-Editing = String
-
-Entry = Html
-
-Init = Model
-
-Label = String
-
-Lesson = Html
-
-Model = Draft * Page * Query * Source
-
-Next = Html
-
-Owner = String
-
-Page = String
-
-Pager = Html
-
-Pane = Html
-
-Pick = Html
-
-Play = Html
-
-Prev = Html
-
-Query = String
-
-Reset = Html
-
-RunControl = Html
-
-Runnable = Bool
-
-Section = String
-
-Seed = Source
-
-Shared = String
-
-Page => Bar {
-    Html(`{
-        Html(`{Page -> Section -> Pick(Slug("introduction") * Label("Docs") * Owner("docs"))}{
-            Page
-                -> Section
-                -> Pick(Slug("hello") * Label("Tour") * Owner("tour"))
-        }{Page -> Section -> Pick(Slug("overview") * Label("Specification") * Owner("spec"))}{
-            Page
-                -> Section
-                -> Pick(Slug("play") * Label("Playground") * Owner("play"))
-        }`)
-            -> Tabs
-    }{Spacer()}{Address("https://almaju.github.io/canon-packages/canon/") -> Ghost("Prelude")}{
-        Address("https://almaju.github.io/canon-packages/") -> Ghost("Packages")
-    }{Address("https://github.com/Almaju/canon") -> Ghost("GitHub")}`)
-}
-
-Model => Body {
-    Model.Query -> eq("") -> (
-        * False { Model.Query -> Results }
-        * True { Model -> Content -> String -> joined(Model.Page -> Pager -> String) -> Html }
-    )
-}
-
-Page => Chapter {
-    Page -> (
-        * "async" { Async() }
-        * "calls" { Calls() }
-        * "capabilities" { Capabilities() }
-        * "constructors" { Constructors() }
-        * "dispatch" { Dispatch() }
-        * "errors" { Errors() }
-        * "format-strings" { FormatStrings() }
-        * "hello" { Hello() }
-        * "literal-dispatch" { LiteralDispatch() }
-        * "messages" { Messages() }
-        * "newtypes" { Newtypes() }
-        * "pipes" { Pipes() }
-        * "recursion" { Recursion() }
-        * "stating-laws" { StatingLaws() }
-        * "testing" { Testing() }
-        * "validated-constructors" { ValidatedConstructors() }
-        * "worlds" { Worlds() }
-        * String { Markdown("") }
-    )
-}
-
-Page => Content {
-    Page -> (
-        * "building-and-running" { BuildingAndRunning() -> Html }
-        * "builtins" { Builtins() -> Html }
-        * "codegen-gaps" { CodegenGaps() -> Html }
-        * "comparison" { Comparison() -> Html }
-        * "compilation" { Compilation() -> Html }
-        * "contributing" { Contributing() -> Html }
-        * "deploying" { Deploying() -> Html }
-        * "effects-and-async" { EffectsAndAsync() -> Html }
-        * "expressions" { Expressions() -> Html }
-        * "functions" { Functions() -> Html }
-        * "installation" { Installation() -> Html }
-        * "laws" { Laws() -> Html }
-        * "lexical-structure" { LexicalStructure() -> Html }
-        * "modules" { Modules() -> Html }
-        * "numerics" { Numerics() -> Html }
-        * "ordering" { Ordering() -> Html }
-        * "overview" { Overview() -> Html }
-        * "packages" { Packages() -> Html }
-        * "philosophy" { Philosophy() -> Html }
-        * "sorting" { Sorting() -> Html }
-        * "stability" { Stability() -> Html }
-        * "stdlib" { Stdlib() -> Html }
-        * "types" { Types() -> Html }
-        * "types-and-functions" { TypesAndFunctions() -> Html }
-        * "wasi" { Wasi() -> Html }
-        * "web-target" { WebTarget() -> Html }
-        * String { Introduction() -> Html }
-    )
-}
-
-Model => Content {
-    Model.Page -> (
-        * "play" { Model -> Play }
-        * String {
-            Model.Page -> Section -> (
-                * "tour" { Model -> Tour }
-                * String { Model.Page -> Content }
-            )
-        }
-    )
-}
-
-Unit => Draft {
-    "Stdout => Run {\n    \"hello, world\" -> print(Stdout)\n    Ok()\n}\n"
-}
-
-Page * Slug * Label => Entry {
-    Page.String -> eq(Slug.String) -> (
-        * False { Slug -> Visit -> NavItem(Label.String) }
-        * True { Label.String -> NavCurrent }
-    )
-}
-
-Model => Html {
-    Html(`{Theme()}{Palette()}{Styles()}{
-        Html(`{
-            Html(`{<a href="../"><b>&#10033;</b> canon</a> -> Brand}<form class="search" data-msg-form="find"><input type="search" name="q" placeholder="Search…" aria-label="Search the docs" autocomplete="off"></form><a hidden="hidden" href="" data-nav="opened"></a>{
-                Model.Page -> Side
-            }`)
-                -> Sidebar
-        }{Html(`{Model.Page -> Bar -> AppBar}{Model -> Body -> Prose -> Canvas}`) -> Main}`)
-            -> Layout
-    }`)
-}
-
-Unit => Init {
-    Draft() -> Model(Page("introduction") * Query("") * Source(""))
-}
-
-Excerpt => Lesson {
-    Excerpt.Rest -> Html
-}
-
-Model * Message => Model {
-    Message -> (
-        * DraftEdit { DraftEdit -> Draft -> Model(Model.Page * Model.Query * Model.Source) }
-        * Find { Find -> Query -> Model(Model.Draft * Model.Page * Model.Source) }
-        * Nav { Model.Draft -> Model(Nav -> Page * Nav -> Page -> Seed -> Source * Query("")) }
-        * Opened {
-            Opened -> Split(Separator("code=")) -> at(2) -> (
-                * None { Model }
-                * Some<String> {
-                    String -> Split(Separator("&")) -> at(1) -> (
-                        * None { Model }
-                        * Some<String> {
-                            String -> Base64 -> Base64Decoded -> (
-                                * Err<MalformedBase64> { Model }
-                                * Ok<Base64Decoded> {
-                                    Base64Decoded
-                                        -> Draft
-                                        -> Model(Model.Page * Model.Query * Model.Source)
-                                }
-                            )
-                        }
-                    )
-                }
-            )
-        }
-        * SourceEdit { Model.Draft -> Model(Model.Page * Model.Query * SourceEdit -> Source) }
-    )
-}
-
-Slug * Label => Next {
-    Html(`<a class="pager-link pager-next" data-msg="{Slug -> Visit -> Escaped}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label.String}</span></a>`)
-}
-
-Page => Pager {
-    Page -> (
-        * "async" {
-            Html(`<nav class="pager">{
-                Slug("capabilities")
-                    -> Prev(Label("Effects Are Values"))
-                    -> String
-            }{Slug("worlds") -> Next(Label("One Arrow, Three Worlds")) -> String}</nav>`)
-        }
-        * "calls" {
-            Html(`<nav class="pager">{
-                Slug("constructors")
-                    -> Prev(Label("Conversion Is Construction"))
-                    -> String
-            }{Slug("testing") -> Next(Label("Tests Are Equations")) -> String}</nav>`)
-        }
-        * "capabilities" {
-            Html(`<nav class="pager">{
-                Slug("validated-constructors")
-                    -> Prev(Label("Constructors That Check"))
-                    -> String
-            }{Slug("async") -> Next(Label("Async Without a Keyword")) -> String}</nav>`)
-        }
-        * "constructors" {
-            Html(`<nav class="pager">{
-                Slug("format-strings")
-                    -> Prev(Label("Strings With Holes"))
-                    -> String
-            }{Slug("calls") -> Next(Label("Calls With More Than One Input")) -> String}</nav>`)
-        }
-        * "dispatch" {
-            Html(`<nav class="pager">{
-                Slug("stating-laws")
-                    -> Prev(Label("Laws Instead of Bodies"))
-                    -> String
-            }{Slug("literal-dispatch") -> Next(Label("Dispatch on Literals")) -> String}</nav>`)
-        }
-        * "errors" {
-            Html(`<nav class="pager">{
-                Slug("messages")
-                    -> Prev(Label("Functions and Messages"))
-                    -> String
-            }{Slug("validated-constructors") -> Next(Label("Constructors That Check")) -> String}</nav>`)
-        }
-        * "format-strings" {
-            Html(`<nav class="pager">{
-                Slug("newtypes")
-                    -> Prev(Label("Types Are the Vocabulary"))
-                    -> String
-            }{Slug("constructors") -> Next(Label("Conversion Is Construction")) -> String}</nav>`)
-        }
-        * "hello" {
-            Html(`<nav class="pager">{Slug("pipes") -> Next(Label("Three Symbols")) -> String}</nav>`)
-        }
-        * "literal-dispatch" {
-            Html(`<nav class="pager">{
-                Slug("dispatch")
-                    -> Prev(Label("Branching Is Dispatch"))
-                    -> String
-            }{Slug("recursion") -> Next(Label("Loops Without Loops")) -> String}</nav>`)
-        }
-        * "messages" {
-            Html(`<nav class="pager">{
-                Slug("recursion")
-                    -> Prev(Label("Loops Without Loops"))
-                    -> String
-            }{Slug("errors") -> Next(Label("Failure Is a Value")) -> String}</nav>`)
-        }
-        * "newtypes" {
-            Html(`<nav class="pager">{Slug("pipes") -> Prev(Label("Three Symbols")) -> String}{
-                Slug("format-strings")
-                    -> Next(Label("Strings With Holes"))
-                    -> String
-            }</nav>`)
-        }
-        * "pipes" {
-            Html(`<nav class="pager">{Slug("hello") -> Prev(Label("Hello, Canon")) -> String}{
-                Slug("newtypes")
-                    -> Next(Label("Types Are the Vocabulary"))
-                    -> String
-            }</nav>`)
-        }
-        * "recursion" {
-            Html(`<nav class="pager">{
-                Slug("literal-dispatch")
-                    -> Prev(Label("Dispatch on Literals"))
-                    -> String
-            }{Slug("messages") -> Next(Label("Functions and Messages")) -> String}</nav>`)
-        }
-        * "stating-laws" {
-            Html(`<nav class="pager">{
-                Slug("testing")
-                    -> Prev(Label("Tests Are Equations"))
-                    -> String
-            }{Slug("dispatch") -> Next(Label("Branching Is Dispatch")) -> String}</nav>`)
-        }
-        * "testing" {
-            Html(`<nav class="pager">{
-                Slug("calls")
-                    -> Prev(Label("Calls With More Than One Input"))
-                    -> String
-            }{Slug("stating-laws") -> Next(Label("Laws Instead of Bodies")) -> String}</nav>`)
-        }
-        * "validated-constructors" {
-            Html(`<nav class="pager">{Slug("errors") -> Prev(Label("Failure Is a Value")) -> String}{
-                Slug("capabilities")
-                    -> Next(Label("Effects Are Values"))
-                    -> String
-            }</nav>`)
-        }
-        * "worlds" {
-            Html(`<nav class="pager">{
-                Slug("async")
-                    -> Prev(Label("Async Without a Keyword"))
-                    -> String
-            }</nav>`)
-        }
-        * String { Html("") }
-    )
-}
-
-Editing * Slot * Reset * Runnable => Pane {
-    <div class="pg">
+Editing & Reset & Runnable & Slot -> Pane
+  Pane = <div class="pg">
         <div class="pg-bar">
-            {Runnable -> RunControl}
-            <button class="pg-share" onclick="{Editing -> Shared}">share</button>
+            {RunControl(Runnable)}
+            <button class="pg-share" onclick="{Shared(Editing)}">share</button>
             <button class="pg-reset" data-msg="{Reset}">reset</button>
             <span class="pg-status"></span>
         </div>
         <div class="pg-edit">
-            <pre class="pg-hl" aria-hidden="true"><code>{Editing -> Highlighted(Syntax("canon"))}</code></pre>
+            <pre class="pg-hl" aria-hidden="true"><code>{Highlighted(Editing & Syntax = "canon")}</code></pre>
             <textarea class="pg-editor" id="pg-{Slot}" data-msg-input="{Slot}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Canon source">{Editing}</textarea>
         </div>
         <div class="pg-panel">
@@ -352,205 +39,455 @@ Editing * Slot * Reset * Runnable => Pane {
             <pre class="pg-out"><code></code></pre>
         </div>
     </div>
-}
 
-Excerpt * Source => Pane {
-    Source
-        -> Editing
-        -> Pane(
-            Slot("source_edit")
-            * Excerpt.Code
-                -> SourceEdit
-                -> Message
-                -> Encoded
-                -> Escaped
-                -> Reset
-            * Excerpt.Info
-                -> contains("run")
-                -> Runnable
-        )
-}
+Editing -> Shared
+  Shared = "navigator.clipboard.writeText(location.origin+location.pathname+'?code={Editing}#play');this.textContent='copied';setTimeout(()=>this.textContent='share',1400)"
 
-Section * Slug * Label * Owner => Pick {
-    Section.String -> eq(Owner.String) -> (
-        * False { Slug -> Visit -> Tab(Label.String) }
-        * True { Label.String -> CurrentTab }
+Entry = Html
+
+Excerpt & Source -> Pane
+  Pane = Pane(
+    Editing = Source
+    & Slot = "source_edit"
+    & Reset = Encoded(Message = SourceEdit(Code(Excerpt)))
+    & Runnable = Contains(Info(Excerpt) & "run")
+  )
+
+Excerpt -> Lesson
+  Lesson = Html(Rest(Excerpt))
+
+Excerpt -> Seed
+  Seed = Source(Code(Excerpt))
+
+Fragment = Text
+Init = Model
+Label = Text
+
+Label & Owner & Section & Slug -> Pick
+  Pick = CurrentTab(Label) when Section = Owner
+  Pick = Tab(Visit(Slug) & Label) when Section != Owner
+
+Label & Page & Slug -> Entry
+  Entry = NavCurrent(Label) when Page = Slug
+  Entry = NavItem(Visit(Slug) & Label) when Page != Slug
+
+Label & Slug -> Next
+  Next = <a class="pager-link pager-next" data-msg="{Visit(Slug)}"><span class="pager-dir">Next &#8594;</span><span class="pager-title">{Label}</span></a>
+
+Label & Slug -> Prev
+  Prev = <a class="pager-link pager-prev" data-msg="{Visit(Slug)}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label}</span></a>
+
+Lesson = Html
+
+Message & Model -> Model
+  Model = Model
+    when Message = Opened
+      & Fragment(Opened) = Fragment
+      & Base64Decoded(Base64 = Fragment) = MalformedBase64
+  Model = Model when Message = Opened & Fragment(Opened) = Nothing
+  Model = Model(Draft = Base64Decoded & Page(Model) & Query(Model) & Source(Model))
+    when Message = Opened
+      & Fragment(Opened) = Fragment
+      & Base64Decoded(Base64 = Fragment) = Base64Decoded
+  Model = Model(Draft = DraftEdit & Page(Model) & Query(Model) & Source(Model))
+    when Message = DraftEdit
+  Model = Model(Draft(Model) & Page = Nav & Query = "" & Source = Seed(Page = Nav))
+    when Message = Nav
+  Model = Model(Draft(Model) & Page(Model) & Query = Find & Source(Model)) when Message = Find
+  Model = Model(Draft(Model) & Page(Model) & Query(Model) & Source = SourceEdit)
+    when Message = SourceEdit
+
+Model = Draft & Page & Query & Source
+
+Model -> Body
+  Body = "{Content(Model)}{Pager(Page(Model))}" when Query(Model) = ""
+  Body = Results(Query(Model)) when Query(Model) != ""
+
+Model -> Content
+  Content = Content(Page(Model)) when Page(Model) != "play" & Section(Page(Model)) != "tour"
+  Content = Play(Model) when Page(Model) = "play"
+  Content = Tour(Model) when Page(Model) != "play" & Section(Page(Model)) = "tour"
+
+Model -> Html
+  Html = "{Theme()}{Palette()}{Styles()}{
+    Layout(
+      Html = "{Drawer(Page(Model))}{
+        Main(Html = "{AppBar(Html = Bar(Page(Model)))}{Canvas(Html = Prose(Html = Body(Model)))}")
+      }"
     )
-}
+  }"
 
-Side = Html
-
-Slot = String
-
-Slug = String
-
-Model => Play {
-    <div class="pg-page">
+Model -> Play
+  Play = <div class="pg-page">
         <h1>Playground</h1>
         <p>The Canon compiler is a WebAssembly module running in this tab. Your program is compiled to a component and executed here — nothing is sent to a server.</p>
         {
-            Model.Draft
-                -> Editing
-                -> Pane(
-                    Slot("draft_edit")
-                    * Draft()
-                        -> DraftEdit
-                        -> Message
-                        -> Encoded
-                        -> Escaped
-                        -> Reset
-                    * True() -> Runnable
-                )
-        }
+    Pane(
+      Editing = Draft(Model)
+      & Slot = "draft_edit"
+      & Reset = Encoded(Message = DraftEdit(Draft()))
+      & Runnable = True
+    )
+  }
     </div>
-}
 
-Slug * Label => Prev {
-    Html(`<a class="pager-link pager-prev" data-msg="{Slug -> Visit -> Escaped}"><span class="pager-dir">&#8592; Previous</span><span class="pager-title">{Label.String}</span></a>`)
-}
-
-Bool => RunControl {
-    Bool -> (
-        * False {
-            <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>
-        }
-        * True {
-            <span class="pg-go"><button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button><span class="pg-hint">&#8984;/Ctrl + Enter</span></span>
-        }
-    )
-}
-
-Page => Section {
-    Page -> (
-        * "async" { Section("tour") }
-        * "calls" { Section("tour") }
-        * "capabilities" { Section("tour") }
-        * "compilation" { Section("spec") }
-        * "constructors" { Section("tour") }
-        * "dispatch" { Section("tour") }
-        * "effects-and-async" { Section("spec") }
-        * "errors" { Section("tour") }
-        * "expressions" { Section("spec") }
-        * "format-strings" { Section("tour") }
-        * "functions" { Section("spec") }
-        * "hello" { Section("tour") }
-        * "lexical-structure" { Section("spec") }
-        * "literal-dispatch" { Section("tour") }
-        * "messages" { Section("tour") }
-        * "modules" { Section("spec") }
-        * "newtypes" { Section("tour") }
-        * "numerics" { Section("spec") }
-        * "ordering" { Section("spec") }
-        * "overview" { Section("spec") }
-        * "pipes" { Section("tour") }
-        * "play" { Section("play") }
-        * "recursion" { Section("tour") }
-        * "stating-laws" { Section("tour") }
-        * "testing" { Section("tour") }
-        * "types" { Section("spec") }
-        * "types-and-functions" { Section("spec") }
-        * "validated-constructors" { Section("tour") }
-        * "worlds" { Section("tour") }
-        * String { Section("docs") }
-    )
-}
-
-Page => Seed {
-    Page
-        -> Chapter
-        -> Excerpt(Language("canon"))
-        -> Seed
-}
-
-Excerpt => Seed {
-    Excerpt.Code -> Source
-}
-
-Editing => Shared {
-    `navigator.clipboard.writeText(location.origin+location.pathname+'?code={
-        Editing -> Base64Encoded
-    }#play');this.textContent='copied';setTimeout(()=>this.textContent='share',1400)`
-}
-
-Page => Side {
-    Page -> Section -> (
-        * "spec" {
-            <div class="nav">
-                {Page -> Entry(Slug("overview") * Label("Overview"))}
-                {Page -> Entry(Slug("lexical-structure") * Label("Lexical Structure"))}
-                {Page -> Entry(Slug("types") * Label("Types"))}
-                {Page -> Entry(Slug("numerics") * Label("Numerics"))}
-                {Page -> Entry(Slug("expressions") * Label("Expressions & Dispatch"))}
-                {Page -> Entry(Slug("functions") * Label("Functions"))}
-                {Page -> Entry(Slug("ordering") * Label("Ordering Rules"))}
-                {Page -> Entry(Slug("modules") * Label("Modules & Packages"))}
-                {Page -> Entry(Slug("effects-and-async") * Label("Effects & Async"))}
-                {Page -> Entry(Slug("compilation") * Label("Compilation & ABI"))}
-                {Page -> Entry(Slug("types-and-functions") * Label("Types and Functions"))}
-            </div>
-        }
-        * "tour" {
-            <div class="nav">
-                {Page -> Entry(Slug("hello") * Label("1. Hello, Canon"))}
-                {Page -> Entry(Slug("pipes") * Label("2. Three Symbols"))}
-                {Page -> Entry(Slug("newtypes") * Label("3. Types Are the Vocabulary"))}
-                {Page -> Entry(Slug("format-strings") * Label("4. Strings With Holes"))}
-                {Page -> Entry(Slug("constructors") * Label("5. Conversion Is Construction"))}
-                {Page -> Entry(Slug("calls") * Label("6. Calls With More Than One Input"))}
-                {Page -> Entry(Slug("testing") * Label("7. Tests Are Equations"))}
-                {Page -> Entry(Slug("stating-laws") * Label("8. Laws Instead of Bodies"))}
-                {Page -> Entry(Slug("dispatch") * Label("9. Branching Is Dispatch"))}
-                {Page -> Entry(Slug("literal-dispatch") * Label("10. Dispatch on Literals"))}
-                {Page -> Entry(Slug("recursion") * Label("11. Loops Without Loops"))}
-                {Page -> Entry(Slug("messages") * Label("12. Functions and Messages"))}
-                {Page -> Entry(Slug("errors") * Label("13. Failure Is a Value"))}
-                {
-                    Page
-                        -> Entry(
-                            Slug("validated-constructors")
-                            * Label("14. Constructors That Check")
-                        )
-                }
-                {Page -> Entry(Slug("capabilities") * Label("15. Effects Are Values"))}
-                {Page -> Entry(Slug("async") * Label("16. Async Without a Keyword"))}
-                {Page -> Entry(Slug("worlds") * Label("17. One Arrow, Three Worlds"))}
-            </div>
-        }
-        * String {
-            <div class="nav">
-                {Page -> Entry(Slug("introduction") * Label("Why Canon"))}
-                {Page -> Entry(Slug("philosophy") * Label("The Philosophy"))}
-                {Page -> Entry(Slug("comparison") * Label("Next to Other Languages"))}
-                {Page -> Entry(Slug("installation") * Label("Installation"))}
-                {Page -> Entry(Slug("building-and-running") * Label("The canon CLI"))}
-                {Page -> Entry(Slug("stdlib") * Label("Standard Library"))}
-                {Page -> Entry(Slug("laws") * Label("Laws"))}
-                {Page -> Entry(Slug("sorting") * Label("Stable Sort"))}
-                {Page -> Entry(Slug("packages") * Label("Packages"))}
-                {Page -> Entry(Slug("builtins") * Label("Builtins"))}
-                {Page -> Entry(Slug("web-target") * Label("The Web Target"))}
-                {Page -> Entry(Slug("wasi") * Label("WASI Interfaces"))}
-                {Page -> Entry(Slug("deploying") * Label("Deploying"))}
-                {Page -> Entry(Slug("codegen-gaps") * Label("Known Codegen Gaps"))}
-                {Page -> Entry(Slug("stability") * Label("Stability"))}
-                {Page -> Entry(Slug("contributing") * Label("Contributing"))}
-            </div>
-        }
-    )
-}
-
-Source = String
-
-Tour = Html
-
-Model => Tour {
-    <div class="tour">
-        <div class="tour-doc">{Model.Page -> Chapter -> Excerpt(Language("canon")) -> Lesson}</div>
+Model -> Tour
+  Tour = <div class="tour">
+        <div class="tour-doc">{Lesson(Excerpt(Chapter(Page(Model)) & Language = "canon"))}</div>
         <div class="tour-pane">{
-            Model.Page
-                -> Chapter
-                -> Excerpt(Language("canon"))
-                -> Pane(Model.Source)
-        }</div>
+    Pane(Excerpt(Chapter(Page(Model)) & Language = "canon") & Source(Model))
+  }</div>
     </div>
-}
+
+Next = Html
+
+Nothing -> Draft
+  Draft = "Run -> 0 ! Output\n  ! new Output = old Output then \"hello, world\"\n"
+
+Nothing -> Init
+  Init = Model(Draft() & Page = "introduction" & Query = "" & Source = "")
+
+Opened -> Fragment | Nothing
+  Fragment = First(Split(Separator = "&" & At(Split(Separator = "code=" & Opened) & 2)))
+
+Owner = Text
+Page = Text
+
+Page -> Bar
+  Bar = "{
+    Tabs(
+      Html = "{Pick(Section(Page) & Slug = "introduction" & Label = "Docs" & Owner = "docs")}{
+        Pick(Section(Page) & Slug = "hello" & Label = "Tour" & Owner = "tour")
+      }{Pick(Section(Page) & Slug = "overview" & Label = "Specification" & Owner = "spec")}{
+        Pick(Section(Page) & Slug = "play" & Label = "Playground" & Owner = "play")
+      }"
+    )
+  }{Spacer()}{Ghost(Address = "https://almaju.github.io/canon-packages/canon/" & "Prelude")}{
+    Ghost(Address = "https://almaju.github.io/canon-packages/" & "Packages")
+  }{Ghost(Address = "https://github.com/Almaju/canon" & "GitHub")}"
+
+Page -> Chapter
+  Chapter = Async() when Page = "async"
+  Chapter = Capabilities() when Page = "capabilities"
+  Chapter = Cases() when Page = "cases"
+  Chapter = Conditions() when Page = "conditions"
+  Chapter = Hello() when Page = "hello"
+  Chapter = Holes() when Page = "holes"
+  Chapter = Inputs() when Page = "inputs"
+  Chapter = Markdown("")
+    when Page
+      = (Text
+            without ("async"
+                       | "inputs"
+                       | "capabilities"
+                       | "naming"
+                       | "cases"
+                       | "refusals"
+                       | "holes"
+                       | "hello"
+                       | "texts-and-numbers"
+                       | "messages"
+                       | "vocabulary"
+                       | "signs"
+                       | "recursion"
+                       | "stating-laws"
+                       | "testing"
+                       | "conditions"
+                       | "worlds"))
+  Chapter = Messages() when Page = "messages"
+  Chapter = Naming() when Page = "naming"
+  Chapter = Recursion() when Page = "recursion"
+  Chapter = Refusals() when Page = "refusals"
+  Chapter = Signs() when Page = "signs"
+  Chapter = StatingLaws() when Page = "stating-laws"
+  Chapter = Testing() when Page = "testing"
+  Chapter = TextsAndNumbers() when Page = "texts-and-numbers"
+  Chapter = Vocabulary() when Page = "vocabulary"
+  Chapter = Worlds() when Page = "worlds"
+
+Page -> Content
+  Content = Html(BuildingAndRunning()) when Page = "building-and-running"
+  Content = Html(Builtins()) when Page = "builtins"
+  Content = Html(CodegenGaps()) when Page = "codegen-gaps"
+  Content = Html(Comparison()) when Page = "comparison"
+  Content = Html(Compilation()) when Page = "compilation"
+  Content = Html(Contributing()) when Page = "contributing"
+  Content = Html(Deploying()) when Page = "deploying"
+  Content = Html(EffectsAndAsync()) when Page = "effects-and-async"
+  Content = Html(Expressions()) when Page = "expressions"
+  Content = Html(Installation()) when Page = "installation"
+  Content = Html(Introduction())
+    when Page
+      = (Text
+            without ("building-and-running"
+                       | "builtins"
+                       | "codegen-gaps"
+                       | "comparison"
+                       | "compilation"
+                       | "contributing"
+                       | "deploying"
+                       | "effects-and-async"
+                       | "expressions"
+                       | "passages"
+                       | "installation"
+                       | "laws"
+                       | "lexical-structure"
+                       | "modules"
+                       | "numerics"
+                       | "ordering"
+                       | "overview"
+                       | "packages"
+                       | "philosophy"
+                       | "sorting"
+                       | "stability"
+                       | "stdlib"
+                       | "types"
+                       | "wasi"
+                       | "web-target"))
+  Content = Html(Laws()) when Page = "laws"
+  Content = Html(LexicalStructure()) when Page = "lexical-structure"
+  Content = Html(Modules()) when Page = "modules"
+  Content = Html(Numerics()) when Page = "numerics"
+  Content = Html(Ordering()) when Page = "ordering"
+  Content = Html(Overview()) when Page = "overview"
+  Content = Html(Packages()) when Page = "packages"
+  Content = Html(Passages()) when Page = "passages"
+  Content = Html(Philosophy()) when Page = "philosophy"
+  Content = Html(Sorting()) when Page = "sorting"
+  Content = Html(Stability()) when Page = "stability"
+  Content = Html(Stdlib()) when Page = "stdlib"
+  Content = Html(Types()) when Page = "types"
+  Content = Html(Wasi()) when Page = "wasi"
+  Content = Html(WebTarget()) when Page = "web-target"
+
+Page -> Drawer
+  Drawer = Sidebar(
+    Html = "{Brand(Html = <a href="../"><b>&#10033;</b> canon</a>)}<form class=\"search\" data-msg-form=\"find\"><input type=\"search\" name=\"q\" placeholder=\"Search…\" aria-label=\"Search the docs\" autocomplete=\"off\"></form><a hidden=\"hidden\" href=\"\" data-nav=\"opened\"></a>{
+      Side(Page)
+    }"
+  )
+
+Page -> Pager
+  Pager = ""
+    when Page
+      = (Text
+            without ("async"
+                       | "inputs"
+                       | "capabilities"
+                       | "naming"
+                       | "cases"
+                       | "refusals"
+                       | "holes"
+                       | "hello"
+                       | "texts-and-numbers"
+                       | "messages"
+                       | "vocabulary"
+                       | "signs"
+                       | "recursion"
+                       | "stating-laws"
+                       | "testing"
+                       | "conditions"
+                       | "worlds"))
+  Pager = <nav class="pager">{Next(Slug = "signs" & Label = "The Signs")}</nav> when Page = "hello"
+  Pager = <nav class="pager">{Prev(Slug = "async" & Label = "Waiting Without a Keyword")}</nav>
+    when Page = "worlds"
+  Pager = <nav class="pager">{Prev(Slug = "capabilities" & Label = "The Header Says What It Touches")}{
+    Next(Slug = "worlds" & Label = "One Header, Three Worlds")
+  }</nav>
+    when Page = "async"
+  Pager = <nav class="pager">{Prev(Slug = "cases" & Label = "Branching Is One Law per Case")}{
+    Next(Slug = "recursion" & Label = "Loops Without Loops")
+  }</nav>
+    when Page = "texts-and-numbers"
+  Pager = <nav class="pager">{Prev(Slug = "conditions" & Label = "A Condition Is a Type")}{
+    Next(Slug = "async" & Label = "Waiting Without a Keyword")
+  }</nav>
+    when Page = "capabilities"
+  Pager = <nav class="pager">{Prev(Slug = "hello" & Label = "Hello, Canon")}{
+    Next(Slug = "vocabulary" & Label = "Types Are the Vocabulary")
+  }</nav>
+    when Page = "signs"
+  Pager = <nav class="pager">{Prev(Slug = "holes" & Label = "Texts With Holes")}{
+    Next(Slug = "inputs" & Label = "More Than One Input")
+  }</nav>
+    when Page = "naming"
+  Pager = <nav class="pager">{Prev(Slug = "inputs" & Label = "More Than One Input")}{
+    Next(Slug = "stating-laws" & Label = "Laws Instead of Steps")
+  }</nav>
+    when Page = "testing"
+  Pager = <nav class="pager">{Prev(Slug = "messages" & Label = "Operations and Messages")}{
+    Next(Slug = "conditions" & Label = "A Condition Is a Type")
+  }</nav>
+    when Page = "refusals"
+  Pager = <nav class="pager">{Prev(Slug = "naming" & Label = "A Value Takes a Name")}{
+    Next(Slug = "testing" & Label = "Tests Are Equations")
+  }</nav>
+    when Page = "inputs"
+  Pager = <nav class="pager">{Prev(Slug = "recursion" & Label = "Loops Without Loops")}{
+    Next(Slug = "refusals" & Label = "A Refusal Climbs")
+  }</nav>
+    when Page = "messages"
+  Pager = <nav class="pager">{Prev(Slug = "refusals" & Label = "A Refusal Climbs")}{
+    Next(Slug = "capabilities" & Label = "The Header Says What It Touches")
+  }</nav>
+    when Page = "conditions"
+  Pager = <nav class="pager">{Prev(Slug = "signs" & Label = "The Signs")}{
+    Next(Slug = "holes" & Label = "Texts With Holes")
+  }</nav>
+    when Page = "vocabulary"
+  Pager = <nav class="pager">{Prev(Slug = "stating-laws" & Label = "Laws Instead of Steps")}{
+    Next(Slug = "texts-and-numbers" & Label = "Cases on Texts and Numbers")
+  }</nav>
+    when Page = "cases"
+  Pager = <nav class="pager">{Prev(Slug = "testing" & Label = "Tests Are Equations")}{
+    Next(Slug = "cases" & Label = "Branching Is One Law per Case")
+  }</nav>
+    when Page = "stating-laws"
+  Pager = <nav class="pager">{Prev(Slug = "texts-and-numbers" & Label = "Cases on Texts and Numbers")}{
+    Next(Slug = "messages" & Label = "Operations and Messages")
+  }</nav>
+    when Page = "recursion"
+  Pager = <nav class="pager">{Prev(Slug = "vocabulary" & Label = "Types Are the Vocabulary")}{
+    Next(Slug = "naming" & Label = "A Value Takes a Name")
+  }</nav>
+    when Page = "holes"
+
+Page -> Section
+  Section = "docs"
+    when Page
+      = (Text
+            without ("async"
+                       | "inputs"
+                       | "capabilities"
+                       | "compilation"
+                       | "naming"
+                       | "cases"
+                       | "effects-and-async"
+                       | "refusals"
+                       | "expressions"
+                       | "holes"
+                       | "passages"
+                       | "hello"
+                       | "lexical-structure"
+                       | "texts-and-numbers"
+                       | "messages"
+                       | "modules"
+                       | "vocabulary"
+                       | "numerics"
+                       | "ordering"
+                       | "overview"
+                       | "signs"
+                       | "play"
+                       | "recursion"
+                       | "stating-laws"
+                       | "testing"
+                       | "types"
+                       | "conditions"
+                       | "worlds"))
+  Section = "play" when Page = "play"
+  Section = "spec" when Page = "compilation"
+  Section = "spec" when Page = "effects-and-async"
+  Section = "spec" when Page = "expressions"
+  Section = "spec" when Page = "lexical-structure"
+  Section = "spec" when Page = "modules"
+  Section = "spec" when Page = "numerics"
+  Section = "spec" when Page = "ordering"
+  Section = "spec" when Page = "overview"
+  Section = "spec" when Page = "passages"
+  Section = "spec" when Page = "types"
+  Section = "tour" when Page = "async"
+  Section = "tour" when Page = "capabilities"
+  Section = "tour" when Page = "cases"
+  Section = "tour" when Page = "conditions"
+  Section = "tour" when Page = "hello"
+  Section = "tour" when Page = "holes"
+  Section = "tour" when Page = "inputs"
+  Section = "tour" when Page = "messages"
+  Section = "tour" when Page = "naming"
+  Section = "tour" when Page = "recursion"
+  Section = "tour" when Page = "refusals"
+  Section = "tour" when Page = "signs"
+  Section = "tour" when Page = "stating-laws"
+  Section = "tour" when Page = "testing"
+  Section = "tour" when Page = "texts-and-numbers"
+  Section = "tour" when Page = "vocabulary"
+  Section = "tour" when Page = "worlds"
+
+Page -> Seed
+  Seed = Seed(Excerpt(Chapter(Page) & Language = "canon"))
+
+Page -> Side
+  Side = <div class="nav">
+                {Entry(Page & Slug = "hello" & Label = "1. Hello, Canon")}
+                {Entry(Page & Slug = "signs" & Label = "2. The Signs")}
+                {Entry(Page & Slug = "vocabulary" & Label = "3. Types Are the Vocabulary")}
+                {Entry(Page & Slug = "holes" & Label = "4. Texts With Holes")}
+                {Entry(Page & Slug = "naming" & Label = "5. A Value Takes a Name")}
+                {Entry(Page & Slug = "inputs" & Label = "6. More Than One Input")}
+                {Entry(Page & Slug = "testing" & Label = "7. Tests Are Equations")}
+                {Entry(Page & Slug = "stating-laws" & Label = "8. Laws Instead of Steps")}
+                {Entry(Page & Slug = "cases" & Label = "9. Branching Is One Law per Case")}
+                {
+    Entry(Page & Slug = "texts-and-numbers" & Label = "10. Cases on Texts and Numbers")
+  }
+                {Entry(Page & Slug = "recursion" & Label = "11. Loops Without Loops")}
+                {Entry(Page & Slug = "messages" & Label = "12. Operations and Messages")}
+                {Entry(Page & Slug = "refusals" & Label = "13. A Refusal Climbs")}
+                {Entry(Page & Slug = "conditions" & Label = "14. A Condition Is a Type")}
+                {
+    Entry(Page & Slug = "capabilities" & Label = "15. The Header Says What It Touches")
+  }
+                {Entry(Page & Slug = "async" & Label = "16. Waiting Without a Keyword")}
+                {Entry(Page & Slug = "worlds" & Label = "17. One Header, Three Worlds")}
+            </div>
+    when Section(Page) = "tour"
+  Side = <div class="nav">
+                {Entry(Page & Slug = "introduction" & Label = "Why Canon")}
+                {Entry(Page & Slug = "philosophy" & Label = "The Philosophy")}
+                {Entry(Page & Slug = "comparison" & Label = "Next to Other Languages")}
+                {Entry(Page & Slug = "installation" & Label = "Installation")}
+                {Entry(Page & Slug = "building-and-running" & Label = "The canon CLI")}
+                {Entry(Page & Slug = "stdlib" & Label = "Standard Library")}
+                {Entry(Page & Slug = "laws" & Label = "Laws")}
+                {Entry(Page & Slug = "sorting" & Label = "Stable Sort")}
+                {Entry(Page & Slug = "packages" & Label = "Packages")}
+                {Entry(Page & Slug = "builtins" & Label = "Builtins")}
+                {Entry(Page & Slug = "web-target" & Label = "The Web Target")}
+                {Entry(Page & Slug = "wasi" & Label = "WASI Interfaces")}
+                {Entry(Page & Slug = "deploying" & Label = "Deploying")}
+                {Entry(Page & Slug = "codegen-gaps" & Label = "Known Codegen Gaps")}
+                {Entry(Page & Slug = "stability" & Label = "Stability")}
+                {Entry(Page & Slug = "contributing" & Label = "Contributing")}
+            </div>
+    when Section(Page) = (Text without ("spec" | "tour"))
+  Side = <div class="nav">
+                {Entry(Page & Slug = "overview" & Label = "Overview")}
+                {Entry(Page & Slug = "lexical-structure" & Label = "Lexical Structure")}
+                {Entry(Page & Slug = "types" & Label = "Types")}
+                {Entry(Page & Slug = "numerics" & Label = "Numerics")}
+                {Entry(Page & Slug = "expressions" & Label = "Values & Holes")}
+                {Entry(Page & Slug = "passages" & Label = "Passages")}
+                {Entry(Page & Slug = "ordering" & Label = "Ordering Rules")}
+                {Entry(Page & Slug = "modules" & Label = "Modules & Packages")}
+                {Entry(Page & Slug = "effects-and-async" & Label = "The World & Waiting")}
+                {Entry(Page & Slug = "compilation" & Label = "Compilation & ABI")}
+            </div>
+    when Section(Page) = "spec"
+
+Pager = Html
+Pane = Html
+Pick = Html
+Play = Html
+Prev = Html
+Query = Text
+Reset = Msg
+RunControl = Html
+Runnable = Bool
+Section = Text
+Seed = Source
+Shared = Text
+Side = Html
+Slot = Text
+Slug = Text
+Source = Text
+Tour = Html

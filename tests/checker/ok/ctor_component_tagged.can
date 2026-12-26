@@ -1,16 +1,10 @@
-Compared = String
-
+Compared = Text
 OtherUser = User
 
-User = String
+OtherUser & User -> Compared
+  Compared = "{OtherUser}{User}"
 
-OtherUser * User => Compared {
-    OtherUser -> joined(User)
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Compared(OtherUser = "bob" & User = "alice")
 
-Stdout => Run {
-    User("alice")
-        -> Compared(OtherUser("bob"))
-        -> print(Stdout)
-    Ok()
-}
+User = Text

@@ -1,13 +1,14 @@
-Blank = String
+Blank = Text
 
-String => Option<Blank>
+Text -> Blank | Nothing
+  Blank(" ") = " "
+  Blank("\n") = "\n"
+  Blank("\r") = "\r"
+  Blank("\t") = "\t"
 
-trimmed = String => String
+Text -> Trimmed
+  Trimmed = Text
+  Trimmed("{Blank}{Text}") = Trimmed(Text)
+  Trimmed("{Text}{Blank}") = Trimmed(Text)
 
-Blank(" ") = Some(" ")
-Blank("\n") = Some("\n")
-Blank("\r") = Some("\r")
-Blank("\t") = Some("\t")
-String -> trimmed = String
-trimmed(`{Blank}{String}`) = String -> trimmed
-trimmed(`{String}{Blank}`) = String -> trimmed
+Trimmed = Text

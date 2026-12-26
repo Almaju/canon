@@ -1,0 +1,1 @@
+error[tests/checker/fail/json_read_from_a_text.can:2:39]: `Json("…")` reads a text that is written here: write the Json itself (`{"k":v}` / `[v]`)

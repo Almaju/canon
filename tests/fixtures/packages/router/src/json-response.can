@@ -1,8 +1,4 @@
-JsonResponse = Response
+Json -> JsonResponse
+  JsonResponse = Response(Body = Json & Set(Headers() & "content-type" & "application/json") & Status = 200)
 
-Json => JsonResponse {
-    Json
-        -> String
-        -> Body
-        -> Response(Headers().set("content-type" * "application/json") * Status(200))
-}
+JsonResponse = Response

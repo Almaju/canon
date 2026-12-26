@@ -1,27 +1,12 @@
-A = B
+Alpha = Beta
 
-B = C
+Alpha -> Reported ! Output
+  ! new Output = old Output then "got D" when Alpha = Dalet
+  ! new Output = old Output then "got E" when Alpha = Epsilon
 
-C = D + E
+Beta = Gamma
+Gamma = Dalet | Epsilon
+Reported = Nothing
 
-D = Unit
-
-E = Unit
-
-A * Stdout => Reported {
-    A.C -> (
-        * D { "got D" -> print(Stdout) }
-        * E { "got E" -> print(Stdout) }
-    )
-}
-
-Reported = Unit
-
-Stdout => Run {
-    D()
-        -> C
-        -> B
-        -> A
-        -> Reported(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! Reported(Alpha = Dalet)

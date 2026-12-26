@@ -1,6 +1,0 @@
-Age = Int
-
-Stdout => Run {
-    2 -> sum(1) -> age -> print(Stdout)
-    Ok()
-}

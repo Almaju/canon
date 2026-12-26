@@ -1,5 +1,4 @@
-Piped = String
+Piped = Text
 
-String => Result<Piped, IoError> {
-    "write-via-stream"
-}
+Text -> Piped | IoError
+  "write-via-stream"

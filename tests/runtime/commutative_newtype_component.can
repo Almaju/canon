@@ -1,32 +1,20 @@
-Code = String
+Code = Text
 
-Cons = Head * Tail
+Code & Tokens -> Shown
+  Shown = Code when Tokens = Nil
+  Shown = Shown(Code = "{Code}/{Text(Head(Cons))}" & Tail(Cons)) when Tokens = Cons
 
+Cons = Head & Tail
 Head = Int
 
-Nil = Unit
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(
+               Code = "start"
+               & Tokens = Cons(Head = 4 & Tokens = Cons(Head = 7 & Tokens = Nil))
+             )
 
-Shown = String
-
+Shown = Text
 Tail = Tokens
-
-Tokens = Cons + Nil
-
-Code * Tokens => Shown {
-    Tokens -> (
-        * Cons { Cons.Tail -> Shown(Code(`{Code}/{Cons.Head -> String}`)) }
-        * Nil { Code }
-    )
-}
-
-Stdout => Run {
-    Nil()
-        -> Tokens
-        -> Cons(Head(7))
-        -> Tokens
-        -> Cons(Head(4))
-        -> Tokens
-        -> Shown(Code("start"))
-        -> print(Stdout)
-    Ok()
-}
+Tokens = Cons | Nil

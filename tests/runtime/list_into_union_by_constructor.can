@@ -1,34 +1,27 @@
 Done = Int
-
 Extra = Int
 
-Items = List<Int>
+Extra & Items -> Out
+  Out = Done(Length(Items) + Extra)
 
-Other = String
+FirstLine = Text
+Items = List(Int)
 
-Out = Done + Other
+Items -> Out
+  Out = Done(Length(Items))
 
-Extra * Items => Out {
-    Items
-        -> length
-        -> sum(Extra)
-        -> Done
-}
+Nothing -> FirstLine
+  FirstLine = Other when Out(Items = (1 then 2)) = Other
+  FirstLine = Text(Done) when Out(Items = (1 then 2)) = Done
 
-Items => Out {
-    Items
-        -> length
-        -> Done
-}
+Nothing -> SecondLine
+  SecondLine = Other when Out(Extra = 3 & Items = (1 then 2)) = Other
+  SecondLine = Text(Done) when Out(Extra = 3 & Items = (1 then 2)) = Done
 
-Stdout => Run {
-    List(1 * 2) -> Items -> Out -> (
-        * Done => Unit { Done -> String -> print(Stdout) }
-        * Other => Unit { Other -> print(Stdout) }
-    )
-    List(1 * 2) -> Items -> Out(Extra(3)) -> (
-        * Done => Unit { Done -> String -> print(Stdout) }
-        * Other => Unit { Other -> print(Stdout) }
-    )
-    Ok()
-}
+Other = Text
+Out = Done | Other
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text

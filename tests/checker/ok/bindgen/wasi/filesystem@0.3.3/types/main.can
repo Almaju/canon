@@ -1,7 +1,4 @@
-Filesystem = String
-
-IoError = String
-
-Path = String
-
-read = (Filesystem * Path) => Future<Result<String, IoError>>
+Filesystem = Text
+IoError = Text
+Path = Text
+Read = (Filesystem & Path -> Future(Text | IoError))

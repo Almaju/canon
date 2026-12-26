@@ -8,19 +8,21 @@
 //! mechanically fixable (formatting, including sort-order violations —
 //! the formatter sorts) in place, re-loads, and checks the result.
 
-use canon::formatter::{format, format_error};
+use canon::syntax::{format, format_error};
 use std::path::PathBuf;
 use std::process::Command;
 
-/// `Print("hello" * Stdout)` is the prefix-call spelling; canonical form
-/// pipes the first input (`"hello" -> Print(Stdout)`), so line 2 diverges
-/// at the first non-indent character (column 5).
-const UNFORMATTED: &str = "Stdout => Run {\n    print(\"hello\" * Stdout)\n    Ok()\n}\n";
+/// Two spaces before `then`: line 2 diverges.
+const UNFORMATTED: &str = r#"Run -> 0 ! Output
+  ! new Output = old Output  then "hello"
+"#;
 
-/// Dispatch arms out of canonical order (`True` before `False`) — a
-/// checker error on its own, and mechanically fixable: the formatter
-/// sorts arms, so `--fix` repairs it before the checker runs.
-const UNSORTED_ARMS: &str = "Stdout => Run {\n    True() -> (\n        * True => Unit {\n            \"yes\" -> print(Stdout)\n        }\n        * False => Unit {\n            \"no\" -> print(Stdout)\n        }\n    )\n    Ok()\n}\n";
+/// Lines out of canonical order, which says nothing of what the program
+/// does: `--fix` sorts them.
+const UNSORTED_LINES: &str = r#"Run -> 0 ! Output
+  ! new Output = old Output then "yes" when 1 = 1
+  ! new Output = old Output then "no" when 1 != 1
+"#;
 
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
@@ -55,14 +57,14 @@ fn divergence_is_a_format_error_spanning_the_first_differing_line() {
         err.message()
     );
     let span = err.span();
-    assert_eq!((span.line, span.column), (2, 5), "first divergence");
+    assert_eq!((span.line, span.column), (2, 29), "first divergence");
 }
 
 #[test]
 fn unparseable_source_defers_to_the_checker() {
     // A parse error is the checker pipeline's diagnostic to report,
     // with its precise location — format_error stays silent.
-    assert!(format_error("Unit => Run {", 0).is_none());
+    assert!(format_error("Nothing -> (", 0).is_none());
 }
 
 #[test]
@@ -78,7 +80,7 @@ fn check_rejects_unformatted_source_and_fix_repairs_it() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "unformatted file fails check");
     assert!(
-        stderr.contains("main.can:2:5]") && stderr.contains("not canonically formatted"),
+        stderr.contains("main.can:2:29]") && stderr.contains("not canonically formatted"),
         "format divergence reported as a located compiler error, got:\n{stderr}"
     );
     assert!(
@@ -110,11 +112,8 @@ fn check_rejects_unformatted_source_and_fix_repairs_it() {
 
 #[test]
 fn fix_repairs_sort_order_violations_too() {
-    // Unsorted dispatch arms are a checker error, not just cosmetics —
-    // and still mechanically fixable. `--fix` must sort them and then
-    // check the *re-loaded* source, not the stale unsorted parse.
     let file = scratch("sorts").join("main.can");
-    std::fs::write(&file, UNSORTED_ARMS).unwrap();
+    std::fs::write(&file, UNSORTED_LINES).unwrap();
 
     let out = Command::new(canon_bin())
         .args(["check", "--fix"])
@@ -129,19 +128,18 @@ fn fix_repairs_sort_order_violations_too() {
         "sort-order violation is auto-fixed, stderr:\n{stderr}\nstdout:\n{stdout}"
     );
     let fixed = std::fs::read_to_string(&file).unwrap();
-    let false_at = fixed.find("* False").expect("False arm present");
-    let true_at = fixed.find("* True").expect("True arm present");
-    assert!(false_at < true_at, "arms sorted on disk:\n{fixed}");
+    let no = fixed.find("no").expect("first line present");
+    let yes = fixed.find("yes").expect("second line present");
+    assert!(no < yes, "lines sorted on disk:\n{fixed}");
 }
 
 #[test]
 fn format_and_semantic_errors_report_in_one_run() {
     // Fused, not gated: the format phase lives inside
     // `checker::check_loaded`, so it doesn't short-circuit the
-    // semantic checker. Unsorted arms yield both the format error and
-    // the arm-order check error from a single `canon check`.
+    // semantic checker.
     let file = scratch("fused").join("main.can");
-    std::fs::write(&file, UNSORTED_ARMS).unwrap();
+    std::fs::write(&file, UNFORMATTED.replace("hello", "{Shutter}")).unwrap();
 
     let out = Command::new(canon_bin())
         .arg("check")
@@ -152,7 +150,7 @@ fn format_and_semantic_errors_report_in_one_run() {
     assert_eq!(out.status.code(), Some(1));
     assert!(
         stderr.contains("not canonically formatted")
-            && stderr.contains("dispatch arms must follow the union's variant order"),
+            && stderr.contains("`Shutter` is not known here"),
         "one run reports both phases, got:\n{stderr}"
     );
 }
@@ -176,13 +174,18 @@ fn fmt_is_not_a_command() {
 /// entry-point requirement after being fixed.
 #[test]
 fn fix_covers_a_package_s_test_files() {
-    const UNFORMATTED_TEST: &str =
-        "SumAddsOperands   = TestResult\n\nUnit => SumAddsOperands {\n    1 -> sum(2) -> eq(3) -> TestResult\n}\n";
+    const UNFORMATTED_TEST: &str = r"Nothing -> SumAddsOperands
+  SumAddsOperands   = TestResult(1 + 2 = 3)
+
+SumAddsOperands = TestResult
+";
     let src = scratch("pkgtests").join("src");
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n",
+        r#"Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#,
     )
     .unwrap();
     let test_file = src.join("sum_test.can");

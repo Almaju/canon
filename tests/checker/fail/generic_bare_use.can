@@ -1,8 +1,0 @@
-Box<T> = T
-
-Holder = Box
-
-Stdout => Run {
-    "hi" -> print(Stdout)
-    Ok()
-}

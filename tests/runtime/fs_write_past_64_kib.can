@@ -1,13 +1,32 @@
-Stdout => Run {
-    List(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8 * 9 * 10 * 11 * 12 * 13 * 14)
-        -> folded("0123456789abcdef" * (Int * String) => String { `{String}{String}` })
-        -> Contents
-        -> Written(Path("/tmp/canon-fs-write-past-64-kib.txt"))?
-        -> File
-        -> Read?
-        -> String
-        -> length
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Length(
+                 Text(
+                   Read(
+                     File = Written(
+                       Contents = Folded(
+                         (1
+                            then 2
+                            then 3
+                            then 4
+                            then 5
+                            then 6
+                            then 7
+                            then 8
+                            then 9
+                            then 10
+                            then 11
+                            then 12
+                            then 13
+                            then 14)
+                         & "0123456789abcdef"
+                         & (Int & Text -> Text = "{Text}{Text}")
+                       )
+                       & Path = "/tmp/canon-fs-write-past-64-kib.txt"
+                     )
+                   )
+                 )
+               )
+             )

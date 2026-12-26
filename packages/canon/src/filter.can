@@ -1,10 +1,9 @@
-Test<T> = (T) => Bool
+Filtered(T) = List(T)
 
-filter<T> = List<T> * Test<T> => List<T>
+List(T) & Test(T) -> Filtered(T)
+  Filtered((List 1 then List 2) & Test) = Filtered(List 1 & Test) then Filtered(List 2 & Test)
+  Filtered(List() & Test) = List()
+  Filtered(List(T) & Test) = List() when Test(T) = False
+  Filtered(List(T) & Test) = List(T) when Test(T) = True
 
-List() -> filter(Test) = List()
-List(T) -> filter(Test) = T -> Test -> (
-    * False => List<T> { List() }
-    * True => List<T> { List(T) }
-)
-List.1 -> joined(List.2) -> filter(Test) = List.1 -> filter(Test) -> joined(List.2 -> filter(Test))
+Test(T) = (T -> Bool)

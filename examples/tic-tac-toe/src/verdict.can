@@ -1,18 +1,10 @@
-Verdict = String
+Board -> Verdict
+  Verdict = "A draw."
+    when Won(Board & Piece("X")) = False & Won(Board & Piece("O")) = False & Length(Free(Board)) = 0
+  Verdict = "The computer wins."
+    when Won(Board & Piece("X")) = False & Won(Board & Piece("O")) = True
+  Verdict = "You win!" when Won(Board & Piece("X")) = True
+  Verdict = "Your move. You are X."
+    when Won(Board & Piece("X")) = False & Won(Board & Piece("O")) = False & Length(Free(Board)) != 0
 
-Board => Verdict {
-    Board -> Won(Piece("X")) -> (
-        * False {
-            Board -> Won(Piece("O")) -> (
-                * False {
-                    Board -> Free -> length -> eq(0) -> (
-                        * False { "Your move. You are X." }
-                        * True { "A draw." }
-                    )
-                }
-                * True { "The computer wins." }
-            )
-        }
-        * True { "You win!" }
-    )
-}
+Verdict = Text

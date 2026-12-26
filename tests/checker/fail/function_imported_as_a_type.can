@@ -1,6 +1,0 @@
-Twice <- marks
-
-Stdout => Run {
-    `{4 -> twice}` -> print(Stdout)
-    Ok()
-}

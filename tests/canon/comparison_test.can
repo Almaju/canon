@@ -1,48 +1,50 @@
-Entry = Key<Int> * Value<Int>
+Entry = Key(Int) & Value(Int)
 
-Key(1)
-    -> Entry(Value(2))
-    -> eq(Key(1) -> Entry(Value(3))) = False()
-Key(1) -> Entry(Value(2)) = Key(1) -> Entry(Value(2))
-List(0)
-    -> joined(List(1))
-    -> joined(List(2))
-    -> joined(List(3))
-    -> joined(List(4))
-    -> joined(List(5))
-    -> joined(List(6))
-    -> joined(List(7))
-    -> joined(List(8))
-    -> joined(List(9))
-    -> joined(List(10))
-    -> joined(List(11))
-    -> joined(List(12))
-    -> joined(List(13))
-    -> joined(List(14))
-    -> joined(List(15))
-    -> joined(List(16))
-    -> joined(List(17))
-    -> joined(List(18))
-    -> joined(List(19))
-    -> joined(List(20))
-    -> joined(List(21))
-    -> joined(List(22))
-    -> joined(List(23))
-    -> joined(List(24))
-    -> joined(List(25))
-    -> joined(List(26))
-    -> joined(List(27))
-    -> joined(List(28))
-    -> length = 29
-List(1 * 2)
-    -> reverse
-    -> joined(List(3 * 4) -> reverse) = List(2 * 1 * 4 * 3)
-List(1) -> at(4) = None()
-List(Key(1) -> Entry(Value(2))) = List(Key(1) -> Entry(Value(2)))
-Map<Int, Int>()
-    -> insert(Key(2) * Value(7))
-    -> insert(Key(3) * Value(7))
-    -> Keys
-    -> filter((Key<Int>) => Bool { Key -> lt(3) })
-    -> length = 1
-Map<Int, Int>() -> Value(1) = None()
+At(List(1) & 4) = Nothing
+Entry(Key = 1 & Value = 2) = Entry(Key = 1 & Value = 2)
+Entry(Key = 1 & Value = 2) != Entry(Key = 1 & Value = 3)
+
+Length(
+  0
+    then 1
+    then 2
+    then 3
+    then 4
+    then 5
+    then 6
+    then 7
+    then 8
+    then 9
+    then 10
+    then 11
+    then 12
+    then 13
+    then 14
+    then 15
+    then 16
+    then 17
+    then 18
+    then 19
+    then 20
+    then 21
+    then 22
+    then 23
+    then 24
+    then 25
+    then 26
+    then 27
+    then 28
+)
+  = 29
+
+Length(
+  Filtered(
+    Keys(Inserted(Key = 3 & Inserted(Key = 2 & Map(Int & Int)() & Value = 7) & Value = 7))
+    & Test = (Key(Int) -> Bool = Key < 3)
+  )
+)
+  = 1
+
+List(Entry(Key = 1 & Value = 2)) = List(Entry(Key = 1 & Value = 2))
+Reversed(1 then 2) then Reversed(3 then 4) = 2 then 1 then 4 then 3
+Value(Map(Int & Int)() & Key = 1) = Nothing

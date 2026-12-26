@@ -1,217 +1,98 @@
 Beyond = Caret
-
 Callees = Heard
-
 Caret = Int
 
-Gleaned = List<Int>
-
-Heard = List<Int>
-
-Leaps = Int
-
-Leapt = Caret
-
-Remaining = Int
-
-Stride = Caret
-
-Total = Int
-
-Unpacked = Caret
-
-Unsigned = Int
-
-Weight = Int
-
-Code * Caret * Leaps => Beyond {
-    Leaps -> eq(0) -> (
-        * False { Code -> Beyond(Code -> Leapt(Caret) -> Caret * Leaps -> difference(1) -> Leaps) }
-        * True { Caret }
-    )
-}
-
-Code => Callees {
+Caret & Code & Gleaned -> Heard
+  Heard = Gleaned when At(Code & Caret) = Nothing
+  Heard = Heard(
     Code
-        -> Heard(
-            Code
-                -> Unpacked(
-                    Code
-                        -> Leapt(Code -> Leapt(Caret(1)) -> Caret)
-                        -> Caret
-                    * Code
-                        -> Unsigned(Code -> Leapt(Caret(1)) -> Caret * Total(0) * Weight(1))
-                        -> Remaining
-                )
-                -> Caret
-            * List() -> Gleaned
-        )
-}
+    & Caret = Leapt(Code & Caret = Caret + 1)
+    & Gleaned = (Gleaned then Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1))
+  )
+    when At(Code & Caret) = Int & Int = (16 | 18)
+  Heard = Heard(Code & Caret = Stride(Code & Caret) & Gleaned)
+    when At(Code & Caret) = Int & Int = (Int without (16 | 18))
 
-Code * Caret * Gleaned => Heard {
-    Code -> at(Caret) -> (
-        * None { Gleaned }
-        * Some<Int> {
-            Int -> (
-                * 16 {
-                    Code
-                        -> Heard(
-                            Code
-                                -> Leapt(Caret -> sum(1) -> Caret)
-                                -> Caret
-                            * Gleaned
-                                -> append(
-                                    Code
-                                        -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
-                                )
-                                -> Gleaned
-                        )
-                }
-                * 18 {
-                    Code
-                        -> Heard(
-                            Code
-                                -> Leapt(Caret -> sum(1) -> Caret)
-                                -> Caret
-                            * Gleaned
-                                -> append(
-                                    Code
-                                        -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
-                                )
-                                -> Gleaned
-                        )
-                }
-                * Int { Code -> Heard(Code -> Stride(Caret) -> Caret * Gleaned) }
-            )
-        }
-    )
-}
+Caret & Code & Leaps -> Beyond
+  Beyond = Beyond(Code & Caret = Leapt(Code & Caret) & Leaps = Leaps - 1) when Leaps != 0
+  Beyond = Caret when Leaps = 0
 
-Code * Caret => Leaps {
-    Code -> at(Caret) -> (
-        * None { 0 }
-        * Some<Int> {
-            Int -> (
-                * 2 { 1 }
-                * 3 { 1 }
-                * 4 { 1 }
-                * 12 { 1 }
-                * 13 { 1 }
-                * 17 { 2 }
-                * 19 { 2 }
-                * 63 { 1 }
-                * 64 { 1 }
-                * 65 { 1 }
-                * 66 { 1 }
-                * 210 { 1 }
-                * Int {
-                    Int -> ge(32) -> and(Int -> le(38)) -> (
-                        * False {
-                            Int -> ge(40) -> and(Int -> le(62)) -> (
-                                * False { 0 }
-                                * True { 2 }
-                            )
-                        }
-                        * True { 1 }
-                    )
-                }
-            )
-        }
-    )
-}
+Caret & Code & Remaining -> Unpacked
+  Unpacked = Caret when Remaining = 0
+  Unpacked = Unpacked(Code & Caret = Leapt(Code & Caret) + 1 & Remaining = Remaining - 1)
+    when Remaining != 0
 
-Code * Caret => Leapt {
-    Code -> at(Caret) -> (
-        * None { Caret }
-        * Some<Int> {
-            Int -> ge(128) -> (
-                * False { Caret -> sum(1) }
-                * True { Code -> Leapt(Caret -> sum(1) -> Caret) }
-            )
-        }
-    )
-}
+Caret & Code & Total & Weight -> Unsigned
+  Unsigned = Total + Int * Weight when At(Code & Caret) = Int & Int < 128
+  Unsigned = Total when At(Code & Caret) = Nothing
+  Unsigned = Unsigned(Code & Caret = Caret + 1 & Total = Total + (Int - 128) * Weight & Weight = Weight * 128)
+    when At(Code & Caret) = Int & Int >= 128
 
-Code * Caret => Stride {
-    Code -> at(Caret) -> (
-        * None { Caret }
-        * Some<Int> {
-            Int -> (
-                * 67 { Caret -> sum(5) }
-                * 68 { Caret -> sum(9) }
-                * 208 { Caret -> sum(2) }
-                * 252 {
-                    Code
-                        -> Beyond(
-                            Code
-                                -> Leapt(Caret -> sum(1) -> Caret)
-                                -> Caret
-                            * Code
-                                -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
-                                -> remainder(2)
-                                -> eq(0)
-                                -> and(
-                                    Code
-                                        -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
-                                        -> ge(8)
-                                ) -> (
-                                * False => Leaps {
-                                    Code
-                                        -> Unsigned(Caret -> sum(1) -> Caret * Total(0) * Weight(1))
-                                        -> ge(9) -> (
-                                        * False { 0 }
-                                        * True { 1 }
-                                    )
-                                }
-                                * True => Leaps { 2 }
-                            )
-                        )
-                }
-                * Int { Code -> Beyond(Caret -> sum(1) -> Caret * Code -> Leaps(Caret)) }
-            )
-        }
-    )
-}
+Caret & Code -> Leaps
+  Leaps = 0
+    when At(Code & Caret) = Int
+      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
+      & (Int < 32 | Int > 38)
+      & (Int < 40 | Int > 62)
+  Leaps = 0 when At(Code & Caret) = Nothing
+  Leaps = 1
+    when At(Code & Caret) = Int
+      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
+      & Int >= 32
+      & Int <= 38
+  Leaps = 1 when At(Code & Caret) = Int & Int = (12 | 13 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
+  Leaps = 2
+    when At(Code & Caret) = Int
+      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
+      & (Int < 32 | Int > 38)
+      & Int >= 40
+      & Int <= 62
+  Leaps = 2 when At(Code & Caret) = Int & Int = (17 | 19)
 
-Code * Caret * Remaining => Unpacked {
-    Remaining -> eq(0) -> (
-        * False {
-            Code
-                -> Unpacked(
-                    Code
-                        -> Leapt(Caret)
-                        -> sum(1)
-                        -> Caret
-                    * Remaining
-                        -> difference(1)
-                        -> Remaining
-                )
-        }
-        * True { Caret }
-    )
-}
+Caret & Code -> Leapt
+  Leapt = Caret + 1 when At(Code & Caret) = Int & Int < 128
+  Leapt = Caret when At(Code & Caret) = Nothing
+  Leapt = Leapt(Code & Caret = Caret + 1) when At(Code & Caret) = Int & Int >= 128
 
-Code * Caret * Total * Weight => Unsigned {
-    Code -> at(Caret) -> (
-        * None { Total -> Unsigned }
-        * Some<Int> {
-            Int -> ge(128) -> (
-                * False { Total -> sum(Int -> product(Weight)) -> Unsigned }
-                * True {
-                    Code
-                        -> Unsigned(
-                            Caret
-                                -> sum(1)
-                                -> Caret
-                            * Total
-                                -> sum(Int -> difference(128) -> product(Weight))
-                                -> Total
-                            * Weight
-                                -> product(128)
-                                -> Weight
-                        )
-                }
-            )
-        }
-    )
-}
+Caret & Code -> Stride
+  Stride = Beyond(Code & Caret = Caret + 1 & Leaps(Code & Caret))
+    when At(Code & Caret) = Int & Int = (Int without (67 | 68 | 208 | 252))
+  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 0)
+    when At(Code & Caret) = Int
+      & Int = 252
+      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & Unsigned < 9
+  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 1)
+    when At(Code & Caret) = Int
+      & Int = 252
+      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & Unsigned >= 9
+  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 2)
+    when At(Code & Caret) = Int & Int = 252 & Remainder(Unsigned & 2) = 0 & Unsigned >= 8
+  Stride = Caret + 2 when At(Code & Caret) = Int & Int = 208
+  Stride = Caret + 5 when At(Code & Caret) = Int & Int = 67
+  Stride = Caret + 9 when At(Code & Caret) = Int & Int = 68
+  Stride = Caret when At(Code & Caret) = Nothing
+  Unsigned = Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1)
+
+Code -> Callees
+  Callees = Heard(
+    Code
+    & Caret = Unpacked(
+        Code
+        & Caret = Leapt(Code & Caret = Leapt(Code & Caret = 1))
+        & Remaining = Unsigned(Code & Caret = Leapt(Code & Caret = 1) & Total = 0 & Weight = 1)
+      )
+    & Gleaned = List()
+  )
+
+Gleaned = List(Int)
+Heard = List(Int)
+Leaps = Int
+Leapt = Caret
+Remaining = Int
+Stride = Caret
+Total = Int
+Unpacked = Caret
+Unsigned = Int
+Weight = Int

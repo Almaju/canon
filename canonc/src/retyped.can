@@ -1,11 +1,8 @@
-Retyped = Type
-
-Actuals * Formals * Type => Retyped {
+Actuals & Formals & Type -> Retyped
+  Retyped = Type(
     Type
-        -> Type(
-            Actuals
-                -> Instantiated(Formals * Type.Named)
-                -> Named
-            * Type.Types -> Substituted(Actuals * Formals)
-        )
-}
+    & Named = Instantiated(Actuals & Formals & Named(Type))
+    & Substituted(Actuals & Formals & Types(Type))
+  )
+
+Retyped = Type

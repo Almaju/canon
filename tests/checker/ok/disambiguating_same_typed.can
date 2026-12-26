@@ -1,21 +1,18 @@
-Birthday = String
-
+Birthday = Text
 Equality = Bool
-
 OtherUser = User
 
-User = Birthday * Username
+OtherUser & User -> Equality
+  Equality = True
 
-Username = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Equality(
+               OtherUser = User(Birthday = "1991" & Username = "bob")
+               & User(Birthday = "1990" & Username = "alice")
+             )
+        then "compared"
 
-OtherUser * User => Equality {
-    True()
-}
-
-Stdout => Run {
-    Birthday("1990")
-        -> User(Username("alice"))
-        -> Equality(Birthday("1991") -> User(Username("bob")) -> OtherUser)
-    "compared" -> print(Stdout)
-    Ok()
-}
+User = Birthday & Username
+Username = Text

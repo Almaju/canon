@@ -1,15 +1,9 @@
-RootedFollowsNewtypes = TestResult
+Named & Source -> Root | Failure
+  Items = Parsed(Source)
+  Root = Rooted(Catalog(Items) & Items & Named)
 
-Unit => RootedFollowsNewtypes {
-    Source("Area = Int Rect = Area * Area Shape = Rect + Area") -> Tree(Cursor(1)) -> (
-        * Failure { Failure -> Err }
-        * Items {
-            Items
-                -> Rooted(Items -> Catalog * Named("Area"))
-                -> joined(Items -> Rooted(Items -> Catalog * Named("Rect")))
-                -> joined(Items -> Rooted(Items -> Catalog * Named("Shape")))
-                -> eq("IntProductUnion")
-                -> TestResult
-        }
-    )
-}
+Root = Text
+
+Root(Named = "Area" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Int"
+Root(Named = "Rect" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Product"
+Root(Named = "Shape" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Union"

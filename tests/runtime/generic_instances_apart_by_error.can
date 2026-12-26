@@ -1,26 +1,46 @@
-Again<T> = T
+Again(T) = T
 
-ErrA = String
+Bool & Try(T & E) -> Again(T) | E
+  Again = T when Try() = T
 
+ErrA = Text
 ErrB = Int
+FirstLine = Text
 
-Try<T, E> = (Unit) => Result<T, E>
+Nothing -> FirstLine
+  FirstLine = "ok"
+    when Again(
+      True
+      & (Nothing -> Text | ErrA
+          ErrA = "no"
+        )
+    ) = Again
+  FirstLine = ErrA
+    when Again(
+      True
+      & (Nothing -> Text | ErrA
+          ErrA = "no"
+        )
+    ) = ErrA
 
-<T, E>(Bool * Try<T, E>) => Result<Again<T>, E> {
-    Unit -> Try -> (
-        * Err<E> { E -> Err }
-        * Ok<T> { T -> Again -> Ok }
-    )
-}
+Nothing -> SecondLine
+  SecondLine = "ok"
+    when Again(
+      True
+      & (Nothing -> Text | ErrB
+          ErrB = 3
+        )
+    ) = Again
+  SecondLine = Text(ErrB)
+    when Again(
+      True
+      & (Nothing -> Text | ErrB
+          ErrB = 3
+        )
+    ) = ErrB
 
-Stdout => Run {
-    True() -> Again((Unit) => Result<String, ErrA> { ErrA("no") -> Err }) -> (
-        * Err<ErrA> => Unit { ErrA -> print(Stdout) }
-        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
-    )
-    True() -> Again((Unit) => Result<String, ErrB> { ErrB(3) -> Err }) -> (
-        * Err<ErrB> => Unit { ErrB -> String -> print(Stdout) }
-        * Ok<Again<String>> => Unit { "ok" -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+Try(T & E) = (Nothing -> T | E)

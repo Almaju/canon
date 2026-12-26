@@ -1,69 +1,59 @@
-Entries<K, V> = List<Entry<K, V>>
-
-Entry<K, V> = Key<K> * Value<V>
-
+Contains = Bool
+Entries(K & V) = List(Entry(K & V))
+Entry(K & V) = Key(K) & Value(V)
 Height = Int
+Inserted(K & V) = Map(K & V)
 
-Key<K> = K
+K & Map(K & V) -> Removed(K & V) where Order(K)
+  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) != K))
 
-Keys<K> = List<Key<K>>
+Key(K) = K
 
-Left<K, V> = Map<K, V>
+Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)
+  Entries(Inserted(Key & Map & Value))
+    = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) < Key))
+        then Entry(Key & Value)
+        then Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) > Key))
 
-Map<K, V> = Empty + Node<K, V>
+Key(K) & Map(K & V) -> Contains where Order(K)
+  Contains = Contains(Key & Keys(Map))
 
-Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
+Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)
+  Value = At(Value(Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) = Key))) & 1)
 
-Right<K, V> = Map<K, V>
+Keys(K) = List(Key(K))
+Left(K & V) = Map(K & V)
+Length = Int
 
-Value<V> = V
+Map(K & V) = (Empty | Node(K & V))
+  where Ascending(Keys(Map))
+    & Distinct(Keys(Map))
+    & Height(Left(Node)) <= Height(Right(Node)) + 1
+    & Height(Right(Node)) <= Height(Left(Node)) + 1
 
-Values<V> = List<Value<V>>
+Map(K & V) -> Entries(K & V)
+  Entries(Empty) = List()
+  Entries(Map()) = List()
+  Entries(Node) = Entries(Left(Node)) then Entry(Key(Node) & Value(Node)) then Entries(Right(Node))
 
-contains<K: ord, V> = Map<K, V> * Key<K> => Bool
+Map(K & V) -> Height
+  Height(Empty) = 0
+  Height(Node) = Maximum(Height(Left(Node)) & Height(Right(Node))) + 1
 
-<K, V>(Map<K, V>) => Entries<K, V>
+Map(K & V) -> Keys(K)
+  Keys = Key(Entries(Map))
 
-<K, V>(Map<K, V>) => Height
+Map(K & V) -> Length
+  Length = Length(Entries(Map))
 
-insert<K: ord, V> = Key<K> * Map<K, V> * Value<V> => Map<K, V>
+Map(K & V) -> Values(V)
+  Values = Value(Entries(Map))
 
-<K, V>(Map<K, V>) => Keys<K>
+Node(K & V) = Height & Key(K) & Left(K & V) & Right(K & V) & Value(V)
 
-length<K, V> = Map<K, V> => Int
+Nothing -> Map(K & V)
 
-<K, V>(Unit) => Map<K, V>
-
-remove<K: ord, V> = K * Map<K, V> => Map<K, V>
-
-<K: ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
-
-<K, V>(Map<K, V>) => Values<V>
-
-Empty() -> Entries = List()
-Empty() -> Height = 0
-Map -> Keys -> Ascending = True()
-Map -> Keys -> Distinct = True()
-Map -> Keys = Map -> Entries -> List((Entry) => Key { Entry.Key })
-Map -> Value(Key)
-    = Map
-        -> Entries
-        -> filter((Entry) => Bool { Entry.Key -> eq(Key) })
-        -> List((Entry) => Value { Entry.Value })
-        -> at(1)
-Map -> Values = Map -> Entries -> List((Entry) => Value { Entry.Value })
-Map -> contains(Key) = Map -> Keys -> contains(Key)
-Map -> insert(Key * Value) -> Entries
-    = Map
-        -> Entries
-        -> filter((Entry) => Bool { Entry.Key -> lt(Key) })
-        -> append(Key -> Entry(Value))
-        -> joined(Map -> Entries -> filter((Entry) => Bool { Entry.Key -> gt(Key) }))
-Map -> length = Map -> Entries -> length
-Map -> remove(K) -> Entries = Map -> Entries -> filter((Entry) => Bool { Entry.Key -> ne(K) })
-Map() -> Entries = List()
-Node -> Entries
-    = Node.Left -> Entries -> append(Node.Key -> Entry(Node.Value)) -> joined(Node.Right -> Entries)
-Node -> Height = Node.Left -> Height -> maximum(Node.Right -> Height) -> sum(1)
-Node.Left -> Height -> le(Node.Right -> Height -> sum(1)) = True()
-Node.Right -> Height -> le(Node.Left -> Height -> sum(1)) = True()
+Removed(K & V) = Map(K & V)
+Right(K & V) = Map(K & V)
+Value(V) = V
+Values(V) = List(Value(V))

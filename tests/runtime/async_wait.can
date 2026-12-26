@@ -1,5 +1,2 @@
-MonotonicClock * Stdout => Run {
-    MonotonicClock -> Slept(1)
-    "slept" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! MonotonicClock & Output
+  ! new Output = old Output then Slept(Duration = 1) then "slept"

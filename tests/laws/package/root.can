@@ -1,22 +1,20 @@
 Area = Int
 
-Floor = Int
+Area -> Root
+  (Root * Root > Area | Root(Area) >= Root)
+  Root <= Area
+  Root = 0
+  Root >= 1
+  Root(Area) * Root(Area) <= Area
 
+Floor = Int
 Metres = Int
 
+Metres -> Floor
+  (Floor * 3 + 5 < Metres | Floor(Metres) <= Floor)
+  Floor <= 300
+  Floor = 0 - 1
+  Floor >= 0
+  Floor(Metres) * 3 + 5 >= Metres
+
 Root = Int
-
-Metres => Floor
-
-Area => Root
-
-Area -> Root -> product(Area -> Root) -> le(Area) = True()
-Area -> Root = 0
-Floor -> ge(0) = True()
-Floor -> le(300) = True()
-Floor -> product(3) -> sum(5) -> ge(Metres) -> not -> or(Metres -> Floor -> le(Floor)) = True()
-Metres -> Floor -> product(3) -> sum(5) -> ge(Metres) = True()
-Metres -> Floor = 0 -> difference(1)
-Root -> ge(1) = True()
-Root -> le(Area) = True()
-Root -> product(Root) -> le(Area) -> not -> or(Area -> Root -> ge(Root)) = True()

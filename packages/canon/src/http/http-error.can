@@ -1,1 +1,1 @@
-HttpError = String
+HttpError = Text

@@ -1,5 +1,4 @@
+Int -> IsIntDigit
+  IsIntDigit = (Int >= 48 & Int <= 57)
+
 IsIntDigit = Bool
-
-Int => IsIntDigit
-
-Int -> IsIntDigit = Int -> ge(48) -> and(Int -> le(57)) -> IsIntDigit

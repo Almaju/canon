@@ -1,0 +1,1 @@
+error[tests/checker/fail/one_letter_listed_twice.can:1:1]: `T` is listed twice

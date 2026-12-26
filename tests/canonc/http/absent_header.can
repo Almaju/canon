@@ -1,6 +1,5 @@
-Request => Response {
-    Request.header("x-absent") -> (
-        * None { Body(`{Request.method()} without x-absent`) -> Response(Headers() * Status(404)) }
-        * Some<String> { String -> Body -> Response(Headers() * Status(200)) }
-    )
-}
+Request -> Response
+  Response = Response(Body = "{Method(Request)} without x-absent" & Headers() & Status = 404)
+    when Header(Request & "x-absent") = Nothing
+  Response = Response(Body = Text & Headers() & Status = 200)
+    when Header(Request & "x-absent") = Text

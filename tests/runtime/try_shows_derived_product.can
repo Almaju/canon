@@ -1,28 +1,18 @@
-Checked = Unit
-
+Checked = Nothing
 Code = Int
 
-Note = String
+Code -> Checked | Text
+  ! Report(Code)
+  Checked = Nothing
 
-Report = String
+Code -> Report | Stuck
+  Stuck = Stuck(Code & Note = "jam")
 
-Stuck = Code * Note
+Note = Text
+Report = Text
 
-Code => Result<Checked, String> {
-    Code -> Report?
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "ok" when Checked(Code = 7) = Checked
+  ! new Output = old Output then Text when Checked(Code = 7) = Text
 
-Code => Result<Report, Stuck> {
-    Code
-        -> Stuck(Note("jam"))
-        -> Err
-}
-
-Stdout => Run {
-    Code(7) -> Checked -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Checked> => Unit { "ok" -> print(Stdout) }
-    )
-    Ok()
-}
+Stuck = Code & Note

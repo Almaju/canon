@@ -1,48 +1,17 @@
-Same = Bool
+Alike = Bool
 
-Int^2 => Same {
-    Int.1 -> eq(Int.2)
-}
+Int 1 & Int 2 -> Alike
+  Alike = (Int 1 = Int 2)
 
-<T>(Option<T>^2) => Same {
-    Option.1 -> (
-        * None {
-            Option.2 -> (
-                * None { True() }
-                * Some<T> { False() }
-            )
-        }
-        * Some<T> {
-            Option.2 -> (
-                * None { False() }
-                * Some<T> {
-                    Option.1 -> Required("") -> (
-                        * Err<String> { False() }
-                        * Ok<Required<T>> { Required -> Same(T) }
-                    )
-                }
-            )
-        }
-    )
-}
+Option(T) 1 & Option(T) 2 -> Alike
+  Alike = (Option 2 = Nothing) when Option 1 = Nothing
+  Alike = Alike(T & Required) when Option 1 = T & Required(Option 2 & "") = Required
+  Alike = False when Option 1 = T & Required(Option 2 & "") = Text
 
-Stdout => Run {
-    Some(1)
-        -> Same(Some(1))
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Same(Some(2))
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Some
-        -> Same(Some(1) -> Some)
-        -> String
-        -> print(Stdout)
-    1
-        -> Same(1)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Alike(Option(1) & Option(1)))
+        then Text(Alike(Option(1) & Option(2)))
+        then Text(Alike(Option(3) & Option(3)))
+        then Text(Alike(1 & 1))

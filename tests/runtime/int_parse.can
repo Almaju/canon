@@ -1,27 +1,41 @@
-Stdout => Run {
-    Int("42") -> (
-        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Int("-7") -> (
-        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Int("123") -> (
-        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Int("abc") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Int("") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Int("-") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+FifthLine = Text
+FirstLine = Text
+FourthLine = Text
+
+Nothing -> FifthLine
+  FifthLine = "{Int}" when Int("") = Int
+  FifthLine = MalformedInt when Int("") = MalformedInt
+
+Nothing -> FirstLine
+  FirstLine = "err" when Int("42") = MalformedInt
+  FirstLine = "{Int}" when Int("42") = Int
+
+Nothing -> FourthLine
+  FourthLine = "{Int}" when Int("abc") = Int
+  FourthLine = MalformedInt when Int("abc") = MalformedInt
+
+Nothing -> SecondLine
+  SecondLine = "err" when Int("-7") = MalformedInt
+  SecondLine = "{Int}" when Int("-7") = Int
+
+Nothing -> SixthLine
+  SixthLine = "{Int}" when Int("-") = Int
+  SixthLine = MalformedInt when Int("-") = MalformedInt
+
+Nothing -> ThirdLine
+  ThirdLine = "err" when Int("123") = MalformedInt
+  ThirdLine = "{Int}" when Int("123") = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then FourthLine()
+        then FifthLine()
+        then SixthLine()
+
+SecondLine = Text
+SixthLine = Text
+ThirdLine = Text

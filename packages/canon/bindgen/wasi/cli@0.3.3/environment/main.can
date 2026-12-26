@@ -1,21 +1,15 @@
-Environment = Unit
+Environment = Nothing
 
-GetArguments = List<String>
+Environment -> GetArguments
+  "get-arguments"
 
-Environment => GetArguments {
-    "get-arguments"
-}
+Environment -> GetEnvironment
+  "get-environment"
 
-GetEnvironment = List<GetEnvironmentItem>
+Environment -> GetInitialCwd
+  "get-initial-cwd"
 
-GetEnvironmentItem = String^2
-
-Environment => GetEnvironment {
-    "get-environment"
-}
-
-GetInitialCwd = Option<String>
-
-Environment => GetInitialCwd {
-    "get-initial-cwd"
-}
+GetArguments = List(Text)
+GetEnvironment = List(GetEnvironmentItem)
+GetEnvironmentItem = Text 1 & Text 2
+GetInitialCwd = Nothing | Text

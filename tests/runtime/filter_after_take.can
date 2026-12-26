@@ -1,17 +1,17 @@
-Name = String
+Name = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Length(
+                   Filtered(
+                     Taken((Word(Name = "a" & Size = 1) then Word(Name = "b" & Size = 0)) & 2)
+                     & Test = (Word -> Bool = Size(Word) > 0)
+                   )
+                 ) > 0
+                 | False = True
+             )
 
 Size = Int
-
-Word = Name * Size
-
-Stdout => Run {
-    List(Name("a") -> Word(Size(1)) * Name("b") -> Word(Size(0)))
-        -> take(2)
-        -> filter((Word) => Bool { Word.Size -> gt(0) })
-        -> length
-        -> gt(0)
-        -> or(False())
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Word = Name & Size

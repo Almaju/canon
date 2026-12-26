@@ -1,53 +1,39 @@
 Cut = Int
-
-Lines = List<String>
-
+Lines = List(Text)
 Position = Int
 
-Scanned = List<String>
+Position & Separator & Text -> Cut
+  (Matches(Checked = 0 & Pattern = Separator & Position = Cut & Text) = False
+     | Cut(Separator & Position & Text) <= Cut)
+  Cut <= Length(Text) - Length(Separator) + 1
+  Cut = 0
+  Cut >= Position
+  Matches(Checked = 0 & Pattern = Separator & Position = Cut(Separator & Position & Text) & Text) = True
 
-Separator = String
+Position & Separator & Text -> Scanned
+  Scanned
+    = Substring(Text & From = Position & To = Cut(Separator & Position & Text) - 1)
+        then Scanned(
+               Separator
+               & Position = Cut(Separator & Position & Text) + Length(Separator)
+               & Text
+             )
+    when Cut(Separator & Position & Text) != 0
+  Scanned = List(Substring(Text & From = Position & To = Length(Text)))
+    when Cut(Separator & Position & Text) = 0
 
-Split = List<String>
+Scanned = List(Text)
+Separator = Text
 
+Separator & Text -> Split
+  Split = List(Text) when Length(Separator) = 0
+  Split = Scanned(Separator & Position = 1 & Text) when Length(Separator) != 0
+
+Separator & Text -> SplitAt
+  SplitAt = Cut(Separator & Position = 1 & Text)
+
+Split = List(Text)
 SplitAt = Int
 
-Separator * Position * String => Cut
-
-String => Lines
-
-Separator * Position * String => Scanned
-
-Separator * String => Split
-
-Separator * String => SplitAt
-
-Checked(0)
-    -> Matches(Separator -> Pattern * Cut -> Position * String)
-    -> not
-    -> or(Separator -> Cut(Position * String) -> le(Cut)) = True()
-Checked(0)
-    -> Matches(Separator -> Pattern * Separator -> Cut(Position * String) -> Position * String) = True()
-Cut -> ge(Position) = True()
-Cut -> le(String -> length -> difference(Separator -> length) -> sum(1)) = True()
-Separator -> Cut(Position * String) = 0
-Separator -> Scanned(Position * String)
-    = Separator -> Cut(Position * String) -> (
-        * 0 => Scanned {
-            List(String -> substring(Position -> From * String -> length -> To)) -> Scanned
-        }
-        * Int => Scanned {
-            List(String -> substring(Position -> From * Int -> difference(1) -> To))
-                -> joined(
-                    Separator -> Scanned(Int -> sum(Separator -> length) -> Position * String)
-                )
-                -> Scanned
-        }
-    )
-Separator -> Split(String)
-    = Separator -> length -> eq(0) -> (
-        * False => Split { Separator -> Scanned(Position(1) * String) -> Split }
-        * True => Split { List(String) -> Split }
-    )
-Separator -> SplitAt(String) = Separator -> Cut(Position(1) * String) -> SplitAt
-String -> Lines = String -> Split(Separator("\n")) -> Lines
+Text -> Lines
+  Lines = Split(Separator = "\n" & Text)

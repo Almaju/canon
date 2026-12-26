@@ -20,31 +20,25 @@ use std::path::PathBuf;
 use std::process::Command;
 use wasmtime::{Engine, Instance, Linker, Module, Store, TypedFunc};
 
-const COUNTER_SRC: &str = r#"Button * Div * H1 * Span <- ui
+const COUNTER_SRC: &str = r#"Button & Div & H1 & Span from ui
 
 Init = Model
-
 Model = Int
 
-Model => Html {
-    H1("Canon Counter")
-        -> joined(Msg("Decrement") -> Button("-"))
-        -> joined(Model -> String -> Span)
-        -> joined(Msg("Increment") -> Button("+"))
-        -> Div
-}
+Model & Msg -> Model
+  Model = Model + 1 when Msg = "Increment"
+  Model = Model - 1 when Msg = "Decrement"
+  Model = Model when Msg = (Text without ("Decrement" | "Increment"))
 
-Unit => Init {
-    Model(0)
-}
+Model -> Html
+  Html = Div(
+    "{H1("Canon Counter")}{Button(Msg = "Decrement" & "-")}{Span(Text(Model))}{
+      Button(Msg = "Increment" & "+")
+    }"
+  )
 
-Model * Msg => Model {
-    Msg -> (
-        * "Decrement" { Model -> difference(1) -> Model }
-        * "Increment" { Model -> sum(1) -> Model }
-        * String { Model }
-    )
-}
+Nothing -> Init
+  Init = Model(0)
 "#;
 
 struct WebApp {
@@ -231,7 +225,7 @@ fn web_counter_full_loop() {
 }
 
 /// A package whose update takes one message type of a dependency's
-/// (`Model * Frame => Model`, `Frame <- game`) is a web app: the entry
+/// (`Frame & Model -> Model`, `Frame from game`) is a web app: the entry
 /// scan sees its own files only, and the frame arrives as
 /// `{"frame":{…}}`.
 #[test]
@@ -240,30 +234,24 @@ fn web_update_takes_a_dependency_message_type() {
     let game = dir.join("src").join("game@0.1.0");
     std::fs::create_dir_all(&game).unwrap();
     std::fs::write(game.join("elapsed.can"), "Elapsed = Int\n").unwrap();
-    std::fs::write(game.join("frame.can"), "Frame = Elapsed * Held\n").unwrap();
-    std::fs::write(game.join("held.can"), "Held = List<String>\n").unwrap();
+    std::fs::write(game.join("frame.can"), "Frame = Elapsed & Held\n").unwrap();
+    std::fs::write(game.join("held.can"), "Held = List(Text)\n").unwrap();
     std::fs::write(
         dir.join("src").join("main.can"),
-        r#"Frame <- game
+        r"Frame from game
+
+Frame & Model -> Model
+  Model = Elapsed(Frame) + Model
 
 Init = Model
-
 Model = Int
 
-Model => Html {
-    <p>{Model}</p>
-}
+Model -> Html
+  Html = <p>{Model}</p>
 
-Unit => Init {
-    0
-}
-
-Model * Frame => Model {
-    Frame.Elapsed
-        -> sum(Model)
-        -> Model
-}
-"#,
+Nothing -> Init
+  Init = 0
+",
     )
     .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
@@ -297,27 +285,21 @@ fn web_typed_message_app_writes_a_list_as_json() {
     std::fs::create_dir_all(dir.join("src")).unwrap();
     std::fs::write(
         dir.join("src").join("main.can"),
-        r#"Badge = Int * String
+        r#"Badge = Int & Text
+Badges = List(Badge)
+Go = Int & Text
 
-Badges = List<Badge>
-
-Go = Int * String
+Go & Model -> Model
+  Model = Int(Go)
 
 Init = Model
-
 Model = Int
 
-Model => Html {
-    <p>{List(1 -> Badge("a")) -> Badges -> Encoded -> length}</p>
-}
+Model -> Html
+  Html = <p>{Length(Encoded(Badges = List(Badge(1 & "a"))))}</p>
 
-Unit => Init {
-    0
-}
-
-Model * Go => Model {
-    Go.Int -> Model
-}
+Nothing -> Init
+  Init = 0
 "#,
     )
     .unwrap();
@@ -339,6 +321,47 @@ Model * Go => Model {
         let model = app.init();
         assert_eq!(app.render(model), "<p>24</p>");
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A message and a model that are both plain texts: the update takes the
+/// model first, and the page draws what it gives.
+#[test]
+fn web_update_takes_a_message_and_a_model_of_one_kind() {
+    let dir = std::env::temp_dir().join(format!("canon_web_page_{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src").join("main.can"),
+        r#"Init = Page
+Msg = Text
+
+Msg & Page -> Page
+  Page = Msg
+
+Nothing -> Init
+  Init = "intro"
+
+Page = Text
+
+Page -> Html
+  Html = <p>{Page}</p>
+"#,
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("build")
+        .arg(&dir)
+        .output()
+        .expect("canon build must spawn");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "canon build failed:\n{stderr}");
+    let stem = dir.file_name().unwrap().to_str().unwrap();
+    let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+    let mut app = WebApp::load(&wasm);
+    let model = app.init();
+    assert_eq!(app.render(model), "<p>intro</p>");
+    let model = app.send(model, "guide");
+    assert_eq!(app.render(model), "<p>guide</p>");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -548,20 +571,16 @@ fn in_browser(name: &str, src: &str, page: &str, path: &str) -> Option<String> {
 }
 
 const NAV_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <a href="/p/1" data-nav="Url:">{Model}</a>
-}
+Model -> Html
+  Html = <a href="/p/1" data-nav="Url:">{Model}</a>
 
-Unit => Init {
-    Model("boot")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// A `data-nav` click pushes the address and sends `Url:` + the path,
@@ -591,20 +610,16 @@ fn web_data_nav_follows_the_address() {
 }
 
 const SCROLL_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <div><nav id="side"><button data-msg="Nav:b">b</button><p>side</p></nav><main id="page"><p>{Model}</p></main></div>
-}
+Model -> Html
+  Html = <div><nav id="side"><button data-msg="Nav:b">b</button><p>side</p></nav><main id="page"><p>{Model}</p></main></div>
 
-Unit => Init {
-    Model("a")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("a")
 "#;
 
 /// A page change takes every scrolled box back to the top, except the
@@ -637,20 +652,16 @@ fn web_page_change_scrolls_back_to_the_top() {
 }
 
 const ESCAPE_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <div><p data-msg-escape="Outer">{Model}</p><p data-msg-escape="Inner">open</p></div>
-}
+Model -> Html
+  Html = <div><p data-msg-escape="Outer">{Model}</p><p data-msg-escape="Inner">open</p></div>
 
-Unit => Init {
-    Model("a")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("a")
 "#;
 
 /// Escape sends the last `data-msg-escape` of the render: the overlay
@@ -681,20 +692,16 @@ fn web_escape_sends_the_last_data_msg_escape() {
 }
 
 const EVERY_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <div data-load="/n" data-every="5000" data-fetch-msg="N:">{Model}<input id="a"></div>
-}
+Model -> Html
+  Html = <div data-load="/n" data-every="5000" data-fetch-msg="N:">{Model}<input id="a"></div>
 
-Unit => Init {
-    Model("boot")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// A `data-every` URL is fetched again at each tick, and the render
@@ -738,23 +745,19 @@ fn web_data_every_refreshes_and_keeps_the_focused_field() {
 }
 
 const SAVED_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <main>
+Model -> Html
+  Html = <main>
         <div data-saved="theme" data-fetch-msg="T:"></div>
         <div data-save="theme" data-value="{Model}">{Model}</div>
     </main>
-}
 
-Unit => Init {
-    Model("boot")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// A `data-saved` key sends what `localStorage` holds under it, once,
@@ -786,22 +789,18 @@ fn web_data_saved_reads_and_data_save_writes_local_storage() {
 }
 
 const DRAG_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <div id="sheet" style="position:relative;width:200px;height:100px;transform:scale(2);transform-origin:0 0">
+Model -> Html
+  Html = <div id="sheet" style="position:relative;width:200px;height:100px;transform:scale(2);transform-origin:0 0">
         <b id="knob" style="position:absolute;left:10px;top:20px" data-msg-drag="M:" data-msg="Click">{Model}</b>
     </div>
-}
 
-Unit => Init {
-    Model("boot")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// A `data-msg-drag` element sends where it now sits in its offset
@@ -839,30 +838,21 @@ fn web_data_msg_drag_sends_the_place_in_the_parent() {
 }
 
 const FRAME_SRC: &str = r#"Elapsed = Int
+Frame = Elapsed & Held
 
-Frame = Elapsed * Held
+Frame & Model -> Model
+  Model = Folded(Held(Frame) & Keys = "{Elapsed(Frame)}" & (Keys & Text -> Keys = "{Keys} {Text}"))
 
-Held = List<String>
-
+Held = List(Text)
 Init = Model
+Keys = Text
+Model = Text
 
-Keys = String
+Model -> Html
+  Html = <div data-msg-frame="frame">{Model}</div>
 
-Model = String
-
-Model => Html {
-    <div data-msg-frame="frame">{Model}</div>
-}
-
-Unit => Init {
-    Model("boot")
-}
-
-Model * Frame => Model {
-    Frame.Held
-        -> folded(Keys(`{Frame.Elapsed}`) * (Keys * String) => Keys { `{Keys} {String}` })
-        -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// While a `data-msg-frame` element is in the render, every animation
@@ -904,23 +894,19 @@ fn web_data_msg_frame_sends_the_keys_held_each_frame() {
 }
 
 const DROP_SRC: &str = r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <div style="position:relative;width:300px;height:100px">
+Model -> Html
+  Html = <div style="position:relative;width:300px;height:100px">
         <b id="knob" style="position:absolute;left:0;top:0;width:20px;height:20px" data-msg-drag="M:">{Model}</b>
         <i id="bin" style="position:absolute;left:200px;top:0;width:50px;height:50px" data-msg-drop="Dropped"><u id="lid">x</u></i>
     </div>
-}
 
-Unit => Init {
-    Model("boot")
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("boot")
 "#;
 
 /// A drag released over a `data-msg-drop` element, or inside one,

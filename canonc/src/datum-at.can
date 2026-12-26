@@ -1,0 +1,72 @@
+ArrayAt = Array & Cursor
+
+ArrayAt -> DatumAt | Failure
+  DatumAt = DatumAt(Cursor(ArrayAt) & Datum = Array(ArrayAt))
+
+Cursor & Source -> ArrayAt | Failure
+  ArrayAt = ArrayAt(Array = List() & Cursor = Next(Cursor & Source))
+    when Spelled(Cursor & Source) = "]"
+  ArrayAt = ArrayAt(DatumAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != "]"
+
+Cursor & Source -> DatumAt | Failure
+  DatumAt = DatumAt(ArrayAt(Cursor = Next(Cursor & Source) & Source))
+    when Spelled(Cursor & Source) = "["
+  DatumAt = DatumAt(Cursor = Next(Cursor & Source) & Datum = Keyword("false"))
+    when Spelled(Cursor & Source) = "false"
+  DatumAt = DatumAt(Cursor = Next(Cursor & Source) & Datum = Keyword("null"))
+    when Spelled(Cursor & Source) = "null"
+  DatumAt = DatumAt(Cursor = Next(Cursor & Source) & Datum = Keyword("true"))
+    when Spelled(Cursor & Source) = "true"
+  DatumAt = DatumAt(Cursor(ExprAt) & Datum(Negative = Expr(ExprAt)))
+    when Spelled(Cursor & Source) = "-" & ExprAt(Cursor = Next(Cursor & Source) & Source) = ExprAt
+  DatumAt = DatumAt(ExprAt(Cursor & Source))
+    when Spelled(Cursor & Source) = (Text without ("-" | "[" | "false" | "null" | "true" | "{{"))
+  DatumAt = DatumAt(ObjectAt(Cursor = Next(Cursor & Source) & Source))
+    when Spelled(Cursor & Source) = "{{"
+
+Cursor & Source -> MemberAt | Failure
+  Failure = Failure(Cursor & Source & Wanted = "a key")
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = (Decimal | End | Number | Punct | Word)
+  Failure = Unexpected when Lexed(Offset = Cursor & Source) = Unexpected
+  MemberAt = MemberAt(Label = Quoted & Source & Start = Cursor(Lexeme))
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Quoted
+
+Cursor & Source -> ObjectAt | Failure
+  ObjectAt = ObjectAt(Cursor = Next(Cursor & Source) & Object = List())
+    when Spelled(Cursor & Source) = "}}"
+  ObjectAt = ObjectAt(MemberAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != "}}"
+
+DatumAt = Cursor & Datum
+
+DatumAt & Source -> ArrayAt | Failure
+  ArrayAt = ArrayAt(Array = (Datum(DatumAt) then Array(ArrayAt)) & Cursor(ArrayAt))
+    when Spelled(Cursor(DatumAt) & Source) = ","
+      & ArrayAt(Cursor = Next(Cursor(DatumAt) & Source) & Source) = ArrayAt
+  ArrayAt = ArrayAt(Array = List(Datum(DatumAt)) & Cursor = Next(Cursor(DatumAt) & Source))
+    when Spelled(Cursor(DatumAt) & Source) = "]"
+  Failure = Failure(Cursor(DatumAt) & Source & Wanted = ", or ]")
+    when Spelled(Cursor(DatumAt) & Source) = (Text without ("," | "]"))
+
+ExprAt -> DatumAt | Failure
+  DatumAt = DatumAt(Cursor(ExprAt) & Datum(Hole = Expr(ExprAt)))
+
+Label & Source & Start -> MemberAt | Failure
+  MemberAt = MemberAt(Cursor(DatumAt) & Member(Datum(DatumAt) & Label))
+    when Past(Cursor = Start & Source & Wanted = ":") = Past & DatumAt(Cursor = Past & Source) = DatumAt
+
+MemberAt = Cursor & Member
+
+MemberAt & Source -> ObjectAt | Failure
+  Failure = Failure(Cursor(MemberAt) & Source & Wanted = ", or }}")
+    when Spelled = (Text without ("," | "}}"))
+  ObjectAt = ObjectAt(Cursor = Next(Cursor(MemberAt) & Source) & Object = List(Member(MemberAt)))
+    when Spelled = "}}"
+  ObjectAt = ObjectAt(Cursor(ObjectAt) & Object = (Member(MemberAt) then Object(ObjectAt)))
+    when Spelled = "," & ObjectAt(Cursor = Next(Cursor(MemberAt) & Source) & Source) = ObjectAt
+  Spelled = Spelled(Cursor(MemberAt) & Source)
+
+ObjectAt = Cursor & Object
+
+ObjectAt -> DatumAt | Failure
+  DatumAt = DatumAt(Cursor(ObjectAt) & Datum = Object(ObjectAt))

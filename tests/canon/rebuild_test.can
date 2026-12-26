@@ -1,22 +1,12 @@
 Hits = Int
+Mode = Text
+Prev = Text
+Scan = Hits & Mode & Prev
 
-Mode = String
+Scan -> Summary
+  Summary = "{Hits(Scan)} {Mode(Scan)} {Prev(Scan)}"
 
-Prev = String
+Summary = Text
 
-Scan = Hits * Mode * Prev
-
-Summary = String
-
-Scan => Summary {
-    `{Scan.Hits} {Scan.Mode} {Scan.Prev}`
-}
-
-Hits(1)
-    -> Scan(Mode("a") * Prev("p"))
-    -> Scan(Hits(2) * Mode(`m{String(2)}`))
-    -> Summary = "2 m2 p"
-Hits(1)
-    -> Scan(Mode("a") * Prev("p"))
-    -> Scan(Prev("q"))
-    -> Summary = "1 a q"
+Summary(Scan(Scan(Hits = 1 & Mode = "a" & Prev = "p") & Hits = 2 & Mode = "m{Text(2)}")) = "2 m2 p"
+Summary(Scan(Scan(Hits = 1 & Mode = "a" & Prev = "p") & Prev = "q")) = "1 a q"

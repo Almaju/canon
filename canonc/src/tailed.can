@@ -1,74 +1,31 @@
+Body -> Tailed
+  Tailed = Body when First(Reversed(Body)) = Nothing
+  Tailed = Body(Taken(Body & Length(Body) - 1) then Ending(Expr)) when First(Reversed(Body)) = Expr
+
 Ending = Expr
+
+Expr -> Ending
+  Ending = Expr
+    when First(Reversed(Steps(Expr))) = Nothing
+      & Operand(Expr)
+          = (Array | Arrow | Decimal | Markup | Number | Object | Quoted | Template | Word)
+  Ending = Expr(Operand = Call(Arguments(Call) & Type(Type(Call) & Exponent = 0)) & Steps(Expr))
+    when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  Ending = Expr(Operand(Expr) & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1) then Final(Step)))
+    when First(Reversed(Steps(Expr))) = Step
 
 Final = Step
 
+Found & Scope & Type -> Opcode
+  Opcode = List(16) when Exponent(Type) != 0 | Named(Type(Arrow(Found))) != Yields(Scope)
+  Opcode = List(18) when Exponent(Type) = 0 & Named(Type(Arrow(Found))) = Yields(Scope)
+
 Opcode = Code
 
+Step -> Final
+  Final = Step when Step = (Field | Method | Try)
+  Final = Step(Call(Arguments(Call) & Type(Type(Call) & Exponent = 0))) when Step = Call
+  Final = Step(Match(List(Arms = Match & (Arm -> Arm = Arm(Arm & Body = Tailed(Body(Arm)))))))
+    when Step = Match
+
 Tailed = Body
-
-Expr => Ending {
-    Expr.Steps -> reverse -> Steps -> first -> (
-        * None {
-            Expr.Operand -> (
-                * Array { Expr }
-                * Arrow { Expr }
-                * Call {
-                    Call.Arguments
-                        -> Call(Call.Type -> Type(Exponent(0)))
-                        -> Operand
-                        -> Expr(Expr.Steps)
-                }
-                * Decimal { Expr }
-                * Markup { Expr }
-                * Number { Expr }
-                * Object { Expr }
-                * Quoted { Expr }
-                * Template { Expr }
-                * Word { Expr }
-            )
-        }
-        * Some<Step> {
-            Expr.Steps
-                -> take(Expr.Steps -> length -> difference(1))
-                -> joined(List(Step -> Final))
-                -> Steps
-                -> Expr(Expr.Operand)
-        }
-    )
-}
-
-Step => Final {
-    Step -> (
-        * Call { Call.Arguments -> Call(Call.Type -> Type(Exponent(0))) -> Step }
-        * Field { Step }
-        * Match {
-            Match
-                -> Arms
-                -> List((Arm) => Arm { Arm -> Arm(Arm.Body -> Tailed -> Body) })
-                -> Arms
-                -> Match
-                -> Step
-        }
-        * Method { Step }
-        * Try { Step }
-    )
-}
-
-Found * Scope * Type => Opcode {
-    Type.Exponent -> eq(0) -> and(Found.Arrow.Type.Named -> eq(Scope.Yields)) -> (
-        * False { List(16) }
-        * True { List(18) }
-    )
-}
-
-Body => Tailed {
-    Body -> reverse -> Body -> first -> (
-        * None { Body }
-        * Some<Expr> {
-            Body
-                -> take(Body -> length -> difference(1))
-                -> joined(List(Expr -> Ending))
-                -> Body
-        }
-    )
-}

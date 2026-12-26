@@ -1,0 +1,1 @@
+error[tests/checker/fail/sorted_without_an_order.can:8:21]: `Sorted` needs `Person` to satisfy `Order`: nothing gives an `Order` from two `Person`

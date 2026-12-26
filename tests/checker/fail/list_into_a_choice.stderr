@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_into_a_choice.can:5:40]: `Thing` is a choice: a `List` can't become one

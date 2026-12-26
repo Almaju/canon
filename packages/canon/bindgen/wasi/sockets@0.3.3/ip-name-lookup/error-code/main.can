@@ -1,18 +1,9 @@
-AccessDenied = Unit
+ErrorCode
+  = AccessDenied
+      | InvalidArgument
+      | NameUnresolvable
+      | Other
+      | PermanentResolverFailure
+      | TemporaryResolverFailure
 
-ErrorCode = AccessDenied
-  + InvalidArgument
-  + NameUnresolvable
-  + Other
-  + PermanentResolverFailure
-  + TemporaryResolverFailure
-
-InvalidArgument = Unit
-
-NameUnresolvable = Unit
-
-Other = Option<String>
-
-PermanentResolverFailure = Unit
-
-TemporaryResolverFailure = Unit
+Other = Nothing | Text

@@ -1,11 +1,17 @@
-Shown = String
+Shown = Text
 
-List("pear" * "apple" * "fig")
-    -> sort
-    -> folded(Shown("") * (Shown * String) => Shown { `{Shown}{String} ` }) = "apple fig pear "
-List(3 * 1 * 2 * 1)
-    -> sort
-    -> folded("" * (Int * String) => String { `{String}{Int} ` }) = "1 1 2 3 "
-List(5 * 3 * 9 * 1 * 7 * 2 * 8 * 6 * 4)
-    -> sort
-    -> folded("" * (Int * String) => String { `{String}{Int}` }) = "123456789"
+Folded(
+  Sorted("pear" then "apple" then "fig")
+  & Shown = ""
+  & (Shown & Text -> Shown = "{Shown}{Text} ")
+)
+  = "apple fig pear "
+
+Folded(Sorted(3 then 1 then 2 then 1) & "" & (Int & Text -> Text = "{Text}{Int} ")) = "1 1 2 3 "
+
+Folded(
+  Sorted(5 then 3 then 9 then 1 then 7 then 2 then 8 then 6 then 4)
+  & ""
+  & (Int & Text -> Text = "{Text}{Int}")
+)
+  = "123456789"

@@ -1,0 +1,13 @@
+Bag(T) = One(T)
+
+Bag(T) -> Shown(T) where Order(T)
+  Shown = "eq" when Order("a" & "b") = Equal
+  Shown = "gt" when Order("a" & "b") = Greater
+  Shown = "lt" when Order("a" & "b") = Less
+
+One(T) = T
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Bag = List(1))
+
+Shown(T) = Text

@@ -1,41 +1,25 @@
-Code = Int
+Bool -> Lookup | Missing
+  Lookup = Reason("ada") when Bool = True
+  Missing = "user.name" when Bool = False
 
-HttpError = Code * Reason
+Bool -> Printed ! Output
+  ! new Output = old Output then "missing key: {Missing}" when Lookup(Bool) = Missing
+  ! new Output = old Output then Lookup when Lookup(Bool) = Lookup
+
+Code = Int
+HttpError = Code & Reason
+
+HttpError -> Printed ! Output
+  ! new Output = old Output then "http {Text(Code(HttpError))}: {Reason(HttpError)}"
 
 Lookup = Reason
+Missing = Text
+Printed = Nothing
+Reason = Text
 
-Missing = String
-
-Printed = Unit
-
-Reason = String
-
-Bool => Result<Lookup, Missing> {
-    Bool -> (
-        * False { Missing("user.name") -> Err }
-        * True { Reason("ada") -> Ok }
-    )
-}
-
-HttpError * Stdout => Printed {
-    `http {HttpError.Code -> String}: {HttpError.Reason}` -> print(Stdout)
-}
-
-Missing * Stdout => Printed {
-    `missing key: {Missing}` -> print(Stdout)
-}
-
-Stdout => Run {
-    Code(500)
-        -> HttpError(Reason("boom"))
-        -> Printed(Stdout)
-    True() -> Lookup -> (
-        * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> print(Stdout) }
-    )
-    False() -> Lookup -> (
-        * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Printed(HttpError(Code = 500 & Reason = "boom"))
+        then Printed(True)
+        then Printed(False)

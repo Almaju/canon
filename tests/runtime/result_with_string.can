@@ -1,7 +1,9 @@
-Stdout => Run {
-    Ok("worked") -> (
-        * Err<Unit> => Unit { "err" -> print(Stdout) }
-        * Ok<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "err" when Work("worked") = Refused
+  ! new Output = old Output then Work when Work("worked") = Work
+
+Text -> Work | Refused
+  Refused when Text = ""
+  Work = Text when Text != ""
+
+Work = Text

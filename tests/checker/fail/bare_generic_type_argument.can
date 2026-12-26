@@ -1,6 +1,0 @@
-Stdout => Run {
-    Map<Key, String>()
-        -> length
-        -> print(Stdout)
-    Ok()
-}

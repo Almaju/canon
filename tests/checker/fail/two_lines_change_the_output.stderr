@@ -1,0 +1,1 @@
+error[tests/checker/fail/two_lines_change_the_output.can:3:3]: two lines change `Output`, and nothing says which is first: write `new Output = old Output then … then …`

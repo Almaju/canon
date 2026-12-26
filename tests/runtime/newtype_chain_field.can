@@ -1,20 +1,11 @@
 Dedent = Indent
 
+Dedent -> Shown
+  Shown = Text(Dedent + 1)
+
 Indent = Int
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Dedent = Indent(4)) then "after"
 
-Dedent => Shown {
-    Dedent.Indent
-        -> sum(1)
-        -> String
-}
-
-Stdout => Run {
-    Indent(4)
-        -> Dedent
-        -> Shown
-        -> print(Stdout)
-    "after" -> print(Stdout)
-    Ok()
-}
+Shown = Text

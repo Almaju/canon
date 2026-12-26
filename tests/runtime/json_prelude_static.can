@@ -1,8 +1,2 @@
-Stdout => Run {
-    {"answer":42,"label":"life"} -> print(Stdout)
-    [1,2,3] -> print(Stdout)
-    {"tag":"x"}
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then {"answer":42,"label":"life"} then [1,2,3] then Length({"tag":"x"})

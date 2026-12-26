@@ -1,0 +1,10 @@
+Compared = Text
+OtherUser = User
+
+OtherUser & User -> Compared
+  Compared = "{OtherUser}{User}"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Compared("alice" & "bob")
+
+User = Text

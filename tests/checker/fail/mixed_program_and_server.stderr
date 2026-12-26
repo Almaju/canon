@@ -1,0 +1,1 @@
+error[tests/checker/fail/mixed_program_and_server.can:1:1]: this module is a program (`Run`) and a server (`Request -> Response`): a component is one of them

@@ -1,23 +1,12 @@
-Blob = List<Int>
-
+Blob = List(Int)
 Num = Int
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Thing = Blob(1 then 2 then 3))
 
-Thing = Blob + Num
+Shown = Text
+Thing = Blob | Num
 
-Thing => Shown {
-    Thing -> (
-        * Blob { `blob {Blob -> length}` }
-        * Num { `num {Num}` }
-    )
-}
-
-Stdout => Run {
-    List(1 * 2 * 3)
-        -> Blob
-        -> Thing
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Thing -> Shown
+  Shown = "blob {Length(Blob)}" when Thing = Blob
+  Shown = "num {Num}" when Thing = Num

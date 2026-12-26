@@ -86,9 +86,15 @@ fn install_emits_one_file_per_interface() {
     // Each function is a string-anchored anonymous constructor over a
     // minted result newtype, its body naming the WIT fragment verbatim.
     assert!(content.contains("Now = Instant"));
-    assert!(content.contains("MonotonicClock => Now {\n    \"now\"\n}"));
+    assert!(content.contains(
+        r#"MonotonicClock -> Now
+  "now""#
+    ));
     assert!(content.contains("GetResolution = Duration"));
-    assert!(content.contains("MonotonicClock => GetResolution {\n    \"get-resolution\"\n}"));
+    assert!(content.contains(
+        r#"MonotonicClock -> GetResolution
+  "get-resolution""#
+    ));
 
     // The index sidecar should map this file to the correct URN.
     let index_content = fs::read_to_string(&expected_index).expect("read index");
@@ -205,7 +211,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
+        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -236,7 +242,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
+        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -312,7 +318,7 @@ fn ensure_installed_no_project_when_outside_any_project() {
     // project (e.g. our own `tests/runtime/` fixtures).
     let root = tmpdir("ensure_no_project");
     let loose = root.join("loose.can");
-    fs::write(&loose, "main = () => Unit { Unit() }\n").unwrap();
+    fs::write(&loose, "Run -> 0\n").unwrap();
 
     let outcome = install::ensure_installed(&loose).expect("ensure_installed should not fail");
     assert!(
@@ -414,4 +420,38 @@ fn install_is_idempotent() {
     assert_eq!(first.written, second.written);
     let second_content = fs::read_to_string(&second.written[0]).expect("read after second install");
     assert_eq!(first_content, second_content);
+}
+
+/// The bindings the library ships are those its `wit/` gives, and every
+/// file of it passes the check its programs do.
+#[test]
+fn the_library_is_what_install_writes_and_check_accepts() {
+    let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon");
+    let root = tmpdir("library_bindings");
+    copy_tree(&library.join("wit"), &root.join("wit"));
+    let outcome = install::install(&root).expect("install should succeed");
+    for path in outcome.written.iter().filter(|p| p.ends_with("main.can")) {
+        let shipped = library.join(path.strip_prefix(&root).unwrap());
+        let read = |path: &Path| fs::read_to_string(path).unwrap_or_default();
+        assert_eq!(read(path), read(&shipped), "{}", shipped.display());
+    }
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("check")
+        .arg(&library)
+        .output()
+        .expect("canon check spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create a folder");
+    for entry in fs::read_dir(from).expect("read a folder").flatten() {
+        match entry.path().is_dir() {
+            true => copy_tree(&entry.path(), &to.join(entry.file_name())),
+            false => {
+                fs::copy(entry.path(), to.join(entry.file_name())).expect("copy a file");
+            }
+        }
+    }
 }

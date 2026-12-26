@@ -1,33 +1,16 @@
 Added = Label
-
 Cut = Edge
+Edge = Source & Target
+Gesture = Added | Cut
+Label = Text
 
-Edge = Source * Target
+Run -> 0 ! Output
+  ! new Output = old Output then "added" when Gesture("x") = Added
+  ! new Output = old Output then "cut" when Gesture("x") = Cut
+  ! new Output = old Output then "none" when Gesture("x") = Nothing
 
-Gesture = Added + Cut
+Source = Text
+Target = Text
 
-Label = String
-
-Source = String
-
-String => Option<Gesture>
-
-Target = String
-
-Stdout => Run {
-    Gesture("x") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Gesture> => Unit {
-            Gesture -> (
-                * Added { "added" -> print(Stdout) }
-                * Cut { "cut" -> print(Stdout) }
-            )
-        }
-    )
-    Ok()
-}
-
-Gesture(`{String}`) = String
-    -> Label
-    -> Added
-    -> Some
+Text -> Gesture | Nothing
+  Gesture = Added(Text)

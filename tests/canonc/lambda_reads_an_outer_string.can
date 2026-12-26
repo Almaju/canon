@@ -1,17 +1,9 @@
 Answer = Int
-
 Kept = Int
+Limit = Text
 
-Limit = String
+Limit -> Kept
+  Kept = Length(Filtered(("a" then "b" then "b") & Test = (Text -> Bool = Text = Limit)))
 
-Unit => Answer {
-    Limit("b")
-        -> Kept
-        -> Answer
-}
-
-Limit => Kept {
-    List("a" * "b" * "b")
-        -> filter((String) => Bool { String -> eq(Limit) })
-        -> length
-}
+Nothing -> Answer
+  Answer = Kept(Limit = "b")

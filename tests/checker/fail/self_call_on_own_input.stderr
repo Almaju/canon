@@ -1,1 +1,0 @@
-error[tests/checker/fail/self_call_on_own_input.can:5:19]: this `Int -> Floored` hands the `Int => Floored` it sits in its own input, unchanged, so it never returns once this arm is taken: recurse on a smaller value, or end the recursion in this arm

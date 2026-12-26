@@ -1,14 +1,9 @@
 Answer = Int
-
 Factorial = Int
 
-Unit => Answer {
-    Factorial(6) -> sum(0)
-}
+Int -> Factorial
+  Factorial = 1 when Int <= 1
+  Factorial = Int * Factorial(Int - 1) when Int > 1
 
-Int => Factorial {
-    Int -> le(1) -> (
-        * False { Int -> product(Int -> difference(1) -> Factorial) }
-        * True { 1 }
-    )
-}
+Nothing -> Answer
+  Answer = Factorial(6) + 0

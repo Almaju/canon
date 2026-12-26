@@ -1,0 +1,7 @@
+Nothing -> Told
+  ! Told = "{Seconds(Unix(Clock))}"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Told()
+
+Told = Text

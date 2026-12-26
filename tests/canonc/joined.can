@@ -1,5 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    "canon"
-}
+Nothing -> Answer
+  Answer = "canon"

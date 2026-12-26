@@ -1,28 +1,12 @@
-LowercasedByte = String
-
-UppercasedByte = String
-
-Int => LowercasedByte
-
-Int => UppercasedByte
-
 Int -> LowercasedByte
-    = Int -> lt(65) -> (
-        * False => LowercasedByte {
-            Int -> lt(91) -> (
-                * False { Int -> Byte -> String }
-                * True { Int -> sum(32) -> Byte -> String }
-            )
-        }
-        * True => LowercasedByte { Int -> Byte -> String }
-    )
+  LowercasedByte = Text(Byte = Int + 32) when Int >= 65 & Int < 91
+  LowercasedByte = Text(Byte = Int) when Int < 65
+  LowercasedByte = Text(Byte = Int) when Int >= 65 & Int >= 91
+
 Int -> UppercasedByte
-    = Int -> lt(97) -> (
-        * False => UppercasedByte {
-            Int -> lt(123) -> (
-                * False { Int -> Byte -> String }
-                * True { Int -> difference(32) -> Byte -> String }
-            )
-        }
-        * True => UppercasedByte { Int -> Byte -> String }
-    )
+  UppercasedByte = Text(Byte = Int - 32) when Int >= 97 & Int < 123
+  UppercasedByte = Text(Byte = Int) when Int < 97
+  UppercasedByte = Text(Byte = Int) when Int >= 97 & Int >= 123
+
+LowercasedByte = Text
+UppercasedByte = Text

@@ -1,21 +1,20 @@
-Id = String
-
+Id = Text
 Priority = Int
 
-Ticket = Id * Priority
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Sorted(
+                 Ticket(Id = "A" & Priority = 2)
+                   then Ticket(Id = "B" & Priority = 1)
+                   then Ticket(Id = "C" & Priority = 2)
+               )
+               & ""
+               & (Text & Ticket -> Text = "{Text}{Id(Ticket)}")
+             )
 
-ord = Ticket^2 => Order {
-    Ticket.1.Priority -> ord(Ticket.2.Priority)
-}
+Ticket = Id & Priority
 
-Stdout => Run {
-    List(
-        Id("A") -> Ticket(Priority(2))
-        * Id("B") -> Ticket(Priority(1))
-        * Id("C") -> Ticket(Priority(2))
-    )
-        -> sort
-        -> folded("" * (String * Ticket) => String { `{String}{Ticket.Id}` })
-        -> print(Stdout)
-    Ok()
-}
+Ticket 1 & Ticket 2 -> Order
+  Order = Order(Priority(Ticket 1) & Priority(Ticket 2))

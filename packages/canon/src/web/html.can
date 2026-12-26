@@ -1,15 +1,17 @@
 Escaped = Html
 
-Html = String
+Float -> Escaped
+  Escaped = Escaped(Text(Float))
 
-Html => Escaped
+Html = Text
 
-Int => Escaped
+Html -> Escaped
+  Escaped = Html
+  Escaped("") = ""
+  Escaped("{Text 1}{Text 2}") = "{Escaped(Text 1)}{Escaped(Text 2)}"
+  Escaped(Text(Byte)) = EscapedHtmlByte(Byte)
 
-String => Escaped
+Int -> Escaped
+  Escaped = Escaped(Text(Int))
 
-Byte -> String -> Escaped = Byte -> EscapedHtmlByte
-Escaped("") = Html("")
-Html -> Escaped = Html
-Int -> Escaped = Int -> String -> Escaped
-String.1 -> joined(String.2) -> Escaped = String.1 -> Escaped -> joined(String.2 -> Escaped) -> Html
+Text -> Escaped

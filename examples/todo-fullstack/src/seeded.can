@@ -1,10 +1,7 @@
-Seeded = Encoded
+Nothing -> Seeded
+  Seeded = Encoded(
+    Todos = (Todo(Done = False & Title = "load todos from the canon server")
+       then Todo(Done = False & Title = "write a todo of your own"))
+  )
 
-Unit => Seeded {
-    List(
-        False() -> Todo(Title("load todos from the canon server"))
-        * False() -> Todo(Title("write a todo of your own"))
-    )
-        -> Todos
-        -> Encoded
-}
+Seeded = Encoded

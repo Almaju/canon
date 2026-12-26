@@ -1,40 +1,31 @@
-Failure = Missing + Seconds
+Failure = Missing | Seconds
 
-Report = String
+Failure -> Text
+  Text = "missing" when Failure = Missing
+  Text = "timed out after {Seconds}s" when Failure = Seconds
 
+FirstLine = Text
+
+Int -> Report | Failure
+  Failure = Seconds(Int) when Int > 5
+  Report = "waited {Int}s" when Int <= 5
+
+Int -> Shown | Text
+  Shown = Report(Int)
+
+Nothing -> FirstLine
+  FirstLine = Shown when Shown(2) = Shown
+  FirstLine = Text when Shown(2) = Text
+
+Nothing -> SecondLine
+  SecondLine = Shown when Shown(9) = Shown
+  SecondLine = Text when Shown(9) = Text
+
+Report = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
 Seconds = Int
-
-Int => Result<Report, Failure> {
-    Int -> gt(5) -> (
-        * False { Report(`waited {Int}s`) -> Ok }
-        * True { Int -> Seconds -> Err }
-    )
-}
-
-Int => Result<Shown, String> {
-    Int
-        -> Report?
-        -> Shown
-        -> Ok
-}
-
-Failure => String {
-    Failure -> (
-        * Missing { "missing" }
-        * Seconds { `timed out after {Seconds}s` }
-    )
-}
-
-Shown = String
-
-Stdout => Run {
-    Shown(2) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Shown> => Unit { Shown -> print(Stdout) }
-    )
-    Shown(9) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Shown> => Unit { Shown -> print(Stdout) }
-    )
-    Ok()
-}
+Shown = Text

@@ -1,0 +1,321 @@
+//! The tree of a source file, as it is written: a type, an expression
+//! and a condition are all `Node`s, told apart by where they stand.
+
+use super::types::Ty;
+use crate::error::Span;
+
+#[derive(Debug, Clone)]
+pub struct Node {
+    pub kind: Kind,
+    pub span: Span,
+}
+
+/// Two nodes are the same wherever they are written.
+impl PartialEq for Node {
+    fn eq(&self, other: &Node) -> bool {
+        self.kind == other.kind
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Kind {
+    Name(String),
+    /// `Ticket 2`, the second of two in one header.
+    Nth(Box<Node>, u32),
+    /// `X(Y)`, the X of Y.
+    Of(String, Vec<Node>),
+    /// `Map(Text & Int)()`, the empty one of a type given in full.
+    Empty(Box<Node>),
+    Int(i64),
+    Float(f64),
+    /// `10 $`, the number as it is written and its unit.
+    Measure(String, String),
+    Text(Vec<Piece>),
+    Json(Vec<Piece>),
+    Html(Vec<Piece>),
+    /// `Name = X` among the values given to a passage: X as a Name.
+    Called(String, Box<Node>),
+    /// `A & B`.
+    And(Vec<Node>),
+    /// `A | B`.
+    Or(Vec<Node>),
+    /// `A then B`.
+    Then(Vec<Node>),
+    With(Box<Node>, Box<Node>),
+    Without(Box<Node>, Box<Node>),
+    /// `A = B`, `1 <= A <= 100`: the sides and the signs between them.
+    Compare(Vec<Node>, Vec<Sign>),
+    Math(Operation, Box<Node>, Box<Node>),
+    Old(Box<Node>),
+    New(Box<Node>),
+    /// `A -> B`, a table or a passage taken as a value.
+    Arrow(Box<Node>, Box<Node>),
+    /// `(Entry -> Bool = …)`, a passage written where it is used.
+    Passage(Box<Passage>),
+}
+
+/// Text as it is written, or what stands between braces in it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Piece {
+    Raw(String),
+    Hole(Node),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sign {
+    Equal,
+    Greater,
+    GreaterOrEqual,
+    Less,
+    LessOrEqual,
+    NotEqual,
+}
+
+impl Sign {
+    /// The sign between the same two, the other way round.
+    pub fn turned(self) -> Sign {
+        match self {
+            Sign::Greater => Sign::Less,
+            Sign::GreaterOrEqual => Sign::LessOrEqual,
+            Sign::Less => Sign::Greater,
+            Sign::LessOrEqual => Sign::GreaterOrEqual,
+            same => same,
+        }
+    }
+
+    /// What holds where this one does not.
+    pub fn contrary(self) -> Sign {
+        match self {
+            Sign::Equal => Sign::NotEqual,
+            Sign::Greater => Sign::LessOrEqual,
+            Sign::GreaterOrEqual => Sign::Less,
+            Sign::Less => Sign::GreaterOrEqual,
+            Sign::LessOrEqual => Sign::Greater,
+            Sign::NotEqual => Sign::Equal,
+        }
+    }
+
+    pub fn text(self) -> &'static str {
+        match self {
+            Sign::Equal => "=",
+            Sign::Greater => ">",
+            Sign::GreaterOrEqual => ">=",
+            Sign::Less => "<",
+            Sign::LessOrEqual => "<=",
+            Sign::NotEqual => "!=",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    Difference,
+    Product,
+    Sum,
+}
+
+impl Operation {
+    pub fn text(self) -> &'static str {
+        match self {
+            Operation::Difference => "-",
+            Operation::Product => "*",
+            Operation::Sum => "+",
+        }
+    }
+}
+
+/// One law: `Fee = 0 $ when Total >= 100 $`. `right` is missing where
+/// the line is an answer that carries nothing (`TooHeavy when …`) or a
+/// fact without a `=` (`Percent <= 100`).
+#[derive(Debug, Clone)]
+pub struct Law {
+    pub acts: bool,
+    pub left: Node,
+    pub right: Option<Node>,
+    pub when: Option<Node>,
+    pub span: Span,
+}
+
+/// `Order -> Fee | TooHeavy ! Clock`, and its laws.
+#[derive(Debug, Clone)]
+pub struct Passage {
+    pub inputs: Vec<Node>,
+    pub answers: Vec<Node>,
+    pub world: Vec<Node>,
+    pub bounds: Vec<Node>,
+    pub laws: Vec<Law>,
+    /// What its answer is a name for, where it does something to a type of
+    /// its own, as `Sorted` does.
+    pub operation: Option<Ty>,
+    pub span: Span,
+}
+
+impl Passage {
+    /// The name of what it answers: `Slept`, for `Future(Slept)` too.
+    pub fn gives(&self) -> Option<&str> {
+        match &self.answers[0].kind {
+            Kind::Of(name, of) if name == "Future" => of[0].head(),
+            _ => self.answers[0].head(),
+        }
+    }
+
+    /// The names it answers with, its refusals too.
+    pub fn answered(&self) -> impl Iterator<Item = &str> {
+        let refusals = self.answers[1..].iter().filter_map(Node::head);
+        let all = self.gives().into_iter().chain(refusals);
+        all.filter(|n| !is_any(n) && *n != "Nothing")
+    }
+
+    /// What it answers, `Sorted(T)` being a name for a `List(T)`.
+    fn named_for(&self, of: &[Item]) -> Ty {
+        let answer = super::types::ty(&self.answers[0]);
+        let is = of.iter().find_map(|item| match item {
+            Item::Type(t) if Some(&t.name[..]) == answer.head() => Some(t),
+            _ => None,
+        });
+        match (is, &answer) {
+            (Some(t), Ty::Named(_, args)) => {
+                let vars = t.params.iter().cloned().zip(args.iter().cloned());
+                t.is().filled(&vars.collect())
+            }
+            _ => answer,
+        }
+    }
+}
+
+/// As two nodes, wherever they stand.
+impl PartialEq for Law {
+    fn eq(&self, other: &Self) -> bool {
+        (self.acts, &self.left, &self.right, &self.when)
+            == (other.acts, &other.left, &other.right, &other.when)
+    }
+}
+
+impl PartialEq for Passage {
+    fn eq(&self, other: &Self) -> bool {
+        (
+            &self.inputs,
+            &self.answers,
+            &self.world,
+            &self.bounds,
+            &self.laws,
+        ) == (
+            &other.inputs,
+            &other.answers,
+            &other.world,
+            &other.bounds,
+            &other.laws,
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Type {
+    pub name: String,
+    pub params: Vec<String>,
+    pub body: Node,
+    pub cond: Option<Node>,
+    pub span: Span,
+}
+
+impl Type {
+    /// What it is one of: `Empty` and `Node(K & V)`, for a `Map(K & V)`.
+    pub fn cases(&self) -> impl Iterator<Item = &Node> {
+        let of = match &self.body.kind {
+            Kind::Or(of) => &of[..],
+            _ => &[],
+        };
+        of.iter().filter(|case| !case.is_any())
+    }
+}
+
+/// Say which of the passages of `items` are operations.
+pub fn operate(items: &mut [Item], is_one: impl Fn(&Passage) -> bool) {
+    let all = items.to_vec();
+    for item in items {
+        if let Item::Passage(p) = item {
+            p.operation = is_one(p).then(|| p.named_for(&all));
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Item {
+    Type(Type),
+    Passage(Passage),
+    /// `Shout(Word = "hi") = "hi!"`, run by `canon test`.
+    Example(Node, Node),
+}
+
+/// `Claude & Prompt from anthropic`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Import {
+    pub names: Vec<(String, Span)>,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct File {
+    pub imports: Vec<Import>,
+    pub items: Vec<Item>,
+}
+
+impl Node {
+    /// `see` this node and every one inside it.
+    pub fn each(&self, see: &mut dyn FnMut(&Node)) {
+        see(self);
+        match &self.kind {
+            Kind::Nth(of, _) | Kind::Empty(of) | Kind::Old(of) | Kind::New(of) => of.each(see),
+            Kind::Called(_, of) => of.each(see),
+            Kind::Of(_, of)
+            | Kind::And(of)
+            | Kind::Or(of)
+            | Kind::Then(of)
+            | Kind::Compare(of, _) => of.iter().for_each(|n| n.each(see)),
+            Kind::With(a, b) | Kind::Without(a, b) | Kind::Math(_, a, b) | Kind::Arrow(a, b) => {
+                a.each(see);
+                b.each(see);
+            }
+            Kind::Text(pieces) | Kind::Json(pieces) | Kind::Html(pieces) => {
+                for piece in pieces {
+                    if let Piece::Hole(node) = piece {
+                        node.each(see);
+                    }
+                }
+            }
+            Kind::Passage(p) => {
+                for law in &p.laws {
+                    let all = [Some(&law.left), law.right.as_ref(), law.when.as_ref()];
+                    all.into_iter().flatten().for_each(|n| n.each(see));
+                }
+            }
+            Kind::Name(_) | Kind::Int(_) | Kind::Float(_) | Kind::Measure(..) => {}
+        }
+    }
+
+    pub fn new(kind: Kind, span: Span) -> Self {
+        Node { kind, span }
+    }
+
+    pub fn name(name: &str, span: Span) -> Self {
+        Node::new(Kind::Name(name.to_string()), span)
+    }
+
+    /// The name a node is written with: `Order`, or `List` for `List(T)`.
+    pub fn head(&self) -> Option<&str> {
+        match &self.kind {
+            Kind::Name(name) | Kind::Of(name, _) => Some(name),
+            Kind::Nth(of, _) | Kind::Empty(of) => of.head(),
+            _ => None,
+        }
+    }
+
+    /// Whether the name stands for any type: `T` in `List(T)`.
+    pub fn is_any(&self) -> bool {
+        matches!(&self.kind, Kind::Name(name) if is_any(name))
+    }
+}
+
+pub fn is_any(name: &str) -> bool {
+    name.len() == 1
+}

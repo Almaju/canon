@@ -1,13 +1,8 @@
-Stdout => Run {
-    7
-        -> sum(35)
-        -> print(Stdout)
-    10
-        -> lt(20)
-        -> print(Stdout)
-    5 -> gt(3) -> (
-        * False => Unit { "no" -> print(Stdout) }
-        * True => Unit { "yes" -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "no" when 5 <= 3
+  FirstLine = "yes" when 5 > 3
+
+Run -> 0 ! Output
+  ! new Output = old Output then 7 + 35 then (10 < 20) then FirstLine()

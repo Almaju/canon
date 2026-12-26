@@ -1,4 +1,0 @@
-Stdout => Run {
-    0xFF -> print(Stdout)
-    Ok()
-}

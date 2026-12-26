@@ -1,95 +1,127 @@
-MapReinsertOverwrites = TestResult
+Contains(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "a") = True
+Contains(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "z") = False
 
-Unit => MapReinsertOverwrites {
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> insert(Key("a") * Value("2"))
-        -> Value("a") -> (
-        * None { Err("key a should be present") }
-        * Some<Value> { Value -> eq("2") -> TestResult }
+Json(
+  Keys = Removed(
+    "a"
+    & Inserted(Key = "b" & Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Value = "2")
+  )
+)
+  = "[\"b\"]"
+
+Json(
+  Keys = Removed(
+    "b"
+    & Inserted(Key = "b" & Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Value = "2")
+  )
+)
+  = "[\"a\"]"
+
+Json(
+  Keys(Inserted(Key = "a" & Inserted(Key = "b" & Map(Text & Text)() & Value = "2") & Value = "1"))
+)
+  = "[\"a\",\"b\"]"
+
+Json(
+  Keys(
+    Inserted(
+      Key = "d"
+      & Inserted(
+          Key = "c"
+          & Inserted(
+              Key = "b"
+              & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+              & Value = "2"
+            )
+          & Value = "3"
+        )
+      & Value = "4"
     )
-}
+  )
+)
+  = "[\"a\",\"b\",\"c\",\"d\"]"
 
-MapValueAbsent = TestResult
-
-Unit => MapValueAbsent {
-    Map<String, String>() -> insert(Key("a") * Value("1")) -> Value("z") -> (
-        * None { Ok() }
-        * Some<Value> { Err("key z should be absent") }
+Json(
+  Values = Removed(
+    Removed(
+      "d"
+      & Inserted(
+          Key = "g"
+          & Inserted(
+              Key = "e"
+              & Inserted(
+                  Key = "c"
+                  & Inserted(
+                      Key = "a"
+                      & Inserted(
+                          Key = "f"
+                          & Inserted(
+                              Key = "b"
+                              & Inserted(Key = "d" & Map(Text & Text)() & Value = "4")
+                              & Value = "2"
+                            )
+                          & Value = "6"
+                        )
+                      & Value = "1"
+                    )
+                  & Value = "3"
+                )
+              & Value = "5"
+            )
+          & Value = "7"
+        )
     )
-}
+    & "b"
+  )
+)
+  = "[\"1\",\"3\",\"5\",\"6\",\"7\"]"
 
-MapValuePresent = TestResult
+Json(
+  Values(Inserted(Key = "a" & Inserted(Key = "b" & Map(Text & Text)() & Value = "2") & Value = "1"))
+)
+  = "[\"1\",\"2\"]"
 
-Unit => MapValuePresent {
-    Map<String, String>() -> insert(Key("a") * Value("1")) -> Value("a") -> (
-        * None { Err("key a should be present") }
-        * Some<Value> { Value -> eq("1") -> TestResult }
+Json(
+  Values(
+    Inserted(
+      Key = "d"
+      & Inserted(
+          Key = "e"
+          & Inserted(
+              Key = "f"
+              & Inserted(
+                  Key = "g"
+                  & Inserted(
+                      Key = "c"
+                      & Inserted(
+                          Key = "b"
+                          & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+                          & Value = "2"
+                        )
+                      & Value = "3"
+                    )
+                  & Value = "7"
+                )
+              & Value = "6"
+            )
+          & Value = "5"
+        )
+      & Value = "4"
     )
-}
+  )
+)
+  = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]"
 
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> contains("a") = True()
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> contains("z")
-    -> not = True()
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("c") * Value("3"))
-    -> insert(Key("d") * Value("4"))
-    -> Keys
-    -> Json = "[\"a\",\"b\",\"c\",\"d\"]"
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("c") * Value("3"))
-    -> insert(Key("g") * Value("7"))
-    -> insert(Key("f") * Value("6"))
-    -> insert(Key("e") * Value("5"))
-    -> insert(Key("d") * Value("4"))
-    -> Values
-    -> Json = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]"
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> insert(Key("b") * Value("2"))
-    -> remove("a")
-    -> Keys
-    -> Json = "[\"b\"]"
-Map<String, String>()
-    -> insert(Key("a") * Value("1"))
-    -> insert(Key("b") * Value("2"))
-    -> remove("b")
-    -> Keys
-    -> Json = "[\"a\"]"
-Map<String, String>()
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("a") * Value("1"))
-    -> Keys
-    -> Json = "[\"a\",\"b\"]"
-Map<String, String>()
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("a") * Value("1"))
-    -> Values
-    -> Json = "[\"1\",\"2\"]"
-Map<String, String>()
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("a") * Value("1"))
-    -> length = 2
-Map<String, String>()
-    -> insert(Key("d") * Value("4"))
-    -> insert(Key("b") * Value("2"))
-    -> insert(Key("f") * Value("6"))
-    -> insert(Key("a") * Value("1"))
-    -> insert(Key("c") * Value("3"))
-    -> insert(Key("e") * Value("5"))
-    -> insert(Key("g") * Value("7"))
-    -> remove("d")
-    -> remove("b")
-    -> Values
-    -> Json = "[\"1\",\"3\",\"5\",\"6\",\"7\"]"
-Map<String, String>()
-    -> remove("a")
-    -> length = 0
+Length(Inserted(Key = "a" & Inserted(Key = "b" & Map(Text & Text)() & Value = "2") & Value = "1"))
+  = 2
+
+Length(Removed("a" & Map(Text & Text)())) = 0
+
+Value(
+  Inserted(Key = "a" & Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Value = "2")
+  & Key = "a"
+)
+  = "2"
+
+Value(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "a") = "1"
+Value(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "z") = Nothing

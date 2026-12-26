@@ -1,26 +1,13 @@
 Counted = Int
+Holder = Outer & Tag
 
-Holder = Outer * Tag
+Holder -> Counted
+  Counted = Length(Outer(Holder))
 
-Inner = List<String>
-
+Inner = List(Text)
 Outer = Inner
 
-Stdout => Run {
-    List("a" * "b")
-        -> Inner
-        -> Outer
-        -> Holder(Tag(1))
-        -> Counted
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Counted(Holder(Outer = ("a" then "b") & Tag = 1)))
 
 Tag = Int
-
-Holder => Counted {
-    Holder.Outer.Inner
-        -> length
-        -> Counted
-}

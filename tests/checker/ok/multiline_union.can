@@ -1,9 +1,12 @@
-Ord = EqualBeyondAnyShadowOfADoubtWhatsoever
-  + GreaterByAConsiderableAndUndeniableMargin
-  + LessByAnEntirelyUnmistakableAmount
+Comparison
+  = EqualBeyondAnyShadowOfADoubtWhatsoever
+      | GreaterByAConsiderableAndUndeniableMargin
+      | LessByAnEntirelyUnmistakableAmount
 
-Stdout => Run {
-    EqualBeyondAnyShadowOfADoubtWhatsoever()
-    "multi-line union defined" -> print(Stdout)
-    Ok()
-}
+Comparison -> Text
+  Text = "equal" when Comparison = EqualBeyondAnyShadowOfADoubtWhatsoever
+  Text = "greater" when Comparison = GreaterByAConsiderableAndUndeniableMargin
+  Text = "less" when Comparison = LessByAnEntirelyUnmistakableAmount
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Comparison = EqualBeyondAnyShadowOfADoubtWhatsoever)

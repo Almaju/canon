@@ -1,24 +1,13 @@
-Stdout => Run {
-    0.0 -> print(Stdout)
-    2.5 -> print(Stdout)
-    3.25
-        -> product(4.0)
-        -> print(Stdout)
-    1.5
-        -> difference(4.0)
-        -> print(Stdout)
-    100.125 -> print(Stdout)
-    7.0 -> print(Stdout)
-    0.000001 -> print(Stdout)
-    1.0
-        -> quotient(0.0)
-        -> print(Stdout)
-    0.0
-        -> quotient(0.0)
-        -> print(Stdout)
-    0.0
-        -> difference(1.0)
-        -> quotient(0.0)
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then 0.0
+        then 2.5
+        then 3.25 * 4.0
+        then 1.5 - 4.0
+        then 100.125
+        then 7.0
+        then 1e-6
+        then Quotient(1.0 & 0.0)
+        then Quotient(0.0 & 0.0)
+        then Quotient(0.0 - 1.0 & 0.0)

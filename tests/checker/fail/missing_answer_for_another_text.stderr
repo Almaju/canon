@@ -1,0 +1,1 @@
+error[tests/checker/fail/missing_answer_for_another_text.can:6:1]: no answer when `Text is another text`

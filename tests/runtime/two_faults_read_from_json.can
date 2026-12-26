@@ -1,21 +1,12 @@
-Fracture <- broken
-Verdict <- refused
+Fracture from broken
+Verdict from refused
 
-Read = Unit
+Nothing -> Read | MalformedJson ! Output
+  ! new Output
+    = old Output then Verdict({"code":4,"detail":"no"}) then Fracture({"bone":"tibia","depth":7})
+  Read = Nothing
 
-Stdout => Result<Read, MalformedJson> {
-    {"code":4,"detail":"no"}
-        -> Verdict?
-        -> print(Stdout)
-    {"bone":"tibia","depth":7}
-        -> Fracture?
-        -> print(Stdout)
-    Ok()
-}
+Read = Nothing
 
-Stdout => Run {
-    Stdout -> Read -> (
-        * Err<MalformedJson> { Err("malformed") }
-        * Ok<Read> { Ok() }
-    )
-}
+Run -> 0 | 1 ! Output
+  ! 1 = "malformed" when Read() = MalformedJson

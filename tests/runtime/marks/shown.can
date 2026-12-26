@@ -1,8 +1,8 @@
-Shown = String
+Quoted = Text
+Shown = Text
 
-quoted = String => String
+Text -> Quoted
+  Quoted = "<{Text}>"
 
-String => Shown
-
-String -> Shown = String -> quoted
-String -> quoted = `<{String}>`
+Text -> Shown
+  Shown = Quoted(Text)

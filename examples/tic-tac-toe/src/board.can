@@ -1,1 +1,1 @@
-Board = List<Mark>
+Board = List(Mark)

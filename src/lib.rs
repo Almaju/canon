@@ -8,8 +8,8 @@ pub mod compose;
 pub mod deps;
 pub mod derive;
 pub mod doc;
+pub mod emit;
 pub mod error;
-pub mod formatter;
 pub mod install;
 pub mod laws;
 pub mod lexer;
@@ -22,6 +22,7 @@ pub mod playground;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod specialize;
+pub mod syntax;
 mod synthesis;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]

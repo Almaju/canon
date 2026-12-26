@@ -1,11 +1,7 @@
-File = String
+File = Text
 
-Read = Stream<String>
+File -> Read | IoError
+  IoError = IoError(FsCode) when Streamed(File) = FsCode
+  Read = Streamed when Streamed(File) = Streamed
 
-File => Result<Read, IoError>
-
-File -> Read
-    = File -> Streamed -> (
-        * Err<FsCode> => Result<Read, IoError> { FsCode -> IoError -> Err }
-        * Ok<Streamed> => Result<Read, IoError> { Streamed -> Read -> Ok }
-    )
+Read = Stream(Text)

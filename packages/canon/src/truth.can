@@ -1,4 +1,3 @@
-Bool => String
-
-False() -> String = "False"
-True() -> String = "True"
+Bool -> Text
+  Text = "False" when Bool = False
+  Text = "True" when Bool = True

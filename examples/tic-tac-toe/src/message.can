@@ -1,8 +1,4 @@
-Message = Play + Reset
+Message = Play | Reset
 
-Message => Msg {
-    Message
-        -> Encoded
-        -> Escaped
-        -> Msg
-}
+Message -> Msg
+  Msg = Escaped(Encoded = Message)

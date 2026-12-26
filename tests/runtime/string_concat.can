@@ -1,5 +1,2 @@
-Stdout => Run {
-    "hello, world" -> print(Stdout)
-    "[FAIL] the message" -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello, world" then "[FAIL] the message"

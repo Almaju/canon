@@ -1,14 +1,5 @@
-Cells = Html
+Board & Cursor -> Cells
+  Cells = Html("") when Cursor > 9
+  Cells = Html("{Cell(Cursor & Board)}{Cells(Cursor = Cursor + 1 & Board)}") when Cursor <= 9
 
-Cursor * Board => Cells {
-    Cursor -> gt(9) -> (
-        * False {
-            Cursor
-                -> Cell(Board)
-                -> String
-                -> joined(Cursor -> sum(1) -> Cursor -> Cells(Board) -> String)
-                -> Html
-        }
-        * True { Html("") }
-    )
-}
+Cells = Html

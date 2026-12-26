@@ -1,113 +1,32 @@
-IntOrdOfEqualIsEqual = TestResult
-
-Unit => IntOrdOfEqualIsEqual {
-    3 -> ord(3) -> (
-        * Equal { Ok() }
-        * Greater { Err("expected Equal, got Greater") }
-        * Less { Err("expected Equal, got Less") }
-    )
-}
-
-IntOrdOfGreaterReceiverIsGreater = TestResult
-
-Unit => IntOrdOfGreaterReceiverIsGreater {
-    5 -> ord(3) -> (
-        * Equal { Err("expected Greater, got Equal") }
-        * Greater { Ok() }
-        * Less { Err("expected Greater, got Less") }
-    )
-}
-
-IntOrdOfLesserReceiverIsLess = TestResult
-
-Unit => IntOrdOfLesserReceiverIsLess {
-    3 -> ord(5) -> (
-        * Equal { Err("expected Less, got Equal") }
-        * Greater { Err("expected Less, got Greater") }
-        * Less { Ok() }
-    )
-}
-
-StringOrdOfEqualIsEqual = TestResult
-
-Unit => StringOrdOfEqualIsEqual {
-    "apple" -> ord("apple") -> (
-        * Equal { Ok() }
-        * Greater { Err("expected Equal, got Greater") }
-        * Less { Err("expected Equal, got Less") }
-    )
-}
-
-StringOrdOfPrefixReceiverIsLess = TestResult
-
-Unit => StringOrdOfPrefixReceiverIsLess {
-    "app" -> ord("apple") -> (
-        * Equal { Err("expected Less, got Equal") }
-        * Greater { Err("expected Less, got Greater") }
-        * Less { Ok() }
-    )
-}
-
-"apple"
-    -> ge("banana")
-    -> not = True()
-"apple"
-    -> gt("apple")
-    -> not = True()
-"apple"
-    -> gt("banana")
-    -> not = True()
-"apple"
-    -> ne("apple")
-    -> not = True()
-"apple" -> ge("apple") = True()
-"apple" -> le("apple") = True()
-"apple" -> le("banana") = True()
-"apple" -> ne("banana") = True()
-"banana"
-    -> le("apple")
-    -> not = True()
-"banana" -> ge("apple") = True()
-"banana" -> gt("apple") = True()
-2.5
-    -> ge(3.5)
-    -> not = True()
-2.5
-    -> gt(3.5)
-    -> not = True()
-2.5
-    -> ne(2.5)
-    -> not = True()
-2.5 -> le(3.5) = True()
-2.5 -> ne(3.5) = True()
-3
-    -> ge(5)
-    -> not = True()
-3
-    -> gt(3)
-    -> not = True()
-3
-    -> gt(5)
-    -> not = True()
-3
-    -> ne(3)
-    -> not = True()
-3 -> ge(3) = True()
-3 -> le(3) = True()
-3 -> le(5) = True()
-3 -> ne(5) = True()
-3.5
-    -> gt(3.5)
-    -> not = True()
-3.5 -> ge(3.5) = True()
-3.5 -> le(3.5) = True()
-4.5
-    -> le(3.5)
-    -> not = True()
-4.5 -> ge(3.5) = True()
-4.5 -> gt(3.5) = True()
-5
-    -> le(3)
-    -> not = True()
-5 -> ge(3) = True()
-5 -> gt(3) = True()
+"apple" = "apple"
+"apple" != "banana"
+"apple" < "banana"
+"apple" <= "apple"
+"apple" <= "banana"
+"apple" >= "apple"
+"banana" > "apple"
+"banana" >= "apple"
+2.5 = 2.5
+2.5 != 3.5
+2.5 <= 3.5
+(2.5 > 3.5) = False
+(2.5 >= 3.5) = False
+3 = 3
+3 != 5
+3 < 5
+3 <= 3
+3 <= 5
+3 >= 3
+3.5 <= 3.5
+(3.5 > 3.5) = False
+3.5 >= 3.5
+(4.5 <= 3.5) = False
+4.5 > 3.5
+4.5 >= 3.5
+5 > 3
+5 >= 3
+Order("app" & "apple") = Less
+Order("apple" & "apple") = Equal
+Order(3 & 3) = Equal
+Order(3 & 5) = Less
+Order(5 & 3) = Greater

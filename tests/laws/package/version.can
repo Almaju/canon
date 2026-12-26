@@ -1,14 +1,11 @@
 Major = Int
-
 Minor = Int
-
 Patch = Int
 
-Version = Major * Minor * Patch
+Text -> Version | Nothing
+  Version(Text(Version)) = Version
 
-Version => String
+Version = Major & Minor & Patch
 
-String => Option<Version>
-
-Version -> String -> Version = Version -> Some
-Version -> String = `{Version.Major}.{Version.Minor}.{Version.Patch}`
+Version -> Text
+  Text = "{Major(Version)}.{Minor(Version)}.{Patch(Version)}"

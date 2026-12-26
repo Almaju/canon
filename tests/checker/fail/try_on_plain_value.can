@@ -1,6 +1,0 @@
-Width = Int
-
-Stdout => Run {
-    Width(3)? -> print(Stdout)
-    Ok()
-}

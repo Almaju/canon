@@ -1,18 +1,8 @@
+Bool -> Halved
+  Halved = 1.5 when Bool = False
+  Halved = 2.5 when Bool = True
+
 Halved = Float
 
-Bool => Halved {
-    Bool -> (
-        * False { 1.5 }
-        * True { 2.5 }
-    )
-}
-
-Stdout => Run {
-    True()
-        -> Halved
-        -> print(Stdout)
-    False()
-        -> Halved
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Halved(True) then Halved(False)

@@ -1,0 +1,31 @@
+Arrow = Text
+
+Arrow & Asm -> Grafted
+  Grafted = Asm(Asm & Label = "{Arrow}!")
+
+Asm = Count & Label
+
+Asm & Item & Way -> Grafted | Failure
+  Failure = "bad" when Item = ""
+  Grafted = Asm when Item != "" & Way = 0
+  Grafted = Grafted(Asm & Arrow = Item) when Item != "" & Way != 0
+
+Asm & Way -> Shown
+  Shown = "{Label(Asm)}{Way}"
+
+Count = Int
+Failure = Text
+Grafted = Asm
+Item = Text
+
+Item & Way -> Shown | Failure
+  Shown = Shown(Asm = Grafted(Asm(Count = 1 & Label = "a") & Item & Way) & Way)
+
+Label = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Failure when Shown(Item = "b" & Way = 1) = Failure
+  ! new Output = old Output then Shown when Shown(Item = "b" & Way = 1) = Shown
+
+Shown = Text
+Way = Int

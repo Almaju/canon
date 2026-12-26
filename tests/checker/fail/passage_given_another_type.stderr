@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_given_another_type.can:4:10]: `Keep` takes an `Int`, not a `Text`

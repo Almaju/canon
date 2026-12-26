@@ -1,28 +1,29 @@
-Attempt<T, E> = (Unit) => Result<T, E>
+Attempt(T & E) = (Nothing -> T | E)
+
+Attempt(T & E) & Times -> Tried(T)
+  Tried = List() when Attempt() = E
+  Tried = T then T when Attempt() = T
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Tried(Times = 2 & (Nothing -> Int | Text = 4)))
+        then Length(
+               Tried(
+                 Times = 2
+                 & (Nothing -> Text | Int
+                     Int = 4
+                   )
+               )
+             )
+        then Length(
+               Tried(
+                 Times = 2
+                 & (Nothing -> List(Int) | Int
+                     List = 1 then 2 then 3
+                   )
+               )
+             )
 
 Times = Int
-
-Tried<T> = List<T>
-
-<T, E>(Attempt<T, E> * Times) => Tried<T> {
-    Unit -> Attempt -> (
-        * Err<E> { List() }
-        * Ok<T> { List(T * T) }
-    )
-}
-
-Stdout => Run {
-    Times(2)
-        -> Tried((Unit) => Result<Int, String> { Ok(4) })
-        -> length
-        -> print(Stdout)
-    Times(2)
-        -> Tried((Unit) => Result<String, Int> { Err(4) })
-        -> length
-        -> print(Stdout)
-    Times(2)
-        -> Tried((Unit) => Result<List<Int>, Int> { List(1 * 2 * 3) -> Ok })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Tried(T) = List(T)

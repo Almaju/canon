@@ -1,1 +1,0 @@
-error[tests/checker/fail/list_maps_by_construction.can:2:5]: a list maps by constructing the new list from it: `list -> List((T) => U { … })`, not `mapped`

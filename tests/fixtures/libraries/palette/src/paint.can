@@ -1,14 +1,8 @@
 Mixed = Int
 
-Named = String
+Name -> Paint
+  Paint = Named(Name) when Name != "plain"
+  Paint = Plain when Name = "plain"
 
-Paint = Mixed
-  + Named
-  + Plain
-
-Name => Paint {
-    Name -> (
-        * "plain" { Plain() }
-        * String { Name -> Named }
-    )
-}
+Named = Text
+Paint = Mixed | Named | Plain

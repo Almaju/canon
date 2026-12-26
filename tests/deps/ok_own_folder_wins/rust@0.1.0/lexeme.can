@@ -1,14 +1,7 @@
-Lexeme = Remark + Verbatim
+Lexeme = Remark | Verbatim
 
-Lexeme => Tagged {
-    Lexeme -> (
-        * Remark { "remark" }
-        * Verbatim { "verbatim" }
-    )
-}
+Lexeme -> Tagged
+  Tagged = "remark" when Lexeme = Remark
+  Tagged = "verbatim" when Lexeme = Verbatim
 
-Remark = Unit
-
-Tagged = String
-
-Verbatim = Unit
+Tagged = Text

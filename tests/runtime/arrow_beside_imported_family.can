@@ -1,14 +1,9 @@
-Badge * Label <- user
+Badge & Label from user
 
-Nick = String
+Label & Nick -> Badge
+  Badge = "{Label} {Nick}"
 
-Nick * Label => Badge {
-    `{Label} {Nick}`
-}
+Nick = Text
 
-Stdout => Run {
-    Nick("ada")
-        -> Badge(Label("by"))
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Badge(Nick = "ada" & Label = "by")

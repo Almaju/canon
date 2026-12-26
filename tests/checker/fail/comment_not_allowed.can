@@ -1,5 +1,0 @@
-// comments do not exist
-Stdout => Run {
-    "hi" -> print(Stdout)
-    Ok()
-}

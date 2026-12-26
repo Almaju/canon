@@ -1,4 +1,0 @@
-Stdout => Run {
-    `words: {List("a" * "b")}` -> print(Stdout)
-    Ok()
-}

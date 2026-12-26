@@ -1,32 +1,20 @@
-IntDigitsRead = String
+IntDigitsRead = Text
 
-Shown = String
+Nothing -> IntDigitsRead
+  IntDigitsRead = "mine"
 
-Unit => IntDigitsRead {
-    "mine"
-}
+Option(Alpha) -> Shown
+  Shown = "none" when Option = Nothing
+  Shown = Alpha when Option = Alpha
 
-(Option<Alpha>) => Shown {
-    Option -> (
-        * None { "none" }
-        * Some<Alpha> { Alpha }
-    )
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Alpha("b"))
+        then Shown(Alpha("B"))
+        then Text(AlphaRead = 3)
+        then Text(AlphaWhole(1))
+        then IntDigitsRead()
+        then Text(12)
 
-Stdout => Run {
-    Alpha("b")
-        -> Shown
-        -> print(Stdout)
-    Alpha("B")
-        -> Shown
-        -> print(Stdout)
-    AlphaRead(3)
-        -> String
-        -> print(Stdout)
-    AlphaWhole(1)
-        -> String
-        -> print(Stdout)
-    IntDigitsRead() -> print(Stdout)
-    String(12) -> print(Stdout)
-    Ok()
-}
+Shown = Text

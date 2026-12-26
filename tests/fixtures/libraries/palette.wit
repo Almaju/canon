@@ -30,11 +30,11 @@ package canon:palette {
 
     count-from-swatches: async func(swatches: list<swatch>) -> s64;
 
-    hex: func(%string: string) -> result<string, string>;
+    hex: func(text: string) -> result<string, string>;
+
+    hex-digits: func(text: string) -> option<string>;
 
     hex-digit: func(int: s64) -> option<s64>;
-
-    hex-digits: func(%string: string) -> option<string>;
 
     label-from-paint: func(paint: paint) -> string;
 
@@ -52,6 +52,6 @@ package canon:palette {
 
     swatch-from-name: func(name: string) -> swatch;
 
-    titled: func(name: string, %string: string) -> string;
+    titled: func(name: string, text: string) -> string;
   }
 }

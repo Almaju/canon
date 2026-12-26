@@ -139,7 +139,13 @@ fn order_evidence(f: &FunctionDef, operand: &str, generated: bool) -> Order {
     let [expr] = f.body.exprs.as_slice() else {
         return Order::Unknown;
     };
-    if let Expr::Constructor { name, args, .. } = expr {
+    let answer = match expr {
+        Expr::MethodCall {
+            receiver, method, ..
+        } if method.name == "Order" => receiver,
+        _ => expr,
+    };
+    if let Expr::Constructor { name, args, .. } = answer {
         if args.is_empty() {
             return match name.name.as_str() {
                 "Equal" => Order::Checked,
@@ -244,10 +250,9 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     // Only the bundled Ord family checks for refutable comparisons.
     let mut orders = HashMap::new();
     let mut prelude_order = false;
-    let generated_files = crate::loader::bundled_package(crate::loader::PRELUDE)
+    let prelude_files = crate::loader::bundled_package(crate::loader::PRELUDE)
         .into_iter()
         .flat_map(|pkg| pkg.files)
-        .filter(|file| file.equations.is_some())
         .map(crate::loader::bundled_file_id)
         .collect::<Vec<_>>();
     let mut constraint_impls: HashSet<(String, String)> = HashSet::new();
@@ -257,7 +262,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         let mut note = |ty: &TypeExpr| {
             if let TypeExpr::Named { name, .. } = ty {
                 if key == "Ord" {
-                    let generated = generated_files.contains(&f.span.file);
+                    let generated = prelude_files.contains(&f.span.file);
                     prelude_order |= generated;
                     orders
                         .entry(name.clone())
@@ -312,10 +317,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
             match alias_of.get(cur) {
                 Some(&next) if next == start => {
                     seed_errors.push(CanonError::CheckError {
-                        message: format!(
-                            "`{start}` is defined through itself: a type must reach a primitive, \
-                             a product or a union"
-                        ),
+                        message: format!("`{start}` is defined through itself"),
                         span: td.name.span,
                     });
                     type_schemas.remove(start);
@@ -891,7 +893,7 @@ impl Expander {
             return false;
         };
         self.errors.push(CanonError::CheckError {
-            message: format!("generic type `{bare}` needs its type arguments here"),
+            message: format!("what this `{bare}` is of is not said: write it (`{bare}<Int>`)"),
             span: args
                 .iter()
                 .map(TypeExpr::span)
@@ -903,10 +905,7 @@ impl Expander {
 
     fn arity_error(&mut self, head: &str, expected: usize, found: usize, span: Span) {
         self.errors.push(CanonError::CheckError {
-            message: format!(
-                "wrong number of type arguments for `{}`: expected {}, found {}",
-                head, expected, found
-            ),
+            message: format!("`{head}` takes {expected} between its parentheses, not {found}"),
             span,
         });
     }
@@ -1198,7 +1197,7 @@ impl Expander {
         if entry != taken && !entry.contains(OPEN) {
             self.errors.push(CanonError::CheckError {
                 message: format!(
-                    "`{0}` on `List<{entry}>` hands the lambda each element as `{entry}`, not `{taken}`",
+                    "`{0}` gives each `{entry}` of the list, not a `{taken}`",
                     method.name
                 ),
                 span: method.span,
@@ -1350,7 +1349,7 @@ impl Expander {
                 }
             }
             let reason = if !satisfied {
-                format!("no `{bound}` constructor accepts a `{arg_name}`")
+                format!("nothing gives a `{bound}` from two `{arg_name}`")
             } else if bound == "Ord" && !self.orders.is_empty() {
                 let Some(reason) = head_of(&base).and_then(|b| self.order_failure(b)) else {
                     continue;
@@ -1832,7 +1831,8 @@ impl Expander {
                     .zip(&heads)
                     .all(|(i, h)| h.is_some() && head_of(i) == *h)
             })
-            .or_else(|| (fits.len() == 1).then(|| &fits[0]))
+            // A value already of that name keeps it.
+            .or_else(|| (fits.len() == 1 && heads != [Some(name)]).then(|| &fits[0]))
             .copied()?;
         (head_of(ret) != Some(name)).then(|| self.structured(ret))
     }
@@ -2064,6 +2064,10 @@ impl Expander {
                     ty => vec![ty.clone()],
                 })
                 .collect();
+            // `Bool -> Contains` names a `Contains = Bool`: it asks nothing.
+            if values.len() < patterns.len() && self.aliases.contains_key(name) {
+                continue;
+            }
             let Some(args) = self.bind_values(&params, &patterns, values, true, exact) else {
                 continue;
             };
@@ -2243,7 +2247,7 @@ impl Expander {
             let handed: Vec<String> = handed.iter().map(type_expr_canonical).collect();
             self.errors.push(CanonError::CheckError {
                 message: format!(
-                    "no `{name}` takes `{}` together: a type parameter is one type in a call",
+                    "nothing gives a `{name}` from `{}`: they are of one type",
                     handed.join("` and `")
                 ),
                 span,
@@ -2291,20 +2295,14 @@ impl Expander {
             && !self.type_schemas.contains_key(name.as_str())
         {
             self.errors.push(CanonError::CheckError {
-                message: format!(
-                    "the values handed to `{name}` don't give its type parameters: \
-                     no member of `{name}` takes them"
-                ),
+                message: format!("nothing gives a `{name}` from these"),
                 span,
             });
             return;
         }
         if binding.is_empty() && self.is_generic_decl(name) {
             self.errors.push(CanonError::CheckError {
-                message: format!(
-                    "the values handed to `{name}` don't give its type arguments: write \
-                     them (`{name}<…>`)"
-                ),
+                message: format!("what this `{name}` is of is not said: write it (`{name}<Int>`)"),
                 span,
             });
             return;

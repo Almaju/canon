@@ -1,45 +1,24 @@
 Count = Int
+Forked = Text
 
-Forked = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Written)
+        then Length(Forked(Written))
+        then Substring(Forked(Written) & 6888890 & 6888905)
+        then Substring(Forked(Written) & 13777786 & 13777794)
+  Written = Written(Step(Count = 1 & Words = ""))
 
-Step = Count * Text
+Step = Count & Words
 
-Text = String
+Step -> Written
+  Written = Words(Step) when Count(Step) > 1000000
+  Written = Written(Step(Count = Count(Step) + 1 & Words = "{Words(Step)}{Count(Step)},"))
+    when Count(Step) <= 1000000
 
-Text => Forked {
-    `{Text}a{Text}b`
-}
+Words = Text
+Written = Text
 
-Step => Text {
-    Step.Count -> gt(1000000) -> (
-        * False { Step.Count -> sum(1) -> Step(Text(`{Step.Text}{Step.Count},`)) -> Text }
-        * True { Step.Text }
-    )
-}
-
-Stdout => Run {
-    Count(1)
-        -> Step(Text(""))
-        -> Text
-        -> length
-        -> print(Stdout)
-    Count(1)
-        -> Step(Text(""))
-        -> Text
-        -> Forked
-        -> length
-        -> print(Stdout)
-    Count(1)
-        -> Step(Text(""))
-        -> Text
-        -> Forked
-        -> substring(6888890 * 6888905)
-        -> print(Stdout)
-    Count(1)
-        -> Step(Text(""))
-        -> Text
-        -> Forked
-        -> substring(13777786 * 13777794)
-        -> print(Stdout)
-    Ok()
-}
+Written -> Forked
+  Forked = "{Written}a{Written}b"

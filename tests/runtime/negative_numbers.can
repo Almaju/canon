@@ -1,0 +1,17 @@
+Alpha = Int
+
+Alpha -> Shade
+  Shade = "cold" when Alpha = -3
+  Shade = "colder" when Alpha = -4
+  Shade = "x" when Alpha = (Alpha without (-3 | -4)) & Alpha <= -10
+  Shade = "y" when Alpha = (Alpha without (-3 | -4)) & Alpha > -10
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shade(Alpha = -7)
+        then Shade(Alpha = -4)
+        then Shade(Alpha = -9223372036854775808)
+        then "{-1.5}"
+
+Shade = Text

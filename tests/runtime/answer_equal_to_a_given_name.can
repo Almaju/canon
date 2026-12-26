@@ -1,0 +1,22 @@
+Asked = Text
+
+Asked & Origin -> Shown
+  Shown = "other" when Origin(Asked) != Origin & (Origin(Asked) != "Byte" | Origin != "Int")
+  Shown = "same" when Origin(Asked) = "Byte" & Origin = "Int"
+  Shown = "same" when Origin(Asked) = Origin
+
+Asked -> Origin
+  Origin = "Byte" when Asked = "b"
+  Origin = "{Asked}!" when Asked != "b"
+
+Origin = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Asked = "a" & Origin = "a!")
+        then Shown(Asked = "a" & Origin = "b!")
+        then Shown(Asked = "b" & Origin = "Int")
+        then Shown(Asked = "b" & Origin = "x")
+
+Shown = Text

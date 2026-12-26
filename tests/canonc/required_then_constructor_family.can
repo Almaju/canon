@@ -1,28 +1,24 @@
-Malformed = String
+FirstLine = Text
 
+Int -> Sextet | Malformed
+  Sextet = 0 when Int = 65
+  Sextet = 1 when Int != 65
+
+Malformed = Text
+
+Nothing -> FirstLine
+  FirstLine = Malformed when Sextet(ByteAt("AB" & 2)) = Malformed
+  FirstLine = Text(Sextet) when Sextet(ByteAt("AB" & 2)) = Sextet
+
+Nothing -> SecondLine
+  SecondLine = Malformed when Sextet(ByteAt("AB" & 5)) = Malformed
+  SecondLine = Text(Sextet) when Sextet(ByteAt("AB" & 5)) = Sextet
+
+Option(Byte) -> Sextet | Malformed
+  Sextet = Sextet(Required(Option & "missing"))
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
 Sextet = Int
-
-Int => Result<Sextet, Malformed> {
-    Int -> (
-        * 65 { Ok(0) }
-        * Int { Ok(1) }
-    )
-}
-
-(Option<Byte>) => Result<Sextet, Malformed> {
-    Option
-        -> Required("missing")?
-        -> Sextet
-}
-
-Stdout => Run {
-    "AB" -> byteAt(2) -> Sextet -> (
-        * Err<Malformed> => Unit { Malformed -> print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> String -> print(Stdout) }
-    )
-    "AB" -> byteAt(5) -> Sextet -> (
-        * Err<Malformed> => Unit { Malformed -> print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> String -> print(Stdout) }
-    )
-    Ok()
-}

@@ -1,0 +1,1 @@
+error[tests/checker/fail/answers_two_at_a_time.can:3:3]: two answers when `101 <= Int <= 199`: `Size = "big"` and `Size = "small"`

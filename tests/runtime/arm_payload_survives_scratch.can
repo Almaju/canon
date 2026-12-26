@@ -1,57 +1,35 @@
-Counted = List<Int>
+Bool -> Kept
+  Kept = At(List(Bool) & 1) when At(List(Bool) & 1) = Bool & Second(Pair = (0 then 1)) = Int
+  Kept = False when At(List(Bool) & 1) = Bool & Second(Pair = (0 then 1)) = Nothing
+  Kept = False when At(List(Bool) & 1) = Nothing
+
+Counted = List(Int)
+FirstLine = Text
+
+Float -> Halved
+  Halved = 0.0 when At(List(Float) & 1) = Float & Second(Pair = (0 then 1)) = Nothing
+  Halved = 0.0 when At(List(Float) & 1) = Nothing
+  Halved = Quotient(At(List(Float) & 1) & 2.0)
+    when At(List(Float) & 1) = Float & Second(Pair = (0 then 1)) = Int
 
 Halved = Float
 
+Int -> Counted
+  Counted = 0 then At(List(Int) & 1) when At(List(Int) & 1) = Int
+  Counted = List() when At(List(Int) & 1) = Nothing
+
 Kept = Bool
 
-Pair = List<Int>
+Nothing -> FirstLine
+  FirstLine = "none" when Second(Pair = Counted(5)) = Nothing
+  FirstLine = "{Int}" when Second(Pair = Counted(5)) = Int
 
-Second = Option<Int>
+Pair = List(Int)
 
-Int => Counted {
-    List(Int) -> at(1) -> (
-        * None { List() }
-        * Some<Int> { List(0) -> joined(List(Int)) }
-    )
-}
+Pair -> Second
+  Second = At(Pair & 2)
 
-Float => Halved {
-    List(Float) -> at(1) -> (
-        * None { 0.0 }
-        * Some<Float> {
-            List(0) -> joined(List(1)) -> Pair -> Second -> (
-                * None { 0.0 }
-                * Some<Int> { Float -> quotient(2.0) }
-            )
-        }
-    )
-}
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then Halved(5.0) then Text(Kept(True))
 
-Bool => Kept {
-    List(Bool) -> at(1) -> (
-        * None { False() }
-        * Some<Bool> {
-            List(0) -> joined(List(1)) -> Pair -> Second -> (
-                * None { False() }
-                * Some<Int> { Bool }
-            )
-        }
-    )
-}
-
-Pair => Second {
-    Pair -> at(2)
-}
-
-Stdout => Run {
-    Counted(5) -> Pair -> Second -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    Halved(5.0) -> print(Stdout)
-    True()
-        -> Kept
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Second = Int | Nothing

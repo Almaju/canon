@@ -1,18 +1,15 @@
-Reported = Unit
+Reported = Nothing
 
-Stdout * String => Reported {
-    String -> Url -> (
-        * Err<InvalidUrl> { InvalidUrl -> print(Stdout) }
-        * Ok<Url> { Url -> print(Stdout) }
-    )
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Reported("http://example.com/path")
+        then Reported("https://example.com")
+        then Reported("ftp://example.com")
+        then Reported("http://")
+        then Reported("http:///path")
+        then Reported("https://x")
 
-Stdout => Run {
-    Stdout -> Reported("http://example.com/path")
-    Stdout -> Reported("https://example.com")
-    Stdout -> Reported("ftp://example.com")
-    Stdout -> Reported("http://")
-    Stdout -> Reported("http:///path")
-    Stdout -> Reported("https://x")
-    Ok()
-}
+Text -> Reported ! Output
+  ! new Output = old Output then InvalidUrl when Url(Text) = InvalidUrl
+  ! new Output = old Output then Url when Url(Text) = Url

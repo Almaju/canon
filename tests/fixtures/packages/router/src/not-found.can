@@ -1,7 +1,4 @@
 NotFound = Response
 
-Unit => NotFound {
-    Status(404)
-        -> TextResponse("not found")
-        -> NotFound
-}
+Nothing -> NotFound
+  NotFound = TextResponse(Status = 404 & "not found")

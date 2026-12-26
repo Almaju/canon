@@ -1,37 +1,22 @@
 First = Byte
+FirstLine = Text
 
-Names = List<String>
+MalformedJson -> Names
+  Names = List()
 
-NoName = String
+Names = List(Text)
+NoName = Text
 
-String => Result<First, NoName> {
-    String
-        -> byteAt(1)
-        -> Required("empty")?
-        -> First
-        -> Ok
-}
+Nothing -> FirstLine
+  FirstLine = "{First}" when First("") = First
+  FirstLine = NoName when First("") = NoName
 
-MalformedJson => Names {
-    List() -> Names
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Length(Names("[\"a\",\"b\"]")) then Length(Names("nope")) then FirstLine()
 
-String => Names {
-    String
-        -> Json?
-        -> Names?
-}
+Text -> First | NoName
+  First = Required(ByteAt(Text & 1) & "empty")
 
-Stdout => Run {
-    Names("[\"a\",\"b\"]")
-        -> length
-        -> print(Stdout)
-    Names("nope")
-        -> length
-        -> print(Stdout)
-    First("") -> (
-        * Err<NoName> => Unit { NoName -> print(Stdout) }
-        * Ok<First> => Unit { First -> print(Stdout) }
-    )
-    Ok()
-}
+Text -> Names
+  Names = Names(Json(Text))

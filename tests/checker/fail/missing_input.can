@@ -1,0 +1,12 @@
+Height = Int
+
+Height & Label & Width -> Shown
+  Shown = "{Label}:{Text(Height)}x{Text(Width)}"
+
+Label = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Label = "box" & Height = 2)
+
+Shown = Text
+Width = Int

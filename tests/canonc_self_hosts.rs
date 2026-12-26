@@ -2,9 +2,9 @@
 //! its own source.
 //!
 //! `canonc/src/main.can` is the only host boundary: it reads a file and
-//! prints. Every other file is the compiler proper, whose `Source =>
-//! Output` takes Canon source and gives back the module as hex, or a
-//! diagnostic.
+//! prints. Every other file is the compiler proper, whose `Source ->
+//! Emitted` takes the core of a program and gives back the module as hex,
+//! or a diagnostic.
 //!
 //! So the fixpoint is: run `canonc` over its own source, and the wasm it
 //! emits is a compiler. Instantiate that, hand it the same source, and it
@@ -22,7 +22,7 @@ fn decode(hex: &str) -> Vec<u8> {
         .collect()
 }
 
-/// Hand `source` to the `output` export of the compiler module
+/// Hand `source` to the `emitted` export of the compiler module
 /// `compiler` and return the string it gives back. The compiler has no
 /// loops — every walk over the input is a recursion — so it runs on a
 /// thread with a deep stack.
@@ -62,8 +62,8 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
                 .write(&mut store, at, source.as_bytes())
                 .expect("write the source into the arena");
             let (ptr, len) = instance
-                .get_typed_func::<(i32, i32), (i32, i32)>(&mut store, "output")
-                .expect("`output` takes a string and gives one back")
+                .get_typed_func::<(i32, i32), (i32, i32)>(&mut store, "emitted")
+                .expect("`emitted` takes a string and gives one back")
                 .call(&mut store, (at as u32 as i32, source.len() as i32))
                 .expect("run the second stage");
             let mut out = vec![0u8; len as u32 as usize];
@@ -79,20 +79,10 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
 
 #[test]
 fn canonc_compiles_itself() {
-    // Every file but the host entry and the tests, as one source.
-    let mut files: Vec<_> = std::fs::read_dir("canonc/src")
-        .expect("read canonc/src")
-        .map(|e| e.expect("entry").path())
-        .filter(|p| {
-            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            name.ends_with(".can") && !name.ends_with("_test.can") && name != "main.can"
-        })
-        .collect();
-    files.sort();
-    let source: String = files
-        .iter()
-        .map(|p| std::fs::read_to_string(p).expect("read a source file"))
-        .collect();
+    // What the compiler proper is, as the core it reads.
+    let entry = std::path::Path::new("canonc/src/emitted.can");
+    let loaded = canon::loader::load_module(entry).expect("load the compiler");
+    let source = canon::checker::reachable_source(&loaded);
     let mut path = std::env::temp_dir();
     path.push("canonc-self.can");
     std::fs::write(&path, &source).expect("write the source");
@@ -154,9 +144,12 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     let dir = std::env::temp_dir().join("canonc-many-calls");
     std::fs::create_dir_all(&dir).expect("create the folder");
     let entry = dir.join("main.can");
-    let calls = "    \"x\" -> print\n".repeat(8_000);
-    std::fs::write(&entry, format!("Unit => Run {{\n{calls}    Ok()\n}}\n"))
-        .expect("write the program");
+    let calls = "        then \"x\"\n".repeat(8_000);
+    std::fs::write(
+        &entry,
+        format!("Run -> 0 ! Output\n  ! new Output\n    = old Output\n{calls}"),
+    )
+    .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
     assert!(
         canon::codegen::canonc::generate(&loaded).is_some(),

@@ -1,45 +1,22 @@
-Cons = Head * Tail
-
+Cons = Head & Tail
 Counted = Int
-
-Head = Text
-
-Nil = Unit
-
+Head = Words
 Pos = Int
 
-Source = String
+Pos & Source -> Texts
+  Texts = Cons(Head = Substring(Source & From = Pos & To = Pos) & Tail = Texts(Pos = Pos + 1 & Source))
+    when Pos <= Length(Source)
+  Texts = Nil when Pos > Length(Source)
 
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Counted(Texts(Pos = 1 & Source = "abc")))
+
+Source = Text
 Tail = Texts
+Texts = Cons | Nil
 
-Text = String
+Texts -> Counted
+  Counted = 0 when Texts = Nil
+  Counted = Counted(Tail(Cons)) + 1 when Texts = Cons
 
-Texts = Cons + Nil
-
-Texts => Counted {
-    Texts -> (
-        * Cons { Cons.Tail -> Counted -> sum(1) }
-        * Nil { 0 }
-    )
-}
-
-Pos * Source => Texts {
-    Pos -> gt(Source -> length) -> (
-        * False {
-            Source
-                -> Texts(Pos -> sum(1) -> Pos)
-                -> Cons(Source -> substring(Pos -> From * Pos -> To) -> Text -> Head)
-                -> Texts
-        }
-        * True { Nil() -> Texts }
-    )
-}
-
-Stdout => Run {
-    Source("abc")
-        -> Texts(Pos(1))
-        -> Counted
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Words = Text

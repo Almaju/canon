@@ -1,5 +1,4 @@
-Exited = Unit
+Exited = Nothing
 
-Exit * Int => Exited
-
-Exit -> Exited(Int) = Exit -> ExitWithCode(Int)
+Int -> Exited ! Exit
+  ! Exited = ExitWithCode(Int)

@@ -1,21 +1,9 @@
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Text(Length(Votes(Trial = {"verdicts":[1,2]})))
+
 Trial = Json
 
-Votes = List<Json>
+Trial -> Votes | MalformedJson
+  Votes = Elements(Field(Trial & "verdicts"))
 
-Trial => Result<Votes, MalformedJson> {
-    Trial
-        -> Field("verdicts")?
-        -> Elements?
-        -> Votes
-        -> Ok
-}
-
-Stdout => Run {
-    {"verdicts":[1,2]}
-        -> Trial
-        -> Votes?
-        -> length
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Votes = List(Json)

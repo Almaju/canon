@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_read_as_numbers.can:3:13]: `List` gives each `Text` of the list, not an `Int`

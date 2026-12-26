@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_of_another_choice.can:3:54]: a `Bool` is never `Nothing`

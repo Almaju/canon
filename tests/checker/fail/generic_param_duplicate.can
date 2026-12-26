@@ -1,6 +1,0 @@
-Pair<T, T> = List<T>
-
-Stdout => Run {
-    "hi" -> print(Stdout)
-    Ok()
-}

@@ -1,9 +1,5 @@
 Seed = Int
 
-String => Seed
-
-Seed("") = 0
-Seed(`{String}{Byte}`) = String
-    -> Seed
-    -> product(31)
-    -> sum(Byte)
+Text -> Seed
+  Seed("") = 0
+  Seed("{Text}{Byte}") = Seed(Text) * 31 + Byte

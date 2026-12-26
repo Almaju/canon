@@ -1,42 +1,25 @@
-Doc = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Seen("true")
+        then Seen("false")
+        then Seen("null")
+        then Seen("42")
+        then Seen("-3.14e2")
+        then Seen("\"hello\"")
+        then Seen("[1, 2, 3]")
+        then Seen("[]")
+        then Seen("{{}}")
+        then Seen("{{\"a\": 1, \"b\": [true, false, null]}}")
+        then Seen("{{\"nested\": {{\"deep\": [1, [2, [3]]]}}}}")
+        then Seen("  true  ")
+        then Seen("garbage")
+        then Seen("{{bad}}")
+        then Seen("[1, 2,]")
+        then Seen("true junk")
 
-Shown = Unit
+Seen = Text
 
-Result * Stdout => Shown {
-    Result -> (
-        * Err<MalformedJson> { "FAIL" -> print(Stdout) }
-        * Ok<Json> { "OK" -> print(Stdout) }
-    )
-}
-
-Stdout => Run {
-    Json("true") -> Shown(Stdout)
-    Json("false") -> Shown(Stdout)
-    Json("null") -> Shown(Stdout)
-    Json("42") -> Shown(Stdout)
-    Json("-3.14e2") -> Shown(Stdout)
-    Json("\"hello\"") -> Shown(Stdout)
-    Doc("[1, 2, 3]")
-        -> Json
-        -> Shown(Stdout)
-    Doc("[]")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{}")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{\"a\": 1, \"b\": [true, false, null]}")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{\"nested\": {\"deep\": [1, [2, [3]]]}}")
-        -> Json
-        -> Shown(Stdout)
-    Json("  true  ") -> Shown(Stdout)
-    Json("garbage") -> Shown(Stdout)
-    Json("{bad}") -> Shown(Stdout)
-    Doc("[1, 2,]")
-        -> Json
-        -> Shown(Stdout)
-    Json("true junk") -> Shown(Stdout)
-    Ok()
-}
+Text -> Seen
+  Seen = "FAIL" when Json(Text) = MalformedJson
+  Seen = "OK" when Json(Text) = Json

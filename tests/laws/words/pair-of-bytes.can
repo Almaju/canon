@@ -1,15 +1,9 @@
-Missing = Unit
-
 Offset = Int
 
-PairOfBytes = Missing + Worth
+Offset & Text -> PairOfBytes
+  PairOfBytes = Missing when ByteAt(Text & Offset) = Nothing | ByteAt(Text & Offset + 1) = Nothing
+  PairOfBytes = Worth(ByteAt(Text & Offset) * 256 + ByteAt(Text & Offset + 1))
+    when ByteAt(Text & Offset) != Nothing & ByteAt(Text & Offset + 1) != Nothing
 
+PairOfBytes = Missing | Worth
 Worth = Int
-
-None => PairOfBytes
-
-Offset * String => PairOfBytes
-
-None() -> PairOfBytes = Missing()
-Offset -> PairOfBytes(String)
-    = String -> byteAt(Offset)? -> product(256) -> sum(String -> byteAt(Offset -> sum(1))?) -> Worth

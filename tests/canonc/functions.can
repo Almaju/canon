@@ -1,17 +1,13 @@
 Answer = Int
+Double = Int
 
-Unit => Answer {
-    List(5 * 3 * 9)
-        -> kept
-        -> length
-        -> double
-        -> Answer
-}
+Int -> Double
+  Double = Int + Int
 
-double = Int => Int {
-    Int -> sum(Int)
-}
+Kept(T) = List(T)
 
-kept<T> = List<T> => List<T> {
-    List -> take(2)
-}
+List(T) -> Kept(T)
+  Kept = Taken(List & 2)
+
+Nothing -> Answer
+  Answer = Double(Length(Kept(5 then 3 then 9)))

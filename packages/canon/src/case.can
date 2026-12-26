@@ -1,10 +1,11 @@
-lowercased = String => String
+Lowercased = Text
 
-uppercased = String => String
+Text -> Lowercased
+  Lowercased("{Text 1}{Text 2}") = "{Lowercased(Text 1)}{Lowercased(Text 2)}"
+  Lowercased(Text(Byte)) = LowercasedByte(Byte)
 
-Byte -> String -> lowercased = Byte -> LowercasedByte
-Byte -> String -> uppercased = Byte -> UppercasedByte
-String.1 -> joined(String.2) -> lowercased
-    = String.1 -> lowercased -> joined(String.2 -> lowercased)
-String.1 -> joined(String.2) -> uppercased
-    = String.1 -> uppercased -> joined(String.2 -> uppercased)
+Text -> Uppercased
+  Uppercased("{Text 1}{Text 2}") = "{Uppercased(Text 1)}{Uppercased(Text 2)}"
+  Uppercased(Text(Byte)) = UppercasedByte(Byte)
+
+Uppercased = Text

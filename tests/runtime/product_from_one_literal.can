@@ -1,19 +1,14 @@
-K = String
+Kappa = Text
+Name = Text
 
-Name = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Name(Span("checkout"))
+        then Kappa(Span("checkout"))
+        then Contains(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "a")
 
-Span = K * Name
+Span = Kappa & Name
 
-String => Span {
-    K("root") -> Span(String -> Name)
-}
-
-Stdout => Run {
-    Span("checkout").Name -> print(Stdout)
-    Span("checkout").K -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> contains("a")
-        -> print(Stdout)
-    Ok()
-}
+Text -> Span
+  Span = Span(Kappa = "root" & Name = Text)

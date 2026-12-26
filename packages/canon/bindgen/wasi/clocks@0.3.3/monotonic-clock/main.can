@@ -1,17 +1,13 @@
-Duration <- wasi.clocks.types
+Duration from wasi.clocks.types
 
 GetResolution = Duration
-
 Mark = Int
+MonotonicClock = Nothing
 
-MonotonicClock = Unit
+MonotonicClock -> GetResolution
+  "get-resolution"
 
-MonotonicClock => GetResolution {
-    "get-resolution"
-}
+MonotonicClock -> Now
+  "now"
 
 Now = Mark
-
-MonotonicClock => Now {
-    "now"
-}

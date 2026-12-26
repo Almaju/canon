@@ -1,1 +1,0 @@
-error[tests/checker/fail/unknown_method.can:2:5]: no method `bogus` on type `Int` with 0 argument(s)

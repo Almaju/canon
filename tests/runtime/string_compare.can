@@ -1,27 +1,11 @@
-Stdout => Run {
-    "apple"
-        -> lt("banana")
-        -> print(Stdout)
-    "banana"
-        -> lt("apple")
-        -> print(Stdout)
-    "app"
-        -> lt("apple")
-        -> print(Stdout)
-    "apple"
-        -> le("apple")
-        -> print(Stdout)
-    "apple"
-        -> ge("banana")
-        -> print(Stdout)
-    "banana"
-        -> gt("apple")
-        -> print(Stdout)
-    "apple"
-        -> ne("banana")
-        -> print(Stdout)
-    "apple"
-        -> ne("apple")
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then ("apple" < "banana")
+        then ("banana" < "apple")
+        then ("app" < "apple")
+        then ("apple" <= "apple")
+        then ("apple" >= "banana")
+        then ("banana" > "apple")
+        then ("apple" != "banana")
+        then ("apple" != "apple")

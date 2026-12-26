@@ -1,1 +1,0 @@
-error[tests/checker/fail/empty_function_body.can:1:13]: function body must contain at least one expression

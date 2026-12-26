@@ -1,34 +1,18 @@
-Stdout => Run {
-    Sql("a")
-        -> Query(List("3") -> Parameters)
-        -> Shown
-        -> print(Stdout)
-    Other() -> print(Stdout)
-    Ok()
-}
+Nothing -> Other
+  Other = Shown(Query(Sql = "b"))
 
 Other = Shown
+Parameters = List(Text)
+Query = Parameters & Sql
 
-Parameters = List<String>
+Query -> Shown
+  Shown = "{Sql(Query)}{Text(Length(Parameters(Query)))}"
 
-Query = Parameters * Sql
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Query(Parameters = List("3") & Sql = "a")) then Other()
 
-Shown = String
+Shown = Text
+Sql = Text
 
-Unit => Other {
-    Sql("b")
-        -> Query
-        -> Shown
-}
-
-Sql => Query {
-    List()
-        -> Parameters
-        -> Query(Sql)
-}
-
-Query => Shown {
-    `{Query.Sql}{Query.Parameters -> length -> String}`
-}
-
-Sql = String
+Sql -> Query
+  Query = Query(Parameters = List() & Sql)

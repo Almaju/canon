@@ -1,0 +1,13 @@
+Leaf = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Tree = Twig("x"))
+
+Shown = Text
+Tree = Leaf | Twig
+
+Tree -> Shown
+  Shown = Text(Leaf) when Tree = Leaf
+  Shown = Text(Leaf) when Tree = Twig
+
+Twig = Text

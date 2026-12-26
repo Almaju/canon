@@ -1,0 +1,15 @@
+Name = Text
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Welcome("ada")
+
+Text -> Name | Unnamed
+  Name = Text when Text != ""
+  Unnamed = "nobody" when Text = ""
+
+Text -> Welcome | Unnamed
+  Unnamed = Unnamed when Name(Text) = Unnamed
+  Welcome = "hello {Name}" when Name(Text) = Name
+
+Unnamed = Text
+Welcome = Text

@@ -1,97 +1,77 @@
-Civil = Day * Month * Year
-
+Civil = Day & Month & Year
 Date = Civil
-
 Day = Int
-
 DayOfYear = Int
+
+DayOfYear & Month & Year -> Civil
+  Civil = Civil(Day = DayOfYear - MonthStart(Month & Year) + 1 & Month & Year)
+
+DayOfYear & Year -> Date
+  Date = Civil(DayOfYear & Month(DayOfYear & Year) & Year)
+
+DayOfYear & Year -> Month
+  (MonthStart(Month & Year) > DayOfYear | Month(DayOfYear & Year) >= Month)
+  Month <= 12
+  Month = 1
+  Month >= 1
+  MonthStart(Month(DayOfYear & Year) & Year) <= DayOfYear
 
 Days = Int
 
+Days -> Date
+  Date = Date(DayOfYear = Days - YearStart(Year(Days)) & Year(Days))
+
+Days -> Year
+  (YearStart(Year) > Days | Year(Days) >= Year)
+  Year <= Quotient(Days & 365)
+  Year = 0
+  Year >= 0
+  YearStart(Year(Days)) <= Days
+
 Hour = Int
-
 LeapDays = Int
-
 Minute = Int
-
 Month = Int
 
-MonthStart = Int
+Month & Year -> MonthStart
+  MonthStart = 0 when Month = 1
+  MonthStart = 31 when Month = 2
+  MonthStart = LeapDays(Year) + 120 when Month = 5
+  MonthStart = LeapDays(Year) + 151 when Month = 6
+  MonthStart = LeapDays(Year) + 181 when Month = 7
+  MonthStart = LeapDays(Year) + 212 when Month = 8
+  MonthStart = LeapDays(Year) + 243 when Month = 9
+  MonthStart = LeapDays(Year) + 273 when Month = 10
+  MonthStart = LeapDays(Year) + 304 when Month = 11
+  MonthStart = LeapDays(Year) + 334 when Month < 1 | Month > 11
+  MonthStart = LeapDays(Year) + 59 when Month = 3
+  MonthStart = LeapDays(Year) + 90 when Month = 4
 
+MonthStart = Int
 Second = Int
 
-Weekday = Int
+Unix -> Date
+  Date = Date(Days = Quotient(Unix & 86400) + 719528)
 
+Unix -> Hour
+  Hour = Quotient(Remainder(Unix & 86400) & 3600)
+
+Unix -> Minute
+  Minute = Quotient(Remainder(Unix & 3600) & 60)
+
+Unix -> Second
+  Second = Remainder(Unix & 60)
+
+Unix -> Weekday
+  Weekday = Remainder(Quotient(Unix & 86400) + 3 & 7) + 1
+
+Weekday = Int
 Year = Int
 
-YearStart = Int
-
-DayOfYear * Month * Year => Civil
-
-Unix => Date
-
-DayOfYear * Year => Date
-
-Days => Date
-
-Unix => Hour
-
-Year => LeapDays
-
-Unix => Minute
-
-DayOfYear * Year => Month
-
-Month * Year => MonthStart
-
-Unix => Second
-
-Unix => Weekday
-
-Days => Year
-
-Year => YearStart
-
-DayOfYear -> Civil(Month * Year)
-    = DayOfYear -> difference(Month -> MonthStart(Year)) -> sum(1) -> Day -> Civil(Month * Year)
-DayOfYear -> Date(Year) = DayOfYear -> Civil(DayOfYear -> Month(Year) * Year)
-DayOfYear -> Month(Year) -> MonthStart(Year) -> le(DayOfYear) = True()
-DayOfYear -> Month(Year) = 1
-Days -> Date = Days -> Year -> Date(Days -> difference(Days -> Year -> YearStart) -> DayOfYear)
-Days -> Year -> YearStart -> le(Days) = True()
-Days -> Year = 0
-Month -> MonthStart(Year)
-    = Month -> (
-        * 1 => MonthStart { 0 }
-        * 2 => MonthStart { 31 }
-        * 3 => MonthStart { Year -> LeapDays -> sum(59) }
-        * 4 => MonthStart { Year -> LeapDays -> sum(90) }
-        * 5 => MonthStart { Year -> LeapDays -> sum(120) }
-        * 6 => MonthStart { Year -> LeapDays -> sum(151) }
-        * 7 => MonthStart { Year -> LeapDays -> sum(181) }
-        * 8 => MonthStart { Year -> LeapDays -> sum(212) }
-        * 9 => MonthStart { Year -> LeapDays -> sum(243) }
-        * 10 => MonthStart { Year -> LeapDays -> sum(273) }
-        * 11 => MonthStart { Year -> LeapDays -> sum(304) }
-        * Month => MonthStart { Year -> LeapDays -> sum(334) }
-    )
-Month -> MonthStart(Year) -> le(DayOfYear) -> not -> or(DayOfYear -> Month(Year) -> ge(Month))
-    = True()
-Month -> ge(1) = True()
-Month -> le(12) = True()
-Unix -> Date = Unix -> quotient(86400) -> sum(719528) -> Days -> Date
-Unix -> Hour = Unix -> remainder(86400) -> quotient(3600) -> Hour
-Unix -> Minute = Unix -> remainder(3600) -> quotient(60) -> Minute
-Unix -> Second = Unix -> remainder(60) -> Second
-Unix -> Weekday = Unix -> quotient(86400) -> sum(3) -> remainder(7) -> sum(1) -> Weekday
 Year -> LeapDays
-    = Year -> sum(1) -> Year -> YearStart -> difference(Year -> YearStart) -> difference(365)
+  LeapDays = YearStart(Year = Year + 1) - YearStart(Year) - 365
+
 Year -> YearStart
-    = Year
-        -> product(365)
-        -> sum(Year -> sum(3) -> quotient(4))
-        -> difference(Year -> sum(99) -> quotient(100))
-        -> sum(Year -> sum(399) -> quotient(400))
-Year -> YearStart -> le(Days) -> not -> or(Days -> Year -> ge(Year)) = True()
-Year -> ge(0) = True()
-Year -> le(Days -> quotient(365)) = True()
+  YearStart = Year * 365 + Quotient(Year + 3 & 4) - Quotient(Year + 99 & 100) + Quotient(Year + 399 & 400)
+
+YearStart = Int

@@ -1,22 +1,12 @@
-Color = Blue + Red
+Color = Blue | Red
 
-Stdout => Run {
-    "abcd" -> (
-        * String => Unit {
-            String -> print(Stdout)
-            String -> print(Stdout)
-        }
-    )
-    3 -> sum(4) -> (
-        * Int => Unit { Int -> product(Int) -> String -> print(Stdout) }
-    )
-    Blue() -> (
-        * Color => Unit {
-            Color -> (
-                * Blue { "blue" -> print(Stdout) }
-                * Red { "red" -> print(Stdout) }
-            )
-        }
-    )
-    Ok()
-}
+Color -> Hue
+  Hue = "blue" when Color = Blue
+  Hue = "red" when Color = Red
+
+Hue = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text then Text then Text(Int * Int) then Hue(Blue)
+  Int = 3 + 4
+  Text = "abcd"

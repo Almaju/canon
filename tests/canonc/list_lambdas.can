@@ -1,17 +1,15 @@
-Answer = String
+Answer = Text
 
-Numbers = List<Int>
+Nothing -> Answer
+  Answer = "{Shown(Numbers = (1 then 2 then 3))}"
 
-Shown = String
+Numbers = List(Int)
 
-Unit => Answer {
-    `{List(1 * 2 * 3) -> Numbers -> Shown}`
-}
+Numbers -> Shown
+  Shown = Folded(
+    Numbers = List(Filtered(Numbers & Test = (Int -> Bool = Int > 1)) & (Int -> Int = Int * 10))
+    & Shown = "<"
+    & (Int & Shown -> Shown = "{Shown}{Int},")
+  )
 
-Numbers => Shown {
-    Numbers
-        -> filter((Int) => Bool { Int -> gt(1) })
-        -> List((Int) => Int { Int -> product(10) })
-        -> Numbers
-        -> folded(Shown("<") * (Int * Shown) => Shown { `{Shown}{Int},` })
-}
+Shown = Text

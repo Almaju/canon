@@ -1,11 +1,2 @@
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> length
-        -> print(Stdout)
-    Environment
-        -> Args
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Environment & Output
+  ! new Output = old Output then Length(Args(Environment)) then Json(Args(Environment))

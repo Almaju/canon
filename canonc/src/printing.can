@@ -1,8 +1,6 @@
-Printing = Expr
+Expr -> Printing
+  Printing = Expr(Operand(Expr) & Steps = (Steps(Expr) then Call))
+    when Encoder(Named = "String") = Call
+  Printing = Expr(Operand(Expr) & Steps(Expr)) when Encoder(Named = "String") = Nothing
 
-Expr => Printing {
-    Named("String") -> Encoder -> (
-        * None => Steps { Expr.Steps }
-        * Some<Call> => Steps { Expr.Steps -> joined(List(Call -> Step)) }
-    ) -> Expr(Expr.Operand)
-}
+Printing = Expr

@@ -1,23 +1,12 @@
 Answer = Int
-
 Count = Int
-
 Label = Int
 
+Nothing -> Answer
+  Answer = Answer(Triple(Triple(Count = 1 & Label = 2 & Rank = 3) & Count = 5))
+
 Rank = Int
+Triple = Count & Label & Rank
 
-Triple = Count * Label * Rank
-
-Unit => Answer {
-    Count(1)
-        -> Triple(Label(2) * Rank(3))
-        -> Triple(Count(5))
-        -> Answer
-}
-
-Triple => Answer {
-    Triple.Count
-        -> product(100)
-        -> sum(Triple.Label -> product(10))
-        -> sum(Triple.Rank)
-}
+Triple -> Answer
+  Answer = Count(Triple) * 100 + Label(Triple) * 10 + Rank(Triple)

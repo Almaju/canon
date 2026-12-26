@@ -1,53 +1,43 @@
-Authority = String
+Authority = Text
 
-PathWithQuery = String
+Int -> UrlHostByte | Nothing
 
-Scheme = String
+PathWithQuery = Text
+Scheme = Text
 
-Url = String
+Text -> Url | InvalidUrl
+  Url("{UrlScheme}://{UrlHost}{UrlPath}") = "{UrlScheme}://{UrlHost}{UrlPath}"
 
-UrlHost = String
+Text -> UrlHost | Nothing
+  UrlHost("{UrlHostByte}") = "{UrlHostByte}"
+  UrlHost("{UrlHostByte}{UrlHost}") = "{UrlHostByte}{UrlHost}"
 
-UrlHostByte = Byte
+Text -> UrlPath | Nothing
+  UrlPath("") = ""
+  UrlPath("/{Text}") = "/{Text}"
 
-UrlPath = String
+Text -> UrlScheme | Nothing
+  UrlScheme("http") = "http"
+  UrlScheme("https") = "https"
 
-UrlScheme = String
+Url = Text
 
-UrlTarget = String
+Url -> Authority
+  Authority(Url = "{UrlScheme}://{UrlHost}{UrlPath}") = UrlHost
 
-Url => Authority
+Url -> PathWithQuery
+  PathWithQuery(Url = "{UrlScheme}://{UrlHost}{UrlPath}") = UrlTarget(UrlPath)
 
-Url => PathWithQuery
+Url -> Scheme
+  Scheme(Url = "{UrlScheme}://{UrlHost}{UrlPath}") = UrlScheme
 
-Url => Scheme
+UrlHost = Text
+UrlHostByte = Byte where 0 <= UrlHostByte <= 255 & UrlHostByte != 47
+UrlPath = Text
 
-String => Result<Url, InvalidUrl>
+UrlPath -> UrlTarget
+  UrlTarget(UrlPath = "") = "/"
+  UrlTarget(UrlPath = "/{Text}") = "/{Text}"
 
-String => Option<UrlHost>
-
-Int => Option<UrlHostByte>
-
-String => Option<UrlPath>
-
-String => Option<UrlScheme>
-
-UrlPath => UrlTarget
-
-Authority(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlHost -> Authority
-PathWithQuery(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlPath
-    -> UrlTarget
-    -> PathWithQuery
-Scheme(`{UrlScheme}://{UrlHost}{UrlPath}`) = UrlScheme -> Scheme
-Url(`{UrlScheme}://{UrlHost}{UrlPath}`) = Ok(`{UrlScheme}://{UrlHost}{UrlPath}`)
-UrlHost(`{UrlHostByte}`) = Some(`{UrlHostByte}`)
-UrlHost(`{UrlHostByte}{UrlHost}`) = Some(`{UrlHostByte}{UrlHost}`)
-UrlHostByte -> eq(47) = False()
-UrlHostByte -> ge(0) = True()
-UrlHostByte -> le(255) = True()
-UrlPath("") = Some("")
-UrlPath(`/{String}`) = Some(`/{String}`)
-UrlScheme("http") = Some("http")
-UrlScheme("https") = Some("https")
-UrlTarget("") = "/"
-UrlTarget(`/{String}`) = `/{String}`
+UrlScheme = Text
+UrlTarget = Text

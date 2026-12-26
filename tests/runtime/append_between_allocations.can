@@ -1,39 +1,22 @@
-Built = List<Int>
+Built = List(Int)
 
-Grow = Built * Left
+Built -> Total
+  Total = Folded((Built then 7 then Built then 8) & 0 & (Int & Total -> Total = Total + Int))
 
+Grow = Built & Left
+
+Grow -> Grown
+  Grown = Built(Grow) when Left(Grow) = 0
+  Grown = Grown(Grow(Built = (Built(Grow) then Left(Grow)) & Left = Left(Grow) - 1))
+    when Left(Grow) != 0
+
+Grown = Built
 Left = Int
 
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Length(Grown(Grow(Built = List() & Left = 50000))))
+        then Text(Total(Grown(Grow(Built = (1 then 2) & Left = 3))))
+
 Total = Int
-
-Grow => Built {
-    Grow.Left -> (
-        * 0 { Grow.Built }
-        * Int { Grow.Built -> append(Int) -> Built -> Grow(Int -> difference(1) -> Left) -> Built }
-    )
-}
-
-Built => Total {
-    Built
-        -> append(7)
-        -> joined(Built -> append(8))
-        -> folded(0 * (Int * Total) => Total { Total -> sum(Int) })
-}
-
-Stdout => Run {
-    List()
-        -> Built
-        -> Grow(Left(50000))
-        -> Built
-        -> length
-        -> String
-        -> print(Stdout)
-    List(1 * 2)
-        -> Built
-        -> Grow(Left(3))
-        -> Built
-        -> Total
-        -> String
-        -> print(Stdout)
-    Ok()
-}

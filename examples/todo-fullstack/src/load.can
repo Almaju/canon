@@ -1,11 +1,7 @@
-Load = String
+Load = Text
 
-Load => Todos {
-    Load
-        -> Json?
-        -> Todos?
-}
+Load -> Todos
+  Todos = Todos(Json(Load))
 
-MalformedJson => Todos {
-    List() -> Todos
-}
+MalformedJson -> Todos
+  Todos = List()

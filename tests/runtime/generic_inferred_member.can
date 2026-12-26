@@ -1,29 +1,15 @@
-Bag<T> = Nil + One<T>
+Bag(T) = Nil | One(T)
+
+Bag(T) -> Count
+  Count = 0 when Bag = Nil
+  Count = 1 when Bag = One
 
 Count = Int
 
-Nil = Unit
+Nothing -> Bag(T)
+  Bag = Nil
 
-One<T> = T
+One(T) = T
 
-<T>(Unit) => Bag<T> {
-    Nil()
-}
-
-<T>(Bag<T>) => Count {
-    Bag -> (
-        * Nil { 0 }
-        * One<T> { 1 }
-    )
-}
-
-Stdout => Run {
-    Bag<Int>()
-        -> Count
-        -> String
-        -> print(Stdout)
-    "hi"
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Count(Bag(Int)())) then Length("hi")

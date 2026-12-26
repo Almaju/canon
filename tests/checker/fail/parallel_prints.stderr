@@ -1,2 +1,0 @@
-error[tests/checker/fail/parallel_prints.can:2:5]: `parallel` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one
-error[tests/checker/fail/parallel_prints.can:4:21]: `parallel` runs two calls of bindings that give a `Future`, as `MonotonicClock -> Slept(1)` does: this is not one

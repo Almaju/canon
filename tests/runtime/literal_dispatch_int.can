@@ -1,16 +1,9 @@
-Described = Unit
+Described = Nothing
 
-Int * Stdout => Described {
-    Int -> (
-        * 0 { "zero" -> print(Stdout) }
-        * 1 { "one" -> print(Stdout) }
-        * Int { Int -> print(Stdout) }
-    )
-}
+Int -> Described ! Output
+  ! new Output = old Output then "one" when Int = 1
+  ! new Output = old Output then "zero" when Int = 0
+  ! new Output = old Output then Int when Int = (Int without (0 | 1))
 
-Stdout => Run {
-    Stdout -> Described(0)
-    Stdout -> Described(1)
-    Stdout -> Described(42)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Described(0) then Described(1) then Described(42)

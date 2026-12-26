@@ -1,0 +1,2 @@
+error[tests/checker/fail/message_that_is_a_part.can:3:1]: `Lid` is a part of `Box`, which does not say what is done to it: give it a name (`Insertion = Lid`)
+error[tests/checker/fail/message_that_is_a_part.can:10:9]: nothing gives a `Box` from these

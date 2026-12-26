@@ -1,48 +1,28 @@
-JsonResponse * Location * NotFound * Redirect * RoutePath * Segments <- router
+JsonResponse & Location & NotFound & Redirect & RoutePath & Segments from router
+
+Int -> Shown
+  Shown = JsonResponse({"id":1,"title":"ship canon v1"}) when Int = 1
+  Shown = JsonResponse({"id":2,"title":"write the docs"}) when Int = 2
+  Shown = NotFound() when Int = (Int without (1 | 2))
 
 Notes = Json
 
+Nothing -> Notes
+  Notes = [{"id":1,"title":"ship canon v1"},{"id":2,"title":"write the docs"}]
+
+Request -> Response
+  Response = NotFound() when Path(Request) = Nothing
+  Response = Routed(RoutePath = Path) when Path(Request) = Path
+
+RoutePath -> Routed
+  Routed = JsonResponse(Notes())
+    when First(Segments(RoutePath)) = "notes" & At(Segments(RoutePath) & 2) = Nothing
+  Routed = NotFound()
+    when First(Segments(RoutePath)) = "notes" & Int(At(Segments(RoutePath) & 2)) = MalformedInt
+  Routed = NotFound() when First(Segments(RoutePath)) = (Text without "notes")
+  Routed = Redirect(Location("/notes")) when First(Segments(RoutePath)) = Nothing
+  Routed = Shown(Int)
+    when First(Segments(RoutePath)) = "notes" & Int(At(Segments(RoutePath) & 2)) = Int
+
 Routed = Response
-
 Shown = Response
-
-Unit => Notes {
-    [{"id":1,"title":"ship canon v1"},{"id":2,"title":"write the docs"}]
-}
-
-RoutePath => Routed {
-    RoutePath -> Segments -> first -> (
-        * None { Location("/notes") -> Redirect }
-        * Some<String> {
-            String -> (
-                * "notes" {
-                    RoutePath -> Segments -> at(2) -> (
-                        * None { Notes() -> JsonResponse }
-                        * Some<String> {
-                            String -> Int -> (
-                                * Err<MalformedInt> { NotFound() }
-                                * Ok<Int> { Int -> Shown }
-                            )
-                        }
-                    )
-                }
-                * String { NotFound() }
-            )
-        }
-    )
-}
-
-Int => Shown {
-    Int -> (
-        * 1 { {"id":1,"title":"ship canon v1"} -> JsonResponse }
-        * 2 { {"id":2,"title":"write the docs"} -> JsonResponse }
-        * Int { NotFound() }
-    )
-}
-
-Request => Response {
-    Request.path() -> (
-        * None { NotFound() }
-        * Some<String> { String -> RoutePath -> Routed }
-    )
-}

@@ -1,0 +1,1 @@
+error[tests/checker/fail/world_erased.can:2:18]: what is on `Output` stays: `new Output = old Output then …`

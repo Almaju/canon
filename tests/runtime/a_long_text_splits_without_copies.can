@@ -1,17 +1,8 @@
-Repeated = String
+Int & Text -> Repeated
+  Repeated = Repeated(Int - 1 & "{Text}{Text}") when Int != 0
+  Repeated = Text when Int = 0
 
-Int * String => Repeated {
-    Int -> eq(0) -> (
-        * False { String -> joined(String) -> Repeated(Int -> difference(1)) }
-        * True { String -> Repeated }
-    )
-}
+Repeated = Text
 
-Stdout => Run {
-    16
-        -> Repeated("ab,cde,")
-        -> Split(Separator(","))
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Split(Separator = "," & Repeated(16 & "ab,cde,")))

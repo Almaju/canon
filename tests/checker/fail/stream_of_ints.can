@@ -1,7 +1,0 @@
-Stdout => Run {
-    List(1 * 2)
-        -> Stream
-        -> String
-        -> print(Stdout)
-    Ok()
-}

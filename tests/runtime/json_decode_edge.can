@@ -1,42 +1,29 @@
-DecodedShown = Unit
+DecodedShown = Nothing
+FieldShown = Nothing
 
-FieldShown = Unit
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then FieldShown(Sought = "b" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,2]}}")
+        then FieldShown(Sought = "c" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,{{\"d\":4}}]}}")
+        then FieldShown(Sought = "missing" & "{{\"a\":1,\"b\":\"two\"}}")
+        then FieldShown(Sought = "a" & "[1,2]")
+        then DecodedShown("\"line\\nbreak\\ttab.\"")
+        then DecodedShown("\"esc \\\" quote and \\\\ slash\"")
+        then DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
+        then DecodedShown("\"bad\\qesc\"")
+        then DecodedShown("42")
 
-Sought = String
+Sought = Text
 
-Stdout * String => DecodedShown {
-    String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> print(Stdout) }
-        * Ok<Json> {
-            Json -> Decoded -> (
-                * Err<MalformedJson> { MalformedJson -> print(Stdout) }
-                * Ok<Decoded> { Decoded -> print(Stdout) }
-            )
-        }
-    )
-}
+Sought & Text -> FieldShown ! Output
+  ! new Output = old Output then Field when Json(Text) = Json & Field(Json & Sought) = Field
+  ! new Output = old Output then MalformedJson
+    when Json(Text) = Json & Field(Json & Sought) = MalformedJson
+  ! new Output = old Output then MalformedJson when Json(Text) = MalformedJson
 
-Sought * Stdout * String => FieldShown {
-    String -> Json -> (
-        * Err<MalformedJson> { MalformedJson -> print(Stdout) }
-        * Ok<Json> {
-            Json -> Field(Sought) -> (
-                * Err<MalformedJson> { MalformedJson -> print(Stdout) }
-                * Ok<Json> { Json -> print(Stdout) }
-            )
-        }
-    )
-}
-
-Stdout => Run {
-    Sought("b") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\",\"c\":[1,2]}")
-    Sought("c") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\",\"c\":[1,{\"d\":4}]}")
-    Sought("missing") -> FieldShown(Stdout * "{\"a\":1,\"b\":\"two\"}")
-    Sought("a") -> FieldShown(Stdout * "[1,2]")
-    Stdout -> DecodedShown("\"line\\nbreak\\ttab.\"")
-    Stdout -> DecodedShown("\"esc \\\" quote and \\\\ slash\"")
-    Stdout -> DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
-    Stdout -> DecodedShown("\"bad\\qesc\"")
-    Stdout -> DecodedShown("42")
-    Ok()
-}
+Text -> DecodedShown ! Output
+  ! new Output = old Output then Decoded when Json(Text) = Json & Decoded(Json) = Decoded
+  ! new Output = old Output then MalformedJson
+    when Json(Text) = Json & Decoded(Json) = MalformedJson
+  ! new Output = old Output then MalformedJson when Json(Text) = MalformedJson

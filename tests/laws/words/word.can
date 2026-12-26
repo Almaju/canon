@@ -1,12 +1,9 @@
-Letter = Byte
+Int -> Letter | Nothing
 
-Word = String
+Letter = Byte where 97 <= Letter <= 122
 
-Int => Option<Letter>
+Text -> Word | Nothing
+  Word("{Letter}") = "{Letter}"
+  Word("{Letter}{Word}") = "{Letter}{Word}"
 
-String => Option<Word>
-
-Letter -> ge(97) = True()
-Letter -> le(122) = True()
-Word(`{Letter}`) = Some(`{Letter}`)
-Word(`{Letter}{Word}`) = Some(`{Letter}{Word}`)
+Word = Text

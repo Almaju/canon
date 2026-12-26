@@ -1,0 +1,8 @@
+Run -> 0 ! Output
+  ! new Output = old Output then Shout("hi")
+
+Shout = Text
+
+Text -> Shout
+  Shout = "{Text}!"
+  Shout("hi") = "hi?"

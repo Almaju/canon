@@ -1,0 +1,1 @@
+error[tests/checker/fail/nothing_to_run.can:0:0]: nothing to run: a program answers `Run`, a server is `Request -> Response`, a page is `Model -> Html` with its `Nothing -> Init` and `Model & Msg -> Model`

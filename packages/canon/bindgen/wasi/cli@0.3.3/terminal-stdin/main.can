@@ -1,9 +1,7 @@
-TerminalInput <- wasi.cli.terminal-input
+TerminalInput from wasi.cli.terminal-input
 
-GetTerminalStdin = Option<TerminalInput>
+GetTerminalStdin = Nothing | TerminalInput
+TerminalStdin = Nothing
 
-TerminalStdin = Unit
-
-TerminalStdin => GetTerminalStdin {
-    "get-terminal-stdin"
-}
+TerminalStdin -> GetTerminalStdin
+  "get-terminal-stdin"

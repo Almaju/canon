@@ -1,0 +1,2 @@
+error[tests/checker/fail/answer_of_another_type.can:4:11]: a `Grown`, an `Int`, is asked for here, and this is an `Acc`, a `Text`
+error[tests/checker/fail/answer_of_another_type.can:5:11]: a `Grown`, an `Int`, is asked for here, and this is an `Acc`, a `Text`

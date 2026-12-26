@@ -1,0 +1,1 @@
+error[tests/checker/fail/message_without_a_name.can:7:48]: `Text` is not known here: nothing the header names has one — the packages `anthropic`, `crypto`, `openai-server`, `openai`, `redis`, `slack` declare it (https://almaju.github.io/canon-packages/)

@@ -25,7 +25,7 @@ pub fn derive(source: &str) -> Result<String, String> {
     } else {
         module(&source)?
     };
-    crate::formatter::format(&raw).map_err(|e| format!("invalid synthesized Canon: {e:?}"))
+    crate::emit::rewritten(&raw).map_err(|e| format!("invalid synthesized Canon: {e:?}"))
 }
 
 fn module(source: &str) -> Result<String, String> {
