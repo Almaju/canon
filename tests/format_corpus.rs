@@ -69,6 +69,45 @@ fn corpus_is_canonically_formatted() {
     );
 }
 
+/// `canonc` reads and lays out the source itself: what it writes of every
+/// checked-in file is what `canon` does, and it refuses the same ones.
+#[test]
+fn canonc_lays_the_corpus_out_alike() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let canon = |args: &[&std::ffi::OsStr]| {
+        let mut canon = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
+        canon.args(args).output().expect("canon spawns")
+    };
+    let built = canon(&["build".as_ref(), root.join("canonc").as_ref()]);
+    assert!(built.status.success(), "{built:?}");
+    let canonc = root.join("canonc/build/canonc.wasm");
+    let mut files = Vec::new();
+    for tree in CANONICAL_TREES.iter().chain(&["tests/checker/fail"]) {
+        collect_can_files(&root.join(tree), &mut files);
+    }
+    // `canon` counts levels of parentheses, `canonc` has the stack for more.
+    files.retain(|path| !path.ends_with("nested_too_deeply.can"));
+    let mut differing = Vec::new();
+    for files in files.chunks(100) {
+        let run = ["run".as_ref(), canonc.as_ref(), "layout".as_ref()];
+        let paths: Vec<_> = files.iter().map(|path| path.as_ref()).collect();
+        let laid = canon(&[&run[..], &paths].concat());
+        assert!(laid.status.success(), "{laid:?}");
+        let laid = String::from_utf8(laid.stdout).expect("utf-8 layouts");
+        for (path, laid) in files.iter().zip(laid.split('\0')) {
+            let source = std::fs::read_to_string(path).expect("read corpus file");
+            let is_alike = match canon::syntax::format(&source) {
+                Ok(formatted) => laid == formatted,
+                Err(_) => laid.starts_with("line "),
+            };
+            if !is_alike {
+                differing.push(path);
+            }
+        }
+    }
+    assert!(differing.is_empty(), "laid out otherwise: {differing:#?}");
+}
+
 /// A type's file is named after it (`Nul` → `nul.can`), and Windows
 /// cannot check out a file whose stem is a device name: the nightly's
 /// Windows build fails at checkout, so no release publishes.

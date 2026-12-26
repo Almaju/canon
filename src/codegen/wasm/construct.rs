@@ -1165,6 +1165,7 @@ impl<'m> WasmGen<'m> {
                         self.collect_alias_chain(&handed).contains(field)
                             || handed == *field
                             || self.collect_alias_chain(field).contains(&handed)
+                            || self.variant_parent.get(field) == Some(&handed)
                     })
                 })
             })
@@ -1408,10 +1409,11 @@ impl<'m> WasmGen<'m> {
         // The store helper accepts `[addr, value]` (scalar) or
         // `[addr, ptr, len]` (string) and consumes the address copy
         // pre-pushed above.
-        for (i, (_field_name, field_repr, field_offset)) in layout.iter().take(n_fields).enumerate()
+        for (i, (field_name, field_repr, field_offset)) in layout.iter().take(n_fields).enumerate()
         {
             let vi = slot_val[i].unwrap_or(i);
-            let _val_ty = self.compile_expr(&field_exprs[vi], scope, f);
+            let ty = self.compile_expr(&field_exprs[vi], scope, f);
+            self.unwrap_case(&ty, Some(field_name), scope, f);
             self.store_payload_at_offset(*field_offset, field_repr, scope, f);
         }
 

@@ -1,0 +1,11 @@
+Declared = Condition & Named & Node & Parameters
+Example = Left & Right
+Import = Names & Path
+Imports = List(Import)
+Item = Declared | Example | Passage
+Items = List(Item)
+Listing = Imports & Items
+Named = Text
+Names = List(Named)
+Parameters = List(Named)
+Path = Text

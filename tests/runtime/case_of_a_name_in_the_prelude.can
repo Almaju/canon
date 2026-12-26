@@ -1,0 +1,12 @@
+Leaf = Text
+
+Leaf -> Wide
+  Wide = Length(Leaf)
+
+Node = Leaf | Whole
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Wide(Leaf("abc"))}"
+
+Whole = Int
+Wide = Int

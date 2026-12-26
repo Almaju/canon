@@ -1,0 +1,67 @@
+Acts = Bool
+Answers = List(Node)
+Arithmetic = Left & Operator & Right
+Asked = Nodes & Word
+Bounds = List(Node)
+Called = Given & Word
+Change = Left & Operator & Right
+Choice = List(Node)
+Comparison = Sides & Subject
+Condition = Node | Nothing
+Datum = List(Piece)
+Decimal = Text
+Emptied = Nodes & Word
+Fact = Node
+Given = Node
+Hole = Node
+Inputs = List(Node)
+Law = Acts & Condition & Fact & Meaning
+Laws = List(Law)
+Left = Node
+Markup = List(Piece)
+Meaning = Node | Nothing
+Measure = Decimal & Unit
+Moment = Given & Word
+
+Node
+  = Arithmetic
+      | Asked
+      | Called
+      | Change
+      | Choice
+      | Comparison
+      | Datum
+      | Decimal
+      | Emptied
+      | Markup
+      | Measure
+      | Moment
+      | Numbered
+      | Passage
+      | Quoted
+      | Sequence
+      | Table
+      | Together
+      | Whole
+      | Word
+
+Nodes = List(Node)
+Numbered = Given & Which
+Operator = Text
+Passage = Answers & Bounds & Inputs & Laws & World
+Piece = Hole | Words
+Pieces = List(Piece)
+Quoted = List(Piece)
+Right = Node
+Sequence = List(Node)
+Side = Node & Operator
+Sides = List(Side)
+Subject = Node
+Table = Left & Right
+Together = List(Node)
+Unit = Text
+Which = Int
+Whole = Int
+Word = Text
+Words = Text
+World = List(Node)

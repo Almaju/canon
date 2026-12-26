@@ -169,3 +169,36 @@ Run -> 0 ! Output
     let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
     assert!(fixed.starts_with("Digits & Number from lex\n\n"), "{fixed}");
 }
+
+/// `Entry` is spelt alike in both folders, of an `Amount` that differs:
+/// two types, and each folder's passages give its own.
+#[test]
+fn one_spelling_over_two_types_is_two_types() {
+    let entry = |amount: &str, one: &str, shown: &str| {
+        format!(
+            "Amount = {amount}\nDay = Int\nEntry = Amount & Day\n\nInt -> Entry\n  \
+             Entry = Entry(Amount = {one} & Day = Int)\n\nInt -> {shown}\n  \
+             {shown} = \"{{Amount(Entry(Int))}} on {{Day(Entry(Int))}}\"\n\n\
+             {shown} = Text\n"
+        )
+    };
+    let main = r#"Owed from paid
+Said from told
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Owed(2)}, {Said(3)}"
+"#;
+    let (paid, told) = (entry("Int", "1", "Owed"), entry("Text", "\"one\"", "Said"));
+    let files = [
+        ("paid/entry.can", &paid[..]),
+        ("told/entry.can", &told[..]),
+        ("main.can", main),
+    ];
+    let root = package("one_spelling", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let run = Command::new(canon_bin()).arg("run").arg(&root).output();
+    let run = run.expect("canon run spawns");
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert_eq!(said.trim_end(), "1 on 2, one on 3", "{run:?}");
+}

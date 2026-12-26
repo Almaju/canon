@@ -1,0 +1,13 @@
+Answer = Text
+Cut = Hole & Words
+Hole = Int
+
+Nothing -> Answer
+  Answer = Text(Words(Cut("abc")))
+
+Piece = Hole | Words
+
+Text -> Cut
+  Cut = Cut(Hole = 1 & Words = Text)
+
+Words = Text

@@ -1,0 +1,39 @@
+Amount = Int
+Bit = Text
+
+Int -> Node
+  Node = Quoted(Pieces) when Int = 1
+  Node = Word("w") when Int != 1
+  Pieces = List(Piece)() then Piece(Whole = 3)
+
+Node = Quoted | Word
+
+Node -> Parted
+  Parted = List() when Node = Word
+  Parted = List(Node) when Node = (Node without Word)
+
+Node -> Shape
+  Shape = "quoted {Amount(Pieces = Quoted)}" when Node = Quoted
+  Shape = Word when Node = Word
+
+Nodes = List(Node)
+
+Nodes -> Shape
+  Shape = "none" when First(Nodes) = Nothing
+  Shape = Shape(Node) when First(Nodes) = Node
+
+Parted = List(Node)
+Piece = Bit | Whole
+Pieces = List(Piece)
+
+Pieces -> Amount
+  Amount = Length(Pieces)
+
+Quoted = List(Piece)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shape(Nodes = Parted(Node(1))) then Shape(Nodes = Parted(Node(2)))
+
+Shape = Text
+Whole = Int
+Word = Text
