@@ -1,0 +1,42 @@
+Alias = Coined & Settled
+
+Alias & Title -> Swapped
+  Swapped = Coined(Alias) when Settled(Alias) = Title
+  Swapped = Settled(Alias) when Settled(Alias) != Title
+
+Aliases = List(Alias)
+
+Aliases & Title -> Swapping
+  Swapping = Swapped(Alias & Title)
+    when First(Aliases) = Alias & (Coined(Alias) = Title | Settled(Alias) = Title)
+  Swapping = Swapping(Aliases = Skipped(Aliases & 1) & Title)
+    when First(Aliases) = Alias & Coined(Alias) != Title & Settled(Alias) != Title
+  Swapping = Title when First(Aliases) = Nothing
+
+Coined = Text
+Cored = Text
+Pairs = List(Text)
+
+Pairs -> Aliases
+  Aliases = List() when At(Pairs & 1) = Coined & At(Pairs & 2) = Nothing
+  Aliases = List() when At(Pairs & 1) = Nothing
+  Aliases = List(Alias(Coined & Settled)) then Aliases(Pairs = Skipped(Pairs & 2))
+    when At(Pairs & 1) = Coined & At(Pairs & 2) = Settled
+
+Settled = Text
+Swapped = Text
+Swapping = Text
+Title = Text
+
+Title -> Cored
+  Cored = Swapping(
+    Aliases = Aliases(
+      Pairs = Split(
+        Separator = " "
+        & Text = "Above Gt Added Add AtLeast Ge AtMost Le Below Lt Both And Clock SystemClock Different Ne Either Or Errors Stderr Filtered Filter Input Stdin Inserted Insert Nothing Unit Opposite Not Order Ord Output Stdout Removed Remove Reversed Reverse Same Eq Skipped Skip Sorted Sort Taken Take Text String"
+      )
+    )
+    & Title
+  )
+    when Title != "Order" & Title != "Ord"
+  Cored = Title when Title = ("Ord" | "Order")

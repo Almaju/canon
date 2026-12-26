@@ -1,0 +1,9 @@
+Boxed = Html
+
+Html -> Boxed
+  Boxed = <b>{Html}</b>
+
+Marks = Text
+
+Marks -> Html
+  Html = Boxed(Html = "x")

@@ -1,0 +1,12 @@
+Command = Text
+
+List(Text) -> Command
+  Command = "add what?" when First(List) = "add" & At(List & 2) = Nothing
+  Command = "add {Text}" when First(List) = "add" & At(List & 2) = Text
+  Command = "nothing" when First(List) = Nothing
+  Command = "what?" when First(List) = (Text without "add")
+
+Command("add" then "milk") = "add milk"
+Command("drop" then "milk") = "what?"
+Command(List("add")) = "add what?"
+Command(List()) = "nothing"

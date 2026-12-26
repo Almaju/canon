@@ -18,14 +18,14 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    plain_name, substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item, LitPart,
-    MatchArm, TypeDef, TypeExpr,
+    constructed_type_expr, plain_name, substitute_type_params, type_expr_canonical, Expr,
+    FunctionDef, Item, LitPart, MatchArm, TypeDef, TypeExpr,
 };
 use crate::made::{
-    arm, arm_of, hole, make, named as declared_as, object, of, passage, phrase, raw, text, twice,
-    ty, var,
+    arm, arm_of, hole, int, make, named as declared_as, object, of, passage, phrase, raw, text,
+    twice, ty, var,
 };
-use crate::syntax::written as written_name;
+use crate::syntax::{written as written_name, NAMELESS};
 
 /// One derived reader or writer: the index of the type's declaration
 /// among `items`, and what is declared beside it.
@@ -63,6 +63,8 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         })
         .collect();
     let mut readers_declared = HashMap::new();
+    let mut readers_named = BTreeSet::new();
+    let mut texts_declared = BTreeSet::new();
     let mut checks = HashMap::new();
     let mut writers_declared = BTreeSet::new();
     let mut keys = HashMap::new();
@@ -90,10 +92,17 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
                     keys.insert(input, value.clone());
                 }
             }
-            // A reader of its own may take a newtype of `Json` (`Trial
-            // => Result<Votes, MalformedJson>`, `Trial = Json`).
-            _ if json_rooted(input, &defs) => {
+            _ if input == "Json" => {
                 readers_declared.insert(built, left);
+            }
+            // A reader of its own may take a newtype of `Json` (`Trial
+            // => Result<Votes, MalformedJson>`, `Trial = Json`), which a
+            // part is not read from.
+            _ if json_rooted(input, &defs) => {
+                readers_named.insert(built);
+            }
+            _ if input == "String" => {
+                texts_declared.insert(built);
             }
             _ => {}
         }
@@ -104,6 +113,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
         wrappers: &wrappers,
         writers_declared: &writers_declared,
         readers_declared: &readers_declared,
+        texts_declared: &texts_declared,
         checks: &checks,
     };
     let mut targets = Targets::default();
@@ -120,7 +130,7 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
     let mut queue: Vec<(&str, bool)> = targets
         .read
         .iter()
-        .filter(|t| shapes.reads(t))
+        .filter(|t| shapes.reads(t) && !readers_named.contains(t.as_str()))
         .map(|t| (t.as_str(), false))
         .chain(
             targets
@@ -220,6 +230,9 @@ struct Shapes<'a> {
     /// The types with a `Json => T` of their own, and how its value is
     /// taken out of its result ([`leaving`]).
     readers_declared: &'a HashMap<&'a str, Option<Leaving>>,
+    /// The types with a `String => T` of their own, which a JSON is not
+    /// given to.
+    texts_declared: &'a BTreeSet<&'a str>,
     /// The one-input constructors that may refuse, by the type they build
     /// and their input: a value read for the type goes through them.
     checks: &'a HashMap<(&'a str, String), &'a FunctionDef>,
@@ -304,6 +317,11 @@ impl<'a> Shapes<'a> {
             }) if option == "Option" && generics.len() == 1 => {
                 !matches!(self.part(&generics[0]), Some(Part::Optional(_)))
                     && self.part_reads(&generics[0], writing, seen)
+            }
+            // One more name of a shape.
+            Some(body @ TypeExpr::Named { name: under, .. }) => {
+                matches!(self.part(body), Some(Part::Shape(_) | Part::Optional(_)))
+                    && self.reads_within(under, writing, seen)
             }
             Some(TypeExpr::Union { variants, .. }) => {
                 variants.iter().all(|v| match self.variant(v) {
@@ -475,12 +493,17 @@ impl<'a> Shapes<'a> {
     /// The reader of `name`, and the shapes it reaches.
     fn reader(&self, name: &'a str) -> (Vec<Item>, Vec<&'a str>) {
         let mut reached = Vec::new();
+        let mut naming = BTreeSet::new();
         let mut read = |ty: &'a TypeExpr, from: Expr| -> Expr {
             if let Some(read) = self.checked(ty, from.clone()) {
                 return read;
             }
             let ty_name = name_of(ty);
             match self.part(ty).expect("a reading shape's parts read") {
+                Part::Raw if self.texts_declared.contains(ty_name) => {
+                    naming.insert(ty_name);
+                    make(NAMELESS, vec![int(0)]).with(ty_name, vec![from])
+                }
                 Part::Shape(shape) => {
                     reached.push(shape);
                     from.to(shape).climbing()
@@ -496,7 +519,7 @@ impl<'a> Shapes<'a> {
         let malformed = || of("Err", vec![ty("MalformedJson")]);
         let answer = |name: &str| of("Result", vec![ty(name), ty("MalformedJson")]);
         let reads = |body: Expr| passage(vec![ty("Json")], answer(name), body);
-        let items = match self.defs[name].1 {
+        let mut items = match self.defs[name].1 {
             TypeExpr::Product { fields, .. } => {
                 let parts = fields.iter().map(|f| read(f, field(name_of(f)).climbing()));
                 vec![reads(make(name, parts.collect()).to("Ok"))]
@@ -516,6 +539,14 @@ impl<'a> Shapes<'a> {
                     arm(malformed(), none()),
                     arm(of("Ok", vec![ty("Field")]), is_null),
                 ]))]
+            }
+            body @ TypeExpr::Named { generics, .. } if generics.is_empty() => {
+                let value = read(body, var("Json"));
+                let value = match self.check_of(name) {
+                    Some(_) => value,
+                    None => value.to(name),
+                };
+                vec![reads(self.ended(name, value))]
             }
             TypeExpr::Named { generics, .. } => {
                 let element = read(&generics[0], var("Json"));
@@ -537,7 +568,7 @@ impl<'a> Shapes<'a> {
                     }
                 };
                 items.push(reads(whole));
-                let rest = var("Elements").with("Skip", vec![crate::made::int(1)]);
+                let rest = var("Elements").with("Skip", vec![int(1)]);
                 let rest = rest.to("Elements").to(&each).climbing();
                 let body = var("Elements").to("First").told(vec![
                     arm(ty("None"), make("List", vec![]).to(&each).to("Ok")),
@@ -590,6 +621,14 @@ impl<'a> Shapes<'a> {
             }
             _ => unreachable!("only reading shapes get a reader"),
         };
+        for name in naming {
+            items.push(declared_as(NAMELESS, ty("Int")));
+            items.push(passage(
+                vec![ty(NAMELESS), ty("Json")],
+                ty(name),
+                var("Json"),
+            ));
+        }
         (items, reached)
     }
 }
@@ -640,12 +679,16 @@ impl<'a> Shapes<'a> {
     }
 
     /// The type a value's spelling names: a parameter or arm binding, a
-    /// field, or the type a pipe constructs.
+    /// field, one of two inputs of a type (`Point.1`), or the type a pipe
+    /// constructs.
     fn spelled(&self, expr: &'a Expr) -> Option<&'a str> {
         match expr {
             Expr::Try { inner, .. } => self.spelled(inner),
             Expr::Ident(id) => Some(&id.name),
             Expr::Constructor { name, .. } => Some(&name.name),
+            Expr::FieldAccess {
+                receiver, field, ..
+            } if field.name.parse::<usize>().is_ok() => self.spelled(receiver),
             Expr::FieldAccess { field, .. } => Some(&field.name),
             Expr::MethodCall { method, .. } => Some(&method.name),
             _ => None,
@@ -668,7 +711,7 @@ impl<'a> Shapes<'a> {
         let mut reached = Vec::new();
         let mut reach = |ty: &'a TypeExpr| {
             if let Some(Part::Shape(shape) | Part::Optional(shape)) = self.part(ty) {
-                reached.push(shape);
+                reached.push(self.under(shape));
             }
         };
         let body = match self.defs[name].1 {
@@ -1037,6 +1080,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         wrappers: &wrappers,
         writers_declared: &writers,
         readers_declared: &HashMap::new(),
+        texts_declared: &BTreeSet::new(),
         checks: &HashMap::new(),
     };
     let mut targets = Targets::default();
@@ -1047,6 +1091,21 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             }
         }
     }
+    // What a passage answers is compared with its refusals.
+    let answers = items.iter().filter_map(|item| match item {
+        Item::Function(f) => match (&f.return_ty, constructed_type_expr(&f.return_ty)) {
+            (TypeExpr::Named { name, generics, .. }, Some(of)) if name == "Result" => {
+                Some((of.simple_name()?, generics.get(1)?.simple_name()?))
+            }
+            _ => None,
+        },
+        _ => None,
+    });
+    let refusals: Vec<String> = answers
+        .filter(|(of, _)| targets.compared.contains(*of))
+        .map(|(_, refusal)| refusal.to_string())
+        .collect();
+    targets.compared.extend(refusals);
     // The shape a value of `ty` compares as, or `Some(None)` when `Eq`
     // takes it as it is; `None` when nothing compares it.
     fn compared<'a>(

@@ -1,0 +1,33 @@
+Applied & Cases & Kind & Meant & Outcomes & Parts & Passing from kinds
+Declared & Example & Item & Joint & Mark & Parsed & Passage & Source & Texts & Unread from written
+Type from canonc
+
+Kind -> Leading
+  Leading = Kind when Kind = (Kind without Passing)
+  Leading = Leaving(Passing) when Kind = Passing
+
+Leading = Kind
+
+Source -> Told | Unread
+  Told = "" when First(Items(Parsed(Source))) = Item & Item = (Item without Declared)
+  Told = "" when First(Items(Parsed(Source))) = Nothing
+  Told = "{Named(Shaped(Kind = Leading(Meant(Declared))))}, {
+    Joint(
+      Mark = " & "
+      & Texts = List(
+          Factored(Kind = Leading(Meant(Declared)))
+          & (Type -> Text = "{Named(Type)}^{Exponent(Type)}")
+        )
+    )
+  }"
+    when First(Items(Parsed(Source))) = Item & Item = Declared
+
+Told = Text
+
+Told(Source = "A = List(Text)") = "List<String>, List<String>^1"
+Told(Source = "Told = (Fee & Nothing & Fee)") = "Unit, Fee^2 & Unit^1"
+
+Told(Source = "Told = (Fee -> Late | Nothing | Early | Broken)")
+  = "Result<Option<Late>,BrokenOrEarly>, Result<Option<Late>,BrokenOrEarly>^1"
+
+Told(Source = "Told = (Fee | Nothing)") = "Option<Fee>, Option<Fee>^1"

@@ -1,0 +1,20 @@
+Graph = Pending & Zoom
+
+Graph -> Told
+  Told = "none at {Zoom(Graph)}" when Pending(Graph) = Nothing
+  Told = "{Lead} at {Zoom(Graph)}" when Pending(Graph) = Lead
+
+Lead = Text
+Pending = Lead | Nothing
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Graph(Graph(Pending = Lead("x") & Zoom = 1) & Zoom = 2))
+        then Told(Graph(Graph(Pending = Lead("x") & Zoom = 1) & Pending = Nothing))
+        then Told(Graph(Graph(Pending = Lead("x") & Zoom = 1) & Pending = Lead("y")))
+        then Told(Graph(Graph(Pending = Nothing & Zoom = 1) & Lead("z")))
+        then Told(Graph(Graph(Pending = Nothing & Zoom = 1) & Zoom = 5))
+
+Told = Text
+Zoom = Int
