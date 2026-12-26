@@ -82,7 +82,7 @@ impl<'m> WasmGen<'m> {
             // real `wasi:http/types` calls (see `compile_http`). The
             // stdlib's binding declarations for these names exist only
             // for the checker; codegen owns the calling convention.
-            "Headers" if self.http_mode => {
+            "Headers" if self.http_mode && args.is_empty() => {
                 f.instruction(&Instruction::Call(FN_HTTP_FIELDS_CTOR));
                 Ty::NamedPtr("Headers".to_string())
             }

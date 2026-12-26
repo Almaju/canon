@@ -1,2 +1,1 @@
-error[/home/claude/canon/tests/checker/fail/two_cases_compared.can:4:39]: `Circle` and `Square` are two cases of `Shape`: write `Shape(…)` around the first
-1 error(s) found.
+error[tests/checker/fail/two_cases_compared.can:4:39]: `Circle` and `Square` are two cases of `Shape`: write `Shape(…)` around the first
