@@ -3289,6 +3289,7 @@ fn check_block(
         && !both_unit_rooted
         && !alias_compatible(&last_ty, &return_ty_name)
         && !alias_compatible(&return_ty_name, &last_ty)
+        && !own_case(last, symbols).is_some_and(|case| alias_compatible(&return_ty_name, case))
     {
         errors.push(CanonError::CheckError {
             message: format!(
@@ -4107,21 +4108,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // For types that are both a standalone typedef and a variant of a union,
             // try method lookup on the specific type first (e.g. JsonObject.get before
             // falling back to JsonValue.get).
-            let recv_ty_specific: String = match receiver.as_ref() {
-                Expr::Ident(ident)
-                    if symbols.standalone_types.contains(&ident.name)
-                        && symbols.variant_of.contains_key(&ident.name) =>
-                {
-                    ident.name.clone()
-                }
-                Expr::Constructor { name, .. }
-                    if symbols.standalone_types.contains(&name.name)
-                        && symbols.variant_of.contains_key(&name.name) =>
-                {
-                    name.name.clone()
-                }
-                _ => recv_ty.clone(),
-            };
+            let recv_ty_specific =
+                own_case(receiver, symbols).map_or_else(|| recv_ty.clone(), str::to_string);
             let effective_arity = effective_call_arity(args);
             // A method lookup tries, in order: the specific receiver type,
             // the broader receiver type (when they differ), and the alias
@@ -6241,6 +6229,17 @@ fn edit_distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
+/// The case a value is, when that case is a type of its own: what takes
+/// the case is looked for before what takes its choice.
+fn own_case<'a>(value: &'a Expr, symbols: &SymbolTable) -> Option<&'a str> {
+    let (Expr::Ident(name) | Expr::Constructor { name, .. }) = value else {
+        return None;
+    };
+    let is_own = symbols.standalone_types.contains(&name.name)
+        && symbols.variant_of.contains_key(&name.name);
+    is_own.then_some(name.name.as_str())
+}
+
 /// The static type name of an expression, or `"<unknown>"` when the
 /// analysis can't see through it. Crate-visible for tooling: LSP
 /// completion types the chain left of the cursor with the same rules
@@ -6371,34 +6370,36 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // accepts the call: `LimbsLeftover -> LimbsBelow(…)` with
             // `LimbsLeftover = Limbs` is the member declared on `Limbs`.
             let canonical = crate::ast::builtin_method_alias(&method.name);
-            let mut current = recv_ty.as_str();
-            for _ in 0..20 {
-                if let Some(sig) = symbols.message_sig(current, &method.name) {
-                    return sig.return_ty.clone();
-                }
-                // A member taking more or fewer inputs doesn't take this
-                // call: `body -> Reply` beside `Body * Endpoint => Reply`
-                // relabels (or builds the product), as codegen compiles it.
-                let key = (current.to_string(), method.name.clone());
-                if symbols.types.contains(&method.name)
-                    && symbols
-                        .member_arities
-                        .get(&key)
-                        .is_some_and(|arities| !arities.contains(&effective_call_arity(args)))
-                {
-                    return method.name.clone();
-                }
-                if let Some(sig) = symbols.methods.get(&key) {
-                    return sig.return_ty.clone();
-                }
-                if let Some(sig) = canonical
-                    .and_then(|c| symbols.methods.get(&(current.to_string(), c.to_string())))
-                {
-                    return sig.return_ty.clone();
-                }
-                match symbols.aliases.get(current) {
-                    Some(next) => current = next.as_str(),
-                    None => break,
+            let own = own_case(receiver, symbols).into_iter();
+            for mut current in own.chain([recv_ty.as_str()]) {
+                for _ in 0..20 {
+                    if let Some(sig) = symbols.message_sig(current, &method.name) {
+                        return sig.return_ty.clone();
+                    }
+                    // A member taking more or fewer inputs doesn't take this
+                    // call: `body -> Reply` beside `Body * Endpoint => Reply`
+                    // relabels (or builds the product), as codegen compiles it.
+                    let key = (current.to_string(), method.name.clone());
+                    if symbols.types.contains(&method.name)
+                        && symbols
+                            .member_arities
+                            .get(&key)
+                            .is_some_and(|arities| !arities.contains(&effective_call_arity(args)))
+                    {
+                        return method.name.clone();
+                    }
+                    if let Some(sig) = symbols.methods.get(&key) {
+                        return sig.return_ty.clone();
+                    }
+                    if let Some(sig) = canonical
+                        .and_then(|c| symbols.methods.get(&(current.to_string(), c.to_string())))
+                    {
+                        return sig.return_ty.clone();
+                    }
+                    match symbols.aliases.get(current) {
+                        Some(next) => current = next.as_str(),
+                        None => break,
+                    }
                 }
             }
             // A list relabelled into a declared list newtype (`list ->

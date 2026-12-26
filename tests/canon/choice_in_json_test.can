@@ -1,0 +1,14 @@
+Asked = Text
+Blue = Text
+Message = Asked | Opened
+
+Message -> Msg
+  Msg = Encoded(Message)
+
+Msg = Json
+Opened = Page
+Page = Blue | Red
+
+Message(Msg(Message = Opened(Page = Red))) = Opened(Page = Red)
+Msg(Message = Opened(Page = Blue("b"))) = {"opened":{"blue":"b"}}
+Msg(Message = Opened(Page = Red)) = {"opened":"red"}

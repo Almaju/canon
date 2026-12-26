@@ -479,6 +479,8 @@ impl<'a> Env<'a> {
         // A thing given all its parts is made of them.
         let made = self.filling(&self.parts(&named(name)), args);
         let made = made.filter(|_| !args.is_empty()).map(|(far, ..)| far);
+        // Given again with some of its parts, by their names, it is remade.
+        let made = made.or_else(|| self.remade(name, args));
         // A thing is what it is a name for: no passage from further away.
         let is = match args {
             [one] => self.chain(one).iter().position(|t| t.head() == Some(name)),
@@ -490,10 +492,25 @@ impl<'a> Env<'a> {
         best.map(|(_, taken)| taken)
     }
 
+    /// How far from a `name` the one among `args` is that the others, each
+    /// one of its parts by its name, are put in.
+    fn remade(&self, name: &str, args: &[Ty]) -> Option<u32> {
+        let parts = self.parts(&named(name));
+        let is_part = |arg: &&Ty| parts.iter().any(|part| part.head() == arg.head());
+        let (given, whole): (Vec<&Ty>, Vec<&Ty>) = args.iter().partition(is_part);
+        let ([whole], false) = (&whole[..], given.is_empty()) else {
+            return None;
+        };
+        let mut chain = self.chain(whole).into_iter();
+        chain
+            .position(|t| t.head() == Some(name))
+            .map(|far| far as u32)
+    }
+
     /// The nearest way to give each input one of the values.
     pub fn filling(&self, inputs: &[Ty], args: &[Ty]) -> Option<Filling> {
         let fits = inputs.len() == args.len();
-        fits.then(|| self.fill(inputs, args, 0, &mut vec![], &HashMap::new()))?
+        fits.then(|| self.fill(inputs, args, &mut vec![], &HashMap::new(), u32::MAX))?
     }
 
     /// Two inputs of different types whose values could be exchanged.
@@ -523,14 +540,15 @@ impl<'a> Env<'a> {
         &self,
         inputs: &[Ty],
         args: &[Ty],
-        input: usize,
         used: &mut Vec<usize>,
         vars: &HashMap<String, Ty>,
+        limit: u32,
     ) -> Option<Filling> {
-        if input == inputs.len() {
+        let Some(input) = inputs.get(used.len()) else {
             return Some((0, vec![], vars.clone()));
-        }
+        };
         let mut best: Option<Filling> = None;
+        let mut limit = limit;
         for i in 0..args.len() {
             // Two values of one type go in the order they are written.
             let is_twin = |j: usize| !used.contains(&j) && args[j] == args[i];
@@ -538,18 +556,18 @@ impl<'a> Env<'a> {
                 continue;
             }
             let mut vars = vars.clone();
-            let Some((far, fit)) = self.fit(&args[i], &inputs[input], &mut vars) else {
+            // What is no nearer than the best is not tried.
+            let fit = self.fit(&args[i], input, &mut vars);
+            let Some((far, fit)) = fit.filter(|(far, _)| *far < limit) else {
                 continue;
             };
             used.push(i);
-            let rest = self.fill(inputs, args, input + 1, used, &vars);
+            let rest = self.fill(inputs, args, used, &vars, limit - far);
             used.pop();
-            let Some((more, mut fills, vars)) = rest else {
-                continue;
-            };
-            if best.as_ref().is_none_or(|(least, ..)| far + more < *least) {
+            if let Some((more, mut fills, vars)) = rest {
+                limit = far + more;
                 fills.insert(0, (i, fit));
-                best = Some((far + more, fills, vars));
+                best = Some((limit, fills, vars));
             }
         }
         best
@@ -580,20 +598,10 @@ impl<'a> Env<'a> {
                 let from = listed.or(args.iter().position(|a| stream_of(a).is_some()));
                 from.map_or(args.last(), |i| args.get(i))?.clone()
             }
-            "Folded" => args.iter().find_map(|a| match self.root(a) {
-                Ty::To(_, to) => Some(*to),
-                _ => None,
-            })?,
+            "Folded" => args.iter().find_map(|a| self.goes_to(a))?,
             "Mapped" | "Unfolded" => Ty::Named("Stream".to_string(), vec![Ty::Unknown]),
             "Parallel" => list(args.first()?.clone()),
             "Race" => args.first()?.clone(),
-            "List" if args.len() == 2 => match args.iter().find_map(|a| match self.root(a) {
-                Ty::To(_, to) => Some(*to),
-                _ => None,
-            }) {
-                Some(to) => list(to),
-                None => list(args[0].clone()),
-            },
             "List" => list(args.first().cloned().unwrap_or(Ty::Unknown)),
             _ => return None,
         })
@@ -744,6 +752,11 @@ impl<'a> Env<'a> {
         if self.is_already(name, args) {
             return named(name);
         }
+        if let ("List", [_, _]) = (name, args) {
+            if let Some(to) = args.iter().find_map(|a| self.goes_to(a)) {
+                return gathered(to);
+            }
+        }
         if let Some(taken) = self.taken(name, args) {
             return match taken.answers.len() {
                 1 => taken.answers[0].clone(),
@@ -765,6 +778,14 @@ impl<'a> Env<'a> {
             }
         }
         named(name)
+    }
+
+    /// What a passage taken as a value gives.
+    pub fn goes_to(&self, of: &Ty) -> Option<Ty> {
+        match self.root(of) {
+            Ty::To(_, to) => Some(*to),
+            _ => None,
+        }
     }
 
     /// Whether `X(Y)` says what a Y is already: no passage to an X takes

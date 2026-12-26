@@ -61,7 +61,20 @@ Assembly & Catalog & Data & Entry & Items & Served -> Sealed
   Sealed = Handled(Assembly & Data & Index = Int) when Entry = Int & Served = True
   Sealed = Launched(Assembly & Data & Index = Int) when Entry = Int & Served = False
 
-Assembly & Catalog & Gathered & Item & Items & Shelf -> Grafted | Failure
+Assembly & Catalog & Data & Items -> Finished | Failure
+  Finished = Sealed(
+    Assembly = Pruned(Assembly & Catalog & Items)
+    & Catalog
+    & Data
+    & Entry(Gathered = 1 & Index = 56 & Items)
+    & Items
+    & Served(Items)
+  )
+    when Length(Wishes(Laments(Assembly))) = 0
+  Finished = Wasm(Items = Widened(Items & Wishes(Laments(Assembly))))
+    when Length(Wishes(Laments(Assembly))) != 0
+
+Assembly & Catalog & Gathered & Item & Items & Shelf -> Grafted
   Grafted = Assembly when Item = (Signature | Typedef)
   Grafted = Assembly when Item = Arrow & Length(Parameters(Arrow)) != 0
   Grafted = Grafted(
@@ -74,7 +87,7 @@ Assembly & Catalog & Gathered & Item & Items & Shelf -> Grafted | Failure
   )
     when Item = Arrow & Length(Parameters(Arrow)) = 0
 
-Assembly & Catalog & Gathered & Items & Shelf -> Assembled | Failure
+Assembly & Catalog & Gathered & Items & Shelf -> Assembled
   Assembled = Assembled(
     Assembly = Grafted(Assembly & Catalog & Gathered & Item & Items & Shelf)
     & Catalog
@@ -239,17 +252,11 @@ Breadth = Int
 Built = Wasm
 
 Catalog & Data & Items & Shelf -> Wasm | Failure
-  Wasm = Sealed(
-    Assembly = Pruned(
-      Assembly = Assembled(Assembly = Groundwork() & Catalog & Gathered = 1 & Items & Shelf)
-      & Catalog
-      & Items
-    )
+  Wasm = Finished(
+    Assembly = Assembled(Assembly = Groundwork() & Catalog & Gathered = 1 & Items & Shelf)
     & Catalog
     & Data
-    & Entry(Gathered = 1 & Index = 56 & Items)
     & Items
-    & Served(Items)
   )
 
 Catalog & Gathered & Inputs & Items & Params -> Bindings
@@ -332,6 +339,7 @@ Entries = Code
 Entry = Int | Nothing
 Exported = Int
 Exports = Code
+Finished = Wasm
 Flat = Code
 Framed = Code
 Function = Code
@@ -502,14 +510,25 @@ Items -> Served
 
 Items -> Wasm | Failure
   Wasm = Laid(Items & Pool(Gathered = 1 & Items))
-    when Laid(Items & Pool(Gathered = 1 & Items)) = Laid
-  Wasm = Wasm(Items = Widened(Items & Named = Failure))
-    when Laid(Items & Pool(Gathered = 1 & Items)) = Failure
-      & Substring(Failure & From = 1 & To = 1) = "~"
 
 Laid = Wasm
 Lament = Text
 Laments = List(Text)
+
+Laments -> Wishes
+  Wishes = Folded(
+    Laments
+    & Wishes = List()
+    & (Text & Wishes -> Wishes
+        Wishes = Wishes
+          when Substring(Text & From = 1 & To = 1) != "~"
+            | Length(Filtered(Wishes & Test = (Wish -> Bool = Wish = Text))) != 0
+        Wishes = Wishes then Wish(Text)
+          when Substring(Text & From = 1 & To = 1) = "~"
+            & Length(Filtered(Wishes & Test = (Wish -> Bool = Wish = Text))) = 0
+      )
+  )
+
 Lanes = Valtypes
 Launch = Code
 Launched = Wasm
@@ -523,7 +542,8 @@ Lowered -> Function
   )
 
 Lowered -> Lament
-  Lament = "" when Substring(Named(Lowered) & From = 1 & To = 1) != "!"
+  Lament = "" when Substring(Named(Lowered) & From = 1 & To = 1) != ("!" | "~")
+  Lament = Named(Lowered) when Substring(Named(Lowered) & From = 1 & To = 1) = "~"
   Lament = Substring(Named(Lowered) & From = 2 & To = Length(Named(Lowered)))
     when Substring(Named(Lowered) & From = 1 & To = 1) = "!"
 

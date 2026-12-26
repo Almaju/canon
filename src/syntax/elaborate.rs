@@ -959,18 +959,21 @@ impl<'a> Elaborator<'a> {
         names[from..].iter().rev().fold(value, name)
     }
 
-    /// The case of `want` that a `from`, which is none of them, is a case of.
+    /// The case of `want` that a `from`, which is none of them by its name,
+    /// is a name for or a case of.
     fn between(&self, from: &Ty, want: &Ty) -> Option<Ty> {
         let Ty::Choice(cases) = self.env.root(want) else {
             return None;
         };
         let names = self.env.chain(from);
-        let is_one = |case: &&Ty| names.iter().any(|name| name.head() == case.head());
-        if self.in_law.get() || cases.iter().any(|case| is_one(&case)) || names.contains(want) {
+        let is_case = |name: &Ty| cases.iter().any(|case| case.head() == name.head());
+        if self.in_law.get() || is_case(from) || names.contains(want) {
             return None;
         }
         let is_choice = |case: &Ty| matches!(self.env.root(case), Ty::Choice(_));
-        { cases.into_iter() }.find(|case| is_choice(case) && self.is_a(from, case))
+        let named = names.iter().find(|name| is_case(name));
+        let of = || { cases.iter() }.find(|case| is_choice(case) && self.is_a(from, case));
+        named.or_else(of).cloned()
     }
 
     /// Whether a `from` is one of the cases of `want`, and not yet a `want`.
@@ -1027,6 +1030,15 @@ impl<'a> Elaborator<'a> {
                 }
             }
             // A list that holds refusals keeps them.
+            (Kind::Of(name, two), None) if name == "List" && two.len() == 2 => {
+                let item = self.env.item(want).filter(|of| self.env.may(of).is_some());
+                match (item, self.through(two, node.span, st)?) {
+                    (Some(item), Some((each, to))) if self.is_a(&to, &item) => {
+                        Ok((each, list(item)))
+                    }
+                    _ => self.value(node, st),
+                }
+            }
             (Kind::Of(name, one), None) if one.len() == 1 && self.env.item(want).is_some() => {
                 let item = self.env.item(want).unwrap_or(Ty::Unknown);
                 let of = self.env.infer(&one[0], &st.scope());
@@ -1303,7 +1315,10 @@ impl<'a> Elaborator<'a> {
 
     /// `value`, a `from`, without its name.
     fn bared(&self, value: Expr, from: &Ty, span: Span) -> Expr {
-        let root = self.env.root(from);
+        // A handle has no name but the resource's.
+        let is_named = |ty: &&Ty| ty.head().is_some_and(|name| name != "Handle");
+        let root = self.env.chain(from).into_iter().rfind(|ty| is_named(&ty));
+        let root = root.unwrap_or_else(|| from.clone());
         match root.head().filter(|_| *from != root) {
             Some(root) => part(value, &core::name(root), span),
             None => value,
@@ -1583,6 +1598,25 @@ impl<'a> Elaborator<'a> {
         self.answered(name, args, span, st)
     }
 
+    /// The items that each go through a passage, `List(Numbers & Each)`, and
+    /// what it gives.
+    fn through(&self, args: &[Node], span: Span, st: &State) -> Result<Option<(Expr, Ty)>> {
+        let env = self.env;
+        let tys: Vec<Ty> = args.iter().map(|a| env.infer(a, &st.scope())).collect();
+        let is_each = |ty: &Ty| matches!(ty.head(), None | Some("Each"));
+        let each = |ty: &Ty| env.goes_to(ty).filter(|_| is_each(ty));
+        let ([a, b], [x, y]) = (args, &tys[..]) else {
+            return Ok(None);
+        };
+        let (list, each, to) = match (each(x), each(y)) {
+            (Some(to), _) => (b, a, to),
+            (None, Some(to)) => (a, b, to),
+            _ => return Ok(None),
+        };
+        let (list, each) = (self.main(list, st)?.0, self.main(each, st)?.0);
+        Ok(Some((pipe(list, "List", vec![each], span), to)))
+    }
+
     /// `X(…)`, from a passage where one answers it, and not a part.
     fn answered(&self, name: &str, args: &[Node], span: Span, st: &State) -> Result<(Expr, Ty)> {
         let env = self.env;
@@ -1595,15 +1629,12 @@ impl<'a> Elaborator<'a> {
         if let ("Int", [of]) = (name, &tys[..]) {
             self.has_unit(of, &is, span)?;
         }
-        if name == "List" && args.len() == 2 {
-            // The passage that each item goes through comes after them.
-            let is_each = |ty: &Ty| matches!(ty.head(), None | Some("Each"));
-            let each = |ty: &Ty| matches!(env.root(ty), Ty::To(..)) && is_each(ty);
-            let each = tys.iter().position(each);
-            if let Some(each) = each {
-                let mut values = values(st)?;
-                let each = values.remove(each);
-                return Ok((pipe(values.remove(0), "List", vec![each], span), is));
+        if name == "List" {
+            if let Some((list, _)) = self.through(args, span, st)? {
+                return Ok(match env.item(&is) {
+                    Some(_) => (list, is),
+                    None => (pipe(list, "Gathered", vec![], span), is),
+                });
             }
         }
         if !self.in_law.get() && env.is_already(name, &tys) {
@@ -1834,6 +1865,11 @@ impl<'a> Elaborator<'a> {
         let is_read = matches!(&tys[..], [one] if env.is_read(name, one));
         if !parts.is_empty() && env.known(name).ty.is_some() && !is_read {
             let Some((_, fills, _)) = env.filling(&parts, &tys) else {
+                if let ([arg], [of]) = (args, &tys[..]) {
+                    if let Some(item) = env.each(name, of.asked()) {
+                        return self.each(name, arg, &item, is, span, st);
+                    }
+                }
                 return self.rebuilt(name, args, &parts, &tys, span, st);
             };
             self.said(name, &parts, &tys, &fills, span)?;
@@ -1912,8 +1948,9 @@ impl<'a> Elaborator<'a> {
             }
             let known = env.known(name);
             if known.ty.is_some() || is_primitive(name) || st.open {
-                let (value, from) = match arg.kind {
+                let (value, from) = match &arg.kind {
                     Kind::Then(_) => self.valued(arg, &is, st)?,
+                    Kind::Of(list, _) if list == "List" => self.valued(arg, &is, st)?,
                     _ => self.main(arg, st)?,
                 };
                 self.has_unit(&from, &named(name), arg.span)?;
@@ -2031,7 +2068,13 @@ impl<'a> Elaborator<'a> {
                     values.push(self.relabel(value, part.head().unwrap_or_default(), arg.span));
                 }
                 (Some(part), _) => values.push(self.given(arg, part, st)?),
-                (None, _) => whole = Some(self.main(arg, st)?.0),
+                (None, _) => {
+                    let value = self.main(arg, st)?.0;
+                    whole = Some(match given.head() == Some(name) {
+                        true => value,
+                        false => part(value, &core::name(name), arg.span),
+                    });
+                }
             }
         }
         let own = core::name(name);

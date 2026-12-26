@@ -506,7 +506,6 @@ struct LoadCtx {
     /// The file each entry of `items` came from, index for index.
     files: Vec<u32>,
     /// The passages between what is refused, whichever file wrote them.
-    carried: HashSet<(String, String)>,
     /// Per file: the homes each imported name resolved to.
     file_imports: HashMap<u32, HashMap<String, Vec<Home>>>,
     /// Per file: the name and path of each import it needs (see `LoadedSource::imports`).
@@ -775,6 +774,7 @@ fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Res
     derive_from_shapes(ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, ctx);
+    carry_once(&mut items, &mut entry_items_start);
     ctx.finish_imports();
     let mut module = Module {
         imports: Vec::new(),
@@ -932,13 +932,13 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         register_defined_names(&module.items, ctx, &home);
         modules.push((module, *file, home));
     }
-    for (module, file, home) in &modules {
+    for ((module, file, home), (source, _)) in modules.iter().zip(sources) {
         let items = &module.items;
         inject_json_prelude(items, ctx)?;
         inject_html_prelude(items, ctx)?;
         inject_int_prelude(items, ctx)?;
         inject_string_prelude(items, ctx)?;
-        discover_references(&module.imports, items, dir, home, *file, ctx)?;
+        discover_references(source, &module.imports, items, dir, home, *file, ctx)?;
     }
     let start = ctx.items.len();
     for (module, file, home) in modules {
@@ -1693,8 +1693,10 @@ impl Found {
 /// line it needs is recorded for the format phase
 /// (`LoadedSource::imports`). Loading a discovered file recursively
 /// discovers *its* references, so a single type reference pulls in the
-/// whole closure.
+/// whole closure. A name `source` does not write, reached through a type
+/// it does, is its package's or a dependency's before the prelude's.
 fn discover_references(
+    source: &str,
     imports: &[Import],
     items: &[Item],
     dir: &Path,
@@ -1703,6 +1705,8 @@ fn discover_references(
     ctx: &mut LoadCtx,
 ) -> Result<()> {
     let written = written_imports(imports)?;
+    let words = source.split(|c: char| !c.is_alphanumeric());
+    let said: HashSet<String> = words.map(crate::syntax::core_name).collect();
     let mut refs = Refs::new();
     for item in items {
         collect_item_refs(item, &mut refs);
@@ -1722,6 +1726,9 @@ fn discover_references(
             continue;
         }
         if ctx.declares(home, &name) {
+            continue;
+        }
+        if !said.contains(&name) && resolve_unsaid(&name, dir, home, file, ctx)? {
             continue;
         }
         resolve_reference(&name, span, dir, home, file, ctx)?;
@@ -1927,6 +1934,39 @@ fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Load the one type `name`, which only the prelude declares near `dir`,
+/// that the package at `home` declares elsewhere, or else a dependency.
+fn resolve_unsaid(
+    name: &str,
+    dir: &Path,
+    home: &Home,
+    file: u32,
+    ctx: &mut LoadCtx,
+) -> Result<bool> {
+    let is_bundled = |f: &Found| matches!(f, Found::Bundled(..));
+    if !implicit_candidates(name, dir).iter().all(is_bundled) {
+        return Ok(false);
+    }
+    let mut found = ctx.declarers(name)?;
+    found.retain(|f| {
+        !is_bundled(f) && profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty())
+    });
+    let is_own = |f: &Found| ctx.home_of(f).origin == home.origin;
+    if found.iter().any(is_own) {
+        found.retain(is_own);
+    }
+    let homes: Vec<Home> = found.iter().map(|f| ctx.home_of(f)).collect();
+    if homes.is_empty() || homes.iter().any(|h| h != &homes[0]) {
+        return Ok(false);
+    }
+    let imports = ctx.file_imports.entry(file).or_default();
+    imports.insert(name.to_string(), homes);
+    for f in &found {
+        load_found(f, ctx)?;
+    }
+    Ok(true)
 }
 
 fn resolve_reference(
@@ -2194,19 +2234,7 @@ impl LoadCtx {
         }
     }
 
-    fn extend_items(&mut self, mut items: Vec<Item>, home: Home, file: u32) {
-        // Each file writes the passages its refusals climb by, and those
-        // that give a name.
-        let cases: Vec<_> = items.iter().filter_map(refusals_of).collect();
-        items.retain(|item| match item {
-            Item::Function(f) => match crate::ast::type_expr_canonical(&f.return_ty) {
-                into if cases.contains(&into) || carried_from(f).contains(NAMELESS) => {
-                    self.carried.insert((carried_from(f), into))
-                }
-                _ => true,
-            },
-            _ => true,
-        });
+    fn extend_items(&mut self, items: Vec<Item>, home: Home, file: u32) {
         self.homes.extend(std::iter::repeat_n(home, items.len()));
         self.files.extend(std::iter::repeat_n(file, items.len()));
         self.items.extend(items);
@@ -2233,6 +2261,24 @@ fn refusals_of(item: &Item) -> Option<String> {
     let name = &td.name.name;
     let first = variants.first()?.simple_name()?;
     (first.strip_suffix('1') == Some(name)).then(|| name.clone())
+}
+
+/// Each file writes the passages its refusals climb by, and those that
+/// give a name: one of each is kept.
+fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
+    let cases: HashSet<_> = items.iter().filter_map(refusals_of).collect();
+    let mut carried = HashSet::new();
+    let mut at = 0;
+    let start = *entry_items_start;
+    items.retain(|item| {
+        at += 1;
+        let Item::Function(f) = item else { return true };
+        let into = crate::ast::type_expr_canonical(&f.return_ty);
+        let is_carried = cases.contains(&into) || carried_from(f).contains(NAMELESS);
+        let is_new = !is_carried || carried.insert((carried_from(f), into));
+        *entry_items_start -= usize::from(!is_new && at <= start);
+        is_new
+    });
 }
 
 /// What a constructor of one input takes.
@@ -2905,7 +2951,7 @@ fn load_source(
     inject_json_prelude(&other_items, ctx)?;
     inject_html_prelude(&other_items, ctx)?;
     inject_string_prelude(&other_items, ctx)?;
-    discover_references(&module.imports, &other_items, dir, &home, file, ctx)?;
+    discover_references(source, &module.imports, &other_items, dir, &home, file, ctx)?;
     ctx.extend_items(other_items, home, file);
     Ok(())
 }
@@ -3271,7 +3317,7 @@ impl LoadCtx {
             }
             let Some(tree) = tree_of(found) else { continue };
             let items = crate::syntax::declaring(&tree, name);
-            if matches!(found, Found::Bundled(..)) && home.origin == Origin::Local {
+            if matches!(found, Found::Bundled(..)) && !matches!(home.origin, Origin::Bundled(_)) {
                 prelude.extend(items);
             } else {
                 own = own.or_else(|| body_of(&items));
@@ -3435,6 +3481,9 @@ fn contested_names(items: &[Item], ctx: &LoadCtx) -> HashMap<u32, HashMap<String
                         }
                     }
                 }
+            }
+            if td.name.name == NAMELESS {
+                continue;
             }
             let body = crate::ast::type_def_canonical(td);
             let entry = declared.entry(td.name.name.clone()).or_default();

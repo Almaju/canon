@@ -18,8 +18,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item, LitPart, TypeDef,
-    TypeExpr,
+    constructed_type_expr, substitute_type_params, type_expr_canonical, Expr, FunctionDef, Item,
+    LitPart, TypeDef, TypeExpr,
 };
 use crate::syntax::{written as written_name, NAMELESS};
 
@@ -298,6 +298,11 @@ impl<'a> Shapes<'a> {
                 !matches!(self.part(&generics[0]), Some(Part::Optional(_)))
                     && self.part_reads(&generics[0], writing, seen)
             }
+            // One more name of a shape.
+            Some(body @ TypeExpr::Named { name: under, .. }) => {
+                matches!(self.part(body), Some(Part::Shape(_) | Part::Optional(_)))
+                    && self.reads_within(under, writing, seen)
+            }
             Some(TypeExpr::Union { variants, .. }) => {
                 variants.iter().all(|v| match self.variant(v) {
                     Some(None) => true,
@@ -531,6 +536,13 @@ impl<'a> Shapes<'a> {
                     escaped(&self.key(name))
                 )
             }
+            body @ TypeExpr::Named { generics, .. } if generics.is_empty() => {
+                let value = read(body, "Json".to_string());
+                let end = self.end(name);
+                format!(
+                    "Json => Result<{name}, MalformedJson> {{\n    {value} -> {name}{end}\n}}\n"
+                )
+            }
             TypeExpr::Named { generics, .. } => {
                 let element = read(&generics[0], "Json".to_string());
                 // A constructor that may refuse the list is given the whole
@@ -645,12 +657,16 @@ impl<'a> Shapes<'a> {
     }
 
     /// The type a value's spelling names: a parameter or arm binding, a
-    /// field, or the type a pipe constructs.
+    /// field, one of two inputs of a type (`Point.1`), or the type a pipe
+    /// constructs.
     fn spelled(&self, expr: &'a Expr) -> Option<&'a str> {
         match expr {
             Expr::Try { inner, .. } => self.spelled(inner),
             Expr::Ident(id) => Some(&id.name),
             Expr::Constructor { name, .. } => Some(&name.name),
+            Expr::FieldAccess {
+                receiver, field, ..
+            } if field.name.parse::<usize>().is_ok() => self.spelled(receiver),
             Expr::FieldAccess { field, .. } => Some(&field.name),
             Expr::MethodCall { method, .. } => Some(&method.name),
             _ => None,
@@ -673,7 +689,7 @@ impl<'a> Shapes<'a> {
         let mut reached = Vec::new();
         let mut reach = |ty: &'a TypeExpr| {
             if let Some(Part::Shape(shape) | Part::Optional(shape)) = self.part(ty) {
-                reached.push(shape);
+                reached.push(self.under(shape));
             }
         };
         let body = match self.defs[name].1 {
@@ -1063,6 +1079,21 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             }
         }
     }
+    // What a passage answers is compared with its refusals.
+    let answers = items.iter().filter_map(|item| match item {
+        Item::Function(f) => match (&f.return_ty, constructed_type_expr(&f.return_ty)) {
+            (TypeExpr::Named { name, generics, .. }, Some(of)) if name == "Result" => {
+                Some((of.simple_name()?, generics.get(1)?.simple_name()?))
+            }
+            _ => None,
+        },
+        _ => None,
+    });
+    let refusals: Vec<String> = answers
+        .filter(|(of, _)| targets.compared.contains(*of))
+        .map(|(_, refusal)| refusal.to_string())
+        .collect();
+    targets.compared.extend(refusals);
     // The shape a value of `ty` compares as, or `Some(None)` when `Eq`
     // takes it as it is; `None` when nothing compares it.
     fn compared<'a>(
