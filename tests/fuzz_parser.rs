@@ -1,8 +1,9 @@
 //! Property-based fuzz test for the lexer and parser.
 //!
-//! The lexer (`src/lexer/scanner.rs`) and parser (`src/parser/parser.rs`)
-//! are pure functions of their input bytes: `Scanner::scan_tokens` and
-//! `Parser::parse` each return a `Result`. The contract this test pins is
+//! Reading a source (`src/syntax/parser.rs`), laying it out
+//! (`src/syntax/printer.rs`) and reading the core (`src/lexer/`,
+//! `src/parser/`) are pure functions of their input bytes, each returning a
+//! `Result`. The contract this test pins is
 //! **"structured error or clean parse, never a panic"** — no malformed
 //! input should ever crash the compiler front-end with an index-out-of-
 //! bounds, a slice on a non-char-boundary, an arithmetic overflow, or an
@@ -26,21 +27,18 @@
 //! input both as a lossy string and as hex, so it can be dropped into a
 //! focused regression test.
 
-use canon::lexer::Scanner;
-use canon::parser::Parser;
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// The property under test: running the front-end on `source` must return
-/// control here. The outcome (`Ok` tokens / `Err`, `Ok` module / `Err`) is
-/// deliberately discarded — the assertion is simply "it did not panic".
+/// control here. The outcome is deliberately discarded: the assertion is
+/// simply "it did not panic".
 fn scan_and_parse(source: &str) {
-    // A lexer error means there are no tokens to parse, which mirrors the
-    // real pipeline (loader / formatter / main all bail on a lex error).
-    if let Ok(tokens) = Scanner::new(source).scan_tokens() {
-        let _ = Parser::new(tokens).parse();
-    }
+    // As a source, laid out too, then as a package written as the core is.
+    let _ = canon::syntax::format(source);
+    let _ = canon::syntax::read(source, 0, false);
+    let _ = canon::syntax::read(source, 0, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -117,7 +115,9 @@ const INTERESTING: &[&str] = &[
     "=>", "->", "*", "+", "(", ")", "{", "}", "<", ">", "[", "]", "|", ".", ",", ":", "?", "/",
     "=", "\"", "\n", "\t", " ", "#", ";", "\\", "<div>", "</div>", "<br>", "{x}", "\"hi\"", "0",
     "1", "42", "3.14", "Foo", "Bar", "main", "Unit", "Run", "List(", "String", "Int", "Bool",
-    "True", "False", "é", "→", "λ", "🦀", "\u{0}", "\u{80}", "\u{ffff}",
+    "True", "False", "&", "!", "!=", "<=", " when ", " where ", " then ", " with ", "without",
+    " from ", "old ", "new ", "Nothing", "Text", "\n  ", "{{", "}}", "é", "→", "λ", "🦀", "\u{0}",
+    "\u{80}", "\u{ffff}",
 ];
 
 /// A raw-byte string of random length. Exercises the invalid-UTF-8 and

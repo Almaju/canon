@@ -1,330 +1,329 @@
-(Stream<String>) => String
-<K, V>(Map<K, V>) => Height
-<K, V>(Map<K, V>) => Keys<K>
-<K, V>(Map<K, V>) => Length
-<K, V>(Map<K, V>) => Values<V>
-<K, V>(Unit) => Map<K, V>
-<K: Ord, V>(Insert<K, V> * Map<K, V>) => Map<K, V>
-<K: Ord, V>(Map<K, V> * Key<K>) => Contains
-<K: Ord, V>(Map<K, V> * Key<K>) => Option<Value<V>>
-<K: Ord, V>(Map<K, V> * Remove<K>) => Map<K, V>
-<T, E>(List<E> * Result<T, E>) => Eq
-<T, E>(Option<T> * Result<T, E>) => Eq
-<T, E>(Result<T, E>^2) => Eq
-<T, U>(Each<T, U> * List<T>) => List<U>
-<T: Ord>(Add<T> * Set<T>) => Set<T>
-<T: Ord>(List<T>) => Sort<T>
-<T: Ord>(Merging<T>) => Sort<T>
-<T: Ord>(Placed<T> * Merging<T>) => Sort<T>
-<T>(Filter<T> * List<T>) => List<T>
-<T>(List<T>) => Json
-<T>(List<T>) => Reverse<T>
-<T>(List<T>^2) => Eq
-<T>(Option<T> * String) => Result<Required<T>, String>
-<T>(Option<T>^2) => Eq
-<T>(Remove<T> * Set<T>) => Set<T>
-<T>(Set<T> * T) => Contains
-<T>(Set<T>) => Items<T>
-<T>(Set<T>) => Length
-<T>(Unit) => Set<T>
-Add<T> = T
-And = Bool
-Args = List<String>
-Authority * Body * Client * Method * PathWithQuery * RequestHeaders * Scheme => Result<Exchanged, HttpError>
-Authority = String
-Back<T> = List<T>
-BackAt = Int
-Body * Client * Method * RequestHeaders * Url => Result<Fetched, HttpError>
-Body = String
-Bool => Encoded
-Bool => Not
-Bool => String
-Bool => TestResult
-Bool^2 => And
-Bool^2 => Eq
-Bool^2 => Or
+Above = Bool
+Added(T) = Set(T)
+Args = List(Text)
+AtLeast = Bool
+AtMost = Bool
+Authority & Body & Method & PathWithQuery & RequestHeaders & Scheme -> Exchanged | HttpError ! Client
+Authority = Text
+Body & Headers & Status -> Response
+Body & Method & RequestHeaders & Url -> Fetched | HttpError ! Client
+Body = Text
+Bool -> Encoded
+Bool -> Opposite
+Bool -> TestResult
+Bool -> Text
+Bool 1 & Bool 2 -> Both
+Bool 1 & Bool 2 -> Either
+Bool 1 & Bool 2 -> Same
+Both = Bool
 Byte = Int
-Bytes * Socket => Result<Socket, SocketError>
-Bytes = String
-Checked * Pattern * Position * String => Matches
+Bytes & Socket -> Socket | SocketError
+Bytes = Text
+Checked & Pattern & Position & Text -> Matches
 Checked = Int
-Chunks = Stream<String>
-Civil = Day * Month * Year
-Civil => DatePart
-Client * Url => Result<Fetched, HttpError>
-Client = Unit
-CodePoint = Int
+Chunks & Headers & Status -> Response
+Chunks = Stream(Text)
+Civil -> DatePart
+Civil = Day & Month & Year
+Client = Nothing
+Clock -> GetResolution
+Clock -> Now
+Clock -> Unix
+CodePoint -> Utf8
+CodePoint = Int where 0 <= CodePoint <= 65535
+Contained(T) & List(T) -> Contains
 Contains = Bool
-Contents * Path => Result<Stored, FsCode>
-Contents * Path => Result<Written, IoError>
-Contents = String
+Contents & Path -> Stored | FsCode
+Contents & Path -> Written | IoError
+Contents = Text
 Cut = Int
-Cwd = String
+Cwd = Text
 Date = Civil
-DatePart = String
+DatePart = Text
 Day = Int
+DayOfYear & Month & Year -> Civil
+DayOfYear & Year -> Date
+DayOfYear & Year -> Month
+Days -> Date
+Days -> Year
 DecimalDenominator = LimbsDivisor
+DecimalDigits & DecimalUnit -> Magnitude
 DecimalNumerator = Limbs
-DecimalPlaced = String
-DecimalText = String
-DecimalZeros = String
-Decoded = String
+DecimalPlaced = Text
+DecimalQuarters & FloatParts -> DecimalNumerator
+DecimalRange & DecimalUnit -> Magnitude
+DecimalText & DecimalUnit -> DecimalPlaced
+DecimalText = Text
+DecimalZeros = Text
+Decoded = Text
+Different = Bool
 Digits = Int
-Drained = String
-Duration * MonotonicClock => Future<Slept>
-Duration <- wasi.clocks.types
-Each<T, U> = (T) => U
-Elements = List<Json>
+Drained = Text
+Duration -> Future(Slept) ! MonotonicClock
+Each(T & U) & List(T) -> List(U)
+Either = Bool
+Elements = List(Json)
 Encoded = Json
 EndsWith = Bool
-Environment * String => Option<EnvironmentVariable>
-Environment => Args
-Environment => Option<Cwd>
-EnvironmentVariable = String
-EnvironmentVariableName = String
-Eq = Bool
+Environment -> Args
+Environment -> Cwd | Nothing
+EnvironmentVariable = Text
+EnvironmentVariableName = Text
+Errors = Nothing
 Escaped = Html
-EscapedByte = String
+EscapedByte = Text
 EscapedHtmlByte = Escaped
-EscapedSpan = Escaped
-Exchanged = String
-Exchanged => Result<Fetched, HttpError>
-Exit * Int => Exited
-Exited = Unit
+Exchanged -> Fetched | HttpError
+Exchanged = Text
+Exited = Nothing
 Fetched = Body
 Field = Json
-File = String
-File => Result<Read, IoError>
-File => Result<Streamed, FsCode>
-Files = List<File>
-Filter<T> = (T) => Bool
-Float => Encoded
-Float => FloatNormalized
-Float => Magnitude
-Float => String
+File -> Read | IoError
+File -> Streamed | FsCode
+File = Text
+Files = List(File)
+Float -> Encoded
+Float -> FloatExponent
+Float -> FloatNormalized
+Float -> Magnitude
+Float -> Text
+Float 1 & Float 2 -> Above
+Float 1 & Float 2 -> AtLeast
+Float 1 & Float 2 -> AtMost
+Float 1 & Float 2 -> Different
+Float 1 & Float 2 -> Order
 FloatExponent = Int
 FloatMantissa = Int
 FloatNormalized = FloatParts
-FloatParts = FloatExponent * FloatMantissa
-FloatParts => FloatUnequal
-Float^2 => Ge
-Float^2 => Gt
-Float^2 => Le
-Float^2 => Ne
-Float^2 => Ord
-Folder * ReadDirectory => Files
-Folder * ReadDirectory => Folders
-Folder = String
-Folder => Result<Listed, IoError>
-Folder => Result<ReadDirectory, FsCode>
-Folders = List<Folder>
-From * String * To => EscapedSpan
-From * String * To => LowercasedSpan
-From * String * To => UppercasedSpan
+FloatParts -> DecimalDenominator
+FloatParts -> FloatUnequal
+FloatParts -> Magnitude
+FloatParts = FloatExponent & FloatMantissa
+FloatUnequal = Int
+Folder & ReadDirectory -> Files
+Folder & ReadDirectory -> Folders
+Folder -> Listed | IoError
+Folder -> ReadDirectory | FsCode
+Folder = Text
+Folders = List(Folder)
 From = Int
-Front<T> = List<T>
-FrontAt = Int
-FsCode = String
-FsCode => IoError
-Ge = Bool
-GetEnvironmentItem => EnvironmentVariable
-GetEnvironmentItem => EnvironmentVariableName
+FsCode -> IoError
+FsCode = Text
+GetEnvironmentItem -> EnvironmentVariable
+GetEnvironmentItem -> EnvironmentVariableName
 GetResolution = Duration
-Gt = Bool
-Headers = () => Headers
+Headers & Text 1 & Text 2 -> Headers
 Headers = Handle
 Height = Int
-HexDigit = String
-Host * Port => Result<Socket, SocketError>
-Host = String
+HexDigit = Text
+HexDigitValue -> HexDigit
+Host & Port -> Socket | SocketError
+Host = Text
 Hour = Int
-Html = String
-Html => Escaped
-HttpError = String
-Insert<K, V> = Key<K> * Value<V>
-Int * Width => Padded
-Int => DecimalZeros
-Int => Encoded
-Int => Escaped
-Int => EscapedByte
-Int => EscapedHtmlByte
-Int => IsIntDigit
-Int => Limbs
-Int => LowercasedByte
-Int => String
-Int => UppercasedByte
-Int^2 => Ge
-Int^2 => Gt
-Int^2 => Le
-Int^2 => Maximum
-Int^2 => Minimum
-Int^2 => Ne
-Int^2 => Ord
-InvalidUrl = String
-IoError = String
+Html -> Escaped
+Html = Text
+HttpError = Text
+Input -> Read | IoError
+Input = Nothing
+Inserted(K & V) = Map(K & V)
+Int & Width -> Padded
+Int -> DecimalZeros
+Int -> Encoded
+Int -> Escaped
+Int -> EscapedByte
+Int -> EscapedHtmlByte
+Int -> Exited ! Exit
+Int -> IsIntDigit
+Int -> Limbs
+Int -> LowercasedByte
+Int -> Text
+Int -> UppercasedByte
+Int 1 & Int 2 -> Above
+Int 1 & Int 2 -> AtLeast
+Int 1 & Int 2 -> AtMost
+Int 1 & Int 2 -> Different
+Int 1 & Int 2 -> Maximum
+Int 1 & Int 2 -> Minimum
+Int 1 & Int 2 -> Order
+IntDigits -> Digits
+InvalidUrl = Text
+IoError = Text
 IsIntDigit = Bool
-Item<T> = T
-Items<T> = List<Item<T>>
-Json * String => Result<Field, MalformedJson>
-Json = String
-Json => Encoded
-Json => Result<Bool, MalformedJson>
-Json => Result<Decoded, MalformedJson>
-Json => Result<Elements, MalformedJson>
-Json => Result<Number, MalformedJson>
-JsonKey = String
-Key<K> = K
-Keys<K> = List<Key<K>>
-Le = Bool
-Left<K, V> = Map<K, V>
+Item(T) = T
+Items(T) = List(Item(T))
+Json & Text -> Field | MalformedJson
+Json -> Bool | MalformedJson
+Json -> Decoded | MalformedJson
+Json -> Elements | MalformedJson
+Json -> Encoded
+Json -> Number | MalformedJson
+Json = Text
+JsonKey = Text
+K & Map(K & V) -> Removed(K & V) where Order(K)
+Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)
+Key(K) & Map(K & V) -> Contains where Order(K)
+Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)
+Key(K) = K
+Keys(K) = List(Key(K))
+Left(K & V) = Map(K & V)
 Length = Int
-Limbs * LimbsMinus => Limbs
-Limbs * LimbsPlus => Limbs
-Limbs * LimbsShift => Limbs
-Limbs * LimbsTimes => Limbs
-Limbs = List<Int>
+Limbs & LimbsMinus -> Limbs
+Limbs & LimbsPlus -> Limbs
+Limbs & LimbsShift -> Limbs
+Limbs & LimbsTenfold -> Limbs
+Limbs & LimbsTimes -> Limbs
+Limbs 1 & Limbs 2 -> LimbsBelow
+Limbs = List(Int)
 LimbsBelow = Bool
 LimbsMinus = Limbs
 LimbsPlus = Limbs
-LimbsShift = Int
-LimbsTimes = Int
-Limbs^2 => LimbsBelow
-Lines = List<String>
-Listed = Files * Folders
-Lowercased = String
-LowercasedByte = String
-LowercasedSpan = Lowercased
-Magnitude = String
-MalformedInt = String
-MalformedJson = String
-Map<K, V> = Empty + Node<K, V>
+LimbsShift = Int where LimbsShift >= 0
+LimbsTimes = Int where 0 <= LimbsTimes <= 4294967295
+Lines = List(Text)
+List(E) & Result(T & E) -> Same
+List(T) -> Json
+List(T) -> Reversed(T)
+List(T) -> Sorted(T) where Order(T)
+List(T) 1 & List(T) 2 -> Same
+Listed = Files & Folders
+Lowercased = Text
+LowercasedByte = Text
+Magnitude = Text
+MalformedInt = Text
+MalformedJson = Text
+Map(K & V) -> Height
+Map(K & V) -> Keys(K)
+Map(K & V) -> Length
+Map(K & V) -> Values(V)
+Map(K & V) = (Empty | Node(K & V))
 Mark = Int
 Matches = Bool
 Maximum = Int
-Members = String
-Merging<T> = Back<T> * BackAt * Front<T> * FrontAt * Ordered<T>
-Method = String
+Members = Text
+Method = Text
 Minimum = Int
 Minute = Int
-MonotonicClock = Unit
-MonotonicClock => GetResolution
-MonotonicClock => Mark
-MonotonicClock => Now
+MonotonicClock -> GetResolution
+MonotonicClock -> Mark
+MonotonicClock -> Now
+MonotonicClock = Nothing
 Month = Int
-Msg = String
-Ne = Bool
-Node<K, V> = Height * Key<K> * Left<K, V> * Right<K, V> * Value<V>
-Not = Bool
-Now <- wasi.clocks.monotonic-clock
-Now <- wasi.clocks.system-clock
+Msg = Text
+Node(K & V) = Height & Key(K) & Left(K & V) & Right(K & V) & Value(V)
+Nothing -> Headers
+Nothing -> Map(K & V)
+Nothing -> Set(T)
+Now = Instant
 Now = Mark
-Now = String
+Now = Text
 Number = Int
-Or = Bool
-Ord = Order
-Order = Equal + Greater + Less
-Ordered<T> = List<T>
-Padded = String
-ParseFail = String
+Opposite = Bool
+Option(T) & Result(T & E) -> Same
+Option(T) & Text -> Required(T) | Text
+Option(T) 1 & Option(T) 2 -> Same
+Order = Equal | Greater | Less
+Output = Nothing
+Padded = Text
+ParseFail = Text
 ParsePos = Int
-ParseStep = ParseFail + ParsePos
-Path = String
-PathWithQuery = String
-Pattern = String
+ParseStep = ParseFail | ParsePos
+Path = Text
+PathWithQuery = Text
+Pattern = Text
 PatternByte = Byte
-Separator * Position * String => Scanned
-Placed<T> = T
 Port = Int
-Position * String => TrimmedTo
+Position & Separator & Text -> Cut
+Position & Separator & Text -> Scanned
 Position = Int
-Present<T> = Item<T> * Remaining<T>
-Printed = Unit
-Read = Stream<String>
-ReadDirectory = String
-Received = String
-Remaining<T> = Set<T>
-Remove<K> = K
-Remove<T> = T
+Present(T) = Item(T) & Remaining(T)
+Printed = Nothing
+Read = Stream(Text)
+ReadDirectory = Text
+Received = Text
+Remaining(T) = Set(T)
+Removed(K & V) = Map(K & V)
+Removed(T) = Set(T)
+Request -> Chunks
+Request -> Method
+Request -> Path | Nothing
 Request = Handle
-RequestHeaders = String
-Required<T> = T
-Response = (Body * Headers * Status) => Response
-Response = (Chunks * Headers * Status) => Response
+RequestHeaders = Text
+Required(T) = T
 Response = Handle
-Reverse<T> = List<T>
-Right<K, V> = Map<K, V>
-Run = Result<Unit, String>
-Scanned = List<String>
-Scheme = String
+Result(T & E) 1 & Result(T & E) 2 -> Same
+Reversed(T) = List(T)
+Right(K & V) = Map(K & V)
+Run = Result(Nothing & Text)
+Same = Bool
+Scanned = List(Text)
+Scheme = Text
 Second = Int
-Separator * String => Split
-Separator * String => SplitAt
-Separator = String
-Set<T> = Absent + Present<T>
-Slept = Unit
+Separator & Text -> Split
+Separator & Text -> SplitAt
+Separator = Text
+Set(T) & T -> Added(T) where Order(T)
+Set(T) & T -> Contains
+Set(T) & T -> Removed(T)
+Set(T) -> Items(T)
+Set(T) -> Length
+Set(T) = Absent | Present(T)
+Slept = Nothing
+Socket -> Received | SocketError
 Socket = Handle
-Socket => Result<Received, SocketError>
-SocketError = String
-Sort<T> = List<T>
-Split = List<String>
+SocketError = Text
+Sorted(T) = List(T)
+Split = List(Text)
 SplitAt = Int
 StartsWith = Bool
 Status = Int
-Stderr = Unit
-Stdin = Unit
-Stdin => Result<Read, IoError>
-Stdout * Stream<String> => Result<Printed, String>
-Stdout = Unit
 Stored = Path
-Streamed = Stream<String>
-String => Encoded
-String => Escaped
-String => Lines
-String => Lowercased
-String => Result<Int, MalformedInt>
-String => Result<Json, MalformedJson>
-String => Result<Url, InvalidUrl>
-String => Trimmed
-String => Uppercased
-String^2 => Contains
-String^2 => EndsWith
-String^2 => Ge
-String^2 => Gt
-String^2 => Le
-String^2 => Ne
-String^2 => Ord
-String^2 => StartsWith
-SystemClock => Unix
-TestResult = Result<Unit, String>
-TimePart = String
+Stream(Text) -> Printed | Text ! Output
+Stream(Text) -> Text
+Streamed = Stream(Text)
+T 1 & T 2 -> Order
+TestResult = Result(Nothing & Text)
+Text -> CodePoint | Nothing
+Text -> Encoded
+Text -> EnvironmentVariable | Nothing ! Environment
+Text -> Escaped
+Text -> HexDigit | Nothing
+Text -> Int | MalformedInt
+Text -> Json | MalformedJson
+Text -> Lines
+Text -> Lowercased
+Text -> Trimmed
+Text -> Uppercased
+Text -> Url | InvalidUrl
+Text 1 & Text 2 -> Above
+Text 1 & Text 2 -> AtLeast
+Text 1 & Text 2 -> AtMost
+Text 1 & Text 2 -> Contains
+Text 1 & Text 2 -> Different
+Text 1 & Text 2 -> EndsWith
+Text 1 & Text 2 -> Order
+Text 1 & Text 2 -> StartsWith
+TimePart = Text
 To = Int
-Trimmed = String
-TrimmedFrom = Int
-TrimmedTo = Int
+Trimmed = Text
+Unix -> Date
+Unix -> Hour
+Unix -> Minute
+Unix -> Now
+Unix -> Second
+Unix -> TimePart
+Unix -> Weekday
 Unix = Int
-Unix => Date
-Unix => Hour
-Unix => Minute
-Unix => Now
-Unix => Second
-Unix => TimePart
-Unix => Weekday
-Uppercased = String
-UppercasedByte = String
-UppercasedSpan = Uppercased
-Url = String
-Url => Authority
-Url => PathWithQuery
-Url => Scheme
-Utf8 = String
-Value<V> = V
-Values<V> = List<Value<V>>
+Uppercased = Text
+UppercasedByte = Text
+Url -> Authority
+Url -> Fetched | HttpError ! Client
+Url -> PathWithQuery
+Url -> Scheme
+Url = Text
+Utf8 = Text
+Value(V) = V
+Values(V) = List(Value(V))
 Weekday = Int
 Width = Int
 Written = Path
 Year = Int
-body = (Request) => Stream<String>
-header = (Request * String) => Option<String>
-method = (Request) => String
-path = (Request) => Option<String>
-set = (Headers * String * String) => Headers

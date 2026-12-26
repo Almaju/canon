@@ -1,1 +1,1 @@
-error[tests/checker/fail/answer_the_header_leaves_out.can:3:3]: no answer when `Int >= 10`
+error[tests/checker/fail/answer_the_header_leaves_out.can:3:3]: `TooFar` is not what this passage answers

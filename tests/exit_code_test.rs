@@ -198,8 +198,8 @@ fn a_result_entry_fails_on_err() {
     std::fs::write(
         &final_err,
         r#"Run -> 0 | 1 ! Output
-  ! 1 = "ended badly"
   ! new Output = old Output then "start"
+  1 = "ended badly"
 "#,
     )
     .unwrap();

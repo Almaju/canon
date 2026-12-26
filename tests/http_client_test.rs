@@ -76,8 +76,8 @@ fn fetched_talks_to_a_wasi_http_service() {
 Shown = Text
 
 Url -> Shown ! Client
-  Shown = Fetched when Fetched(Url) = Fetched
-  Shown = HttpError when Fetched(Url) = HttpError
+  ! Shown = Fetched when Fetched(Url) = Fetched
+  ! Shown = HttpError when Fetched(Url) = HttpError
 "#
     );
     let main = client.join("main.can");
@@ -120,7 +120,7 @@ fn a_handler_fetches_while_it_answers() {
         r#"Relayed = Fetched
 
 Request -> Relayed | HttpError | InvalidUrl ! Client
-  Relayed
+  ! Relayed
     = Fetched(
         Body(Text(Chunks(Request)))
         & Method("POST")
@@ -129,11 +129,11 @@ Request -> Relayed | HttpError | InvalidUrl ! Client
       )
 
 Request -> Response ! Client
-  Response = Response(Body("relayed: {{Relayed}}") & Headers() & Status(200))
+  ! Response = Response(Body("relayed: {{Relayed}}") & Headers() & Status(200))
     when Relayed(Request) = Relayed
-  Response = Response(Body(HttpError) & Headers() & Status(502))
+  ! Response = Response(Body(HttpError) & Headers() & Status(502))
     when Relayed(Request) = HttpError
-  Response = Response(Body(InvalidUrl) & Headers() & Status(500))
+  ! Response = Response(Body(InvalidUrl) & Headers() & Status(500))
     when Relayed(Request) = InvalidUrl
 "#
     );

@@ -1,89 +1,62 @@
 //! Tests for the parser's error-recovery strategy. A single bad token
-//! no longer aborts the whole parse: `Parser::parse_recover`
-//! resynchronizes at the next item / block / arm boundary and keeps
-//! going, so one file can report many syntax errors at once (the win
-//! that lets the LSP and `canon check` show more than one error per
-//! file). These can't be expressed as a `.can` fixture because they
+//! does not abort the whole parse: `parse_all` resynchronizes at the next
+//! declaration and keeps going, so one file can report many syntax errors
+//! at once. These can't be expressed as a `.can` fixture because they
 //! assert on the *set* of errors, not a single golden `.stderr`.
 
-use canon::ast::{Expr, Item};
-use canon::lexer::Scanner;
-use canon::parser::Parser;
+use canon::syntax::parser::{parse, parse_all};
+use canon::syntax::tree::{File, Item};
 
-fn recover(src: &str) -> (canon::ast::Module, Vec<canon::error::CanonError>) {
-    let tokens = Scanner::new(src).scan_tokens().expect("lexer failed");
-    Parser::new(tokens).parse_recover()
+/// The names `file` declares: its types, and what its passages answer.
+fn names(file: &File) -> Vec<&str> {
+    let names = file.items.iter().filter_map(|item| match item {
+        Item::Type(t) => Some(&t.name[..]),
+        Item::Passage(p) => p.gives(),
+        Item::Example(..) => None,
+    });
+    names.collect()
 }
 
 /// Two independent broken top-level definitions each surface their own
 /// error, and the well-formed definition between them still parses.
 #[test]
 fn recovers_across_top_level_items() {
-    let src = "Foo = *\n\nBar = Text\n\nBaz = +\n";
-    let (module, errors) = recover(src);
+    let (file, errors) = parse_all("Foo = &\n\nBar = Text\n\nBaz = |\n", 0);
     assert_eq!(errors.len(), 2, "expected one error per broken definition");
     // The good definition in the middle survived recovery.
-    let names: Vec<&str> = module
-        .items
-        .iter()
-        .filter_map(|it| match it {
-            Item::TypeDef(td) => Some(td.name.name.as_str()),
-            _ => None,
-        })
-        .collect();
-    assert!(
-        names.contains(&"Bar"),
-        "the well-formed definition should still be parsed, got {names:?}"
-    );
+    assert_eq!(names(&file), ["Bar"]);
 }
 
-/// A broken dispatch arm reports one error, and the sibling arms on
-/// either side of it are still recovered.
+/// A broken law reports one error, and the passages on either side of its
+/// own are still recovered, laws included.
 #[test]
-fn recovers_across_dispatch_arms() {
-    let src = "Stdout => Run {\n    \
-               True() -> (\n        \
-               * False => Unit { \"a\" -> print(Stdout) }\n        \
-               * 1 2 3 => Unit { \"b\" -> print(Stdout) }\n        \
-               * True => Unit { \"c\" -> print(Stdout) }\n    )\n}\n";
-    let (module, errors) = recover(src);
-    assert_eq!(errors.len(), 1, "expected exactly one arm error");
-
-    let arm_count = module
-        .items
-        .iter()
-        .filter_map(|it| match it {
-            Item::Function(f) => Some(f),
-            _ => None,
-        })
-        .flat_map(|f| &f.body.exprs)
-        .find_map(|e| match e {
-            Expr::Match { arms, .. } => Some(arms.len()),
-            _ => None,
-        });
-    assert_eq!(
-        arm_count,
-        Some(2),
-        "the two well-formed arms should survive recovery"
-    );
+fn recovers_across_passages() {
+    let src = "Bool -> Said\n  Said = \"a\" when Bool = False\n  Said = \"b\" when Bool = True\n\n\
+               Int -> Broken\n  Broken = \"a\" when Int = 1\n  Broken = 1 2 3\n  Broken = \"c\" when Int = 2\n\n\
+               Text -> Told\n  Told = Text\n";
+    let (file, errors) = parse_all(src, 0);
+    assert_eq!(errors.len(), 1, "expected exactly one error: {errors:?}");
+    assert_eq!(errors[0].span().line, 7, "the error is at the broken law");
+    assert_eq!(names(&file), ["Said", "Told"]);
+    let laws = file.items.iter().map(|item| match item {
+        Item::Passage(p) => p.laws.len(),
+        _ => 0,
+    });
+    assert_eq!(laws.collect::<Vec<_>>(), [2, 1]);
 }
 
 /// Recovery is inert on a clean parse: no spurious errors, and the
-/// module comes back intact.
+/// file comes back intact.
 #[test]
 fn clean_source_yields_no_errors() {
-    let (module, errors) = recover("Bool = False + True\n");
+    let (file, errors) = parse_all("Bool = False | True\n", 0);
     assert!(errors.is_empty(), "clean source produced {errors:?}");
-    assert_eq!(module.items.len(), 1);
+    assert_eq!(file.items.len(), 1);
 }
 
-/// The single-error `parse` wrapper stays backwards compatible: it
-/// returns the *first* error encountered, exactly as before recovery
-/// existed.
+/// `parse` gives the *first* error encountered.
 #[test]
 fn parse_returns_first_error() {
-    let src = "Foo = *\n\nBaz = +\n";
-    let tokens = Scanner::new(src).scan_tokens().expect("lexer failed");
-    let err = Parser::new(tokens).parse().expect_err("should be an error");
+    let err = parse("Foo = &\n\nBaz = |\n", 0).expect_err("should be an error");
     assert_eq!(err.span().line, 1, "first error should be the earliest one");
 }
