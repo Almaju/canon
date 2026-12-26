@@ -1920,6 +1920,17 @@ impl<'m> WasmGen<'m> {
                 return self.rebuild_product(method, receiver, replacements, scope, f);
             }
         }
+        // A product under another name (`Owner = Fetch`) is that product.
+        let product = matches!(self.type_defs.get(method), Some(TypeExpr::Product { .. }));
+        if product && args.is_empty() {
+            let named = self.infer_ctor_arg_type_name(receiver);
+            if named.is_some_and(|n| {
+                n != method && self.collect_alias_chain(&n).iter().any(|a| a == method)
+            }) {
+                self.compile_expr(receiver, scope, f);
+                return Ty::NamedPtr(method.to_string());
+            }
+        }
         if is_ctor_name {
             let mut ctor_inputs = vec![receiver.clone()];
             match args {
