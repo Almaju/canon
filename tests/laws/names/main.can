@@ -12,7 +12,7 @@ Run -> 0 ! Output
     = old Output
         then Shown(Alpha("b"))
         then Shown(Alpha("B"))
-        then Text(AlphaRead = 3)
+        then Text(AlphaRead(3))
         then Text(AlphaWhole(1))
         then IntDigitsRead()
         then Text(12)

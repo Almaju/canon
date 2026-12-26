@@ -64,6 +64,8 @@ Username = Text
 - A `Text` becomes a `Username` only through `=`, on a line
   (`Username = "ada"`) or where it is given
   (`Greeting(Username = "ada")`), or by asking for it (`Username("ada")`).
+  `=` only names the value; where a `Text -> Username` is written, asking
+  goes through it.
 - `Birthday` and `Username` are different types, though both are texts.
 
 A name may stand for a passage: `Test(T) = (T -> Bool)`

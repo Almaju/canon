@@ -6,13 +6,6 @@ Run -> 0 ! Output
 
 Window
   = Int 1
-      & Int 10
-      & Int 11
-      & Int 12
-      & Int 13
-      & Int 14
-      & Int 15
-      & Int 16
       & Int 2
       & Int 3
       & Int 4
@@ -21,3 +14,10 @@ Window
       & Int 7
       & Int 8
       & Int 9
+      & Int 10
+      & Int 11
+      & Int 12
+      & Int 13
+      & Int 14
+      & Int 15
+      & Int 16

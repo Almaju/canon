@@ -553,7 +553,8 @@ Line = Text
 Notes = Text
 
 Open -> Kept | Error
-  Kept = Open when Rows(QueryResult(Execute(Open & List() & "SELECT 1"))) != List()
+  ! Execute(Open & List() & "PRAGMA user_version")
+  Kept = Open
 
 Open -> Notes | Error
   ! Execute(Open & List() & "CREATE TABLE IF NOT EXISTS notes (body TEXT)")

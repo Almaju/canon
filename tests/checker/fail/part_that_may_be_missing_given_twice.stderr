@@ -1,0 +1,1 @@
+error[tests/checker/fail/part_that_may_be_missing_given_twice.can:11:45]: a `Graph` is made of `Pending` and `Zoom`, not of `Output`

@@ -4,5 +4,5 @@ Run -> 0 ! Output
         then Text(Growth(Turns = 5))
         then Text(Growth(Turns = 0 - 3))
         then Text(Growth(Turns = 0))
-        then Text(Tripled = Steps(0))
-        then Text(Tripled = Steps(39))
+        then Text(Tripled(Steps(0)))
+        then Text(Tripled(Steps(39)))

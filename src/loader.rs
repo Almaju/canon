@@ -1693,8 +1693,7 @@ impl Found {
 /// line it needs is recorded for the format phase
 /// (`LoadedSource::imports`). Loading a discovered file recursively
 /// discovers *its* references, so a single type reference pulls in the
-/// whole closure. A name `source` does not write, reached through a type
-/// it does, is its package's or a dependency's before the prelude's.
+/// whole closure.
 fn discover_references(
     source: &str,
     imports: &[Import],
@@ -1728,8 +1727,13 @@ fn discover_references(
         if ctx.declares(home, &name) {
             continue;
         }
-        if !said.contains(&name) && resolve_unsaid(&name, dir, home, file, ctx)? {
-            continue;
+        if !said.contains(&name) {
+            let known = said
+                .iter()
+                .map(|name| (name, written.get(name).map(|i| &i.path[..])));
+            if resolve_unsaid(&name, known, dir, home, file, ctx)? {
+                continue;
+            }
         }
         resolve_reference(&name, span, dir, home, file, ctx)?;
     }
@@ -1936,37 +1940,56 @@ fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
     }
 }
 
-/// Load the one type `name`, which only the prelude declares near `dir`,
-/// that the package at `home` declares elsewhere, or else a dependency.
-fn resolve_unsaid(
+/// Load the type `name`, which the file does not write, where what it does
+/// write (`said`, each with the module it is imported from) leads to one of
+/// its package or of a dependency: the item of a `Values` it reads.
+fn resolve_unsaid<'a>(
     name: &str,
+    said: impl Iterator<Item = (&'a String, Option<&'a str>)>,
     dir: &Path,
     home: &Home,
     file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<bool> {
     let is_bundled = |f: &Found| matches!(f, Found::Bundled(..));
-    if !implicit_candidates(name, dir).iter().all(is_bundled) {
+    if ctx.declarers(name)?.iter().all(is_bundled) {
         return Ok(false);
     }
-    let mut found = ctx.declarers(name)?;
-    found.retain(|f| {
-        !is_bundled(f) && profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty())
-    });
-    let is_own = |f: &Found| ctx.home_of(f).origin == home.origin;
-    if found.iter().any(is_own) {
-        found.retain(is_own);
+    let mut next = Vec::new();
+    for (name, module) in said {
+        next.extend(ctx.near(name, module, dir, home)?);
     }
-    let homes: Vec<Home> = found.iter().map(|f| ctx.home_of(f)).collect();
-    if homes.is_empty() || homes.iter().any(|h| h != &homes[0]) {
-        return Ok(false);
+    let mut seen = HashSet::new();
+    while let Some((path, from)) = next.pop() {
+        if !seen.insert((path.clone(), from.clone())) {
+            continue;
+        }
+        let Some(tree) = local_tree(&path) else {
+            continue;
+        };
+        let home = ctx.home_of(&Found::Local(path.clone()));
+        let dir = path.parent().unwrap_or(Path::new(""));
+        for reached in crate::syntax::leads_to(&tree, &from) {
+            let module = crate::syntax::module_of(&tree, &reached);
+            let mut found = ctx.near(&reached, module, dir, &home)?;
+            if !crate::syntax::declaring(&tree, &reached).is_empty() {
+                found.push((path.clone(), reached.clone()));
+            }
+            if reached != name || found.is_empty() {
+                next.extend(found);
+                continue;
+            }
+            let found: Vec<Found> = found.into_iter().map(|(p, _)| Found::Local(p)).collect();
+            let homes = found.iter().map(|f| ctx.home_of(f)).collect();
+            let imports = ctx.file_imports.entry(file).or_default();
+            imports.insert(name.to_string(), homes);
+            for f in &found {
+                load_found(f, ctx)?;
+            }
+            return Ok(true);
+        }
     }
-    let imports = ctx.file_imports.entry(file).or_default();
-    imports.insert(name.to_string(), homes);
-    for f in &found {
-        load_found(f, ctx)?;
-    }
-    Ok(true)
+    Ok(false)
 }
 
 fn resolve_reference(
@@ -2182,6 +2205,26 @@ impl LoadCtx {
             || (self.defined.contains(name)
                 && !self.defined_bundled.contains(name)
                 && !crate::ast::is_type_name(name))
+    }
+
+    /// The files beside a program that declare what it calls `name`, in the
+    /// `module` it is imported from or in its own folder, `dir`.
+    fn near(
+        &mut self,
+        name: &str,
+        module: Option<&str>,
+        dir: &Path,
+        home: &Home,
+    ) -> Result<Vec<(PathBuf, String)>> {
+        let found = match module {
+            Some(module) => self.module_declarers(name, module, home)?,
+            None => implicit_candidates(name, dir),
+        };
+        let local = found.into_iter().filter_map(|f| match f {
+            Found::Local(path) => Some((path, name.to_string())),
+            Found::Bundled(..) => None,
+        });
+        Ok(local.collect())
     }
 
     /// Where a resolved candidate lives.

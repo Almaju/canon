@@ -2045,11 +2045,15 @@ impl<'a> Elaborator<'a> {
         st: &State,
     ) -> Result<(Expr, Ty)> {
         let (mut whole, mut values) = (None, Vec::new());
+        // A part given by its name is not given again.
+        let is_named = |part: &&Ty| tys.iter().any(|ty| ty.head() == part.head());
+        let mut told: Vec<&Ty> = parts.iter().filter(is_named).collect();
         for (arg, given) in args.iter().zip(tys) {
             let same = parts.iter().find(|p| p.head() == given.head());
             let is_whole = same.is_none() && self.env.chain(given).contains(&named(name));
-            let fits = |p: &&Ty| !is_whole && self.is_a(given, p);
+            let fits = |p: &&Ty| !is_whole && !told.contains(p) && self.is_a(given, p);
             let wanted = same.or_else(|| parts.iter().find(fits));
+            told.extend(wanted);
             if wanted.is_none() && !is_whole {
                 let wanted: Vec<String> =
                     parts.iter().map(|p| format!("`{}`", spelled(p))).collect();
