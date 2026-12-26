@@ -76,7 +76,8 @@ Cursor & Source -> IsName
   IsName = True when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Word
 
 Cursor & Source -> ItemAt | Failure
-  ItemAt = ArrowAt(Cursor & Parameters = List() & Source) when Spelled(Cursor & Source) = "("
+  ItemAt = ItemAt(ArrowAt(Cursor & Parameters = List() & Source))
+    when Spelled(Cursor & Source) = "("
   ItemAt = ItemAt(ExprAt(Cursor & Source) & Source)
     when Spelled(Cursor & Source) = (Text without ("(" | "<")) & Opens(Cursor & Source) = True
   ItemAt = ItemAt(Head = Cursor & Source)
@@ -178,7 +179,7 @@ Failure = Text
 Head = Int
 
 Head & Source -> ItemAt | Failure
-  ItemAt = ArrowAt(Cursor = Head & Parameters = List() & Source)
+  ItemAt = ItemAt(ArrowAt(Cursor = Head & Parameters = List() & Source))
     when TypeAt(Cursor = Head & Source) = TypeAt
       & Spelled(Cursor(TypeAt) & Source) != "="
       & NamesAt(Cursor = Head & Source) = NamesAt
@@ -274,7 +275,7 @@ ParameterAt & Source -> ParametersAt | Failure
 ParametersAt = Cursor & Parameters
 
 ParametersAt & Source -> ItemAt | Failure
-  ItemAt = ArrowAt(Cursor(ParametersAt) & Parameters(ParametersAt) & Source)
+  ItemAt = ItemAt(ArrowAt(Cursor(ParametersAt) & Parameters(ParametersAt) & Source))
 
 Parsed = Items
 Past = Int

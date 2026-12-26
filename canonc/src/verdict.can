@@ -308,7 +308,7 @@ Items -> Findings
 Items -> Links
   Links = Folded(
     Items
-    & Links(Items = List())
+    & Links = List()
     & (Item & Links -> Links
         Links = Links then Link(Wires(Arrow) & Sources = List("{Moniker(Arrow)}")) when Item = Arrow
         Links = Links then Tethers(Typedef) when Item = Typedef
@@ -355,7 +355,7 @@ Items -> Openings
 Items -> Owners
   Owners = Folded(
     Items
-    & Owners(Items = List())
+    & Owners = List()
     & (Item & Owners -> Owners
         Owners = Owners then Moniker(Arrow) when Item = Arrow & Named(Type(Arrow)) != "="
         Owners = Owners then Spelling("{Stem(Named(Type(Typedef)))}") when Item = Typedef

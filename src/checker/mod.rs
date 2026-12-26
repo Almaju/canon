@@ -1662,7 +1662,7 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                             .or_insert_with(|| slots.clone());
                     }
                 }
-                for param_name in &components {
+                for (at, param_name) in components.iter().enumerate() {
                     member_arities
                         .entry((param_name.clone(), func.name.name.clone()))
                         .or_default()
@@ -1683,14 +1683,19 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                         });
                     if func.name.name == "Self" {
                         // e.g. "str".JsonValue() (arity 0) or Port(...).HttpServer(state) (arity 1)
-                        methods
-                            .entry((param_name.clone(), recv.name.clone()))
-                            .or_insert(MethodSig {
-                                arity: ctor_arity,
-                                return_ty: return_ty.clone(),
-                                returns: peel_future(&func.return_ty),
-                                result_ok_ty: result_ok_ty.clone(),
-                            });
+                        let sig = MethodSig {
+                            arity: ctor_arity,
+                            return_ty: return_ty.clone(),
+                            returns: peel_future(&func.return_ty),
+                            result_ok_ty: result_ok_ty.clone(),
+                        };
+                        let key = (param_name.clone(), recv.name.clone());
+                        // The member whose first input this is owns the name.
+                        if at == 0 {
+                            methods.insert(key, sig);
+                        } else {
+                            methods.entry(key).or_insert(sig);
+                        }
                     }
                 }
             }
@@ -5134,7 +5139,8 @@ fn list_elem_type(expr: &Expr, symbols: &SymbolTable) -> Option<String> {
             args,
             ..
         } if !symbols.methods.keys().any(|(_, m)| m == &method.name) => {
-            match crate::ast::builtin_method_alias(&method.name).unwrap_or(&method.name) {
+            let stem = method.name.split('<').next().unwrap_or_default();
+            match crate::ast::builtin_method_alias(stem).unwrap_or(stem) {
                 "map" | "List" => match args.first() {
                     Some(Expr::Lambda {
                         return_ty: TypeExpr::Named { name, .. },

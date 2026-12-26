@@ -1147,6 +1147,17 @@ impl<'a> Elaborator<'a> {
         Ok(out)
     }
 
+    /// `value` in a list of `want`, whose items all go by that name.
+    fn item(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+        let value = self.coerce(value, from, want, span);
+        match want.head().filter(|name| self.env.is_type(name)) {
+            Some(name) if self.is_a(from, want) && !self.is_case(from, want) && from != want => {
+                self.relabel(value, name, span)
+            }
+            _ => value,
+        }
+    }
+
     /// `A then B`: texts and lists one after the other, a value on its own
     /// being a list of one, and each item a `want`.
     fn then(
@@ -1178,7 +1189,10 @@ impl<'a> Elaborator<'a> {
                     .collect::<Vec<_>>();
                 let is_one = of.len() == 1 && self.env.item(&of[0]).is_some();
                 if name == "List" && is_one && self.env.taken(name, &of).is_none() {
-                    values.push((self.main(&one[0], st)?.0, of[0].clone(), true));
+                    let (value, from) = self.main(&one[0], st)?;
+                    let is = want.unwrap_or(&from);
+                    let value = self.item(value, &from, is, item.span);
+                    values.push((value, is.clone(), true));
                     continue;
                 }
             }
@@ -1191,13 +1205,12 @@ impl<'a> Elaborator<'a> {
                 want => {
                     let (value, from) = self.main(item, st)?;
                     let is_one = is_one(&from);
-                    let is_list = !is_one && self.env.item(&from).is_some();
-                    match want.filter(|want| !is_list && self.is_case(&from, want)) {
+                    match want.filter(|_| is_one || self.env.item(&from).is_none()) {
                         Some(want) => {
-                            let value = self.chosen(value, &from, want, item.span);
-                            (value, want.clone(), false)
+                            let value = self.item(value, &from, want, item.span);
+                            (value, want.clone(), is_one)
                         }
-                        None => (value, from, is_one),
+                        None => (value, from, false),
                     }
                 }
             });
@@ -1308,7 +1321,8 @@ impl<'a> Elaborator<'a> {
             let changed = |i: &Node| given_back.iter().any(|t| t.head() == i.head());
             let list = inputs(p).iter().position(|i| i.head() == Some("List"));
             let list = list.filter(|_| self.in_law.get());
-            let first = list.or_else(|| inputs(p).iter().position(changed));
+            let changed = inputs(p).iter().position(changed);
+            let first = list.or(changed.filter(|at| self.starts_one(p, *at)));
             let first = first.or_else(|| self.leading(p));
             // The host's own method is asked of what it is a method of.
             let of = binding(p).and_then(method).map(|(of, _)| of);
@@ -1549,7 +1563,10 @@ impl<'a> Elaborator<'a> {
             }
             let known = env.known(name);
             if known.ty.is_some() || is_primitive(name) || st.open {
-                let (value, from) = self.main(arg, st)?;
+                let (value, from) = match arg.kind {
+                    Kind::Then(_) => self.valued(arg, &is, st)?,
+                    _ => self.main(arg, st)?,
+                };
                 return Ok((self.chosen(value, &from, &named(name), span), is));
             }
         }
@@ -1620,8 +1637,9 @@ impl<'a> Elaborator<'a> {
                 );
             }
             let value = self.main(arg, st)?.0;
-            match wanted {
-                Some(_) => values.push(value),
+            match wanted.map(|part| part.head().filter(|_| same.is_none())) {
+                Some(Some(part)) => values.push(self.relabel(value, part, arg.span)),
+                Some(None) => values.push(value),
                 None => whole = Some(value),
             }
         }
@@ -1675,12 +1693,15 @@ impl<'a> Elaborator<'a> {
         };
         let starts = |i: &&Node| !matches!(self.env.root(&ty(i)), Ty::To(..) | Ty::Nothing);
         let first = inputs(p).iter().take_while(starts).position(holds)?;
-        // The core tells the passages of one name apart by what comes first.
-        let known = self.env.known(p.gives()?);
-        let others = known.passages.iter().filter(|other| *other != p);
-        let mut firsts = others.filter_map(|other| inputs(other).first()?.head());
-        let is_told = firsts.all(|other| Some(other) != inputs(p)[first].head());
-        is_told.then_some(first)
+        self.starts_one(p, first).then_some(first)
+    }
+
+    /// Whether no other passage of the name starts from what `p` takes at
+    /// `at`: the core tells them apart by what comes first.
+    fn starts_one(&self, p: &Passage, at: usize) -> bool {
+        let known = self.env.known(p.gives().unwrap_or_default());
+        let mut others = known.passages.iter().filter(|other| *other != p);
+        others.all(|other| inputs(other).first().and_then(Node::head) != inputs(p)[at].head())
     }
 
     /// Which input is a message, where a passage gives its other input

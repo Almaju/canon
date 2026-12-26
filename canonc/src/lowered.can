@@ -723,7 +723,7 @@ Arms & Code & Named & Scope -> Lowered | Failure
     when Dealt = "Union" & Choices(Catalog(Scope) & Items(Scope) & Named) = Nothing
   Kept = Kept(Catalog(Scope) & Items(Scope) & Local = Params(Scope) + Length(Locals(Scope)) & Named)
   Lowered = Lowered(
-    Lowerings
+    Lowerings = Unioned
     & Scrutinized = (Code
          then 33
          then Leb(Params(Scope) + Length(Locals(Scope)))
@@ -731,18 +731,18 @@ Arms & Code & Named & Scope -> Lowered | Failure
                 Arms = Actualized(Actuals(Named) & Specified(Arms & Variants))
                 & Gathered = 1
                 & Local = Params(Scope) + Length(Locals(Scope))
-                & Lowerings
+                & Lowerings = Unioned
                 & Scope(Scope & Locals = (Locals(Scope) then 127))
                 & Variants
               ))
   )
     when Dealt = "Union"
       & Choices(Catalog(Scope) & Items(Scope) & Named) = Variants
-      & Lowerings(
+      & Unioned(
           Arms = Actualized(Actuals(Named) & Specified(Arms & Variants))
           & Gathered = 1
           & Scope(Scope & Locals = (Locals(Scope) then 127))
-        ) = Lowerings
+        ) = Unioned
   Lowered = Lowered(Lowerings & Scrutinized = (Code then Ifs(Catalog(Scope) & Items(Scope) & Lowerings)))
     when Dealt = "Bool"
       & Lowerings(Arms & Gathered = 1 & Scope & Binding(Local = 0 & Named = "Bool")) = Lowerings
@@ -802,9 +802,9 @@ Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
   Switched = Loaded then Kept then Code(Lowered)
     when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Arms) = Gathered
 
-Arms & Gathered & Scope -> Lowerings | Failure
-  Lowerings = Lowerings(List()) when At(Arms & Gathered) = Nothing
-  Lowerings = Lowerings(Lowered then Lowerings)
+Arms & Gathered & Scope -> Unioned | Failure
+  Unioned = List() when At(Arms & Gathered) = Nothing
+  Unioned = Lowered then Unioned
     when At(Arms & Gathered) = Arm
       & Lowered(
           Body(Arm)
@@ -819,7 +819,7 @@ Arms & Gathered & Scope -> Lowerings | Failure
                    then Valtypes(Catalog(Scope) & Items(Scope) & Named = Carried(Patterns(Arm))))
             )
         ) = Lowered
-      & Lowerings(Arms & Gathered = Gathered + 1 & Scope(Scope & Locals(Lowered))) = Lowerings
+      & Unioned(Arms & Gathered = Gathered + 1 & Scope(Scope & Locals(Lowered))) = Unioned
 
 Arms & Named & Rooted -> Dealt
   Dealt = "Whole" when First(Arms) = Arm & Caught(Patterns(Arm)) = Stem(Named)
@@ -3295,6 +3295,7 @@ Types -> Stems
 Uncased = Lowered
 Underlying = Text
 Uniform = Named
+Unioned = Lowerings
 Unwrapped = Bool
 Valtypes = List(Int)
 
