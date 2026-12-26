@@ -335,6 +335,62 @@ fn numbers_of_any_size_follow_from_what_they_are_worth() {
     beside("big", "2100000000\n2\n0\n");
 }
 
+// The same laws in other bases, the digit of weight one at either end.
+#[test]
+fn numbers_in_any_base_follow_from_the_value_of_a_digit() {
+    let big = include_str!("laws/big/big.can");
+    for (name, base, front) in [("thousand", 1000, true), ("seven", 7, false)] {
+        let mut laws = big.replace("1073741824", &base.to_string());
+        if !front {
+            laws = laws.replace("Big = (Int then Big)", "Big = (Big then Int)");
+        }
+        let values: [i64; 9] = [
+            0,
+            1,
+            6,
+            999,
+            1000,
+            342_999_999_999,
+            1_000_000_000_000,
+            117_649,
+            987_654_321_012,
+        ];
+        let (mut texts, mut expected) = (vec![], vec![]);
+        for (i, a) in values.iter().enumerate() {
+            let b = values[(i * 5 + 2) % values.len()];
+            let power = [0, 1, 2, 3, 9, 14][i % 6];
+            let (wide, other) = (i128::from(*a), i128::from(b));
+            for (more, value) in [
+                (format!("BigPlus = Big({b})"), wide + other),
+                (format!("BigTimes = {i}"), wide * i as i128),
+                (format!("BigPower = {power}"), wide * 10i128.pow(power)),
+                (format!("BigFactor = Big({b})"), wide * other),
+            ] {
+                texts.push(format!("Json(Big(Big({a}) & {more}))"));
+                expected.push(value);
+            }
+            texts.push(format!("Text(BigBelow(Big({a}) & Big({b})))"));
+            expected.push((*a < b).into());
+        }
+        let printed = lines(name, &laws, &main_of(&texts));
+        assert_eq!(printed.len(), expected.len());
+        for (line, want) in printed.iter().zip(expected) {
+            let digits = line.trim_matches(['[', ']']).split(',');
+            let digits = digits.filter(|d| !d.is_empty());
+            let mut digits: Vec<i128> = match &line[..] {
+                "True" => vec![1],
+                "False" => vec![],
+                _ => digits.map(|d| d.parse().unwrap()).collect(),
+            };
+            assert!(digits.iter().all(|d| (0..base).contains(d)), "{line}");
+            if front {
+                digits.reverse();
+            }
+            assert_eq!(digits.iter().fold(0, |v, d| v * base + d), want, "{line}");
+        }
+    }
+}
+
 // A list told as its first entry, then the rest: 100000 of them need
 // neither a deep stack nor a copy each. A list cut in runs keeps the last.
 #[test]
@@ -623,6 +679,7 @@ fn laws_that_cannot_be_followed_are_refused() {
     let root = include_str!("laws/package/root.can");
     let shade = include_str!("laws/package/shade.can");
     let version = include_str!("laws/package/version.can");
+    let big = include_str!("laws/big/big.can");
     let growth = include_str!("laws/powers/growth.can");
     let wire = include_str!("laws/wire/answer.can");
     // The law that starts so, replaced, with the lines it goes on over.
@@ -643,14 +700,19 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no value", small("9 <= Small & Small <= 1"), "contradict each other"),
         ("empty list", list(&format!("  Twice(List()) = List(1)\n{joined}")), "contradicts the law of a concatenation"),
         ("empty text", "List(Text) -> Told\n  Told(List 1 then List 2) = \"{Told(List 1)}{Told(List 2)}\"\n  Told(List()) = \"x\"\n  Told(List(Text)) = Text\n\nTold = Text\n".into(), "contradicts the law of a concatenation"),
-        ("no join of any", "List(T) -> Mirrored(T)\n  Mirrored(List()) = List()\n  Mirrored(List(T)) = List(T)\n\nMirrored(T) = List(T)\n".into(), "missing concatenation law"),
+        ("no join of any", "List(T) -> Mirrored(T)\n  Mirrored(List()) = List()\n  Mirrored(List(T)) = List(T)\n\nMirrored(T) = List(T)\n".into(), "no law gives the image of a concatenation"),
         ("two images", list(&format!("{joined}\n  Twice(List 1 then List 2) = Twice(List 2) then Twice(List 1)")), "two answers"),
         // Incomplete.
         ("nothing", "Int -> Small | Nothing\n\nSmall = Int\n".into(), "no law says what it gives"),
-        ("no join", list("  Twice(List(T)) = List(T)"), "missing concatenation law"),
+        ("no join", list("  Twice(List(T)) = List(T)"), "no law gives the image of a concatenation"),
         ("no variant", with(set, "Items(Absent)", ""), "no law gives the `Items` of `Absent`"),
         ("no order", map.replace("Ascending(Keys(Map))\n    & ", ""), "none says they are in order"),
         ("one side", map.replace("    & Height(Left(Node)) <= Height(Right(Node)) + 1\n", ""), "nothing bounds"),
+        ("a part left out", map.replace("then Entry(Key(Node) & Value(Node)) then", "then"), "the image must match the element type"),
+        ("a part twice", map.replace("then Entries(Right(Node))", "then Entries(Left(Node))"), "is not the size of a child"),
+        ("a size nobody keeps", map.replace("Node(K & V) = Height & ", "Node(K & V) = "), "a measure must be cached by its type"),
+        ("no worth of a list", with(big, "BigValue(Big = List())", ""), "no solver reads these laws"),
+        ("a factor below zero", big.replace(" where 0 <= BigTimes <= 4294967295", ""), "the result can be negative"),
         // Several results.
         ("any order", with(sort, "Ascending(Sorted", ""), "both preserve distinct keys"),
         ("any entries", with(sort, "Ties(Tied", ""), "both satisfy the order"),
@@ -676,7 +738,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         // The greatest value that obeys, of many.
         ("which root", with(root, "(Root * Root", ""), "none says which"),
         ("no end", with(root, "Root <= Area", ""), "one the greatest"),
-        ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not what `Root` obeys"),
+        ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not about what `Root` obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
         ("zero", growth.replace("= 1.0", "= 2.0"), "no solver reads"),
         ("back", growth.replace("= 0.25", "= 0.5"), "no solver reads"),
@@ -686,7 +748,7 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no negative", with(octal, "Shift >= 0", ""), "no text is read as a negative `Shift`"),
         ("no last digit", octal.replace("Shift(Bits = \"\") = 0", "Shift(Bits = \"\") = 1"), "is not read digit by digit"),
         ("no width", with(octal, "Length(Octet", ""), "no law says what `Size` does"),
-        ("a gap", shade.replace("* 16", "* 15"), "`Hex 1` counts 15 times"),
+        ("a gap", shade.replace("* 16", "* 15"), "a digit counts 15 times"),
         ("no text", shade.replace("<= 271", "<= 272"), "no text is read as 272"),
         ("two texts", with(shade, "Shade(\"#{Hex}\")", "  Shade(\"#{Hex}\") = HexWorth(Hex)\n  Shade(\"0{Hex 1}{Hex 2}\") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16"), "two texts of one length are read alike"),
         // A text that says its own length.

@@ -6,6 +6,10 @@ use super::search::{
     Expr::{self, *},
     Op::*,
 };
+use crate::ast::{Expr as Core, FunctionDef, Item, TypeExpr};
+use crate::made::{arm, bodied, int, make, named, of, parts, ty, var};
+use crate::packed::NOWHERE;
+use crate::syntax::core::params;
 use std::cmp::Ordering::{self, Equal, Greater, Less};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -38,15 +42,6 @@ struct Plan {
     next: [Side; 3],
 }
 
-// A key is a rank in the total preorder. Distinct items may share a rank.
-fn relation(descending: bool, x: u8, y: u8) -> Ordering {
-    if descending {
-        y.cmp(&x)
-    } else {
-        x.cmp(&y)
-    }
-}
-
 impl Slice {
     fn ordered(self) -> bool {
         self.recurse || (self.start == Start && self.end == One)
@@ -57,7 +52,7 @@ impl Plan {
     // Independent of tests on example lists. For n >= 2 both interior
     // bounds are strictly between 0 and n. A full, adjacent cover gives
     // Ties(input,k) = Ties(left,k) ++ Ties(right,k) for every k.
-    fn check(&self, descending: bool) -> Result<(), String> {
+    fn check(&self) -> Result<(), String> {
         let (a, b) = (self.left, self.right);
         if a.start != Start || b.end != End || a.end != b.start || !matches!(a.end, One | Half) {
             return Err("slices must preserve every pivot's subsequence and decrease".into());
@@ -68,17 +63,17 @@ impl Plan {
         // Induct on remaining length. Empty sides return the other.
         // Each step consumes exactly one head. Check it against an
         // arbitrary element z anywhere in the opposite suffix. All
-        // possible comparison patterns on x, y, z have ranks in 0..3.
-        let cmp = |x, y| relation(descending, x, y);
+        // possible comparison patterns on x, y, z have ranks in 0..3, and
+        // distinct items may share a rank.
         for x in 0..3 {
             for y in 0..3 {
                 let side = self.next[slot(x.cmp(&y))];
                 let (first, other) = if side == Left { (x, y) } else { (y, x) };
                 for z in 0..3 {
-                    if cmp(other, z) == Greater {
+                    if other > z {
                         continue;
                     }
-                    match cmp(first, z) {
+                    match first.cmp(&z) {
                         Greater => return Err(format!("inversion: {first} before {z}")),
                         Equal if side == Right => {
                             return Err(format!("unstable: right {first} crosses left {z}"))
@@ -102,12 +97,10 @@ fn slot(order: Ordering) -> usize {
 
 // On short inputs, find an example output from the observations alone.
 // The low bit tags distinct elements with the same key.
-fn example(input: &[u8], descending: bool) -> Vec<u8> {
-    fn witness(xs: &[u8], ys: &mut [u8], i: usize, descending: bool) -> bool {
+fn example(input: &[u8]) -> Vec<u8> {
+    fn witness(xs: &[u8], ys: &mut [u8], i: usize) -> bool {
         if i == ys.len() {
-            let ascending = ys
-                .windows(2)
-                .all(|w| relation(descending, w[0] / 2, w[1] / 2) != Greater);
+            let ascending = ys.windows(2).all(|w| w[0] / 2 <= w[1] / 2);
             return ascending
                 && xs.iter().all(|p| {
                     let same = |a: &&u8| **a / 2 == *p / 2;
@@ -116,7 +109,7 @@ fn example(input: &[u8], descending: bool) -> Vec<u8> {
         }
         for j in i..ys.len() {
             ys.swap(i, j);
-            if witness(xs, ys, i + 1, descending) {
+            if witness(xs, ys, i + 1) {
                 return true;
             }
             ys.swap(i, j);
@@ -124,7 +117,7 @@ fn example(input: &[u8], descending: bool) -> Vec<u8> {
         false
     }
     let mut ys = input.to_vec();
-    assert!(witness(input, &mut ys, 0, descending));
+    assert!(witness(input, &mut ys, 0));
     ys
 }
 
@@ -153,9 +146,9 @@ fn slice(term: &Expr) -> Option<Slice> {
     })
 }
 
-fn candidates(descending: bool) -> Vec<Plan> {
+fn candidates() -> Vec<Plan> {
     let mut plans = Vec::new();
-    for candidate in identities(|xs| example(xs, descending)) {
+    for candidate in identities(example) {
         let Apply(Call, body) = candidate else {
             continue;
         };
@@ -166,7 +159,7 @@ fn candidates(descending: bool) -> Vec<Plan> {
         for bits in 0..8 {
             let next = std::array::from_fn(|i| if bits & (1 << i) == 0 { Left } else { Right });
             let plan = Plan { left, right, next };
-            if plan.check(descending).is_ok() {
+            if plan.check().is_ok() {
                 plans.push(plan);
             }
         }
@@ -174,10 +167,10 @@ fn candidates(descending: bool) -> Vec<Plan> {
     plans
 }
 
-fn search(descending: bool) -> Result<Plan, String> {
+fn search() -> Result<Plan, String> {
     // Among certified programs prefer a balanced cut (logarithmic
     // recursion depth), then fewer calls.
-    candidates(descending)
+    candidates()
         .into_iter()
         .min_by_key(|p| {
             (
@@ -188,94 +181,96 @@ fn search(descending: bool) -> Result<Plan, String> {
         .ok_or_else(|| "no decreasing plan satisfies both equations".into())
 }
 
-pub fn derive(source: &str) -> Result<String, String> {
-    let mut lines = source.trim().lines().map(str::trim);
-    let name = lines
-        .next()
-        .and_then(|s| s.strip_prefix("<T: Ord>(List<T>) => "))
-        .and_then(|s| s.strip_suffix("<T> {"))
-        .filter(|s| super::identifier(s))
-        .ok_or("expected a list constructor over T: Ord")?;
-    let mut direction = None;
-    let mut ties = false;
-    let mut closed = false;
-    for line in lines {
-        if closed {
-            return Err("trailing input after list equations".into());
-        }
-        if line == "}" {
-            closed = true;
-        } else if line == format!("(Pivot<T>) => ({name} -> Ties(Pivot) = List -> Ties(Pivot))") {
-            if ties {
-                return Err("duplicate Ties equation".into());
-            }
-            ties = true;
-        } else if let Some(obs) = line
-            .strip_prefix(name)
-            .and_then(|s| s.strip_prefix(" -> "))
-            .and_then(|s| s.strip_suffix(" = True()"))
-        {
-            if direction.is_some() {
-                return Err("multiple directions".into());
-            }
-            direction = Some(match obs {
-                "Ascending" => false,
-                "Descending" => true,
-                _ => return Err(format!("unknown observation {obs}")),
-            });
-        } else {
-            return Err(format!("unsupported equation {line}"));
-        }
-    }
-    if !closed {
-        return Err("missing closing brace".into());
-    }
+/// The passage `head` that sorts, by what its laws say: whether it goes up,
+/// and whether entries of one rank keep their order.
+pub fn derive(head: &FunctionDef, ascending: bool, ties: bool) -> Result<Vec<Item>, String> {
     if !ties {
         return Err("missing Ties: [] and [a] both satisfy the order for [a]".into());
     }
-    let descending =
-        direction.ok_or("missing direction: [a,b] and [b,a] both preserve distinct keys")?;
-    let plan = search(descending)?;
-    Ok(emit(name, &plan))
+    if !ascending {
+        return Err("missing direction: [a,b] and [b,a] both preserve distinct keys".into());
+    }
+    Ok(emit(head, &search()?))
 }
 
-fn emit(name: &str, plan: &Plan) -> String {
-    let step = |side| {
-        let (a, b, value) = match side {
-            Left => ("", "\n                                -> Sum(1)\n                                -> @scopeFrontAt", "@scopePlaced"),
-            Right => ("\n                                -> Sum(1)\n                                -> @scopeBackAt", "", "T"),
-        };
-        format!(
-            "@scopeMerging.@scopeBack
-                        -> @scopeMerging(
-                            @scopeMerging.@scopeBackAt{a}
-                            * @scopeMerging.@scopeFront
-                            * @scopeMerging.@scopeFrontAt{b}
-                            * @scopeMerging.@scopeOrdered
-                                -> Append({value})
-                                -> @scopeOrdered
-                        )
-                        -> @operation"
-        )
-    };
-    let cut = if plan.left.end == Half {
-        "List -> Length -> Quotient(2)"
-    } else {
-        "1"
-    };
-    let call = |slice: Slice| if slice.recurse { "-> @operation" } else { "" };
+// Two cursors, one on each sorted slice, and what is in order so far.
+fn emit(head: &FunctionDef, plan: &Plan) -> Vec<Item> {
+    let name = super::stem(&head.return_ty);
     // The prelude exposes its helper types to existing users. Fresh
     // operations must be able to coexist with them in the same program.
     let scope = if name == "Sort" { "" } else { name };
-    include_str!("cursors.can.in")
-        .replace("@cut", cut)
-        .replace("@left", call(plan.left))
-        .replace("@right", call(plan.right))
-        .replace("@less", &step(plan.next[slot(Less)]))
-        .replace("@greater", &step(plan.next[slot(Greater)]))
-        .replace("@equal", &step(plan.next[slot(Equal)]))
-        .replace("@scope", scope)
-        .replace("@operation", name)
+    let called = |part: &str| format!("{scope}{part}");
+    let [back, back_at, front, front_at] = ["Back", "BackAt", "Front", "FrontAt"].map(called);
+    let [merging, ordered, placed] = ["Merging", "Ordered", "Placed"].map(called);
+    let each = |name: &str| of(name, vec![ty("T")]);
+    let over = |name: &str, body: TypeExpr| super::over(&["T"], named(name, body));
+    let part = |name: &str| var(&merging).part(name);
+
+    let cut = || match plan.left.end {
+        Half => var("List").to("Length").by("Quotient", 2),
+        _ => int(1),
+    };
+    let sorted = |slice: Slice, value: Core| match slice.recurse {
+        true => value.to(name),
+        false => value,
+    };
+    let left = sorted(plan.left, var("List").with("Take", [cut()]));
+    let right = sorted(plan.right, var("List").with("Skip", [cut()]));
+    let start = [
+        make(&back_at, [int(1)]),
+        make(&front_at, [int(1)]),
+        make("List", []).to(&ordered),
+        right.to(&back),
+    ];
+    let start = left.to(&front).with(&merging, start).to(name);
+    let whole = var("List").to("Length").by("Lt", 2);
+
+    // What is left of one side when the other has no more.
+    let rest = |side: &str, at: &str| {
+        let rest = part(side).with("Skip", [part(at).by("Difference", 1)]);
+        part(&ordered).with("Joined", [rest])
+    };
+    let first = part(&front).with("At", [part(&front_at)]);
+    let placing = var("T").to(&placed).with(name, [var(&merging)]);
+    let other = part(&back).with("At", [part(&back_at)]);
+    let step = |order: Ordering| {
+        let next = |at: &str| part(at).by("Sum", 1).to(at);
+        let (a, b, value) = match plan.next[slot(order)] {
+            Left => (part(&back_at), next(&front_at), &placed[..]),
+            Right => (next(&back_at), part(&front_at), "T"),
+        };
+        let more = part(&ordered).with("Append", [var(value)]).to(&ordered);
+        let next = part(&back).with(&merging, [a, part(&front), b, more]);
+        arm(ty(&format!("{order:?}")), next.to(name))
+    };
+    let compared = var(&placed).with("Ord", [var("T")]);
+    let compared = compared.told([Equal, Greater, Less].map(step).to_vec());
+
+    let passage = |inputs: Vec<TypeExpr>, body: Core| {
+        let params = params(inputs, NOWHERE);
+        let head = head.clone();
+        bodied(&FunctionDef { params, ..head }, body)
+    };
+    let all = [&back, &back_at, &front, &front_at, &ordered];
+    let all = all.map(|n| if n.ends_with("At") { ty(n) } else { each(n) });
+    vec![
+        over(&back, each("List")),
+        named(&back_at, ty("Int")),
+        over(&merging, parts(all.to_vec())),
+        over(&front, each("List")),
+        named(&front_at, ty("Int")),
+        over(&placed, ty("T")),
+        over(&ordered, each("List")),
+        bodied(head, whole.choosing(start, var("List"))),
+        passage(
+            vec![each(&merging)],
+            first.holding(ty("T"), rest(&back, &back_at), placing),
+        ),
+        passage(
+            vec![each(&placed), each(&merging)],
+            other.holding(ty("T"), rest(&front, &front_at), compared),
+        ),
+    ]
 }
 
 #[cfg(test)]
@@ -284,22 +279,22 @@ mod tests {
 
     #[test]
     fn the_same_laws_admit_insertion_and_balanced_recursion() {
-        let plans = candidates(false);
+        let plans = candidates();
         assert!(plans.iter().any(|p| p.left.end == One && !p.left.recurse));
         assert!(plans.iter().any(|p| p.left.end == Half && p.left.recurse));
-        assert_eq!(search(false).unwrap().left.end, Half);
+        assert_eq!(search().unwrap().left.end, Half);
     }
 
     #[test]
     fn the_checker_rejects_bad_steps_independently_of_the_search() {
-        let mut plan = search(false).unwrap();
+        let mut plan = search().unwrap();
         plan.next[slot(Equal)] = Right;
-        assert!(plan.check(false).unwrap_err().contains("unstable"));
+        assert!(plan.check().unwrap_err().contains("unstable"));
         plan.next[slot(Equal)] = Left;
         plan.next[slot(Less)] = Right;
-        assert!(plan.check(false).unwrap_err().contains("inversion"));
+        assert!(plan.check().unwrap_err().contains("inversion"));
         plan.right.start = Start;
-        assert!(plan.check(false).unwrap_err().contains("slices"));
+        assert!(plan.check().unwrap_err().contains("slices"));
     }
 
     #[test]

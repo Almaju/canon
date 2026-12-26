@@ -1657,7 +1657,7 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> Expr {
     let passed = |label: &str| text(format!("[ ok ] {label}"));
     let probes = tests.iter().map(|(name, caps)| {
         let why = failed(&format!("{name}: ")).with("joined", vec![var("String")]);
-        make(name, caps.iter().map(|cap| var(cap)).collect()).told(vec![
+        make(name, caps.iter().map(|cap| var(cap))).told(vec![
             yields(of("Err", vec![ty("String")]), why, 1),
             yields(of("Ok", vec![ty("Unit")]), passed(name), 0),
         ])

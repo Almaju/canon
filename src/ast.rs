@@ -20,7 +20,7 @@ pub struct Import {
     pub path: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Item {
     Function(FunctionDef),
     TypeDef(TypeDef),
@@ -35,7 +35,7 @@ impl Item {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TypeDef {
     pub name: Ident,
     pub generic_params: Vec<GenericParam>,
@@ -47,14 +47,14 @@ pub struct TypeDef {
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct GenericParam {
     pub name: Ident,
     pub bound: Option<TypeExpr>,
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FunctionDef {
     pub receiver: Option<Ident>,
     pub name: Ident,
@@ -70,20 +70,20 @@ pub struct FunctionDef {
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExternWasm {
     /// WASI import path, e.g. `"wasi:filesystem/types@0.3.3#read-via-stream"`
     pub path: String,
     pub is_async: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Param {
     pub ty: TypeExpr,
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TypeExpr {
     Named {
         name: String,
@@ -132,14 +132,14 @@ impl TypeExpr {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Block {
     pub exprs: Vec<Expr>,
     pub span: Span,
 }
 
 /// One piece of a literal with holes: a JSON, HTML or format literal.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum LitPart {
     /// Text of the literal's own language (`{"k":`, `<div>`), inlined
     /// verbatim into the output.
@@ -150,7 +150,7 @@ pub enum LitPart {
     Interp(Box<Expr>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
     Ident(Ident),
     StringLit {
@@ -305,7 +305,7 @@ impl Expr {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MatchArm {
     pub param_ty: TypeExpr, // variant type, e.g. Err<String>, Ok<Int>, Branch, Leaf
     /// The literals of a literal-pattern arm (`* "/notes" { … }`,
@@ -328,7 +328,7 @@ pub enum ArmLiteral {
     Str(String),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Ident {
     pub name: String,
     pub span: Span,
@@ -1142,6 +1142,79 @@ pub fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
     });
 }
 
+/// What a passage is given, each value on its own.
+pub fn inputs(f: &FunctionDef) -> Vec<TypeExpr> {
+    let fields = |p: &Param| match &p.ty {
+        TypeExpr::Named { name, .. } if name == "Unit" => vec![],
+        TypeExpr::Product { fields, .. } => fields.clone(),
+        ty => vec![ty.clone()],
+    };
+    let each = |ty| match ty {
+        TypeExpr::Repeat { ty, count, .. } => vec![*ty; count as usize],
+        ty => vec![ty],
+    };
+    let given = f.params.iter().flat_map(fields);
+    given.flat_map(each).collect()
+}
+
+/// Whether `item` declares or uses `name`.
+pub fn speaks_of(item: &Item, name: &str) -> bool {
+    let mut found = false;
+    each_name(&mut item.clone(), &mut |other| found |= other == name);
+    found
+}
+
+/// Every name of `ty`.
+pub fn names_in_type(ty: &TypeExpr) -> Vec<String> {
+    let mut out = Vec::new();
+    names_in_ty(&mut ty.clone(), &mut |name, _| out.push(name.clone()));
+    out
+}
+
+/// The expressions `e` is directly made of.
+pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
+    match e {
+        Expr::Constructor { args, .. } | Expr::ProductValue { fields: args, .. } => {
+            args.iter_mut().collect()
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            [&mut **receiver].into_iter().chain(args).collect()
+        }
+        Expr::Try { inner, .. }
+        | Expr::Await { inner, .. }
+        | Expr::FieldAccess {
+            receiver: inner, ..
+        } => vec![inner],
+        Expr::Match {
+            scrutinee, arms, ..
+        } => {
+            let bodies = arms.iter_mut().flat_map(|arm| &mut arm.body.exprs);
+            [&mut **scrutinee].into_iter().chain(bodies).collect()
+        }
+        Expr::Lambda { body, .. } => body.exprs.iter_mut().collect(),
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
+            let holes = parts.iter_mut().filter_map(|part| match part {
+                LitPart::Interp(e) => Some(&mut **e),
+                LitPart::Static(_) => None,
+            });
+            holes.collect()
+        }
+        Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {
+            vec![]
+        }
+    }
+}
+
+/// Whether `test` holds of `e` or of an expression in it.
+pub fn any_within(e: &Expr, test: &mut dyn FnMut(&Expr) -> bool) -> bool {
+    fn any(e: &mut Expr, test: &mut dyn FnMut(&Expr) -> bool) -> bool {
+        test(e) || within(e).into_iter().any(|e| any(e, test))
+    }
+    any(&mut e.clone(), test)
+}
+
 /// Hands `see` every name `item` declares or uses.
 pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
     names_in(item, &mut |name, _| see(name));
@@ -1202,83 +1275,36 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
     match expr {
         Expr::Ident(id) => see(&mut id.name, false),
         Expr::Constructor {
-            name,
-            type_args,
-            args,
-            ..
+            name, type_args, ..
         } => {
             see(&mut name.name, false);
-            for t in type_args {
-                names_in_ty(t, see);
-            }
-            for a in args {
-                names_in_expr(a, see);
-            }
+            type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
         Expr::MethodCall {
-            receiver,
-            method,
-            type_args,
-            args,
-            ..
+            method, type_args, ..
         } => {
-            names_in_expr(receiver, see);
             see(&mut method.name, true);
-            for t in type_args {
-                names_in_ty(t, see);
-            }
-            for a in args {
-                names_in_expr(a, see);
-            }
+            type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            names_in_expr(scrutinee, see);
+        Expr::Match { arms, .. } => {
             for arm in arms {
                 names_in_ty(&mut arm.param_ty, see);
                 names_in_ty(&mut arm.return_ty, see);
-                for e in &mut arm.body.exprs {
-                    names_in_expr(e, see);
-                }
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => names_in_expr(inner, see),
         Expr::Lambda {
-            params,
-            return_ty,
-            body,
-            ..
+            params, return_ty, ..
         } => {
             for p in params {
                 names_in_ty(&mut p.ty, see);
             }
             names_in_ty(return_ty, see);
-            for e in &mut body.exprs {
-                names_in_expr(e, see);
-            }
         }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                names_in_expr(f, see);
-            }
-        }
-        Expr::FieldAccess {
-            receiver, field, ..
-        } => {
-            names_in_expr(receiver, see);
-            see(&mut field.name, false);
-        }
-        Expr::JsonLit { parts, .. }
-        | Expr::HtmlLit { parts, .. }
-        | Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let LitPart::Interp(e) = p {
-                    names_in_expr(e, see);
-                }
-            }
-        }
-        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
+        Expr::FieldAccess { field, .. } => see(&mut field.name, false),
+        _ => {}
+    }
+    for e in within(expr) {
+        names_in_expr(e, see);
     }
 }
 

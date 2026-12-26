@@ -6,15 +6,16 @@
 //! Every step is an identity between polynomials, every integer stays in
 //! the range computed for it, and induction is on the length of a list
 //! or on an integer that decreases to zero.
-use super::view::Spec;
+use crate::ast::{Expr as Core, FunctionDef, Item};
+use crate::made::{arm, bodied, int, make, named, passage, ty, var};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-type Range = (i128, i128);
-const INF: i128 = 1 << 100;
+pub type Range = (i128, i128);
+pub const INF: i128 = 1 << 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Arith {
+pub enum Arith {
     Sum,
     Difference,
     Product,
@@ -24,7 +25,7 @@ enum Arith {
 use Arith::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Expr {
+pub enum Expr {
     Int(i128),
     Param(usize),
     // The digit at the open end of an input, and the others.
@@ -45,8 +46,8 @@ fn math(op: Arith, a: Expr, b: Expr) -> Expr {
     Math(op, Box::new(a), Box::new(b))
 }
 
-// A sum of products of atoms, with their coefficients.
-type Poly = BTreeMap<Vec<Expr>, i128>;
+/// A sum of products of atoms, with their coefficients.
+pub type Poly = BTreeMap<Vec<Expr>, i128>;
 
 fn add(p: &mut Poly, atoms: Vec<Expr>, n: i128) {
     let sum = p.get(&atoms).copied().unwrap_or(0) + n;
@@ -57,7 +58,7 @@ fn add(p: &mut Poly, atoms: Vec<Expr>, n: i128) {
     }
 }
 
-fn atom(e: Expr) -> Poly {
+pub fn atom(e: Expr) -> Poly {
     match e {
         Int(0) => Poly::new(),
         Int(n) => Poly::from([(vec![], n)]),
@@ -65,10 +66,22 @@ fn atom(e: Expr) -> Poly {
     }
 }
 
-fn plus(a: &Poly, b: &Poly, times: i128) -> Poly {
+pub fn plus(a: &Poly, b: &Poly, times: i128) -> Poly {
     let mut out = a.clone();
     for (atoms, n) in b {
         add(&mut out, atoms.clone(), n * times);
+    }
+    out
+}
+
+pub fn product(a: &Poly, b: &Poly) -> Poly {
+    let mut out = Poly::new();
+    for (x, m) in a {
+        for (y, k) in b {
+            let mut xy = [x.as_slice(), y].concat();
+            xy.sort();
+            add(&mut out, xy, m * k);
+        }
     }
     out
 }
@@ -79,16 +92,7 @@ fn replace(p: &Poly, f: &impl Fn(&Expr) -> Poly) -> Poly {
     for (atoms, n) in p {
         let mut term = atom(Int(*n));
         for a in atoms {
-            let image = f(a);
-            let mut next = Poly::new();
-            for (x, m) in &term {
-                for (y, k) in &image {
-                    let mut xy = [x.as_slice(), y].concat();
-                    xy.sort();
-                    add(&mut next, xy, m * k);
-                }
-            }
-            term = next;
+            term = product(&term, &f(a));
         }
         out = plus(&out, &term, 1);
     }
@@ -102,19 +106,20 @@ fn divided(p: &Poly, n: i128) -> Option<Poly> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-struct Param {
-    ty: String,
-    list: bool,
-    range: Range,
+pub struct Param {
+    pub ty: String,
+    pub list: bool,
+    /// Of a number: a list may be worth anything.
+    pub range: Range,
 }
 
-// The value of the output, or whether that value is negative.
+/// The value of the output, or whether that value is negative.
 #[derive(Clone, Debug)]
-struct Op {
-    name: String,
-    params: Vec<Param>,
-    law: Poly,
-    negative: bool,
+pub struct Op {
+    pub name: String,
+    pub params: Vec<Param>,
+    pub law: Poly,
+    pub negative: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -126,11 +131,11 @@ enum Code {
 }
 use Code::*;
 
-struct Number {
-    base: i128,
-    digit: Range,
-    // Whether the digit of weight one comes first in the list.
-    front: bool,
+pub struct Number {
+    /// The digits go from 0 to the base, excluded.
+    pub base: i128,
+    /// Whether the digit of weight one comes first in the list.
+    pub front: bool,
 }
 
 // What a branch knows. A tested expression has a smaller range.
@@ -213,7 +218,7 @@ impl<'a> Solver<'a> {
         match e {
             Int(n) => (*n, *n),
             Param(i) => self.op().params[*i].range,
-            Head(_) => self.number.digit,
+            Head(_) => (0, self.number.base - 1),
             Power(base, e) => {
                 let (lo, hi) = self.range(known, e);
                 let power = |n: i128| {
@@ -894,7 +899,7 @@ impl Trial<'_> {
                 One(sign) => op.negative && (*sign == 1) == (*goal < 0),
                 Many(digits) => {
                     steps += 16 * digits.iter().rev().take_while(|d| **d == 0).count();
-                    let own = digits.iter().all(|d| (0..=self.number.digit.1).contains(d));
+                    let own = digits.iter().all(|d| (0..self.number.base).contains(d));
                     own && self.number.value(digits) == Some(*goal)
                 }
             };
@@ -1144,81 +1149,14 @@ fn solve(number: &Number, plans: &Plans, op: &Op, name: &str) -> Option<Plans> {
     None
 }
 
-impl Number {
-    fn parse(
-        view: &[(&str, &str)],
-        carrier: &str,
-    ) -> Result<(Number, Vec<(String, Range)>), String> {
-        let mut ranges = vec![];
-        let mut open = None;
-        let mut empty = false;
-        for (lhs, rhs) in view {
-            if rhs.contains("..") {
-                ranges.push((lhs.to_string(), interval(rhs)?));
-            } else if (*lhs, *rhs) == ("[]", "0") && !empty {
-                empty = true;
-            } else {
-                let front = *lhs == format!("[Int] ++ {carrier}");
-                if (!front && *lhs != format!("{carrier} ++ [Int]")) || open.is_some() {
-                    return Err(format!("unknown or duplicate equation {lhs}"));
-                }
-                let base = rhs
-                    .strip_prefix("Int + ")
-                    .and_then(|s| s.strip_suffix(&format!(" * {carrier}")))
-                    .and_then(|s| s.parse::<i128>().ok())
-                    .filter(|b| (2..=1 << 32).contains(b))
-                    .ok_or("expected Int + base * rest")?;
-                open = Some((base, front));
-            }
-        }
-        let (base, front) = open
-            .filter(|_| empty)
-            .ok_or("missing the value of a list")?;
-        let digit = ranges.iter().find(|(name, _)| name == "Int");
-        let digit = digit.ok_or("missing the range of a digit")?.1;
-        if digit.0 != 0 || digit.1 < base - 1 {
-            return Err("the digits must be 0 to the base, excluded".into());
-        }
-        Ok((Number { base, digit, front }, ranges))
-    }
-}
-
-fn interval(source: &str) -> Result<Range, String> {
-    let (lo, hi) = source.split_once("..").ok_or("expected a range")?;
-    let end = |s: &str, default| match s {
-        "" => Ok(default),
-        s => s.parse().map_err(|_| format!("invalid range {source}")),
-    };
-    Ok((end(lo, i64::MIN.into())?, end(hi, i64::MAX.into())?))
-}
-
-fn law(source: &str, params: &[String]) -> Result<Poly, String> {
-    let index = |name: &str| {
-        let at = params.iter().position(|text| text == name);
-        at.ok_or_else(|| format!("unknown value {name}"))
-    };
-    let mut out = Poly::new();
-    for term in source.replace(" - ", " + -").split(" + ") {
-        let (term, mut n) = match term.strip_prefix('-') {
-            Some(term) => (term, -1),
-            None => (term, 1),
-        };
-        let mut atoms = vec![];
-        for factor in term.split(" * ") {
-            if let Ok(k) = factor.parse::<i128>() {
-                n *= k;
-            } else if let Some((base, e)) = factor.split_once('^') {
-                let base = base.parse::<i128>().ok().filter(|b| *b > 1);
-                let base = base.ok_or("expected the power of an integer")?;
-                atoms.push(Power(base, Box::new(Param(index(e)?))));
-            } else {
-                atoms.push(Param(index(factor)?));
-            }
-        }
-        atoms.sort();
-        add(&mut out, atoms, n);
-    }
-    Ok(out)
+/// An operation and what a caller has to respect.
+pub struct Spec {
+    pub head: FunctionDef,
+    /// What a refusal calls it.
+    pub label: String,
+    pub op: Op,
+    /// Polynomials that no input makes negative.
+    pub room: Vec<Poly>,
 }
 
 struct Emitter<'a> {
@@ -1226,128 +1164,103 @@ struct Emitter<'a> {
     plans: &'a [(Op, Code)],
     op: &'a Op,
     label: &'a str,
-    names: Vec<String>,
 }
 
-// One name per input: a type, or a place in a repetition.
-fn names(params: &[Param]) -> Vec<String> {
-    let name = |(i, p): (usize, &Param)| {
-        let same = params.iter().filter(|q| q.ty == p.ty).count();
-        let at = params[..=i].iter().filter(|q| q.ty == p.ty).count();
-        match same {
-            1 => p.ty.clone(),
-            _ => format!("{}.{at}", p.ty),
-        }
-    };
-    params.iter().enumerate().map(name).collect()
-}
+type Heads = [(usize, Core)];
 
 impl Emitter<'_> {
-    fn expr(&self, e: &Expr, heads: &[(usize, String)]) -> String {
-        let end = |i: &usize| {
-            let list = &self.names[*i];
-            if self.number.front {
-                format!("{list} -> Skip(1)")
-            } else {
-                format!("{list} -> Take({list} -> Length -> Difference(1))")
-            }
-        };
+    // An input: a type, or a place in a repetition.
+    fn input(&self, i: usize) -> Core {
+        let params = &self.op.params;
+        let ty = &params[i].ty;
+        let same = |all: &[Param]| all.iter().filter(|p| p.ty == *ty).count();
+        match same(params) {
+            1 => var(ty),
+            _ => var(ty).part(&same(&params[..=i]).to_string()),
+        }
+    }
+
+    fn expr(&self, e: &Expr, heads: &Heads) -> Core {
+        let say = |e: &Expr| self.expr(e, heads);
         match e {
-            Int(n) => n.to_string(),
-            Truth(true) => "True()".into(),
-            Truth(false) => "False()".into(),
-            Nil => "List()".into(),
-            Param(i) => self.names[*i].clone(),
+            Int(n) => int(*n as i64),
+            Truth(true) => make("True", []),
+            Truth(false) => make("False", []),
+            Nil => make("List", []),
+            Param(i) => self.input(*i),
             Head(i) => heads.iter().find(|(j, _)| i == j).unwrap().1.clone(),
-            Tail(i) => end(i),
-            Cons(a, b) => {
-                let (a, b) = (self.expr(a, heads), self.expr(b, heads));
-                if self.number.front {
-                    format!("List({a}) -> Joined({b})")
-                } else {
-                    format!("{b} -> Append({a})")
-                }
+            Tail(i) if self.number.front => self.input(*i).by("Skip", 1),
+            Tail(i) => {
+                let last = self.input(*i).to("Length");
+                self.input(*i).with("Take", [last.by("Difference", 1)])
             }
-            Math(op, a, b) => {
-                format!("{} -> {op:?}({})", self.expr(a, heads), self.expr(b, heads))
-            }
-            Below(a, n) => format!("{} -> Lt({n})", self.expr(a, heads)),
+            Cons(a, b) if self.number.front => make("List", [say(a)]).with("Joined", [say(b)]),
+            Cons(a, b) => say(b).with("Append", [say(a)]),
+            Math(op, a, b) => say(a).with(&format!("{op:?}"), [say(b)]),
+            Below(a, n) => say(a).by("Lt", *n as i64),
             Call(o, args) => {
                 let op = &self.plans[*o].0;
                 // A command takes its value first, then its message.
                 if let Some(at) = op.params.iter().position(|p| p.ty == op.name) {
-                    let (value, message) = (&args[at], &args[1 - at]);
-                    let (value, message) = (self.expr(value, heads), self.expr(message, heads));
-                    return format!("{value} -> {}({message})", op.params[1 - at].ty);
+                    return say(&args[at]).with(&op.params[1 - at].ty, [say(&args[1 - at])]);
                 }
                 let args = args.iter().zip(&op.params).map(|(e, p)| {
                     let bare = matches!(e, Param(i) if self.op.params[*i].ty == p.ty);
-                    let text = self.expr(e, heads);
-                    if bare || p.ty == "Int" {
-                        text
-                    } else {
-                        format!("{text} -> {}", p.ty)
+                    match bare || p.ty == "Int" {
+                        true => say(e),
+                        false => say(e).to(&p.ty),
                     }
                 });
-                let args = args.collect::<Vec<_>>();
-                if args.len() == 1 {
-                    return format!("{} -> {}", args[0], op.name);
-                }
-                format!("{} -> {}({})", args[0], op.name, args[1..].join(" * "))
+                let mut args = args.collect::<Vec<_>>();
+                args.remove(0).with(&op.name, args)
             }
             Power(..) => unreachable!("no primitive computes a power"),
         }
     }
 
-    fn code(&self, code: &Code, heads: &[(usize, String)], extra: &mut Vec<String>) -> String {
+    fn code(&self, code: &Code, heads: &Heads, extra: &mut Vec<String>) -> Core {
         match code {
             Leaf(e, _) => {
-                let text = self.expr(e, heads);
+                let value = self.expr(e, heads);
                 let tagged = match e {
                     Call(o, _) => self.plans[*o].0.name == self.op.name,
                     Param(i) => self.op.params[*i].ty == self.op.name,
                     _ => self.op.negative,
                 };
-                if tagged {
-                    text
-                } else {
-                    format!("{text} -> {}", self.op.name)
+                match tagged {
+                    true => value,
+                    false => value.to(&self.op.name),
                 }
             }
-            Test(e, a, b) => format!(
-                "{} -> (\n* False {{ {} }}\n* True {{ {} }}\n)",
-                self.expr(e, heads),
-                self.code(a, heads, extra),
-                self.code(b, heads, extra)
-            ),
+            Test(e, a, b) => {
+                let (a, b) = (self.code(a, heads, extra), self.code(b, heads, extra));
+                self.expr(e, heads).choosing(a, b)
+            }
             Split(i, a, b) => {
-                let list = &self.names[*i];
-                let look = if self.number.front {
-                    format!("{list} -> First")
-                } else {
-                    format!("{list} -> At({list} -> Length)")
+                let list = self.input(*i);
+                let look = match self.number.front {
+                    true => list.to("First"),
+                    false => list.clone().with("At", [list.to("Length")]),
                 };
                 let mut heads = heads.to_vec();
                 // The pattern binds a digit as Int. Keep the previous one
                 // under another name.
                 let needed = |j: usize| b.any(&|e| *e == Head(j));
-                let kept = heads
-                    .iter_mut()
-                    .find(|(j, name)| name == "Int" && needed(*j));
-                let kept = kept.map(|(_, name)| {
+                let bound = |(j, name): &&mut (usize, Core)| *name == var("Int") && needed(*j);
+                let kept = heads.iter_mut().find(bound).map(|(_, name)| {
                     let n = extra.len() + 1;
                     let n = if n == 1 { String::new() } else { n.to_string() };
                     let fresh = format!("{}Digit{n}", self.label);
                     extra.push(fresh.clone());
-                    *name = fresh.clone();
+                    *name = var(&fresh);
                     fresh
                 });
                 let none = self.code(a, &heads, extra);
-                heads.push((*i, "Int".into()));
+                heads.push((*i, var("Int")));
                 let some = self.code(b, &heads, extra);
-                let out = format!("{look} -> (\n* None {{ {none} }}\n* Some<Int> {{ {some} }}\n)");
+                let out = look.holding(ty("Int"), none, some);
                 match kept {
-                    Some(name) => format!("Int -> {name} -> (\n* {name} {{ {out} }}\n)"),
+                    Some(name) => var("Int").to(&name).told(vec![arm(ty(&name), out)]),
                     None => out,
                 }
             }
@@ -1355,106 +1268,54 @@ impl Emitter<'_> {
     }
 }
 
-pub(super) fn derive(
-    defs: &BTreeMap<&str, &str>,
-    carrier: &str,
-    view: &[(&str, &str)],
-    specs: &[Spec],
-) -> Result<Vec<String>, String> {
-    let (number, ranges) = Number::parse(view, carrier)?;
-    let list = |ty: &str| ty == carrier || defs.get(ty) == Some(&carrier);
+/// The passages that `specs` ask for, on the lists of digits `carrier`.
+pub fn derive(number: &Number, carrier: &str, specs: Vec<Spec>) -> Result<Vec<Item>, String> {
     let mut pending = vec![];
-    for (head, input, output, laws) in specs {
-        let params = input.split(" * ").flat_map(|ty| {
-            let (ty, n) = ty.split_once('^').unwrap_or((ty, "1"));
-            let range = ranges.iter().find(|(name, _)| name == ty);
-            let whole = (i64::MIN.into(), i64::MAX.into());
-            let param = Param {
-                ty: ty.into(),
-                list: list(ty),
-                range: match range {
-                    _ if list(ty) => (0, INF),
-                    Some((_, range)) if ty != "Int" => *range,
-                    _ => whole,
-                },
-            };
-            vec![param; n.parse().unwrap_or(0)]
-        });
-        let mut params = params.collect::<Vec<_>>();
-        let texts = names(&params);
-        let context = |e: String| format!("{head}: {e}");
-        let Some((("F", source), domain)) = laws.split_first() else {
-            return Err(context("expected F first".into()));
-        };
-        let value = |source: &str| law(source, &texts).map_err(context);
-        // What the domain of the operation leaves above zero.
-        let mut room = vec![Poly::new()];
-        for (name, range) in domain {
-            let at = texts.iter().position(|text| text == name);
-            let at = at.ok_or_else(|| context(format!("unknown value {name}")))?;
-            match range.split_once("..") {
-                Some(("0", most)) if texts.iter().any(|text| text == most) => {
-                    room.push(plus(&value(most)?, &value(name)?, -1));
-                }
-                _ if params[at].list => return Err(context(format!("invalid range {range}"))),
-                _ => params[at].range = interval(range).map_err(context)?,
-            }
-        }
-        let parts = source.split(" < ").collect::<Vec<_>>();
-        let (value, negative) = match parts[1..] {
-            [] if list(output) => (value(source)?, false),
-            [right] if defs.get(output) == Some(&"Bool") => {
-                (plus(&value(parts[0])?, &value(right)?, -1), true)
-            }
-            _ => return Err(context("expected a number or a comparison".into())),
-        };
-        let other = params.iter().find(|p| p.ty != *output);
-        // The message names the operation when the output is the carrier.
-        let name = match other {
-            Some(p) if *output == carrier => p.ty.clone(),
-            _ => output.to_string(),
-        };
-        let op = Op {
-            name: output.to_string(),
-            params,
-            law: value,
-            negative,
-        };
-        if !negative {
-            let op = [op.clone()];
-            let solver = Solver::new(&number, &op, Measure::Length);
-            let above = |room| {
+    for spec in specs {
+        let op = std::slice::from_ref(&spec.op);
+        if !op[0].negative {
+            let solver = Solver::new(number, op, Measure::Length);
+            let above = |room: &Poly| {
                 let left = plus(&op[0].law, room, -1);
                 solver.bounds(&Known::default(), &left).0 >= 0
             };
-            if !room.iter().any(above) {
-                return Err(context(
-                    "the result can be negative, give the domain".into(),
+            if !(spec.room.iter().chain([&Poly::new()])).any(above) {
+                return Err(format!(
+                    "{}: the result can be negative, give the domain",
+                    spec.label
                 ));
             }
         }
-        pending.push((*head, name, op));
+        // The message names the operation when the output is the carrier.
+        let op = &op[0];
+        let other = op.params.iter().find(|p| p.ty != op.name);
+        let name = match other {
+            Some(p) if op.name == carrier => p.ty.clone(),
+            _ => op.name.clone(),
+        };
+        pending.push((spec, name));
     }
     // Search order: an operation on one value may serve the others.
-    pending.sort_by_key(|(_, _, op)| (op.law.len(), op.params.len(), powers(&op.law).len()));
+    pending
+        .sort_by_key(|(Spec { op, .. }, _)| (op.law.len(), op.params.len(), powers(&op.law).len()));
     let mut plans = Plans::new();
     let mut heads = vec![];
     while !pending.is_empty() {
         let before = pending.len();
         let mut stuck = vec![];
-        for (head, name, op) in pending {
-            let Some(found) = solve(&number, &plans, &op, &name) else {
-                stuck.push((head, name, op));
+        for (spec, name) in pending {
+            let Some(found) = solve(number, &plans, &spec.op, &name) else {
+                stuck.push((spec, name));
                 continue;
             };
             plans = found;
-            heads.resize(plans.len() - 1, None);
-            heads.push(Some((head, name)));
+            heads.resize_with(plans.len() - 1, || None);
+            heads.push(Some((spec.head, name)));
         }
         if stuck.len() == before {
             return Err(format!(
                 "{}: no derivation within the search bounds",
-                stuck[0].0
+                stuck[0].0.label
             ));
         }
         pending = stuck;
@@ -1463,38 +1324,26 @@ pub(super) fn derive(
     for ((op, code), head) in plans.iter().zip(&heads) {
         let mut extra = vec![];
         let emitter = Emitter {
-            number: &number,
+            number,
             plans: &plans,
             op,
             label: head.as_ref().map_or(&op.name, |(_, name)| name),
-            names: names(&op.params),
         };
         let body = emitter.code(code, &[], &mut extra);
-        let head = head.as_ref().map_or_else(
-            || {
-                let asked = op.name.trim_end_matches("Carried");
-                let root = if op.negative { asked } else { carrier };
-                out.push(format!("{} = {root}\n\n", op.name));
-                out.push(format!("{} = Int\n\n", op.params[0].ty));
-                let tys = op.params.iter().map(|p| p.ty.clone()).collect::<Vec<_>>();
-                let mut inputs: Vec<(String, usize)> = vec![];
-                for ty in tys {
-                    match inputs.last_mut() {
-                        Some((last, n)) if *last == ty => *n += 1,
-                        _ => inputs.push((ty, 1)),
-                    }
-                }
-                let inputs = inputs.into_iter().map(|(ty, n)| match n {
-                    1 => ty,
-                    n => format!("{ty}^{n}"),
-                });
-                let inputs = inputs.collect::<Vec<_>>().join(" * ");
-                format!("{inputs} => {}", op.name)
-            },
-            |(head, _)| head.to_string(),
-        );
-        out.extend(extra.iter().map(|name| format!("{name} = Int\n\n")));
-        out.push(format!("{head} {{\n{body}\n}}\n\n"));
+        out.extend(extra.iter().map(|name| named(name, ty("Int"))));
+        if let Some((head, _)) = head {
+            out.push(bodied(head, body));
+            continue;
+        }
+        let asked = op.name.trim_end_matches("Carried");
+        out.push(named(
+            &op.name,
+            ty(if op.negative { asked } else { carrier }),
+        ));
+        out.push(named(&op.params[0].ty, ty("Int")));
+        let same = op.params.chunk_by(|a, b| a.ty == b.ty);
+        let inputs = same.map(|all| crate::made::times(ty(&all[0].ty), all.len()));
+        out.push(passage(inputs.collect(), ty(&op.name), body));
     }
     Ok(out)
 }
