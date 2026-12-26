@@ -1,0 +1,22 @@
+Answered = Heard
+Asked = Pong | Said
+Heard = Asked | Lost
+
+Heard -> Told
+  Told = "lost: {Lost}" when Heard = Lost
+  Told = "pong" when Heard = Asked & Asked = Pong
+  Told = "{Text(Said)} {Int(Said)}" when Heard = Asked & Asked = Said
+
+Int -> Answered
+  Answered = Lost("gone") when Int = 1
+  Answered = Pong when Int = 2
+  Answered = Said(Int & Text = "said") when Int != (1 | 2)
+
+Lost = Text
+Pong = Nothing
+
+Run -> 0 ! Output
+  ! new Output = old Output then Told(Answered(1)) then Told(Answered(2)) then Told(Answered(3))
+
+Said = Int & Text
+Told = Text

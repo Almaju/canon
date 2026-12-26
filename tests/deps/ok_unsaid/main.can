@@ -1,0 +1,5 @@
+Cell & Nth & Values from dep
+Word from dep.kinds
+
+Run -> 0 ! Output
+  ! new Output = old Output then Cell(Nth = 1 & Values(List(Word("a"))))

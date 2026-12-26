@@ -1,0 +1,29 @@
+Answer = Json
+Arrow = Body & Inputs
+Body = Int
+Fault = Int
+
+Fault -> Rejected
+  Rejected = {"code":Fault}
+
+Inputs = Text
+Native = Arrow
+Operand = Arrow | Word
+Rejected = Answer
+Reply = Answer | Silence
+Said = Text
+
+Said -> Native
+  Native = Arrow(Body = 1 & Inputs = Said)
+
+Silence = Text
+
+Text -> Reply
+  Reply = Rejected(Fault = 3) when Text = "x"
+  Reply = Silence(Text) when Text != "x"
+
+Word = Text
+
+Body(Native("a")) = 1
+Reply("a") = Silence("a")
+Reply("x") = Answer({"code":3})

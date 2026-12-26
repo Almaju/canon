@@ -140,7 +140,10 @@ fn sorted(body: &Node) -> Node {
 
 fn in_order(parts: &[Node]) -> Vec<Node> {
     let mut parts = parts.to_vec();
-    parts.sort_by_cached_key(|p| node(p, Bound::Sum));
+    parts.sort_by_cached_key(|p| match &p.kind {
+        Kind::Nth(of, n) => (node(of, Bound::Sum), *n),
+        _ => (node(p, Bound::Sum), 0),
+    });
     parts
 }
 

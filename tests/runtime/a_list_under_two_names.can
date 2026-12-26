@@ -1,0 +1,26 @@
+Count = Int
+
+Count -> Octets
+  Octets = List(Count)
+
+Kept = List(Int)
+Octets = List(Int)
+
+Octets -> Kept
+  Kept = Octets then 9
+
+Octets -> Padded
+  Padded = Octets when Length(Octets) != 1
+  Padded = Octets(Count = 1) when Length(Octets) = 1
+
+Octets -> Told
+  Told = "{Length(Padded = Octets)} {Length(Padded(Octets))} {Length(Kept(Octets))} {
+    Length(Kept = Octets)
+  }"
+
+Padded = List(Int)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Told(Octets = (1 then 2)) then Told(Octets(Count = 4))
+
+Told = Text

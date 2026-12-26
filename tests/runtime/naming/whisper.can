@@ -1,0 +1,4 @@
+Text -> Whisper
+  Whisper = "psst, {Text}"
+
+Whisper = Text

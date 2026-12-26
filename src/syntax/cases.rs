@@ -760,9 +760,8 @@ impl Elaborator<'_> {
                 out.push(self.wrapped(value, goal, side, span));
                 return Ok(out);
             }
-            let answers = self.env.may(&from).filter(|a| a.len() == goal.len());
-            let is_same = |a: &Ty, b: &Ty| self.is_a(a, b) && !self.is_case(a, b);
-            if answers.is_some_and(|a| a.iter().zip(goal).all(|(a, b)| is_same(a, b))) {
+            let answers = self.env.may(&from).filter(|a| self.is_as_is(a, goal));
+            if answers.is_some_and(|a| !a.iter().zip(goal).any(|(a, b)| self.is_case(a, b))) {
                 out.push(value);
                 return Ok(out);
             }
@@ -770,7 +769,7 @@ impl Elaborator<'_> {
             out.push(self.wrapped(value, goal, 0, span));
             return Ok(out);
         }
-        let value = match (self.env.may(&from), rank) {
+        let value = match (self.climbing_to(&from, &goal[rank]), rank) {
             (Some(_), _) if self.env.may(&goal[rank]).is_some() => value,
             (Some(answers), _) => {
                 let climbed = self.climbing(value, &answers, span);
@@ -1504,7 +1503,7 @@ impl Elaborator<'_> {
             Ok(vec![(Pattern::Bool(false), f), (Pattern::Bool(true), t)])
         };
         match question {
-            Question::Case(node, of) => Ok(self.replies(node, of, st)),
+            Question::Case(node, of) => Ok(self.replies(node, of, laws, st)),
             Question::Fact(node) => {
                 let said = printer::line(node);
                 let mut yes = st.with(format!("{said} = True"));
@@ -1601,8 +1600,26 @@ impl Elaborator<'_> {
     }
 
     /// The cases of `node`, a value of type `of`.
-    fn replies(&self, node: &Node, of: &Ty, st: &State) -> Vec<(Pattern, State)> {
+    fn replies(&self, node: &Node, of: &Ty, laws: &[Cased], st: &State) -> Vec<(Pattern, State)> {
         let span = node.span;
+        // `First(L) = "api" & At(L & 2) = Text`: the text is the second.
+        let is_meant = |name: &str| {
+            let is_told = |of: &Node| {
+                let told = asked(laws, of, |is| {
+                    (is.kind == Kind::Name(name.to_string())).then_some(())
+                });
+                !told.is_empty()
+            };
+            let Expr::Ident(held) = &st.names[name].1 else {
+                return false;
+            };
+            let is_held = |value: &Expr| matches!(value, Expr::Ident(of) if of.name == held.name);
+            let mut earlier = st.told.iter().filter(|(_, value, _)| is_held(value));
+            is_told(node)
+                && earlier
+                    .next()
+                    .is_some_and(|(of, ..)| of != node && !is_told(of))
+        };
         let said = printer::line(node);
         let reply = |pattern: TypeExpr, name: Option<&str>, value: Expr, ty: Ty| {
             let mut inner = st.with(format!("{said} = {}", spelled(ty_case(&ty))));
@@ -1610,6 +1627,7 @@ impl Elaborator<'_> {
             if let Some(name) = name {
                 if !inner.names.contains_key(name)
                     || matches!(&node.kind, Kind::Name(n) if n == name)
+                    || is_meant(name)
                 {
                     inner.names.insert(name.to_string(), (ty.clone(), value));
                 }

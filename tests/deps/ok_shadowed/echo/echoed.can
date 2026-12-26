@@ -3,4 +3,4 @@ Shouted from greet
 Echoed = Text
 
 Nothing -> Echoed
-  Echoed = Text(Shouted = "hello")
+  Echoed = Text(Shouted("hello"))

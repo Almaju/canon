@@ -1747,7 +1747,7 @@ impl<'m> WasmGen<'m> {
                 ..
             } => {
                 self.type_defs.contains_key(&name.name)
-                    && !self.variant_parent.contains_key(&name.name)
+                    && (!self.variant_parent.contains_key(&name.name) || self.is_answer(receiver))
             }
             _ => false,
         };
@@ -2279,6 +2279,25 @@ impl<'m> WasmGen<'m> {
             || (wrapped.is_str_like() && recv_ty.is_str_like())
             || (pointer(&wrapped) && pointer(recv_ty));
         compatible.then_some(wrapped)
+    }
+
+    /// Whether `value` is what a passage answers: a case, a text or a number,
+    /// as it holds it.
+    fn is_answer(&self, value: &Expr) -> bool {
+        let (first, name) = match value {
+            Expr::Constructor { name, args, .. } => (args.first(), name),
+            Expr::MethodCall {
+                receiver, method, ..
+            } => (Some(&**receiver), method),
+            _ => return false,
+        };
+        if matches!(self.resolve_repr(&name.name), Ty::NamedPtr(_)) {
+            return false;
+        }
+        let from = first.and_then(|first| self.infer_ctor_arg_type_name(first));
+        let candidates = from.map(|from| self.dispatch_candidates(&from));
+        let mut candidates = candidates.into_iter().flatten().map(Some);
+        candidates.any(|from| self.func_table.contains_key(&(from, name.name.clone())))
     }
 
     /// Whether a value of type `ty`, just written as the case `case`, is its
