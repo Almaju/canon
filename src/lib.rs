@@ -15,6 +15,7 @@ pub mod laws;
 pub mod lexer;
 pub mod loader;
 pub mod lsp;
+pub mod made;
 pub mod monomorph;
 pub mod packed;
 pub mod parser;
