@@ -1001,14 +1001,6 @@ pub fn builtin_pipe_name(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// The full builtin pipe-vocabulary table — (PascalCase pipe spelling,
-/// canonical camelCase implementation name) pairs. Crate-visible for
-/// tooling: LSP completion offers the builtins applicable to the piped
-/// value's type (gated by the checker's builtin-method table).
-pub(crate) fn builtin_pipe_aliases() -> &'static [(&'static str, &'static str)] {
-    BUILTIN_ALIASES
-}
-
 /// The name the tree gives the function written `take`.
 pub fn capitalised(name: &str) -> String {
     let mut chars = name.chars();

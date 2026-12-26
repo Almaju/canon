@@ -1,17 +1,18 @@
 //! `textDocument/*` request and notification handlers, plus the hover
 //! and go-to-definition machinery they depend on.
-use crate::ast::{resolve_new_syntax, FunctionDef, Item, Module, TypeDef, TypeExpr};
 use crate::bindgen::camel_to_kebab;
-use crate::lexer::Scanner;
-use crate::loader::{kebab_case, BUNDLED_PACKAGES};
-use crate::parser::Parser;
+use crate::error::Span;
+use crate::loader::{in_sight, BUNDLED_PACKAGES};
+use crate::syntax::printer::{header, item as written};
+use crate::syntax::tree::{Item, Node, Type};
 
 use std::path::{Path, PathBuf};
 
+use super::completion::completion_items;
 use super::state::LspServer;
 use super::{
-    json_escape, json_get_nested_string, json_get_position, json_unescape, send_message,
-    send_response, uri_to_path, word_at_position,
+    json_escape, json_get_nested_string, json_get_position, send_message, send_response,
+    uri_to_path, word_at_position,
 };
 
 impl LspServer {
@@ -25,7 +26,6 @@ impl LspServer {
                 return;
             }
             if let Some(text) = json_get_nested_string(msg, "textDocument", "text") {
-                let text = json_unescape(&text);
                 self.files.insert(uri.clone(), text);
                 self.publish_diagnostics(&uri);
             }
@@ -43,7 +43,6 @@ impl LspServer {
             }
             // Full document text is in contentChanges[0].text
             if let Some(text) = super::extract_content_change_text(msg) {
-                let text = json_unescape(&text);
                 self.files.insert(uri.clone(), text);
                 self.publish_diagnostics(&uri);
             }
@@ -61,7 +60,6 @@ impl LspServer {
             }
             // If the save notification includes text, use it
             if let Some(text) = super::extract_param_text(msg) {
-                let text = json_unescape(&text);
                 self.files.insert(uri.clone(), text);
             } else {
                 // Otherwise re-read from disk
@@ -91,219 +89,24 @@ impl LspServer {
     }
 
     // -----------------------------------------------------------------------
-    // Hover
+    // Hover, go to definition, completion
     // -----------------------------------------------------------------------
 
-    pub(super) fn handle_hover(&self, msg: &str, id: Option<String>) {
-        let id = match id {
-            Some(id) => id,
-            None => return,
-        };
-
-        let uri = match json_get_nested_string(msg, "textDocument", "uri") {
-            Some(u) => u,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-        let (line, character) = match json_get_position(msg) {
-            Some(pos) => pos,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        let source = match self.files.get(&uri) {
-            Some(s) => s.as_str(),
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        // Parse the file to get definitions
-        let module = match parse_source(source) {
-            Some(m) => m,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        // Find the word at the cursor position
-        let word = match word_at_position(source, line, character) {
-            Some(w) => w,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        // Look up the word in definitions
-        if let Some(info) = lookup_hover_info(&module, &word) {
-            let hover = format!(
-                r#"{{"contents":{{"kind":"markdown","value":"{}"}}}}"#,
-                json_escape(&info)
-            );
-            send_response(&id, &hover);
-        } else {
-            send_response(&id, "null");
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Go to Definition
-    // -----------------------------------------------------------------------
-
-    pub(super) fn handle_definition(&self, msg: &str, id: Option<String>) {
-        let id = match id {
-            Some(id) => id,
-            None => return,
-        };
-
-        let uri = match json_get_nested_string(msg, "textDocument", "uri") {
-            Some(u) => u,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-        let (line, character) = match json_get_position(msg) {
-            Some(pos) => pos,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        let source = match self.files.get(&uri) {
-            Some(s) => s.as_str(),
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        let module = match parse_source(source) {
-            Some(m) => m,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        let word = match word_at_position(source, line, character) {
-            Some(w) => w,
-            None => {
-                send_response(&id, "null");
-                return;
-            }
-        };
-
-        // Collect all definitions and find matching one
-        let current_path = uri_to_path(&uri);
-
-        // Phase 0: if the current file is a binding file, jump straight
-        // to the matching WIT declaration. The binding `.can` file is a
-        // derived artifact — the WIT is the authoritative source of
-        // truth, so go-to-def lands the user on the spec rather than on
-        // the regenerable shim. Falls through to the ordinary lookup if
-        // the WIT can't be resolved (WIT file not on disk, decl not
-        // found).
-        let wit_location =
-            resolve_to_wit_declaration(&current_path, &word).map(|(p, line, col)| {
-                (
-                    path_to_uri(&p.to_string_lossy()),
-                    crate::error::Span {
-                        start: 0,
-                        end: 0,
-                        line,
-                        column: col,
-                        file: 0,
-                    },
-                )
-            });
-
-        // Phase 1: definition in the current file.
-        let location = wit_location
-            .or_else(|| find_definition(&module, &word).map(|span| (uri.clone(), span)));
-
-        // Phase 2: follow `use` imports if not found locally.
-        let location =
-            location.or_else(|| find_definition_in_imports(&module, &word, &current_path));
-
-        if let Some((def_uri, span)) = location {
-            let def_line = if span.line > 0 { span.line - 1 } else { 0 };
-            let def_col = if span.column > 0 { span.column - 1 } else { 0 };
-            let end_col = def_col + (span.end.saturating_sub(span.start) as u32).max(1);
-            let result = format!(
-                r#"{{"uri":"{}","range":{{"start":{{"line":{},"character":{}}},"end":{{"line":{},"character":{}}}}}}}"#,
-                json_escape(&def_uri),
-                def_line,
-                def_col,
-                def_line,
-                end_col
-            );
-            send_response(&id, &result);
-        } else {
-            send_response(&id, "null");
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Completion
-    // -----------------------------------------------------------------------
-
-    pub(super) fn handle_completion(&self, msg: &str, id: Option<String>) {
-        let id = match id {
-            Some(id) => id,
-            None => return,
-        };
-        // Graceful degradation is part of the contract: any failure to
-        // read the request yields an empty item list, never an error.
-        const EMPTY: &str = r#"{"isIncomplete":false,"items":[]}"#;
-
-        let uri = match json_get_nested_string(msg, "textDocument", "uri") {
-            Some(u) => u,
-            None => {
-                send_response(&id, EMPTY);
-                return;
-            }
-        };
-        let (line, character) = match json_get_position(msg) {
-            Some(pos) => pos,
-            None => {
-                send_response(&id, EMPTY);
-                return;
-            }
-        };
-        let source = match self.files.get(&uri) {
-            Some(s) => s.as_str(),
-            None => {
-                send_response(&id, EMPTY);
-                return;
-            }
-        };
-
-        let path = uri_to_path(&uri);
-        let items = super::completion::completion_items(source, &path, line, character);
-
-        let mut result = String::from(r#"{"isIncomplete":false,"items":["#);
-        for (i, item) in items.iter().enumerate() {
-            if i > 0 {
-                result.push(',');
-            }
-            result.push_str(&format!(
-                r#"{{"label":"{}","kind":{},"detail":"{}"}}"#,
-                json_escape(&item.label),
-                item.kind.lsp_code(),
-                json_escape(&item.detail)
-            ));
-        }
-        result.push_str("]}");
-        send_response(&id, &result);
+    /// Answers a request about a place in an open file with what `answer`
+    /// says of its source, its path and the place, or with `null`.
+    pub(super) fn answer_at(
+        &self,
+        msg: &str,
+        id: Option<String>,
+        answer: impl Fn(&str, &Path, (u32, u32)) -> Option<String>,
+    ) {
+        let Some(id) = id else { return };
+        let uri = json_get_nested_string(msg, "textDocument", "uri");
+        let said = uri.zip(json_get_position(msg)).and_then(|(uri, place)| {
+            let source = self.files.get(&uri)?;
+            answer(source, Path::new(&uri_to_path(&uri)), place)
+        });
+        send_response(&id, said.as_deref().unwrap_or("null"));
     }
 
     // -----------------------------------------------------------------------
@@ -360,207 +163,142 @@ impl LspServer {
     }
 }
 
-/// Parse source text into a Module, returning None on failure.
-fn parse_source(source: &str) -> Option<Module> {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner.scan_tokens().ok()?;
-    let mut parser = Parser::new(tokens);
-    let mut module = parser.parse().ok()?;
-    resolve_new_syntax(&mut module);
-    Some(module)
-}
-
 // ===========================================================================
-// Hover — type/signature lookup
+// Hover
 // ===========================================================================
 
-fn lookup_hover_info(module: &Module, name: &str) -> Option<String> {
-    // Check user-defined items first.
-    for item in &module.items {
-        match item {
-            Item::TypeDef(td) => {
-                if td.name.name == name {
-                    return Some(format_type_def_hover(td));
-                }
-                if let Some(info) = variant_hover(td, name) {
-                    return Some(info);
-                }
-            }
-            Item::Function(func) => {
-                let display_name = effective_function_name(func);
-                if display_name == name {
-                    return Some(format_function_hover(func));
-                }
-            }
-        }
-    }
-    // Fall back to built-in type descriptions.
-    builtin_hover(name)
+/// The types the compiler holds, which no source defines.
+pub(super) const BUILTINS: [(&str, &str); 7] = [
+    ("Byte", "a number from 0 to 255"),
+    ("Float", "a number with a decimal part, on 64 bits"),
+    ("Int", "a whole number, on 64 bits"),
+    ("List", "values of one type, in order: `List(T)`"),
+    ("Never", "what a passage that does not come back answers"),
+    (
+        "Nothing",
+        "what holds nothing: `X | Nothing` may be missing",
+    ),
+    ("Text", "a text, in UTF-8"),
+];
+
+/// What the declarations in sight say of the name at `place`.
+pub(super) fn hover(source: &str, path: &Path, place: (u32, u32)) -> Option<String> {
+    let word = word_at_position(source, place.0, place.1)?;
+    let value = told(&in_sight(path, source), &word)?;
+    Some(format!(
+        r#"{{"contents":{{"kind":"markdown","value":"{}"}}}}"#,
+        json_escape(&value)
+    ))
 }
 
-/// Hover info for built-in types, capabilities, and well-known constructors.
-fn builtin_hover(name: &str) -> Option<String> {
-    let desc = match name {
-        // Core numeric / text types
-        "Int"    => "```canon\nInt\n```\nA 64-bit signed integer.",
-        "Float"  => "```canon\nFloat\n```\nA 64-bit floating-point number.",
-        "String" => "```canon\nString\n```\nA UTF-8 string.",
-        "Byte"   => "```canon\nByte\n```\nA single byte (u8).",
-        // Unit / Never
-        "Unit"  => "```canon\nUnit\n```\nThe singleton type with exactly one value: `Unit`.",
-        "Never" => "```canon\nNever\n```\nThe uninhabited type: a function returning `Never` does not return.",
-        // Bool and its variants
-        "Bool"  => "```canon\nBool = False + True\n```\nThe built-in boolean type.",
-        "False" => "```canon\nFalse\n```\nVariant of `Bool`. The falsy value.",
-        "True"  => "```canon\nTrue\n```\nVariant of `Bool`. The truthy value.",
-        // Ord and its variants
-        "Ord"     => "```canon\nOrd = Equal + Greater + Less\n```\nComparison result.",
-        "Equal"   => "```canon\nEqual\n```\nVariant of `Ord`.",
-        "Greater" => "```canon\nGreater\n```\nVariant of `Ord`.",
-        "Less"    => "```canon\nLess\n```\nVariant of `Ord`.",
-        // Generic containers
-        "List"   => "```canon\nList<T>\n```\nAn ordered sequence of values of type `T`.",
-        "Map"    => "```canon\nMap<K, V>\n```\nA sorted key-value map. `K` must implement `Ord`.",
-        "Set"    => "```canon\nSet<T>\n```\nA sorted set of values. `T` must implement `Ord`.",
-        "Option" => "```canon\nOption<T> = None + Some<T>\n```\nAn optional value.",
-        "Some"   => "```canon\nSome<T>\n```\nVariant of `Option<T>`: value is present.",
-        "None"   => "```canon\nNone\n```\nVariant of `Option<T>`: value is absent.",
-        "Result" => "```canon\nResult<T, E> = Err<E> + Ok<T>\n```\nA fallible computation.",
-        "Ok"     => "```canon\nOk<T>\n```\nVariant of `Result<T, E>`: success.",
-        "Err"    => "```canon\nErr<E>\n```\nVariant of `Result<T, E>`: failure.",
-        _ => return None,
-    };
-    Some(desc.to_string())
-}
-
-/// Check if `name` is a variant inside this type definition.
-fn variant_hover(td: &TypeDef, name: &str) -> Option<String> {
-    if let TypeExpr::Union { variants, .. } = &td.body {
-        for v in variants {
-            if let Some(vname) = v.simple_name() {
-                if vname == name {
-                    let info = format!("```canon\n{}\n```\nVariant of `{}`", name, td.name.name);
-                    return Some(info);
-                }
-            }
-        }
-    }
-    None
-}
-
-fn effective_function_name(func: &FunctionDef) -> &str {
-    // After resolve_new_syntax, constructor funcs have name "Self" and receiver = type.
-    // For hover we want to match on the original name.
-    if func.name.name == "Self" {
-        if let Some(recv) = &func.receiver {
-            return &recv.name;
-        }
-    }
-    &func.name.name
-}
-
-fn format_type_def_hover(td: &TypeDef) -> String {
-    let generics = format_generic_params(&td.generic_params);
-    let body = format_type_expr(&td.body);
-    format!("```canon\n{}{} = {}\n```", td.name.name, generics, body)
-}
-
-fn format_function_hover(func: &FunctionDef) -> String {
-    let name = effective_function_name(func);
-    let generics = format_generic_params(&func.generic_params);
-    let params: Vec<String> = func
-        .params
-        .iter()
-        .map(|p| format_type_expr(&p.ty))
-        .collect();
-
-    let mut sig = String::new();
-    if let Some(recv) = &func.receiver {
-        if func.name.name != "Self" {
-            // Trait-style: Receiver.name = ...
-            sig.push_str(&format!("{}.{}{}", recv.name, func.name.name, generics));
-        } else {
-            // Constructor: TypeName = ...
-            sig.push_str(&format!("{}{}", recv.name, generics));
-        }
-    } else {
-        sig.push_str(&format!("{}{}", name, generics));
-    }
-
-    let ret = format_type_expr(&func.return_ty);
-    if params.is_empty() {
-        sig.push_str(&format!(" = () -> {}", ret));
-    } else {
-        sig.push_str(&format!(" = ({}) -> {}", params.join(", "), ret));
-    }
-    format!("```canon\n{}\n```", sig)
-}
-
-fn format_generic_params(params: &[crate::ast::GenericParam]) -> String {
-    if params.is_empty() {
-        return String::new();
-    }
-    let parts: Vec<String> = params
-        .iter()
-        .map(|p| {
-            if let Some(bound) = &p.bound {
-                format!("{}: {}", p.name.name, format_type_expr(bound))
-            } else {
-                p.name.name.clone()
-            }
+/// `name` as it is defined, or the types it is a case of, and the headers
+/// of the passages that give it.
+fn told(sight: &[(PathBuf, Item)], name: &str) -> Option<String> {
+    let types = || {
+        sight.iter().filter_map(|(_, item)| match item {
+            Item::Type(t) => Some(t),
+            _ => None,
         })
+    };
+    let is_case = |t: &&Type| t.cases().any(|case| case.head() == Some(name));
+    let builtin = BUILTINS.iter().find(|(n, _)| *n == name);
+    let mut lines: Vec<String> = { types().filter(|t| t.name == name) }
+        .map(defined)
         .collect();
-    format!("({})", parts.join(", "))
+    if lines.is_empty() && builtin.is_none() {
+        lines.extend(types().filter(is_case).map(defined));
+    }
+    lines.extend(sight.iter().filter_map(|(_, item)| match item {
+        Item::Passage(p) if p.answered().any(|n| n == name) => Some(header(p)),
+        _ => None,
+    }));
+    let says = builtin.map(|(name, says)| format!("`{name}`: {says}."));
+    let code = (!lines.is_empty()).then(|| format!("```canon\n{}\n```", lines.join("\n")));
+    let said: Vec<String> = says.into_iter().chain(code).collect();
+    (!said.is_empty()).then(|| said.join("\n\n"))
 }
 
-pub(super) fn format_type_expr(ty: &TypeExpr) -> String {
-    match ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if generics.is_empty() {
-                name.clone()
-            } else {
-                let gs: Vec<String> = generics.iter().map(format_type_expr).collect();
-                format!("{}({})", name, gs.join(", "))
-            }
-        }
-        TypeExpr::Union { variants, .. } => {
-            let vs: Vec<String> = variants.iter().map(format_type_expr).collect();
-            vs.join(" + ")
-        }
-        TypeExpr::Product { fields, .. } => {
-            let fs: Vec<String> = fields.iter().map(format_type_expr).collect();
-            fs.join(" * ")
-        }
-        TypeExpr::Repeat { ty, count, .. } => {
-            format!("{}^{}", format_type_expr(ty), count)
-        }
-        TypeExpr::Function {
-            params, return_ty, ..
-        } => {
-            let ps: Vec<String> = params.iter().map(format_type_expr).collect();
-            format!("({}) -> {}", ps.join(", "), format_type_expr(return_ty))
-        }
-    }
+pub(super) fn defined(t: &Type) -> String {
+    written(&Item::Type(t.clone()))
+}
+
+// ===========================================================================
+// Completion
+// ===========================================================================
+
+pub(super) fn completion(source: &str, path: &Path, (line, character): (u32, u32)) -> String {
+    let mut lines = source.split_inclusive('\n');
+    let above: usize = lines.by_ref().take(line as usize).map(str::len).sum();
+    let line = lines.next().unwrap_or("");
+    let in_line: usize = { line.chars().take(character as usize) }
+        .map(char::len_utf8)
+        .sum();
+    let sight = || in_sight(path, source).into_iter().map(|(_, item)| item);
+    let items = completion_items(&source[..above + in_line], || sight().collect());
+    // An editor sorts by `sortText`, so the order found here is kept.
+    let items = items.iter().enumerate().map(|(n, item)| {
+        format!(
+            r#"{{"label":"{}","kind":{},"detail":"{}","sortText":"{n:05}"}}"#,
+            json_escape(&item.label),
+            item.kind,
+            json_escape(&item.detail)
+        )
+    });
+    let items = items.collect::<Vec<_>>().join(",");
+    format!(r#"{{"isIncomplete":false,"items":[{items}]}}"#)
 }
 
 // ===========================================================================
 // Go to Definition
 // ===========================================================================
 
-/// A definition we collected from the AST.
-struct DefInfo {
-    name: String,
-    span: crate::error::Span,
+/// Where the name at `place` is declared. In a generated binding, that is
+/// the WIT it comes from.
+pub(super) fn definition(source: &str, path: &Path, place: (u32, u32)) -> Option<String> {
+    let word = word_at_position(source, place.0, place.1)?;
+    let of_wit = resolve_to_wit_declaration(&path.to_string_lossy(), &word);
+    let of_wit = of_wit.map(|(path, line, column)| (path, Span::new(0, 0, line, column)));
+    let (path, span) = of_wit.or_else(|| declared(&in_sight(path, source), &word))?;
+    // An installed compiler's own sources are nowhere on the disk.
+    path.exists().then(|| {
+        let line = span.line.saturating_sub(1);
+        let from = span.column.saturating_sub(1);
+        format!(
+            r#"{{"uri":"{}","range":{{"start":{{"line":{line},"character":{from}}},"end":{{"line":{line},"character":{}}}}}}}"#,
+            json_escape(&path_to_uri(&path.to_string_lossy())),
+            from as usize + word.len()
+        )
+    })
 }
 
-fn find_definition(module: &Module, name: &str) -> Option<crate::error::Span> {
-    let defs = collect_definitions(module);
-    for def in &defs {
-        if def.name == name {
-            return Some(def.span);
-        }
-    }
-    None
+/// Where `name` is defined, or else named as a case, or as the answer of a
+/// passage.
+fn declared(sight: &[(PathBuf, Item)], name: &str) -> Option<(PathBuf, Span)> {
+    let first = |place: &dyn Fn(&Item) -> Option<Span>| {
+        { sight.iter() }.find_map(|(path, item)| Some((path.clone(), place(item)?)))
+    };
+    let named = |nodes: &mut dyn Iterator<Item = &Node>| {
+        let mut nodes = nodes.filter(|n| n.head() == Some(name));
+        nodes.next().map(|n| n.span)
+    };
+    let defined = first(&|item| match item {
+        Item::Type(t) if t.name == name => Some(t.span),
+        _ => None,
+    });
+    let case = || {
+        first(&|item| match item {
+            Item::Type(t) => named(&mut t.cases()),
+            _ => None,
+        })
+    };
+    let answer = || {
+        first(&|item| match item {
+            Item::Passage(p) if p.gives() == Some(name) => Some(p.answers[0].span),
+            Item::Passage(p) => named(&mut p.answers.iter()),
+            _ => None,
+        })
+    };
+    defined.or_else(case).or_else(answer)
 }
 
 /// Convert a filesystem path to a `file://` URI.
@@ -608,16 +346,6 @@ fn resolve_to_wit_declaration(current_file: &str, word: &str) -> Option<(PathBuf
     Some((wit_path, line, col))
 }
 
-/// If the cursor sits on a `bindings "<urn>"` directive, resolve the
-/// URN to its backing WIT and return the target location. With a
-/// `#fn-suffix` in the URN, the cursor lands on that specific function;
-/// without one, it lands on the `interface <name>` declaration.
-///
-/// Works from *any* file (hand-written `std/` wrappers, generated
-/// `bindgen/` files, or user-project code) — the lookup is anchored
-/// at the file's project root, not at a `bindgen/` directory. This is
-/// what makes the `bindings` directive's URN clickable as a navigation
-/// hint regardless of context.
 /// Determine the WIT interface URN that backs the given source file,
 /// if it's a binding file. The URN is derived from the file's vendored
 /// path (`<ns>/<name>@<version>/<iface>/main.can` — see docs/src/spec/modules.md), for
@@ -776,119 +504,6 @@ fn find_project_root_from(start: &Path) -> Option<PathBuf> {
     crate::install::find_project_root(start)
 }
 
-/// Resolve the filesystem path of a `.can` file for a local `use X`
-/// declaration. Checks the entry file's sibling directory first, then
-/// the module form. Stdlib imports go through [`stdlib_file_stem`]
-/// instead — the loader's `name → file_stem` mapping is non-trivial and
-/// duplicating it would just guarantee drift.
-fn resolve_local_can_file(type_name: &str, current_file: &str) -> Option<String> {
-    use std::path::Path;
-    let stem = kebab_case(type_name);
-    let dir = Path::new(current_file).parent().unwrap_or(Path::new("."));
-
-    // 1. Local file: <dir>/<stem>.can
-    let local = dir.join(format!("{}.can", stem));
-    if local.exists() {
-        return local.to_str().map(|s| s.to_string());
-    }
-    // 2. Local module dir: <dir>/<stem>/main.can
-    let local_mod = dir.join(&stem).join("main.can");
-    if local_mod.exists() {
-        return local_mod.to_str().map(|s| s.to_string());
-    }
-    None
-}
-
-/// Search imported files for a definition of `word`. Returns
-/// (file_uri, span) on success. With imports automatic, the candidate
-/// files are found the same way the loader finds them: the local tree
-/// by filename convention, then the bundled packages by declared name.
-fn find_definition_in_imports(
-    _module: &Module,
-    word: &str,
-    current_file: &str,
-) -> Option<(String, crate::error::Span)> {
-    use crate::error::Span;
-    // Local: `word` → `<kebab>.can` / `<kebab>/main.can` next to the file.
-    if let Some(file_path) = resolve_local_can_file(word, current_file) {
-        if let Ok(src) = std::fs::read_to_string(&file_path) {
-            if let Some(imported) = parse_source(&src) {
-                if let Some(span) = find_definition(&imported, word) {
-                    return Some((path_to_uri(&file_path), span));
-                }
-            }
-        }
-        // The file exists but doesn't declare `word` under that exact
-        // name (e.g. a `Self`-renamed constructor) — top of file.
-        let top = Span {
-            start: 0,
-            end: 0,
-            line: 1,
-            column: 1,
-            file: 0,
-        };
-        return Some((path_to_uri(&file_path), top));
-    }
-
-    // Bundled: any shipped file declaring `word`, when its build-time
-    // source path still exists on disk (running from the source tree).
-    for file in crate::loader::bundled_files_declaring(word) {
-        if !std::path::Path::new(file.abs_path).exists() {
-            continue;
-        }
-        let Some(imported) = parse_source(file.source) else {
-            continue;
-        };
-        if let Some(span) = find_definition(&imported, word) {
-            return Some((path_to_uri(file.abs_path), span));
-        }
-    }
-    None
-}
-
-fn collect_definitions(module: &Module) -> Vec<DefInfo> {
-    let mut defs = Vec::new();
-    for item in &module.items {
-        match item {
-            Item::TypeDef(td) => {
-                defs.push(DefInfo {
-                    name: td.name.name.clone(),
-                    span: td.name.span,
-                });
-                // Also collect variant names
-                collect_variant_defs(td, &mut defs);
-            }
-            Item::Function(func) => {
-                let name = effective_function_name(func).to_string();
-                let span = if func.name.name == "Self" {
-                    // For constructors, the name span is the receiver span
-                    func.receiver
-                        .as_ref()
-                        .map(|r| r.span)
-                        .unwrap_or(func.name.span)
-                } else {
-                    func.name.span
-                };
-                defs.push(DefInfo { name, span });
-            }
-        }
-    }
-    defs
-}
-
-fn collect_variant_defs(td: &TypeDef, defs: &mut Vec<DefInfo>) {
-    if let TypeExpr::Union { variants, .. } = &td.body {
-        for v in variants {
-            if let TypeExpr::Named { name, span, .. } = v {
-                defs.push(DefInfo {
-                    name: name.clone(),
-                    span: *span,
-                });
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     //! Tests for the slice-5 WIT-navigation helpers. These exercise the
@@ -995,7 +610,7 @@ mod tests {
         // Full slice-5 contract:
         //   1. tmp project with a WIT source under `wit/`
         //   2. run install — produces `bindgen/wasi/.../monotonic-clock/main.can` + index
-        //   3. resolve_to_wit_declaration(<that file>, "now")
+        //   3. resolve_to_wit_declaration(<that file>, "Now")
         //      should land us on the `now: func…` line in the WIT
         let root = tmpdir("e2e_resolve");
         let wit_dir = root.join("wit");
@@ -1010,7 +625,7 @@ mod tests {
         let bindgen_str = bindgen_file.to_string_lossy().to_string();
 
         let (wit_path, line, col) =
-            resolve_to_wit_declaration(&bindgen_str, "now").expect("should resolve");
+            resolve_to_wit_declaration(&bindgen_str, "Now").expect("should resolve");
         assert_eq!(wit_path, wit_dir.join("monotonic-clock.wit"));
 
         let src = fs::read_to_string(&wit_path).unwrap();
@@ -1022,8 +637,8 @@ mod tests {
     }
 
     #[test]
-    fn end_to_end_resolves_camel_case_back_to_kebab() {
-        // `getResolution` (camelCase as it appears in the bindgen) must
+    fn end_to_end_resolves_a_name_back_to_kebab() {
+        // `GetResolution`, as it appears in the bindgen, must
         // be reverse-mapped to `get-resolution` for the WIT scan.
         let root = tmpdir("e2e_camel");
         let wit_dir = root.join("wit");
@@ -1035,8 +650,8 @@ mod tests {
 
         let bindgen_file = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
         let (_, line, _) =
-            resolve_to_wit_declaration(&bindgen_file.to_string_lossy(), "getResolution")
-                .expect("camel name should resolve via kebab conversion");
+            resolve_to_wit_declaration(&bindgen_file.to_string_lossy(), "GetResolution")
+                .expect("the name should resolve via kebab conversion");
 
         let src = fs::read_to_string(wit_dir.join("monotonic-clock.wit")).unwrap();
         let actual = src.lines().nth((line - 1) as usize).unwrap();
@@ -1055,9 +670,9 @@ mod tests {
         let src_dir = root.join("src");
         fs::create_dir_all(&src_dir).unwrap();
         let main = src_dir.join("main.can");
-        fs::write(&main, "main = () -> Unit { Unit() }\n").unwrap();
+        fs::write(&main, "Run -> 0\n  0 = 0\n").unwrap();
 
-        let result = resolve_to_wit_declaration(&main.to_string_lossy(), "main");
+        let result = resolve_to_wit_declaration(&main.to_string_lossy(), "Run");
         assert!(
             result.is_none(),
             "non-bindgen file should yield no WIT location; got {result:?}",
