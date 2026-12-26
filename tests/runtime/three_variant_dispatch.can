@@ -1,28 +1,24 @@
-Equal = Unit
+FirstLine = Text
 
-Greater = Unit
+Nothing -> FirstLine
+  FirstLine = "equal" when Equal = Equal
+  FirstLine = "greater" when Equal = Greater
+  FirstLine = "less" when Equal = Less
 
-Less = Unit
+Nothing -> SecondLine
+  SecondLine = "equal" when Greater = Equal
+  SecondLine = "greater" when Greater = Greater
+  SecondLine = "less" when Greater = Less
 
-Ord = Equal
-  + Greater
-  + Less
+Nothing -> ThirdLine
+  ThirdLine = "equal" when Less = Equal
+  ThirdLine = "greater" when Less = Greater
+  ThirdLine = "less" when Less = Less
 
-Stdout => Run {
-    Equal() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Greater() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Less() -> (
-        * Equal => Unit { "equal" -> print(Stdout) }
-        * Greater => Unit { "greater" -> print(Stdout) }
-        * Less => Unit { "less" -> print(Stdout) }
-    )
-    Ok()
-}
+Order = Equal | Greater | Less
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine()
+
+SecondLine = Text
+ThirdLine = Text

@@ -1,17 +1,12 @@
-Greeting = String
+Greeting = Text
 
-Line = String
+Int -> Line
+  Line = "n={Int} n+1={Int + 1} {{braces}} tick=` end"
 
-String => Greeting {
-    `hello, {String}!`
-}
+Line = Text
 
-Int => Line {
-    `n={Int} n+1={Int -> sum(1)} {{braces}} tick=\` end`
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Greeting("world") then Line(41)
 
-Stdout => Run {
-    Greeting("world") -> print(Stdout)
-    Line(41) -> print(Stdout)
-    Ok()
-}
+Text -> Greeting
+  Greeting = "hello, {Text}!"

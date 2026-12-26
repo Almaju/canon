@@ -1,51 +1,15 @@
-Stdout => Run {
-    1
-        -> gt(3)
-        -> String
-        -> print(Stdout)
-    3
-        -> gt(1)
-        -> String
-        -> print(Stdout)
-    1
-        -> ge(1)
-        -> String
-        -> print(Stdout)
-    3
-        -> le(1)
-        -> String
-        -> print(Stdout)
-    1
-        -> ne(3)
-        -> String
-        -> print(Stdout)
-    3
-        -> maximum(7)
-        -> String
-        -> print(Stdout)
-    3
-        -> minimum(7)
-        -> String
-        -> print(Stdout)
-    "a"
-        -> gt("b")
-        -> String
-        -> print(Stdout)
-    "b"
-        -> gt("a")
-        -> String
-        -> print(Stdout)
-    1.5
-        -> gt(0.5)
-        -> String
-        -> print(Stdout)
-    True()
-        -> and(False())
-        -> String
-        -> print(Stdout)
-    False()
-        -> or(True())
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(1 > 3)
+        then Text(3 > 1)
+        then Text(1 >= 1)
+        then Text(3 <= 1)
+        then Text(1 != 3)
+        then Text(Maximum(3 & 7))
+        then Text(Minimum(3 & 7))
+        then Text("a" > "b")
+        then Text("b" > "a")
+        then Text(1.5 > 0.5)
+        then Text(True = True & False = True)
+        then Text(False = True | True = True)

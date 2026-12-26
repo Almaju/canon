@@ -1,23 +1,30 @@
-Stdout => Run {
-    List(1 * 2 * 3) -> List((Int) => Int { Int -> product(2) }) -> at(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(1 * 2 * 3) -> List((Int) => Int { Int -> product(2) }) -> at(3) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(1 * 2 * 3) -> at(7) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(1 * 2 * 3) -> at(0) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(10 * 20)
-        -> List((Int) => Int { Int -> sum(5) })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+FirstLine = Text
+FourthLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none" when At(List((1 then 2 then 3) & (Int -> Int = Int * 2)) & 1) = Nothing
+  FirstLine = "{Int}" when At(List((1 then 2 then 3) & (Int -> Int = Int * 2)) & 1) = Int
+
+Nothing -> FourthLine
+  FourthLine = "none" when At((1 then 2 then 3) & 0) = Nothing
+  FourthLine = "{Int}" when At((1 then 2 then 3) & 0) = Int
+
+Nothing -> SecondLine
+  SecondLine = "none" when At(List((1 then 2 then 3) & (Int -> Int = Int * 2)) & 3) = Nothing
+  SecondLine = "{Int}" when At(List((1 then 2 then 3) & (Int -> Int = Int * 2)) & 3) = Int
+
+Nothing -> ThirdLine
+  ThirdLine = "none" when At((1 then 2 then 3) & 7) = Nothing
+  ThirdLine = "{Int}" when At((1 then 2 then 3) & 7) = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then FourthLine()
+        then Length(List((10 then 20) & (Int -> Int = Int + 5)))
+
+SecondLine = Text
+ThirdLine = Text

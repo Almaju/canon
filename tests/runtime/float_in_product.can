@@ -1,11 +1,9 @@
-Label = String
-
+Label = Text
 Price = Float
+Quote = Label & Price
 
-Quote = Label * Price
-
-Stdout => Run {
-    Label("widget") -> Quote(Price(19.99)).Label -> print(Stdout)
-    Label("widget") -> Quote(Price(19.99)).Price -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Label(Quote(Label = "widget" & Price = 19.99))
+        then Price(Quote(Label = "widget" & Price = 19.99))

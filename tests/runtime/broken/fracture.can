@@ -1,18 +1,11 @@
-Bone = String
-
+Bone = Text
 Depth = Int
+Fault = Bone & Depth
 
-Fault = Bone * Depth
+Fault -> Fracture
+  Fracture = "{Bone(Fault)} {Depth(Fault)} mm"
 
-Fracture = String
+Fracture = Text
 
-Fault => Fracture {
-    `{Fault.Bone} {Fault.Depth} mm`
-}
-
-Json => Result<Fracture, MalformedJson> {
-    Json
-        -> Fault?
-        -> Fracture
-        -> Ok
-}
+Json -> Fracture | MalformedJson
+  Fracture = Fracture(Fault = Json)

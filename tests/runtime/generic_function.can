@@ -1,13 +1,7 @@
-Same<T> = T
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Same(7)) then Same("echo")
 
-<T>(T) => Same<T> {
-    T
-}
+Same(T) = T
 
-Stdout => Run {
-    Same(7)
-        -> String
-        -> print(Stdout)
-    Same("echo") -> print(Stdout)
-    Ok()
-}
+T -> Same(T)
+  Same = T

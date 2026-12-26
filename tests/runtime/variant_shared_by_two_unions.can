@@ -1,27 +1,26 @@
-Failure = String
+Failure = Text
+FirstLine = Text
+Lexed = Failure | Word
 
-Lexed = Failure + Word
+Nothing -> FirstLine
+  FirstLine = "{Number}" when Text(Length("parse")) = Number
+  FirstLine = Failure when Text(Length("parse")) = Failure
+
+Nothing -> SecondLine
+  SecondLine = Failure when Substring("word" & From = 1 & To = 2) = Failure
+  SecondLine = Word when Substring("word" & From = 1 & To = 2) = Word
+
+Nothing -> ThirdLine
+  ThirdLine = "{Number}" when Length("word") = Number
+  ThirdLine = Word when Length("word") = Word
 
 Number = Int
+Operand = Number | Word
+Parsed = Failure | Number
 
-Operand = Number + Word
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine()
 
-Parsed = Failure + Number
-
-Word = String
-
-Stdout => Run {
-    "parse" -> length -> String -> Failure -> Parsed -> (
-        * Failure => Unit { Failure -> print(Stdout) }
-        * Number => Unit { Number -> print(Stdout) }
-    )
-    "word" -> substring(From(1) * To(2)) -> Word -> Lexed -> (
-        * Failure => Unit { Failure -> print(Stdout) }
-        * Word => Unit { Word -> print(Stdout) }
-    )
-    "word" -> length -> Number -> Operand -> (
-        * Number => Unit { Number -> print(Stdout) }
-        * Word => Unit { Word -> print(Stdout) }
-    )
-    Ok()
-}
+SecondLine = Text
+ThirdLine = Text
+Word = Text

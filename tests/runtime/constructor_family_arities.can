@@ -1,23 +1,15 @@
-Actions = String
+Actions = Text
 
-Caption = String
+Actions & Caption & Text -> Tile
+  Tile = "[{Actions}|{Caption}|{Text}]"
 
-Tile = String
+Caption = Text
 
-Actions * Caption * String => Tile {
-    `[{Actions}|{Caption}|{String}]`
-}
+Caption & Text -> Tile
+  Tile = "[{Caption}|{Text}]"
 
-Caption * String => Tile {
-    `[{Caption}|{String}]`
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Tile(Caption = "a" & "b") then Tile(Actions = "x" & Caption = "y" & "z")
 
-Stdout => Run {
-    Caption("a")
-        -> Tile("b")
-        -> print(Stdout)
-    Actions("x")
-        -> Tile(Caption("y") * "z")
-        -> print(Stdout)
-    Ok()
-}
+Tile = Text

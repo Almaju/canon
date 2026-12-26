@@ -1,35 +1,19 @@
-Found<V> = Value<V>
+Found(V) = Value(V)
+Key(K) = K
 
-Key<K> = K
+Key(K) & Pair(K & V) -> Found(V) | Nothing
+  Found = Value(Pair) when Key(Pair) = Key
+  Nothing when Key(Pair) != Key
 
-Pair<K, V> = Key<K> * Value<V>
+Pair(K & V) = Key(K) & Value(V)
 
-Shown = String
+Pair(Text & Int) -> Shown
+  Shown = "absent" when Found(Key = "a" & Pair) = Nothing
+  Shown = Text(Found) when Found(Key = "a" & Pair) = Found
 
-Value<V> = V
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Shown(Pair(Key = "a" & Value = 7)) then Shown(Pair(Key = "b" & Value = 7))
 
-<K, V>(Key<K> * Pair<K, V>) => Option<Found<V>> {
-    Pair.Key -> eq(Key) -> (
-        * False { None() }
-        * True { Pair.Value -> Found -> Some }
-    )
-}
-
-(Pair<String, Int>) => Shown {
-    Pair -> Found(Key("a")) -> (
-        * None { "absent" }
-        * Some<Found> { Found -> String }
-    )
-}
-
-Stdout => Run {
-    Key("a")
-        -> Pair(Value(7))
-        -> Shown
-        -> print(Stdout)
-    Key("b")
-        -> Pair(Value(7))
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text
+Value(V) = V

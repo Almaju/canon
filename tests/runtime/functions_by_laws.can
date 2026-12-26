@@ -1,44 +1,29 @@
-Keyed = String
+Int & Quote & Snippet -> LineStop
+  LineStop = Int + Quote + Length(Snippet)
 
-Mark = String
+Int & Text -> Rest
+  Rest = Substring(Text & From = Int & To = Length(Text))
+
+Keyed = Text
+LineStop = Int
+Mark = Text
+
+Mark & Text -> Tail
+  Tail = Substring(Text & From = SplitAt(Separator = Mark & Text) + 1 & To = Length(Text))
+
+Mark -> Keyed
+  Keyed = "{Mark}{Mark}"
 
 Quote = Int
+Rest = Text
 
-Snippet = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Tail(Mark = ":" & "a:bc")
+        then Rest(3 & "abcdef")
+        then "{LineStop(7 & Quote = 1 & Snippet = "ab")}"
+        then Keyed(Mark = "k")
 
-Mark => Keyed
-
-Stdout => Run {
-    Mark(":")
-        -> tail("a:bc")
-        -> print(Stdout)
-    3
-        -> rest("abcdef")
-        -> print(Stdout)
-    `{7 -> lineStop(Quote(1) * Snippet("ab"))}` -> print(Stdout)
-    Mark("k")
-        -> Keyed
-        -> print(Stdout)
-    Ok()
-}
-
-lineStop = Int * Quote * Snippet => Int
-
-rest = Int * String => String
-
-tail = Mark * String => String
-
-Int -> lineStop(Quote * Snippet) = Int -> sum(Quote) -> sum(Snippet -> length)
-Int -> rest(String) = String -> substring(Int -> From * String -> length -> To)
-Mark -> Keyed = `{Mark}{Mark}`
-Mark -> tail(String)
-    = String
-        -> substring(
-            String
-                -> SplitAt(Mark -> Separator)
-                -> sum(1)
-                -> From
-            * String
-                -> length
-                -> To
-        )
+Snippet = Text
+Tail = Text

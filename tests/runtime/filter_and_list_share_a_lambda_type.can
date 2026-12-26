@@ -1,13 +1,7 @@
-Stdout => Run {
-    List("a" * "bb" * "c")
-        -> filter((String) => Bool { String -> length -> eq(1) })
-        -> length
-        -> String
-        -> print(Stdout)
-    List("a" * "bb" * "c")
-        -> List((String) => Bool { False() })
-        -> length
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Length(Filtered(("a" then "bb" then "c") & Test = (Text -> Bool = Length(Text) = 1)))
+             )
+        then Text(Length(List(("a" then "bb" then "c") & (Text -> Bool = False))))

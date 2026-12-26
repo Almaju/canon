@@ -1,21 +1,17 @@
+Msg -> Tagged
+  Tagged = <button data-msg="{Msg}">go</button>
+
 Row = Html
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then <ul>{Row("a & b")}{Row("x<y")}</ul>
+        then <span>{1 + 41}</span>
+        then Tagged(Msg = "inc")
+        then <p>5 &lt; 6 &amp; 7</p>
 
 Tagged = Html
 
-String => Row {
-    <li>{String}</li>
-}
-
-Msg => Tagged {
-    <button data-msg="{Msg}">go</button>
-}
-
-Stdout => Run {
-    <ul>{Row("a & b")}{Row("x<y")}</ul> -> print(Stdout)
-    <span>{1 -> sum(41)}</span> -> print(Stdout)
-    Msg("inc")
-        -> Tagged
-        -> print(Stdout)
-    <p>5 &lt; 6 &amp; 7</p> -> print(Stdout)
-    Ok()
-}
+Text -> Row
+  Row = <li>{Text}</li>

@@ -1,63 +1,111 @@
-Stdout => Run {
-    Map<String, String>()
-        -> insert(Key("b") * Value("banana"))
-        -> insert(Key("a") * Value("apple"))
-        -> Value("a") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Map<String, String>()
-        -> insert(Key("k") * Value("v1"))
-        -> insert(Key("k") * Value("v2"))
-        -> Value("k") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Map<String, String>() -> insert(Key("a") * Value("1")) -> Value("missing") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> insert(Key("b") * Value("2"))
-        -> length
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> insert(Key("b") * Value("2"))
-        -> remove("a")
-        -> length
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> insert(Key("b") * Value("2"))
-        -> Keys
-        -> Json
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> insert(Key("b") * Value("2"))
-        -> Values
-        -> Json
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> remove("missing")
-        -> length
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("b") * Value("2"))
-        -> insert(Key("c") * Value("3"))
-        -> insert(Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("b") * Value("2"))
-        -> insert(Key("c") * Value("3"))
-        -> insert(Key("a") * Value("1"))
-        -> Values
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none"
+    when Value(
+      Inserted(
+        Key = "a"
+        & Inserted(Key = "b" & Map(Text & Text)() & Value = "banana")
+        & Value = "apple"
+      )
+      & Key = "a"
+    ) = Nothing
+  FirstLine = Text
+    when Value(
+      Inserted(
+        Key = "a"
+        & Inserted(Key = "b" & Map(Text & Text)() & Value = "banana")
+        & Value = "apple"
+      )
+      & Key = "a"
+    ) = Text
+
+Nothing -> SecondLine
+  SecondLine = "none"
+    when Value(
+      Inserted(Key = "k" & Inserted(Key = "k" & Map(Text & Text)() & Value = "v1") & Value = "v2")
+      & Key = "k"
+    ) = Nothing
+  SecondLine = Text
+    when Value(
+      Inserted(Key = "k" & Inserted(Key = "k" & Map(Text & Text)() & Value = "v1") & Value = "v2")
+      & Key = "k"
+    ) = Text
+
+Nothing -> ThirdLine
+  ThirdLine = "none"
+    when Value(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "missing") = Nothing
+  ThirdLine = Text
+    when Value(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "missing") = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then Length(
+               Inserted(
+                 Key = "b"
+                 & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+                 & Value = "2"
+               )
+             )
+        then Length(
+               Removed(
+                 "a"
+                 & Inserted(
+                     Key = "b"
+                     & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+                     & Value = "2"
+                   )
+               )
+             )
+        then Json(
+               Keys(
+                 Inserted(
+                   Key = "b"
+                   & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+                   & Value = "2"
+                 )
+               )
+             )
+        then Json(
+               Values(
+                 Inserted(
+                   Key = "b"
+                   & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")
+                   & Value = "2"
+                 )
+               )
+             )
+        then Length(Removed("missing" & Inserted(Key = "a" & Map(Text & Text)() & Value = "1")))
+        then Json(
+               Keys(
+                 Inserted(
+                   Key = "a"
+                   & Inserted(
+                       Key = "c"
+                       & Inserted(Key = "b" & Map(Text & Text)() & Value = "2")
+                       & Value = "3"
+                     )
+                   & Value = "1"
+                 )
+               )
+             )
+        then Json(
+               Values(
+                 Inserted(
+                   Key = "a"
+                   & Inserted(
+                       Key = "c"
+                       & Inserted(Key = "b" & Map(Text & Text)() & Value = "2")
+                       & Value = "3"
+                     )
+                   & Value = "1"
+                 )
+               )
+             )
+
+SecondLine = Text
+ThirdLine = Text

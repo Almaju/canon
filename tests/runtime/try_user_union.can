@@ -1,36 +1,29 @@
 Area = Int
+FirstLine = Text
 
-Missing = String
+Int -> Shape
+  Shape = "no area" when Int <= 0
+  Shape = Shape(Area = Int) when Int > 0
 
-Report = Missing + Shown
+Missing = Text
 
-Shape = Area + Missing
+Nothing -> FirstLine
+  FirstLine = Missing when Report(Shape(21)) = Missing
+  FirstLine = Shown when Report(Shape(21)) = Shown
 
-Shown = String
+Nothing -> SecondLine
+  SecondLine = Missing when Report(Shape(0)) = Missing
+  SecondLine = Shown when Report(Shape(0)) = Shown
 
-Shape => Report {
-    Shape?
-        -> product(2)
-        -> String
-        -> Shown
-        -> Report
-}
+Report = Missing | Shown
 
-Int => Shape {
-    Int -> gt(0) -> (
-        * False { Missing("no area") -> Shape }
-        * True { Int -> Area -> Shape }
-    )
-}
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
 
-Stdout => Run {
-    Shape(21) -> Report -> (
-        * Missing => Unit { Missing -> print(Stdout) }
-        * Shown => Unit { Shown -> print(Stdout) }
-    )
-    Shape(0) -> Report -> (
-        * Missing => Unit { Missing -> print(Stdout) }
-        * Shown => Unit { Shown -> print(Stdout) }
-    )
-    Ok()
-}
+SecondLine = Text
+Shape = Area | Missing
+
+Shape -> Report
+  Report = Text(Shape * 2)
+
+Shown = Text

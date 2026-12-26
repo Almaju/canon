@@ -1,21 +1,22 @@
-File = String
+File = Text
+Folder = Text
 
-Folder = String
+Folder -> Shown ! Output
+  ! Nothing
+  ! new Output
+    = old Output
+        then Folded(
+               List(("x" then "y") & (Text -> File = "{Folder}/{Text}"))
+               & ""
+               & (File & Text -> Text = "{Text}{File}")
+             )
+        then Folded(
+               List(("x" then "y") & (Text -> Folder = "{Folder}/{Text}"))
+               & ""
+               & (Folder & Text -> Text = "{Text}{Folder}")
+             )
 
-Shown = Unit
+Run -> 0 ! Output
+  ! Shown(Folder = "f")
 
-Folder * Stdout => Shown {
-    List("x" * "y")
-        -> List((String) => File { `{Folder}/{String}` })
-        -> folded("" * (File * String) => String { String -> joined(File) })
-        -> print(Stdout)
-    List("x" * "y")
-        -> List((String) => Folder { `{Folder}/{String}` })
-        -> folded("" * (Folder * String) => String { String -> joined(Folder) })
-        -> print(Stdout)
-}
-
-Stdout => Run {
-    Folder("f") -> Shown(Stdout)
-    Ok()
-}
+Shown = Nothing

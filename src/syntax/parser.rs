@@ -733,7 +733,10 @@ impl<'a> Parser<'a> {
             self.margin = 0;
         }
         if passage.laws.is_empty() {
-            let answer = passage.answers.remove(0);
+            let answer = match passage.answers.len() {
+                1 => passage.answers.remove(0),
+                _ => Node::new(Kind::Or(passage.answers), span),
+            };
             return Ok(Node::new(
                 Kind::Arrow(Box::new(left), Box::new(answer)),
                 span,

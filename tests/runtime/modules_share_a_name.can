@@ -1,10 +1,5 @@
-Id <- billing
-Mention <- user
+Id from billing
+Mention from user
 
-Stdout => Run {
-    Id(42)
-        -> String
-        -> print(Stdout)
-    Mention() -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Id = 42) then Mention

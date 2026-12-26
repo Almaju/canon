@@ -1,32 +1,15 @@
-Expected<T> = T
+Expected(T) = T
+
+Expected(T | E) & Result(T & E) -> Matches
+  Matches = False when Result = E & Expected = T
+  Matches = False when Result = T & Expected = E
+  Matches = True when Result = E & Expected = E
+  Matches = True when Result = T & Expected = T
 
 Matches = Bool
 
-<T, E>(Expected<Result<T, E>> * Result<T, E>) => Matches {
-    Result -> (
-        * Err<E> {
-            Expected -> (
-                * Err<E> { True() }
-                * Ok<T> { False() }
-            )
-        }
-        * Ok<T> {
-            Expected -> (
-                * Err<E> { False() }
-                * Ok<T> { True() }
-            )
-        }
-    )
-}
-
-Stdout => Run {
-    Int("12")
-        -> Matches(Int("x") -> Expected)
-        -> String
-        -> print(Stdout)
-    Int("x")
-        -> Matches(Int("y") -> Expected)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Matches(Expected = Int("x") & Int("12")))
+        then Text(Matches(Expected = Int("y") & Int("x")))

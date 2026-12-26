@@ -1,7 +1,3 @@
-Stdout => Run {
-    Ok("worked") -> (
-        * Err<Unit> => Unit { "err" -> print(Stdout) }
-        * Ok<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "err" when "worked" = Nothing
+  ! new Output = old Output then Text when "worked" = Text

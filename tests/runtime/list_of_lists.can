@@ -1,13 +1,12 @@
-Row = List<Int>
+FirstLine = Text
 
-Stdout => Run {
-    List(1 * 2)
-        -> List((Int) => Row { List(Int * Int) })
-        -> length
-        -> print(Stdout)
-    List(1 * 2) -> List((Int) => Row { List(Int * Int * Int) }) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Row> => Unit { Row -> length -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> FirstLine
+  FirstLine = "none" when At(List((1 then 2) & (Int -> Row = Int then Int then Int)) & 2) = Nothing
+  FirstLine = "{Length(Row)}"
+    when At(List((1 then 2) & (Int -> Row = Int then Int then Int)) & 2) = Row
+
+Row = List(Int)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Length(List((1 then 2) & (Int -> Row = Int then Int))) then FirstLine()

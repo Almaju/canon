@@ -1,32 +1,27 @@
 Area = Int
-
 Circle = Int
+FirstLine = Text
 
-Shape = Circle + Square
+Nothing -> FirstLine
+  FirstLine = "none" when At(Area(Shapes()) & 2) = Nothing
+  FirstLine = "{Area}" when At(Area(Shapes()) & 2) = Area
 
-Shapes = List<Shape>
+Nothing -> SecondLine
+  SecondLine = "none" when At(Shapes() & 1) = Nothing
+  SecondLine = "{Area(Shape)}" when At(Shapes() & 1) = Shape
 
+Nothing -> Shapes
+  Shapes = 2 then 3
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+Shape = Circle | Square
+
+Shape -> Area
+  Area = Circle * 3 when Shape = Circle
+  Area = Square * Square when Shape = Square
+
+Shapes = List(Shape)
 Square = Int
-
-Shape => Area {
-    Shape -> (
-        * Circle { Circle -> product(3) }
-        * Square { Square -> product(Square) }
-    )
-}
-
-Unit => Shapes {
-    List(Circle(2) -> Shape * Square(3) -> Shape)
-}
-
-Stdout => Run {
-    Shapes() -> List((Shape) => Area { Shape -> Area }) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Area> => Unit { Area -> print(Stdout) }
-    )
-    Shapes() -> at(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Shape> => Unit { Shape -> Area -> print(Stdout) }
-    )
-    Ok()
-}

@@ -1,12 +1,11 @@
-Key = String
+Key = Text
+Node = Key & Text & Value
 
-Node = Key * String * Value
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Key(Node(Key = "k" & "bare" & Value = "v"))
+        then Text(Node(Key = "k" & "bare" & Value = "v"))
+        then Value(Node(Key = "k" & "bare" & Value = "v"))
 
-Value = String
-
-Stdout => Run {
-    Value("v") -> Node("bare" * Key("k")).Key -> print(Stdout)
-    Value("v") -> Node("bare" * Key("k")).String -> print(Stdout)
-    Value("v") -> Node("bare" * Key("k")).Value -> print(Stdout)
-    Ok()
-}
+Value = Text

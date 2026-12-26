@@ -1,23 +1,13 @@
-Birthday = String
-
-Bit = One + Zero
-
-Ord = Equal
-  + Greater
-  + Less
-
+Birthday = Text
+Bit = One | Zero
+Order = Equal | Greater | Less
 OtherUser = User
 
-User = Birthday * Username
+Run -> 0 ! Output
+  ! Equal
+  ! One
+  ! OtherUser = User(Birthday = "1990" & Username = "canon")
+  ! new Output = old Output then "type definitions parsed"
 
-Username = String
-
-Stdout => Run {
-    One()
-    Equal()
-    Birthday("1990")
-        -> User(Username("canon"))
-        -> OtherUser
-    "type definitions parsed" -> print(Stdout)
-    Ok()
-}
+User = Birthday & Username
+Username = Text

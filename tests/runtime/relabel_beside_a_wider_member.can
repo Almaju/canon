@@ -1,29 +1,11 @@
 Acc = Int
 
-Digits = Int
+Acc & Digits & Int -> Point
+  Point = Acc when Digits = 0
+  Point = Point(Acc = Acc * 10 + Int & Digits = Digits - 1 & Int) when Digits != 0
 
+Digits = Int
 Point = Int
 
-Acc * Digits * Int => Point {
-    Digits -> eq(0) -> (
-        * False {
-            Acc
-                -> product(10)
-                -> sum(Int)
-                -> Acc
-                -> Point(Digits -> difference(1) -> Digits * Int)
-        }
-        * True { Acc -> Point }
-    )
-}
-
-Stdout => Run {
-    Point(7)
-        -> String
-        -> print(Stdout)
-    Digits(3)
-        -> Point(4 * Acc(0))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Point = 7) then Text(Point(Acc = 0 & Digits = 3 & 4))

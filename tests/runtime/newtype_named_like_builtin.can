@@ -1,24 +1,11 @@
-Arg = String
-
+Arg = Text
 Count = Int
+
+Count -> First
+  First = First("again") when Count != 0
+  First = First("fresh") when Count = 0
 
 First = Arg
 
-Count => First {
-    Count -> eq(0) -> (
-        * False { First("again") }
-        * True { First("fresh") }
-    )
-}
-
-Stdout => Run {
-    Count(0)
-        -> First
-        -> String
-        -> print(Stdout)
-    Count(1)
-        -> First
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then (Text = First(Count = 0)) then (Text = First(Count = 1))

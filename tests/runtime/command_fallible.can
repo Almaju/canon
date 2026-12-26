@@ -1,25 +1,17 @@
 Box = Int
 
+Box & Lid -> Box | Overflow
+  Box = Box + Lid when Box + Lid <= 10
+  Overflow = "too big" when Box + Lid > 10
+
+FirstLine = Text
 Lid = Int
 
-Overflow = String
+Nothing -> FirstLine
+  FirstLine = Overflow when Box(Box = 1 & Lid = 20) = Overflow
+  FirstLine = Text(Box) when Box(Box = 1 & Lid = 20) = Box
 
-Box * Lid => Result<Box, Overflow> {
-    Box -> sum(Lid) -> gt(10) -> (
-        * False { Box -> sum(Lid) -> Box -> Ok }
-        * True { Overflow("too big") -> Err }
-    )
-}
+Overflow = Text
 
-Stdout => Run {
-    Box(1)
-        -> Lid(2)?
-        -> Lid(3)?
-        -> String
-        -> print(Stdout)
-    Box(1) -> Lid(20) -> (
-        * Err<Overflow> => Unit { Overflow -> print(Stdout) }
-        * Ok<Box> => Unit { Box -> String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Box(Box(Box = 1 & Lid = 2) & Lid = 3)) then FirstLine()

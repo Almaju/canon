@@ -1,38 +1,38 @@
 Age = Int
+FirstLine = Text
+FourthLine = Text
+Name = Text
 
-Name = String
+Nothing -> FirstLine
+  FirstLine = "none" when At(Users() & 2) = Nothing
+  FirstLine = Name(User) when At(Users() & 2) = User
 
-User = Age * Name
+Nothing -> FourthLine
+  FourthLine = "none" when At((Users() then User(Age = 3 & Name = "cy")) & 3) = Nothing
+  FourthLine = Name(User) when At((Users() then User(Age = 3 & Name = "cy")) & 3) = User
 
-Users = List<User>
+Nothing -> SecondLine
+  SecondLine = "none" when First(Users()) = Nothing
+  SecondLine = "{Age(User)}" when First(Users()) = User
 
-Unit => Users {
-    List(Age(1) -> User(Name("ann")) * Age(2) -> User(Name("bob")))
-}
+Nothing -> ThirdLine
+  ThirdLine = "none" when At(Name(Users()) & 1) = Nothing
+  ThirdLine = Name when At(Name(Users()) & 1) = Name
 
-Stdout => Run {
-    Users()
-        -> length
-        -> print(Stdout)
-    Users() -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<User> => Unit { User.Name -> print(Stdout) }
-    )
-    Users() -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<User> => Unit { User.Age -> print(Stdout) }
-    )
-    Users() -> List((User) => Name { User.Name }) -> at(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Name> => Unit { Name -> print(Stdout) }
-    )
-    Users()
-        -> filter((User) => Bool { User.Age -> eq(2) })
-        -> length
-        -> print(Stdout)
-    Users() -> append(Age(3) -> User(Name("cy"))) -> at(3) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<User> => Unit { User.Name -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> Users
+  Users = User(Age = 1 & Name = "ann") then User(Age = 2 & Name = "bob")
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Users())
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then Length(Filtered(Users() & Test = (User -> Bool = Age(User) = 2)))
+        then FourthLine()
+
+SecondLine = Text
+ThirdLine = Text
+User = Age & Name
+Users = List(User)

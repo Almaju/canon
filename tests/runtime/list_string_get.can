@@ -1,15 +1,19 @@
-Stdout => Run {
-    List("alpha" * "beta" * "gamma") -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    List("alpha" * "beta") -> List((String) => String { `{String}!` }) -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    List("aa" * "bbb") -> at(9) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none" when At(("alpha" then "beta" then "gamma") & 2) = Nothing
+  FirstLine = Text when At(("alpha" then "beta" then "gamma") & 2) = Text
+
+Nothing -> SecondLine
+  SecondLine = "none" when First(List(("alpha" then "beta") & (Text -> Text = "{Text}!"))) = Nothing
+  SecondLine = Text when First(List(("alpha" then "beta") & (Text -> Text = "{Text}!"))) = Text
+
+Nothing -> ThirdLine
+  ThirdLine = "none" when At(("aa" then "bbb") & 9) = Nothing
+  ThirdLine = Text when At(("aa" then "bbb") & 9) = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine()
+
+SecondLine = Text
+ThirdLine = Text

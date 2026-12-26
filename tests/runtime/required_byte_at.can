@@ -1,21 +1,18 @@
 First = Byte
+FirstLine = Text
 
-String => Result<First, String> {
-    String
-        -> byteAt(1)
-        -> Required("empty")?
-        -> First
-        -> Ok
-}
+Nothing -> FirstLine
+  FirstLine = "{First}" when First("A") = First
+  FirstLine = Text when First("A") = Text
 
-Stdout => Run {
-    First("A") -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<First> => Unit { First -> print(Stdout) }
-    )
-    First("") -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<First> => Unit { First -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> SecondLine
+  SecondLine = "{First}" when First("") = First
+  SecondLine = Text when First("") = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+
+Text -> First | Text
+  First = First(Required(ByteAt(Text & 1) & "empty"))

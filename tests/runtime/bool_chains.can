@@ -1,26 +1,11 @@
-Stdout => Run {
-    True() -> print(Stdout)
-    False() -> print(Stdout)
-    True()
-        -> and(False())
-        -> print(Stdout)
-    True()
-        -> and(True())
-        -> print(Stdout)
-    False()
-        -> or(True())
-        -> print(Stdout)
-    True()
-        -> not
-        -> print(Stdout)
-    1
-        -> eq(1)
-        -> and(2 -> eq(2))
-        -> print(Stdout)
-    1
-        -> eq(2)
-        -> or(1 -> eq(1))
-        -> not
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then True
+        then False
+        then (True = True & False = True)
+        then (True = True & True = True)
+        then (False = True | True = True)
+        then (True = False)
+        then (1 = 1 & 2 = 2)
+        then (1 != 2 & 1 != 1)

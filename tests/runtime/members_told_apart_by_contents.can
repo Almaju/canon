@@ -1,21 +1,10 @@
+List(Int) -> Same
+  Same = True
+
+List(Text) -> Same
+  Same = False
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Same(List(1))) then Text(Same(List("a")))
+
 Same = Bool
-
-(List<Int>) => Same {
-    True()
-}
-
-(List<String>) => Same {
-    False()
-}
-
-Stdout => Run {
-    List(1)
-        -> Same
-        -> String
-        -> print(Stdout)
-    List("a")
-        -> Same
-        -> String
-        -> print(Stdout)
-    Ok()
-}

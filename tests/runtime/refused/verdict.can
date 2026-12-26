@@ -1,18 +1,11 @@
 Code = Int
+Detail = Text
+Fault = Code & Detail
 
-Detail = String
+Fault -> Verdict
+  Verdict = "{Code(Fault)}: {Detail(Fault)}"
 
-Fault = Code * Detail
+Json -> Verdict | MalformedJson
+  Verdict = Verdict(Fault = Json)
 
-Verdict = String
-
-Fault => Verdict {
-    `{Fault.Code}: {Fault.Detail}`
-}
-
-Json => Result<Verdict, MalformedJson> {
-    Json
-        -> Fault?
-        -> Verdict
-        -> Ok
-}
+Verdict = Text

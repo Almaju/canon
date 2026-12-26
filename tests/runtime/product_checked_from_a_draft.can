@@ -1,26 +1,24 @@
-Draft = Low * Title
+Draft = Low & Title
 
-Draft => Result<Row, String> {
-    Draft.Low -> gt(3) -> (
-        * False { Err("low") }
-        * True { Draft.Low -> Row(Draft.Title) -> Ok }
-    )
-}
+Draft -> Row | Text
+  Row = Row(Low(Draft) & Title(Draft)) when Low(Draft) > 3
+  Text = "low" when Low(Draft) <= 3
 
+FirstLine = Text
 Low = Int
 
-Row = Low * Title
+Nothing -> FirstLine
+  FirstLine = "{Low(Row)} {Title(Row)}" when Row(Draft(Low = 9 & Title = "x")) = Row
+  FirstLine = Text when Row(Draft(Low = 9 & Title = "x")) = Text
 
-Stdout => Run {
-    Low(9) -> Draft(Title("x")) -> Row -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Row> => Unit { `{Row.Low} {Row.Title}` -> print(Stdout) }
-    )
-    Low(1) -> Draft(Title("x")) -> Row -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Row> => Unit { `{Row.Low} {Row.Title}` -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> SecondLine
+  SecondLine = "{Low(Row)} {Title(Row)}" when Row(Draft(Low = 1 & Title = "x")) = Row
+  SecondLine = Text when Row(Draft(Low = 1 & Title = "x")) = Text
 
-Title = String
+Row = Low & Title
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+Title = Text

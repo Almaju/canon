@@ -1,12 +1,8 @@
 Greeting = Json
 
-String => Greeting {
-    {"hello":String,"len":5}
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Greeting("world") then {"escaped":"a \"b\" c"} then {"control":"tab:\there"}
 
-Stdout => Run {
-    Greeting("world") -> print(Stdout)
-    {"escaped":"a \"b\" c"} -> print(Stdout)
-    {"control":"tab:\there"} -> print(Stdout)
-    Ok()
-}
+Text -> Greeting
+  Greeting = {"hello":Text,"len":5}

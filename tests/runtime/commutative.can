@@ -1,40 +1,24 @@
 Cursor = Int
 
+Cursor & Words -> Scanned
+  Scanned = 0 when Cursor > Length(Words)
+  Scanned = Scanned(Cursor = Cursor + 1 & Words) + 1 when Cursor <= Length(Words)
+
 Greeted = Greeting
+Greeting = Text
 
-Greeting = String
+Greeting & Name -> Greeted
+  Greeted = "greeting={Greeting} name={Name}"
 
-Name = String
+Name = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Greeted(Greeting = "hello" & Name = "world")
+        then Greeted(Greeting = "hello" & Name = "world")
+        then Text(Scanned(Cursor = 1 & Words = "abcde"))
+        then Text(Scanned(Cursor = 1 & Words = "abcde"))
 
 Scanned = Int
-
-Text = String
-
-Greeting * Name => Greeted {
-    `greeting={Greeting.String} name={Name.String}`
-}
-
-Cursor * Text => Scanned {
-    Cursor -> gt(Text -> length) -> (
-        * False { Text -> Scanned(Cursor -> sum(1) -> Cursor) -> sum(1) }
-        * True { 0 }
-    )
-}
-
-Stdout => Run {
-    Greeting("hello")
-        -> Greeted(Name("world"))
-        -> print(Stdout)
-    Name("world")
-        -> Greeted(Greeting("hello"))
-        -> print(Stdout)
-    Cursor(1)
-        -> Scanned(Text("abcde"))
-        -> String
-        -> print(Stdout)
-    Text("abcde")
-        -> Scanned(Cursor(1))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Words = Text

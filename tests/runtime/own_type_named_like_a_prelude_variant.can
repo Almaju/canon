@@ -1,13 +1,6 @@
-Cells = Empty + Full
-
-Empty = Unit
-
+Cells = Empty | Full
 Full = Int
 
-Stdout => Run {
-    Empty() -> Cells -> (
-        * Empty => Int { List(1 * 2) -> length }
-        * Full => Int { 0 }
-    ) -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then 0 when Empty = Full
+  ! new Output = old Output then Length(1 then 2) when Empty = Empty

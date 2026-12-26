@@ -1,21 +1,11 @@
-Acc = String
+Acc = Text
 
-Grown = String
+Acc & Left -> Grown
+  Grown = Acc when Left = 0
+  Grown = Grown(Acc = "{Acc}0123456789" & Left = Left - 1) when Left != 0
 
+Grown = Text
 Left = Int
 
-Acc * Left => Grown {
-    Left -> eq(0) -> (
-        * False { Acc(`{Acc}0123456789`) -> Grown(Left -> difference(1) -> Left) }
-        * True { Acc }
-    )
-}
-
-Stdout => Run {
-    Acc("")
-        -> Grown(Left(20000))
-        -> length
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Length(Grown(Acc = "" & Left = 20000)))

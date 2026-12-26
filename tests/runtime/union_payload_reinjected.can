@@ -1,24 +1,14 @@
-Broken = String
-
+Broken = Text
 Index = Int
 
+Index & Outcome -> Passed
+  Passed = Outcome(Broken) when Outcome = Broken
+  Passed = Outcome(Made + Index) when Outcome = Made
+
 Made = Int
-
-Outcome = Broken + Made
-
+Outcome = Broken | Made
 Passed = Outcome
 
-Index * Outcome => Passed {
-    Outcome -> (
-        * Broken { Broken -> Outcome }
-        * Made { Made -> sum(Index) -> Made -> Outcome }
-    )
-}
-
-Stdout => Run {
-    Broken("nope") -> Outcome -> Passed(Index(1)) -> (
-        * Broken => Unit { Broken -> print(Stdout) }
-        * Made => Unit { Made -> String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Broken when Passed(Index = 1 & Outcome = "nope") = Broken
+  ! new Output = old Output then Text(Made) when Passed(Index = 1 & Outcome = "nope") = Made

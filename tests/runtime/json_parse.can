@@ -1,8 +1,4 @@
-Doc = String
+Doc = Text
 
-Stdout => Run {
-    Doc("{\"hello\":\"world\",\"answer\":42}")
-        -> Json?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Json(Doc = "{{\"hello\":\"world\",\"answer\":42}}")

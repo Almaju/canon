@@ -1,61 +1,65 @@
-Name = String
+Double = Int
+
+Int -> Double
+  Double = Int + Int
+
+Large = Bool
+
+List(T) -> Turned(T)
+  Turned(List 1 then List 2) = Turned(List 2) then Turned(List 1)
+  Turned(List()) = List()
+  Turned(List(T)) = List(T)
+
+Name = Text
+
+Name & Ticket -> Shown
+  Shown = "{Name}{Name(Ticket)}"
 
 Priority = Int
 
-Side = Int
-
-Square = Name * Side
-
-Ticket = Name * Priority
-
-double = Int => Int
-
-large<T: size> = T => Bool
-
-ord = Ticket^2 => Order
-
-shown = Name * Ticket => String {
-    `{Name}{Ticket.Name}`
-}
-
-size<T> = T => Int
-
-size = Square => Int
-
-size = Ticket => Int
-
-turned<T> = List<T> => List<T>
-
-Stdout => Run {
-    List(5 * 3 * 9 * 1 * 4)
-        -> sort
-        -> take(3)
-        -> turned
-        -> List((Int) => Unit { Int -> double -> print(Stdout) })
-    List(
-        Name("A") -> Ticket(Priority(2))
-        * Name("B") -> Ticket(Priority(1))
-        * Name("C") -> Ticket(Priority(2))
+Run -> 0 ! Output
+  ! List(
+    Reversed(
+      Sorted(
+        Ticket(Name = "A" & Priority = 2)
+          then Ticket(Name = "B" & Priority = 1)
+          then Ticket(Name = "C" & Priority = 2)
+      )
     )
-        -> sort
-        -> reverse
-        -> List((Ticket) => Unit { Name("#") -> shown(Ticket) -> print(Stdout) })
-    Name("S")
-        -> Square(Side(3))
-        -> large
-        -> print(Stdout)
-    Name("T")
-        -> Ticket(Priority(2))
-        -> large
-        -> print(Stdout)
-    Ok()
-}
+    & (Ticket -> Nothing
+        ! new Output = old Output then Shown(Name = "#" & Ticket)
+      )
+  )
+  ! List(
+    Turned(Taken(Sorted(5 then 3 then 9 then 1 then 4) & 3))
+    & (Int -> Nothing
+        ! new Output = old Output then Double(Int)
+      )
+  )
+  ! new Output
+    = old Output
+        then Large(Square(Name = "S" & Side = 3))
+        then Large(Ticket(Name = "T" & Priority = 2))
 
-Int -> double = Int -> sum(Int)
-List() -> turned = List()
-List(T) -> turned = List(T)
-List.1 -> joined(List.2) -> turned = List.2 -> turned -> joined(List.1 -> turned)
-Square -> size = Square.Side -> product(Square.Side)
-T -> large = T -> size -> gt(5)
-Ticket -> size = Ticket.Priority
-Ticket.1 -> ord(Ticket.2) = Ticket.1.Priority -> ord(Ticket.2.Priority)
+Shown = Text
+Side = Int
+Size = Int
+Square = Name & Side
+
+Square -> Size
+  Size = Side(Square) * Side(Square)
+
+T -> Large where Size(T)
+  Large = (Size(T) > 5)
+
+T -> Size
+
+Ticket = Name & Priority
+
+Ticket -> Size
+  Size = Priority(Ticket)
+
+Ticket 1 & Ticket 2 -> Order
+  Order(Name(Ticket) 1 & Priority(Ticket) 2) = Order(Priority(Name(Ticket) 1) & Priority(Ticket) 2)
+
+Turned(T) = List(T)

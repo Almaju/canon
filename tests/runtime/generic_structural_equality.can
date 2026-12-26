@@ -1,150 +1,70 @@
-Actual<T> = T
+Actual(T) = T
+Equation(T) = Actual(T) & Expected(T)
 
-Equation<T> = Actual<T> * Expected<T>
+Equation(Int) -> Holds
+  Holds = (Actual(Equation) = Expected(Equation))
 
-ErrAgainst<T, E> = Actual<E> * Expected<Result<T, E>>
+Equation(List(T)) -> Holds
+  Holds = False
+    when Length(Actual(Equation)) = Length(Expected(Equation))
+      & Length(Actual(Equation)) != 0
+      & Holds(Equation(Actual = First(Actual(Equation)) & Expected = First(Expected(Equation))))
+          = False
+  Holds = False when Length(Actual(Equation)) != Length(Expected(Equation))
+  Holds = Holds(
+    Equation(Actual = Skipped(Actual(Equation) & 1) & Expected = Skipped(Expected(Equation) & 1))
+  )
+    when Length(Actual(Equation)) = Length(Expected(Equation))
+      & Length(Actual(Equation)) != 0
+      & Holds(Equation(Actual = First(Actual(Equation)) & Expected = First(Expected(Equation))))
+          = True
+  Holds = True
+    when Length(Actual(Equation)) = Length(Expected(Equation)) & Length(Actual(Equation)) = 0
 
-Expected<T> = T
+Equation(MalformedInt) -> Holds
+  Holds = (Actual(Equation) = Expected(Equation))
 
+Equation(T | E) -> Holds
+  Holds = Holds(ErrAgainst(Actual = E & Expected(Equation))) when Actual(Equation) = E
+  Holds = Holds(OkAgainst(Actual = T & Expected(Equation))) when Actual(Equation) = T
+
+Equation(T | Nothing) -> Holds
+  Holds = False when Actual(Equation) = Nothing & Expected(Equation) = T
+  Holds = Holds(SomeAgainst(Actual = T & Expected(Equation))) when Actual(Equation) = T
+  Holds = True when Actual(Equation) = Nothing & Expected(Equation) = Nothing
+
+Equation(Text) -> Holds
+  Holds = (Actual(Equation) = Expected(Equation))
+
+ErrAgainst(T & E) = Actual(E) & Expected(T | E)
+
+ErrAgainst(T & E) -> Holds
+  Holds = False when Expected(ErrAgainst) = T
+  Holds = Holds(Equation(Actual(ErrAgainst) & Expected = E)) when Expected(ErrAgainst) = E
+
+Expected(T) = T
 Holds = Bool
+OkAgainst(T & E) = Actual(T) & Expected(T | E)
 
-OkAgainst<T, E> = Actual<T> * Expected<Result<T, E>>
+OkAgainst(T & E) -> Holds
+  Holds = False when Expected(OkAgainst) = E
+  Holds = Holds(Equation(Actual(OkAgainst) & Expected = T)) when Expected(OkAgainst) = T
 
-SomeAgainst<T> = Actual<T> * Expected<Option<T>>
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Holds(Equation(Actual = Int("12") & Expected = 12)))
+        then Text(Holds(Equation(Actual = Int("12") & Expected = 13)))
+        then Text(Holds(Equation(Actual = 1 & Expected = 1)))
+        then Text(Holds(Equation(Actual = 1 & Expected = 2)))
+        then Text(Holds(Equation(Actual = (1 then 2) & Expected = (1 then 2))))
+        then Text(Holds(Equation(Actual = (1 then 2) & Expected = (1 then 3))))
+        then Text(Holds(Equation(Actual = Int("x") & Expected = "expected `-` or `0` to `9` at 1")))
+        then Text(Holds(Equation(Actual = Int("x") & Expected = 1)))
+        then Text(Holds(Equation(Actual = (1 then Nothing) & Expected = (1 then Nothing))))
 
-<T, E>(ErrAgainst<T, E>) => Holds {
-    ErrAgainst.Expected -> (
-        * Err<E> { E -> Expected -> Equation(ErrAgainst.Actual) -> Holds }
-        * Ok<T> { False() }
-    )
-}
+SomeAgainst(T) = Actual(T) & Expected(T | Nothing)
 
-(Equation<Int>) => Holds {
-    Equation.Actual -> eq(Equation.Expected)
-}
-
-<T>(Equation<List<T>>) => Holds {
-    Equation.Actual -> length -> eq(Equation.Expected -> length) -> (
-        * False { False() }
-        * True {
-            Equation.Actual -> length -> eq(0) -> (
-                * False {
-                    Equation.Actual
-                        -> first
-                        -> Actual
-                        -> Equation(Equation.Expected -> first -> Expected)
-                        -> Holds -> (
-                        * False { False() }
-                        * True {
-                            Equation.Actual
-                                -> skip(1)
-                                -> Actual
-                                -> Equation(Equation.Expected -> skip(1) -> Expected)
-                                -> Holds
-                        }
-                    )
-                }
-                * True { True() }
-            )
-        }
-    )
-}
-
-<T>(Equation<Option<T>>) => Holds {
-    Equation.Actual -> (
-        * None {
-            Equation.Expected -> (
-                * None { True() }
-                * Some<T> { False() }
-            )
-        }
-        * Some<T> { Equation.Expected -> SomeAgainst(T -> Actual) -> Holds }
-    )
-}
-
-<T, E>(Equation<Result<T, E>>) => Holds {
-    Equation.Actual -> (
-        * Err<E> { E -> Actual -> ErrAgainst(Equation.Expected) -> Holds }
-        * Ok<T> { Equation.Expected -> OkAgainst(T -> Actual) -> Holds }
-    )
-}
-
-(Equation<MalformedInt>) => Holds {
-    Equation.Actual -> eq(Equation.Expected)
-}
-
-(Equation<String>) => Holds {
-    Equation.Actual -> eq(Equation.Expected)
-}
-
-<T, E>(OkAgainst<T, E>) => Holds {
-    OkAgainst.Expected -> (
-        * Err<E> { False() }
-        * Ok<T> { OkAgainst.Actual -> Equation(T -> Expected) -> Holds }
-    )
-}
-
-<T>(SomeAgainst<T>) => Holds {
-    SomeAgainst.Expected -> (
-        * None { False() }
-        * Some<T> { SomeAgainst.Actual -> Equation(T -> Expected) -> Holds }
-    )
-}
-
-Stdout => Run {
-    Int("12")
-        -> Actual
-        -> Equation(Ok(12) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Int("12")
-        -> Actual
-        -> Equation(Ok(13) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Actual
-        -> Equation(Some(1) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Actual
-        -> Equation(Some(2) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    List(1 * 2)
-        -> Actual
-        -> Equation(List(1 * 2) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    List(1 * 2)
-        -> Actual
-        -> Equation(List(1 * 3) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Int("x")
-        -> Actual
-        -> Equation(MalformedInt("expected `-` or `0` to `9` at 1") -> Err -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Int("x")
-        -> Actual
-        -> Equation(Ok(1) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    List(Some(1) * None())
-        -> Actual
-        -> Equation(List(Some(1) * None()) -> Expected)
-        -> Holds
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+SomeAgainst(T) -> Holds
+  Holds = False when Expected(SomeAgainst) = Nothing
+  Holds = Holds(Equation(Actual(SomeAgainst) & Expected = T)) when Expected(SomeAgainst) = T

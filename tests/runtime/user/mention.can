@@ -1,9 +1,7 @@
-Mention = String
+Id -> Mention
+  Mention = "@{Id}"
 
-Id => Mention {
-    `@{Id}`
-}
+Mention = Text
 
-Unit => Mention {
-    Id("ada") -> Mention
-}
+Nothing -> Mention
+  Mention = "ada"

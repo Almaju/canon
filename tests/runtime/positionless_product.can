@@ -1,13 +1,9 @@
 Age = Int
+Name = Text
+Person = Age & Name
 
-Name = String
-
-Person = Age * Name
-
-Stdout => Run {
-    "bob" -> Person(30).Age
-        -> String
-        -> print(Stdout)
-    "bob" -> Person(30).Name -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Age(Person(Age = 30 & Name = "bob")))
+        then Name(Person(Age = 30 & Name = "bob"))

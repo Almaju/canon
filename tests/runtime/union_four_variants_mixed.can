@@ -1,55 +1,40 @@
 Count = Int
-
-Empty = Unit
-
 MadeCount = Shape
-
 MadeEmpty = Shape
-
 MadeName = Shape
-
 MadeRatio = Shape
+Name = Text
 
-Name = String
+Nothing -> MadeCount
+  MadeCount = Count(42)
+
+Nothing -> MadeEmpty
+  MadeEmpty = Empty
+
+Nothing -> MadeName
+  MadeName = Name("alex")
+
+Nothing -> MadeRatio
+  MadeRatio = Ratio(2.5)
 
 Ratio = Float
 
-Shape = Count
-  + Empty
-  + Name
-  + Ratio
+Run -> 0 ! Output
+  ! Shown(MadeCount())
+  ! Shown(MadeEmpty())
+  ! Shown(MadeName())
+  ! Shown(MadeRatio())
 
-Shown = Unit
+Shape = Count | Empty | Name | Ratio
 
-Unit => MadeCount {
-    Count(42)
-}
+Shape -> Shown ! Output
+  ! Nothing when Shape = Count
+  ! Nothing when Shape = Empty
+  ! Nothing when Shape = Name
+  ! Nothing when Shape = Ratio
+  ! new Output = old Output then "empty" when Shape = Empty
+  ! new Output = old Output then Count when Shape = Count
+  ! new Output = old Output then Name when Shape = Name
+  ! new Output = old Output then Ratio when Shape = Ratio
 
-Unit => MadeEmpty {
-    Empty()
-}
-
-Unit => MadeName {
-    Name("alex")
-}
-
-Unit => MadeRatio {
-    Ratio(2.5)
-}
-
-Shape * Stdout => Shown {
-    Shape -> (
-        * Count { Count -> print(Stdout) }
-        * Empty { "empty" -> print(Stdout) }
-        * Name { Name -> print(Stdout) }
-        * Ratio { Ratio -> print(Stdout) }
-    )
-}
-
-Stdout => Run {
-    MadeCount() -> Shown(Stdout)
-    MadeEmpty() -> Shown(Stdout)
-    MadeName() -> Shown(Stdout)
-    MadeRatio() -> Shown(Stdout)
-    Ok()
-}
+Shown = Nothing

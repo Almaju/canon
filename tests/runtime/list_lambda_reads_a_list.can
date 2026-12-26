@@ -1,35 +1,28 @@
-Arm = Name * Patterns
+Arm = Name & Patterns
+Arms = List(Arm)
+Name = Text
+Patterns = List(Int)
 
-Arms = List<Arm>
+Run -> 0 ! Output
+  ! Shown(Steps = (5 then 6 then 7))
 
-Name = String
+Shown = Nothing
+Steps = List(Int)
 
-Patterns = List<Int>
-
-Shown = Unit
-
-Steps = List<Int>
-
-Steps * Stdout => Shown {
-    List(List(1 * 2) -> Patterns -> Arm(Name("a")))
-        -> Arms
-        -> List(
-            (Arm) => Arm {
-                Arm
-                    -> Arm(
-                        Arm.Patterns
-                            -> List((Int) => Int { Int -> sum(Steps -> length) })
-                            -> Patterns
-                    )
-            }
-        )
-        -> folded("" * (Arm * String) => String { `{String}{Arm.Name}{Arm.Patterns -> length}` })
-        -> print(Stdout)
-}
-
-Stdout => Run {
-    List(5 * 6 * 7)
-        -> Steps
-        -> Shown(Stdout)
-    Ok()
-}
+Steps -> Shown ! Output
+  ! Nothing
+  ! new Output
+    = old Output
+        then Folded(
+               List(
+                 Arms = List(Arm(Name = "a" & Patterns = (1 then 2)))
+                 & (Arm -> Arm
+                     = Arm(
+                         Arm
+                         & Patterns = List(Patterns(Arm) & (Int -> Int = Int + Length(Steps)))
+                       )
+                   )
+               )
+               & ""
+               & (Arm & Text -> Text = "{Text}{Name(Arm)}{Length(Patterns(Arm))}")
+             )

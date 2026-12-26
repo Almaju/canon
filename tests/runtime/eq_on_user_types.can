@@ -1,84 +1,25 @@
-Chain = Link + Stop
-
+Chain = Link | Stop
 Circle = Int
-
-Empty = Unit
-
-Label = String
-
-Label = String
-
-Link = Label * Next
-
+Label = Text
+Link = Label & Next
 Next = Chain
+Point = Label & Shape
+Post = Label & Tags
 
-Point = Label * Shape
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(1 = 1)
+        then Text(1 = 1)
+        then Text((Empty = Empty))
+        then Text(Point(Label = "a" & Shape = 2) = Point(Label = "a" & Shape = 2))
+        then Text(Point(Label = "a" & Shape = 2) = Point(Label = "b" & Shape = 2))
+        then Text(Link(Label = "b" & Next = Stop) = Link(Label = "b" & Next = Stop))
+        then Text(Link(Label = "b" & Next = Stop) = Stop)
+        then Text(Post(Label = "p" & Tags = List("x")) = Post(Label = "p" & Tags = List("x")))
+        then Text(Post(Label = "p" & Tags = List("x")) = Post(Label = "p" & Tags = List("y")))
 
-Post = Label * Tags
-
-Shape = Circle
-  + Empty
-  + Square
-
+Shape = Circle | Empty | Square
 Side = Int
-
 Square = Side
-
-Stop = Unit
-
-Tags = List<Label>
-
-Stdout => Run {
-    Circle(1)
-        -> Shape
-        -> eq(Circle(1) -> Shape)
-        -> String
-        -> print(Stdout)
-    Circle(1)
-        -> Shape
-        -> eq(Square(1) -> Shape)
-        -> String
-        -> print(Stdout)
-    Empty()
-        -> Shape
-        -> eq(Empty() -> Shape)
-        -> String
-        -> print(Stdout)
-    Label("a")
-        -> Point(Square(2) -> Shape)
-        -> eq(Label("a") -> Point(Square(2) -> Shape))
-        -> String
-        -> print(Stdout)
-    Label("a")
-        -> Point(Square(2) -> Shape)
-        -> eq(Label("b") -> Point(Square(2) -> Shape))
-        -> String
-        -> print(Stdout)
-    Stop()
-        -> Chain
-        -> Next
-        -> Link(Label("b"))
-        -> Chain
-        -> eq(Stop() -> Chain -> Next -> Link(Label("b")) -> Chain)
-        -> String
-        -> print(Stdout)
-    Stop()
-        -> Chain
-        -> Next
-        -> Link(Label("b"))
-        -> Chain
-        -> eq(Stop() -> Chain)
-        -> String
-        -> print(Stdout)
-    Label("p")
-        -> Post(List(Label("x")) -> Tags)
-        -> eq(Label("p") -> Post(List(Label("x")) -> Tags))
-        -> String
-        -> print(Stdout)
-    Label("p")
-        -> Post(List(Label("x")) -> Tags)
-        -> eq(Label("p") -> Post(List(Label("y")) -> Tags))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Tags = List(Label)

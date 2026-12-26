@@ -1,19 +1,9 @@
 Loaded = Json
 
-Shown = String
+Loaded -> Shown | MalformedJson
+  Shown = Decoded(Field(Loaded & "a"))
 
-Loaded => Result<Shown, MalformedJson> {
-    Loaded.Json
-        -> Field("a")?
-        -> Decoded?
-        -> Shown
-        -> Ok
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Loaded = {"a":"hi"})
 
-Stdout => Run {
-    {"a":"hi"}
-        -> Loaded
-        -> Shown?
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text

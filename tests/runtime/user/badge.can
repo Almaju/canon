@@ -1,5 +1,4 @@
-Badge = String
+Badge = Text
 
-Id * Label => Badge {
-    `{Label} @{Id}`
-}
+Id & Label -> Badge
+  Badge = "{Label} @{Id}"

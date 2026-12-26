@@ -1,24 +1,34 @@
-Attempt = (Unit) => Result<Int, String>
+Attempt = (Nothing -> Int | Text)
 
-Label = String
+Attempt & Label -> Tried | Text
+  Text = "{Label}: {Text}" when Attempt() = Text
+  Tried = Int when Attempt() = Int
 
+FirstLine = Text
+Label = Text
+
+Nothing -> FirstLine
+  FirstLine = Text
+    when Tried(
+      Label = "first"
+      & (Nothing -> Int | Text
+          Text = "down"
+        )
+    ) = Text
+  FirstLine = Text(Tried)
+    when Tried(
+      Label = "first"
+      & (Nothing -> Int | Text
+          Text = "down"
+        )
+    ) = Tried
+
+Nothing -> SecondLine
+  SecondLine = Text when Tried(Label = "second" & (Nothing -> Int | Text = 7)) = Text
+  SecondLine = Text(Tried) when Tried(Label = "second" & (Nothing -> Int | Text = 7)) = Tried
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
 Tried = Int
-
-Attempt * Label => Result<Tried, String> {
-    Unit -> Attempt -> (
-        * Err<String> { Err(`{Label}: {String}`) }
-        * Ok<Int> { Int -> Tried -> Ok }
-    )
-}
-
-Stdout => Run {
-    Label("first") -> Tried((Unit) => Result<Int, String> { Err("down") }) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Tried> => Unit { Tried -> String -> print(Stdout) }
-    )
-    Label("second") -> Tried((Unit) => Result<Int, String> { Ok(7) }) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Tried> => Unit { Tried -> String -> print(Stdout) }
-    )
-    Ok()
-}

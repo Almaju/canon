@@ -1,13 +1,8 @@
-Stdout => Run {
-    String(42) -> print(Stdout)
-    String(0) -> print(Stdout)
-    0
-        -> difference(7)
-        -> String
-        -> print(Stdout)
-    `{String(123)}!` -> print(Stdout)
-    String(9)
-        -> joined(String(10))
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(42)
+        then Text(0)
+        then Text(0 - 7)
+        then "{Text(123)}!"
+        then "{Text(9)}{Text(10)}"

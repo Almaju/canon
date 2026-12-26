@@ -1,13 +1,9 @@
-Stdout => Run {
-    Encoded(42) -> print(Stdout)
-    Encoded("hello") -> print(Stdout)
-    Encoded(1.5) -> print(Stdout)
-    True()
-        -> Encoded
-        -> print(Stdout)
-    False()
-        -> Encoded
-        -> print(Stdout)
-    Encoded("with \"quotes\" and \nnewline") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Encoded(42)
+        then Encoded("hello")
+        then Encoded(1.5)
+        then Encoded(True)
+        then Encoded(False)
+        then Encoded("with \"quotes\" and \nnewline")

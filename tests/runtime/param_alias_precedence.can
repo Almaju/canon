@@ -1,16 +1,10 @@
-Attr = String
+Attr = Text
 
-Tag = String
+Attr & Tag & Text -> Wrapped
+  Wrapped = "<{Tag} {Attr}>{Text}</{Tag}>"
 
-Wrapped = String
+Run -> 0 ! Output
+  ! new Output = old Output then Wrapped(Attr = "class=\"x\"" & "inner" & Tag = "div")
 
-Attr * String * Tag => Wrapped {
-    `<{Tag} {Attr}>{String}</{Tag}>`
-}
-
-Stdout => Run {
-    Attr("class=\"x\"")
-        -> Wrapped("inner" * Tag("div"))
-        -> print(Stdout)
-    Ok()
-}
+Tag = Text
+Wrapped = Text

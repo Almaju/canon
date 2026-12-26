@@ -1,9 +1,9 @@
-Stdout => Run {
-    <div class="box">hello</div> -> print(Stdout)
-    <p>escaped {{braces}} stay</p> -> print(Stdout)
-    <ul>
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then <div class="box">hello</div>
+        then <p>escaped {{braces}} stay</p>
+        then <ul>
         <li>one</li>
         <li>two</li>
-    </ul> -> print(Stdout)
-    Ok()
-}
+    </ul>

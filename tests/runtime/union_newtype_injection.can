@@ -1,28 +1,18 @@
-Fail = String
+Fail = Text
+FirstLine = Text
 
-Pass = Unit
+Nothing -> FirstLine
+  FirstLine = "unreachable" when "broken" = Pass
+  FirstLine = Shown(Reported = Fail) when "broken" = Fail
 
 Reported = Verdict
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then Length(Length(Map(Text & Text)()))
 
-Verdict = Fail + Pass
+Shown = Text
+Verdict = Fail | Pass
 
-Verdict => Shown {
-    Verdict -> (
-        * Fail { Fail }
-        * Pass { "pass" }
-    )
-}
-
-Stdout => Run {
-    Fail("broken") -> Verdict -> (
-        * Fail => Unit { Fail -> Reported -> Shown -> print(Stdout) }
-        * Pass => Unit { "unreachable" -> print(Stdout) }
-    )
-    Map<String, String>()
-        -> length
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Verdict -> Shown
+  Shown = "pass" when Verdict = Pass
+  Shown = Fail when Verdict = Fail

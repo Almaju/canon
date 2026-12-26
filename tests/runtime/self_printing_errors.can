@@ -1,41 +1,32 @@
-Code = Int
+Bool -> Lookup | Missing
+  Lookup = Reason("ada") when Bool = True
+  Missing = "user.name" when Bool = False
 
-HttpError = Code * Reason
+Code = Int
+HttpError = Code & Reason
+
+HttpError -> Printed ! Output
+  ! Nothing
+  ! new Output = old Output then "http {Text(Code(HttpError))}: {Reason(HttpError)}"
 
 Lookup = Reason
+Missing = Text
 
-Missing = String
+Missing -> Printed ! Output
+  ! Nothing
+  ! new Output = old Output then "missing key: {Missing}"
 
-Printed = Unit
+Printed = Nothing
+Reason = Text
 
-Reason = String
-
-Bool => Result<Lookup, Missing> {
-    Bool -> (
-        * False { Missing("user.name") -> Err }
-        * True { Reason("ada") -> Ok }
-    )
-}
-
-HttpError * Stdout => Printed {
-    `http {HttpError.Code -> String}: {HttpError.Reason}` -> print(Stdout)
-}
-
-Missing * Stdout => Printed {
-    `missing key: {Missing}` -> print(Stdout)
-}
-
-Stdout => Run {
-    Code(500)
-        -> HttpError(Reason("boom"))
-        -> Printed(Stdout)
-    True() -> Lookup -> (
-        * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> print(Stdout) }
-    )
-    False() -> Lookup -> (
-        * Err<Missing> => Unit { Missing -> Printed(Stdout) }
-        * Ok<Reason> => Unit { Reason -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Missing & False = Missing
+  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Missing & False = Reason
+  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Reason & False = Missing
+  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Reason & False = Reason
+  ! Printed(Missing) when True = Missing & False = Missing
+  ! Printed(Missing) when True = Missing & False = Reason
+  ! Printed(Missing) when True = Reason & False = Missing
+  ! new Output = old Output then Reason then Reason when True = Reason & False = Reason
+  ! new Output = old Output then Reason when True = Missing & False = Reason
+  ! new Output = old Output then Reason when True = Reason & False = Missing

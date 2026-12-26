@@ -1,30 +1,24 @@
-Greeting = String
+FirstLine = Text
+Greeting = Text
 
-Loud = String
+Greeting -> Loud
+  Loud = "{Greeting}!"
 
-Int => Greeting {
-    Greeting(`int:{Int -> String}`)
-}
+Int -> Greeting
+  Greeting = "int:{Text(Int)}"
 
-Greeting => Loud {
-    Loud(`{Greeting.String}!`)
-}
+Loud = Text
 
-Stdout => Run {
-    Greeting(7)
-        -> Loud
-        -> print(Stdout)
-    Int("41")?
-        -> sum(1)
-        -> print(Stdout)
-    Map<String, String>()
-        -> insert(Key("a") * Value("1"))
-        -> Keys
-        -> Json
-        -> print(Stdout)
-    Map<String, String>() -> insert(Key("k") * Value("v")) -> Value("k") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> FirstLine
+  FirstLine = "none"
+    when Value(Inserted(Key = "k" & Map(Text & Text)() & Value = "v") & Key = "k") = Nothing
+  FirstLine = Text
+    when Value(Inserted(Key = "k" & Map(Text & Text)() & Value = "v") & Key = "k") = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Loud(Greeting(7))
+        then Int("41") + 1
+        then Json(Keys(Inserted(Key = "a" & Map(Text & Text)() & Value = "1")))
+        then FirstLine()

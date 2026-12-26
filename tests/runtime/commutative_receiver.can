@@ -1,21 +1,10 @@
 Aaa = Int
 
-Bbb = Int
+Aaa & Bbb -> Diff
+  Diff = Aaa - Bbb
 
+Bbb = Int
 Diff = Int
 
-Aaa * Bbb => Diff {
-    Aaa -> difference(Bbb)
-}
-
-Stdout => Run {
-    Aaa(10)
-        -> Diff(Bbb(3))
-        -> String
-        -> print(Stdout)
-    Bbb(3)
-        -> Diff(Aaa(10))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Diff(Aaa = 10 & Bbb = 3)) then Text(Diff(Aaa = 10 & Bbb = 3))

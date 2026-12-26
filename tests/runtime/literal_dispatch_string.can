@@ -1,16 +1,9 @@
-Routed = String
+Routed = Text
 
-String => Routed {
-    String -> (
-        * "/notes" { "index" }
-        * "/notes/1" { "note one" }
-        * String { `not found: {String}` }
-    )
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Routed("/notes") then Routed("/notes/1") then Routed("/oops")
 
-Stdout => Run {
-    Routed("/notes") -> print(Stdout)
-    Routed("/notes/1") -> print(Stdout)
-    Routed("/oops") -> print(Stdout)
-    Ok()
-}
+Text -> Routed
+  Routed = "index" when Text = "/notes"
+  Routed = "not found: {Text}" when Text = (Text without ("/notes" | "/notes/1"))
+  Routed = "note one" when Text = "/notes/1"

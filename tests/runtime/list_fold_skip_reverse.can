@@ -1,34 +1,29 @@
-Acc = String
+Acc = Text
+FirstLine = Text
 
+Nothing -> FirstLine
+  FirstLine = "none" when First(Skipped((1 then 2 then 3) & 1)) = Nothing
+  FirstLine = "{Int}" when First(Skipped((1 then 2 then 3) & 1)) = Int
+
+Nothing -> SecondLine
+  SecondLine = "none" when First(Reversed(1 then 2 then 3)) = Nothing
+  SecondLine = "{Int}" when First(Reversed(1 then 2 then 3)) = Int
+
+Nothing -> ThirdLine
+  ThirdLine = "none" when At(Reversed("x" then "y") & 1) = Nothing
+  ThirdLine = Text when At(Reversed("x" then "y") & 1) = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded((1 then 2 then 3 then 4) & Total = 0 & (Int & Total -> Total = Total + Int))
+        then Folded(("a" then "b" then "c") & Acc = "" & (Acc & Text -> Acc = "{Acc}{Text}"))
+        then Length(Skipped((1 then 2 then 3) & 1))
+        then FirstLine()
+        then Length(Skipped(Skipped(List(7) & 1) & 1))
+        then SecondLine()
+        then ThirdLine()
+
+SecondLine = Text
+ThirdLine = Text
 Total = Int
-
-Stdout => Run {
-    List(1 * 2 * 3 * 4)
-        -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
-        -> print(Stdout)
-    List("a" * "b" * "c")
-        -> folded(Acc("") * (Acc * String) => Acc { Acc -> joined(String) })
-        -> print(Stdout)
-    List(1 * 2 * 3)
-        -> skip(1)
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3) -> skip(1) -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(7)
-        -> skip(1)
-        -> skip(1)
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3) -> reverse -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List("x" * "y") -> reverse -> at(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}

@@ -1,21 +1,13 @@
-Bag<T> = One<T>
+Bag(T) = One(T)
 
-One<T> = T
+Bag(T) -> Shown(T) where Order(T)
+  Shown = "eq" when Order("a" & "b") = Equal
+  Shown = "gt" when Order("a" & "b") = Greater
+  Shown = "lt" when Order("a" & "b") = Less
 
-Shown<T> = String
+One(T) = T
 
-<T: ord>(Bag<T>) => Shown<T> {
-    "a" -> ord("b") -> (
-        * Equal { "eq" }
-        * Greater { "gt" }
-        * Less { "lt" }
-    )
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Bag = 1)
 
-Stdout => Run {
-    One(1)
-        -> Bag
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Shown(T) = Text

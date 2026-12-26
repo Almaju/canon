@@ -1,27 +1,17 @@
 Age = Int
+Name = Text
 
-Name = String
+Nothing -> Users
+  Users = List(User(Age = 4 & Name = "dee"))
 
-Shown = String
+Output -> Shown | Nothing
+  ! Shown = "done"
+  ! new Output = old Output then Name(At(Users() & 1)) then Age(First(Users()))
 
-User = Age * Name
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when Shown(Output) = Nothing
+  ! new Output = old Output then Text when Shown(Output) = Text
 
-Users = List<User>
-
-Stdout => Option<Shown> {
-    Users() -> at(1)?.Name -> print(Stdout)
-    Users() -> first?.Age -> print(Stdout)
-    Some("done")
-}
-
-Unit => Users {
-    List(Age(4) -> User(Name("dee")))
-}
-
-Stdout => Run {
-    Stdout -> Shown -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Shown = Text
+User = Age & Name
+Users = List(User)

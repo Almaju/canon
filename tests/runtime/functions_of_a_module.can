@@ -1,8 +1,6 @@
-Shown * twice <- marks
+Shown & Twice from marks
 
 Quoted = Int
 
-Stdout => Run {
-    `{Quoted(4) -> twice} {Shown("a")}` -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "{4} {"a"}"

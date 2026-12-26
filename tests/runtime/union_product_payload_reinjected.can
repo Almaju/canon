@@ -1,37 +1,19 @@
-Chain = Link + Stop
+Chain = Link | Stop
+
+Chain -> Kept
+  Kept = Chain(Link) when Chain = Link
+  Kept = Chain(Stop) when Chain = Stop
+
+Chain -> Shown
+  Shown = "end" when Chain = Stop
+  Shown = "{Text(Head(Link))}/{Shown(Tail(Link))}" when Chain = Link
 
 Head = Int
-
 Kept = Chain
+Link = Head & Tail
 
-Link = Head * Tail
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Kept(Chain = Link(Head = 3 & Tail = Stop)))
 
-Shown = String
-
-Stop = Unit
-
+Shown = Text
 Tail = Chain
-
-Chain => Kept {
-    Chain -> (
-        * Link { Link -> Chain }
-        * Stop { Stop() -> Chain }
-    )
-}
-
-Chain => Shown {
-    Chain -> (
-        * Link { `{Link.Head -> String}/{Link.Tail -> Shown}` }
-        * Stop { "end" }
-    )
-}
-
-Stdout => Run {
-    Head(3)
-        -> Link(Stop() -> Chain -> Tail)
-        -> Chain
-        -> Kept
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}

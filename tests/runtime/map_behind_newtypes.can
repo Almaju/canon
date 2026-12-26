@@ -1,28 +1,29 @@
 Entity = Int
 
-Names = Map<Entity, String>
+Entity -> Positions
+  Positions = Inserted(Key = Entity & Positions = Map(Int & Int)() & Value = 2 + 1)
 
-Positions = Map<Int, Int>
+FirstLine = Text
+Names = Map(Entity & Text)
+
+Nothing -> FirstLine
+  FirstLine = "none" when Value(Positions(Entity = 4) & Key = 4) = Nothing
+  FirstLine = Text(Int) when Value(Positions(Entity = 4) & Key = 4) = Int
+
+Positions = Map(Int & Int)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then FirstLine()
+        then Json(
+               Values(
+                 Inserted(
+                   Key = 1
+                   & Inserted(Key = 2 & Names = Map(Entity & Text)() & Value = "b")
+                   & Value = "a"
+                 )
+               )
+             )
 
 Speed = Int
-
-Entity => Positions {
-    Map<Int, Int>()
-        -> Positions
-        -> insert(Entity.Int -> Key * Speed(2) -> sum(1) -> Value)
-}
-
-Stdout => Run {
-    Entity(4) -> Positions -> Value(4) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> String -> print(Stdout) }
-    )
-    Map<Entity, String>()
-        -> Names
-        -> insert(Entity(2) -> Key * Value("b"))
-        -> insert(Entity(1) -> Key * Value("a"))
-        -> Values
-        -> Json
-        -> print(Stdout)
-    Ok()
-}

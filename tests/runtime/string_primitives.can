@@ -1,33 +1,43 @@
-Stdout => Run {
-    "hello"
-        -> length
-        -> print(Stdout)
-    "hello" -> byteAt(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
-    )
-    "hello" -> byteAt(5) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
-    )
-    "hello" -> byteAt(6) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Byte> => Unit { Byte -> Int -> String -> print(Stdout) }
-    )
-    "hello"
-        -> substring(From(2) * To(4))
-        -> print(Stdout)
-    "hello" -> eq("hello") -> (
-        * False => Unit { "ne" -> print(Stdout) }
-        * True => Unit { "eq" -> print(Stdout) }
-    )
-    "hello" -> eq("world") -> (
-        * False => Unit { "ne" -> print(Stdout) }
-        * True => Unit { "eq" -> print(Stdout) }
-    )
-    "hello" -> eq("hell") -> (
-        * False => Unit { "ne" -> print(Stdout) }
-        * True => Unit { "eq" -> print(Stdout) }
-    )
-    Ok()
-}
+FifthLine = Text
+FirstLine = Text
+FourthLine = Text
+
+Nothing -> FifthLine
+  FifthLine = "eq" when "hello" = "world"
+  FifthLine = "ne" when "hello" != "world"
+
+Nothing -> FirstLine
+  FirstLine = "none" when ByteAt("hello" & 1) = Nothing
+  FirstLine = Text(Int = Byte) when ByteAt("hello" & 1) = Byte
+
+Nothing -> FourthLine
+  FourthLine = "eq" when "hello" = "hello"
+  FourthLine = "ne" when "hello" != "hello"
+
+Nothing -> SecondLine
+  SecondLine = "none" when ByteAt("hello" & 5) = Nothing
+  SecondLine = Text(Int = Byte) when ByteAt("hello" & 5) = Byte
+
+Nothing -> SixthLine
+  SixthLine = "eq" when "hello" = "hell"
+  SixthLine = "ne" when "hello" != "hell"
+
+Nothing -> ThirdLine
+  ThirdLine = "none" when ByteAt("hello" & 6) = Nothing
+  ThirdLine = Text(Int = Byte) when ByteAt("hello" & 6) = Byte
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length("hello")
+        then FirstLine()
+        then SecondLine()
+        then ThirdLine()
+        then Substring("hello" & From = 2 & To = 4)
+        then FourthLine()
+        then FifthLine()
+        then SixthLine()
+
+SecondLine = Text
+SixthLine = Text
+ThirdLine = Text

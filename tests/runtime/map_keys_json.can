@@ -1,13 +1,17 @@
-Counts = Map<String, Int>
+Counts = Map(Text & Int)
 
-Stdout => Run {
-    Map<String, Int>()
-        -> Counts
-        -> insert(Key("dog") * Value(2))
-        -> insert(Key("cat") * Value(1))
-        -> Keys
-        -> List((Key<String>) => Json { Key -> Encoded })
-        -> Json
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Json(
+               List(
+                 Keys(
+                   Inserted(
+                     Key = "cat"
+                     & Inserted(Key = "dog" & Counts = Map(Text & Int)() & Value = 2)
+                     & Value = 1
+                   )
+                 )
+                 & (Key(Text) -> Json = Encoded(Key))
+               )
+             )

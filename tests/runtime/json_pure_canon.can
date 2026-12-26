@@ -1,42 +1,27 @@
-Doc = String
+Doc = Text
 
-Shown = Unit
+Result -> Shown ! Output
+  ! Nothing when Result = Json
+  ! Nothing when Result = MalformedJson
+  ! new Output = old Output then "FAIL" when Result = MalformedJson
+  ! new Output = old Output then "OK" when Result = Json
 
-Result * Stdout => Shown {
-    Result -> (
-        * Err<MalformedJson> { "FAIL" -> print(Stdout) }
-        * Ok<Json> { "OK" -> print(Stdout) }
-    )
-}
+Run -> 0 ! Output
+  ! Shown = Json("  true  ")
+  ! Shown = Json("-3.14e2")
+  ! Shown = Json("42")
+  ! Shown = Json("\"hello\"")
+  ! Shown = Json("false")
+  ! Shown = Json("garbage")
+  ! Shown = Json("null")
+  ! Shown = Json("true junk")
+  ! Shown = Json("true")
+  ! Shown = Json("{{bad}}")
+  ! Shown = Json(Doc = "[1, 2, 3]")
+  ! Shown = Json(Doc = "[1, 2,]")
+  ! Shown = Json(Doc = "[]")
+  ! Shown = Json(Doc = "{{\"a\": 1, \"b\": [true, false, null]}}")
+  ! Shown = Json(Doc = "{{\"nested\": {{\"deep\": [1, [2, [3]]]}}}}")
+  ! Shown = Json(Doc = "{{}}")
 
-Stdout => Run {
-    Json("true") -> Shown(Stdout)
-    Json("false") -> Shown(Stdout)
-    Json("null") -> Shown(Stdout)
-    Json("42") -> Shown(Stdout)
-    Json("-3.14e2") -> Shown(Stdout)
-    Json("\"hello\"") -> Shown(Stdout)
-    Doc("[1, 2, 3]")
-        -> Json
-        -> Shown(Stdout)
-    Doc("[]")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{}")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{\"a\": 1, \"b\": [true, false, null]}")
-        -> Json
-        -> Shown(Stdout)
-    Doc("{\"nested\": {\"deep\": [1, [2, [3]]]}}")
-        -> Json
-        -> Shown(Stdout)
-    Json("  true  ") -> Shown(Stdout)
-    Json("garbage") -> Shown(Stdout)
-    Json("{bad}") -> Shown(Stdout)
-    Doc("[1, 2,]")
-        -> Json
-        -> Shown(Stdout)
-    Json("true junk") -> Shown(Stdout)
-    Ok()
-}
+Shown = Nothing

@@ -1,7 +1,5 @@
-Stdout => Run {
-    Path("/tmp/canon-fs-never-written.txt") -> File -> Read -> (
-        * Err<IoError> => Unit { IoError -> print(Stdout) }
-        * Ok<Read> => Unit { Read -> String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then IoError
+    when Read(File = "/tmp/canon-fs-never-written.txt") = IoError
+  ! new Output = old Output then Text(Read)
+    when Read(File = "/tmp/canon-fs-never-written.txt") = Read

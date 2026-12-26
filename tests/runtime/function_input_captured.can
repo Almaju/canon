@@ -1,30 +1,23 @@
-Keep<T> = (T) => Bool
+Keep(T) = (T -> Bool)
 
-Shown = Unit
+Keep(T) & List(T) -> List(T)
+  List = Folded(
+    List
+    & List()
+    & (List(T) & T -> List(T)
+        List = List then T when Keep(T) = True
+        List = List when Keep(T) = False
+      )
+  )
 
+Run -> 0 ! Output
+  ! Shown(Threshold = 2)
+
+Shown = Nothing
 Threshold = Int
 
-<T>(Keep<T> * List<T>) => List<T> {
-    List
-        -> folded(
-            List()
-            * (List<T> * T) => List<T> {
-                T -> Keep -> (
-                    * False { List }
-                    * True { List -> append(T) }
-                )
-            }
-        )
-}
-
-Threshold * Stdout => Shown {
-    List(1 * 5 * 3 * 8)
-        -> Keep((Int) => Bool { Int -> gt(Threshold) })
-        -> length
-        -> print(Stdout)
-}
-
-Stdout => Run {
-    Threshold(2) -> Shown(Stdout)
-    Ok()
-}
+Threshold -> Shown ! Output
+  ! Nothing
+  ! new Output
+    = old Output
+        then Length(List(Keep = (Int -> Bool = Int > Threshold) & (1 then 5 then 3 then 8)))

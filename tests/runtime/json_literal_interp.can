@@ -1,16 +1,13 @@
+Int -> Labeled
+  Labeled = {"answer":Int,"doubled":Int * 2,"ok":True}
+
 Labeled = Json
 
-Int => Labeled {
-    {"answer":Int,"doubled":Int -> product(2),"ok":True()}
-}
-
-Stdout => Run {
-    Labeled(42) -> print(Stdout)
-    {"label":"life"} -> print(Stdout)
-    [1,2,3] -> print(Stdout)
-    [1 -> sum(0),2 -> sum(0),3 -> sum(0)] -> print(Stdout)
-    {"who":"team","members":["alice","bob","carol"]}
-        -> Json?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Labeled(42)
+        then {"label":"life"}
+        then [1,2,3]
+        then [1 + 0,2 + 0,3 + 0]
+        then Json({"who":"team","members":["alice","bob","carol"]})

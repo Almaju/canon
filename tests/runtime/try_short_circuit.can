@@ -1,26 +1,21 @@
-Classified = String
+Classified = Text
+Described = Text
+FirstLine = Text
 
-Described = String
+Int -> Classified | Text
+  Classified = "nonzero" when Int != 0
+  Text = "was zero" when Int = 0
 
-Int => Result<Classified, String> {
-    Int -> eq(0) -> (
-        * False { Ok("nonzero") }
-        * True { Err("was zero") }
-    )
-}
+Int -> Described | Text
+  Described = "{Classified(Int)} indeed"
 
-Int => Result<Described, String> {
-    Ok(`{Int -> Classified?} indeed`)
-}
+Nothing -> FirstLine
+  FirstLine = Text when Described(3) = Text
 
-Stdout => Run {
-    Described(3) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<String> => Unit { String -> print(Stdout) }
-    )
-    Described(0) -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> SecondLine
+  SecondLine = Text when Described(0) = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text

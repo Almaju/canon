@@ -1,11 +1,14 @@
-Stdout => Run {
-    Int("5") -> (
-        * Err<MalformedInt> => Unit { "bad" -> print(Stdout) }
-        * Ok<Int> => Unit { "parsed" -> print(Stdout) }
-    )
-    "a" -> ge("b") -> (
-        * False => Unit { "lt" -> print(Stdout) }
-        * True => Unit { "ge" -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "bad" when Int("5") = MalformedInt
+  FirstLine = "parsed" when Int("5") = Int
+
+Nothing -> SecondLine
+  SecondLine = "ge" when "a" >= "b"
+  SecondLine = "lt" when "a" < "b"
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text

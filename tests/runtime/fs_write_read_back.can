@@ -1,9 +1,8 @@
-Stdout => Run {
-    Contents("written from canon")
-        -> Written(Path("/tmp/canon-fs-write-test.txt"))?
-        -> File
-        -> Read?
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Read(
+                 File = Written(Contents = "written from canon" & Path = "/tmp/canon-fs-write-test.txt")
+               )
+             )

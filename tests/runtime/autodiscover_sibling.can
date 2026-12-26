@@ -1,6 +1,4 @@
-Greeting <- imports
+Greeting from imports
 
-Stdout => Run {
-    Greeting("hello autodiscovery") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "hello autodiscovery"

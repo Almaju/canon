@@ -1,5 +1,2 @@
-Stdout => Run {
-    Encoded("ctrl:\u0001\u001F\ttab") -> print(Stdout)
-    Encoded("back\\slash") -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Encoded("ctrl:\u0001\u001f\ttab") then Encoded("back\\slash")

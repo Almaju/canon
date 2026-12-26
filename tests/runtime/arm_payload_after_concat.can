@@ -1,11 +1,4 @@
-Stdout => Run {
-    Ok("model") -> (
-        * Err<Unit> => Unit { "err" -> print(Stdout) }
-        * Ok<String> => Unit {
-            "first: literal" -> print(Stdout)
-            String -> print(Stdout)
-            `echo: {String}:{String}` -> print(Stdout)
-        }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "err" when "model" = Nothing
+  ! new Output = old Output then "first: literal" then Text then "echo: {Text}:{Text}"
+    when "model" = Text

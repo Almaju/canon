@@ -1,20 +1,9 @@
-Prefix = String
+Int & Text -> Routed
+  Routed = Int + Length(Text) when Substring(Text & From = 1 & To = 4) = "Add:"
+  Routed = Int when Substring(Text & From = 1 & To = 4) != "Add:"
 
+Prefix = Text
 Routed = Int
 
-Int * String => Routed {
-    String -> substring(From(1) * To(4)) -> Prefix -> (
-        * "Add:" { Int -> sum(String -> length) }
-        * Prefix { Int }
-    )
-}
-
-Stdout => Run {
-    10
-        -> Routed("Add:xyz")
-        -> print(Stdout)
-    10
-        -> Routed("Nope")
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Routed(10 & "Add:xyz") then Routed(10 & "Nope")

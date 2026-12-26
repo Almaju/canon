@@ -1,26 +1,31 @@
 Limit = Int
 
-Name = String
+Limit -> Shown ! Output
+  ! Nothing
+  ! new Output
+    = old Output
+        then Folded(
+               List(
+                 Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int < Limit))
+                 & (Int -> Int = Int * 10)
+               )
+               & ""
+               & (Int & Text -> Text = "{Text}{Int} ")
+             )
+        then Folded(
+               List((1 then 2) & (Int -> Name = "n{Int}"))
+               & ""
+               & (Name & Text -> Text = "{Text}{Name} ")
+             )
+        then Folded(
+               List(("a" then "bb") & (Text -> Int = Length(Text)))
+               & ""
+               & (Int & Text -> Text = "{Text}{Int} ")
+             )
 
-Shown = Unit
+Name = Text
 
-Limit * Stdout => Shown {
-    List(1 * 5 * 3 * 8)
-        -> filter((Int) => Bool { Int -> lt(Limit) })
-        -> List((Int) => Int { Int -> product(10) })
-        -> folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> print(Stdout)
-    List(1 * 2)
-        -> List((Int) => Name { Name(`n{Int}`) })
-        -> folded("" * (Name * String) => String { `{String}{Name} ` })
-        -> print(Stdout)
-    List("a" * "bb")
-        -> List((String) => Int { String -> length })
-        -> folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> print(Stdout)
-}
+Run -> 0 ! Output
+  ! Shown(Limit = 6)
 
-Stdout => Run {
-    Limit(6) -> Shown(Stdout)
-    Ok()
-}
+Shown = Nothing

@@ -1,10 +1,6 @@
-Doc = String
+Doc = Text
 
-Stdout => Run {
-    Doc("{\"model\":\"gpt-4\",\"stream\":true}")
-        -> Json?
-        -> Field("model")?
-        -> Decoded?
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Decoded(Field(Json(Doc = "{{\"model\":\"gpt-4\",\"stream\":true}}") & "model"))

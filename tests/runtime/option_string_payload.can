@@ -1,20 +1,20 @@
-Picked = String
+FirstLine = Text
 
-Int => Option<Picked> {
-    Int -> eq(0) -> (
-        * False { Some("payload") }
-        * True { None() }
-    )
-}
+Int -> Picked | Nothing
+  Nothing when Int = 0
+  Picked = "payload" when Int != 0
 
-Stdout => Run {
-    Picked(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Picked(0) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> FirstLine
+  FirstLine = "none" when Picked(1) = Nothing
+  FirstLine = Text when Picked(1) = Text
+
+Nothing -> SecondLine
+  SecondLine = "none" when Picked(0) = Nothing
+  SecondLine = Text when Picked(0) = Text
+
+Picked = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text

@@ -1,20 +1,18 @@
 Doubled = Int
+FirstLine = Text
 
-String => Result<Doubled, MalformedInt> {
-    String
-        -> Int?
-        -> product(2)
-        -> Ok
-}
+Nothing -> FirstLine
+  FirstLine = "err" when Doubled("21") = MalformedInt
+  FirstLine = "{Int}" when Doubled("21") = Int
 
-Stdout => Run {
-    Doubled("21") -> (
-        * Err<MalformedInt> => Unit { "err" -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Doubled("x") -> (
-        * Err<MalformedInt> => Unit { MalformedInt -> print(Stdout) }
-        * Ok<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> SecondLine
+  SecondLine = "{Int}" when Doubled("x") = Int
+  SecondLine = MalformedInt when Doubled("x") = MalformedInt
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+
+Text -> Doubled | MalformedInt
+  Doubled = Int(Text) * 2

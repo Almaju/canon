@@ -1,21 +1,18 @@
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "{Sextet}" when Sextet(ByteAt("AB" & 2)) = Sextet
+  FirstLine = Text when Sextet(ByteAt("AB" & 2)) = Text
+
+Nothing -> SecondLine
+  SecondLine = "{Sextet}" when Sextet(ByteAt("AB" & 5)) = Sextet
+  SecondLine = Text when Sextet(ByteAt("AB" & 5)) = Text
+
+Option(Byte) -> Sextet | Text
+  Sextet = Required(Option & "missing") - 65
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
 Sextet = Int
-
-(Option<Byte>) => Result<Sextet, String> {
-    Option
-        -> Required("missing")?
-        -> difference(65)
-        -> Sextet
-        -> Ok
-}
-
-Stdout => Run {
-    "AB" -> byteAt(2) -> Sextet -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> print(Stdout) }
-    )
-    "AB" -> byteAt(5) -> Sextet -> (
-        * Err<String> => Unit { String -> print(Stdout) }
-        * Ok<Sextet> => Unit { Sextet -> print(Stdout) }
-    )
-    Ok()
-}

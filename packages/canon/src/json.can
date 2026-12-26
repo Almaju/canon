@@ -93,10 +93,12 @@ JsonCharacter -> Character
   Character(JsonCharacter = "\\n") = "\n"
   Character(JsonCharacter = "\\r") = "\r"
   Character(JsonCharacter = "\\t") = "\t"
-  Character(JsonCharacter = "\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}") = Utf8(
-    CodePoint = Spoken(
-      HexValue(JsonHex 1) * 4096 + HexValue(JsonHex 2) * 256 + HexValue(JsonHex 3) * 16
-        + HexValue(JsonHex 4)
+  Character(JsonCharacter = "\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}") = Text(
+    Utf8(
+      CodePoint = Spoken(
+        HexValue(JsonHex 1) * 4096 + HexValue(JsonHex 2) * 256 + HexValue(JsonHex 3) * 16
+          + HexValue(JsonHex 4)
+      )
     )
   )
   Character(JsonCharacter = "{JsonByte}") = Text(Byte = JsonByte)

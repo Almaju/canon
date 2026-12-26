@@ -1,11 +1,7 @@
-Segment = String
+Run -> 0 ! Output
+  ! new Output = old Output then "{Segment}!" when "a" != "a"
+  ! new Output = old Output then "{Segment}!" when "a" = "a"
+  Segment = "no" when "a" != "a"
+  Segment = "yes" when "a" = "a"
 
-Stdout => Run {
-    Segment("a") -> eq("a") -> (
-        * False => Segment { Segment("no") }
-        * True => Segment { Segment("yes") }
-    ) -> (
-        * Segment => Segment { `{Segment}!` }
-    ) -> print(Stdout)
-    Ok()
-}
+Segment = Text

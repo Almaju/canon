@@ -1,48 +1,20 @@
+Int 1 & Int 2 -> Same
+  Same = (Int 1 = Int 2)
+
+Option(T) 1 & Option(T) 2 -> Same
+  Same = False when Option 1 = Nothing & Option 2 = T
+  Same = False when Option 1 = T & Option 2 = Nothing
+  Same = False when Option 1 = T & Option 2 = T & Required(Option 1 & "") = Text
+  Same = Same(Required & Option 2)
+    when Option 1 = T & Option 2 = T & Required(Option 1 & "") = Required
+  Same = True when Option 1 = Nothing & Option 2 = Nothing
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Same(1 & 1))
+        then Text(Same(1 & 2))
+        then Text(Same(1 & 1))
+        then Text(Same(1 & 1))
+
 Same = Bool
-
-Int^2 => Same {
-    Int.1 -> eq(Int.2)
-}
-
-<T>(Option<T>^2) => Same {
-    Option.1 -> (
-        * None {
-            Option.2 -> (
-                * None { True() }
-                * Some<T> { False() }
-            )
-        }
-        * Some<T> {
-            Option.2 -> (
-                * None { False() }
-                * Some<T> {
-                    Option.1 -> Required("") -> (
-                        * Err<String> { False() }
-                        * Ok<Required<T>> { Required -> Same(T) }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Stdout => Run {
-    Some(1)
-        -> Same(Some(1))
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Same(Some(2))
-        -> String
-        -> print(Stdout)
-    Some(1)
-        -> Some
-        -> Same(Some(1) -> Some)
-        -> String
-        -> print(Stdout)
-    1
-        -> Same(1)
-        -> String
-        -> print(Stdout)
-    Ok()
-}

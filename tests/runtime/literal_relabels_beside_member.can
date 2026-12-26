@@ -1,30 +1,16 @@
-Ext = String
-
+Ext = Text
 Floored = Int
+Name = Text
 
-Name = String
+Name -> Ext ! Output
+  ! Ext = Name
+  ! new Output = old Output then "constructed"
+
+Run -> 0 ! Output
+  ! new Output = old Output then Ext(Name = "x") then Floored(Shift = 3) then Floored(Shift = 4)
 
 Shift = Int
 
-Name * Stdout => Ext {
-    "constructed" -> print(Stdout)
-    Name.String -> Ext
-}
-
-Shift => Floored {
-    Shift -> lt(4) -> (
-        * False { Shift.Int -> Floored }
-        * True { Floored(0) }
-    )
-}
-
-Stdout => Run {
-    Ext("x") -> print(Stdout)
-    Shift(3)
-        -> Floored
-        -> print(Stdout)
-    Shift(4)
-        -> Floored
-        -> print(Stdout)
-    Ok()
-}
+Shift -> Floored
+  Floored = 0 when Shift < 4
+  Floored = Shift when Shift >= 4

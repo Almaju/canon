@@ -1,25 +1,31 @@
-Stdout => Run {
-    List(1 * 2 * 3 * 4 * 5)
-        -> filter((Int) => Bool { Int -> le(2) })
-        -> length
-        -> print(Stdout)
-    List(1 * 2 * 3 * 4 * 5) -> filter((Int) => Bool { Int -> le(2) }) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    List(1 * 2 * 3 * 4 * 5)
-        -> filter((Int) => Bool { Int -> le(0) })
-        -> length
-        -> print(Stdout)
-    List("a" * "bb" * "c" * "dd")
-        -> filter((String) => Bool { String -> length -> le(1) })
-        -> length
-        -> print(Stdout)
-    List("a" * "bb" * "c" * "dd")
-        -> filter((String) => Bool { String -> length -> le(1) })
-        -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none"
+    when At(Filtered((1 then 2 then 3 then 4 then 5) & Test = (Int -> Bool = Int <= 2)) & 2) = Nothing
+  FirstLine = "{Int}"
+    when At(Filtered((1 then 2 then 3 then 4 then 5) & Test = (Int -> Bool = Int <= 2)) & 2) = Int
+
+Nothing -> SecondLine
+  SecondLine = "none"
+    when First(Filtered(("a" then "bb" then "c" then "dd") & Test = (Text -> Bool = Length(Text) <= 1)))
+      = Nothing
+  SecondLine = Text
+    when First(Filtered(("a" then "bb" then "c" then "dd") & Test = (Text -> Bool = Length(Text) <= 1)))
+      = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Length(Filtered((1 then 2 then 3 then 4 then 5) & Test = (Int -> Bool = Int <= 2)))
+        then FirstLine()
+        then Length(Filtered((1 then 2 then 3 then 4 then 5) & Test = (Int -> Bool = Int <= 0)))
+        then Length(
+               Filtered(
+                 ("a" then "bb" then "c" then "dd")
+                 & Test = (Text -> Bool = Length(Text) <= 1)
+               )
+             )
+        then SecondLine()
+
+SecondLine = Text

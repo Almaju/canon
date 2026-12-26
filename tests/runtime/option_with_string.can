@@ -1,7 +1,3 @@
-Stdout => Run {
-    Some("hello") -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when "hello" = Nothing
+  ! new Output = old Output then Text when "hello" = Text

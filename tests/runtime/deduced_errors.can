@@ -1,31 +1,28 @@
-Asked = String
+Asked = Text
 
-Asked * Stdout => Said {
-    Asked -> Json -> (
-        * Err<MalformedJson> { `{Asked}: {MalformedJson.String}` -> print(Stdout) }
-        * Ok<Json> { `{Asked}: read` -> print(Stdout) }
-    )
-}
+Asked -> Said ! Output
+  ! Nothing when Json(Asked) = Json
+  ! Nothing when Json(Asked) = MalformedJson
+  ! new Output = old Output then "{Asked}: read" when Json(Asked) = Json
+  ! new Output = old Output then "{Asked}: {MalformedJson}" when Json(Asked) = MalformedJson
 
-Said = Unit
+Run -> 0 ! Output
+  ! Said(Asked = "")
+  ! Said(Asked = "-")
+  ! Said(Asked = "01")
+  ! Said(Asked = "1.")
+  ! Said(Asked = "[1 2]")
+  ! Said(Asked = "[1, 2")
+  ! Said(Asked = "[1,]")
+  ! Said(Asked = "[1] x")
+  ! Said(Asked = "\"\\q\"")
+  ! Said(Asked = "\"\\u00zz\"")
+  ! Said(Asked = "\"a\tb\"")
+  ! Said(Asked = "\"abc")
+  ! Said(Asked = "tru")
+  ! Said(Asked = "{{\"a\" 1}}")
+  ! Said(Asked = "{{\"a\": 1 \"b\": 2}}")
+  ! Said(Asked = "{{\"a\": 1")
+  ! Said(Asked = "{{a: 1}}")
 
-Stdout => Run {
-    Asked("") -> Said(Stdout)
-    Asked("[1, 2") -> Said(Stdout)
-    Asked("[1 2]") -> Said(Stdout)
-    Asked("[1,]") -> Said(Stdout)
-    Asked("{\"a\": 1") -> Said(Stdout)
-    Asked("{\"a\" 1}") -> Said(Stdout)
-    Asked("{\"a\": 1 \"b\": 2}") -> Said(Stdout)
-    Asked("{a: 1}") -> Said(Stdout)
-    Asked("\"abc") -> Said(Stdout)
-    Asked("\"\\q\"") -> Said(Stdout)
-    Asked("\"\\u00zz\"") -> Said(Stdout)
-    Asked("\"a\tb\"") -> Said(Stdout)
-    Asked("tru") -> Said(Stdout)
-    Asked("01") -> Said(Stdout)
-    Asked("[1] x") -> Said(Stdout)
-    Asked("1.") -> Said(Stdout)
-    Asked("-") -> Said(Stdout)
-    Ok()
-}
+Said = Nothing

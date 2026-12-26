@@ -1,17 +1,16 @@
+Run -> 0 ! Output
+  ! Shown(Word = 258)
+
 Shift = Int
-
-Shown = Unit
-
+Shown = Nothing
 Word = Int
 
-Stdout => Run {
-    Word(258) -> Shown(Stdout)
-    Ok()
-}
-
-Word * Stdout => Shown {
-    List(8 * 0)
-        -> List((Shift) => Int { Word -> shiftedRight(Shift) -> bitAnd(255) })
-        -> folded("" * (Int * String) => String { `{String}{Int} ` })
-        -> print(Stdout)
-}
+Word -> Shown ! Output
+  ! Nothing
+  ! new Output
+    = old Output
+        then Folded(
+               List((8 then 0) & (Shift -> Int = BitAnd(ShiftedRight(Word & Shift) & 255)))
+               & ""
+               & (Int & Text -> Text = "{Text}{Int} ")
+             )

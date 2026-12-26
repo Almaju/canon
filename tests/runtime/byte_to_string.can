@@ -1,13 +1,3 @@
-Stdout => Run {
-    Byte(65)
-        -> String
-        -> print(Stdout)
-    Byte(97)
-        -> String
-        -> joined(Byte(98) -> String)
-        -> print(Stdout)
-    Byte(33)
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Text(Byte = 65) then "{Text(Byte = 97)}{Text(Byte = 98)}" then Text(Byte = 33)

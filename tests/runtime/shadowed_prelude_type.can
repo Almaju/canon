@@ -1,11 +1,6 @@
-Pairs <- shadowed
+Pairs from shadowed
 
 Key = Int
 
-Stdout => Run {
-    Key(7)
-        -> sum(1)
-        -> print(Stdout)
-    Pairs() -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then 7 + 1 then Pairs

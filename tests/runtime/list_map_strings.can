@@ -1,11 +1,13 @@
-Stdout => Run {
-    List("alpha" * "beta")
-        -> List((String) => String { `{String}!` })
-        -> Json
-        -> print(Stdout)
-    List("xx" * "yyy" * "z") -> List((String) => Int { String -> length }) -> at(2) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "none"
+    when At(List(("xx" then "yyy" then "z") & (Text -> Int = Length(Text))) & 2) = Nothing
+  FirstLine = "{Int}"
+    when At(List(("xx" then "yyy" then "z") & (Text -> Int = Length(Text))) & 2) = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Json(List(("alpha" then "beta") & (Text -> Text = "{Text}!")))
+        then FirstLine()

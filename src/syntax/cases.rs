@@ -766,11 +766,16 @@ impl Elaborator<'_> {
     }
 
     /// The case that `wanted` is, or is a name of the program's own for:
-    /// `ByteAt(Text & 1) = FirstByte`.
+    /// `ByteAt(Text & 1) = FirstByte`; or the only case that is one:
+    /// `Value(Ages & Key) = Int`.
     fn meant(&self, cases: &[Ty], wanted: &Ty) -> Option<Ty> {
         let chain = self.env.chain(wanted);
         let mut named = chain.iter().filter_map(|t| cases.iter().find(|c| same_case(c, t)));
-        named.next().cloned()
+        let is_one = |c: &&Ty| self.env.chain(c).iter().any(|t| same_case(t, wanted));
+        named.next().cloned().or_else(|| {
+            let mut ones = cases.iter().filter(is_one);
+            ones.next().filter(|_| ones.next().is_none()).cloned()
+        })
     }
 
     /// The names of their own that `laws` have for the case `is` of `node`.
@@ -782,9 +787,10 @@ impl Elaborator<'_> {
                 let (true, Kind::Name(name)) = (sides[0] == *node, &sides[1].kind) else {
                     return;
                 };
-                let chain = self.env.chain(&named(name));
-                let mut chain = chain.iter().skip(1);
-                if chain.any(|t| same_case(t, is)) && !same_case(&named(name), is) {
+                let own = named(name);
+                let (up, down) = (self.env.chain(&own), self.env.chain(is));
+                let related = up.iter().any(|t| same_case(t, is));
+                if (related || down.contains(&own)) && !same_case(&own, is) {
                     out.push(name.clone());
                 }
             });

@@ -1,23 +1,13 @@
 Digits = Int
-
 Pos = Int
 
-Source = String
+Pos & Source -> Digits
+  Digits = Length(Source) + Pos
 
-Pos * Source => Digits {
-    Source
-        -> length
-        -> sum(Pos)
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Digits(Pos = 1 & Source = "abc"))
+        then Text(Digits(Pos = 1 & Source = "abc"))
 
-Stdout => Run {
-    Source("abc")
-        -> Digits(Pos(1))
-        -> String
-        -> print(Stdout)
-    Pos(1)
-        -> Digits(Source("abc"))
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Source = Text

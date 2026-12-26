@@ -1,31 +1,29 @@
-Loud = String
+FirstLine = Text
+Loud = Text
 
+Nothing -> FirstLine
+  FirstLine = "none" when First("x" then "y") = Nothing
+  FirstLine = Text when First("x" then "y") = Text
+
+Nothing -> SecondLine
+  SecondLine = "none" when First(List()) = Nothing
+  SecondLine = Text when First(List()) = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Taken(
+                 Mapped(Stream = ("a" then "b" then "c" then "d") & (Text -> Loud = "{Text}!"))
+                 & 3
+               )
+               & Total = 0
+               & (Text & Total -> Total = Total + Length(Text))
+             )
+        then FirstLine()
+        then SecondLine()
+        then Text(Stream = ("p" then "q"))
+        then Length(Text(Taken(Stream = ("p" then "q") & 0)))
+
+SecondLine = Text
 Total = Int
-
-Stdout => Run {
-    List("a" * "b" * "c" * "d")
-        -> Stream
-        -> mapped((String) => Loud { Loud(`{String}!`) })
-        -> take(3)
-        -> folded(Total(0) * (String * Total) => Total { Total -> sum(String -> length) -> Total })
-        -> print(Stdout)
-    List("x" * "y") -> Stream -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    List() -> Stream -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    List("p" * "q")
-        -> Stream
-        -> String
-        -> print(Stdout)
-    List("p" * "q")
-        -> Stream
-        -> take(0)
-        -> String
-        -> length
-        -> print(Stdout)
-    Ok()
-}

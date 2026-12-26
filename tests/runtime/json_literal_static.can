@@ -1,6 +1,6 @@
-Stdout => Run {
-    {"answer":42,"label":"life"} -> print(Stdout)
-    [1,2,3] -> print(Stdout)
-    {"nested":{"x":1},"arr":[true,false,null]} -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then {"answer":42,"label":"life"}
+        then [1,2,3]
+        then {"nested":{"x":1},"arr":[true,false,null]}

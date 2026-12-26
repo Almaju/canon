@@ -1,26 +1,13 @@
-Box = Tag + Wrapped
+Box = Tag | Wrapped
+
+Box & Key -> Found
+  Found = (Wrapped = Key) when Box = Wrapped
+  Found = False when Box = Tag
 
 Found = Bool
+Key = Text
 
-Key = String
-
-Tag = Unit
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Found(Key = "a" & Box = "a"))
 
 Wrapped = Key
-
-Key * Box => Found {
-    Box -> (
-        * Tag { False() }
-        * Wrapped { Wrapped -> eq(Key) }
-    )
-}
-
-Stdout => Run {
-    Key("a")
-        -> Wrapped
-        -> Box
-        -> Found("a")
-        -> String
-        -> print(Stdout)
-    Ok()
-}

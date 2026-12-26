@@ -1,22 +1,13 @@
-Content = String
+Content = Text
+Dispatched = Nothing
+MessageContent = Content | Nothing
 
-Dispatched = Unit
+MessageContent -> Dispatched ! Output
+  ! Nothing when MessageContent = Content
+  ! Nothing when MessageContent = Nothing
+  ! new Output = old Output then "absent" when MessageContent = Nothing
+  ! new Output = old Output then "present" when MessageContent = Content
 
-MessageContent = Option<Content>
-
-MessageContent * Stdout => Dispatched {
-    MessageContent -> (
-        * None { "absent" -> print(Stdout) }
-        * Some<Content> { "present" -> print(Stdout) }
-    )
-}
-
-Stdout => Run {
-    Some("hi")
-        -> MessageContent
-        -> Dispatched(Stdout)
-    None()
-        -> MessageContent
-        -> Dispatched(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! Dispatched(MessageContent = "hi")
+  ! Dispatched(MessageContent = Nothing)

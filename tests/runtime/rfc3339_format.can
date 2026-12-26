@@ -1,17 +1,12 @@
-Shown = Unit
+Int -> Shown ! Output
+  ! Nothing
+  ! new Output = old Output then Now(Unix = Int)
 
-Int * Stdout => Shown {
-    Int
-        -> Unix
-        -> Now
-        -> print(Stdout)
-}
+Run -> 0 ! Output
+  ! Shown(0)
+  ! Shown(1078099199)
+  ! Shown(1751756400)
+  ! Shown(4102444799)
+  ! Shown(951826154)
 
-Stdout => Run {
-    Stdout -> Shown(0)
-    Stdout -> Shown(951826154)
-    Stdout -> Shown(1078099199)
-    Stdout -> Shown(1751756400)
-    Stdout -> Shown(4102444799)
-    Ok()
-}
+Shown = Nothing

@@ -1,14 +1,9 @@
-Attempt = (Int) => Int
+Attempt = (Int -> Int)
+
+Attempt & Int -> Doubled
+  Doubled = Attempt(Int)
 
 Doubled = Int
 
-Attempt * Int => Doubled {
-    Int -> Attempt
-}
-
-Stdout => Run {
-    3
-        -> Doubled((Int) => Int { Int -> product(2) })
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Doubled(Attempt = (Int -> Int = Int * 2) & 3)

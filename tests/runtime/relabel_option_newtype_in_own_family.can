@@ -1,23 +1,11 @@
-Asking = String
+Asking = Text
 
-Reply = Option<String>
+Asking -> Reply | Text
+  Reply = Asking
 
-Asking => Result<Reply, String> {
-    Asking.String
-        -> Some
-        -> Reply
-        -> Ok
-}
+Reply = Nothing | Text
 
-Stdout => Run {
-    Asking("x") -> Reply -> (
-        * Err<String> => Unit { "err" -> print(Stdout) }
-        * Ok<Reply> => Unit {
-            Reply -> (
-                * None { "none" -> print(Stdout) }
-                * Some<String> { `some {String}` -> print(Stdout) }
-            )
-        }
-    )
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then "err" when Reply(Asking = "x") = Text
+  ! new Output = old Output then "none" when Reply(Asking = "x") = Reply & Reply = Nothing
+  ! new Output = old Output then "some {Text}" when Reply(Asking = "x") = Reply & Reply = Text

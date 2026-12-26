@@ -1,14 +1,9 @@
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then Shown("abc") then Shown("xyz")
 
-String => Shown {
-    String -> substring(From(1) * To(1)) -> (
-        * "a" { `outer {String}` }
-        * String { `inner {String}` }
-    )
-}
+Shown = Text
 
-Stdout => Run {
-    Shown("abc") -> print(Stdout)
-    Shown("xyz") -> print(Stdout)
-    Ok()
-}
+Text -> Shown
+  Shown = "inner {Substring(Text & From = 1 & To = 1)}"
+    when Substring(Text & From = 1 & To = 1) != "a"
+  Shown = "outer {Text}" when Substring(Text & From = 1 & To = 1) = "a"

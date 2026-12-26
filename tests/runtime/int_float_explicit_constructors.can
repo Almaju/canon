@@ -1,8 +1,2 @@
-Stdout => Run {
-    1 -> print(Stdout)
-    5
-        -> sum(2)
-        -> print(Stdout)
-    2.5 -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then 1 then 5 + 2 then 2.5

@@ -1,20 +1,13 @@
-Glue = String
+Glue = Text
 
-Glued = String
+Glue & Pieces -> Glued
+  Glued = "" when First(Pieces) = Nothing
+  Glued = "{Text}{Glue}" when First(Pieces) = Text
 
-Pieces = List<String>
+Glued = Text
+Pieces = List(Text)
 
-Pieces * Glue => Glued {
-    Pieces -> first -> (
-        * None { Glued("") }
-        * Some<String> { String -> joined(Glue) -> Glued }
-    )
-}
-
-Stdout => Run {
-    Some("q") -> (
-        * None => Pieces { List() -> Pieces }
-        * Some<String> => Pieces { List(String * "b") -> Pieces }
-    ) -> Glued(Glue(",")) -> String -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then (Text = Glued(Pieces = (Text then "b") & Glue = ","))
+    when "q" = Text
+  ! new Output = old Output then (Text = Glued(Pieces = List() & Glue = ",")) when "q" = Nothing

@@ -1,15 +1,12 @@
 CompletionTokens = Int
-
 PromptTokens = Int
 
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then CompletionTokens(Usage(CompletionTokens = 11 & PromptTokens = 22 & TotalTokens = 33))
+        then PromptTokens(Usage(CompletionTokens = 11 & PromptTokens = 22 & TotalTokens = 33))
+        then TotalTokens(Usage(CompletionTokens = 11 & PromptTokens = 22 & TotalTokens = 33))
+
 TotalTokens = Int
-
-Usage = CompletionTokens * PromptTokens * TotalTokens
-
-Stdout => Run {
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).CompletionTokens
-        -> print(Stdout)
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).PromptTokens -> print(Stdout)
-    CompletionTokens(11) -> Usage(PromptTokens(22) * TotalTokens(33)).TotalTokens -> print(Stdout)
-    Ok()
-}
+Usage = CompletionTokens & PromptTokens & TotalTokens

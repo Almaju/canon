@@ -1,19 +1,9 @@
+Run -> 0 ! MonotonicClock & Output
+  ! new Output = old Output then Bool(Started = Mark(MonotonicClock))
+
 Started = Mark
 
-MonotonicClock * Started => Bool {
-    MonotonicClock -> Slept(10000000)
-    MonotonicClock -> Slept(Started -> difference(Started) -> sum(10000000))
-    MonotonicClock
-        -> Mark
-        -> difference(Started)
-        -> ge(20000000)
-}
-
-MonotonicClock * Stdout => Run {
-    MonotonicClock
-        -> Mark
-        -> Started
-        -> Bool(MonotonicClock)
-        -> print(Stdout)
-    Ok()
-}
+Started -> Bool ! MonotonicClock
+  ! Bool = (Mark(MonotonicClock) - Started >= 20000000)
+  ! Slept = 10000000
+  ! Slept = Started - Started + 10000000

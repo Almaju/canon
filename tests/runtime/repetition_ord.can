@@ -1,13 +1,16 @@
-Stdout => Run {
-    "b" -> ord("a") -> (
-        * Equal => Unit { "eq" -> print(Stdout) }
-        * Greater => Unit { "gt" -> print(Stdout) }
-        * Less => Unit { "lt" -> print(Stdout) }
-    )
-    1 -> ord(2) -> (
-        * Equal => Unit { "eq" -> print(Stdout) }
-        * Greater => Unit { "gt" -> print(Stdout) }
-        * Less => Unit { "lt" -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "eq" when Order("b" & "a") = Equal
+  FirstLine = "gt" when Order("b" & "a") = Greater
+  FirstLine = "lt" when Order("b" & "a") = Less
+
+Nothing -> SecondLine
+  SecondLine = "eq" when Order(1 & 2) = Equal
+  SecondLine = "gt" when Order(1 & 2) = Greater
+  SecondLine = "lt" when Order(1 & 2) = Less
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text

@@ -1,1 +1,1 @@
-Nums = List<Int>
+Nums = List(Int)

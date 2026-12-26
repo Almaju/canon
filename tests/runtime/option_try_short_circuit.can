@@ -1,26 +1,23 @@
-First = String
+First = Text
+FirstLine = Text
 
-Second = String
+Int -> First | Nothing
+  First = "found" when Int != 0
+  Nothing when Int = 0
 
-Int => Option<First> {
-    Int -> eq(0) -> (
-        * False { Some("found") }
-        * True { None() }
-    )
-}
+Int -> Second | Nothing
+  Second = "{First(Int)} and used"
 
-Int => Option<Second> {
-    Some(`{Int -> First?} and used`)
-}
+Nothing -> FirstLine
+  FirstLine = "none" when Second(5) = Nothing
+  FirstLine = Text when Second(5) = Text
 
-Stdout => Run {
-    Second(5) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Second(0) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> SecondLine
+  SecondLine = "none" when Second(0) = Nothing
+  SecondLine = Text when Second(0) = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+Second = Text
+SecondLine = Text

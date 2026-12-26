@@ -1,17 +1,9 @@
 Done = Int
-
 Remaining = Int
 
-Remaining => Done {
-    Remaining -> eq(0) -> (
-        * False { Remaining -> difference(1) -> Remaining -> Done }
-        * True { 0 }
-    )
-}
+Remaining -> Done
+  Done = 0 when Remaining = 0
+  Done = Done(Remaining = Remaining - 1) when Remaining != 0
 
-Stdout => Run {
-    Remaining(10000000)
-        -> Done
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Done(Remaining = 10000000)

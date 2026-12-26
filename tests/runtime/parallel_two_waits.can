@@ -1,8 +1,2 @@
-MonotonicClock * Stdout => Run {
-    MonotonicClock
-        -> Slept(1)
-        -> parallel(MonotonicClock -> Slept(2))
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! MonotonicClock & Output
+  ! new Output = old Output then Length(Parallel(Slept = 1 & Slept = 2))

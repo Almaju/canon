@@ -1,22 +1,20 @@
-Acc = String
+Acc = Text
+FirstLine = Text
 
-Stdout => Run {
-    List(3 * 1 * 2)
-        -> sort
-        -> List((Int) => String { Int -> String })
-        -> folded(Acc("") * (Acc * String) => Acc { `{Acc}{String}` })
-        -> print(Stdout)
-    List("pear" * "apple" * "fig") -> sort -> first -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    List(9)
-        -> sort
-        -> length
-        -> print(Stdout)
-    List(5 * 4 * 3 * 2 * 1) -> sort -> at(1) -> (
-        * None => Unit { "none" -> print(Stdout) }
-        * Some<Int> => Unit { Int -> print(Stdout) }
-    )
-    Ok()
-}
+Nothing -> FirstLine
+  FirstLine = "none" when First(Sorted("pear" then "apple" then "fig")) = Nothing
+  FirstLine = Text when First(Sorted("pear" then "apple" then "fig")) = Text
+
+Nothing -> SecondLine
+  SecondLine = "none" when At(Sorted(5 then 4 then 3 then 2 then 1) & 1) = Nothing
+  SecondLine = "{Int}" when At(Sorted(5 then 4 then 3 then 2 then 1) & 1) = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Folded(Text(Sorted(3 then 1 then 2)) & Acc = "" & (Acc & Text -> Acc = "{Acc}{Text}"))
+        then FirstLine()
+        then Length(Sorted(List(9)))
+        then SecondLine()
+
+SecondLine = Text

@@ -1,8 +1,8 @@
-Stdout => Run {
-    Int("42")? -> print(Stdout)
-    Some(7) -> (
-        * None => Unit { "absent" -> print(Stdout) }
-        * Some<Int> => Unit { "present" -> print(Stdout) }
-    )
-    Ok()
-}
+FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "absent" when 7 = Nothing
+  FirstLine = "present" when 7 = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Int("42") then FirstLine()

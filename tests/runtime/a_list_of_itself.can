@@ -1,11 +1,6 @@
-Row = List<Tree>
+Row = List(Tree)
 
-Tree = List<Tree>
+Run -> 0 ! Output
+  ! new Output = old Output then Length(List(List(List()) & (Tree -> Row = Tree then Tree)))
 
-Stdout => Run {
-    List(List() -> Tree)
-        -> List((Tree) => Row { List(Tree * Tree) })
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Tree = List(Tree)

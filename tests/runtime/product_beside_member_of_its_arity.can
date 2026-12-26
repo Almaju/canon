@@ -1,32 +1,21 @@
-Comment = Description * Link
+Comment = Description & Link
 
-Description = String
+Comment -> Shown
+  Shown = "{Description(Comment)}@{Link(Comment)}"
 
-Endpoint = String
+Description = Text
 
-Issue = Endpoint * Link
+Description & Issue -> Comment
+  Comment = Comment(Description & Link = "{Link(Issue)}#c")
 
-Link = String
+Endpoint = Text
+Issue = Endpoint & Link
+Link = Text
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Comment(Description = "d" & Issue(Endpoint = "e" & Link = "l")))
+        then Shown(Comment(Description = "x" & Link = "y"))
 
-Description * Issue => Comment {
-    Description -> Comment(Link(`{Issue.Link}#c`))
-}
-
-Comment => Shown {
-    Shown(`{Comment.Description}@{Comment.Link}`)
-}
-
-Stdout => Run {
-    Endpoint("e")
-        -> Issue(Link("l"))
-        -> Comment(Description("d"))
-        -> Shown
-        -> print(Stdout)
-    Description("x")
-        -> Comment(Link("y"))
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text

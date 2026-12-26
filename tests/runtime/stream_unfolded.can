@@ -1,55 +1,45 @@
 Counter = Int
+Head = Text
+Line = Text
+Rest = Text
 
-Head = String
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(
+               Unfolded(
+                 Counter = 1
+                 & (Counter -> Step | Nothing
+                     Nothing when Counter >= 4
+                     Step = Step(Counter = Counter + 1 & Line = "{Counter},") when Counter < 4
+                   )
+               )
+             )
+        then Text(
+               Taken(
+                 Unfolded(
+                   Counter = 1
+                   & (Counter -> Step | Nothing = Step(Counter = Counter + 1 & Line = "{Counter}"))
+                 )
+                 & 5
+               )
+             )
+        then Text(
+               Mapped(
+                 Unfolded(
+                   Rest = "abc"
+                   & (Rest -> Split | Nothing
+                       Nothing when Length(Rest) = 0
+                       Split = Split(
+                         Head = Substring(Rest & From = 1 & To = 1)
+                         & Rest = Substring(Rest & From = 2 & To = Length(Rest))
+                       )
+                         when Length(Rest) != 0
+                     )
+                 )
+                 & (Head -> Line = "[{Head}]")
+               )
+             )
 
-Line = String
-
-Rest = String
-
-Split = Head * Rest
-
-Step = Counter * Line
-
-Stdout => Run {
-    Counter(1)
-        -> unfolded(
-            (Counter) => Option<Step> {
-                Counter -> lt(4) -> (
-                    * False { None() }
-                    * True { Line(`{Counter},`) -> Step(Counter -> sum(1) -> Counter) -> Some }
-                )
-            }
-        )
-        -> String
-        -> print(Stdout)
-    Counter(1)
-        -> unfolded(
-            (Counter) => Option<Step> {
-                Line(`{Counter}`)
-                    -> Step(Counter -> sum(1) -> Counter)
-                    -> Some
-            }
-        )
-        -> take(5)
-        -> String
-        -> print(Stdout)
-    Rest("abc")
-        -> unfolded(
-            (Rest) => Option<Split> {
-                Rest -> length -> eq(0) -> (
-                    * False {
-                        Rest
-                            -> substring(From(1) * To(1))
-                            -> Head
-                            -> Split(Rest -> substring(From(2) * Rest -> length -> To) -> Rest)
-                            -> Some
-                    }
-                    * True { None() }
-                )
-            }
-        )
-        -> mapped((Head) => Line { Line(`[{Head}]`) })
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+Split = Head & Rest
+Step = Counter & Line
