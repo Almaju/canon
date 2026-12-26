@@ -191,7 +191,9 @@ fn sorts(p: &Passage, types: &HashMap<String, Type>, made: &mut Vec<Item>) {
         let declared = answer.head().and_then(|name| types.get(name));
         declared.is_some_and(|t| t.body.head() == Some(of))
     };
-    if !p.answers.iter().all(is_name) {
+    // One that says something else of it is a refusal: `Unnamed = "nobody"`.
+    let is_itself = |law: &Law| law.right.as_ref().is_some_and(|right| right == input);
+    if !p.answers.iter().all(is_name) || !p.laws.iter().all(is_itself) {
         return;
     }
     let names: Vec<&str> = p.answers.iter().filter_map(Node::head).collect();

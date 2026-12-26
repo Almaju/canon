@@ -458,8 +458,8 @@ impl<'a> Address<'a> {
             let field = crate::derive::snake_case(name);
             let field = format!("Field({text} & \"{field}\")");
             let value = match parts.is_empty() {
-                true => self.from_json(name, &field),
-                false => self.from_json(name, text),
+                true => self.read_as(name, &field),
+                false => self.read_as(name, text),
             };
             asked.push(Step {
                 name: name.clone(),
@@ -503,7 +503,7 @@ impl<'a> Address<'a> {
             );
             Step {
                 name: place.name.clone(),
-                value: self.said(&self.from_json(&place.name, &text)),
+                value: self.said(&self.read_as(&place.name, &text)),
                 fails: BROKEN,
             }
         });
@@ -541,7 +541,7 @@ impl<'a> Address<'a> {
     }
 
     /// The `name` that `text`, some JSON, says.
-    fn from_json(&self, name: &str, text: &str) -> String {
+    fn read_as(&self, name: &str, text: &str) -> String {
         let (env, is) = (self.this.env, named(name));
         let read = match (env.root(&is).head(), env.measure(&is)) {
             (_, Some(measure)) => measure,

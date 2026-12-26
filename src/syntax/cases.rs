@@ -12,6 +12,9 @@ use crate::ast::{self, Expr, TypeExpr};
 use crate::error::{Result, Span};
 use std::collections::HashMap;
 
+/// What a number may be, from one to another.
+type Ranges = Vec<(i64, i64)>;
+
 /// What is known at one point of the decision.
 #[derive(Clone, Default)]
 pub struct State {
@@ -21,7 +24,7 @@ pub struct State {
     pub told: Vec<(Node, Expr, Ty)>,
     facts: Vec<(Node, bool)>,
     /// The numbers each may be, counted as the last one asked about is.
-    numbers: Vec<(Node, Vec<(i64, i64)>, Node)>,
+    numbers: Vec<(Node, Ranges, Node)>,
     /// How the first stands to the second: less, equal, greater.
     pairs: Vec<(Node, Node, u8)>,
     texts: Vec<(Node, Is)>,
@@ -185,7 +188,7 @@ impl State {
     }
 
     /// The numbers that `node` may still be.
-    fn known(&self, node: &Node) -> Vec<(i64, i64)> {
+    fn known(&self, node: &Node) -> Ranges {
         let known = self.numbers.iter().find(|(of, ..)| of == node);
         // A length is never negative.
         let least = match node.head() {
@@ -196,7 +199,7 @@ impl State {
     }
 
     /// With `node` known to be one of `known`.
-    fn within(&self, node: &Node, known: Vec<(i64, i64)>, like: &Node) -> Self {
+    fn within(&self, node: &Node, known: Ranges, like: &Node) -> Self {
         let mut st = self.clone();
         st.numbers.retain(|(of, ..)| of != node);
         st.numbers.push((node.clone(), known, like.clone()));
@@ -1907,7 +1910,7 @@ fn merged(arms: Vec<ast::MatchArm>) -> Vec<ast::MatchArm> {
 }
 
 /// What is left of `known` where the number stands so to `n`.
-fn cut(known: &[(i64, i64)], mask: u8, n: i64) -> Vec<(i64, i64)> {
+fn cut(known: &[(i64, i64)], mask: u8, n: i64) -> Ranges {
     let mut wanted = Vec::new();
     if mask & LESS != 0 && n > i64::MIN {
         wanted.push((i64::MIN, n - 1));
@@ -1918,7 +1921,7 @@ fn cut(known: &[(i64, i64)], mask: u8, n: i64) -> Vec<(i64, i64)> {
     if mask & GREATER != 0 && n < i64::MAX {
         wanted.push((n + 1, i64::MAX));
     }
-    let mut out: Vec<(i64, i64)> = Vec::new();
+    let mut out = Ranges::new();
     for (a, b) in known {
         for (c, d) in &wanted {
             let (low, high) = (*a.max(c), *b.min(d));
