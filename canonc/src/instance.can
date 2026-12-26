@@ -137,6 +137,7 @@ Formals & Types -> Covers
    ) = 0)
 
 Generalized = Type
+Granted = Items
 
 Inputs & Items & Named -> Present
   Present = Folded(
@@ -157,17 +158,17 @@ Inputs -> Spelled
 Instance = Arrow | Nothing
 
 Instance & Items & Named -> Admitted | Failure
+  Admitted = Items when Instance = Arrow & Present = True
   Admitted = Items(Items then Arrow) when Instance = Arrow & Present = False
   Failure = "{Named}" when Instance = Nothing
-  Failure = "{Named}: instantiated twice" when Instance = Arrow & Present = True
   Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
 
-Items & Named -> Widened | Failure
+Items & Named -> Granted | Failure
   Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Signature | Typedef)
   Failure = "{Named}" when At(Items & Ordinal) = Nothing
-  Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
-  Widened = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
+  Granted = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
     when At(Items & Ordinal) = Item & Item = Arrow
+  Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
 
 Ordinal = Int
 Present = Bool
@@ -180,4 +181,3 @@ Restepped = Step
 Reworded = Operand
 Spelled = Text
 Tally = Int
-Widened = Items

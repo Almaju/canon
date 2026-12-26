@@ -1,4 +1,23 @@
+Draft & Relaid from written
+
+Path = Text
+
+Path -> Relay | IoError
+  Relay = Relaid(Draft = Text(Read(File = Path)))
+
+Paths = List(Path)
+
+Paths -> Relays | IoError
+  Relays = "" when First(Paths) = Nothing
+  Relays = "{Relay(Path)}\u0000{Relays(Paths = Skipped(Paths & 1))}" when First(Paths) = Path
+
+Relay = Text
+Relays = Text
+
 Run -> 0 | 1 ! Environment & Output
-  ! new Output
-    = old Output
-        then Emitted(Source = Text(Read(File = Required(At(Args(Environment) & 1) & "a file"))))
+  ! new Output = old Output then "canonc FILE, or canonc layout FILE..."
+    when At(Args(Environment) & 1) = Nothing
+  ! new Output = old Output then Emitted(Source = Text(Read(File = Text)))
+    when At(Args(Environment) & 1) = Text & Text != "layout"
+  ! new Output = old Output then Relays(Paths = Skipped(Args(Environment) & 1))
+    when At(Args(Environment) & 1) = Text & Text = "layout"

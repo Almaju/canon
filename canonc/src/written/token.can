@@ -1,0 +1,104 @@
+Column = Int
+Cursor = Int
+
+Cursor & Margin & Source & Start -> IsEnded
+  IsEnded
+    = (Margin > 0
+         & Contains(Substring(Source & From = Cursor & To = Start - 1) & "\n") = True
+         & Column(Cursor = Start & Source) <= Margin
+         & Contains(")]}}" & Substring(Source & From = Start & To = Start)) = False)
+
+Cursor & Margin & Source -> Token
+  Start = Start(Cursor & Source)
+  Stop = Stop(Source & Start)
+  Token = Token(Lexeme = "" & Start = Cursor & Stop = Cursor)
+    when IsEnded(Cursor & Margin & Source & Start) = True
+  Token = Token(Lexeme = Substring(Source & From = Start & To = Stop - 1) & Start & Stop)
+    when IsEnded(Cursor & Margin & Source & Start) = False
+
+Cursor & Source -> Column
+  Column = 1 when Cursor <= 1
+  Column = 1 when Cursor > 1 & Substring(Source & From = Cursor - 1 & To = Cursor - 1) = "\n"
+  Column = Column(Cursor = Cursor - 1 & Source) + 1
+    when Cursor > 1 & Substring(Source & From = Cursor - 1 & To = Cursor - 1) != "\n"
+
+Cursor & Source -> DigitEdge
+  DigitEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = False
+  DigitEdge = Cursor when ByteAt(Source & Cursor) = Nothing
+  DigitEdge = DigitEdge(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = True
+
+Cursor & Source -> Fraction
+  Edge = DigitEdge(Cursor = Cursor + 1 & Source)
+  Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) != "."
+  Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) = "." & Edge <= Cursor + 1
+  Fraction = Edge when Substring(Source & From = Cursor & To = Cursor) = "." & Edge > Cursor + 1
+
+Cursor & Source -> NumberEdge
+  Fraction = Fraction(Cursor = DigitEdge(Cursor & Source) & Source)
+  NumberEdge = DigitEdge(Cursor = Signed & Source)
+    when Substring(Source & From = Fraction & To = Fraction) = "e"
+      & DigitEdge(Cursor = Signed & Source) > Signed
+  NumberEdge = Fraction
+    when Substring(Source & From = Fraction & To = Fraction) = "e"
+      & DigitEdge(Cursor = Signed & Source) <= Signed
+  NumberEdge = Fraction when Substring(Source & From = Fraction & To = Fraction) != "e"
+  Signed = Signed(Cursor = Fraction + 1 & Source)
+
+Cursor & Source -> Signed
+  Signed = Cursor + 1 when Substring(Source & From = Cursor & To = Cursor) = "-"
+  Signed = Cursor when Substring(Source & From = Cursor & To = Cursor) != "-"
+
+Cursor & Source -> Start
+  Start = Cursor when ByteAt(Source & Cursor) = Byte & Byte > 32
+  Start = Cursor when ByteAt(Source & Cursor) = Nothing
+  Start = Start(Cursor = Cursor + 1 & Source) when ByteAt(Source & Cursor) = Byte & Byte <= 32
+
+Cursor & Source -> WordEdge
+  WordEdge = Cursor
+    when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = False & IsLetter(Byte) = False
+  WordEdge = Cursor when ByteAt(Source & Cursor) = Nothing
+  WordEdge = WordEdge(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & (IsDigit(Byte) = True | IsLetter(Byte) = True)
+
+DigitEdge = Int
+Edge = Int
+Fraction = Int
+
+Int -> IsDigit
+  IsDigit = (Int >= 48 & Int <= 57)
+
+Int -> IsLetter
+  IsLetter = ((Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122) | Int >= 128)
+
+IsDigit = Bool
+IsEnded = Bool
+IsLetter = Bool
+Lexeme = Text
+Margin = Int
+NumberEdge = Int
+Signed = Int
+Source = Text
+
+Source & Start -> Stop
+  Stop = NumberEdge(Cursor = Start & Source)
+    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = True
+  Stop = Start + 1
+    when ByteAt(Source & Start) = Byte
+      & IsDigit(Byte) = False
+      & IsLetter(Byte) = False
+      & Substring(Source & From = Start & To = Start + 1)
+          = (Text without ("!=" | "->" | "<=" | ">="))
+  Stop = Start + 2
+    when ByteAt(Source & Start) = Byte
+      & IsDigit(Byte) = False
+      & IsLetter(Byte) = False
+      & Substring(Source & From = Start & To = Start + 1) = ("!=" | "->" | "<=" | ">=")
+  Stop = Start when ByteAt(Source & Start) = Nothing
+  Stop = WordEdge(Cursor = Start & Source)
+    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = False & IsLetter(Byte) = True
+
+Start = Int
+Stop = Int
+Token = Lexeme & Start & Stop
+WordEdge = Int
