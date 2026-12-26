@@ -1,300 +1,297 @@
-# Functions
+# Passages
 
-## Declaration
-
-A **constructor** is an arrow without a name: it is known by the type
-it produces. A **function** is an arrow with a lowercase name
-([Types and Functions](./types-and-functions.md)). The declaration
-arrow is `=>`; writing `->` at a declaration site is a parse error
-(`->` is the value-level pipe -- see [Expressions](./expressions.md)):
-
-```text
-Components => ReturnType { body }
-name = Components => ReturnType { body }
-```
-
-The input is a **product** type, written with the same `*` used
-everywhere else. There are no commas, no parameter names, no defaults:
+A passage says what goes from one thing to another. It has a header, and
+under it the laws that say what its answer is:
 
 ```canon
-Greeting = String
+Bill = Int
 
-Line = String
+Bill & Weight -> Fee | TooHeavy
+  Fee = 0 when Bill >= 100 & Weight <= 30
+  Fee = 10 when Bill < 100 & Weight <= 30
+  TooHeavy = "{Weight} kg is over 30" when Weight > 30
 
-Name = String
-
-Greeting * Name => Line {
-    Greeting -> joined(Name)
-}
+Fee = Int
+TooHeavy = Text
+Weight = Int
 ```
 
-The body may be left to the compiler ([Laws](#laws)).
-`canon check --fix` drops a name that is just the constructed type
-(`Url = (String) => Result<Url, InvalidUrl>`).
+## Headers
 
-- Components follow the [alphabetical rule](./ordering.md):
-  `Greeting * Name => Line` is legal, `Name * Greeting => Line` is a
-  compile error.
-- Components must be distinct types; disambiguate duplicates with a
-  newtype (`OtherUser = User`).
-- Inside the body, each component is referenced by **its type name**:
-  `Greeting` is the greeting value, `Name` the name value.
-- `Unit` is the name of "no input": a nullary constructor is
-  `Unit => X`, and call sites write `X()` -- the `Unit` is
-  auto-supplied.
+A header has up to four parts, in this order:
 
-## Named Functions
+`Inputs -> Answers ! World where Bounds`
+
+- **Inputs** are joined by `&`, listed
+  [alphabetically](./ordering.md). `Nothing` says there is none.
+- **Answers** are joined by `|`. The answer asked for comes first, then
+  its refusals, alphabetically. `Nothing` among them says the answer may
+  be missing.
+- **World** names [what the passage touches](./effects-and-async.md).
+- **Bounds** say what the letters stand for ([Bounds](#bounds)).
+
+A passage has no name. It is asked for by its answer: `Fee(Bill & Weight)`.
+Several passages may give one type from different things: `Text` comes from
+an `Int`, a `Float` and a `Bool`. There is one passage from given inputs
+to a given answer, in the whole program.
+
+A header alone, without laws, is a promise that something else settles:
+the [condition](./types.md#conditions) of the type
+(`Int -> Percent | Nothing`), or the laws of another passage.
+
+### Two of One Type
+
+An input is known by its type, so each appears once. Two things that mean
+different things get two names (`Destination & Origin`). Two that really
+are of one kind are numbered, and so is every mention of them:
 
 ```canon
-shout = String => String {
-    `{String -> uppercased}!`
-}
+Id = Text
+Priority = Int
+Ticket = Id & Priority
 
-twice<T> = List<T> => List<T>
-
-List -> twice = List -> joined(List)
+Ticket 1 & Ticket 2 -> Order
+  Order = Order(Priority(Ticket 1) & Priority(Ticket 2))
 ```
-
-A name is lowercase, and so is every use of it. Declaring it again with
-another input extends its family (`length` of a `Map`, of a `Set`), and
-a bare type parameter makes it a [trait](./types-and-functions.md#traits).
-The inputs bind and commute as a constructor's do.
-
-### Messages
-
-A web app's update gives its model back, but its other input is a
-value of its own: stored, logged, replayed. Such a **command** is an
-arrow without a name that constructs one of its own inputs. It takes
-exactly one other input, its **message**: a declared, non-primitive
-type that is not a part of the value it applies to.
-
-```text
-Clear = Unit
-
-Clear * Todos => Todos { ... }
-
-todos -> Clear
-```
-
-The value pipes into the message, and what rides in the parentheses
-builds it. The result is the command's return type. A value that
-already is the message passes through. Constructing the receiver's type
-around the message (`todos -> Todos(Clear())`) is an error: one
-spelling.
-
-## Commutative Calling
-
-At the call site, **any component may pipe in on the left of `->`**;
-the rest ride in the parentheses:
-
-```text
-Greeting("hi ") -> Line(Name("ada"))
-Name("ada") -> Line(Greeting("hi "))
-```
-
-The calls are equivalent because `*` is commutative. With three or
-more inputs, group the remaining components as a product.
-
-```canon,run
-Stdout => Run {
-    "canon"
-        -> substring(From(2) * To(4))
-        -> print(Stdout)
-    Ok()
-}
-```
-
-The result is `ano`.
-
-### The Binding Rule
-
-Commutative calling is a *syntactic* freedom, never a semantic
-ambiguity. Arguments (including the receiver) bind to components by:
-
-1. **Exact type match binds first.** A value typed `OtherUser` binds
-   only the `OtherUser` component.
-2. **Substitutability resolves what remains.** A bare `User` flows into
-   an alias-compatible slot (`OtherUser`) only when exactly one
-   unfilled component accepts it. Compatibility runs along one alias
-   chain: a newtype fills a slot of a type it wraps, and a base value a
-   slot of its newtype, but a sibling (`Tag` for `Attr`, both `String`)
-   fills neither.
-3. **Anything else is a compile error.** If two same-typed bare values
-   could each fill two alias-related slots, the call is ambiguous and
-   the caller must wrap one explicitly. For
-   `ord = OtherUser * User => Order`, `alice -> ord(bob)` is rejected:
-   which value is the `OtherUser` decides `Less` versus `Greater`.
-   Write `alice -> ord(OtherUser(bob))`.
-
-**Repeated components bind positionally.** A constructor over a fixed
-repetition, such as `User^2 => Merged`, has positional components
-(`.1`, `.2`, ...), so binding is positional too: the piped value fills
-`.1`, remaining arguments fill `.2` and onward in the order written.
-Commutative reordering does not apply, because position *is* the
-identity of a repeated component. Use `T^N` when order is the honest
-semantic (pairs, coordinates); use distinct newtypes when components
-mean different things.
-
-## Lambdas
-
-One-off operations are lambda literals with a **full signature** (there
-is no inference), passed wherever a matching function type is expected:
-
-```canon
-Numbers = List<Int>
-
-Tripled = List<Int>
-
-Numbers => Tripled {
-    Numbers -> List((Int) => Int { Int -> product(3) })
-}
-```
-
-Lambda syntax is declaration syntax with the parentheses kept and no
-top-level name: the same `=>` arrow that declares every function.
-A lambda's body reads the values around it as any body does, by their
-type names.
-
-### Function Types
-
-A declaration takes a lambda through an input whose type is a
-**function type**: a capital, and its input in parentheses,
-`Keep<T> = (T) => Bool`. A
-lambda fills it by its signature, and piping a value into the input
-applies it -- the value piped in is the function's first input, the
-arguments its others:
-
-```canon
-Keep<T> = (T) => Bool
-
-Shown = Unit
-
-Threshold = Int
-
-<T>(Keep<T> * List<T>) => List<T> {
-    List
-        -> folded(
-            List()
-            * (List<T> * T) => List<T> {
-                T -> Keep -> (
-                    * False { List }
-                    * True { List -> append(T) }
-                )
-            }
-        )
-}
-
-Threshold * Stdout => Shown {
-    List(1 * 5 * 3 * 8)
-        -> Keep((Int) => Bool { Int -> gt(Threshold) })
-        -> length
-        -> print(Stdout)
-}
-
-Stdout => Run {
-    Threshold(2) -> Shown(Stdout)
-    Ok()
-}
-```
-
-`Keep` is the message of a command here, so `list -> Keep(…)` hands
-the lambda over and `T -> Keep` applies it; an input handed on to
-another call (`rest -> Keep(Keep)`) passes it along. A function type's
-only values are lambdas, and a lambda is only ever handed to a call: a
-function type inside another type, a return type or a type argument is
-a checker error, and so is a lambda nothing receives. The compiler
-specializes each declaration for each lambda it is handed, so no
-function value exists at run time.
-
-## The Entry Point
-
-A module becomes a runnable program when **exactly one** anonymous
-arrow returns a type matching a known WASI world's primary export.
-Entries have no name -- selection is by signature only, and giving the
-entry a name (a literal `main =` is the classic mistake) is a checker
-error. The CLI entry is the one arrow returning `Run` (`Run =
-Result<Unit, String>`, from `canon`); its inputs are the
-[capabilities](./effects-and-async.md#capabilities) it receives, and
-nothing else (`Unit => Run` when it reaches no host interface):
-
-```canon
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> length
-        -> print(Stdout)
-    Ok()
-}
-```
-
-| Signature | World | Export |
-|---|---|---|
-| `Unit => Run`, `Stdout * … => Run` | `wasi:cli/command` | `wasi:cli/run.run` |
-| `Request => Response`, `Request => Result<Response, _>` | `wasi:http/service` | `wasi:http/handler.handle` |
-
-The CLI entry's shape is the ABI's: `wasi:cli/run.run` takes nothing
-and returns a `result`, which `Run` spells under the export's name; the
-capabilities carry no value, so the export stays argument-free. A body
-ends `Ok()`; an `Err` it ends on -- or that a `?` lets out -- writes its
-message to stderr and the process exits 1. The argument vector is
-`Environment -> Args` (`= List<String>`, from `canon`, bound from
-`wasi:cli/environment#get-arguments`), and an exact exit code is the
-hard `Exit -> Exited(n)` (`wasi:cli/exit#exit-with-code`) escape hatch.
-
-A third world -- the browser [web target](../reference/web-target.md) -- is
-selected by a **triple of anonymous, type-selected constructors**:
-`Model => Html` (the view), `Unit => Init` (init, `Init` a model-alias
-marker), and `Model * Msg => Model` (update -- the model's one command,
-`Msg` its message). Detection anchors on the view -- the sole `Model =>
-Html` with a user-type receiver -- then finds the model's nullary
-constructor and its command. The triple compiles to a core wasm module plus a generated
-JS host rather than a component.
-
-Rules the compiler enforces:
-
-- Two arrows returning a world type: compile error (ambiguous
-  entry). **Helpers must return ordinary data**, never `Run` or
-  `Response`.
-- Mixed worlds in one module: compile error; a component exports
-  exactly one world.
-- Zero matches: the module is a library; built, a component exporting
-  its constructors ([Publishing a library](../reference/deploying.md#publishing-a-library)).
-- The entry is lifted **async** at the Component Model boundary and
-  blocks where it waits, so suspending calls anywhere beneath it yield
-  without trapping ([Effects and the Async Model](./effects-and-async.md)).
-
-## Equations
-
-An **equation** compares two values of one type (`1 -> sum(2) = 3`).
-Equations end a file, sorted. One without a type name is a test:
-[`canon test`](../tour/testing.md) runs it and `canon doc` displays it.
-Beside an entry nothing would run it, so it is an error.
 
 ## Laws
 
-An equation with a type name in it is a **law**: the name stands for any
-value of that type, and `List.1`, `List.2` for two of them. An arrow
-without a body, named or not, is defined by its file's laws:
+A law is a line that is **true on its own**, whatever the other lines
+say. It has one of these forms:
+
+- `Fee = 10` says what the answer is, always;
+- `Fee = 10 when …` says it in a case;
+- `Fee(Bill = 0 & Weight) = 0` says it for inputs of a given shape;
+- `Percent <= 100` states a fact about the answer;
+- `Word = Trimmed(Text)` gives a value [a name](./expressions.md#a-name-on-a-line).
+
+Lines have no order; `canon check --fix` sorts them.
+
+When the laws say the answer case by case, the compiler has nothing to
+find. When they say what is true of it and not how to get it, as the laws
+of `Sorted` do, it finds a program that obeys them, and what it finds is
+checked and compiled like the rest. When no program follows, when several
+answers would obey, or when it cannot read a law, the file is refused.
+[Laws](../reference/laws.md) lists the kinds it reads.
+
+## Cases
+
+`when` is the only branching there is. A condition compares values, and
+joins comparisons with `&` and `|`:
+
+- `Level = Warn` and `Shade = (Dark | Mid)`: which case of a choice it is;
+- `Route = "/notes"`, `Int > 100`: what a text or a number is;
+- `Route = (Text without ("/notes" | "/new"))`: any other text;
+- `Size(Text) = Nothing`: whether an answer is missing or refused, and
+  which refusal it is.
+
+**In the case it names, the value is known by that name.** Under
+`when Size(Text) = Size`, `Size` is the size that was found; under
+`when Tree = Branch`, `Branch` is the branch:
 
 ```canon
-Percent = Int
+Branch = Left & Right & Value
+Left = Tree
+Right = Tree
+Total = Int
+Tree = Branch | Leaf
 
-Int => Option<Percent>
+Tree -> Total
+  Total = 0 when Tree = Leaf
+  Total = Total(Left(Branch)) + Total(Right(Branch)) + Value(Branch) when Tree = Branch
 
-Percent -> ge(0) = True()
-Percent -> le(100) = True()
+Value = Int
 ```
 
-The compiler checks the laws' types, then finds a body that obeys them.
-The body is ordinary Canon, checked and compiled like a written one. When
-no body follows, when several results would obey, or when the solver
-cannot read a law, the file is refused. A law may name any type its file
-can. [Laws](../reference/laws.md) lists the kinds the solver reads.
+### Every Case Has One Answer
 
-## Declaration Order
+The compiler tries every case the conditions tell apart. One without an
+answer is an error that shows it (``no answer when `Int = 100` ``), and so
+are two lines that disagree:
 
-Declarations in a file must appear in alphabetical order; the checker
-enforces this at compile time. The entry point and other
-compiler-synthesised arrows are exempt (they are distinguished by
-role, not name). A declaration nothing reaches -- **dead code** -- is a
-hard error, not a warning. See [Ordering Rules](./ordering.md).
+```text
+two answers when `101 <= Int <= 199`: `Size = "big"` and `Size = "small"`
+```
+
+There is no `else` and no line for "the rest", because such a line would
+not be true alone. Adding a case to a choice breaks every passage that
+forgets it.
+
+A value may be put in several cases by one line, never by saying nothing:
+a case that should be missing says `Nothing when …`.
+
+## Refusals
+
+An answer that is refused or missing **climbs**: a passage that asks for
+it, and does not say what it gives then, answers the same refusal. Its
+header must list it:
+
+```canon
+Config = Json
+
+File -> Config | IoError | MalformedJson
+  Config = Json(Text(Read(File)))
+```
+
+`Read(File)` may give an `IoError` and `Json(Text)` a `MalformedJson`.
+Nothing marks the places: the header lists both.
+
+- A line **stops** a refusal by naming it: `Shown = "?" when Int(Text) = MalformedInt`.
+- A line that only passes one on is refused: it climbs by itself.
+- For `Run`, a refusal is `1`: it is [shown](./types.md#showing-a-value) on
+  the error output, and the program exits with 1.
+- `Required(X & "why")` turns a missing `X` into a refusal that says why.
+- A passage written [as a value](#passages-as-values) has nowhere to send
+  a refusal: it says what it gives.
+
+Missing and refused are different answers: `Nothing` says there is none,
+`MalformedInt` says something went wrong.
+
+## Operations
+
+When a passage gives a type back, or a `Bool` or an `Int` that many
+others also give, its types cannot say what it does. Its answer then has
+a name of its own, a noun or a participle:
+
+```canon
+List(T) -> Mirrored(T)
+  Mirrored(List 1 then List 2) = Mirrored(List 2) then Mirrored(List 1)
+  Mirrored(List()) = List()
+  Mirrored(List(T)) = List(T)
+
+Mirrored(T) = List(T)
+```
+
+A `Mirrored(T)` is a `List(T)`, so it goes wherever a list does:
+`First(Mirrored(List))`. Several types may provide one operation:
+`Length` is defined for `Text`, `List`, `Map` and `Set`. The library's
+operations are taken: a program cannot declare a type `Length` with
+another meaning.
+
+### Bounds
+
+An operation over [any type](./types.md#any-type) may ask for another one:
+
+```canon
+Large = Bool
+Side = Int
+Size = Int
+Square = Side
+
+Square -> Size
+  Size = Side(Square) * Side(Square)
+
+T -> Large where Size(T)
+  Large = (Size(T) > 5)
+
+T -> Size
+```
+
+`T -> Size` says that a size can be asked of some types, `Square -> Size`
+provides it, and `where Size(T)` asks for it. The library's `Order` works
+this way: `Ticket 1 & Ticket 2 -> Order` makes a list of tickets sortable.
+What other languages call traits is only this.
+
+### Messages
+
+A passage may also give back the type it takes when its other input is a
+value of its own, stored, logged and replayed. That input is its
+**message**:
+
+```canon
+Clear = Nothing
+
+Clear & Todos -> Todos
+  Todos = Skipped(Todos & Length(Todos))
+
+Put = Text
+
+Put & Todos -> Todos
+  Todos = Todos then Put
+
+Todos = List(Text)
+```
+
+`Todos(Put = "read" & Todos)` applies one. It takes exactly one message,
+which has a name and is not a part of the value it applies to. A web
+app's update is written this way.
+
+## Passages as Values
+
+What works on each item of a list takes a passage, written where it is
+used, in parentheses and with its header in full:
+
+```canon
+Limit = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Json(Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int < Limit)))
+  Limit = 4
+```
+
+It reads the values around it by their names, as `Limit` here. With
+several laws, they stand on lines of their own, as under any header:
+
+```canon
+Keep(T) = (T -> Bool)
+
+Keep(T) & List(T) -> Kept(T)
+  Kept = Folded(
+    List
+    & List(T)()
+    & (List(T) & T -> List(T)
+        List = List then T when Keep(T) = True
+        List = List when Keep(T) = False
+      )
+  )
+
+Kept(T) = List(T)
+```
+
+`Keep(T) = (T -> Bool)` names the kind of passage, and `Keep(T)` under the
+header asks it. A passage is only ever given: one kept in a list, answered
+by another or held in a type is refused. The compiler makes a copy of the
+taker for each passage given, so none exists at run time.
+
+Most of the time none is needed: a passage written for one value
+[works on a list](./expressions.md#asking-xy).
+
+## The Entry
+
+A program starts at the one passage whose header is a kind of program:
+
+| Header | World | Export |
+|---|---|---|
+| `Run -> 0 ! …` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Request -> Response` | `wasi:http/service` | `wasi:http/handler.handle` |
+
+```canon
+Run -> 0 ! Environment & Output
+  ! new Output = old Output then Length(Args(Environment))
+```
+
+- `0` and `1` are the exit codes of `Run`. A program in which nothing can
+  go wrong is `Run -> 0`.
+- What `Run` lists after `!` is [what it receives](./effects-and-async.md)
+  from the system. An exact exit code is `Exited(3)`, which touches `Exit`.
+- A [page in the browser](../reference/web-target.md) is three passages:
+  `Model -> Html` draws it, `Nothing -> Init` starts it, and
+  `Message & Model -> Model` changes it.
+- Two entries in one module are refused, and so are two kinds of program:
+  a component is one of them.
+- Without an entry the module is a library: built, it is a component
+  [exporting its passages](../reference/deploying.md#publishing-a-library).
+
+## Examples
+
+A line at the margin that starts with a value is an **example**:
+
+```text
+Shout("hi") = "hi!"
+Length("hi") < 3
+```
+
+It lives in a file named `*_test.can`, where [`canon test`](../tour/testing.md)
+runs it and `canon doc` shows it. In any other file nothing would run it,
+so it is refused.

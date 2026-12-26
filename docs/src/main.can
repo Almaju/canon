@@ -465,11 +465,11 @@ Page -> Side
                 {Entry(Page & Slug = "lexical-structure" & Label = "Lexical Structure")}
                 {Entry(Page & Slug = "types" & Label = "Types")}
                 {Entry(Page & Slug = "numerics" & Label = "Numerics")}
-                {Entry(Page & Slug = "expressions" & Label = "Expressions & Dispatch")}
+                {Entry(Page & Slug = "expressions" & Label = "Values & Holes")}
                 {Entry(Page & Slug = "passages" & Label = "Passages")}
                 {Entry(Page & Slug = "ordering" & Label = "Ordering Rules")}
                 {Entry(Page & Slug = "modules" & Label = "Modules & Packages")}
-                {Entry(Page & Slug = "effects-and-async" & Label = "Effects & Async")}
+                {Entry(Page & Slug = "effects-and-async" & Label = "The World & Waiting")}
                 {Entry(Page & Slug = "compilation" & Label = "Compilation & ABI")}
             </div>
     when Section(Page) = "spec"

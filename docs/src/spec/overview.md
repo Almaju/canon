@@ -1,15 +1,14 @@
 # Language Specification
 
-This section defines Canon's rules: what the lexer accepts, how the
-type algebra works, how expressions evaluate, what the compiler
-enforces, and what a compiled program *is* at the WebAssembly Component
-level. The [Tour](../tour/hello.md) motivates; this section
-defines.
+This section defines Canon's rules: what a source file may hold, how
+types are built, what a law says, what the compiler enforces, and what a
+compiled program *is* at the WebAssembly Component level. The
+[Tour](../tour/hello.md) motivates; this section defines.
 
 The chapters (in the sidebar, in reading order) are self-contained and
-cross-referenced: lexical structure, the type algebra, expressions and
-dispatch, functions, ordering, modules, effects and async, compilation
-and the ABI, and the names of types and functions.
+cross-referenced: lexical structure, types, numerics, values and cases,
+passages, ordering, modules, the world and waiting, compilation and the
+ABI.
 
 ## Status and Authority
 

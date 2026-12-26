@@ -117,7 +117,7 @@ Query -> Hits
     Hit(
       Query
       & Slug = "expressions"
-      & Label = "Expressions & Dispatch"
+      & Label = "Values & Holes"
       & Words = Text(Expressions())
     )
   }{Hit(Query & Slug = "passages" & Label = "Passages" & Words = Text(Passages()))}{
@@ -126,7 +126,7 @@ Query -> Hits
     Hit(
       Query
       & Slug = "effects-and-async"
-      & Label = "Effects & Async"
+      & Label = "The World & Waiting"
       & Words = Text(EffectsAndAsync())
     )
   }{Hit(Query & Slug = "compilation" & Label = "Compilation & ABI" & Words = Text(Compilation()))}{

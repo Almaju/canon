@@ -6,7 +6,7 @@
 //! prelude's `packages/canon/README.md`, and
 //! every code window of the landing page, must pass `canon check`, and a
 //! block with an entry must also `canon build`, and run when the entry is
-//! `Unit => Run` — the checker accepting a program
+//! `Run` — the checker accepting a program
 //! the code generator then cannot build or run is the bug, not the
 //! snippet.
 //!
@@ -14,9 +14,9 @@
 //! fine: the one error `canon check` is allowed to report is the missing
 //! entry. Anything else — parse error, unknown type, non-canonical
 //! format, a failed build — fails the test with the page and block line
-//! number. A block with a `Unit => Run` entry must also `canon run`
+//! number. A block with a `Run` entry must also `canon run`
 //! without a trap or a compiler panic; its output is not compared, and
-//! its own `Err` (no network, no file, the error a page shows) passes.
+//! its own refusal (no network, no file, the error a page shows) passes.
 //!
 //! A block quoted verbatim from a `.can` file under `examples/` or
 //! `packages/` is exempt from the standalone check: it belongs to a
@@ -169,7 +169,7 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
                 snippet.page, snippet.line
             ));
         }
-        if !snippet.body.contains("=> Run {") {
+        if !snippet.body.lines().any(|l| l.starts_with("Run -> ")) {
             return None;
         }
         let run = Command::new(canon)
@@ -179,7 +179,7 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
             .stdin(Stdio::null())
             .output()
             .expect("run canon run");
-        // The program's own `Err` (a missing file, no network, the
+        // The program's own refusal (a missing file, no network, the
         // error a page demonstrates) is a run that worked; a trap is
         // the host's `error:` line, a compiler panic exit code 101.
         let stderr = String::from_utf8_lossy(&run.stderr);
@@ -196,7 +196,7 @@ fn check_failure(canon: &Path, dir: &Path, snippet: &Snippet, n: usize) -> Optio
     let real: Vec<&str> = stderr
         .lines()
         .filter(|l| l.starts_with("error["))
-        .filter(|l| !l.contains("no entry point defined"))
+        .filter(|l| !l.contains("]: nothing to run"))
         .collect();
     if real.is_empty() {
         return None;
@@ -265,7 +265,7 @@ fn every_docs_canon_block_checks() {
             // A snippet that imports nothing is a program over the
             // prelude alone, as a reader's would be before any `canon
             // add`: a package's names can't contest the prelude's there.
-            let imports = s.body.lines().any(|l| l.contains(" <- "));
+            let imports = s.body.lines().any(|l| l.contains(" from ") && !l.starts_with(' '));
             check_failure(&canon, if imports { &scratch } else { &bare }, s, n)
         })
         .collect();

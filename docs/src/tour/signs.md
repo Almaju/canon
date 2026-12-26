@@ -2,14 +2,12 @@
 
 A few signs carry the whole language, one job each:
 
-| Sign | Job |
-|---|---|
-| `->` | from this to that: the header of a **passage** |
-| `=` | is, or is one of |
-| `&` | and |
-| `|` | or |
-| `!` | touches the world |
-| `X(Y)` | the X of Y |
+- `->` from this to that: the header of a **passage**
+- `=` is, or is one of
+- `&` and
+- `|` or
+- `!` touches the world
+- `X(Y)` the X of Y
 
 `Whisper -> Loud` says that every whisper has a loud version. The
 passage has no name, because its two types already say what it does.
