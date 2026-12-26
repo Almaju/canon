@@ -4653,8 +4653,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         {
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "a single-arm dispatch binds the scrutinee, so its arm \
-                                     must name the scrutinee's type `{}`, found `{}`",
+                                    "this is a `{}`, and a `{}` is asked for here",
                                     scrutinee_ty, pattern_name
                                 ),
                                 span: *pspan,

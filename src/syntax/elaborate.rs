@@ -9,6 +9,7 @@ use super::types::*;
 use crate::ast::{self, Expr, FunctionDef, TypeDef, TypeExpr};
 use crate::error::{CanonError, Result, Span};
 use std::cell::{Cell, RefCell};
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
 
 pub struct Elaborator<'a> {
@@ -23,10 +24,16 @@ pub struct Elaborator<'a> {
     pub in_property: Cell<bool>,
     /// What the header read now answers.
     header: RefCell<Vec<Ty>>,
+    /// The name of that.
+    gives: RefCell<String>,
     /// The passages from what a value refuses to all that a header does.
     carried: RefCell<BTreeMap<(String, String), FunctionDef>>,
     /// The calls of the passage read now that touch the world.
     touching: RefCell<Vec<Node>>,
+    /// The first refusal the passage read now sends to its header.
+    climbed: Cell<Option<Span>>,
+    /// The first value called a name whose condition is not met, or asked.
+    unasked: RefCell<Option<CanonError>>,
 }
 
 pub fn wrong<T>(message: String, span: Span) -> Result<T> {
@@ -43,11 +50,16 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
             _ => None,
         })
         .collect();
-    let solved = file.items.iter().any(|item| match item {
+    // Whether laws of the file say more than an answer.
+    let told = file.items.iter().any(|item| match item {
         Item::Passage(p) => this.has_properties(p),
-        Item::Type(t) => t.cond.is_some(),
-        Item::Example(..) => false,
+        Item::Type(_) | Item::Example(..) => false,
     });
+    let solved = told
+        || file
+            .items
+            .iter()
+            .any(|item| matches!(item, Item::Type(t) if t.cond.is_some()));
     for item in &file.items {
         match item {
             Item::Type(t) => {
@@ -61,7 +73,7 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
                 }
             }
             Item::Passage(p) => {
-                let done = this.passage(p, solved, &mut items);
+                let done = this.passage(p, (told, solved), &mut items);
                 done.map_err(|e| match e.span().line {
                     0 => e.moved(p.span),
                     _ => e,
@@ -111,8 +123,11 @@ impl<'a> Elaborator<'a> {
             in_law: Cell::new(false),
             in_property: Cell::new(false),
             header: RefCell::default(),
+            gives: RefCell::default(),
             carried: RefCell::default(),
             touching: RefCell::default(),
+            climbed: Cell::new(None),
+            unasked: RefCell::default(),
         }
     }
 
@@ -247,11 +262,35 @@ impl<'a> Elaborator<'a> {
             answers => several(&sides(answers).2).1,
         };
         let (name, from) = several(&sides(answers).2);
+        if !from.is_empty() && from.iter().all(|refusal| self.is_shown(refusal, 0)) {
+            self.climbed.set(self.climbed.get().or(Some(span)));
+        }
         let known = from.iter().all(|refusal| into.contains(refusal));
         if !from.is_empty() && from != into && into.len() > 1 && known {
             self.carry(&name, &from, &into, span);
         }
         climbing(value, span)
+    }
+
+    /// Whether the program can end by showing `of`: a text, and what is
+    /// made of texts and numbers.
+    fn is_shown(&self, of: &Ty, depth: usize) -> bool {
+        let is_part = |of: &Ty| {
+            let scalar = matches!(
+                self.env.root(of).head(),
+                Some("Bool" | "Float" | "Int" | "Text")
+            );
+            scalar || self.is_shown(of, depth + 1)
+        };
+        depth < 20
+            && match self.env.root(of) {
+                Ty::Named(name, _) => name == "Text",
+                Ty::And(parts) => parts.iter().all(is_part),
+                Ty::Choice(cases) => {
+                    { cases.iter() }.all(|case| self.env.root(case) == Ty::Nothing || is_part(case))
+                }
+                _ => false,
+            }
     }
 
     /// The passage from `name`, one of `from`, to one of `into`.
@@ -328,10 +367,16 @@ impl<'a> Elaborator<'a> {
         p.answers.iter().any(|a| a.head() == Some(name))
     }
 
-    fn passage(&self, p: &Passage, solved: bool, out: &mut Vec<ast::Item>) -> Result<()> {
+    fn passage(
+        &self,
+        p: &Passage,
+        (told, solved): (bool, bool),
+        out: &mut Vec<ast::Item>,
+    ) -> Result<()> {
         p.answers[1..].iter().for_each(|a| self.mint_case(a));
         *self.header.borrow_mut() = self.goal(p);
         let name = p.gives().unwrap_or("Run").to_string();
+        *self.gives.borrow_mut() = name.clone();
         let ordered = is_ordered(p);
         let way = match ordered || self.operations.contains(&name) {
             true => Way::Operation,
@@ -378,7 +423,10 @@ impl<'a> Elaborator<'a> {
             Ty::Named(_, of) => !of.is_empty() && !of.iter().all(|t| t.head().is_some_and(is_any)),
             _ => false,
         };
-        let solved = solved && !inputs(p).iter().any(is_one);
+        // What a type is asked is asked by the solver.
+        let known = self.env.known(&name);
+        let is_asked = known.ty.as_ref().is_some_and(|t| t.cond.is_some());
+        let solved = solved && (told || is_asked) && !inputs(p).iter().any(is_one);
         let as_laws = p.world.is_empty()
             && (self.has_properties(p)
                 || self.gathers(p)
@@ -395,7 +443,19 @@ impl<'a> Elaborator<'a> {
             let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
             let laws = laws.collect::<Result<Vec<_>>>()?;
             self.touching.borrow_mut().clear();
+            self.climbed.set(None);
+            self.unasked.take();
             def.body.exprs = self.decide(laws.clone(), &st, &self.goal(p))?;
+            let fails = p.answers.iter().any(|a| a.kind == Kind::Int(1));
+            if let (Kind::Int(0), false, Some(span)) =
+                (&p.answers[0].kind, fails, self.climbed.get())
+            {
+                let message = "this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`";
+                return wrong(message.to_string(), span);
+            }
+            if let Some(error) = self.unasked.take() {
+                return Err(error);
+            }
             self.unsaid(p, &laws, &def.body.exprs, &st)?;
             p.laws.iter().try_for_each(|law| self.marked(law))?;
         }
@@ -461,7 +521,11 @@ impl<'a> Elaborator<'a> {
         let entry = p.answers[0].kind == Kind::Int(0);
         let given = match entry {
             true => vec![],
-            false => match self.leading(p) {
+            // What a message changes comes first; the host has its own order.
+            false => match { self.message(p).filter(|_| binding(p).is_none()) }
+                .map(|at| 1 - at)
+                .or_else(|| self.leading(p))
+            {
                 Some(first) => {
                     let mut inputs = inputs;
                     inputs[..=first].rotate_right(1);
@@ -690,6 +754,9 @@ impl<'a> Elaborator<'a> {
             }
             (None, None) => {
                 let fit = self.env.fit(from, want, &mut Default::default());
+                if let (Some((_, Fit::Called)), Some(name)) = (fit, want.head()) {
+                    self.ask(&value, Some(from), name, span);
+                }
                 match (fit, want.head()) {
                     // A passage from that very type is what is being told.
                     (Some((_, Fit::Called)), Some(name))
@@ -799,6 +866,9 @@ impl<'a> Elaborator<'a> {
         if !self.is_case(from, want) {
             names.truncate(1);
         }
+        if let Some(name) = want.head() {
+            self.ask(&value, Some(from), name, span);
+        }
         let name = |value, name: &&str| self.relabel(value, name, span);
         names.iter().rev().fold(value, name)
     }
@@ -854,6 +924,20 @@ impl<'a> Elaborator<'a> {
                         self.then(one, Some(want), node.span, st)
                     }
                     _ => self.value(node, st),
+                }
+            }
+            // A list that holds refusals keeps them.
+            (Kind::Of(name, one), None) if one.len() == 1 && self.env.item(want).is_some() => {
+                let item = self.env.item(want).unwrap_or(Ty::Unknown);
+                let of = self.env.infer(&one[0], &st.scope());
+                let of = self.env.item(of.asked());
+                let answers = |of: &Ty| self.env.of(name, std::slice::from_ref(of), &st.scope());
+                let is_same =
+                    |of: &Ty| self.env.may(&item).is_some() && self.is_a(&answers(of), &item);
+                let is_each = |of: &Ty| self.env.is_type(name) && self.env.each(name, of);
+                match of.filter(|of| is_each(of) && is_same(of)) {
+                    Some(of) => self.each(name, &one[0], &of, list(item), node.span, st),
+                    None => self.value(node, st),
                 }
             }
             _ => self.value(node, st),
@@ -912,8 +996,57 @@ impl<'a> Elaborator<'a> {
         out
     }
 
+    /// Say so where `value` is called a `name` whose condition it does not
+    /// satisfy, or that a passage would ask.
+    fn ask(&self, value: &Expr, from: Option<&Ty>, name: &str, span: Span) {
+        if self.in_law.get() || self.unasked.borrow().is_some() {
+            return;
+        }
+        for of in self.env.chain(&named(name)) {
+            let Some(of) = of.head() else { continue };
+            let known = self.env.known(of);
+            let cond = known.ty.as_ref().and_then(|t| t.cond.as_ref());
+            // Without a condition, only a passage that may refuse asks.
+            let is_asked = |from| {
+                let chain = self.env.chain(from);
+                !chain.contains(&named(of)) && self.asks(of, 2, |one| chain.contains(one))
+            };
+            if cond.is_none() && !from.is_some_and(is_asked) {
+                continue;
+            }
+            let message = match literal(value).zip(cond) {
+                Some((is, cond)) => match satisfied(cond, of, &is) {
+                    Some(true) => continue,
+                    Some(false) => {
+                        let cond = printer::line(cond);
+                        format!("`{}` is no `{of}`: `{cond}`", printer::line(&is))
+                    }
+                    None if !self.asks(of, 1, |_| true) => continue,
+                    None => format!("whether this is a `{of}` is asked: write `{of}(…)`"),
+                },
+                // Its own passage has asked, or there is none to ask.
+                None if self.gives.borrow()[..] == *of || !self.asks(of, 1, |_| true) => continue,
+                None => format!("whether this is a `{of}` is asked: write `{of}(…)`"),
+            };
+            *self.unasked.borrow_mut() = Some(CanonError::CheckError { message, span });
+            return;
+        }
+    }
+
+    /// Whether a passage of `answers` or more gives a `name` from what it is
+    /// made of, where that `is` what is given.
+    fn asks(&self, name: &str, answers: usize, is: impl Fn(&Ty) -> bool) -> bool {
+        let made = self.env.chain(&named(name));
+        let known = self.env.known(name);
+        known.passages.iter().any(|p| {
+            let [one] = inputs(p) else { return false };
+            p.answers.len() >= answers && made[1..].contains(&ty(one)) && is(&ty(one))
+        })
+    }
+
     /// `value` as a `name`.
     pub fn relabel(&self, value: Expr, name: &str, span: Span) -> Expr {
+        self.ask(&value, None, name, span);
         let name = core::name(name);
         match value {
             Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {
@@ -955,14 +1088,8 @@ impl<'a> Elaborator<'a> {
                 },
                 _ => return wrong("only a type is empty".into(), span),
             },
-            Kind::Int(value) => Expr::IntLit {
-                value: *value,
-                span,
-            },
-            Kind::Float(value) => Expr::FloatLit {
-                value: *value,
-                span,
-            },
+            Kind::Int(value) => number(*value, span),
+            Kind::Float(value) => float(*value, span),
             Kind::Measure(..) => return wrong("this unit has no type yet".into(), span),
             Kind::Text(pieces) => match &pieces[..] {
                 [] => Expr::StringLit {
@@ -1039,6 +1166,9 @@ impl<'a> Elaborator<'a> {
                 let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
                 let laws = laws.collect::<Result<_>>()?;
                 let return_ty = self.core_ty(&answer(&p.answers), span);
+                let climbed = self.climbed.get();
+                let body = self.decide(laws, &inner, &goal(p))?;
+                self.climbed.set(climbed);
                 let inputs: Vec<Ty> = inputs(p).iter().map(ty).collect();
                 let fields = match self.core_ty(&Ty::And(inputs), span) {
                     TypeExpr::Product { fields, .. } => fields,
@@ -1047,7 +1177,7 @@ impl<'a> Elaborator<'a> {
                 Expr::Lambda {
                     params: params(fields, span),
                     return_ty,
-                    body: block(self.decide(laws, &inner, &goal(p))?, span),
+                    body: block(body, span),
                     span,
                 }
             }
@@ -1318,6 +1448,16 @@ impl<'a> Elaborator<'a> {
         if let Some(taken) = env.taken(name, &tys) {
             let p = &taken.passage.passages[taken.index];
             let wanted: Vec<Ty> = inputs(p).iter().map(ty).collect();
+            if let ([of], [want], [(_, Fit::Called)]) = (&tys[..], &wanted[..], &taken.fills[..]) {
+                let is_named = env.fit(of, &named(name), &mut Default::default()).is_some();
+                if is_named && !self.in_law.get() && called(&args[0]).is_none() {
+                    let (of, want) = (spelled(of), spelled(want));
+                    return wrong(
+                        format!("a `{of}` is not a `{want}`: write `{name}({want} = …)`, or name it `{name} = …`"),
+                        span,
+                    );
+                }
+            }
             self.said(name, &wanted, &tys, &taken.fills, span)?;
             let mut values = Vec::new();
             // The solver starts a law from the list, and anything from what
@@ -1590,9 +1730,48 @@ impl<'a> Elaborator<'a> {
         }
         let given: Vec<String> = tys.iter().map(|t| format!("`{}`", spelled(t))).collect();
         wrong(
-            format!("nothing gives a `{name}` from {}", given.join(" and ")),
+            format!(
+                "nothing gives a `{name}` from {}{}",
+                given.join(" and "),
+                self.givers(name, &tys)
+            ),
             span,
         )
+    }
+
+    /// What does give a `name`, after a message that says what does not:
+    /// its passages, or those that take one to give back one of `given`.
+    fn givers(&self, name: &str, given: &[Ty]) -> String {
+        let known = self.env.known(name);
+        let touches = |ty: &&Ty| {
+            { known.passages.iter() }.any(|p| {
+                p.world
+                    .iter()
+                    .any(|w| w.head().is_some() && w.head() == ty.head())
+            })
+        };
+        if let Some(world) = given.iter().find(touches).and_then(Ty::head) {
+            return format!(
+                ": `{world}` is not given, the header of this passage names it after `!`"
+            );
+        }
+        let mut headers: Vec<String> = known.passages.iter().map(printer::header).collect();
+        for of in given.iter().filter_map(|ty| ty.asked().head()) {
+            let of = self.env.known(of);
+            let takes = |p: &&Passage| inputs(p).iter().any(|i| i.head() == Some(name));
+            headers.extend(of.passages.iter().filter(takes).map(printer::header));
+        }
+        headers.dedup();
+        match (&headers[..], &known.ty) {
+            ([], Some(t)) if t.is() != Ty::Nothing => {
+                format!(": a `{name}` is a `{}`", spelled(&t.is()))
+            }
+            ([], _) => String::new(),
+            _ => {
+                headers.truncate(4);
+                format!(": there is `{}`", headers.join("` and `"))
+            }
+        }
     }
 
     /// The order of the values never says which is which.
@@ -1657,7 +1836,7 @@ impl<'a> Elaborator<'a> {
         Ok((value, named(name)))
     }
 
-    /// `X(Y)` on a list: the X of each item.
+    /// `X(Y)` on a list: the X of each item, or the first refusal.
     fn each(
         &self,
         name: &str,
@@ -1684,7 +1863,11 @@ impl<'a> Elaborator<'a> {
             body: block(vec![body], span),
             span,
         };
-        Ok((pipe(list, "List", vec![lambda], span), ty))
+        let each = pipe(list, "List", vec![lambda], span);
+        Ok(match self.env.item(&ty) {
+            Some(_) => (each, ty),
+            None => (pipe(each, "Gathered", vec![], span), ty),
+        })
     }
 
     /// The input a passage starts from where it takes several: the first
@@ -1878,6 +2061,74 @@ pub fn spelled(ty: &Ty) -> String {
         Ty::And(of) => all(of, " & "),
         Ty::To(a, b) => format!("{} -> {}", spelled(a), spelled(b)),
         Ty::Unknown => "?".to_string(),
+    }
+}
+
+/// The literal that `value` is.
+fn literal(value: &Expr) -> Option<Node> {
+    let kind = match value {
+        Expr::IntLit { value, .. } => Kind::Int(*value),
+        Expr::StringLit { value, .. } => Kind::Text(vec![Piece::Raw(value.clone())]),
+        // `number` writes `-7` so.
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } if method.name == "difference" => match (&**receiver, &args[..]) {
+            (Expr::IntLit { value: 0, .. }, [Expr::IntLit { value, .. }]) => Kind::Int(-value),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    Some(Node::new(kind, value.span()))
+}
+
+/// Whether the literal `is` satisfies `cond`, said of a `name`; `None`
+/// where that takes more than looking.
+fn satisfied(cond: &Node, name: &str, is: &Node) -> Option<bool> {
+    let is_text = |n: &Node, of: &str| n.kind == Kind::Name(of.to_string());
+    let read = |side: &Node| match &side.kind {
+        _ if is_text(side, name) => Some(is.kind.clone()),
+        Kind::Of(of, args) if of == "Length" && is_text(&args[0], name) => match &is.kind {
+            Kind::Text(pieces) => match &pieces[..] {
+                [Piece::Raw(text)] => Some(Kind::Int(text.len() as i64)),
+                _ => Some(Kind::Int(0)),
+            },
+            _ => None,
+        },
+        Kind::Int(_) | Kind::Text(_) => Some(side.kind.clone()),
+        _ => None,
+    };
+    match &cond.kind {
+        Kind::And(all) => {
+            { all.iter() }.try_fold(true, |so, c| Some(so && satisfied(c, name, is)?))
+        }
+        Kind::Or(any) => {
+            { any.iter() }.try_fold(false, |so, c| Some(so || satisfied(c, name, is)?))
+        }
+        Kind::Compare(sides, signs) => {
+            { sides.windows(2).zip(signs) }.try_fold(true, |so, (pair, sign)| {
+                let order = match (read(&pair[0])?, read(&pair[1])?) {
+                    (Kind::Int(a), Kind::Int(b)) => a.cmp(&b),
+                    (a, b) if matches!(sign, Sign::Equal | Sign::NotEqual) => match a == b {
+                        true => Ordering::Equal,
+                        false => Ordering::Less,
+                    },
+                    _ => return None,
+                };
+                let holds = match sign {
+                    Sign::Equal => order.is_eq(),
+                    Sign::Greater => order.is_gt(),
+                    Sign::GreaterOrEqual => order.is_ge(),
+                    Sign::Less => order.is_lt(),
+                    Sign::LessOrEqual => order.is_le(),
+                    Sign::NotEqual => order.is_ne(),
+                };
+                Some(so && holds)
+            })
+        }
+        _ => None,
     }
 }
 

@@ -21,7 +21,7 @@ Result(Line & Fault) -> Shown
   Shown = Fault when Result = Fault
   Shown = Shown(Reply = Line) when Result = Line
 
-Run -> 0 ! Output
+Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Shown(Reply(Marks = (1 then 2)))

@@ -1,0 +1,11 @@
+Asked = Int
+
+Asked -> Found | Nothing
+  Found = Value(Map & Key = Asked)
+  Map = Inserted(Map(Int & Int)() & Key = 3 & Value = 30)
+
+Found = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "none" when Found(Asked = 3) = Nothing
+  ! new Output = old Output then "{Found}" when Found(Asked = 3) = Found

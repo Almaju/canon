@@ -137,3 +137,20 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
     );
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
 }
+
+/// `Errors` has another name in the core, and its file keeps the one the
+/// source gives it.
+#[test]
+fn a_file_is_found_by_the_name_its_source_writes() {
+    let (code, stderr) = check_package(
+        "errors",
+        &[
+            (
+                "main.can",
+                "Run -> 0 ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
+            ),
+            ("errors.can", "Errors = Int & Text\n"),
+        ],
+    );
+    assert_eq!(code, Some(0), "{stderr}");
+}

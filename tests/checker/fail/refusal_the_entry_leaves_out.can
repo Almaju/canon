@@ -1,0 +1,9 @@
+BadPage = Text
+Page = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Page("")
+
+Text -> Page | BadPage
+  BadPage = "empty" when Text = ""
+  Page = Text when Text != ""

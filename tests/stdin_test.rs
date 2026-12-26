@@ -50,11 +50,11 @@ Read -> FirstLine
   FirstLine = "empty" when First(Sorted(Lines(Text(Read)))) = Nothing
   FirstLine = Text when First(Sorted(Lines(Text(Read)))) = Text
 
-Run -> 0 ! Input & Output
+Run -> 0 | 1 ! Input & Output
   ! new Output = old Output then FirstLine(Read(Input)) then Length(Lines(Text(Read(Input))))
 "#;
 
-const LENGTH: &str = r"Run -> 0 ! Input & Output
+const LENGTH: &str = r"Run -> 0 | 1 ! Input & Output
   ! new Output = old Output then Length(Text(Read(Input)))
 ";
 
@@ -79,7 +79,7 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = r"Run -> 0 ! Input & Output
+const UPPER: &str = r"Run -> 0 | 1 ! Input & Output
   ! new Output = old Output then Text(Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
 ";
 
@@ -89,11 +89,11 @@ Read -> FirstChunk
   FirstChunk = "none" when First(Taken(Read & 1)) = Nothing
   FirstChunk = Text when First(Taken(Read & 1)) = Text
 
-Run -> 0 ! Input & Output
+Run -> 0 | 1 ! Input & Output
   ! new Output = old Output then FirstChunk(Read(Input))
 "#;
 
-const TOTAL: &str = r"Run -> 0 ! Input & Output
+const TOTAL: &str = r"Run -> 0 | 1 ! Input & Output
   ! new Output
     = old Output
         then Folded(Read(Input) & Total = 0 & (Text & Total -> Total = Total + Length(Text)))
@@ -121,13 +121,13 @@ fn stdin_folds_over_every_chunk() {
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
 }
 
-const PIPE: &str = r"Run -> 0 ! Input & Output
+const PIPE: &str = r"Run -> 0 | 1 ! Input & Output
   ! Printed(Read(Input))
 ";
 
 const LOUD_PIPE: &str = r#"Loud = Text
 
-Run -> 0 ! Input & Output
+Run -> 0 | 1 ! Input & Output
   ! Printed(Mapped(Read(Input) & (Text -> Loud = "{Text}!")))
 "#;
 

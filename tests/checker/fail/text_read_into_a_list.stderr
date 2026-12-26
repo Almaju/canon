@@ -1,0 +1,2 @@
+error[tests/checker/fail/text_read_into_a_list.can:4:17]: `Json("…")` reads a text that is written here: write the Json itself (`{"k":v}` / `[v]`)
+error[tests/checker/fail/text_read_into_a_list.can:4:3]: a `Listed` is asked for here, and this is a `Json`

@@ -139,7 +139,13 @@ fn order_evidence(f: &FunctionDef, operand: &str, generated: bool) -> Order {
     let [expr] = f.body.exprs.as_slice() else {
         return Order::Unknown;
     };
-    if let Expr::Constructor { name, args, .. } = expr {
+    let answer = match expr {
+        Expr::MethodCall {
+            receiver, method, ..
+        } if method.name == "Order" => receiver,
+        _ => expr,
+    };
+    if let Expr::Constructor { name, args, .. } = answer {
         if args.is_empty() {
             return match name.name.as_str() {
                 "Equal" => Order::Checked,
@@ -244,10 +250,9 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     // Only the bundled Ord family checks for refutable comparisons.
     let mut orders = HashMap::new();
     let mut prelude_order = false;
-    let generated_files = crate::loader::bundled_package(crate::loader::PRELUDE)
+    let prelude_files = crate::loader::bundled_package(crate::loader::PRELUDE)
         .into_iter()
         .flat_map(|pkg| pkg.files)
-        .filter(|file| file.equations.is_some())
         .map(crate::loader::bundled_file_id)
         .collect::<Vec<_>>();
     let mut constraint_impls: HashSet<(String, String)> = HashSet::new();
@@ -257,7 +262,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         let mut note = |ty: &TypeExpr| {
             if let TypeExpr::Named { name, .. } = ty {
                 if key == "Ord" {
-                    let generated = generated_files.contains(&f.span.file);
+                    let generated = prelude_files.contains(&f.span.file);
                     prelude_order |= generated;
                     orders
                         .entry(name.clone())

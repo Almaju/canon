@@ -1,0 +1,6 @@
+Gathered(T) = List(T)
+
+List(Result(T & E)) -> Gathered(T) | E
+  E when First(List) = E
+  Gathered = List() when First(List) = Nothing
+  Gathered = T then Gathered(Skipped(List & 1)) when First(List) = T

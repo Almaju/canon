@@ -177,7 +177,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        r#"Run -> 0 ! Output
+        r#"Run -> 0 | 1 ! Output
   ! new Output = old Output then Int("nope")
 "#,
     )

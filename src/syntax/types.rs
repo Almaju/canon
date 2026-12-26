@@ -102,6 +102,22 @@ pub fn list(of: Ty) -> Ty {
     Ty::Named("List".to_string(), vec![of])
 }
 
+/// The list of what each item gives, `one`: a refusal is the whole list's.
+fn gathered(one: Ty) -> Ty {
+    let Ty::Or(answers) = &one else {
+        return list(one);
+    };
+    let (main, missing, refusals) = core::sides(answers);
+    let item = match missing {
+        true => Ty::Or(vec![main, Ty::Nothing]),
+        false => main,
+    };
+    match refusals.is_empty() {
+        true => list(item),
+        false => Ty::Or([vec![list(item)], refusals].concat()),
+    }
+}
+
 /// The type a node of a declaration writes.
 impl Type {
     /// What it is declared as: `A | B` is one of its cases, `A | Nothing`
@@ -730,7 +746,7 @@ impl<'a> Env<'a> {
         if let [of] = args {
             if let Some(item) = self.item(of.asked()) {
                 if self.is_type(name) && self.each(name, &item) {
-                    return list(self.of(name, &[item], scope));
+                    return gathered(self.of(name, &[item], scope));
                 }
             }
             if self.is_read(name, of) {
