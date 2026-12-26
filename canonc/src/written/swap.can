@@ -14,30 +14,23 @@ Meaning & Swaps -> Purpose
   Purpose = Nothing when Meaning = Nothing
   Purpose = Swapped(Node & Swaps) when Meaning = Node
 
-Node & Swaps -> Swap | Nothing
-  Swap = First(Filtered(Swaps & Test = (Swap -> Bool = Left(Swap) = Node)))
-
-Node & Swaps -> Swapped
-  Swapped = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
-  Swapped = Within(Node & Swaps) when Swap(Node & Swaps) = Nothing
-
-Node & Swaps -> Within
-  Within = Arithmetic(
+Node & Swaps -> Rebuilt
+  Rebuilt = Arithmetic(
     Left = Swapped(Node = Left(Arithmetic) & Swaps)
     & Operator(Arithmetic)
     & Right = Swapped(Node = Right(Arithmetic) & Swaps)
   )
     when Node = Arithmetic
-  Within = Asked(Nodes = Renewed(Nodes(Asked) & Swaps) & Word(Asked)) when Node = Asked
-  Within = Called(Given = Swapped(Node = Given(Called) & Swaps) & Word(Called)) when Node = Called
-  Within = Change(
+  Rebuilt = Asked(Nodes = Renewed(Nodes(Asked) & Swaps) & Word(Asked)) when Node = Asked
+  Rebuilt = Called(Given = Swapped(Node = Given(Called) & Swaps) & Word(Called)) when Node = Called
+  Rebuilt = Change(
     Left = Swapped(Node = Left(Change) & Swaps)
     & Operator(Change)
     & Right = Swapped(Node = Right(Change) & Swaps)
   )
     when Node = Change
-  Within = Choice(Renewed(Nodes = Choice & Swaps)) when Node = Choice
-  Within = Comparison(
+  Rebuilt = Choice(Renewed(Nodes = Choice & Swaps)) when Node = Choice
+  Rebuilt = Comparison(
     Sides = List(
       Sides(Comparison)
       & (Side -> Side = Side(Node = Swapped(Node(Side) & Swaps) & Operator(Side)))
@@ -45,14 +38,14 @@ Node & Swaps -> Within
     & Subject = Swapped(Node = Subject(Comparison) & Swaps)
   )
     when Node = Comparison
-  Within = Datum(Refilled(Pieces = Datum & Swaps)) when Node = Datum
-  Within = Emptied(Nodes = Renewed(Nodes(Emptied) & Swaps) & Word(Emptied)) when Node = Emptied
-  Within = Markup(Refilled(Pieces = Markup & Swaps)) when Node = Markup
-  Within = Moment(Given = Swapped(Node = Given(Moment) & Swaps) & Word(Moment)) when Node = Moment
-  Within = Node when Node = (Decimal | Measure | Whole | Word)
-  Within = Numbered(Given = Swapped(Node = Given(Numbered) & Swaps) & Which(Numbered))
+  Rebuilt = Datum(Refilled(Pieces = Datum & Swaps)) when Node = Datum
+  Rebuilt = Emptied(Nodes = Renewed(Nodes(Emptied) & Swaps) & Word(Emptied)) when Node = Emptied
+  Rebuilt = Markup(Refilled(Pieces = Markup & Swaps)) when Node = Markup
+  Rebuilt = Moment(Given = Swapped(Node = Given(Moment) & Swaps) & Word(Moment)) when Node = Moment
+  Rebuilt = Node when Node = (Decimal | Measure | Whole | Word)
+  Rebuilt = Numbered(Given = Swapped(Node = Given(Numbered) & Swaps) & Which(Numbered))
     when Node = Numbered
-  Within = Passage(
+  Rebuilt = Passage(
     Answers(Passage)
     & Bounds(Passage)
     & Inputs(Passage)
@@ -60,11 +53,18 @@ Node & Swaps -> Within
     & World(Passage)
   )
     when Node = Passage
-  Within = Quoted(Refilled(Pieces = Quoted & Swaps)) when Node = Quoted
-  Within = Sequence(Renewed(Nodes = Sequence & Swaps)) when Node = Sequence
-  Within = Table(Left = Swapped(Node = Left(Table) & Swaps) & Right = Swapped(Node = Right(Table) & Swaps))
+  Rebuilt = Quoted(Refilled(Pieces = Quoted & Swaps)) when Node = Quoted
+  Rebuilt = Sequence(Renewed(Nodes = Sequence & Swaps)) when Node = Sequence
+  Rebuilt = Table(Left = Swapped(Node = Left(Table) & Swaps) & Right = Swapped(Node = Right(Table) & Swaps))
     when Node = Table
-  Within = Together(Renewed(Nodes = Together & Swaps)) when Node = Together
+  Rebuilt = Together(Renewed(Nodes = Together & Swaps)) when Node = Together
+
+Node & Swaps -> Swap | Nothing
+  Swap = First(Filtered(Swaps & Test = (Swap -> Bool = Left(Swap) = Node)))
+
+Node & Swaps -> Swapped
+  Swapped = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
+  Swapped = Rebuilt(Node & Swaps) when Swap(Node & Swaps) = Nothing
 
 Nodes & Swaps -> Renewed
   Renewed = List(Nodes & (Node -> Node = Swapped(Node & Swaps)))
@@ -79,6 +79,7 @@ Pieces & Swaps -> Refilled
   )
 
 Purpose = Node | Nothing
+Rebuilt = Node
 Refilled = List(Piece)
 Renewed = List(Node)
 Revised = Node | Nothing
@@ -86,4 +87,3 @@ Rule = Law
 Swap = Left & Right
 Swapped = Node
 Swaps = List(Swap)
-Within = Node

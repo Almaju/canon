@@ -177,7 +177,12 @@ const PINNED: &[&str] = &[
     "canonc/src/written/expanded.can: Node & Swaps -> Replaced",
     "canonc/src/written/swap.can: Law & Swaps -> Rule",
     "canonc/src/written/swap.can: Node & Swaps -> Swapped",
-    "canonc/src/written/swap.can: Node & Swaps -> Within",
+    "canonc/src/written/swap.can: Node & Swaps -> Rebuilt",
+    // What is asked of a table is said by the passages the table stands for.
+    "canonc/src/tables/tabled.can: Glossary & Law & Passage & Scope -> Broadened",
+    "canonc/src/tables/tabled.can: Glossary & Passage & Scope -> Tabled",
+    "canonc/src/tables/told.can: Glossary & Node & Scope -> Reread",
+    "canonc/src/tables/told.can: Glossary & Node & Scope -> Told",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];
