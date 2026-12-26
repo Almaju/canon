@@ -1235,9 +1235,14 @@ impl<'m> WasmGen<'m> {
         if inputs.len() < 2 || input_types.len() != inputs.len() {
             return None;
         }
+        // A case built here fills the input of its own name, not its union's.
+        let is_input = |name: &&str| input_types.iter().any(|input| input == name);
         let value_names: Vec<Option<String>> = inputs
             .iter()
-            .map(|e| self.infer_ctor_arg_type_name(e))
+            .map(|e| match syntactic_type_name(e).filter(is_input) {
+                Some(name) => Some(name.to_string()),
+                None => self.infer_ctor_arg_type_name(e),
+            })
             .collect();
         // A repetition (`Int^2 => Gt`) binds positionally: written order
         // is its meaning.

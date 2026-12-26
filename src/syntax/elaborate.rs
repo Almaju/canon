@@ -799,8 +799,11 @@ impl<'a> Elaborator<'a> {
         if !self.is_case(from, want) {
             names.truncate(1);
         }
+        // `Final = Step`: the name of what a Step gives would ask for it.
+        let asks = |at: usize| at > 0 && self.answers_itself(names[at - 1], &named(names[at]));
+        let from = (1..names.len()).rev().find(|at| asks(*at)).unwrap_or(0);
         let name = |value, name: &&str| self.relabel(value, name, span);
-        names.iter().rev().fold(value, name)
+        names[from..].iter().rev().fold(value, name)
     }
 
     /// Whether a `from` is one of the cases of `want`, and not yet a `want`.
@@ -1078,8 +1081,29 @@ impl<'a> Elaborator<'a> {
         Ok(match as_is || from.head() == want.head() {
             true => value,
             false if may => self.coerce(value, &from, want, span),
-            false => self.chosen(value, &from, want, span),
+            false => self.becoming(value, &from, want, span)?,
         })
+    }
+
+    /// `value` as a `want`, when something can be one.
+    fn becoming(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Result<Expr> {
+        let (is, name) = (self.env.root(want), spelled(want));
+        if *from == Ty::Nothing && !matches!(is, Ty::Choice(_) | Ty::Nothing | Ty::Unknown) {
+            let message =
+                format!("a `{name}` is never missing: this asks for a `{name} | Nothing`");
+            return wrong(message, span);
+        }
+        // From a `Json`, the list is read.
+        let one = self.env.item(from).is_none() && !self.is_a(from, &named("Json"));
+        let item = self.env.item(want).filter(|item| item.head().is_some());
+        if one && item.is_some_and(|item| self.is_a(from, &item)) {
+            let message = format!(
+                "a `{name}` is a list: one `{}` goes in a `List(…)`",
+                spelled(from)
+            );
+            return wrong(message, span);
+        }
+        Ok(self.chosen(value, from, want, span))
     }
 
     /// Whether `piece` stands for a text that nothing more is known of.
@@ -1559,10 +1583,8 @@ impl<'a> Elaborator<'a> {
             return Ok((value, is));
         }
         if let ([arg], [of]) = (args, &tys[..]) {
-            if let Some(item) = env.item(of.asked()) {
-                if env.is_type(name) && env.each(name, &item) {
-                    return self.each(name, arg, &item, is, span, st);
-                }
+            if let Some(item) = env.each(name, of.asked()) {
+                return self.each(name, arg, &item, is, span, st);
             }
             if env.may(&named(name)).is_some() {
                 return Ok((self.given(arg, &named(name), st)?, is));
@@ -1573,7 +1595,7 @@ impl<'a> Elaborator<'a> {
                     Kind::Then(_) => self.valued(arg, &is, st)?,
                     _ => self.main(arg, st)?,
                 };
-                return Ok((self.chosen(value, &from, &named(name), span), is));
+                return Ok((self.becoming(value, &from, &named(name), span)?, is));
             }
         }
         if args.is_empty() {

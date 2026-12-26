@@ -2361,9 +2361,10 @@ impl<'m> WasmGen<'m> {
         if recv_count == 1 {
             lower(0, f);
         }
+        let received = info.input_types.len().saturating_sub(args.len());
         for (i, a) in args.iter().enumerate() {
             let ty = self.compile_expr(a, scope, f);
-            self.unwrap_case(&ty, info.input_types.get(recv_count + i), scope, f);
+            self.unwrap_case(&ty, info.input_types.get(received + i), scope, f);
             lower(recv_count + i, f);
         }
         match &info.indirect_return {
